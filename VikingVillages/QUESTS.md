@@ -64,7 +64,7 @@ A village short of coins for something it has to buy from Haldor - barrel hoops 
 | Hunt trolls | Black Forest | 50 | | 50 |
 | Hunt goblins | Plains | 29 | | 29 |
 
-It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. It goes for coins again after each, resting between them as after any quest, until the coins and treasure pay for what it wants, and then buys it. A Meadows village never goes for coins, since everything it buys from Haldor is from the Black Forest on, and a [city](CITIES.md#merchant) stops going for them once its chests hold one coin chest's worth, 23,976 coins. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
+It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. It goes for coins again after each, resting between them as after any quest, until the coins and treasure pay for what it wants, and then buys it. A Meadows village never goes for coins, since everything it buys from Haldor is from the Black Forest on, and a [city](CITIES.md#merchant) stops going for them once its chests hold one coin chest's worth, 31,968 coins. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
 
 ## The Quests
 

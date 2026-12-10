@@ -828,7 +828,7 @@ The gear itself is then made by [crafting better gear](#craft-better-gear) or [u
 
 In a city, the gear itself is made by the Smith (see [Orders for the Smith](#orders-for-the-smith)).
 
-A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work time, after stocking the tools: each metal the Blacksmith's metal chest keeps that's smelted from ore the city's chests hold, while that chest has room for it, then coal at the kiln while the chest of ore and coal has room for it and the Storage Hall's wood chest is at least half full, so the wood goes to the shops first. The bars and coal are picked up and put away like any loot.
+A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work time, after stocking the tools: each metal the Smithy's metal chest keeps that's smelted from ore the city's chests hold, while that chest has room for it, then coal at the kiln while the chest of ore and coal has room for it and the Storage Hall's wood chest is at least half full, so the wood goes to the shops first. The bars and coal are picked up and put away like any loot.
 
 ### Grind and Spin
 

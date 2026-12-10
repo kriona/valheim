@@ -471,7 +471,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 
 - Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Rebuild the Village, Sort the Chests
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
-- Stocks wood in the Cookhouse, Bakery, Brewery and Blacksmith when they're below their ideal (200 wood, 400 at the Blacksmith) - urgently below 20
+- Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
 - Fuels the lights, going into people's homes to fuel theirs too - the only Viking whose work takes them up into another Viking's upstairs (see [Homes and Beds](#homes-and-beds)). Coal comes from the Smith. The resin candles in the buildings get resin, which the game doesn't let you give one without Torch Chores' Refill Candles setting. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there but the candles, which Torch Chores fills only with that setting on
 - Neither the Vikings nor Torch Chores ever fuel a light or fire with fine wood or core wood. The game's fires only burn plain wood, and the Vikings already keep both for the recipes that ask for them, so this holds as long as a fire from another mod doesn't take them
 - Storage Hall chests:
@@ -502,13 +502,13 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 - Shop chests:
   - 1 treasure chest
   - 1 chest of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), protection and battle idols, surtling cores, and fuling totems, all sold to the Wandering Trader (a Plains merchant already buys fuling totems, for 30 coins). Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
-  - 2 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once both are full, no more Sell quests go out either
+  - 2 black metal chests (32 slots) of coins - starting with 1 stack. Once 1 chest is full, about 32,000 coins, no more quests go out to gather coins; once both are full, no more Sell quests go out either
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
   - The fireworks, until they're needed
 
 ### Smith
 
-NPC. Stays in the city, is married, sleeps in the Blacksmith's house.
+NPC. Stays in the city, is married, sleeps in the Smithy.
 
 - With enough arrows, or without what it takes (metal, stone, wood), their work time is free time (Mind the Shop)
 - Work:
@@ -518,7 +518,7 @@ NPC. Stays in the city, is married, sleeps in the Blacksmith's house.
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
   - End of shift: deliver arrows to the barracks
-- Blacksmith chests:
+- Smithy chests:
   - 1 black metal chest (32 slots) of ore and coal - 4 slots each of copper ore, tin ore, iron scrap, iron ore, silver ore, black metal scrap, copper scrap and coal, starting with 4 stacks of coal
   - 1 black metal chest (32 slots) of metal - starts with 1 stack each of copper, tin, bronze, iron, silver and black metal
   - 1 chest with up to 400 wood, 100 fine wood and 100 core wood - starts with 100 wood
@@ -645,7 +645,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - No monster spawns inside the walls
 - ✅The gate guards, 3 Adventurers and any Dvergr support mages hold the gate (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md, and [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for the Dvergr). Everyone else who fights - PC Vikings, Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard - goes up on the walls to shoot: shooting from the side nearest the outside, moving along the side nearest the city, and never standing in the way of those moving. Valkyries fight from the air
 - ✅An NPC Viking named Elsa goes up on the walls and casts Icebolt at the enemy
-- ✅A Viking who runs out of arrows runs to the barracks for more - the best they can take, then practice arrows - or, with none there, crafts wood arrows at the Blacksmith's workbench. With nothing to take or craft, they go to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
+- ✅A Viking who runs out of arrows runs to the barracks for more - the best they can take, then practice arrows - or, with none there, crafts wood arrows at the Smithy's workbench. With nothing to take or craft, they go to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
 - ✅Dvergr mages don't cast Fireball or Clusterbomb where it would hit the farms, fields or pens. They may cast a Fireball that doesn't explode when it hits the ground, doing damage only on a direct hit
 - ✅Dvergr mages can cast Mistile at an enemy 1-50 meters away. Mistiles chase the enemy - from the gate, they fly over the gate and walls to them
 - ✅A raid with fliers has the NPC Vikings hide in the houses, upstairs as well as down, whoever's house it is, and the sleeping watch shift wakes up to defend them. The Adventurers, Elsa (an NPC Viking), Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the NPC Vikings' houses and shooting the fliers
@@ -686,7 +686,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
 - ✅Trade for food - goes with the Merchant
 - ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets)
-- ✅Quests for coins stop once 1 coin chest is full, about 24,000 coins, and Sell quests once both are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
+- ✅Quests for coins stop once 1 coin chest is full, about 32,000 coins, and Sell quests once both are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
 
 ### Keeping Warm
 
@@ -860,14 +860,14 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Bread, lox meat pies | Bakery | Baker |
 | Mead bases, medium healing and stamina meads | Brewery, barracks, houses | Brewer |
 | Arrows | Barracks | Smith |
-| Needles | Blacksmith | Hunters (the deathsquitos at lox hunts) |
-| Ore, black metal scrap, iron scrap | Blacksmith | Adventurers |
-| Metal | Blacksmith | Smith (smelting) |
-| Coal | Blacksmith | Smith |
-| Tools (hammers, hoes, axes, pickaxes, cultivator, scythe, butcher knife) | Blacksmith, Farmhouse | Smith |
+| Needles | Smithy | Hunters (the deathsquitos at lox hunts) |
+| Ore, black metal scrap, iron scrap | Smithy | Adventurers |
+| Metal | Smithy | Smith (smelting) |
+| Coal | Smithy | Smith |
+| Tools (hammers, hoes, axes, pickaxes, cultivator, scythe, butcher knife) | Smithy, Farmhouse | Smith |
 | Wood | Storage Hall, shops | Woodcutters; the Maintenance Worker stocks the shops |
-| Fine wood, core wood | Storage Hall, Blacksmith (up to 100 each) | Woodcutters |
-| Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Blacksmith, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |
+| Fine wood, core wood | Storage Hall, Smithy (up to 100 each) | Woodcutters |
+| Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Smithy, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |
 | Stone | Storage Hall | Adventurers (mine stone) |
 | Resin | Storage Hall | Adventurers (hunt greylings) |
 | Feathers | Storage Hall | Hunters (Plains hunts), Adventurers (burial chambers) |
@@ -903,7 +903,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - **Farm** - see [The Farms](#the-farms)
 - **Bakery**
 - **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), a T.W.I.G., and chests: extra weapons and trinkets; arrows (poison or better); practice arrows (ironhead or worse); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; onion soup and cooked lox meat; lox meat pies; medium stamina and healing meads; and the rest of the meads with the Dvergr foods
-- **Blacksmith** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
+- **Smithy** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
 - **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, at least 4 fermenters, 4-5 beehives
 - **Cookhouse**
 - **City walls**

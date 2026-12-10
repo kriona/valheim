@@ -288,9 +288,10 @@ namespace VikingVillages
 			{
 				"Shop", new[]
 				{
-					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
+					// The coins in the black metal chests, which stand beside the treasure chests on each level
 					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Coins"),
+					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Coins"),
 					Misc(All("Fireworks*"))
 				}

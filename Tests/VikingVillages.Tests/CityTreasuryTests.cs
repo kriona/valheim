@@ -16,7 +16,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityTreasury.GoesForCoins(0));
 			Assert.True(CityTreasury.GoesForCoins(CityTreasury.CoinChestHolds - 1));
 			Assert.False(CityTreasury.GoesForCoins(CityTreasury.CoinChestHolds));
-			Assert.Equal(23976, CityTreasury.CoinChestHolds);
+			Assert.Equal(31968, CityTreasury.CoinChestHolds);
 		}
 
 		/// <summary>

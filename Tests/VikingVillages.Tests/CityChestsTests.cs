@@ -21,6 +21,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Shop's coin chests, the city's treasury, are its blueprint's black metal chests, whose 32 slots
+		/// CityTreasury.CoinChestHolds counts on, and that only they are its treasury
+		/// </summary>
+		[Fact]
+		public void KeepsCoinsInBlackMetalChests()
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(CityTreasury.Building);
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
+			foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in chests)
+			{
+				bool coins = System.Array.Exists(CityTreasury.CoinChests, (int index) => chest.Value.Role == CityChests.RoleName(CityTreasury.Building, index));
+				Assert.Equal(coins, chest.Key.Prefab == "piece_chest_blackmetal");
+				Assert.Equal(coins, chest.Value.Treasury);
+			}
+		}
+
+		/// <summary>
 		/// Checks that each building's blueprint has a chest for every one of its roles, each of those chests gets its role,
 		/// and every chest's starting items are among what it keeps - chests past its roles keeping no role and starting
 		/// empty

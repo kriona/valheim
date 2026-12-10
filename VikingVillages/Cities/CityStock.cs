@@ -54,10 +54,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The building whose chests hold the city's treasury, and which of its chests, by their place in its roles - the
-		/// Shop's 2 chests of coins
+		/// Shop's 2 chests of coins (see CityTreasury.CoinChests)
 		/// </summary>
 		internal const string TreasuryBuilding = "Shop";
-		internal static readonly int[] TreasuryChests = { 2, 3 };
+		internal static readonly int[] TreasuryChests = { 1, 3 };
 
 		/// <summary>
 		/// On a city's chest, what it's for (see Chest.Label), shown on its hover in debug mode
@@ -262,8 +262,8 @@ namespace VikingVillages
 				"Shop", new[]
 				{
 					new Entry[0],
-					new Entry[0],
 					new[] { S("Coins", 1) },
+					new Entry[0],
 					new Entry[0],
 					Misc()
 				}
