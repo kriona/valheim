@@ -243,7 +243,8 @@ namespace VikingVillages
 	/// Moves a traveler's animal where its AI wouldn't take it - carrying its traveler riding it, walking along a path
 	/// to where it takes them, and heading off out of sight once its traveler has gone, the way the game's night monsters
 	/// leave at dawn, gone once no player is near - or for a valkyrie, flying, and coming down to her traveler when they
-	/// call her as they leave (see TravelerPet)
+	/// call her as they leave. A wolf at a city heads into the farmhouse to its den, turns there and lies still, and
+	/// opens the doors in its way (see TravelerPet)
 	/// </summary>
 	/// <remarks>
 	/// A valkyrie's own patch on the AI's update flies her wherever she's piloted (see ValkyrieAIFlightPatch), so the two
@@ -253,18 +254,23 @@ namespace VikingVillages
 	public static class TravelerPetMovePatch
 	{
 		/// <summary>
-		/// Moves an animal carrying its traveler, departing, or a valkyrie coming down to her traveler, in place of its AI
+		/// Moves an animal carrying its traveler, departing, a valkyrie coming down to her traveler, or a wolf heading to
+		/// its den, turning there or lying in it, in place of its AI, after opening any door in a wolf's way
 		/// </summary>
 		/// <param name="__instance">The animal's AI</param>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="__result">Whether the AI's update ran, set to true</param>
-		/// <returns>False for an animal carrying its traveler or departing, to skip the AI's own update</returns>
+		/// <returns>False when it moves the animal, to skip the AI's own update</returns>
 		private static bool Prefix(MonsterAI __instance, float dt, ref bool __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
 			if (pet == null || !__instance.m_nview.IsOwner())
 			{
 				return(true);
+			}
+			if (pet.UsesDoors())
+			{
+				VikingDoors.Update(__instance.m_character);
 			}
 			if (pet.Departing())
 			{
@@ -284,12 +290,85 @@ namespace VikingVillages
 			{
 				pet.FlyDown(down);
 			}
+			else if (pet.Resting())
+			{
+				__instance.StopMoving();
+			}
+			else if (pet.Turning(out UnityEngine.Vector3 facing))
+			{
+				__instance.StopMoving();
+				__instance.LookTowards(facing);
+			}
+			else if (pet.HeadingIn(out UnityEngine.Vector3 den))
+			{
+				if (__instance.MoveTo(dt, den, 0f, false))
+				{
+					__instance.StopMoving();
+				}
+			}
 			else
 			{
 				return(true);
 			}
 			__result = true;
 			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Walks a traveler's wolf at a city through doors the way PC vikings walk through them (see VikingDoors.Steer) - to
+	/// the point before a door on its way, then straight through the doorway - whatever its AI moves it toward, its den
+	/// in the farmhouse or an enemy outside it
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.MoveTo))]
+	public static class TravelerPetDoorPatch
+	{
+		/// <summary>
+		/// Moves a wolf whose way goes through a door toward the door in place of where it's going - straight through the
+		/// doorway once it's lined up, skipping the game's move, or otherwise sending the game's move to the point before
+		/// the door, where it has to get all the way to
+		/// </summary>
+		/// <param name="__instance">The AI moving</param>
+		/// <param name="point">Where it's going, set to the point before the door</param>
+		/// <param name="dist">How near there counts as there, set to the least</param>
+		/// <param name="run">True to run</param>
+		/// <param name="__result">Set to false, as it isn't there yet, when the game's move is skipped</param>
+		/// <param name="__state">Set to whether it was sent toward a door</param>
+		/// <returns>False to skip the game's move</returns>
+		private static bool Prefix(BaseAI __instance, ref UnityEngine.Vector3 point, ref float dist, bool run, ref bool __result, out bool __state)
+		{
+			__state = false;
+			Character character = __instance.m_character;
+			TravelerPet pet = TravelerPet.Of(character);
+			if (pet == null || character.m_flying || !pet.UsesDoors() || !VikingDoors.Steer(character, point, out UnityEngine.Vector3 waypoint, out bool direct))
+			{
+				return(true);
+			}
+			__state = true;
+			if (direct)
+			{
+				UnityEngine.Vector3 way = waypoint - __instance.transform.position;
+				way.y = 0f;
+				__instance.MoveTowards(way, run);
+				__result = false;
+				return(false);
+			}
+			point = waypoint;
+			dist = 0f;
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a move sent toward a door say it isn't where it was going yet, though it may be at the door
+		/// </summary>
+		/// <param name="__state">Whether it was sent toward a door</param>
+		/// <param name="__result">Whether it's there</param>
+		private static void Postfix(bool __state, ref bool __result)
+		{
+			if (__state)
+			{
+				__result = false;
+			}
 		}
 	}
 }

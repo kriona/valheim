@@ -129,7 +129,7 @@ Viking Villages works on its own, and interacts with these mods when they're ins
 - **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
 
 Used in creating this mod:
-- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the village buildings that come with the mod were designed with it and saved as its blueprints, which are built into the mod (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
+- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - aletheia and I built the village/city buildings and used PlanBuild to save them as blueprints this mod uses (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 
 ## Configuration
 

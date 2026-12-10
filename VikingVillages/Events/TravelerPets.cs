@@ -44,6 +44,15 @@ namespace VikingVillages
 		public static readonly int OrphanKey = "kriona.VikingVillages.petOrphan".GetStableHashCode();
 
 		/// <summary>
+		/// On a traveler's wolf visiting a city, where it lies in the farmhouse of the farm it keeps to (see WolfDen) and
+		/// the way it faces there, in degrees, once found, and whether it's lying down, which every client poses it by (see
+		/// WolfLiePose)
+		/// </summary>
+		public static readonly int DenKey = "kriona.VikingVillages.petDen".GetStableHashCode();
+		public static readonly int DenYawKey = "kriona.VikingVillages.petDenYaw".GetStableHashCode();
+		public static readonly int LyingKey = "kriona.VikingVillages.petLying".GetStableHashCode();
+
+		/// <summary>
 		/// How likely a traveler is to bring an animal from a biome that has one, and the most stars it has
 		/// </summary>
 		internal const float PetChance = 0.5f;

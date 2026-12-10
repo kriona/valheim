@@ -13,8 +13,8 @@ namespace VikingVillages
 	/// traveler fights what it fights, turns on a player its traveler is angry at, and a player hurting it angers its
 	/// traveler and the village. It goes with its traveler as they leave, and once they're gone it heads off out of
 	/// sight too, the way they do, a valkyrie flying. Left to the village when its traveler dies, it's an ordinary tamed
-	/// animal from then on. At a city, a wolf keeps to one of its farms instead (see FarmSpot), and a valkyrie lands her
-	/// traveler outside the walls
+	/// animal from then on. At a city, a wolf keeps to the farmhouse of one of its farms instead, lying down inside and
+	/// getting up to fight (see Den), and a valkyrie lands her traveler outside the walls
 	/// </summary>
 	/// <remarks>
 	/// Added to the animal as it loads on any client (see TravelerPetLoadPatch), and run on the client that owns it
@@ -103,6 +103,41 @@ namespace VikingVillages
 		private const float HeraldReach = 60f;
 
 		/// <summary>
+		/// For a wolf at a city - how often it looks again for its den in the farmhouse when it found none, in seconds, how
+		/// near the den across the ground and up or down it counts as there, in meters, how far off it can face from the
+		/// den's way and still lie down, in degrees, how long it heads in before lying down wherever it got to, and how
+		/// long it stays up after being hurt, in seconds, and how near an enemy gets it up, in meters
+		/// </summary>
+		private const float DenRetry = 10f;
+		private const float DenReach = 0.6f;
+		private const float DenLevel = 1f;
+		private const float FaceAngle = 20f;
+		private const float HeadInMax = 60f;
+		private const float HurtWake = 15f;
+		private const float WakeReach = 25f;
+
+		/// <summary>
+		/// For a wolf at a city - when it next looks for its den, as of this check whether it heads into the farmhouse to
+		/// its den, where that is, whether it turns there to face the den's way, which way that is, and whether it lies
+		/// down, since when it's been heading in, below 0 while it isn't, and when it was last hurt
+		/// </summary>
+		private float denLookAt;
+		private bool headingIn;
+		private Vector3 denTo;
+		private bool turning;
+		private Vector3 faceTo;
+		private bool lieNow;
+		private float headingSince = -1f;
+		private float hurtAt = -1000f;
+
+		/// <summary>
+		/// The wolf's pose lying down on this client, while it's down or getting up, and whether its skeleton turned out
+		/// not to take it
+		/// </summary>
+		private WolfLiePose pose;
+		private bool poseFailed;
+
+		/// <summary>
 		/// Finds the traveler's animal a character is
 		/// </summary>
 		/// <param name="character">The character, or null</param>
@@ -169,6 +204,10 @@ namespace VikingVillages
 				pets.Remove(animal);
 				animal.m_onDamaged -= OnDamaged;
 			}
+			if (pose != null)
+			{
+				Destroy(pose);
+			}
 		}
 
 		/// <summary>
@@ -210,6 +249,49 @@ namespace VikingVillages
 		{
 			to = carryTo;
 			return(carrying && !departing);
+		}
+
+		/// <summary>
+		/// Checks whether a wolf is lying down, which the game's AI leaves still (see TravelerPetMovePatch)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool Resting()
+		{
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetBool(TravelerPets.LyingKey));
+		}
+
+		/// <summary>
+		/// Checks whether a wolf at a city stands at its den turning to face the den's way before it lies down, which the
+		/// game's AI leaves to it (see TravelerPetMovePatch)
+		/// </summary>
+		/// <param name="facing">Set to the way it turns to</param>
+		/// <returns>True when it is</returns>
+		public bool Turning(out Vector3 facing)
+		{
+			facing = faceTo;
+			return(turning && !departing);
+		}
+
+		/// <summary>
+		/// Checks whether a wolf at a city heads into the farmhouse to its den, which the game's AI leaves to it (see
+		/// TravelerPetMovePatch)
+		/// </summary>
+		/// <param name="to">Set to its den</param>
+		/// <returns>True when it does</returns>
+		public bool HeadingIn(out Vector3 to)
+		{
+			to = denTo;
+			return(headingIn && !departing);
+		}
+
+		/// <summary>
+		/// Checks whether the animal walks through doors the way PC vikings do (see VikingDoors) - a wolf at a city with a
+		/// den in a farmhouse, until it's left to the village
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool UsesDoors()
+		{
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetVec3(TravelerPets.DenKey, Vector3.zero) != Vector3.zero && !Orphaned());
 		}
 
 		/// <summary>
@@ -339,18 +421,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks to the traveler every CheckInterval seconds on the animal's owner - naming the animal once its traveler
-		/// has a name, heading off once the traveler has gone, fighting what the traveler fights, and otherwise keeping
-		/// to where it belongs (see Keep)
+		/// Poses the animal lying down or standing on every client, as its ZDO says, and looks to the traveler every
+		/// CheckInterval seconds on the animal's owner (see Think), noting whether it lies down
 		/// </summary>
 		private void Update()
 		{
-			if (Time.time < nextCheck || animal == null || ai == null || nview == null || !nview.IsValid() || !nview.IsOwner() || animal.IsDead())
+			if (animal == null || ai == null || nview == null || !nview.IsValid())
+			{
+				return;
+			}
+			Pose();
+			if (Time.time < nextCheck || !nview.IsOwner() || animal.IsDead())
 			{
 				return;
 			}
 			nextCheck = Time.time + CheckInterval;
+			headingIn = false;
+			turning = false;
+			lieNow = false;
+			Think(nview.GetZDO());
+			SetLying(lieNow);
+		}
+
+		/// <summary>
+		/// Lays the animal down on this client while its ZDO says it's lying (see WolfLiePose), and gets it back up once it
+		/// isn't
+		/// </summary>
+		private void Pose()
+		{
+			bool down = (nview.GetZDO().GetBool(TravelerPets.LyingKey) && !animal.IsDead());
+			if (down && pose == null && !poseFailed)
+			{
+				pose = WolfLiePose.Lay(animal);
+				poseFailed = (pose == null);
+			}
+			else if (pose != null && !pose.Held)
+			{
+				pose.Lying = down;
+			}
+		}
+
+		/// <summary>
+		/// Notes in the animal's ZDO whether it's lying down, writing only a change, and stops it as it lies down
+		/// </summary>
+		/// <param name="down">Whether it's lying down</param>
+		private void SetLying(bool down)
+		{
 			ZDO zdo = nview.GetZDO();
+			if (zdo.GetBool(TravelerPets.LyingKey) == down)
+			{
+				return;
+			}
+			zdo.Set(TravelerPets.LyingKey, down);
+			if (down)
+			{
+				ai.StopMoving();
+			}
+		}
+
+		/// <summary>
+		/// Looks to the traveler on the animal's owner - naming the animal once its traveler has a name, heading off once
+		/// the traveler has gone, fighting what the traveler fights, and otherwise keeping to where it belongs (see Keep)
+		/// </summary>
+		/// <param name="zdo">The animal's ZDO, owned by this client</param>
+		private void Think(ZDO zdo)
+		{
 			if (zdo.GetBool(TravelerPets.OrphanKey))
 			{
 				if (owner != null || ai.GetFollowTarget() != null)
@@ -382,7 +517,8 @@ namespace VikingVillages
 				}
 				else
 				{
-					Stay(zdo.GetVec3(TravelerPets.SpotKey, transform.position));
+					// A wolf at a city keeps to its den while its traveler is out of reach
+					Den(zdo, null, -1, zdo.GetVec3(TravelerPets.SpotKey, transform.position));
 				}
 				return;
 			}
@@ -669,10 +805,11 @@ namespace VikingVillages
 				Stay(zdo.GetVec3(TravelerPets.SpotKey, transform.position));
 				return;
 			}
-			// At a city, a wolf keeps to one of its farms, outside the walls day and night, rather than by its traveler
+			// At a city, a wolf keeps to the farmhouse of one of its farms, outside the walls day and night, rather than by
+			// its traveler
 			if (FarmSpot(village, zdo, out Vector3 farm))
 			{
-				Stay(farm);
+				Den(zdo, village, farmIndex, farm);
 				return;
 			}
 			if (village.HouseAround(owner.transform.position, 0f, out VillagePaths.House house))
@@ -684,10 +821,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The spot on a city's farm a wolf keeps to, once found, and whether it has been looked for
+		/// The spot on a city's farm a wolf keeps to, once found, whether it has been looked for, and the farm's index in
+		/// the city's plan, or -1
 		/// </summary>
 		private Vector3 farmSpot;
 		private bool farmLooked;
+		private int farmIndex = -1;
 
 		/// <summary>
 		/// Finds the spot a wolf visiting a city keeps to - the middle of one of the city's farms, picked by the wolf's ZDO
@@ -714,7 +853,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Vector2 middle = plan.Farms[(zdo.m_uid.GetHashCode() & 0x7FFFFFFF) % plan.Farms.Count].Box.Center;
+			farmIndex = (zdo.m_uid.GetHashCode() & 0x7FFFFFFF) % plan.Farms.Count;
+			Vector2 middle = plan.Farms[farmIndex].Box.Center;
 			Vector3 anchor = village.Zdo.GetPosition();
 			spot = new Vector3(anchor.x + middle.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + middle.y);
 			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, spot, 5f, Pathfinding.AgentType.Humanoid))
@@ -723,6 +863,118 @@ namespace VikingVillages
 			}
 			farmSpot = spot;
 			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " keeps to the farm at " + spot.ToString("F0") + " of " + VillageNames.Get(village));
+			return(true);
+		}
+
+		/// <summary>
+		/// Keeps a wolf visiting a city in the farmhouse of the farm it keeps to - heading in through its door to its den
+		/// (see WolfDen), turning there to face the den's way and lying down, or lying down wherever it got to when it
+		/// can't get there. It gets up to fight an enemy that comes within WakeReach, or once it's hurt, and heads back in
+		/// after. Until its den is found, or when the farmhouse has no room for it, it waits around a spot
+		/// </summary>
+		/// <param name="zdo">The wolf's ZDO, owned by this client</param>
+		/// <param name="village">The city, or null when its den isn't to be looked for</param>
+		/// <param name="farm">The farm's index in the city's plan, or -1</param>
+		/// <param name="fallback">The spot it waits around without a den</param>
+		private void Den(ZDO zdo, Village village, int farm, Vector3 fallback)
+		{
+			if (!FindDen(zdo, village, farm))
+			{
+				Stay(fallback);
+				return;
+			}
+			Vector3 den = zdo.GetVec3(TravelerPets.DenKey, Vector3.zero);
+			if (ai.GetFollowTarget() != null)
+			{
+				ai.SetFollowTarget(null);
+			}
+			if (Roused())
+			{
+				headingSince = -1f;
+				Stay(den);
+				return;
+			}
+			if (zdo.GetBool(TravelerPets.LyingKey))
+			{
+				lieNow = true;
+				return;
+			}
+			if (headingSince < 0f)
+			{
+				headingSince = Time.time;
+			}
+			bool there = (Utils.DistanceXZ(transform.position, den) <= DenReach && Mathf.Abs(transform.position.y - den.y) <= DenLevel);
+			if (!there && Time.time - headingSince < HeadInMax)
+			{
+				headingIn = true;
+				denTo = den;
+				return;
+			}
+			Vector3 facing = Quaternion.Euler(0f, zdo.GetFloat(TravelerPets.DenYawKey, 0f), 0f) * Vector3.forward;
+			if (there && !ai.IsLookingTowards(facing, FaceAngle))
+			{
+				turning = true;
+				faceTo = facing;
+				return;
+			}
+			if (!there)
+			{
+				Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " couldn't get to its den at " + den.ToString("F1") + " in " + HeadInMax.ToString("F0") + "s, and lies down at " + transform.position.ToString("F1"));
+			}
+			headingSince = -1f;
+			lieNow = true;
+		}
+
+		/// <summary>
+		/// Finds a wolf's den in the farmhouse of the farm it keeps to, noting it in its ZDO - looking again every DenRetry
+		/// seconds while there's none, as the farmhouse may not be loaded or built yet
+		/// </summary>
+		/// <param name="zdo">The wolf's ZDO, owned by this client</param>
+		/// <param name="village">The city, or null when it isn't to be looked for</param>
+		/// <param name="farm">The farm's index in the city's plan, or -1</param>
+		/// <returns>True when its den is known</returns>
+		private bool FindDen(ZDO zdo, Village village, int farm)
+		{
+			if (zdo.GetVec3(TravelerPets.DenKey, Vector3.zero) != Vector3.zero)
+			{
+				return(true);
+			}
+			if (village == null || farm < 0 || Time.time < denLookAt)
+			{
+				return(false);
+			}
+			denLookAt = Time.time + DenRetry;
+			long start = PerfLog.Start();
+			bool found = WolfDen.Find(village, farm, ai.m_pathAgentType, out Vector3 den, out float yaw);
+			PerfLog.End(PerfLog.LifeGroup, "wolf den: find", start);
+			if (!found)
+			{
+				return(false);
+			}
+			zdo.Set(TravelerPets.DenKey, den);
+			zdo.Set(TravelerPets.DenYawKey, yaw);
+			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " lies in the farmhouse at " + den.ToString("F1") + ", facing " + yaw.ToString("F0") + " degrees, of " + VillageNames.Get(village));
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a wolf at a city is up to fight - hurt within HurtWake seconds, or with an enemy within WakeReach,
+		/// which it takes up
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool Roused()
+		{
+			if (Time.time - hurtAt < HurtWake)
+			{
+				return(true);
+			}
+			Character enemy = Village.FindEnemyNear(transform.position, WakeReach);
+			if (enemy == null || !BaseAI.IsEnemy(animal, enemy))
+			{
+				return(false);
+			}
+			ai.m_targetCreature = enemy;
+			ai.SetAlerted(true);
 			return(true);
 		}
 
@@ -787,14 +1039,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a player hurting the animal count as hurting its traveler - angering the traveler however far off, and every
-		/// viking near either of them, the way the game angers those near a viking a player hurts - on the client the
-		/// animal is hurt on
+		/// Notes when the animal was hurt, which gets a wolf lying in its den up (see Roused), and has a player hurting it
+		/// count as hurting its traveler - angering the traveler however far off, and every viking near either of them, the
+		/// way the game angers those near a viking a player hurts - on the client the animal is hurt on
 		/// </summary>
 		/// <param name="damage">The damage dealt</param>
 		/// <param name="attacker">Who dealt it, or null</param>
 		private void OnDamaged(float damage, Character attacker)
 		{
+			if (damage > 0f)
+			{
+				hurtAt = Time.time;
+			}
 			if (damage <= 0f || attacker == null || !attacker.IsPlayer() || Orphaned())
 			{
 				return;

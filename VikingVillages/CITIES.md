@@ -707,7 +707,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 - ✅66% chance a day, no cooldown, rolled twice a day - up to 2 traveling Vikings, from different biomes
 - ✅Traveling Vikings can come from the easier biomes too, the Meadows through the Mountains. These arrive through the portal hub's portal from their biome and leave through it, and talk about visiting the city and its Vikings and about their village on the other side of the portal, rather than about traveling from one city to the next
-- ✅A valkyrie lands outside the city, and perches on its buildings and walls. A wolf stays on a farm, outside the walls at night, even with its Viking come through a portal
+- ✅A valkyrie lands outside the city, and perches on its buildings and walls. A wolf stays in a farm's farmhouse, outside the walls at night, even with its Viking come through a portal, lying down on its floor and getting up to fight
 - ✅The traveling Viking stays in the city and farm and sleeps in a tavern
 - ✅The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
 
