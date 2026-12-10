@@ -5,14 +5,15 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Puts a creature the barrier over a city's moat keeps out back on top of the nearer bank once its own movement or
-	/// a push takes it over the moat or onto the slope of its side (see CityMoat)
+	/// a push takes it over the moat or onto the slope of its side, and out past the moat's far side once it ends up
+	/// down at its floor anyway (see CityMoat)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.CustomFixedUpdate))]
 	public static class CityMoatBarrierPatch
 	{
 		/// <summary>
-		/// Moves the creature back on top of the bank, stopping it moving any farther toward the moat or falling, on the
-		/// client that owns it
+		/// Moves the creature back on top of the bank, stopping it moving any farther toward the moat or falling, or out
+		/// of the moat when it's down at its floor, on the client that owns it
 		/// </summary>
 		/// <param name="__instance">The creature</param>
 		private static void Postfix(Character __instance)
@@ -22,8 +23,17 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 position = __instance.m_body.position;
-			if (!CityMoat.Barred(position, out Vector3 bank) || !CityMoat.KeepsOut(__instance) || __instance.IsAttached())
+			bool barred = CityMoat.Barred(position, out Vector3 bank);
+			if ((!barred && !CityMoat.Fallen(position, out bank)) || !CityMoat.KeepsOut(__instance) || __instance.IsAttached())
 			{
+				return;
+			}
+			if (!barred)
+			{
+				__instance.m_body.position = bank;
+				__instance.transform.position = bank;
+				__instance.m_body.linearVelocity = Vector3.zero;
+				Plugin.Log.LogInfo("City: lifted " + __instance.GetHoverName() + " out of the moat at " + position.ToString("F0") + " onto its far side at " + bank.ToString("F0"));
 				return;
 			}
 			__instance.m_body.position = bank;

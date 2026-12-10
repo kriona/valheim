@@ -137,6 +137,7 @@ What the design takes for granted unless you say otherwise:
 - Where the ground outside lies lower than the city, like by the sea, the moat's outer side is only as high as that ground, and where it lies lower than the moat's floor, the moat opens straight out onto it
 - A strip of ground between the foot of the walls and the moat, set with sharp stakes pointing outward
 - ✅An invisible barrier keeps out the Vikings, the Dvergr and the traveling Vikings' animals - they can't walk in or be pushed in. Players and monsters pass it
+- ✅One of them that ends up down in the moat anyway is lifted out onto the ground past its outer side
 
 ### The Farms
 

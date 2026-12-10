@@ -56,6 +56,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a creature down at the moat's floor is put out past its far side - straight out across the side
+		/// nearest it, wherever it is in the moat, under the drawbridge too, and FloorLanding past it, clear of a farm's
+		/// fence along it
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 43f, 0)]
+		[InlineData(10f, 48f, 0)]
+		[InlineData(0f, 46f, 0)]
+		[InlineData(-55f, 0f, 3)]
+		[InlineData(53f, -20f, 1)]
+		[InlineData(30f, -45f, 2)]
+		public void LiftsOutPastTheFarSide(float x, float z, int side)
+		{
+			CityLayout.Box landing = Line.Grow(To + CityMoat.FloorLanding);
+			Vector2 point = new Vector2(x, z);
+			Vector2 outside = CityMoat.OutAcross(landing, point, 0f);
+			Vector2 outward = CityLayout.Sides[side];
+			Vector2 axis = CityWalls.AxisOf(side);
+			Assert.Equal(CityLayout.Reach(Line, side) + To + CityMoat.FloorLanding, Vector2.Dot(outside, outward), 3);
+			Assert.Equal(Vector2.Dot(point, axis), Vector2.Dot(outside, axis), 3);
+			Assert.True(CityMoat.FloorLanding - CityPlan.MoatFenceOut >= 0.75f);
+			Assert.True(CityMoat.FloorLanding < CityFarms.StartPastMoat);
+		}
+
+		/// <summary>
 		/// Checks that with the city's coordinates starting between heightmap points, the banks move to where the
 		/// heightmap's ground starts to drop - the near bank in to its outermost whole meter on the flat ground, the far
 		/// bank out to its last whole meter before the moat

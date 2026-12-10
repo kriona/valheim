@@ -8,14 +8,15 @@ namespace VikingVillages
 	/// <summary>
 	/// The invisible barrier over a city's moat (see CITIES.md's The Moat) - the Vikings, the Dvergr and the traveler's
 	/// animals can't walk or be pushed into the moat, while players and monsters pass. A creature it keeps out that
-	/// ends up over the moat is put back on the nearer bank (see CityMoatPatches), and a PC or NPC Viking's paths leave
-	/// the moat out (see Mark)
+	/// ends up over the moat is put back on the nearer bank, and one that ends up down at its floor anyway is put out
+	/// past its far side (see CityMoatPatches), and a PC or NPC Viking's paths leave the moat out (see Mark)
 	/// </summary>
 	/// <remarks>
 	/// The barrier covers the moat from bank to bank all around the walls, apart from each gate's drawbridge, and
-	/// reaches from MoatBelow under the moat's floor to MoatAbove over the city's ground. Its banks are where the
-	/// heightmap's ground starts to drop, so it takes in the slope of each side too. A creature already down at the
-	/// moat's floor is left where it is, rather than pinned against its sides
+	/// reaches from FloorClear over the moat's floor to MoatAbove over the city's ground. Its banks are where the
+	/// heightmap's ground starts to drop, so it takes in the slope of each side too. Below it, down to MoatBelow under
+	/// the floor and under the drawbridges too, a creature is lifted out of the moat rather than pinned against its
+	/// sides
 	/// </remarks>
 	internal static class CityMoat
 	{
@@ -39,6 +40,12 @@ namespace VikingVillages
 		/// How far onto the bank a creature is put back, in meters
 		/// </summary>
 		internal const float BankSlack = 0.05f;
+
+		/// <summary>
+		/// How far out past the moat's far side a creature down at its floor is put, in meters - past the roundpole fence
+		/// along a farm's side of it (see CityPlan.MoatFenceOut), with room for its body, and short of the farm's things
+		/// </summary>
+		internal const float FloorLanding = CityPlan.MoatFenceOut + 1f;
 
 		/// <summary>
 		/// How far a gate stands off its side of the walls' line and still counts as on it, in meters
@@ -162,6 +169,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds where a creature down at a city's moat's floor, under where the barrier reaches, is put - straight out
+		/// across the moat's nearest far side, FloorLanding past it, on top of the ground there. Under a drawbridge counts
+		/// too, since the floor there is as far down
+		/// </summary>
+		/// <param name="position">Where the creature stands</param>
+		/// <param name="landing">Where it's put</param>
+		/// <returns>False when it isn't down in a moat</returns>
+		internal static bool Fallen(Vector3 position, out Vector3 landing)
+		{
+			landing = position;
+			foreach (Site site in Sites())
+			{
+				CityPlan plan = site.Plan;
+				float floor = site.Origin.y - CityPlan.MoatDepth;
+				if (position.y >= floor + FloorClear || position.y < floor - MoatBelow)
+				{
+					continue;
+				}
+				Vector2 point = new Vector2(position.x - site.Origin.x, position.z - site.Origin.z);
+				if (!site.Far.Contains(point) || site.Near.Contains(point))
+				{
+					continue;
+				}
+				Vector2 outside = OutAcross(plan.Walls.Line.Grow(plan.MoatTo + FloorLanding), point, 0f);
+				landing = new Vector3(outside.x + site.Origin.x, site.Origin.y, outside.y + site.Origin.z);
+				if (ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(landing, out float ground))
+				{
+					landing.y = ground;
+				}
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether a point is over a city's moat at any height, its drawbridges aside
 		/// </summary>
 		/// <param name="position">The point</param>
@@ -223,22 +265,47 @@ namespace VikingVillages
 		internal static Vector2 BankOf(CityLayout.Box near, CityLayout.Box far, Vector2 point, float slack)
 		{
 			float toNear = CityPlan.DistanceOutside(near, point);
-			float[] toFar = { far.Max.y - point.y, far.Max.x - point.x, point.y - far.Min.y, point.x - far.Min.x };
-			int nearest = 0;
-			for (int side = 1; side < 4; side++)
-			{
-				if (toFar[side] < toFar[nearest])
-				{
-					nearest = side;
-				}
-			}
-			if (toNear <= toFar[nearest])
+			if (toNear <= ToNearestSide(far, point, out _))
 			{
 				Vector2 onBank = Vector2.Max(near.Min, Vector2.Min(near.Max, point));
 				Vector2 inward = onBank - point;
 				return((inward.sqrMagnitude > 0f) ? onBank + inward.normalized * slack : onBank);
 			}
-			return(point + CityLayout.Sides[nearest] * (toFar[nearest] + slack));
+			return(OutAcross(far, point, slack));
+		}
+
+		/// <summary>
+		/// Moves a point inside a box straight out across its nearest side
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="point">The point, inside it</param>
+		/// <param name="slack">How far past the side it's put, in meters</param>
+		/// <returns>Where it's put</returns>
+		internal static Vector2 OutAcross(CityLayout.Box box, Vector2 point, float slack)
+		{
+			float distance = ToNearestSide(box, point, out int side);
+			return(point + CityLayout.Sides[side] * (distance + slack));
+		}
+
+		/// <summary>
+		/// Finds the side of a box nearest a point inside it
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="point">The point, inside it</param>
+		/// <param name="side">Set to the side, as an index into CityLayout.Sides</param>
+		/// <returns>How far the side is from the point, in meters</returns>
+		private static float ToNearestSide(CityLayout.Box box, Vector2 point, out int side)
+		{
+			float[] distances = { box.Max.y - point.y, box.Max.x - point.x, point.y - box.Min.y, point.x - box.Min.x };
+			side = 0;
+			for (int other = 1; other < 4; other++)
+			{
+				if (distances[other] < distances[side])
+				{
+					side = other;
+				}
+			}
+			return(distances[side]);
 		}
 
 		/// <summary>
