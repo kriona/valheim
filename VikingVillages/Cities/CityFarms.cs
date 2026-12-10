@@ -299,8 +299,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A farm - the gate's side, where the path leaves the walls and its direction out, the path, its things, all the
-		/// ground it takes, and its terraces, nearest the walls first
+		/// A farm - the gate's side, where the path leaves the walls and its direction out, the path, its things, the box
+		/// all the ground it takes lies within, the pieces of ground it levels (see GroundOf), and its terraces, nearest
+		/// the walls first
 		/// </summary>
 		internal class Farm
 		{
@@ -310,6 +311,7 @@ namespace VikingVillages
 			public CityLayout.Box Path;
 			public List<Thing> Things = new List<Thing>();
 			public CityLayout.Box Box;
+			public List<CityLayout.Box> Ground = new List<CityLayout.Box>();
 			public List<Terrace> Terraces = new List<Terrace>();
 
 			/// <summary>
@@ -321,6 +323,26 @@ namespace VikingVillages
 			public float LevelAt(Vector2 point)
 			{
 				return(TerraceLevel(Terraces, Vector2.Dot(point, Out)));
+			}
+
+			/// <summary>
+			/// Gets how far a point lies from the ground the farm levels, grown by a margin
+			/// </summary>
+			/// <param name="point">The point, in the city's coordinates</param>
+			/// <param name="margin">How far past each piece of its ground to measure from, in meters</param>
+			/// <returns>The distance, 0 on it</returns>
+			public float DistanceFrom(Vector2 point, float margin)
+			{
+				float nearest = float.MaxValue;
+				foreach (CityLayout.Box piece in Ground)
+				{
+					nearest = Mathf.Min(nearest, piece.Grow(margin).DistanceTo(point));
+					if (nearest <= 0f)
+					{
+						break;
+					}
+				}
+				return(nearest);
 			}
 		}
 
@@ -706,6 +728,7 @@ namespace VikingVillages
 				Vector2 middle = gate + outward * (lineAt + start / 2f - Vector2.Dot(gate, outward));
 				landing.Path = CityLayout.Box.Around(middle, Turned(new Vector2(CityLayout.GateRoadWidth / 2f, start / 2f), side));
 				landing.Box = landing.Path;
+				landing.Ground.Add(landing.Path);
 				landing.Terraces.Add(new Terrace { From = lineAt, To = lineAt + start, Level = 0f });
 				landings.Add(landing);
 			}
@@ -838,7 +861,59 @@ namespace VikingVillages
 				box = box.Union(thing.Box);
 			}
 			farm.Box = box;
+			farm.Ground = GroundOf(farm, walls.Line, start);
 			return(farm);
+		}
+
+		/// <summary>
+		/// Gets where a dirt path from a farm's thing meets its stone path - the nearest point of the stone path
+		/// </summary>
+		/// <param name="farm">The farm, its path laid</param>
+		/// <param name="from">Where the dirt path starts, the thing's middle</param>
+		/// <returns>Where it ends</returns>
+		internal static Vector2 PathEnd(Farm farm, Vector2 from)
+		{
+			return(new Vector2(Mathf.Clamp(from.x, farm.Path.Min.x, farm.Path.Max.x), Mathf.Clamp(from.y, farm.Path.Min.y, farm.Path.Max.y)));
+		}
+
+		/// <summary>
+		/// Lists the pieces of ground a farm levels, before CityPlan.FarmMargin around each - its stone path, each of its
+		/// things, the dirt path to each of its farmhouse, fields, pen and windmills, and the strip by the moat its fence
+		/// stands along, as far along the walls as its fields and pens reach and no farther than the moat's corners (see
+		/// CityPlan.AddMoatFence) - leaving the rest of the box they lie in as the world made it
+		/// </summary>
+		/// <param name="farm">The farm, laid out</param>
+		/// <param name="line">The walls' line</param>
+		/// <param name="start">How far out from the walls' line the farm starts</param>
+		/// <returns>The pieces of ground</returns>
+		internal static List<CityLayout.Box> GroundOf(Farm farm, CityLayout.Box line, float start)
+		{
+			List<CityLayout.Box> ground = new List<CityLayout.Box> { farm.Path };
+			Vector2 along = CityWalls.AxisOf(farm.Side);
+			float low = float.MaxValue;
+			float high = float.MinValue;
+			foreach (Thing thing in farm.Things)
+			{
+				ground.Add(thing.Box);
+				if (System.Array.IndexOf(CityPlan.FarmPathKinds, thing.Kind) >= 0)
+				{
+					ground.Add(CityLayout.Box.Of(thing.Center, PathEnd(farm, thing.Center)).Grow(CityPlan.FarmPathReach));
+				}
+				if (thing.Kind == Kind.Field || thing.Kind == Kind.Pen)
+				{
+					low = Mathf.Min(low, Vector2.Dot(thing.Box.Min, along));
+					high = Mathf.Max(high, Vector2.Dot(thing.Box.Max, along));
+				}
+			}
+			if (low <= high)
+			{
+				float moatTo = start - StartPastMoat;
+				low = Mathf.Max(low, Vector2.Dot(line.Min, along) - moatTo);
+				high = Mathf.Min(high, Vector2.Dot(line.Max, along) + moatTo);
+				float lineAt = CityLayout.Reach(line, farm.Side);
+				ground.Add(CityLayout.Box.Of(along * low + farm.Out * lineAt, along * high + farm.Out * (lineAt + start)));
+			}
+			return(ground);
 		}
 
 		/// <summary>

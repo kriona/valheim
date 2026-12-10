@@ -98,6 +98,62 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a farm levels only the ground it uses - its stone path, things and dirt paths and the strip by the
+		/// moat - and banks the rest of the box they lie in back toward the world's ground rather than leveling it, keeping
+		/// what grows on it far enough from the leveled ground where the ground hardly moves
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(42)]
+		public void LevelsOnlyTheGroundItUses(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			const float world = 5f;
+			const float nearLevel = 0.2f;
+			CityLayout.Box moat = plan.Walls.Line.Grow(plan.MoatTo);
+			List<CityFarms.Farm> leveled = new List<CityFarms.Farm>(plan.Farms);
+			leveled.AddRange(plan.Landings);
+			int banked = 0;
+			int keeps = 0;
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				Assert.Equal(1 + farm.Things.Count + farm.Things.FindAll((CityFarms.Thing thing) => System.Array.IndexOf(CityPlan.FarmPathKinds, thing.Kind) >= 0).Count + 1, farm.Ground.Count);
+				foreach (CityLayout.Box piece in farm.Ground)
+				{
+					foreach (Vector2 corner in new[] { piece.Min, piece.Max, new Vector2(piece.Min.x, piece.Max.y), new Vector2(piece.Max.x, piece.Min.y) })
+					{
+						if (!moat.Contains(corner))
+						{
+							Assert.Equal(farm.LevelAt(corner), plan.GroundAt(corner, world), 3);
+						}
+					}
+				}
+				for (float x = farm.Box.Min.x; x <= farm.Box.Max.x; x += 1f)
+				{
+					for (float z = farm.Box.Min.y; z <= farm.Box.Max.y; z += 1f)
+					{
+						Vector2 point = new Vector2(x, z);
+						if (moat.Contains(point) || leveled.Exists((CityFarms.Farm other) => other.DistanceFrom(point, CityPlan.FarmMargin) <= 0f))
+						{
+							continue;
+						}
+						float height = plan.GroundAt(point, world);
+						Assert.True(height > 0f && height <= world, "the ground at " + point + " is leveled to " + height);
+						banked++;
+						if (plan.KeepsGrowth(point, nearLevel))
+						{
+							Assert.True(farm.DistanceFrom(point, CityPlan.FarmMargin) > CityPlan.FarmBlend);
+							keeps++;
+						}
+					}
+				}
+			}
+			Assert.True(banked > 0, "every farm levels all of its box");
+			Assert.True(keeps > 0, "no farm keeps what grows in its box");
+		}
+
+		/// <summary>
 		/// Checks that a dirt path leads from each farmhouse, field, pen and windmill to its farm's stone path, ending on it,
 		/// and that the dirt stops at a field's and pen's fence
 		/// </summary>

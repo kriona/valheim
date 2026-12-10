@@ -508,7 +508,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The kinds of a farm's things a dirt path leads to from its stone path out
 		/// </summary>
-		private static readonly CityFarms.Kind[] FarmPathKinds = { CityFarms.Kind.Farmhouse, CityFarms.Kind.Field, CityFarms.Kind.Pen, CityFarms.Kind.Windmill };
+		internal static readonly CityFarms.Kind[] FarmPathKinds ={ CityFarms.Kind.Farmhouse, CityFarms.Kind.Field, CityFarms.Kind.Pen, CityFarms.Kind.Windmill };
 
 		/// <summary>
 		/// How far each side of its line a farm's dirt path reaches, in meters - wide enough to take in a field's or pen's
@@ -533,8 +533,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Vector2 end = new Vector2(Mathf.Clamp(thing.Center.x, farm.Path.Min.x, farm.Path.Max.x), Mathf.Clamp(thing.Center.y, farm.Path.Min.y, farm.Path.Max.y));
-				FarmPaths.Add(new KeyValuePair<Vector2, Vector2>(thing.Center, end));
+				FarmPaths.Add(new KeyValuePair<Vector2, Vector2>(thing.Center, CityFarms.PathEnd(farm, thing.Center)));
 			}
 		}
 
@@ -1315,9 +1314,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how high the city's ground is to be at a point, from its own height - level inside the moat, dug down
-		/// MoatDepth in the moat, its farms' terraces across the farms (see CityFarms.Farm.LevelAt), level across the
-		/// landing past each gate without a farm, and banking back to the ground as it was over Blend past the moat and
-		/// FarmBlend past the farms and landings
+		/// MoatDepth in the moat, its farms' terraces across the ground each farm levels (see CityFarms.GroundOf and
+		/// CityFarms.Farm.LevelAt), level across the landing past each gate without a farm, and banking back to the
+		/// ground as it was over Blend past the moat and FarmBlend past the farms' ground and landings
 		/// </summary>
 		/// <remarks>
 		/// The bank past the moat starts at the city's height, or where the world lies lower than that, like toward the
@@ -1343,10 +1342,12 @@ namespace VikingVillages
 				return(dug ? -MoatDepth : 0f);
 			}
 			int count = Farms.Count + Landings.Count;
+			System.Span<float> distances = stackalloc float[count];
 			for (int i = 0; i < count; i++)
 			{
 				CityFarms.Farm farm = LeveledGround(i);
-				if (farm.Box.Grow(FarmMargin).Contains(point))
+				distances[i] = farm.DistanceFrom(point, FarmMargin);
+				if (distances[i] <= 0f)
 				{
 					return(farm.LevelAt(point));
 				}
@@ -1369,7 +1370,7 @@ namespace VikingVillages
 					}
 					CityFarms.Farm farm = LeveledGround(i);
 					float level = farm.LevelAt(point);
-					float past = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / BankWidth(ground - level, FarmBlend, FarmBankMax));
+					float past = Smooth(distances[i] / BankWidth(ground - level, FarmBlend, FarmBankMax));
 					if (farthest < 0 || past > farthestPast)
 					{
 						farthest = i;
@@ -1413,7 +1414,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether what the world grew at a point of the city's ground is left standing as the city is built -
-		/// out past where the banks always reach, Blend past the moat and FarmBlend past the farms, off the roads, where
+		/// out past where the banks always reach, Blend past the moat and FarmBlend past the ground the farms level (see
+		/// CityFarms.GroundOf), off the roads, where
 		/// the ground hardly moves, so a bank that runs no farther than it has to leaves the land past it as it was
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
@@ -1421,7 +1423,7 @@ namespace VikingVillages
 		/// <returns>True when it's left</returns>
 		internal bool KeepsGrowth(Vector2 point, float ground)
 		{
-			if (Walls.Line.Grow(MoatTo + Blend).Contains(point) || Farms.Exists((CityFarms.Farm farm) => farm.Box.Grow(FarmMargin + FarmBlend).Contains(point)) || OnRoad(point))
+			if (Walls.Line.Grow(MoatTo + Blend).Contains(point) || Farms.Exists((CityFarms.Farm farm) => farm.DistanceFrom(point, FarmMargin) <= FarmBlend) || OnRoad(point))
 			{
 				return(false);
 			}
