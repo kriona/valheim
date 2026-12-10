@@ -941,7 +941,7 @@ In a Meadows village stranded with no axe - in the chests or on a Viking - and l
 They pick, the nearest first, within 60 meters past the village's edge and with no danger within 50 meters of it:
 
 - Honey from a beehive of the village's, first every time
-- Food that grows back, like berries and mushrooms - not crops you planted
+- Food that grows back, like berries and mushrooms, the village's forage patch included (see [Forage Patch](LOGIC.md#forage-patch)) - not crops you planted
 - What the cauldron's meals take that grows back, like thistle and dandelions, when the village has a cauldron
 - Flint
 - Stone, only when they're after it for a hoe or axe

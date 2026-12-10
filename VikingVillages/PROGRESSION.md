@@ -437,7 +437,8 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - Built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building and no forge - its workbench's upgrades the Vikings don't start with they build, up to level 2
 - Starts with 10 cooked boar meat, 10 raspberries and 3 stone axes, and no pickaxes
-- No fields
+- No crop fields, as the Meadows has no crop of its own
+- A forage patch of 8 raspberry bushes
 - Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
 - Wooden cooking stations, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -452,6 +453,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 1 forge
 - Starts with 10 cooked deer meat, 10 blueberries, an antler pickaxe, a bronze pickaxe, 2 flint axes and a bronze axe
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
+- A forage patch of 8 blueberry bushes
 - Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
@@ -503,6 +505,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
 - Starts with 10 cooked lox meat, 10 bread, 3 iron pickaxes, a black metal axe, an iron axe and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- A forage patch of 8 cloudberry bushes
 - Keeps lox in a big pen walled in with stone two meters high and hens in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -537,6 +540,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- A forage patch of 8 fiddleheads
 - Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need - its fields and pens closed with iron gates rather than roundpole ones
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -644,6 +648,21 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 | Mistlands | Jotun puffs and magecaps | Jotun puffs and magecaps |
 | Ashlands | Vineberries | Vineberry seeds |
 | Deep North | Kale, oats and poteitr | Kale seeds and kale for the seed plants, oats and poteitr |
+
+### Forage Patch
+
+A village whose biome has wild food that grows back plants a patch of 8 of it by its fire, which its Vikings forage (see [Forage Patch](LOGIC.md#forage-patch)):
+
+| Biome | Its forage patch |
+| --- | --- |
+| Meadows | Raspberry bushes |
+| Black Forest | Blueberry bushes |
+| Swamp | None |
+| Mountains | None |
+| Plains | Cloudberry bushes |
+| Mistlands | None, as its jotun puffs grow in its fields |
+| Ashlands | Fiddleheads |
+| Deep North | None |
 
 ### Livestock
 

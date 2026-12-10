@@ -894,6 +894,8 @@ namespace VikingVillages
 			}
 			// A village of the Deep North has an Eternal Pyre for the embers its ember charges take
 			VillagePyre.Plan pyre = (VillagePyre.GetsPyre(biome) ? VillagePyre.Find(grid, (hasFire ? standingFire : fireSpot)) : null);
+			// A village whose biome has wild food that grows back plants a patch of it
+			VillageForagePatch.Plan forage = VillageForagePatch.Find(grid, (hasFire ? standingFire : fireSpot), biome);
 			// Any other village lights the doors of its houses and its paths with torches, within its core, leaving out
 			// the outposts and the paths that run out of it
 			string torchPrefab = VillageLighting.TorchPrefab(biome);
@@ -952,6 +954,10 @@ namespace VikingVillages
 			if (pyre != null)
 			{
 				VillagePyre.Build(pyre, farm);
+			}
+			if (forage != null)
+			{
+				VillageForagePatch.Build(forage, farm);
 			}
 			if (torches != null)
 			{
