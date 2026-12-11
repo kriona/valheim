@@ -818,18 +818,45 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Vector2s min = ZoneSystem.GetZone(center - new Vector3(reach, 0f, reach));
-			Vector2s max = ZoneSystem.GetZone(center + new Vector3(reach, 0f, reach));
+			ZonesNear(center, reach, out Vector2s min, out Vector2s max);
 			for (int x = min.x; x <= max.x; x++)
 			{
 				for (int y = min.y; y <= max.y; y++)
 				{
-					uint sector = ZoneSystem.SectorToIndex(x, y).Sector;
-					if (sector < ZDOMan.instance.m_objectsBySector.Length && ZDOMan.instance.m_objectsBySector[sector] != null)
-					{
-						found.AddRange(ZDOMan.instance.m_objectsBySector[sector]);
-					}
+					ZdosInZone(x, y, found);
 				}
+			}
+		}
+
+		/// <summary>
+		/// Finds the zones within a distance of a point, as the corners of the block of zones they make
+		/// </summary>
+		/// <param name="center">The point</param>
+		/// <param name="reach">How far from it to look, in meters</param>
+		/// <param name="min">Set to the zone at the block's southwest corner</param>
+		/// <param name="max">Set to the zone at the block's northeast corner</param>
+		public static void ZonesNear(Vector3 center, float reach, out Vector2s min, out Vector2s max)
+		{
+			min = ZoneSystem.GetZone(center - new Vector3(reach, 0f, reach));
+			max = ZoneSystem.GetZone(center + new Vector3(reach, 0f, reach));
+		}
+
+		/// <summary>
+		/// Adds the ZDOs this client has in one zone to a list
+		/// </summary>
+		/// <param name="x">The zone's index east</param>
+		/// <param name="y">The zone's index north</param>
+		/// <param name="found">The list, added to</param>
+		public static void ZdosInZone(int x, int y, List<ZDO> found)
+		{
+			if (ZDOMan.instance == null || ZDOMan.instance.m_objectsBySector == null)
+			{
+				return;
+			}
+			uint sector = ZoneSystem.SectorToIndex(x, y).Sector;
+			if (sector < ZDOMan.instance.m_objectsBySector.Length && ZDOMan.instance.m_objectsBySector[sector] != null)
+			{
+				found.AddRange(ZDOMan.instance.m_objectsBySector[sector]);
 			}
 		}
 

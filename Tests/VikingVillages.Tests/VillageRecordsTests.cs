@@ -394,6 +394,48 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a piece built back is taken out of a list of missing pieces, leaving a piece of another prefab in
+		/// its place and one of its prefab noted nearby
+		/// </summary>
+		[Fact]
+		public void RemoveRecordTakesOutOnlyThePieceBuiltBack()
+		{
+			PieceRecord built = new PieceRecord { Prefab = 111, Position = new Vector3(-2043.5f, 42.4f, 4812.5f) };
+			PieceRecord other = new PieceRecord { Prefab = 222, Position = built.Position };
+			PieceRecord near = new PieceRecord { Prefab = 111, Position = built.Position + new Vector3(0.3f, 0f, 0f) };
+			List<PieceRecord> records = new List<PieceRecord> { other, built, near };
+			Assert.Equal(1, VillageRecords.RemoveRecord(records, built));
+			Assert.Equal(2, records.Count);
+			Assert.Equal(222, records[0].Prefab);
+			Assert.Equal(near.Position, records[1].Position);
+			Assert.Equal(0, VillageRecords.RemoveRecord(records, built));
+		}
+
+		/// <summary>
+		/// Checks that of the pieces written to the log as missing, only those standing again are forgotten - not those
+		/// still missing, in ruins or not, nor those in zones still loading, which weren't looked at
+		/// </summary>
+		[Fact]
+		public void DropStandingForgetsOnlyPiecesStandingAgain()
+		{
+			PieceRecord missing = new PieceRecord { Prefab = 111, Position = new Vector3(-2043.5f, 42.4f, 4812.5f) };
+			PieceRecord ruin = new PieceRecord { Prefab = 222, Position = new Vector3(-2010.3f, 40.1f, 4700.7f) };
+			PieceRecord standsAgain = new PieceRecord { Prefab = 111, Position = new Vector3(-1990.2f, 39.8f, 4650.4f) };
+			PieceRecord loading = new PieceRecord { Prefab = 111, Position = new Vector3(-1500.6f, 30.2f, 4650.4f) };
+			HashSet<(int, Vector3Int)> reported = new HashSet<(int, Vector3Int)>();
+			foreach (PieceRecord record in new[] { missing, ruin, standsAgain, loading })
+			{
+				reported.Add(VillageRecords.MissingKey(record));
+			}
+			VillageRecords.DropStanding(reported, new List<PieceRecord> { missing }, new List<PieceRecord> { ruin }, (Vector3 point) => point.x < -1800f);
+			Assert.Equal(3, reported.Count);
+			Assert.Contains(VillageRecords.MissingKey(missing), reported);
+			Assert.Contains(VillageRecords.MissingKey(ruin), reported);
+			Assert.Contains(VillageRecords.MissingKey(loading), reported);
+			Assert.DoesNotContain(VillageRecords.MissingKey(standsAgain), reported);
+		}
+
+		/// <summary>
 		/// Makes a piece as it's written
 		/// </summary>
 		/// <param name="prefab">Its prefab's hash</param>

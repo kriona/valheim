@@ -78,7 +78,7 @@ namespace VikingVillages
 		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
 		/// change, and while the mod is on, lays the paths of villages as they load, picks where the world's cities go and
 		/// builds them as they load, joins their hubs' portals and opens and closes their gates (see CitySites, CityBuilder, CityHub and CityGates), keeps track of the villages this client looks after -
-		/// their night watch, their records, the vikings they're missing, the gear they're working toward (see
+		/// their night watch, their records and the missing pieces worked out from them (see VillageRecords.UpdateScans), the vikings they're missing, the gear they're working toward (see
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - runs the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist world events (see SailingEvent, ValkyrieFlightEvent and ValkyrieRaidEvent), moves a player who spawned a village out of
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
 		/// server has planned its road (see QuestCommand), tames the farms' pen animals that came
@@ -131,6 +131,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageWatch", start);
 			VillageRespawn.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageRespawn", start);
+			VillageRecords.UpdateScans();
+			start = PerfLog.Next(PerfLog.ModGroup, "VillageRecords", start);
 			VillageSpawnCommand.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageSpawnCommand", start);
 			QuestCommand.Update();
