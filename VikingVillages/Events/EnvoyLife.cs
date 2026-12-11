@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The day of one of a Dvergr envoy in the village it visits (see Envoy) - walking in to its spot by the fire, then
 	/// idling there, strolling about, petting the village's animals and talking with the village's vikings, going after
-	/// the raiders through a raid and keeping to its spot between them, and in the afternoon its giver handing the village its gift before the envoy says
-	/// goodbye and walks off out of every player's sight. It leaves at once when another of the envoy dies, or once the
+	/// the raiders through a raid and keeping to its spot between them, and in the afternoon its giver handing the
+	/// village its gift before the envoy says goodbye and walks off out of every player's sight. It leaves at once when another of the envoy dies, or once the
 	/// raid is over when one is on
 	/// </summary>
 	/// <remarks>
@@ -36,7 +36,7 @@ namespace VikingVillages
 			Gift,
 			Leave,
 			Raid,
-			FollowJarl
+			FollowEscort
 		}
 
 		/// <summary>
@@ -564,8 +564,8 @@ namespace VikingVillages
 				case Doing.Raid:
 					RunRaid(dt);
 					break;
-				case Doing.FollowJarl:
-					RunFollowJarl(dt);
+				case Doing.FollowEscort:
+					RunFollowEscort(dt);
 					break;
 				default:
 					Choose();
@@ -596,8 +596,8 @@ namespace VikingVillages
 		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes, and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
 		/// keeping to its spot through a raid between going after its raiders (see HuntRaid) - or in a city taking a place
-		/// at its walls, gate or houses (see
-		/// PickRaidPost), the Ambassador keeping with the Jarl instead - and by day talking, petting the village's
+		/// at its walls, gate or houses (see PickRaidPost), the mages keeping with the Jarl keeping with their escorts
+		/// instead (see Escort) - and by day talking, petting the village's
 		/// animals, going back to its spot, strolling or idling - or in a city, its city day (see ChooseInCity)
 		/// </summary>
 		private void Choose()
@@ -616,16 +616,17 @@ namespace VikingVillages
 				SetDoing(Doing.Arrive);
 				return;
 			}
-			// The Ambassador stays sitting with the Jarl while the Jarl does through a raid, and keeps by them once they're up
-			VillageLife jarl = ((raid && village.IsCity()) ? AmbassadorJarl() : null);
-			if (jarl != null)
+			// A mage keeping with the Jarl stays sitting with its escort while they do through a raid, and keeps by them
+			// once they're up
+			VillageLife escort = ((raid && village.IsCity()) ? Escort() : null);
+			if (escort != null)
 			{
-				if (jarl.HostsEnvoyNow())
+				if (escort.HostsEnvoyNow())
 				{
 					ChooseInCity();
 					return;
 				}
-				SetDoing(Doing.FollowJarl);
+				SetDoing(Doing.FollowEscort);
 				return;
 			}
 			if (raid)
@@ -895,13 +896,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks in to its spot by the fire, then notes it has come to the village's middle - the Ambassador meeting the
-		/// city's Jarl at the gate and walking in with them first (see ArriveWithJarl)
+		/// Walks in to its spot by the fire, then notes it has come to the village's middle - a mage keeping with a city's
+		/// Jarl meeting its escort, the Jarl or the Jarl's spouse, at the gate and walking in with them first (see
+		/// ArriveWithEscort)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunArrive(float dt)
 		{
-			if (ArriveWithJarl(dt))
+			if (ArriveWithEscort(dt))
 			{
 				return;
 			}
@@ -1145,13 +1147,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Leaves - saying goodbye, or for a Dvergr viking when another of the envoy died, why it leaves at once - walking
 		/// out past the village's edge on the side the envoy came in from, then heading off out of every player's sight,
-		/// the way the game's night monsters leave at dawn, until no player is near and it's gone. The Ambassador walks
-		/// out to the gate with the city's Jarl first, saying goodbye as they part (see LeaveWithJarl)
+		/// the way the game's night monsters leave at dawn, until no player is near and it's gone. A mage keeping with a
+		/// city's Jarl walks out to the gate with its escort first, the Jarl or the Jarl's spouse, saying goodbye as they
+		/// part (see LeaveWithEscort)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunLeave(float dt)
 		{
-			if (LeaveWithJarl(dt))
+			if (LeaveWithEscort(dt))
 			{
 				return;
 			}

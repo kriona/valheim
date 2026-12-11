@@ -4,9 +4,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Jarl and Merchant with a Dvergr envoy (see CITIES.md's Dvergr Envoy) - the Jarl waiting at the gate on
-	/// the morning the envoy is expected, and both keeping to their house while the envoy's mages keep with them there
-	/// (see HostEnvoyJob and AwaitEnvoyJob)
+	/// A city's Jarl, the Jarl's spouse and the Merchant with a Dvergr envoy (see CITIES.md's Dvergr Envoy) - the Jarl
+	/// and the spouse waiting at the gate on the morning the envoy is expected, each to walk in one of the mages keeping
+	/// with the Jarl and see it out again, and all keeping to their house while the envoy's mages keep with them there
+	/// (see HostEnvoyJob, AwaitEnvoyJob and SeeOffEnvoyJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -45,6 +46,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a city's Jarl's spouse that this client runs - married or engaged to the Jarl (see EnvoyLife.IsJarlSpouse)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>Its life, or null when none is loaded here</returns>
+		internal static VillageLife JarlSpouseIn(Village city)
+		{
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.active && life.village == city && life.nview != null && life.nview.IsValid() && life.nview.IsOwner() && !life.humanoid.IsDead() && EnvoyLife.IsJarlSpouse(life.nview.GetZDO()))
+				{
+					return(life);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Checks whether the viking is keeping to its house with an envoy's mages, free for them to talk with
 		/// </summary>
 		/// <returns>True when it is</returns>
@@ -54,16 +72,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far behind the envoy's Ambassador gets before the Jarl walking with them stops to wait, in meters, and how
-		/// near them the Jarl keeps seeing them off
+		/// How far behind the mage it escorts gets before the Jarl or the Jarl's spouse walking with it stops to wait, in
+		/// meters, and how near it they keep seeing it off
 		/// </summary>
 		private const float EscortGap = 5f;
 		private const float SeeOffReach = 2.5f;
 
 		/// <summary>
-		/// How long the Jarl walks the Ambassador out before giving up, in seconds
+		/// How long the Jarl or the Jarl's spouse walks the mage they escort out before giving up, in seconds
 		/// </summary>
 		private const float SeeOffGiveUp = 120f;
+
+		/// <summary>
+		/// How far along the gate from the Jarl the Jarl's spouse waits for the envoy and sees their mage off, in meters
+		/// </summary>
+		private const float SpouseGateShift = 2.5f;
 
 		/// <summary>
 		/// Checks whether the viking is fighting something
@@ -75,12 +98,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a city's Jarl's or Merchant's work with a Dvergr envoy - the Jarl seeing the envoy's Ambassador out to
-		/// the gate as it leaves, keeping to their house while the envoy's mages keep with them there, the Jarl's spouse
-		/// with them, and for the Jarl, up, waiting at the gate while the envoy is expected today or on its way in - in its
-		/// work or free time, or getting up once the envoy is on its way in
+		/// Finds a city's Jarl's, Jarl's spouse's or Merchant's work with a Dvergr envoy - the Jarl and the spouse each
+		/// seeing the mage they escort (see EnvoyLife.Escort) out to the gate as it leaves, all keeping to their house
+		/// while the envoy's mages keep with them there, and for the Jarl and the spouse, up, waiting at the gate while the
+		/// envoy is expected today or on its way in - in their work or free time, or getting up once the envoy is on its
+		/// way in, and the spouse once it's on its way in whatever their schedule says, as they sit with the mages
 		/// </summary>
-		/// <param name="awaiting">Whether the Jarl's waiting at the gate is looked for too, or only the hosting</param>
+		/// <param name="awaiting">Whether the waiting at the gate is looked for too, or only the hosting and seeing
+		/// off</param>
 		/// <returns>The job, or null for any other viking, or with no envoy</returns>
 		private Job FindEnvoyHostWork(bool awaiting)
 		{
@@ -89,51 +114,63 @@ namespace VikingVillages
 				return(null);
 			}
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
-			if (profession != CityProfessions.Profession.Jarl && profession != CityProfessions.Profession.Merchant)
+			if (profession == CityProfessions.Profession.Merchant)
 			{
-				return(SpouseHostsEnvoy() ? new HostEnvoyJob(this, CityProfessions.Profession.Jarl, true) : null);
+				return(EnvoyLife.Hosts(village, profession) ? new HostEnvoyJob(this, profession, false) : null);
 			}
-			EnvoyLife leaving = ((profession == CityProfessions.Profession.Jarl) ? EnvoyLife.SeenOff(village) : null);
+			bool spouse = (profession != CityProfessions.Profession.Jarl);
+			if (spouse && !EnvoyLife.IsJarlSpouse(nview.GetZDO()))
+			{
+				return(null);
+			}
+			EnvoyLife leaving = EnvoyLife.SeenOff(village, spouse);
 			if (leaving != null)
 			{
-				return(new SeeOffEnvoyJob(this, leaving));
+				return(new SeeOffEnvoyJob(this, leaving, spouse));
 			}
-			if (EnvoyLife.Hosts(village, profession))
+			if (EnvoyLife.HostsWithJarl(village, spouse))
 			{
-				return(new HostEnvoyJob(this, profession, false));
+				return(new HostEnvoyJob(this, CityProfessions.Profession.Jarl, spouse));
 			}
-			if (!awaiting || profession != CityProfessions.Profession.Jarl)
+			if (!awaiting)
 			{
 				return(null);
 			}
 			CitySchedule.Activity? activity = CityActivity();
 			bool arriving = EnvoyLife.Arriving(village);
-			bool up = (activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free || (activity == CitySchedule.Activity.WakeUp && arriving));
+			bool up = (activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free || (activity == CitySchedule.Activity.WakeUp && arriving) || (spouse && arriving));
 			if (up && (VillageEvents.Expected(village, EnvoyEvent.Event) || arriving))
 			{
-				return(new AwaitEnvoyJob(this));
+				return(new AwaitEnvoyJob(this, spouse));
 			}
 			return(null);
 		}
 
 		/// <summary>
-		/// Checks whether the viking sits with the Jarl and an envoy's mages in the Jarl's house - married or engaged to
-		/// the Jarl while the mages keep with them, whatever its schedule has it doing, so it's there for the whole talk
-		/// (see EnvoyLife.IsJarlSpouse)
+		/// Checks whether the viking is the Jarl's spouse - married or engaged to them (see EnvoyLife.IsJarlSpouse) - with
+		/// an envoy to escort a mage of or sit with, whatever its schedule has it doing: once the envoy is on its way in,
+		/// while the mages keep with the Jarl, and until the spouse has seen their mage out, so it's there for the whole
+		/// visit
 		/// </summary>
-		/// <returns>True when it does</returns>
-		private bool SpouseHostsEnvoy()
+		/// <returns>True when it is</returns>
+		private bool SpouseWithEnvoy()
 		{
-			return(EnvoyLife.Hosts(village, CityProfessions.Profession.Jarl) && EnvoyLife.IsJarlSpouse(nview.GetZDO()));
+			if (EnvoyLife.All.Count == 0 || !EnvoyLife.IsJarlSpouse(nview.GetZDO()))
+			{
+				return(false);
+			}
+			return(EnvoyLife.Arriving(village) || EnvoyLife.HostsWithJarl(village, true) || EnvoyLife.SeenOff(village, true) != null);
 		}
 
 		/// <summary>
-		/// Finds where a city's Jarl waits for an envoy, and sees its Ambassador off - inside the city's first gate
+		/// Finds where a city's Jarl, or the Jarl's spouse, waits for an envoy and sees the mage they escort off - inside
+		/// the city's first gate, the spouse SpouseGateShift along it from the Jarl
 		/// </summary>
 		/// <param name="village">The city</param>
+		/// <param name="spouse">Whether it's the spouse's spot, rather than the Jarl's</param>
 		/// <param name="spot">The spot</param>
 		/// <returns>False when the city's plan has no gate</returns>
-		internal static bool EnvoyGateSpot(Village village, out Vector3 spot)
+		internal static bool EnvoyGateSpot(Village village, bool spouse, out Vector3 spot)
 		{
 			spot = Vector3.zero;
 			CityPlan plan = ((village != null && village.Zdo != null) ? CityBuilder.PlanOf(village.Zdo) : null);
@@ -142,7 +179,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
-			Vector2 inside = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[0], 0f);
+			Vector2 inside = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[0], (spouse ? SpouseGateShift : 0f));
 			spot = new Vector3(anchor.x + inside.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + inside.y);
 			return(true);
 		}
@@ -153,7 +190,8 @@ namespace VikingVillages
 		/// mages go, talking with them from there, and the Merchant, or one with no chair, walking to a spot on the
 		/// house's floor and standing there, facing the nearest of the mages, for HostStay seconds, talking with them when
 		/// they come to talk (see EnvoyLife.ChooseInCity). The Jarl walks the envoy's Ambassador in from the gate this
-		/// way, waiting for them whenever they're more than EscortGap behind
+		/// way, and the spouse the other mage keeping with the Jarl, waiting for it whenever it's more than EscortGap
+		/// behind
 		/// </summary>
 		private class HostEnvoyJob : Job
 		{
@@ -261,8 +299,10 @@ namespace VikingVillages
 			/// seconds or can't get there</returns>
 			public override bool Tick(float dt)
 			{
-				// The Jarl gets up to see the Ambassador out as soon as they set off
-				if (!EnvoyLife.Hosts(life.village, profession) || (profession == CityProfessions.Profession.Jarl && !spouse && EnvoyLife.SeenOff(life.village) != null))
+				// The Jarl and the spouse get up to see the mage they escort out as soon as it sets off
+				bool jarls = (profession == CityProfessions.Profession.Jarl);
+				bool hosts = (jarls ? EnvoyLife.HostsWithJarl(life.village, spouse) : EnvoyLife.Hosts(life.village, profession));
+				if (!hosts || (jarls && EnvoyLife.SeenOff(life.village, spouse) != null))
 				{
 					return(true);
 				}
@@ -270,8 +310,8 @@ namespace VikingVillages
 				{
 					if (hasSpot && Utils.DistanceXZ(life.transform.position, spot) > HostReach)
 					{
-						// Walking the Ambassador in from the gate, the Jarl waits for them when they fall behind
-						EnvoyLife escorted = ((profession == CityProfessions.Profession.Jarl && !spouse) ? EnvoyLife.EscortedIn(life.village) : null);
+						// Walking the mage it escorts in from the gate, the Jarl or the spouse waits for it when it falls behind
+						EnvoyLife escorted = (jarls ? EnvoyLife.EscortedIn(life.village, spouse) : null);
 						if (escorted != null && Utils.DistanceXZ(escorted.transform.position, life.transform.position) > EscortGap)
 						{
 							life.Face(escorted.transform.position);
@@ -404,11 +444,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's Jarl waiting inside the gate for an envoy expected today - walking there, saying once that the
-		/// Dvergr are expected, and standing there for HostStay seconds
+		/// The city's Jarl, or the Jarl's spouse beside them, waiting inside the gate for an envoy expected today - walking
+		/// there, the Jarl saying once that the Dvergr are expected, and standing there for HostStay seconds
 		/// </summary>
 		private class AwaitEnvoyJob : Job
 		{
+			private readonly bool spouse;
 			private Vector3 spot;
 			private bool hasSpot;
 			private float until = -1f;
@@ -416,9 +457,11 @@ namespace VikingVillages
 			/// <summary>
 			/// Makes the job
 			/// </summary>
-			/// <param name="owner">The Jarl's life</param>
-			public AwaitEnvoyJob(VillageLife owner) : base(owner)
+			/// <param name="owner">The viking's life</param>
+			/// <param name="jarlSpouse">Whether the viking is the Jarl's spouse, rather than the Jarl</param>
+			public AwaitEnvoyJob(VillageLife owner, bool jarlSpouse) : base(owner)
 			{
+				spouse = jarlSpouse;
 			}
 
 			/// <summary>
@@ -426,18 +469,18 @@ namespace VikingVillages
 			/// </summary>
 			public override void Begin()
 			{
-				hasSpot = EnvoyGateSpot(life.village, out spot);
+				hasSpot = EnvoyGateSpot(life.village, spouse, out spot);
 			}
 
 			/// <summary>
-			/// Walks to the gate, says the envoy is expected once a morning, then stands there
+			/// Walks to the gate, the Jarl saying the envoy is expected once a morning, then stands there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has stood there HostStay seconds, the envoy has come to the city or its Ambassador
-			/// has met the Jarl to walk in with them, or it can't get there</returns>
+			/// <returns>True once it has stood there HostStay seconds, the mage it escorts has come to the city or met it
+			/// to walk in with it, or it can't get there</returns>
 			public override bool Tick(float dt)
 			{
-				if (!hasSpot || EnvoyLife.Hosts(life.village, CityProfessions.Profession.Jarl))
+				if (!hasSpot || EnvoyLife.HostsWithJarl(life.village, spouse))
 				{
 					return(true);
 				}
@@ -454,7 +497,7 @@ namespace VikingVillages
 					}
 					until = Time.time + HostStay;
 					long today = EnvMan.instance.GetDay();
-					if (life.awaitSaidDay != today)
+					if (!spouse && life.awaitSaidDay != today)
 					{
 						life.awaitSaidDay = today;
 						VikingSpeech.Say(life.humanoid, LineMemory.Choose(new List<string>(EnvoySpeech.JarlAwaits)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -475,22 +518,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's Jarl seeing the envoy's Ambassador out as the envoy leaves - walking beside them, within SeeOffReach,
-		/// until they part inside the gate (see EnvoyLife.SeenOff), giving up after SeeOffGiveUp seconds
+		/// The city's Jarl seeing the envoy's Ambassador out as the envoy leaves, or the Jarl's spouse the other mage
+		/// keeping with the Jarl - walking beside it, within SeeOffReach, until they part inside the gate (see
+		/// EnvoyLife.SeenOff), giving up after SeeOffGiveUp seconds
 		/// </summary>
 		private class SeeOffEnvoyJob : Job
 		{
-			private readonly EnvoyLife ambassador;
+			private readonly EnvoyLife mage;
+			private readonly bool spouse;
 			private float giveUpAt;
 
 			/// <summary>
 			/// Makes the job
 			/// </summary>
-			/// <param name="owner">The Jarl's life</param>
-			/// <param name="leaving">The Ambassador's life</param>
-			public SeeOffEnvoyJob(VillageLife owner, EnvoyLife leaving) : base(owner)
+			/// <param name="owner">The viking's life</param>
+			/// <param name="leaving">The mage's life</param>
+			/// <param name="jarlSpouse">Whether the viking is the Jarl's spouse, rather than the Jarl</param>
+			public SeeOffEnvoyJob(VillageLife owner, EnvoyLife leaving, bool jarlSpouse) : base(owner)
 			{
-				ambassador = leaving;
+				mage = leaving;
+				spouse = jarlSpouse;
 			}
 
 			/// <summary>
@@ -502,26 +549,26 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the Ambassador it sees out
+			/// Finds the mage it sees out
 			/// </summary>
-			/// <returns>The Ambassador</returns>
+			/// <returns>The mage</returns>
 			public override Character Focus()
 			{
-				return((ambassador != null) ? ambassador.Body() : null);
+				return((mage != null) ? mage.Body() : null);
 			}
 
 			/// <summary>
-			/// Walks beside the Ambassador until they part at the gate
+			/// Walks beside the mage until they part at the gate
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once they've parted, or it gave up or can't keep up</returns>
 			public override bool Tick(float dt)
 			{
-				if (ambassador == null || EnvoyLife.SeenOff(life.village) != ambassador || Time.time >= giveUpAt)
+				if (mage == null || EnvoyLife.SeenOff(life.village, spouse) != mage || Time.time >= giveUpAt)
 				{
 					return(true);
 				}
-				Vector3 at = ambassador.transform.position;
+				Vector3 at = mage.transform.position;
 				if (Utils.DistanceXZ(at, life.transform.position) > SeeOffReach)
 				{
 					life.Go(dt, at, SeeOffReach - 0.5f, false);
@@ -542,7 +589,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("See the Dvergr Ambassador out to the gate");
+				return(spouse ? "See the Ambassador's fellow mage out to the gate" : "See the Dvergr Ambassador out to the gate");
 			}
 		}
 	}

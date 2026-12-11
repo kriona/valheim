@@ -95,7 +95,20 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return((Keeping(city, Envoy.CityJarl) && !AmbassadorComing(city)) || EscortedIn(city) != null);
+			return(HostsWithJarl(city, false));
+		}
+
+		/// <summary>
+		/// Checks whether the Jarl, or the Jarl's spouse, has the envoy's mages keeping with them in the Jarl's house - once
+		/// the mage they escort, the Ambassador or the other mage, has met them at the gate or come in alone, from when the
+		/// two walk in together (see EscortedIn)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="spouse">Whether it's the Jarl's spouse, rather than the Jarl</param>
+		/// <returns>True when they do</returns>
+		public static bool HostsWithJarl(Village city, bool spouse)
+		{
+			return((Keeping(city, Envoy.CityJarl) && !EscortedComing(city, spouse)) || EscortedIn(city, spouse) != null);
 		}
 
 		/// <summary>
@@ -122,8 +135,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking stays home for a Dvergr envoy, going on no quest - the Merchant while the envoy's
-		/// mages keep with them, and the Jarl and the Jarl's spouse from the morning the envoy is expected until the Jarl
-		/// has seen its Ambassador out
+		/// mages keep with them, and the Jarl and the Jarl's spouse from the morning the envoy is expected until they've
+		/// seen the mages they escort out
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <param name="zdo">The viking's ZDO</param>
@@ -139,7 +152,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(VillageEvents.Expected(city, EnvoyEvent.Event) || Arriving(city) || Hosts(city, CityProfessions.Profession.Jarl) || SeenOff(city) != null);
+			return(VillageEvents.Expected(city, EnvoyEvent.Event) || Arriving(city) || Hosts(city, CityProfessions.Profession.Jarl) || SeenOff(city, false) != null || SeenOff(city, true) != null);
 		}
 
 		/// <summary>

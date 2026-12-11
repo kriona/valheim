@@ -111,8 +111,9 @@ namespace VikingVillages
 				}
 				return(StayUpJob());
 			}
-			// A city's Jarl and Merchant keep to their houses with a Dvergr envoy's mages, leaving for nothing short of a
-			// fight - eating, owed wake-up jobs included, waits until the envoy has gone
+			// A city's Jarl, the Jarl's spouse and the Merchant keep to their houses with a Dvergr envoy's mages, leaving for
+			// nothing short of a fight - eating, owed wake-up jobs included, waits until the envoy has gone - and the Jarl and
+			// the spouse see the mages they escort out to the gate
 			Job envoyHost = FindEnvoyHostWork(false);
 			if (envoyHost != null)
 			{
@@ -167,7 +168,7 @@ namespace VikingVillages
 			{
 				return(watchPost);
 			}
-			// A city's Jarl waits at the gate for a Dvergr envoy expected today
+			// A city's Jarl, and the Jarl's spouse beside them, wait at the gate for a Dvergr envoy expected today
 			Job envoyAwait = FindEnvoyHostWork(true);
 			if (envoyAwait != null)
 			{

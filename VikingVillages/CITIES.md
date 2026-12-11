@@ -746,6 +746,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 - ✅([Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md) 2 mages talk and trade with the Merchant - the Dvergr buying the city's excess with 500-1000 coins, the city buying their carapace arrows, Misthare Supreme, Honey Glazed Chicken and Meat Platters, which the PC Vikings eat, and black marble and Yggdrasil wood, which it stocks 2 stacks of without using. No jobs or quests involve the Merchant while they're there
 - ✅2 mages, the 2-star among them, sit and talk with the Jarl in the Jarl's house - the Jarl on the throne, the 2-star mage across from it, the other beside them and the Jarl's spouse across from that one. No jobs or quests involve the Jarl or the Jarl's spouse while they're there - the spouse needs to be there for the discussion
 - ✅The Ambassador and the Jarl are together the whole visit: the Ambassador meets the Jarl at the gate and walks in with them, stays by them through a raid and out of the city's calls to fight unless the Jarl is fighting, and the Jarl walks them back out to the gate as the envoy leaves
+- ✅The other mage keeping with the Jarl and the Jarl's spouse are together the same way, the spouse waiting beside the Jarl at the gate
 
 ### Prepare for Harvest Festival
 

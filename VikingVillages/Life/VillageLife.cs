@@ -2911,11 +2911,12 @@ namespace VikingVillages
 				{
 					work = FindEnvoyHostWork(true);
 				}
-				// The Jarl's spouse drops whatever it's doing, getting out of bed or leaving its watch too, to sit with the
-				// Jarl and a Dvergr envoy's mages - through anything but a raid or a fight
-				if (work == null && !(job is HostEnvoyJob) && village != null && village.IsCity() && ai.m_targetCreature == null && !VillageRaids.On(village) && SpouseHostsEnvoy())
+				// The Jarl's spouse drops whatever it's doing, getting out of bed or leaving its watch too, to meet a Dvergr
+				// envoy's mage at the gate, sit with the Jarl and the mages and see the mage out again - through anything but
+				// a raid or a fight, and letting a handshake with the mage finish
+				if (work == null && !(job is HostEnvoyJob || job is AwaitEnvoyJob || job is SeeOffEnvoyJob || job is ShakeHandsJob) && village != null && village.IsCity() && ai.m_targetCreature == null && !VillageRaids.On(village) && SpouseWithEnvoy())
 				{
-					work = FindEnvoyHostWork(false);
+					work = FindEnvoyHostWork(true);
 				}
 				// A city's Jarl drops what it's doing to welcome a traveler new to the city
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))

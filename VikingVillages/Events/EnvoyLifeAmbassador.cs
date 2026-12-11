@@ -3,61 +3,60 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Dvergr envoy's Ambassador, its 2-star mage, keeping with the city's Jarl through the whole visit (see
-	/// CITIES.md's Dvergr Envoy) - meeting the Jarl inside the first gate, shaking their hand and walking in to the Jarl's
-	/// house with them, sitting with them there, keeping by them through a raid and out of the city's calls to fight
-	/// unless the Jarl is fighting, and walking out to the gate with them as the envoy leaves, shaking their hand and
-	/// saying goodbye there. With no Jarl this
-	/// client runs, it goes about the visit on its own
+	/// A city's Dvergr envoy's two mages keeping with the Jarl, each with its escort through the whole visit (see
+	/// CITIES.md's Dvergr Envoy) - the Ambassador, its 2-star mage, with the city's Jarl, and the other mage with the
+	/// Jarl's spouse - meeting its escort inside the first gate, shaking their hand and walking in to the Jarl's house with
+	/// them, sitting with them there, keeping by them through a raid and out of the city's calls to fight unless they're
+	/// fighting, and walking out to the gate with them as the envoy leaves, shaking their hand and saying goodbye there.
+	/// With no escort this client runs, it goes about the visit on its own
 	/// </summary>
 	internal partial class EnvoyLife
 	{
 		/// <summary>
-		/// On the Ambassador, whether it has met the Jarl to walk in with them, whether it has set off to leave, and
-		/// whether it has parted from the Jarl at the gate
+		/// On a mage keeping with the Jarl, whether it has met its escort to walk in with them, whether it has set off to
+		/// leave, and whether it has parted from its escort at the gate
 		/// </summary>
-		public static readonly int MetJarlKey = "kriona.VikingVillages.envoyMetJarl".GetStableHashCode();
+		public static readonly int MetEscortKey = "kriona.VikingVillages.envoyMetEscort".GetStableHashCode();
 		public static readonly int LeavingKey = "kriona.VikingVillages.envoyLeaving".GetStableHashCode();
 		public static readonly int PartedKey = "kriona.VikingVillages.envoyParted".GetStableHashCode();
 
 		/// <summary>
-		/// How near the Jarl the Ambassador has to come to have met them, how near it keeps by them, and how far behind it
-		/// falls before it runs to catch up, in meters
+		/// How near its escort a mage has to come to have met them, how near it keeps by them, and how far behind it falls
+		/// before it runs to catch up, in meters
 		/// </summary>
-		private const float JarlMeetReach = 3f;
-		private const float JarlFollowReach = 2.5f;
-		private const float JarlRunGap = 8f;
+		private const float EscortMeetReach = 3f;
+		private const float EscortFollowReach = 2.5f;
+		private const float EscortRunGap = 8f;
 
 		/// <summary>
-		/// How far ahead of the Jarl the Ambassador gets walking out before it waits for them, in meters
+		/// How far ahead of its escort a mage gets walking out before it waits for them, in meters
 		/// </summary>
-		private const float JarlLeadGap = 5f;
+		private const float EscortLeadGap = 5f;
 
 		/// <summary>
-		/// How long the Ambassador waits for the Jarl at the gate, coming in or going out, before going on alone, in
-		/// seconds
+		/// How long a mage waits for its escort at the gate, coming in or going out, before going on alone, in seconds
 		/// </summary>
-		private const float JarlWaitMax = 120f;
+		private const float EscortWaitMax = 120f;
 
 		/// <summary>
-		/// When it started waiting for the Jarl at the gate, in Time.time seconds, or -1 while it isn't
+		/// When it started waiting for its escort at the gate, in Time.time seconds, or -1 while it isn't
 		/// </summary>
-		private float jarlWaitSince = -1f;
+		private float escortWaitSince = -1f;
 
 		/// <summary>
-		/// Whether it has come into the Jarl's house with them, so walks on to its spot, and whether it has parted from
-		/// them as it leaves, or given up on them
+		/// Whether it has come into the Jarl's house with its escort, so walks on to its spot, and whether it has parted
+		/// from them as it leaves, or given up on them
 		/// </summary>
-		private bool inWithJarl;
-		private bool partedFromJarl;
+		private bool inWithEscort;
+		private bool partedFromEscort;
 
 		/// <summary>
-		/// The Jarl the Ambassador keeps with, as last looked up, and when it looks again, in Time.time seconds - looked up
-		/// at most every JarlLook seconds, since whether it may fight is asked often
+		/// The escort it keeps with, as last looked up, and when it looks again, in Time.time seconds - looked up at most
+		/// every EscortLook seconds, since whether it may fight is asked often
 		/// </summary>
-		private VillageLife jarlLooked;
-		private float nextJarlLook;
-		private const float JarlLook = 1f;
+		private VillageLife escortLooked;
+		private float nextEscortLook;
+		private const float EscortLook = 1f;
 
 		/// <summary>
 		/// Checks whether it's the envoy's Ambassador - the 2-star mage keeping with a city's Jarl
@@ -65,145 +64,186 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool IsAmbassador()
 		{
-			return(character != null && Role() == Envoy.MageRole && CityTask() == Envoy.CityJarl && character.GetLevel() == Envoy.TwoStarLevel);
+			return(Escorted() && character.GetLevel() == Envoy.TwoStarLevel);
 		}
 
 		/// <summary>
-		/// Finds the Jarl the Ambassador keeps with - its city's Jarl, when this client runs them, looked up every JarlLook
-		/// seconds
+		/// Checks whether it's one of the envoy's mages keeping with a city's Jarl, which have an escort - the Ambassador,
+		/// with the Jarl, and the other mage, with the Jarl's spouse
 		/// </summary>
-		/// <returns>The Jarl's life, or null for any other of the envoy, or with no Jarl here</returns>
-		private VillageLife AmbassadorJarl()
-		{
-			if (Time.time >= nextJarlLook)
-			{
-				nextJarlLook = Time.time + JarlLook;
-				jarlLooked = ((village != null && village.IsCity() && Zdo() != null && IsAmbassador()) ? VillageLife.CityHost(village, CityProfessions.Profession.Jarl) : null);
-			}
-			if (jarlLooked != null && (jarlLooked.Body() == null || jarlLooked.Body().IsDead()))
-			{
-				jarlLooked = null;
-			}
-			return(jarlLooked);
-		}
-
-		/// <summary>
-		/// Finds a city's envoy's Ambassador loaded on this client
-		/// </summary>
-		/// <param name="city">The city</param>
-		/// <returns>Its life, or null</returns>
-		private static EnvoyLife AmbassadorIn(Village city)
-		{
-			return(All.Find((EnvoyLife envoy) => envoy.Visits(city) && !envoy.Gone() && envoy.IsAmbassador()));
-		}
-
-		/// <summary>
-		/// Checks whether a city's Ambassador is still coming in on its own - not yet met the Jarl nor come to its spot -
-		/// so the Jarl keeps waiting at the gate for them
-		/// </summary>
-		/// <param name="city">The city</param>
 		/// <returns>True when it is</returns>
-		private static bool AmbassadorComing(Village city)
+		private bool Escorted()
 		{
-			EnvoyLife ambassador = AmbassadorIn(city);
-			return(ambassador != null && !ambassador.Zdo().GetBool(MetJarlKey) && !ambassador.Zdo().GetBool(Envoy.ArrivedKey));
+			return(character != null && Role() == Envoy.MageRole && CityTask() == Envoy.CityJarl);
 		}
 
 		/// <summary>
-		/// Finds a city's Ambassador walking in with the Jarl - having met them, and not yet come to its spot
+		/// Finds the escort it keeps with - its city's Jarl for the Ambassador, and the Jarl's spouse for the other mage,
+		/// when this client runs them, looked up every EscortLook seconds
+		/// </summary>
+		/// <returns>The escort's life, or null for any other of the envoy, or with no escort here</returns>
+		private VillageLife Escort()
+		{
+			if (Time.time >= nextEscortLook)
+			{
+				nextEscortLook = Time.time + EscortLook;
+				escortLooked = null;
+				if (village != null && village.IsCity() && Zdo() != null && Escorted())
+				{
+					escortLooked = (IsAmbassador() ? VillageLife.CityHost(village, CityProfessions.Profession.Jarl) : VillageLife.JarlSpouseIn(village));
+				}
+			}
+			if (escortLooked != null && (escortLooked.Body() == null || escortLooked.Body().IsDead()))
+			{
+				escortLooked = null;
+			}
+			return(escortLooked);
+		}
+
+		/// <summary>
+		/// Names it for the log - the Ambassador or the other mage keeping with the Jarl
+		/// </summary>
+		/// <returns>Its name and title</returns>
+		private string EscortedName()
+		{
+			return(LogName() + (IsAmbassador() ? ", the Ambassador," : ", the Ambassador's fellow mage,"));
+		}
+
+		/// <summary>
+		/// Finds a city's envoy's mage keeping with the Jarl, loaded on this client - the Ambassador, or the other mage
 		/// </summary>
 		/// <param name="city">The city</param>
+		/// <param name="second">Whether to find the other mage, which the Jarl's spouse escorts, rather than the
+		/// Ambassador</param>
+		/// <returns>Its life, or null</returns>
+		private static EnvoyLife EscortedMage(Village city, bool second)
+		{
+			return(All.Find((EnvoyLife envoy) => envoy.Visits(city) && !envoy.Gone() && envoy.Escorted() && envoy.IsAmbassador() != second));
+		}
+
+		/// <summary>
+		/// Checks whether a city's Ambassador, or the other mage, is still coming in on its own - not yet met its escort
+		/// nor come to its spot - so its escort keeps waiting at the gate for them
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="second">Whether it's the other mage, rather than the Ambassador</param>
+		/// <returns>True when it is</returns>
+		private static bool EscortedComing(Village city, bool second)
+		{
+			EnvoyLife mage = EscortedMage(city, second);
+			return(mage != null && !mage.Zdo().GetBool(MetEscortKey) && !mage.Zdo().GetBool(Envoy.ArrivedKey));
+		}
+
+		/// <summary>
+		/// Finds a city's Ambassador, or the other mage, walking in with its escort - having met them, and not yet come to
+		/// its spot
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="second">Whether it's the other mage, rather than the Ambassador</param>
 		/// <returns>Its life, or null when it isn't</returns>
-		public static EnvoyLife EscortedIn(Village city)
+		public static EnvoyLife EscortedIn(Village city, bool second)
 		{
-			EnvoyLife ambassador = AmbassadorIn(city);
-			return((ambassador != null && ambassador.Zdo().GetBool(MetJarlKey) && !ambassador.Zdo().GetBool(Envoy.ArrivedKey)) ? ambassador : null);
+			EnvoyLife mage = EscortedMage(city, second);
+			return((mage != null && mage.Zdo().GetBool(MetEscortKey) && !mage.Zdo().GetBool(Envoy.ArrivedKey)) ? mage : null);
 		}
 
 		/// <summary>
-		/// Finds a city's Ambassador for the Jarl to see out to the gate - set off to leave, with none of the envoy dead,
-		/// and not yet parted from the Jarl
+		/// Finds a city's Ambassador, or the other mage, for its escort to see out to the gate - set off to leave, with
+		/// none of the envoy dead, and not yet parted from them
 		/// </summary>
 		/// <param name="city">The city</param>
+		/// <param name="second">Whether it's the other mage, rather than the Ambassador</param>
 		/// <returns>Its life, or null when there's none</returns>
-		public static EnvoyLife SeenOff(Village city)
+		public static EnvoyLife SeenOff(Village city, bool second)
 		{
-			EnvoyLife ambassador = AmbassadorIn(city);
-			if (ambassador == null)
+			EnvoyLife mage = EscortedMage(city, second);
+			if (mage == null)
 			{
 				return(null);
 			}
-			ZDO zdo = ambassador.Zdo();
-			return((zdo.GetBool(LeavingKey) && !zdo.GetBool(PartedKey) && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero) ? ambassador : null);
+			ZDO zdo = mage.Zdo();
+			return((zdo.GetBool(LeavingKey) && !zdo.GetBool(PartedKey) && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero) ? mage : null);
 		}
 
 		/// <summary>
-		/// Checks whether the Ambassador may fight now, when it has the Jarl here to keep with - through a raid, or while
-		/// the Jarl is fighting, so the city's calls for more to fight don't take it from the Jarl's side
+		/// Checks whether a mage keeping with the Jarl may fight now, when it has its escort here - through a raid, or
+		/// while its escort is fighting, so the city's calls for more to fight don't take it from their side
 		/// </summary>
 		/// <param name="fights">Whether it may</param>
-		/// <returns>False for any other of the envoy, or with no Jarl here, for the envoy's own rules to decide</returns>
-		private bool AmbassadorMayFight(out bool fights)
+		/// <returns>False for any other of the envoy, or with no escort here, for the envoy's own rules to decide</returns>
+		private bool EscortMayFight(out bool fights)
 		{
 			fights = false;
-			VillageLife jarl = AmbassadorJarl();
-			if (jarl == null)
+			VillageLife escort = Escort();
+			if (escort == null)
 			{
 				return(false);
 			}
-			fights = (VillageRaids.On(village) || jarl.InFight());
+			fights = (VillageRaids.On(village) || escort.InFight());
 			return(true);
 		}
 
 		/// <summary>
-		/// Walks after the Jarl, keeping within JarlFollowReach of them and running when it falls more than JarlRunGap
-		/// behind, facing them once it's near
+		/// Finds the spot inside the city's first gate where its escort waits for it and sees it off - the Jarl's, or
+		/// beside it, the spouse's
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>False when the city's plan has no gate</returns>
+		private bool EscortGateSpot(out Vector3 spot)
+		{
+			return(VillageLife.EnvoyGateSpot(village, !IsAmbassador(), out spot));
+		}
+
+		/// <summary>
+		/// Walks after its escort, keeping within EscortFollowReach of them and running when it falls more than
+		/// EscortRunGap behind, facing them once it's near
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
-		/// <param name="jarl">The Jarl's life</param>
-		private void FollowJarl(float dt, VillageLife jarl)
+		/// <param name="escort">The escort's life</param>
+		private void FollowEscort(float dt, VillageLife escort)
 		{
-			Vector3 at = jarl.transform.position;
+			Vector3 at = escort.transform.position;
 			float distance = Utils.DistanceXZ(at, transform.position);
-			if (distance <= JarlFollowReach)
+			if (distance <= EscortFollowReach)
 			{
 				Face(at);
 				return;
 			}
-			ai.MoveTo(dt, at, JarlFollowReach - 0.5f, distance > JarlRunGap);
+			ai.MoveTo(dt, at, EscortFollowReach - 0.5f, distance > EscortRunGap);
 		}
 
 		/// <summary>
-		/// Comes in with the Jarl, when it's the Ambassador and this client runs the Jarl - walking to the spot inside the
-		/// gate where the Jarl waits, and waiting there for them up to JarlWaitMax, until it comes within JarlMeetReach of
-		/// them, then shaking their hand (see VillageLife.ShakeHandsWith) and walking after them to their house
+		/// Comes in with its escort, when it's a mage keeping with the Jarl and this client runs its escort - walking to
+		/// the spot inside the gate where they wait, and waiting there for them up to EscortWaitMax, until it comes within
+		/// EscortMeetReach of them, then shaking their hand (see VillageLife.ShakeHandsWith) and walking after them to the
+		/// Jarl's house
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
-		/// <returns>True while it's coming in with the Jarl, false once it walks on to its spot alone or in the Jarl's
+		/// <returns>True while it's coming in with its escort, false once it walks on to its spot alone or in the Jarl's
 		/// house</returns>
-		private bool ArriveWithJarl(float dt)
+		private bool ArriveWithEscort(float dt)
 		{
-			VillageLife jarl = AmbassadorJarl();
+			VillageLife escort = Escort();
 			ZDO zdo = Zdo();
-			if (jarl == null || zdo == null)
+			if (escort == null || zdo == null)
 			{
 				return(false);
 			}
-			if (!zdo.GetBool(MetJarlKey))
+			if (!zdo.GetBool(MetEscortKey))
 			{
-				if (jarlWaitSince >= 0f && Time.time - jarlWaitSince > JarlWaitMax)
+				if (escortWaitSince >= 0f && Time.time - escortWaitSince > EscortWaitMax)
 				{
 					return(false);
 				}
-				if (Utils.DistanceXZ(jarl.transform.position, transform.position) <= JarlMeetReach)
+				if (Utils.DistanceXZ(escort.transform.position, transform.position) <= EscortMeetReach)
 				{
-					zdo.Set(MetJarlKey, true);
-					Face(jarl.transform.position);
-					Plugin.Log.LogInfo(LogName() + ", the Ambassador, meets " + jarl.LogName() + " to walk in to " + VillageNames.Get(village));
-					jarl.ShakeHandsWith(character, "as the Dvergr Ambassador arrives");
+					zdo.Set(MetEscortKey, true);
+					Face(escort.transform.position);
+					Plugin.Log.LogInfo(EscortedName() + " meets " + escort.LogName() + " to walk in to " + VillageNames.Get(village));
+					escort.ShakeHandsWith(character, (IsAmbassador() ? "as the Dvergr Ambassador arrives" : "as the Ambassador's fellow mage arrives"));
 					return(true);
 				}
-				if (!VillageLife.EnvoyGateSpot(village, out Vector3 gate) || walkFailed)
+				if (!EscortGateSpot(out Vector3 gate) || walkFailed)
 				{
 					return(false);
 				}
@@ -215,69 +255,69 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if (jarlWaitSince < 0f)
+				if (escortWaitSince < 0f)
 				{
-					jarlWaitSince = Time.time;
+					escortWaitSince = Time.time;
 				}
-				Face(jarl.transform.position);
+				Face(escort.transform.position);
 				return(true);
 			}
-			if (inWithJarl)
+			if (inWithEscort)
 			{
 				return(false);
 			}
-			if (CityHouse(CityProfessions.Profession.Jarl, out VillagePaths.House house) && Village.InHouse(house, jarl.transform.position, 0f) && Village.InHouse(house, transform.position, 0f))
+			if (CityHouse(CityProfessions.Profession.Jarl, out VillagePaths.House house) && Village.InHouse(house, escort.transform.position, 0f) && Village.InHouse(house, transform.position, 0f))
 			{
 				// Its walk on to its spot gets the time a walk is given
-				inWithJarl = true;
+				inWithEscort = true;
 				doingSince = Time.time;
 				return(false);
 			}
-			FollowJarl(dt, jarl);
+			FollowEscort(dt, escort);
 			return(true);
 		}
 
 		/// <summary>
-		/// Walks out to the gate with the Jarl as the envoy leaves, when it's the Ambassador, none of the envoy has died
-		/// and this client runs the Jarl - waiting for them whenever it gets more than JarlLeadGap ahead, up to JarlWaitMax
-		/// in all - then shakes their hand there (see ShakeAtGate) and parts from them
+		/// Walks out to the gate with its escort as the envoy leaves, when it's a mage keeping with the Jarl, none of the
+		/// envoy has died and this client runs its escort - waiting for them whenever it gets more than EscortLeadGap
+		/// ahead, up to EscortWaitMax in all - then shakes their hand there (see ShakeAtGate) and parts from them
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
-		/// <returns>True while it's walking out with the Jarl, false once it has parted from them</returns>
-		private bool LeaveWithJarl(float dt)
+		/// <returns>True while it's walking out with its escort, false once it has parted from them</returns>
+		private bool LeaveWithEscort(float dt)
 		{
-			if (partedFromJarl)
+			if (partedFromEscort)
 			{
 				return(false);
 			}
 			ZDO zdo = Zdo();
-			VillageLife jarl = AmbassadorJarl();
+			VillageLife escort = Escort();
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
-			if (jarl == null || lost || !VillageLife.EnvoyGateSpot(village, out Vector3 gate))
+			if (escort == null || lost || !EscortGateSpot(out Vector3 gate))
 			{
-				PartFromJarl(zdo, false);
+				PartFromEscort(zdo, false);
 				return(false);
 			}
 			if (!zdo.GetBool(LeavingKey))
 			{
 				zdo.Set(LeavingKey, true);
-				jarlWaitSince = Time.time;
-				Plugin.Log.LogInfo(LogName() + ", the Ambassador, walks out to the gate with " + jarl.LogName());
+				escortWaitSince = Time.time;
+				Plugin.Log.LogInfo(EscortedName() + " walks out to the gate with " + escort.LogName());
 			}
 			bool atGate = (Utils.DistanceXZ(transform.position, gate) <= SpotReach * 2f);
-			if (atGate && ShakeAtGate(jarl))
+			if (atGate && ShakeAtGate(escort))
 			{
-				Face(jarl.transform.position);
+				Face(escort.transform.position);
 				return(true);
 			}
-			if (atGate || Time.time - jarlWaitSince > JarlWaitMax)
+			if (atGate || Time.time - escortWaitSince > EscortWaitMax)
 			{
-				PartFromJarl(zdo, true);
+				PartFromEscort(zdo, true);
 				return(false);
 			}
-			if (Utils.DistanceXZ(jarl.transform.position, transform.position) > JarlLeadGap)
+			if (Utils.DistanceXZ(escort.transform.position, transform.position) > EscortLeadGap)
 			{
-				Face(jarl.transform.position);
+				Face(escort.transform.position);
 				return(true);
 			}
 			ai.MoveTo(dt, gate, SpotReach, false);
@@ -285,38 +325,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Parts from the Jarl as it leaves, noting it so the Jarl stops seeing it out - its goodbye is said as it walks on
+		/// Parts from its escort as it leaves, noting it so they stop seeing it out - its goodbye is said as it walks on
 		/// out (see RunLeave)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
-		/// <param name="atGate">Whether it walked out to the gate with the Jarl</param>
-		private void PartFromJarl(ZDO zdo, bool atGate)
+		/// <param name="atGate">Whether it walked out to the gate with its escort</param>
+		private void PartFromEscort(ZDO zdo, bool atGate)
 		{
-			partedFromJarl = true;
+			partedFromEscort = true;
 			if (zdo.GetBool(LeavingKey))
 			{
 				zdo.Set(PartedKey, true);
 			}
 			if (atGate)
 			{
-				Plugin.Log.LogInfo(LogName() + ", the Ambassador, parts from the Jarl at the gate");
+				Plugin.Log.LogInfo(EscortedName() + " parts from its escort at the gate");
 			}
 		}
 
 		/// <summary>
-		/// Keeps by the Jarl through a raid, while the Jarl isn't sitting with the envoy - picking again once the raid is
-		/// over, the Jarl sits down again, or it has no Jarl here
+		/// Keeps by its escort through a raid, while they aren't sitting with the envoy - picking again once the raid is
+		/// over, they sit down again, or it has no escort here
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
-		private void RunFollowJarl(float dt)
+		private void RunFollowEscort(float dt)
 		{
-			VillageLife jarl = AmbassadorJarl();
-			if (jarl == null || !VillageRaids.On(village) || jarl.HostsEnvoyNow())
+			VillageLife escort = Escort();
+			if (escort == null || !VillageRaids.On(village) || escort.HostsEnvoyNow())
 			{
 				SetDoing(Doing.Choose);
 				return;
 			}
-			FollowJarl(dt, jarl);
+			FollowEscort(dt, escort);
 		}
 	}
 }

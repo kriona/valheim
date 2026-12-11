@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// One of a Dvergr envoy holding still, facing a city's viking going to shake its hand or shaking it (see
-	/// VillageLife.ShakeHandsWith) - the Merchant once their deal is struck, and the Jarl with the Ambassador at the gate
-	/// as it comes in and as it leaves
+	/// VillageLife.ShakeHandsWith) - the Merchant once their deal is struck, and at the gate as it comes in and as it
+	/// leaves, the Jarl with the Ambassador and the Jarl's spouse with the other mage keeping with the Jarl
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -22,7 +22,7 @@ namespace VikingVillages
 		private float shakenUntil;
 
 		/// <summary>
-		/// Whether the Ambassador has shaken the Jarl's hand at the gate as it leaves, or the Jarl was asked to
+		/// Whether it has shaken its escort's hand at the gate as it leaves, or they were asked to
 		/// </summary>
 		private bool shookAtGate;
 
@@ -53,19 +53,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the Jarl shake the Ambassador's hand as it parts from them at the gate, once - and checks whether they're
-		/// still at it
+		/// Has its escort - the Jarl, or the Jarl's spouse - shake its hand as it parts from them at the gate, once, and
+		/// checks whether they're still at it
 		/// </summary>
-		/// <param name="jarl">The Jarl's life</param>
-		/// <returns>True while the Jarl is going to shake its hand or shaking it, so it waits</returns>
-		private bool ShakeAtGate(VillageLife jarl)
+		/// <param name="escort">The escort's life</param>
+		/// <returns>True while its escort is going to shake its hand or shaking it, so it waits</returns>
+		private bool ShakeAtGate(VillageLife escort)
 		{
 			if (!shookAtGate)
 			{
 				shookAtGate = true;
-				jarl.ShakeHandsWith(character, "as the Dvergr Ambassador leaves");
+				escort.ShakeHandsWith(character, (IsAmbassador() ? "as the Dvergr Ambassador leaves" : "as the Ambassador's fellow mage leaves"));
 			}
-			return(jarl.ShakesHandsWith(character));
+			return(escort.ShakesHandsWith(character));
 		}
 	}
 }

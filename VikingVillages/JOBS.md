@@ -24,7 +24,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Get out of the water](#get-out-of-the-water) | Always | Walk to dry ground | Yes |
 | [Walk back](#walk-back) | Always | Return when more than 75 m past the village's edge | Yes |
 | [Kiss their spouse](#kiss-their-spouse) | A city's married couple within 3 m of each other, as either goes to bed or leaves for work | Step in toward each other and kiss - going to bed, after a last chat | Yes |
-| [Shake hands](#shake-hands) | A city's Jarl meeting and parting from the Dvergr envoy's Ambassador, and its Merchant after a trade | Step in and clasp forearms | Yes |
+| [Shake hands](#shake-hands) | A city's Jarl meeting and parting from the Dvergr envoy's Ambassador, the Jarl's spouse from the other mage keeping with the Jarl, and its Merchant after a trade | Step in and clasp forearms | Yes |
 | [Mourn the dead](#mourn-the-dead) | Day or night | Grieve by a fallen Viking of their village, then put away their gear | Yes |
 | [Keep guard](#keep-guard) | During a raid | Stand around the fire, facing out, with their weapon drawn | No - they [shelter from the raid](#shelter-from-a-raid) |
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
@@ -311,7 +311,7 @@ A city's married couple kiss as either goes to bed - after a last chat when they
 A city's Jarl and Merchant shake hands with those they deal with, dropping what they're doing, and every Viking shakes hands with the visitors they greet (see [The People](LOGIC.md#the-people) in LOGIC.md for the handshake itself):
 
 - **Greeting visitors**, without leaving the talk: the first time one of the village's Vikings and a traveler, a wandering trader or their guard talk, whoever starts it steps in and shakes the other's hand as the talk starts - but not with one who sits by the fire through it (see [Travelers](#travelers) and [Wandering Traders](#wandering-traders)) - and a Viking who comes up to greet one of a Dvergr envoy steps in and shakes their hand as they get there, then talks, unless they sit in a chair (see [Dvergr Envoys](#dvergr-envoys))
-- **The Jarl** shakes the hand of the Dvergr envoy's Ambassador as the two meet inside the city's first gate, and again as they part there (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)). The traveler they welcome they shake hands with without leaving the talk, stepping in as the welcome starts (see [Welcome a Traveler](#welcome-a-traveler))
+- **The Jarl** shakes the hand of the Dvergr envoy's Ambassador as the two meet inside the city's first gate, and again as they part there - and the Jarl's spouse that of the other mage keeping with the Jarl (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)). The traveler they welcome they shake hands with without leaving the talk, stepping in as the welcome starts (see [Welcome a Traveler](#welcome-a-traveler))
 - **The Merchant** shakes on each trade: with a wandering trader once they've traded with them (see [Trade With the Trader](#trade-with-the-trader)), with the Dvergr mage they strike their deal with once the two have talked it over (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)), and with you once you close their shop, when you bought or sold something there you didn't trade back (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
 
 They walk to within 1.5 meters of whoever they shake hands with - when they're no more than 8 meters off - and step in for up to 2 seconds until they're 0.75 meters apart - 0.85 with one of the Dvergr, 1 when they kneel to them, and 0.95 between two, whose cloaks stand out wider - slowing to a quarter of their walk over the last half meter so they don't bump into them, then clasp forearms and stand facing them for the 3 seconds it lasts - kneeling to one of the Dvergr half a second before and standing back up after, so it lasts 4.3 (see [LOGIC.md](LOGIC.md)). They give up after 15 seconds of not getting to them, or once they're more than 16 meters off. A Viking or one of the Dvergr they go to stops and stands facing them until they're done.
@@ -450,7 +450,9 @@ Once at their spot with a mage within 6 meters, the Merchant strikes their deal 
 
 On a morning a Dvergr envoy is expected, the Jarl, up and about in their work or free time - or still getting up, once the envoy is on its way in - waits inside the city's first gate instead until the Ambassador meets them there, saying once that the Dvergr are expected. Then they shake the Ambassador's hand (see [Shake Hands](#shake-hands)) and walk them in to their house, stopping to wait whenever the Ambassador is more than 5 meters behind, and sit down with the mages.
 
-As the envoy leaves, the Jarl gets up and sees the Ambassador out, walking within 2.5 meters of them to the city's first gate, where they shake hands and part. They give up after 120 seconds. When another of the envoy has died, the Ambassador leaves without them.
+The Jarl's spouse does the same with the other mage keeping with the Jarl, waiting 2.5 meters along the gate from the Jarl without saying anything - up and about in their work or free time, still getting up once the envoy is on its way in, and from then on whatever their schedule says, dropping whatever they're doing, as they do to sit with the mages.
+
+As the envoy leaves, the Jarl gets up and sees the Ambassador out, and the spouse the other mage, walking within 2.5 meters of them to the city's first gate, where they shake hands and part. They give up after 120 seconds. When another of the envoy has died, the mages leave without them.
 
 ### Welcome a Traveler
 

@@ -119,8 +119,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it may fight now - always in a village, and in a city only through a raid or for a while after
-		/// the city called for more to fight (see OnCallUp) - the Ambassador, with the Jarl here, only through a raid or
-		/// while the Jarl fights (see AmbassadorMayFight)
+		/// the city called for more to fight (see OnCallUp) - a mage keeping with the Jarl, with its escort here, only
+		/// through a raid or while its escort fights (see EscortMayFight)
 		/// </summary>
 		/// <returns>True when it may</returns>
 		public bool MayFight()
@@ -129,7 +129,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (AmbassadorMayFight(out bool fights))
+			if (EscortMayFight(out bool fights))
 			{
 				return(fights);
 			}
