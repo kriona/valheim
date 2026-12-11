@@ -157,7 +157,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 - Each Dvergr Viking is one of three, each as likely - one of the village's own who left to work for the Dvergr, an old friend who has come along with the Dvergr before, or one who has spent years with the Dvergr and is glad to be among Vikings again. What they say goes by it, and by the biome they come from (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
 - They're only visiting, so they're never the village's own - no beds, watch, quests or chores, and they don't count toward its Vikings
 - You can't hurt any of them without PvP turned on, the same as the village's PC Vikings, in place of the Dvergr's own rules. With PvP on, hurting one angers it and every Dvergr and Viking within 20 meters, as hurting a Viking does. Angry or not, they're never at odds with the Vikings or the village's tamed animals, and the kill commands spare them unless they're angry at you or your PvP is on
-- You can talk to the Dvergr Vikings, who greet you and pass on your news, and to the Dvergr, pressing E at them, who answer in a few gruff words and turn to you a while when they're standing about or strolling (see [Dvergr Envoys](DIALOG.md#dvergr-envoys) in DIALOG.md)
+- You can talk to the Dvergr Vikings, who greet you and pass on your news, and to the Dvergr, pressing E at them, who answer in a few gruff words and turn to you a while when they're standing about or strolling. What the Dvergr say now and then, greeting you and as you walk off is about their visit, in place of the game's own lines for the Dvergr at home in their mines and the wilds (see [Dvergr Envoys](DIALOG.md#dvergr-envoys) in DIALOG.md)
 
 **Their visit**
 

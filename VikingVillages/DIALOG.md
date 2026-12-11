@@ -1230,6 +1230,9 @@ A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) has lines of its own - 
 | One of the envoy's Dvergr sets off | 20 m, 6 s | "Hm. Going."<br>"Farewell. Hm."<br>"Enough talk. Home." | The Dvergr rogues and mage |
 | You talk to one of the envoy's Dvergr, pressing E at them - in a village or a city | 20 m, 6 s | "Hm. {player}."<br>"You. Want something?"<br>"Talk. Then go."<br>"Good fire here. Hm."<br>"{village}. Loud. Good mead."<br>"Mead? You have?"<br>"Copper. Tin. You trade?"<br>"Strong arms. Good for mining."<br>"Envoy business. Not yours."<br>Mistlands: "Mist is better. Still. Good place."<br>Ashlands: "Charred come. Keep blade sharp." | The Dvergr rogues and mages |
 | As above, while they're in a fight | 20 m, 3 s | "Later. Fight now!"<br>"Hm! Busy!" | The Dvergr rogues and mages |
+| Now and then as you stand near one of the envoy's Dvergr - in place of the game's own lines, in their own speech bubbles | 20 m, 5 s | "Hm. Wood walls. Everywhere."<br>"Long road here. Worth it. Maybe."<br>"Good smoke. Someone cooks."<br>"{village}. Busy place."<br>"Vikings. Always shouting."<br>"Too much sky here."<br>"Mead later. Talk first."<br>"No mines here. Strange."<br>"Long way from home. Good mead, though."<br>"Envoy work. Slow work."<br>Mistlands:<br>"No mist here. Feels bare."<br>"Clear air. Can see too far."<br>Ashlands:<br>"Cool air here. Good for beards."<br>"No ash. No Charred. Strange." | The Dvergr rogues and mages |
+| One of the envoy's Dvergr greets you as you come near, in place of the game's own greetings | 20 m, 5 s | "Hm. Viking."<br>"You. Hello."<br>"Greetings. From the Dvergr."<br>"Hm. You live here?" | The Dvergr rogues and mages |
+| You walk off from one of the envoy's Dvergr, in place of the game's own goodbyes | 20 m, 5 s | "Hm. Go, then."<br>"Farewell."<br>"Until next visit."<br>"Mind the road." | The Dvergr rogues and mages |
 | A Dvergr Viking of the envoy sets off at once, another of the envoy having died - the Dvergr leave without a word | 20 m, 6 s | "We're leaving. The Dvergr won't stay where one of theirs fell."<br>Mistlands: "Back to the mist. This visit is over."<br>Ashlands: "Back to the tower. This visit is over." | Dvergr |
 | You talk to one of the village's Vikings while the envoy is there - 30% of the time, after a trader's lines | 20 m, 6 s | "The Dvergr have sent an envoy, {player}. Mind your manners."<br>"{envoy} came with the Dvergr, {player}. Go and say hello."<br>"The Dvergr are visiting, {player}. Blunt folk, but friendly enough." | PC, NPC |
 | You talk to one of the village's Vikings in the 2 game days after the envoy left - 30% of the time, as above | 20 m, 6 s | "You missed the Dvergr envoy, {player}. Gruff folk, but good company."<br>"{envoy} was here with the Dvergr, {player}. I hope they come back soon." | PC, NPC |
@@ -1417,7 +1420,7 @@ When you press T at an NPC Viking to trade with them for their village (see [Tra
 
 ## Haldor, Hildir and the Dvergr
 
-The game's own traders and the Dvergr have a few lines about the Vikings and their villages, mixed in with their own - said in their own speech bubbles, when they greet you and now and then as you stand near. A Dvergr Viking doesn't say the Dvergr's.
+The game's own traders and the Dvergr have a few lines about the Vikings and their villages, mixed in with their own - said in their own speech bubbles, when they greet you and now and then as you stand near. A Dvergr Viking doesn't say the Dvergr's, and a [Dvergr envoy](#dvergr-envoys)'s Dvergr say lines of their own in place of the game's and these.
 
 | Who | When | Lines |
 |---|---|---|

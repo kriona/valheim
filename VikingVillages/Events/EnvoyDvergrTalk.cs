@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -8,6 +9,11 @@ namespace VikingVillages
 	/// DvergrLife answers them - with the use key, which the hover text shows (see EnvoyDvergrHoverPatch). Its owner
 	/// answers (see EnvoyLife.AnswerPlayer)
 	/// </summary>
+	/// <remarks>
+	/// While the mod is on, it also gives the game's talk on the creature the envoy's lines for what it says now and
+	/// then, as it greets a player and as one walks off (see EnvoySpeech.DvergrIdleTalk), and puts the game's own back
+	/// once the mod is off. The game picks from them on every client, so each client swaps them itself
+	/// </remarks>
 	internal class EnvoyDvergrTalk : MonoBehaviour, Interactable
 	{
 		/// <summary>
@@ -15,9 +21,32 @@ namespace VikingVillages
 		/// </summary>
 		private const string TalkRpc = Plugin.PluginGuid + ".EnvoyDvergrTalk";
 
+		/// <summary>
+		/// How often it looks at whether its lines need setting, in seconds - until the village it visits has loaded, its
+		/// lines naming the village are left out
+		/// </summary>
+		private const float LinesCheckInterval = 1f;
+
 		private Character character;
 		private ZNetView nview;
 		private EnvoyLife life;
+
+		/// <summary>
+		/// The game's talk on the creature, and its own lists of lines, kept while the envoy's are in their place
+		/// </summary>
+		private NpcTalk npcTalk;
+		private List<string> gameTalk;
+		private List<string> gameTalkInBase;
+		private List<string> gameGreets;
+		private List<string> gameGoodbyes;
+
+		/// <summary>
+		/// Whether the envoy's lines are in place, the village name they were filled in with, and when it next looks at
+		/// them, in Time.time seconds
+		/// </summary>
+		private bool linesSet;
+		private string linesVillage = "";
+		private float nextLinesCheck;
 
 		/// <summary>
 		/// Puts it on one of an envoy that isn't a Dvergr viking, when it hasn't it yet
@@ -43,6 +72,83 @@ namespace VikingVillages
 			{
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
 			}
+		}
+
+		/// <summary>
+		/// Keeps the envoy's lines in the game's talk while the mod is on, and the game's own there while it's off
+		/// </summary>
+		private void Update()
+		{
+			if (!ModSwitch.IsOn)
+			{
+				if (linesSet)
+				{
+					PutBackLines();
+				}
+				return;
+			}
+			if (Time.time < nextLinesCheck)
+			{
+				return;
+			}
+			nextLinesCheck = Time.time + LinesCheckInterval;
+			SetLines();
+		}
+
+		/// <summary>
+		/// Puts the envoy's lines in the game's talk in place of its own, filled in with the village it visits and its
+		/// biome - again when the village's name is found or changes
+		/// </summary>
+		private void SetLines()
+		{
+			if (npcTalk == null)
+			{
+				npcTalk = GetComponent<NpcTalk>();
+			}
+			if (life == null)
+			{
+				life = GetComponent<EnvoyLife>();
+			}
+			if (npcTalk == null || life == null)
+			{
+				return;
+			}
+			Village village = life.Host();
+			string villageName = ((village != null) ? VillageNames.Get(village) ?? "" : "");
+			if (linesSet && villageName == linesVillage)
+			{
+				return;
+			}
+			if (!linesSet)
+			{
+				gameTalk = npcTalk.m_randomTalk;
+				gameTalkInBase = npcTalk.m_randomTalkInFactionBase;
+				gameGreets = npcTalk.m_randomGreets;
+				gameGoodbyes = npcTalk.m_randomGoodbye;
+			}
+			Dictionary<string, string> values = EnvoySpeech.Values("", villageName, "", "", life.FromAshlands());
+			npcTalk.m_randomTalk = EnvoySpeech.FillAll(EnvoySpeech.DvergrIdleTalk, values);
+			npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
+			npcTalk.m_randomGreets = EnvoySpeech.FillAll(EnvoySpeech.DvergrGreets, values);
+			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll(EnvoySpeech.DvergrGoodbyes, values);
+			linesSet = true;
+			linesVillage = villageName;
+		}
+
+		/// <summary>
+		/// Puts the game's own lines back in its talk
+		/// </summary>
+		private void PutBackLines()
+		{
+			if (npcTalk != null)
+			{
+				npcTalk.m_randomTalk = gameTalk;
+				npcTalk.m_randomTalkInFactionBase = gameTalkInBase;
+				npcTalk.m_randomGreets = gameGreets;
+				npcTalk.m_randomGoodbye = gameGoodbyes;
+			}
+			linesSet = false;
+			linesVillage = "";
 		}
 
 		/// <summary>

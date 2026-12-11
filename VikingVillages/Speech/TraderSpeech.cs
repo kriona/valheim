@@ -76,12 +76,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the lines to one of the Dvergr's
+		/// Adds the lines to one of the Dvergr's, but for a Dvergr envoy's, which says the envoy's lines (see
+		/// EnvoyDvergrTalk)
 		/// </summary>
 		/// <param name="talk">What they say</param>
 		public static void AddTo(NpcTalk talk)
 		{
-			if (ServerCheck.Active && NpcDialog.IsDvergr(talk))
+			if (ServerCheck.Active && NpcDialog.IsDvergr(talk) && talk.GetComponent<EnvoyDvergrTalk>() == null)
 			{
 				NpcDialog.Add(talk.m_randomTalk, DvergrTalk);
 			}

@@ -305,6 +305,43 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What one of the envoy's Dvergr says now and then to a player standing near, as it greets one coming close and as
+		/// one walks off - in place of the game's own lines, which are for the Dvergr's mines and the wilds (see
+		/// EnvoyDvergrTalk)
+		/// </summary>
+		internal static readonly string[] DvergrIdleTalk =
+		{
+			"Hm. Wood walls. Everywhere.",
+			"Long road here. Worth it. Maybe.",
+			"Good smoke. Someone cooks.",
+			"{village}. Busy place.",
+			"Vikings. Always shouting.",
+			"Too much sky here.",
+			"Mead later. Talk first.",
+			"No mines here. Strange.",
+			"Long way from home. Good mead, though.",
+			"Envoy work. Slow work.",
+			"{mistlands}No mist here. Feels bare.",
+			"{mistlands}Clear air. Can see too far.",
+			"{ashlands}Cool air here. Good for beards.",
+			"{ashlands}No ash. No Charred. Strange."
+		};
+		internal static readonly string[] DvergrGreets =
+		{
+			"Hm. Viking.",
+			"You. Hello.",
+			"Greetings. From the Dvergr.",
+			"Hm. You live here?"
+		};
+		internal static readonly string[] DvergrGoodbyes =
+		{
+			"Hm. Go, then.",
+			"Farewell.",
+			"Until next visit.",
+			"Mind the road."
+		};
+
+		/// <summary>
 		/// What a Dvergr viking of the envoy says as it leaves at once, another of the envoy having died
 		/// </summary>
 		internal static readonly string[] LostLines =
@@ -409,6 +446,25 @@ namespace VikingVillages
 		{
 			List<string> fitting = new List<string>(lines).FindAll((string line) => Fits(line, values));
 			return((fitting.Count > 0) ? Fill(LineMemory.Choose(fitting), values) : null);
+		}
+
+		/// <summary>
+		/// Fills in every line that fits, for a list the game picks from itself
+		/// </summary>
+		/// <param name="lines">The lines</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The lines that fit, filled in</returns>
+		internal static List<string> FillAll(string[] lines, Dictionary<string, string> values)
+		{
+			List<string> filled = new List<string>();
+			foreach (string line in lines)
+			{
+				if (Fits(line, values))
+				{
+					filled.Add(Fill(line, values));
+				}
+			}
+			return(filled);
 		}
 
 		/// <summary>

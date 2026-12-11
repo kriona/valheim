@@ -247,6 +247,9 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.DvergrFarewells);
 			lines.AddRange(EnvoySpeech.DvergrAnswers);
 			lines.AddRange(EnvoySpeech.DvergrBusy);
+			lines.AddRange(EnvoySpeech.DvergrIdleTalk);
+			lines.AddRange(EnvoySpeech.DvergrGreets);
+			lines.AddRange(EnvoySpeech.DvergrGoodbyes);
 			lines.AddRange(EnvoySpeech.LostLines);
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
@@ -336,6 +339,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that filling in a whole list keeps only the lines that fit, filled in and without their marks
+		/// </summary>
+		[Fact]
+		public void FillAllKeepsTheLinesThatFit()
+		{
+			string[] lines = { "{village}. Busy place.", "{mistlands}No mist here.", "{ashlands}No ash here.", "Hm." };
+			Assert.Equal(new List<string> { "Ashby. Busy place.", "No ash here.", "Hm." }, EnvoySpeech.FillAll(lines, EnvoySpeech.Values("", "Ashby", "", "", true)));
+			Assert.Equal(new List<string> { "No mist here.", "Hm." }, EnvoySpeech.FillAll(lines, EnvoySpeech.Values("", "", "", "", false)));
+		}
+
+		/// <summary>
+		/// Checks that the envoy's Dvergr, visiting, never tell a player they're far from home
+		/// </summary>
+		[Fact]
+		public void DvergrIdleLinesDontSendPlayersHome()
+		{
+			List<string> lines = new List<string>(EnvoySpeech.DvergrIdleTalk);
+			lines.AddRange(EnvoySpeech.DvergrGreets);
+			lines.AddRange(EnvoySpeech.DvergrGoodbyes);
+			foreach (string line in lines)
+			{
+				Assert.DoesNotMatch("(?i)you('ve|'re| are| have)? (come|traveled|travelled) (a long way|far)", line);
+				Assert.DoesNotMatch("(?i)you're (a long way|far) from", line);
+			}
+		}
+
+		/// <summary>
 		/// Checks that every list of an envoy's lines and talks has some for each biome, that no line an Ashlands envoy
 		/// says or hears speaks of the mist, and that a mark only starts a line or a talk
 		/// </summary>
@@ -345,7 +375,7 @@ namespace VikingVillages.Tests
 			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
-			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
+			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
 			lists.AddRange(EnvoySpeech.FirstGreetings);
 			lists.AddRange(EnvoySpeech.Answers);
 			foreach (bool ashlands in new[] { false, true })
