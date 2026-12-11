@@ -90,7 +90,7 @@ namespace VikingVillages
 		internal static readonly Dictionary<CityProfessions.Profession, string[]> FestivalWork = new Dictionary<CityProfessions.Profession, string[]>
 		{
 			{ CityProfessions.Profession.Hunter, new[] { "The lox gave us a good run this year. Tonight I rest my bow.", "You should have seen the lox I brought down last week, {player}. Fed half the city." } },
-			{ CityProfessions.Profession.Farmer, new[] { "The fields are resting today, and so am I.", "The barley's coming along well. Next season I'll sow the far field too." } },
+			{ CityProfessions.Profession.Farmer, new[] { "Festival or not, the onions and barley wanted tending this morning. Two Adventurers helped, so I was done early.", "The barley's coming along well. Next season I'll sow the far field too." } },
 			{ CityProfessions.Profession.Baker, new[] { "Every loaf tonight came from our own fields. I'm grateful for that.", "Thank the gods for the barley. Without it, no bread." } },
 			{ CityProfessions.Profession.Chef, new[] { "To think all this food came from our own farms. I'm grateful, truly.", "I've cooked for this city every day this year. Tonight I just eat." } }
 		};

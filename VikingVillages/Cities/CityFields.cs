@@ -188,6 +188,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the crop of the city field a spot is in
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="point">The spot</param>
+		/// <returns>The crop, like "Onion", or null for a spot outside the city's fields</returns>
+		internal static string CropAt(Village village, Vector3 point)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			foreach (CityFarms.FieldRecord field in FieldsOf(village))
+			{
+				if (QuarterOf(field, point) >= 0)
+				{
+					return(field.Crop);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Forgets the cities' fields as the world is left
 		/// </summary>
 		internal static void Forget()

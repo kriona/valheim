@@ -14,10 +14,44 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesTheDayOff()
 		{
-			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Baker, Activity.Work, 10f, false, true));
-			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 10f, false, true));
-			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Tavernkeeper, Activity.Work, 18f, false, true));
-			Assert.Equal(Activity.WakeUp, CityFestival.ActivityAt(Profession.Baker, Activity.WakeUp, 5.5f, false, true));
+			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Baker, Activity.Work, 10f, false, true, false));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 10f, false, true, false));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Tavernkeeper, Activity.Work, 18f, false, true, false));
+			Assert.Equal(Activity.WakeUp, CityFestival.ActivityAt(Profession.Baker, Activity.WakeUp, 5.5f, false, true, false));
+			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Farmer, Activity.Work, 10f, false, true, false));
+		}
+
+		/// <summary>
+		/// Checks that the Farmers and the Adventurers helping them work the fields until noon while the onions and
+		/// barley have work left, and have the afternoon off
+		/// </summary>
+		[Fact]
+		public void WorksTheFieldsInTheMorning()
+		{
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Farmer, Activity.Work, 6f, false, true, true));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Adventurer, Activity.Work, 11.9f, false, true, true));
+			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Farmer, Activity.Work, 12f, false, true, true));
+			Assert.Equal(Activity.WakeUp, CityFestival.ActivityAt(Profession.Farmer, Activity.WakeUp, 5.5f, false, true, true));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Farmer, Activity.Tavern, 21.5f, false, true, true));
+			Assert.True(CityFestival.WorksCrop("Onion"));
+			Assert.True(CityFestival.WorksCrop("Barley"));
+			Assert.False(CityFestival.WorksCrop("Flax"));
+			Assert.False(CityFestival.WorksCrop(null));
+		}
+
+		/// <summary>
+		/// Checks that each Farmer gets 2 Adventurers, in their order, and the rest have the day off
+		/// </summary>
+		[Fact]
+		public void SendsTwoAdventurersToEachFarmer()
+		{
+			Assert.Equal(0, CityFestival.FarmerHelped(0, 2));
+			Assert.Equal(0, CityFestival.FarmerHelped(1, 2));
+			Assert.Equal(1, CityFestival.FarmerHelped(2, 2));
+			Assert.Equal(1, CityFestival.FarmerHelped(3, 2));
+			Assert.Equal(-1, CityFestival.FarmerHelped(4, 2));
+			Assert.Equal(-1, CityFestival.FarmerHelped(0, 0));
+			Assert.Equal(-1, CityFestival.FarmerHelped(-1, 2));
 		}
 
 		/// <summary>
@@ -27,14 +61,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void GathersInThePlaza()
 		{
-			Assert.Equal(Activity.Tavern, CityFestival.ActivityAt(Profession.Baker, Activity.Tavern, 20.5f, false, true));
-			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Baker, Activity.Tavern, 21f, false, true));
-			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Tavernkeeper, Activity.Work, 21.75f, false, true));
-			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.None, Activity.Tavern, 21.75f, false, true));
-			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Watch, Activity.Sleep, 21.75f, false, true));
-			Assert.Equal(Activity.Sleep, CityFestival.ActivityAt(Profession.Watch, Activity.Sleep, 21.75f, false, false));
-			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 21.25f, false, true));
-			Assert.Equal(Activity.Sleep, CityFestival.ActivityAt(Profession.Baker, Activity.Sleep, 22f, false, true));
+			Assert.Equal(Activity.Tavern, CityFestival.ActivityAt(Profession.Baker, Activity.Tavern, 20.5f, false, true, false));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Baker, Activity.Tavern, 21f, false, true, false));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Tavernkeeper, Activity.Work, 21.75f, false, true, false));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.None, Activity.Tavern, 21.75f, false, true, false));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Watch, Activity.Sleep, 21.75f, false, true, false));
+			Assert.Equal(Activity.Sleep, CityFestival.ActivityAt(Profession.Watch, Activity.Sleep, 21.75f, false, false, false));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 21.25f, false, true, false));
+			Assert.Equal(Activity.Sleep, CityFestival.ActivityAt(Profession.Baker, Activity.Sleep, 22f, false, true, false));
 		}
 
 		/// <summary>
@@ -86,10 +120,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WatchLeavesItsPosts()
 		{
-			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 19.5f, true, true));
-			Assert.Equal(Activity.Tavern, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 20.5f, true, true));
-			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 21.5f, true, true));
-			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 22f, true, true));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 19.5f, true, true, false));
+			Assert.Equal(Activity.Tavern, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 20.5f, true, true, false));
+			Assert.Equal(Activity.Celebrate, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 21.5f, true, true, false));
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Watch, Activity.Work, 22f, true, true, false));
 			Assert.True(CityFestival.LeavesPost(new CityWatch.Role(CityWatch.Kind.Walls, 1)));
 			Assert.True(CityFestival.LeavesPost(new CityWatch.Role(CityWatch.Kind.Streets, 0)));
 			Assert.True(CityFestival.LeavesPost(new CityWatch.Role(CityWatch.Kind.Gate, 2)));

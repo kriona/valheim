@@ -3,7 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's day of the Harvest Festival (see CITIES.md's Harvest Festival) - a day off from chores, the tavern's
+	/// A city's day of the Harvest Festival (see CITIES.md's Harvest Festival) - a day off from chores but the Farmers'
+	/// morning in the onion and barley fields, with 2 Adventurers helping each, the tavern's
 	/// evening as on any day, and everyone in the plaza from 21:00 for the Jarl's speech and the fireworks until bed,
 	/// with the patrols and one of each gate's two leaving their posts from 20:00 to join in
 	/// </summary>
@@ -17,6 +18,45 @@ namespace VikingVillages
 		internal const float PlazaHour = 21f;
 		internal const float FireworksHour = 21.5f;
 		internal const float EndHour = 22f;
+
+		/// <summary>
+		/// The hour the Farmers and the Adventurers helping them leave the fields for the day, and how many Adventurers
+		/// help each Farmer
+		/// </summary>
+		internal const float FieldsEndHour = 12f;
+		internal const int HelpersPerFarmer = 2;
+
+		/// <summary>
+		/// The crops harvested and planted on the festival's morning - the flax waits for the Weaver
+		/// </summary>
+		private static readonly string[] FieldCrops = { "Onion", "Barley" };
+
+		/// <summary>
+		/// Checks whether a crop is harvested and planted on the festival's morning
+		/// </summary>
+		/// <param name="crop">The crop of the field, or null for a spot outside the city's fields</param>
+		/// <returns>True when it is</returns>
+		internal static bool WorksCrop(string crop)
+		{
+			return(crop != null && System.Array.IndexOf(FieldCrops, crop) >= 0);
+		}
+
+		/// <summary>
+		/// Works out which Farmer an Adventurer helps in the fields on the festival's morning - the first
+		/// HelpersPerFarmer of the city's Adventurers, in their order, help the first Farmer, the next the second, and
+		/// the rest have the day off
+		/// </summary>
+		/// <param name="rank">The Adventurer's place among the city's Adventurers, from 0</param>
+		/// <param name="farmers">How many Farmers the city has</param>
+		/// <returns>The Farmer's place among the city's Farmers, from 0, or -1 when it helps none</returns>
+		internal static int FarmerHelped(int rank, int farmers)
+		{
+			if (rank < 0 || rank >= farmers * HelpersPerFarmer)
+			{
+				return(-1);
+			}
+			return(rank / HelpersPerFarmer);
+		}
 
 		/// <summary>
 		/// The hour the Jarl's speech starts, how many lines it has, and how long each takes, in hours - by the game's
@@ -90,15 +130,18 @@ namespace VikingVillages
 		/// Works out what a city viking does at an hour on the festival's day, from what its schedule says - in the plaza
 		/// from PlazaHour to EndHour when it's up at PlazaHour, unless it's of the Watch on a post kept through the
 		/// evening; at the tavern from TavernHour for one of the Watch leaving its post; and free in its work time, as
-		/// nobody does their chores that day but the Watch and the Tavernkeepers
+		/// nobody does their chores that day but the Watch and the Tavernkeepers - and the Farmers and the Adventurers
+		/// helping them, at work in the fields until FieldsEndHour while the onions and barley have work left
 		/// </summary>
 		/// <param name="profession">Its profession, None for a guest</param>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <param name="hour">The hour of the day, 0 to 24</param>
 		/// <param name="leavesPost">Whether it's of the Watch, on a post it leaves to celebrate (see LeavesPost)</param>
 		/// <param name="upAtPlaza">Whether its schedule has it up at PlazaHour, so it stays up until EndHour</param>
+		/// <param name="fieldsLeft">Whether it's a Farmer or an Adventurer helping one, with today's onions and barley
+		/// still to harvest or plant</param>
 		/// <returns>What it does</returns>
-		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtPlaza)
+		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtPlaza, bool fieldsLeft)
 		{
 			hour = Mathf.Repeat(hour, 24f);
 			bool watch = (profession == CityProfessions.Profession.Watch);
@@ -114,6 +157,10 @@ namespace VikingVillages
 			if (watch)
 			{
 				return((leavesPost && OffPost(hour)) ? CitySchedule.Activity.Tavern : scheduled);
+			}
+			if (fieldsLeft && hour < FieldsEndHour)
+			{
+				return(scheduled);
 			}
 			return((profession == CityProfessions.Profession.Tavernkeeper) ? scheduled : CitySchedule.Activity.Free);
 		}

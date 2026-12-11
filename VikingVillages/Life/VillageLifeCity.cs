@@ -233,7 +233,7 @@ namespace VikingVillages
 			bool up = (atGathering != CitySchedule.Activity.Sleep);
 			if (harvest)
 			{
-				return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up));
+				return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up, FestivalFieldsLeft(profession, scheduled, hour)));
 			}
 			bool couple = (zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey));
 			if (profession == CityProfessions.Profession.Jarl && scheduled == CitySchedule.Activity.Sleep)
@@ -407,7 +407,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
 		/// or the one it works at today (see DayProfession), in its work time (see CityChores) - and only the fields
-		/// while it's working late (see CityLateWork.LateChore)
+		/// while it's working late (see CityLateWork.LateChore) or on the Harvest Festival's morning (see
+		/// FestivalCropsOnly)
 		/// </summary>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
@@ -418,7 +419,7 @@ namespace VikingVillages
 				return(true);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(chore)))
+			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(chore)) || (FestivalCropsOnly() && chore != CityChores.Chore.Farm))
 			{
 				return(false);
 			}

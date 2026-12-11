@@ -179,7 +179,7 @@ namespace VikingVillages
 			foreach (FarmPlots.Spot spot in look.Empty)
 			{
 				string cost = PlantCost(spot, out int _);
-				if (cost == null)
+				if (cost == null || FestivalLeaves(spot.Position))
 				{
 					continue;
 				}
@@ -264,7 +264,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
-		/// city, only a Farmer harvests, and the Weaver its flax, and only today's quarter of the fields (see CityFields)
+		/// city, only a Farmer harvests, and the Weaver its flax, and only today's quarter of the fields (see CityFields) -
+		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="plots">The village's plots</param>
 		/// <returns>The pickable, or null when there's none</returns>
@@ -294,7 +295,7 @@ namespace VikingVillages
 				}
 				// A city harvests only the quarter of its fields that's ready today, and while it's low on food, the
 				// barley beside it (see CityFields)
-				if (city && CityFields.LeftToday(village, view.transform.position, true, foodLow))
+				if (city && (CityFields.LeftToday(village, view.transform.position, true, foodLow) || FestivalLeaves(view.transform.position)))
 				{
 					continue;
 				}
@@ -399,7 +400,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Harvests what's grown, then plants the spots with nothing growing, until it has done FarmLoad of them,
-			/// there's nothing left to do or it's dusk - then repairs the cultivator at the forge when it's worn
+			/// there's nothing left to do, it's dusk or the Harvest Festival's morning in the fields is over (see
+			/// CityFestival.FieldsEndHour) - then repairs the cultivator at the forge when it's worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night -
@@ -422,11 +424,16 @@ namespace VikingVillages
 					}
 					repair.Renew();
 				}
-				if (!finishing && ((IsDusk() && !late) || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
+				bool festivalOver = (life.FestivalCropsOnly() && EnvMan.instance.GetDayFraction() * 24f >= CityFestival.FieldsEndHour);
+				if (!finishing && ((IsDusk() && !late) || festivalOver || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
 				{
 					if (IsDusk() && !late)
 					{
 						Stop("dusk", "dusk came");
+					}
+					else if (festivalOver)
+					{
+						Stop("festival's morning over", "the Harvest Festival's morning in the fields ended");
 					}
 					else if (done >= FarmLoad)
 					{
@@ -513,7 +520,7 @@ namespace VikingVillages
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
 					{
 						continue;
 					}
