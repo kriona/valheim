@@ -117,7 +117,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Tames the wild animals the loaded farms' pens in some villages spawned, and sets their livestock up to fight
-		/// off enemies
+		/// off enemies - going through the game's own list of loaded spawners, as a city has tens of thousands of other
+		/// objects loaded around it
 		/// </summary>
 		/// <param name="villages">The villages</param>
 		private static void TamePens(List<Village> villages)
@@ -126,14 +127,16 @@ namespace VikingVillages
 			{
 				return;
 			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			List<CreatureSpawner> spawners = CreatureSpawner.m_creatureSpawners;
+			for (int i = spawners.Count - 1; i >= 0; i--)
 			{
-				ZNetView view = instance.Value;
-				if (view == null)
+				CreatureSpawner spawner = spawners[i];
+				if (spawner == null || spawner.m_nview == null || !spawner.m_nview.IsValid())
 				{
 					continue;
 				}
-				Vector3 position = instance.Key.GetPosition();
+				ZDO zdo = spawner.m_nview.GetZDO();
+				Vector3 position = zdo.GetPosition();
 				bool near = false;
 				foreach (Village village in villages)
 				{
@@ -147,10 +150,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				CreatureSpawner spawner = view.GetComponent<CreatureSpawner>();
-				if (spawner != null && Livestock.KeepsLivestock(spawner))
+				if (Livestock.KeepsLivestock(spawner))
 				{
-					Tame(instance.Key.GetConnectionZDOID(ZDOExtraData.ConnectionType.Spawned));
+					Tame(zdo.GetConnectionZDOID(ZDOExtraData.ConnectionType.Spawned));
 				}
 			}
 		}
