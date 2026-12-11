@@ -80,7 +80,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly List<string[]> EngagedDay = new List<string[]>
 		{
-			new[] { "Have you thought about your vows, {name}?", "Every day. Have you?", "I've practiced mine on the hens twice already." },
+			new[] { "Have you thought about your vows, {name}?", "Every day. Have you?", "I've practiced mine on the lox twice already." },
 			new[] { "Just think, {name} - soon we'll be wed.", "I think of nothing else." },
 			new[] { "Everyone keeps asking about the wedding, {name}.", "Let them ask. I can't stop talking about it either." }
 		};

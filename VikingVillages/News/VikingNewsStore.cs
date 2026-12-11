@@ -184,7 +184,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string line = VikingNewsLines.Choose(latest, vikingBiome, player.GetPlayerName(), CreatureName(latest.Detail), (int count) => Random.Range(0, count), out int hash, VikingCore.IsDvergrViking(viking));
+			string line = VikingNewsLines.Choose(latest, vikingBiome, player.GetPlayerName(), CreatureName(latest.Detail), (int count) => Random.Range(0, count), out int hash, VikingCore.IsDvergrViking(viking), (string text) => CityLines.Said(text, viking));
 			if (line == null)
 			{
 				return(null);

@@ -1,6 +1,6 @@
 # Viking Villages - What Vikings Say
 
-Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done. What the valkyries say is in [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#what-she-says)'s README.
+Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done. A line written for a village that doesn't fit a city has a city version, or is only said there by the professions it suits (see [Lines in a City](#lines-in-a-city)). What the valkyries say is in [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#what-she-says)'s README.
 
 ## Speech
 
@@ -1391,7 +1391,7 @@ A [city's](CITIES.md#marriage) married or engaged couple have a couple's chat wh
 | A married couple, before going to bed, just before they kiss | "Time for bed, {name}."<br>"Already? Fine. Goodnight, {name}." | PC, NPC |
 | | "Sleep well, {name}."<br>"You too. Don't take all the furs this time." | PC, NPC |
 | | "Another day done, {name}."<br>"And another tomorrow. Goodnight." | PC, NPC |
-| An engaged couple, through the day | "Have you thought about your vows, {name}?"<br>"Every day. Have you?"<br>"I've practiced mine on the hens twice already." | PC, NPC |
+| An engaged couple, through the day | "Have you thought about your vows, {name}?"<br>"Every day. Have you?"<br>"I've practiced mine on the lox twice already." | PC, NPC |
 | | "Just think, {name} - soon we'll be wed."<br>"I think of nothing else." | PC, NPC |
 | | "Everyone keeps asking about the wedding, {name}."<br>"Let them ask. I can't stop talking about it either." | PC, NPC |
 | An engaged couple, in the morning | "Did you sleep, {name}? I hardly did."<br>"Not a wink. I kept thinking about the wedding." | PC, NPC |
@@ -1623,6 +1623,100 @@ A death is told with the lines of what killed you - the creature or player that 
 | You were crushed by a drawbridge | "Crushed by a drawbridge, {player}? Never stand under it when it comes down."<br>"I heard about the drawbridge. Shout before you lower it, so everyone knows."<br>"Glad you're back. A drawbridge is built to stop a troll - it'll stop anyone."<br>"A drawbridge! At least now you know it works, {player}." | PC, NPC |
 | You died some other way | "I heard you had a rough time out there, {player}. Glad you're back."<br>"Word came that you fell. The village was worried about you."<br>"Welcome back, {player}. Valhalla can wait a while longer."<br>"You're back! Sit down, eat something and get your strength up."<br>"We heard the news. Whatever got you, you'll beat it next time." | PC, NPC |
 | You sailed off the edge of the world | "You sailed to the very edge of the world, {player}? That takes a brave heart!"<br>"I heard you went where no one else dared. The skalds will sing of it."<br>"The edge of the world! What was it like out there, {player}?"<br>"Sailing to the edge of the world? You're braver than any of us."<br>"Oden himself must have watched you sail out that far."<br>"To the end of the map and beyond! I'll raise my mead to that, {player}." | PC, NPC |
+
+## Lines in a City
+
+The lines above were written for a village, where every Viking cooks at the fire, chops wood, mends the fence and takes a turn on the night watch. In a [city](CITIES.md#dialog), each Viking has a profession and does only its work, behind stone walls, so a line or talk that doesn't fit there has a city version in its place, or is only said by the professions it suits - a Viking in a city picks only from the lines that fit them there. A talk's version goes by the profession of the Viking starting it and of the one they talk to. Everything here holds for anyone in a city - its own Vikings, travelers, Wandering Traders and the Dvergr envoy - and for a city's Vikings away from it. A talk listed by its first line keeps its other lines unless they're given:
+
+| Village line | In a city | Who |
+|---|---|---|
+| "They're coming for the village! On your feet!" | "They're coming for the city! On your feet!" | PC |
+| "{player}! Get inside the fence, quick." | "{player}! Get inside the walls, quick." | PC, NPC |
+| "A traveler, at this hour? Quick, inside the fence." | "A traveler, at this hour? Quick, inside the walls." | PC, NPC |
+| "A new face! Welcome to our village." | "A new face! Welcome to our city." | PC, NPC |
+| "The village is glad to have you, {player}." | "The city is glad to have you, {player}." | PC, NPC |
+| "If you find any meat out there, bring it back for the fire." | "If you find any meat out there, bring it to the Chef."<br>The Chef: "If you find any meat out there, bring it to my kitchen." | PC, NPC |
+| "Ha! Call me {name} and the others will chase me out of the village." | "Ha! Call me {name} and the others will chase me out of the city." | PC, NPC |
+| "We're a village, not a corner of the map! Not {name}." | "We're a city, not a corner of the map! Not {name}." | PC, NPC |
+| "{name}? Some names are too big for a few houses and a fire." | "{name}? Some names are too big even for a city." | PC, NPC |
+| "No name at all? We'd be just a few houses in the woods again." | "No name at all? A city without a name is just a pile of stones." | PC, NPC |
+| "We're short-handed until {away} gets back, {player}." | Adventurers say it as it is, and everyone else: "It's quiet around here until {away} gets back, {player}." | PC, NPC |
+| "Training, {player}? Me too, when the chores let me." | "Training, {player}? Me too, when my work lets me." | PC, NPC |
+| "Am I a jarl now?" | Never said by the Jarl | PC, NPC |
+| "The village isn't the same without {fallen}, {player}. {They} had the biggest heart of us all." | "The city isn't the same without {fallen}, {player}. {They} had the biggest heart of us all." | PC, NPC |
+| "Have a look - it's what the village can spare." | "Have a look - it's what the city can spare." | NPC |
+| "The village has all it needs, and nothing more to sell." | "The city has all it needs, and nothing more to sell." | NPC |
+| "I swear this fire burns brighter than any other village's." | "I swear this fire burns brighter than any in the villages." | PC, NPC |
+| "Too late. I promised to fix the fence." | "Too late. I promised to buy the next round." | PC, NPC |
+| "So my axe isn't why I'm good at chopping?" | Only Woodcutters say it | PC |
+| "I could use a sleep thorn after the night watch." | Only the Watch say it | PC |
+| "Why would anyone name a village {village}, {player}? I'm {village}!" | "Why would anyone name a city {village}, {player}? I'm {village}!" | PC, NPC |
+| "A rune stick came for {village}, {player}. I read it. It was about the fence." | "A rune stick came for {village}, {player}. I read it. It was about the walls." | PC, NPC |
+| "They named the village after me, {player}. {village}. Has a ring to it, doesn't it?" | "They named the city after me, {player}. {village}. Has a ring to it, doesn't it?" | PC, NPC |
+| "A whole village called {village}, {player}. I'd say that makes me its chief. The others don't agree." | "A whole city called {village}, {player}. I'd say that makes me its Jarl. The Jarl doesn't agree." | PC, NPC |
+| "Did you hear something past the fence last night, {name}?" | "Did you hear something past the walls last night, {name}?" | PC, NPC |
+| "My axe needs a new edge." | "My axe needs a new edge."<br>"Take it to the Smith, {name}. And don't haggle this time."<br>To the Smith: "My axe needs a new edge."<br>"Bring it by the forge, {name}. I'll see to it."<br>The Smith never starts it | PC |
+| "Someone keeps leaving the gate open." | "Someone keeps leaving the pen gate open."<br>"Wasn't me."<br>"It's never anyone."<br>Only Farmers and Farm Guards start it | PC, NPC |
+| "I found {forage} down by the river." | Only Foragers start it | PC, NPC |
+| "The meat's nearly done on the fire." | "The meat's nearly done in the oven."<br>"Don't let it burn this time, {name}."<br>"That was one time!"<br>Only the Baker and Chef start it | PC, NPC |
+| "The stars are bright tonight." | Never between the Watch and anyone | PC, NPC |
+| "Who has the watch tonight?" | "Who's on the walls tonight?"<br>"Not me, thank the gods."<br>"Then sleep with one eye open anyway."<br>Only between two of the Watch | PC |
+| "Hang the hides under the eaves, {name}, or they'll rot." | Only Hunters and the Weaver start it | PC, NPC |
+| "Good drying weather." | Only Hunters and the Weaver start it | PC, NPC |
+| "Can't see the fence in this fog." | "Can't see the far wall in this fog." | PC, NPC |
+| "{other} snores like a troll." | "{other} snores like a troll."<br>"I know. The whole street knows." | PC, NPC |
+| "{fallen} always kept the fire going." | "{fallen} always did their share, and more."<br>"Someone has to now."<br>"I'll do it. For {fallen}." | PC, NPC |
+| "{fallen} showed me how to mend a net, {name}." | "{fallen} showed me my way around the city when I was new, {name}."<br>"Showed half the city."<br>"And none of us gets lost now." | PC, NPC |
+| "{village} isn't much, {name}, but it's ours." | "{village} isn't Asgard, {name}, but it's ours." | PC, NPC |
+| "{newcomer} turned up the other day." | "{newcomer} turned up the other day."<br>"Every new face is another pair of hands." | PC, NPC |
+| "Every time I call your name, {name}, I think of {fallen}." | "Every time I call your name, {name}, I think of {fallen}."<br>"Someone you knew?"<br>"Someone I'll never forget. {They} made this city a better place." | PC, NPC |
+| "{with} and I go to Haldor for a strength belt in the morning." | "{with} and I go to Haldor for a strength belt in the morning."<br>"Then you'll carry twice as much when you're back." | PC, NPC |
+| "Megingjord tomorrow, {name}." | "Megingjord tomorrow, {name}."<br>"Then we'll carry the market home." | PC, NPC |
+| "Off to Haldor for that belt, {name}?" | "Off to Haldor for that belt, {name}?"<br>"In the morning. Then the baskets come in faster." | PC, NPC |
+| "{away} will break greydwarf nests come morning." | "{away} will break greydwarf nests come morning."<br>"Good. Fewer greydwarfs for the villages to worry about." | PC, NPC |
+| "{away} will be off at first light." | "{away} will be off at first light."<br>"Then the barracks will be quieter for a while." | PC, NPC |
+| "Come morning, {away} will be gone, {name}." | Said as it is to the Baker or Chef, and to anyone else:<br>"Come morning, {away} will be gone, {name}."<br>"Let's hope the Chef sends them off with a good meal." | PC, NPC |
+| "{away} went to Haldor for a strength belt." | "{away} went to Haldor for a strength belt."<br>"Good. The Foragers can't carry any more on their backs." | PC, NPC |
+| "{away} went to Haldor for barrel hoops." | "{away} went to Haldor for barrel hoops."<br>"About time. There are staves all over the Brewer's floor." | PC, NPC |
+| "Megingjord, {name}! Haldor's own strength belt." | "Megingjord, {name}! Haldor's own strength belt."<br>"Then whoever wears it carries the baskets." | PC, NPC |
+| "Haldor wanted a fortune for that belt, {name}." | "Haldor wanted a fortune for that belt, {name}."<br>"Was it worth it?"<br>"Ask me when the baskets are in." | PC, NPC |
+| "Hoops from Haldor, {name}. Now for the barrels." | Said as it is to a Woodcutter, and to anyone else:<br>"Hoops from Haldor, {name}. Now for the barrels."<br>"The Brewer will be glad." | PC, NPC |
+| "Their fields at {trader} are bigger than ours, {name}." | "{trader} spared what they could, {name}."<br>"Then we'll send them something back." | PC, NPC |
+| "Ymir flesh from Haldor, {name}. Now for the forge." | Said as it is to the Smith, and to anyone else:<br>"Ymir flesh from Haldor, {name}. Now for the forge."<br>"The Smith will be glad." | PC, NPC |
+| "Shouldn't the one the village is named after get the biggest house?" | "Shouldn't the one the city is named after get the Jarl's house?"<br>"Shouldn't they do the Jarl's work, then?"<br>"Let's not get carried away."<br>The Jarl never starts it | PC, NPC |
+| "Someone was calling for {village} at the fence, {name}. Did they mean you or the village?" | "Someone was calling for {village} at the gate, {name}. Did they mean you or the city?"<br>"Very funny." | PC, NPC |
+| "Mind the fence, {name}. It's yours, isn't it? Everything here is." | "Mind the walls, {name}. They're yours, aren't they? Everything here is."<br>"I wish you'd all stop that." | PC, NPC |
+| "Don't let it go to your head, {name}. It's only a village." | "Don't let it go to your head, {name}. It's only a city."<br>"My city."<br>"Here we go again." | PC, NPC |
+| "Shouldn't you be leading us, {name}? Your name's on every rune stick that comes here." | "Shouldn't you be Jarl, {name}? Your name's on every rune stick that comes here."<br>"Gladly. First order: you take the night shift."<br>Never said to the Jarl | PC, NPC |
+| "Your tavern's mead is the best I've had, {name}." | Said as it is to anyone but the Brewer, and to the Brewer:<br>"Your tavern's mead is the best I've had, {name}."<br>"I brew it myself. Glad it's to your taste." | PC traveler, with PC or NPC |
+| "Good village, this {village}. Don't you think, {name}?" | "Good city, this {village}. Don't you think, {name}?"<br>"Thicker walls than the last one." | PC |
+| "Did you sell anything to {trader}?" | "Did the Merchant strike a deal with {trader}?"<br>"A good one, I hear." | PC, NPC |
+| "We could use another visit from {trader}." | "We could use another visit from {trader}."<br>"So could the Merchant." | PC, NPC |
+| "I'd almost forgotten how loud a village fire is. I like it." | "I'd almost forgotten how loud a Viking tavern is. I like it." | Dvergr |
+| "How is {other} doing, {name}?" | "How is {other} doing, {name}?"<br>"Same as ever. Still snores loud enough to wake the street."<br>"Ha! Some things never change." | Dvergr, with PC or NPC |
+| "Does {other} still burn the bread, {name}?" | "Does {other} still sing in the tavern, {name}?"<br>"Every night."<br>"Ha! It's good to be home." | Dvergr, with PC or NPC |
+| "Ah, I've missed a good mead, {name}." | "Ah, I've missed a good mead, {name}."<br>"Then you've come to the right city."<br>"So I hear." | Dvergr, with PC or NPC |
+| "Mead?" | "Mead?"<br>"In the tavern - help yourself!"<br>"Hm. Later." | The envoy's Dvergr, with PC or NPC |
+| "Too loud, this village." | "Too loud, this city."<br>"You get used to it."<br>"No." | The envoy's Dvergr, with PC or NPC |
+| "Keep your voice down - the Dvergr don't like noise." | "Keep your voice down - the Dvergr don't like noise."<br>"In our own city?" | PC, NPC |
+| "Hm. Wood walls. Everywhere." | "Hm. Stone walls. Good." | The envoy's Dvergr |
+| "{player}, you beat the king of the fulings! I hear even his bones were bigger than our longhouse." | "{player}, you beat the king of the fulings! I hear even his bones were bigger than the Jarl's house." | PC, NPC |
+| "{player}, Hildir's dyes and finery are just what this village needs. Bring back something nice!" | "{player}, Hildir's dyes and finery could teach even our Weaver a thing or two. Bring back something nice!" | PC, NPC |
+| "{player}, the Bog Witch's spices make the best feasts. Bring some back for our cook pot." | "{player}, the Bog Witch's spices make the best feasts. Bring some back for our Chef." | PC, NPC |
+| "There's barley and flax in the Plains, {player}. Bread and linen, at last!" | "There's barley and flax in the Plains, {player}. Our Baker and Weaver couldn't do without them." | PC, NPC |
+| "{player}, a tame boar? Mind it doesn't eat all the village's carrots." | "{player}, a tame boar? Keep it away from the carrots at our farms." | PC, NPC |
+| "You tamed a lox! One of those could carry half the village on its back." | "You tamed a lox! One of those could carry half the market on its back." | PC, NPC |
+| "A serpent of bone and fury, and you beat it. I'll never complain about our river again." | "A serpent of bone and fury, and you beat it. I'll never complain about our moat again." | PC, NPC |
+| "Nobody in this village could have done that." | "Nobody in this whole city could have done that." | PC, NPC |
+| "That's a long way from our little corner of the world." | "That's a long way beyond our walls." | PC, NPC |
+| "A master of the knife! I'll be careful carving the meat while you're watching, {player}." | Only the Baker, Chef and Hunters say it | PC, NPC |
+| "Word is you fell an old oak in three swings. It takes me thirty." | Woodcutters say it as it is, and everyone else: "Word is you fell an old oak in three swings. Our Woodcutters need thirty." | PC, NPC |
+| "No one in the land hauls in a catch like you. Save us a few for the fire!" | "No one in the land hauls in a catch like you. Save a few for our Chef!" | PC, NPC |
+| "They say you've felled more trees than this whole village put together." | "They say you've felled more trees than all our Woodcutters put together." | PC, NPC |
+| "Word is the whole village could eat for a week off that one fish." | "Word is half the city could eat for a week off that one fish." | PC, NPC |
+| "Next time I cook, I'd love your verdict. Be gentle, though!" | The Baker and Chef say it as it is, and everyone else: "Try the Chef's stew next time and give us your verdict. Be gentle, though!" | PC, NPC |
+| "Even a meadow boar catches us all once. Next time, it's roast pork for the village." | "A boar catches every one of us once. Next time, it's roast pork for the Chef's table." | PC, NPC |
+| "Word came that you fell. The village was worried about you." | "Word came that you fell. Half the city was worried about you." | PC, NPC |
 
 ## Dvergr Vikings
 

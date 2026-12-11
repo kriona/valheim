@@ -263,6 +263,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city viking says a line's city version, remembered by the line as written, and never a line it
+		/// doesn't say in a city
+		/// </summary>
+		[Fact]
+		public void CityVikingsSayCityVersions()
+		{
+			string written = "{player}, you beat the king of the fulings! I hear even his bones were bigger than our longhouse.";
+			string[] pool = VikingNewsLines.Pools()["boss/GoblinKing"];
+			int at = System.Array.IndexOf(pool, written);
+			VikingNews.Event news = Event(VikingNews.Boss, "GoblinKing");
+			System.Func<string, string> city = (string text) =>
+			{
+				string[] said = CityLines.For(new[] { text }, text, true, CityProfessions.Profession.Watch, CityProfessions.Profession.None);
+				return(((said != null) ? said[0] : null));
+			};
+			string line = VikingNewsLines.Choose(news, VikingGear.Biomes.Length - 1, "Astrid", "", (int count) => at, out int hash, false, city);
+			Assert.Equal("Astrid, you beat the king of the fulings! I hear even his bones were bigger than the Jarl's house.", line);
+			Assert.Equal(written.GetStableHashCode(), hash);
+			VikingNews.Event knives = Event(VikingNews.Skill, "Knives");
+			string carving = "A master of the knife! I'll be careful carving the meat while you're watching, {player}.";
+			for (int i = 0; i < 20; i++)
+			{
+				string said = VikingNewsLines.Choose(knives, 0, "Astrid", "", (int count) => i % count, out int skillHash, false, city);
+				Assert.NotEqual(carving.GetStableHashCode(), skillHash);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a line names the player and the creature
 		/// </summary>
 		[Fact]

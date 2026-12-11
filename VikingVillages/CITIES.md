@@ -820,6 +820,7 @@ See [Wedding](EVENTS.md#wedding) in EVENTS.md.
 
 Every line goes in `DIALOG.md` as it's written, with who says it. Lines about the Jarl, spouses and couples are written for women and men alike.
 
+- ✅A village's line that doesn't fit a city - cooking meat at the fire, the fence, taking a turn on the watch, chopping the firewood - has a city version, or is only said by the professions it suits, like the talk about the meat cooking only the Baker and Chef start ([Lines in a City](DIALOG.md#lines-in-a-city) in DIALOG.md)
 - Each profession has lines of its own about its work, on top of the lines every Viking says
 - Now and then, the Vikings talk about the villages on the other side of the portal hub, as an Ashlands or Deep North village's Vikings talk about the village through their portal home
 

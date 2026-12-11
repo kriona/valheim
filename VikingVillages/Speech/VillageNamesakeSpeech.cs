@@ -109,7 +109,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(For(village, player, (int count) => Random.Range(0, count)));
+			return(For(village, player, (int count) => Random.Range(0, count), (string line) => CityLines.Said(line, VikingSpeech.Speaker)));
 		}
 
 		/// <summary>
@@ -119,11 +119,14 @@ namespace VikingVillages
 		/// <param name="village">The village's name</param>
 		/// <param name="player">The player's name</param>
 		/// <param name="pick">Picks an index below the count it's given</param>
+		/// <param name="placed">Gets what the viking says in place of a line where it is (see CityLines.Said), or null
+		/// for the line as it's written</param>
 		/// <returns>The line</returns>
-		internal static string For(string village, string player, System.Func<int, int> pick)
+		internal static string For(string village, string player, System.Func<int, int> pick, System.Func<string, string> placed = null)
 		{
 			int index = pick(BewilderedLines.Length + BraggingLines.Length);
 			string line = ((index < BewilderedLines.Length) ? BewilderedLines[index] : BraggingLines[index - BewilderedLines.Length]);
+			line = (((placed != null) ? placed(line) : null) ?? line);
 			Dictionary<string, string> values = new Dictionary<string, string>
 			{
 				{ PlayerToken, player },

@@ -69,6 +69,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks one of several things a viking could say at random, leaving out what it said last when there are others
+		/// - in a city, out of those said there and as said there (see CityLines), remembered as written
 		/// </summary>
 		/// <typeparam name="T">What's picked from, like a line or a talk</typeparam>
 		/// <param name="speaker">The viking, or null for a pick no viking remembers</param>
@@ -81,10 +82,11 @@ namespace VikingVillages
 			{
 				return(default(T));
 			}
-			List<T> fresh = Unrepeated(options, key, Last(speaker));
+			CityLines.Place place = CityLines.Of(speaker, VikingSpeech.Listener);
+			List<T> fresh = Unrepeated(CityLines.Fitting(options, key, place), key, Last(speaker));
 			T choice = fresh[UnityEngine.Random.Range(0, fresh.Count)];
 			Picked(speaker, key(choice));
-			return(choice);
+			return(CityLines.Placed(choice, key, place));
 		}
 
 		/// <summary>

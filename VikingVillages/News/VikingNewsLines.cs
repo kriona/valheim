@@ -412,8 +412,10 @@ namespace VikingVillages
 		/// <param name="pick">Picks a number from 0 up to, but not including, the one given</param>
 		/// <param name="line">Set to the stable hash of the line picked, to note it said</param>
 		/// <param name="dvergr">True for a dvergr viking</param>
+		/// <param name="placed">Gets what the viking says in place of a line where it is, or null when it doesn't say it
+		/// there (see CityLines.Said) - or null for every line as it's written</param>
 		/// <returns>What the viking says, or null when every line has been said</returns>
-		public static string Choose(VikingNews.Event news, int vikingBiome, string player, string creature, Func<int, int> pick, out int line, bool dvergr)
+		public static string Choose(VikingNews.Event news, int vikingBiome, string player, string creature, Func<int, int> pick, out int line, bool dvergr, Func<string, string> placed = null)
 		{
 			line = 0;
 			if (!Pools().TryGetValue((dvergr ? DvergrPoolKey(news, vikingBiome == VikingGear.IndexOf(Heightmap.Biome.AshLands)) : PoolKey(news)), out string[] pool))
@@ -423,7 +425,7 @@ namespace VikingVillages
 			List<string> unused = new List<string>();
 			foreach (string text in pool)
 			{
-				if (!news.UsedLines.Contains(text.GetStableHashCode()))
+				if (!news.UsedLines.Contains(text.GetStableHashCode()) && Placed(text, placed) != null)
 				{
 					unused.Add(text);
 				}
@@ -432,8 +434,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string said = unused[pick(unused.Count)];
-			line = said.GetStableHashCode();
+			string written = unused[pick(unused.Count)];
+			line = written.GetStableHashCode();
+			string said = Placed(written, placed);
 			string impressed = ImpressedKey(news, vikingBiome);
 			if (impressed != null && dvergr)
 			{
@@ -441,9 +444,22 @@ namespace VikingVillages
 			}
 			if (impressed != null && Pools().TryGetValue(impressed, out string[] after) && after.Length > 0)
 			{
-				said += " " + after[pick(after.Length)];
+				string next = after[pick(after.Length)];
+				said += " " + (Placed(next, placed) ?? next);
 			}
 			return(Fill(said, player, creature));
+		}
+
+		/// <summary>
+		/// Gets what a viking says in place of a line where it is
+		/// </summary>
+		/// <param name="line">The line as it's written</param>
+		/// <param name="placed">Gets what it says in place of a line, or null when it doesn't say it there - or null for
+		/// the line as it's written</param>
+		/// <returns>The line to say, or null when it doesn't say it there</returns>
+		private static string Placed(string line, Func<string, string> placed)
+		{
+			return(((placed != null) ? placed(line) : line));
 		}
 
 		/// <summary>
