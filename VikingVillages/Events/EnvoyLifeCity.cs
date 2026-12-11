@@ -244,7 +244,10 @@ namespace VikingVillages
 				bool free = (host != null && host.HostsEnvoyNow() && Utils.DistanceXZ(host.transform.position, transform.position) <= ShopTalkReach);
 				if (free && Random.value * (HostTalkWeight + HostSpotWeight) < HostTalkWeight)
 				{
-					string[] lines = EnvoySpeech.PickTalk((task == Envoy.CityMerchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.JarlTalks, EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()));
+					// The Jarl is an Elsa whatever their byname, and the Dvergr talk of the cold with her among the rest
+					bool elsa = (task == Envoy.CityJarl && VikingNames.IsElsa(VikingNames.Get(host.Body())));
+					string[][] talks = ((task == Envoy.CityMerchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.JarlTalksFor(IsAmbassador(), elsa));
+					string[] lines = EnvoySpeech.PickTalk(talks, EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()));
 					if (lines != null)
 					{
 						EnvoyTalk session = new EnvoyTalk(character, host.Body(), true, lines);

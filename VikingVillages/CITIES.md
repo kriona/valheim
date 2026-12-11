@@ -742,6 +742,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 - ✅2 Dvergr rogues, 4 Dvergr mages (one of them 2-star) and 2 Dvergr Vikings
 - ✅Each shows "(Envoy)" after their name in purple, and the 2-star mage "(Ambassador)"
 - ✅The Ambassador is always a fire mage
+- ✅The Ambassador, who speaks for the Dvergr, talks in whole sentences where the other Dvergr keep to a few gruff words, and with an Elsa for Jarl, the mages keeping with her talk about the cold too (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md)
 - ✅The envoy fights by the Vikings' rules - it can't be attacked with PvP off, rather than by the Dvergr's usual faction rules - and fights the monsters it comes across, as the Dvergr do anywhere
 - ✅The Dvergr Vikings stroll, stay in the city and farm, talk with many Vikings, and go into the shops - not the Merchant's - to talk with the shopkeepers
 - ✅The Dvergr Vikings sit in the taverns now and then

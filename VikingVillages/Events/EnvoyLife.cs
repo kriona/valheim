@@ -401,7 +401,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a talk one of the village's vikings has with it, picked by what it is - with a Dvergr viking by its
-		/// background, or one of the Dvergr
+		/// background, the Ambassador, or one of the Dvergr
 		/// </summary>
 		/// <param name="villager">The village's viking</param>
 		/// <param name="other">The name of another of the village's vikings, or ""</param>
@@ -410,7 +410,8 @@ namespace VikingVillages
 		{
 			Host();
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands());
-			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(EnvoySpeech.VillagerDvergrTalks, values));
+			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
+			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(dvergr, values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
 		}
 
@@ -1188,13 +1189,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Says goodbye as the envoy sets off - a Dvergr viking's farewell, or why it leaves at once when another of the
-		/// envoy died, or one of the Dvergr's
+		/// envoy died, or one of the Dvergr's, the Ambassador's in whole sentences
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		private void SayGoodbye(ZDO zdo)
 		{
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
-			string[] lines = ((Role() == Envoy.VikingRole) ? (lost ? EnvoySpeech.LostLines : EnvoySpeech.VikingFarewells) : (lost ? null : EnvoySpeech.DvergrFarewells));
+			string[] dvergr = (IsAmbassador() ? EnvoySpeech.AmbassadorFarewells : EnvoySpeech.DvergrFarewells);
+			string[] lines = ((Role() == Envoy.VikingRole) ? (lost ? EnvoySpeech.LostLines : EnvoySpeech.VikingFarewells) : (lost ? null : dvergr));
 			string line = ((lines != null) ? EnvoySpeech.Pick(lines, EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())) : null);
 			if (!string.IsNullOrEmpty(line))
 			{

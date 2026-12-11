@@ -127,10 +127,11 @@ namespace VikingVillages
 				gameGoodbyes = npcTalk.m_randomGoodbye;
 			}
 			Dictionary<string, string> values = EnvoySpeech.Values("", villageName, "", "", life.FromAshlands());
-			npcTalk.m_randomTalk = EnvoySpeech.FillAll(EnvoySpeech.DvergrIdleTalk, values);
+			bool ambassador = life.IsAmbassador();
+			npcTalk.m_randomTalk = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), values);
 			npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-			npcTalk.m_randomGreets = EnvoySpeech.FillAll(EnvoySpeech.DvergrGreets, values);
-			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll(EnvoySpeech.DvergrGoodbyes, values);
+			npcTalk.m_randomGreets = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorGreets : EnvoySpeech.DvergrGreets), values);
+			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorGoodbyes : EnvoySpeech.DvergrGoodbyes), values);
 			linesSet = true;
 			linesVillage = villageName;
 		}

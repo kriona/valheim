@@ -193,6 +193,59 @@ namespace VikingVillages
 			new[] { "Trade. More copper. Less talk.", "We'll send what we can spare.", "Good." },
 			new[] { "Your city. Big now.", "And growing, with friends like the Dvergr.", "Hm. Friends." }
 		};
+
+		/// <summary>
+		/// The talks the envoy's Ambassador starts with the Jarl in the Jarl's house - in whole sentences, as the one who
+		/// speaks for the Dvergr, where the other mages keep to a few words
+		/// </summary>
+		internal static readonly string[][] AmbassadorTalks =
+		{
+			new[] { "Your walls are good stone, Jarl. Well laid, too.", "We built them to last.", "So do we. Some of ours have stood a thousand years. Give yours time." },
+			new[] { "{mistlands}The mist spreads, Jarl, and the seekers with it. We lost a mine to them not long ago.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
+			new[] { "{ashlands}The Charred grow bolder, Jarl. Our tower stands, but it takes work to keep it.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
+			new[] { "Your mead is strong, Jarl. Stronger than I was warned.", "The finest in the land.", "The second finest. But I would gladly drink it again." },
+			new[] { "Trade between us does well, Jarl. More copper would do better.", "We'll send what we can spare.", "Good. Then we will send more of ours in return." },
+			new[] { "Your city has grown since we last came, Jarl.", "And growing, with friends like the Dvergr.", "Friends. Yes. My elders would agree, though they would not say it." },
+			new[] { "The treaty holds, Jarl. My elders send their greetings.", "Send ours back to them, with our thanks.", "I will. They will pretend not to be pleased." }
+		};
+
+		/// <summary>
+		/// The talks about the cold a city's envoy's mages start with the Jarl when the Jarl is an Elsa, besides the others
+		/// - the Ambassador's in whole sentences, the other mage's in a few words (see JarlTalksFor)
+		/// </summary>
+		internal static readonly string[][] AmbassadorElsaTalks =
+		{
+			new[] { "I am a fire mage, Jarl, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
+			new[] { "There is frost on your windows, Jarl, and the sun is high. Is that your doing?", "Sometimes it gets away from me.", "Then I will stand nearer the fire." },
+			new[] { "{mistlands}Our mist is damp, Jarl. Your cold is something else again.", "You get used to it.", "The Dvergr do not get used to things. We endure them." },
+			new[] { "{ashlands}After the Ashlands, I thought I would welcome the cold. I was wrong.", "You get used to it.", "The Dvergr do not get used to things. We endure them." }
+		};
+		internal static readonly string[][] ElsaJarlTalks =
+		{
+			new[] { "Cold. In here.", "Is it? I hadn't noticed.", "Hm. We noticed." },
+			new[] { "Snow? Inside?", "Sorry. It happens sometimes.", "Hm. Stop it." },
+			new[] { "Fire. Bigger.", "The cold never bothered me anyway.", "Bothers us." }
+		};
+
+		/// <summary>
+		/// Gets the talks a city's envoy's mage starts with the Jarl - the Ambassador's own or the other mage's, with
+		/// those about the cold among them when the Jarl is an Elsa
+		/// </summary>
+		/// <param name="ambassador">Whether it's the Ambassador</param>
+		/// <param name="elsa">Whether the Jarl is an Elsa (see VikingNames.IsElsa)</param>
+		/// <returns>The talks</returns>
+		internal static string[][] JarlTalksFor(bool ambassador, bool elsa)
+		{
+			string[][] talks = (ambassador ? AmbassadorTalks : JarlTalks);
+			if (!elsa)
+			{
+				return(talks);
+			}
+			List<string[]> all = new List<string[]>(talks);
+			all.AddRange(ambassador ? AmbassadorElsaTalks : ElsaJarlTalks);
+			return(all.ToArray());
+		}
+
 		internal static readonly string[][] MerchantTalks =
 		{
 			new[] { "Prices. Too high.", "For the Dvergr, a fair price. Always.", "Hm. Better." },
@@ -251,6 +304,18 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks one of the village's vikings starts with the envoy's Ambassador, who answers in whole sentences
+		/// </summary>
+		internal static readonly string[][] VillagerAmbassadorTalks =
+		{
+			new[] { "Welcome to {village}, friend!", "Thank you. Your Jarl has made us very welcome." },
+			new[] { "{mistlands}How are things in the mist?", "Damp, and the seekers are many. But we hold." },
+			new[] { "{ashlands}How are things at your tower?", "Hot, and the Charred are many. But we hold." },
+			new[] { "Is it true you live underground?", "Most of us. Stone keeps out the cold and the noise.", "Fair enough." },
+			new[] { "What brings the Dvergr to {village}?", "Trade, and the treaty with your Jarl. And your mead, I will admit." }
+		};
+
+		/// <summary>
 		/// The talks the envoy's giver has with one of the village's vikings as it hands over the gift - a Dvergr
 		/// viking's, and one of the Dvergr's
 		/// </summary>
@@ -282,6 +347,16 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What the envoy's Ambassador says as the envoy sets off
+		/// </summary>
+		internal static readonly string[] AmbassadorFarewells =
+		{
+			"Our business is done. Farewell, {village}.",
+			"Tell your Jarl the Dvergr are pleased. Farewell.",
+			"Until the next visit. Keep the mead waiting for us."
+		};
+
+		/// <summary>
 		/// What one of the envoy's Dvergr says to a player talking to it, and when it's in a fight
 		/// </summary>
 		internal static readonly string[] DvergrAnswers =
@@ -302,6 +377,27 @@ namespace VikingVillages
 		{
 			"Later. Fight now!",
 			"Hm! Busy!"
+		};
+
+		/// <summary>
+		/// What the envoy's Ambassador says to a player talking to it, and when it's in a fight - in whole sentences, as
+		/// the one who speaks for the Dvergr
+		/// </summary>
+		internal static readonly string[] AmbassadorAnswers =
+		{
+			"Greetings, {player}. I speak for the Dvergr in {village}.",
+			"The Jarl and I have much to discuss, {player}. Another time, perhaps.",
+			"{village} treats us well. I will tell my elders so.",
+			"You want to know what the Dvergr think of you? Ask me again in a hundred years.",
+			"Your Jarl drives a hard bargain. I respect that.",
+			"Hm. You hold that weapon like you know how to use it. Good.",
+			"{mistlands}The mist grows, {player}. Your people should be ready for it.",
+			"{ashlands}The Charred will not stay in the south forever, {player}. Be ready."
+		};
+		internal static readonly string[] AmbassadorBusy =
+		{
+			"Not now, {player} - stand with us!",
+			"Later! First we deal with this."
 		};
 
 		/// <summary>
@@ -339,6 +435,32 @@ namespace VikingVillages
 			"Farewell.",
 			"Until next visit.",
 			"Mind the road."
+		};
+
+		/// <summary>
+		/// The same for the envoy's Ambassador, in whole sentences
+		/// </summary>
+		internal static readonly string[] AmbassadorIdleTalk =
+		{
+			"{village} has grown since our last visit.",
+			"Your Jarl keeps a fine hall. My elders will want to hear of it.",
+			"Wood burns. I would have built in stone. Still, it is a fine city.",
+			"A long road from home, but a friendly one at the end of it.",
+			"So many Vikings, and all of them talking at once.",
+			"{mistlands}No mist here. I can see every roof in the city. Strange.",
+			"{ashlands}The air is cool here. My beard is grateful."
+		};
+		internal static readonly string[] AmbassadorGreets =
+		{
+			"Greetings. I am the Dvergr Ambassador.",
+			"Well met, Viking.",
+			"Ah, one of the city's folk. Greetings."
+		};
+		internal static readonly string[] AmbassadorGoodbyes =
+		{
+			"Safe roads to you.",
+			"Farewell. We will speak again.",
+			"Go well."
 		};
 
 		/// <summary>

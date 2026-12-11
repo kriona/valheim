@@ -25,7 +25,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Answers a player talking to it, on its owner - busy in a fight, otherwise a few gruff words (see
-		/// EnvoySpeech.DvergrAnswers), turning to them for PlayerFaceTime seconds
+		/// EnvoySpeech.DvergrAnswers), or whole sentences from the Ambassador (see EnvoySpeech.AmbassadorAnswers), turning
+		/// to them for PlayerFaceTime seconds
 		/// </summary>
 		/// <param name="player">The player</param>
 		public void AnswerPlayer(Player player)
@@ -42,12 +43,13 @@ namespace VikingVillages
 				Host();
 				string villageName = ((village != null) ? VillageNames.Get(village) : "");
 				Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), villageName, "", "", FromAshlands());
+				bool ambassador = IsAmbassador();
 				if (ai != null && ai.m_targetCreature != null)
 				{
-					VikingSpeech.Say(character, EnvoySpeech.Pick(EnvoySpeech.DvergrBusy, values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+					VikingSpeech.Say(character, EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 					return;
 				}
-				string line = EnvoySpeech.Pick(EnvoySpeech.DvergrAnswers, values);
+				string line = EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values);
 				if (line == null)
 				{
 					return;

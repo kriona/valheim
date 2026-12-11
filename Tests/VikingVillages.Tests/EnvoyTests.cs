@@ -250,11 +250,17 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.DvergrIdleTalk);
 			lines.AddRange(EnvoySpeech.DvergrGreets);
 			lines.AddRange(EnvoySpeech.DvergrGoodbyes);
+			lines.AddRange(EnvoySpeech.AmbassadorFarewells);
+			lines.AddRange(EnvoySpeech.AmbassadorAnswers);
+			lines.AddRange(EnvoySpeech.AmbassadorBusy);
+			lines.AddRange(EnvoySpeech.AmbassadorIdleTalk);
+			lines.AddRange(EnvoySpeech.AmbassadorGreets);
+			lines.AddRange(EnvoySpeech.AmbassadorGoodbyes);
 			lines.AddRange(EnvoySpeech.LostLines);
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
 			lines.AddRange(EnvoySpeech.JarlAwaits);
-			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.JarlTalks, EnvoySpeech.MerchantTalks };
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.JarlTalks, EnvoySpeech.AmbassadorTalks, EnvoySpeech.ElsaJarlTalks, EnvoySpeech.AmbassadorElsaTalks, EnvoySpeech.MerchantTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
 			foreach (string[][] list in talks)
@@ -294,7 +300,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void VillagersDontNameTheDvergr()
 		{
-			foreach (string[] talk in EnvoySpeech.VillagerDvergrTalks)
+			List<string[]> villagerTalks = new List<string[]>(EnvoySpeech.VillagerDvergrTalks);
+			villagerTalks.AddRange(EnvoySpeech.VillagerAmbassadorTalks);
+			foreach (string[] talk in villagerTalks)
 			{
 				for (int i = 0; i < talk.Length; i += 2)
 				{
@@ -350,6 +358,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Ambassador and the other mage keeping with the Jarl each have their own talks with the Jarl,
+		/// and talk of the cold besides only when the Jarl is an Elsa
+		/// </summary>
+		[Fact]
+		public void JarlTalksGoByMageAndJarl()
+		{
+			Assert.Same(EnvoySpeech.AmbassadorTalks, EnvoySpeech.JarlTalksFor(true, false));
+			Assert.Same(EnvoySpeech.JarlTalks, EnvoySpeech.JarlTalksFor(false, false));
+			string[][] ambassadorElsa = EnvoySpeech.JarlTalksFor(true, true);
+			Assert.Equal(EnvoySpeech.AmbassadorTalks.Length + EnvoySpeech.AmbassadorElsaTalks.Length, ambassadorElsa.Length);
+			Assert.Contains(EnvoySpeech.AmbassadorElsaTalks[0], ambassadorElsa);
+			Assert.DoesNotContain(EnvoySpeech.ElsaJarlTalks[0], ambassadorElsa);
+			string[][] mageElsa = EnvoySpeech.JarlTalksFor(false, true);
+			Assert.Contains(EnvoySpeech.ElsaJarlTalks[0], mageElsa);
+			Assert.Contains(EnvoySpeech.JarlTalks[0], mageElsa);
+		}
+
+		/// <summary>
 		/// Checks that the envoy's Dvergr, visiting, never tell a player they're far from home
 		/// </summary>
 		[Fact]
@@ -358,6 +384,9 @@ namespace VikingVillages.Tests
 			List<string> lines = new List<string>(EnvoySpeech.DvergrIdleTalk);
 			lines.AddRange(EnvoySpeech.DvergrGreets);
 			lines.AddRange(EnvoySpeech.DvergrGoodbyes);
+			lines.AddRange(EnvoySpeech.AmbassadorIdleTalk);
+			lines.AddRange(EnvoySpeech.AmbassadorGreets);
+			lines.AddRange(EnvoySpeech.AmbassadorGoodbyes);
 			foreach (string line in lines)
 			{
 				Assert.DoesNotMatch("(?i)you('ve|'re| are| have)? (come|traveled|travelled) (a long way|far)", line);
@@ -372,10 +401,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EachBiomeHasItsLines()
 		{
-			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.AmbassadorTalks, EnvoySpeech.AmbassadorElsaTalks, EnvoySpeech.ElsaJarlTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
-			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
+			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.AmbassadorFarewells, EnvoySpeech.AmbassadorAnswers, EnvoySpeech.AmbassadorBusy, EnvoySpeech.AmbassadorIdleTalk, EnvoySpeech.AmbassadorGreets, EnvoySpeech.AmbassadorGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
 			lists.AddRange(EnvoySpeech.FirstGreetings);
 			lists.AddRange(EnvoySpeech.Answers);
 			foreach (bool ashlands in new[] { false, true })
