@@ -67,6 +67,14 @@ namespace VikingVillages
 		private static readonly List<ZDO> candidates = new List<ZDO>();
 
 		/// <summary>
+		/// Whether markers are being placed (see Place), and where the markers placed stand, waiting to have their zones'
+		/// heightmaps built again one a frame (see PokeNext) - building every zone of a city's ground again in one frame
+		/// takes a few hundred milliseconds
+		/// </summary>
+		private static bool placing;
+		private static readonly Queue<Vector3> toPoke = new Queue<Vector3>();
+
+		/// <summary>
 		/// Adds the marker's prefab to a world's prefabs, building it the first time, with its markers kept out of the
 		/// world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
@@ -110,7 +118,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves a city's markers, one in the middle of each zone its ground reaches into, so its ground is shaped from
-		/// then on
+		/// then on - their zones' heightmaps built again one a frame after (see PokeNext)
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="seed">The city's seed</param>
@@ -125,22 +133,49 @@ namespace VikingVillages
 				return(0);
 			}
 			int placed = 0;
-			foreach (Vector2Int zone in Zones(new Vector2(anchor.x, anchor.z), plan))
+			placing = true;
+			try
 			{
-				Vector2 middle = ZoneMiddle(zone);
-				GameObject instance = Object.Instantiate(found, new Vector3(middle.x, level, middle.y), Quaternion.identity);
-				ZNetView view = instance.GetComponent<ZNetView>();
-				ZDO zdo = ((view != null) ? view.GetZDO() : null);
-				if (zdo == null)
+				foreach (Vector2Int zone in Zones(new Vector2(anchor.x, anchor.z), plan))
 				{
-					continue;
+					Vector2 middle = ZoneMiddle(zone);
+					GameObject instance = Object.Instantiate(found, new Vector3(middle.x, level, middle.y), Quaternion.identity);
+					ZNetView view = instance.GetComponent<ZNetView>();
+					ZDO zdo = ((view != null) ? view.GetZDO() : null);
+					if (zdo == null)
+					{
+						continue;
+					}
+					zdo.Set(AnchorKey, anchor);
+					zdo.Set(CityAnchor.SeedKey, seed);
+					zdo.Set(CityAnchor.LevelKey, level);
+					placed++;
 				}
-				zdo.Set(AnchorKey, anchor);
-				zdo.Set(CityAnchor.SeedKey, seed);
-				zdo.Set(CityAnchor.LevelKey, level);
-				placed++;
+			}
+			finally
+			{
+				placing = false;
 			}
 			return(placed);
+		}
+
+		/// <summary>
+		/// Has the zone's heightmap of the next marker placed waiting built again (see Place) - call it every frame
+		/// </summary>
+		public static void PokeNext()
+		{
+			if (toPoke.Count > 0)
+			{
+				Poke(toPoke.Dequeue());
+			}
+		}
+
+		/// <summary>
+		/// Forgets the markers placed waiting to have their heightmaps built again, as the world is left
+		/// </summary>
+		public static void Forget()
+		{
+			toPoke.Clear();
 		}
 
 		/// <summary>
@@ -215,12 +250,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a marker as loaded and has its zone's heightmap shaped to its city's ground
+		/// Notes a marker as loaded and has its zone's heightmap shaped to its city's ground - at once, or in its turn
+		/// for one just placed (see PokeNext)
 		/// </summary>
 		/// <param name="marker">The marker, as it wakes</param>
 		public static void Add(CityGroundMarker marker)
 		{
 			loaded.Add(marker);
+			if (placing)
+			{
+				toPoke.Enqueue(marker.transform.position);
+				return;
+			}
 			Poke(marker.transform.position);
 		}
 

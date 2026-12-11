@@ -103,6 +103,14 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// The heightmaps whose paint a finished city's grass clearing changed, with their terrain compilers, waiting to
+		/// be saved and repainted one a frame (see RepaintNext), and the ground whose grass is grown again once they are
+		/// </summary>
+		private static readonly Queue<KeyValuePair<Heightmap, TerrainComp>> toRepaint = new Queue<KeyValuePair<Heightmap, TerrainComp>>();
+		private static Vector3 grassMiddle;
+		private static float grassRadius;
+
+		/// <summary>
 		/// A city's ground being leveled a share a frame (see LevelBatch) - its heightmaps, the one being worked on and
 		/// how far down it, its terrain and the cells its designs mark, and the counts and time for the log
 		/// </summary>
@@ -157,11 +165,15 @@ namespace VikingVillages
 			leveledAt.Clear();
 			building = null;
 			leveling = null;
+			toRepaint.Clear();
+			CityGround.Forget();
 		}
 
 		/// <summary>
-		/// Levels a share of the ground of the city being worked on or builds a batch of its pieces, or looks for a loaded
-		/// city this client owns that's ready for its next stage - call it from the plugin's Update
+		/// Builds again the heightmap of the next ground marker placed and repaints the next heightmap a finished city's
+		/// grass clearing changed (see CityGround.PokeNext and RepaintNext), then levels a share of the ground of the city
+		/// being worked on or builds a batch of its pieces, or looks for a loaded city this client owns that's ready for
+		/// its next stage - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -169,6 +181,8 @@ namespace VikingVillages
 			{
 				return;
 			}
+			CityGround.PokeNext();
+			RepaintNext();
 			if (building != null)
 			{
 				bool more = (building.IsValid() && building.IsOwner() && ((leveling != null) ? LevelBatch(building) : BuildBatch(building)));
@@ -753,13 +767,13 @@ namespace VikingVillages
 		/// Clears the grass from under every piece of a city that touches its ground - the square meters of ground under
 		/// each of its colliders reaching down to the ground, painted the way the game clears ground (see
 		/// TerrainComp.PaintCleared), so no grass grows up through its floors and walls. Each collider's own paint cells
-		/// are marked, and only the heightmaps with any marked get a terrain compiler
+		/// are marked, and only the heightmaps with any marked get a terrain compiler. The heightmaps changed are saved and
+		/// repainted one a frame after (see RepaintNext)
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="plan">The city's plan</param>
-		/// <param name="timer">Times finding the pieces, finding the grass under them and repainting the heightmaps
-		/// apart</param>
+		/// <param name="timer">Times finding the pieces and finding the grass under them apart</param>
 		private static void ClearUnderPieces(Vector3 anchor, float level, CityPlan plan, StepTimer timer)
 		{
 			List<Rect> under = new List<Rect>();
@@ -838,16 +852,35 @@ namespace VikingVillages
 			timer.Lap("finding the grass under them");
 			foreach (KeyValuePair<Heightmap, TerrainComp> changed in changedMaps)
 			{
-				changed.Value.Save();
-				// Only the paint changed, so the heightmap is repainted without rebuilding its mesh and collider
-				changed.Key.Poke(0, true);
+				toRepaint.Enqueue(changed);
 			}
-			if (ClutterSystem.instance != null)
+			grassMiddle = middle;
+			grassRadius = radius;
+			Plugin.Log.LogInfo("City: cleared the grass from " + painted + " square meters under the " + under.Count + " parts of its pieces touching the ground, repainting its " + changedMaps.Count + " heightmaps one a frame");
+		}
+
+		/// <summary>
+		/// Saves and repaints the next heightmap whose paint ClearUnderPieces changed, and once they're all done grows the
+		/// city's grass again - one a frame, since saving and repainting all of a city's in one frame takes over a
+		/// hundred milliseconds. A heightmap unloaded since is passed over, its change lost with it
+		/// </summary>
+		private static void RepaintNext()
+		{
+			if (toRepaint.Count == 0)
 			{
-				ClutterSystem.instance.ResetGrass(middle, radius);
+				return;
 			}
-			timer.Lap("repainting " + changedMaps.Count + " heightmaps");
-			Plugin.Log.LogInfo("City: cleared the grass from " + painted + " square meters under the " + under.Count + " parts of its pieces touching the ground");
+			KeyValuePair<Heightmap, TerrainComp> next = toRepaint.Dequeue();
+			if (next.Key != null && next.Value != null && next.Value.m_nview != null && next.Value.m_nview.IsValid())
+			{
+				next.Value.Save();
+				// Only the paint changed, so the heightmap is repainted without rebuilding its mesh and collider
+				next.Key.Poke(0, true);
+			}
+			if (toRepaint.Count == 0 && ClutterSystem.instance != null)
+			{
+				ClutterSystem.instance.ResetGrass(grassMiddle, grassRadius);
+			}
 		}
 
 		/// <summary>

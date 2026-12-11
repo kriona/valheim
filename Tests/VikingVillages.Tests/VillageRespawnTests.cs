@@ -339,5 +339,34 @@ namespace VikingVillages.Tests
 		{
 			return(deaths.ConvertAll((VillageRespawn.Death death) => death.Time).ToArray());
 		}
+
+		/// <summary>
+		/// Checks that the set-up steps all run in order when the time is never spent
+		/// </summary>
+		[Fact]
+		public void RunStepsRunsThemAllWithTimeLeft()
+		{
+			List<int> ran = new List<int>();
+			int stopped = VillageRespawn.RunSteps(0, 4, () => false, (int step) => ran.Add(step));
+			Assert.Equal(4, stopped);
+			Assert.Equal(new[] { 0, 1, 2, 3 }, ran.ToArray());
+		}
+
+		/// <summary>
+		/// Checks that the steps stop once the time is spent, but always run the first, so each call gets one further,
+		/// and pick up where they stopped
+		/// </summary>
+		[Fact]
+		public void RunStepsAlwaysRunsTheFirstAndResumes()
+		{
+			List<int> ran = new List<int>();
+			int stopped = VillageRespawn.RunSteps(0, 4, () => true, (int step) => ran.Add(step));
+			Assert.Equal(1, stopped);
+			stopped = VillageRespawn.RunSteps(stopped, 4, () => ran.Count >= 3, (int step) => ran.Add(step));
+			Assert.Equal(3, stopped);
+			stopped = VillageRespawn.RunSteps(stopped, 4, () => true, (int step) => ran.Add(step));
+			Assert.Equal(4, stopped);
+			Assert.Equal(new[] { 0, 1, 2, 3 }, ran.ToArray());
+		}
 	}
 }

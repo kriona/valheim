@@ -72,6 +72,18 @@ namespace VikingVillages
 		private const double TimingLogMin = 10.0;
 
 		/// <summary>
+		/// How many steps setting up a settled village takes (see SetUpStep), and how long they may take in one look after
+		/// it before the rest wait for the next frame, in milliseconds
+		/// </summary>
+		private const int SetUpStepCount = 11;
+		private const double SetUpBudget = 15.0;
+
+		/// <summary>
+		/// The step each village's setting up stopped at for the time spent, by its generator's ZDO (see SetUpSteps)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, int> setUpStepAt = new Dictionary<ZDOID, int>();
+
+		/// <summary>
 		/// Seconds a zone has to have been loaded before what's in it is judged, so its objects have all arrived
 		/// </summary>
 		private const float SettleTime = 15f;
@@ -216,7 +228,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes which zones around the loaded villages are loaded every ZoneInterval seconds, and looks after the
 		/// villages this client owns every CheckInterval seconds, or SetupInterval while one is still being set up or
-		/// moved into - noting their houses, records and head counts, putting
+		/// moved into, or the next frame while one's set-up steps wait for time (see SetUpSteps) - noting their houses, records and head counts, putting
 		/// right the deaths they're missing and bringing back the vikings they're due - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
@@ -237,6 +249,7 @@ namespace VikingVillages
 			// While a village is still being set up, it's looked after every SetupInterval, so each step follows the last
 			// without waiting out CheckInterval
 			bool settingUp = false;
+			bool soon = false;
 			checking.Clear();
 			checking.AddRange(Village.Loaded());
 			foreach (Village village in checking)
@@ -267,29 +280,11 @@ namespace VikingVillages
 				bool settled = Settled(village);
 				bool noted = VillageRecords.IsNoted(village);
 				settingUp |= (!settled || !noted);
-				if (settled)
+				if (settled && !SetUpSteps(village, noted))
 				{
-					// Furnished first, so the signs, beds, furniture, cooking stations and sitting logs are noted among the
-					// village's pieces
-					Timed("putting up signs", village, () => VillageSigns.TrySwap(village));
-					Timed("making beds real", village, () => VillageBeds.TryMakeReal(village));
-					Timed("furnishing", village, () => VillageFurnishing.TryFurnish(village));
-					Timed("placing cooking stations", village, () => VillageCooking.TryPlace(village));
-					Timed("placing the cauldron", village, () => VillageCooking.TryPlaceCauldron(village));
-					Timed("placing sitting logs", village, () => VillageSeats.TryPlace(village));
-					Timed("moving sitting logs", village, () => VillageSeats.TryMove(village));
-					Timed("noting pieces", village, () => VillageRecords.TrySnapshot(village));
-					if (!noted && VillageRecords.IsNoted(village))
-					{
-						LogSetUp(village, "set up");
-					}
-					// After the pieces are noted, so the boat is never one of the village's own pieces
-					if (VillageRecords.IsNoted(village))
-					{
-						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
-					}
-					Timed("taking down the Player House's sale signs", village, () => CityPlayerHouse.TakeDownSaleSigns(village));
-					Timed("leaving the Player House to its owner", village, () => CityPlayerHouse.LeaveToOwner(village));
+					settingUp = true;
+					soon = true;
+					continue;
 				}
 				if (!settled)
 				{
@@ -311,7 +306,108 @@ namespace VikingVillages
 				CheckCount(village, vikings);
 				TryRespawn(village, vikings);
 			}
-			nextCheck = Time.time + (settingUp ? SetupInterval : CheckInterval);
+			nextCheck = (soon ? Time.time : Time.time + (settingUp ? SetupInterval : CheckInterval));
+		}
+
+		/// <summary>
+		/// Runs the steps of setting up a settled village, in order, from the one it stopped at the last time, until they
+		/// have all run or SetUpBudget is spent - a step putting up a lot of pieces, like a city's, can take tens of
+		/// milliseconds, so a new city's steps are spread over frames. Once a village is set up the steps find little
+		/// left to do, so they mostly all run in one look
+		/// </summary>
+		/// <param name="village">The village, settled and owned by this client</param>
+		/// <param name="noted">Whether its pieces were noted as the look after it started</param>
+		/// <returns>True when every step has run, false when it stopped for the time spent, to go on next frame</returns>
+		private static bool SetUpSteps(Village village, bool noted)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			int from = (setUpStepAt.TryGetValue(id, out int at) ? at : 0);
+			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+			int stopped = RunSteps(from, SetUpStepCount, () => watch.Elapsed.TotalMilliseconds >= SetUpBudget, (int step) => SetUpStep(village, step, noted));
+			if (stopped < SetUpStepCount)
+			{
+				setUpStepAt[id] = stopped;
+				return(false);
+			}
+			setUpStepAt.Remove(id);
+			return(true);
+		}
+
+		/// <summary>
+		/// Runs steps in order from one of them, until they've all run or the time is spent - the first always running,
+		/// so each call gets one further
+		/// </summary>
+		/// <param name="from">The step to start at</param>
+		/// <param name="count">How many steps there are</param>
+		/// <param name="spent">Whether the time is spent, asked before each step after the first</param>
+		/// <param name="run">Runs a step, given its place among them</param>
+		/// <returns>The step it stopped before, or the count once they've all run</returns>
+		internal static int RunSteps(int from, int count, System.Func<bool> spent, System.Action<int> run)
+		{
+			for (int step = from; step < count; step++)
+			{
+				if (step > from && spent())
+				{
+					return(step);
+				}
+				run(step);
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Runs one step of setting up a settled village (see SetUpSteps). It's furnished first, so the signs, beds,
+		/// furniture, cooking stations and sitting logs are noted among the village's pieces, and its boat is moored after
+		/// they're noted, so it's never one of them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="step">The step, from 0 to SetUpStepCount - 1</param>
+		/// <param name="noted">Whether its pieces were noted as the look after it started</param>
+		private static void SetUpStep(Village village, int step, bool noted)
+		{
+			switch (step)
+			{
+				case 0:
+					Timed("putting up signs", village, () => VillageSigns.TrySwap(village));
+					break;
+				case 1:
+					Timed("making beds real", village, () => VillageBeds.TryMakeReal(village));
+					break;
+				case 2:
+					Timed("furnishing", village, () => VillageFurnishing.TryFurnish(village));
+					break;
+				case 3:
+					Timed("placing cooking stations", village, () => VillageCooking.TryPlace(village));
+					break;
+				case 4:
+					Timed("placing the cauldron", village, () => VillageCooking.TryPlaceCauldron(village));
+					break;
+				case 5:
+					Timed("placing sitting logs", village, () => VillageSeats.TryPlace(village));
+					break;
+				case 6:
+					Timed("moving sitting logs", village, () => VillageSeats.TryMove(village));
+					break;
+				case 7:
+					Timed("noting pieces", village, () => VillageRecords.TrySnapshot(village));
+					if (!noted && VillageRecords.IsNoted(village))
+					{
+						LogSetUp(village, "set up");
+					}
+					break;
+				case 8:
+					if (VillageRecords.IsNoted(village))
+					{
+						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
+					}
+					break;
+				case 9:
+					Timed("taking down the Player House's sale signs", village, () => CityPlayerHouse.TakeDownSaleSigns(village));
+					break;
+				case 10:
+					Timed("leaving the Player House to its owner", village, () => CityPlayerHouse.LeaveToOwner(village));
+					break;
+			}
 		}
 
 		/// <summary>
@@ -769,6 +865,7 @@ namespace VikingVillages
 		{
 			zoneLoadedSince.Clear();
 			generatedHere.Clear();
+			setUpStepAt.Clear();
 			dueWaits.Clear();
 			FarmSupport.Forget();
 			VillageSnow.Forget();
