@@ -13,47 +13,77 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), the
 		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack,
-		/// unless it's filled from the chests (see FilledFromChests)
+		/// unless it's filled from the chests (see FilledFromChests) - each part timed for the test log's PerfLog
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
 		{
 			// A ward keeps the vikings from building in it, the same as it keeps out players it doesn't permit. The lowest
 			// pieces go back first, so walls and roofs have what holds them up
+			long start = PerfLog.Start();
 			List<PieceRecord> missing = VillageRecords.Missing(village);
 			missing.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
+			start = PerfLog.Next(PerfLog.FindGroup, "wood: missing pieces", start);
 			// With no more wood to get for now, it only builds back what the wood it carries is enough for, rather than
 			// starting a piece it gives up on as soon as it looks for the rest of the wood
 			bool moreWood = (Time.time >= noWoodUntil || FindWoodChest() != null);
 			int carried = CarriedWood();
-			foreach (PieceRecord record in missing)
-			{
-				if (MayRebuild(record, moreWood, carried))
-				{
-					return(new RebuildJob(this, record, false));
-				}
-			}
+			start = PerfLog.Next(PerfLog.FindGroup, "wood: wood in the chests", start);
+			Job job = FirstRebuild(missing, moreWood, carried);
 			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
 			{
-				return(new RebuildJob(this, dummy, false));
+				job = new RebuildJob(this, dummy, false);
+			}
+			start = PerfLog.Next(PerfLog.FindGroup, "wood: pieces to build back", start);
+			if (job != null)
+			{
+				return(job);
 			}
 			// A house razed to the ground goes back up once the rest of the village is whole, lowest pieces first - once
 			// one of its pieces stands it's no longer in ruins, and the rest of it is built back with the others
 			List<PieceRecord> ruins = VillageRecords.MissingInRuins(village);
 			ruins.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
-			foreach (PieceRecord record in ruins)
+			start = PerfLog.Next(PerfLog.FindGroup, "wood: missing pieces", start);
+			job = FirstRebuild(ruins, moreWood, carried);
+			start = PerfLog.Next(PerfLog.FindGroup, "wood: pieces to build back", start);
+			if (job != null)
+			{
+				return(job);
+			}
+			foreach (Fireplace fire in village.GatherFires())
+			{
+				if (fire == null || IsFull(fire))
+				{
+					continue;
+				}
+				long filledStart = PerfLog.Start();
+				bool filled = FilledFromChests(fire);
+				PerfLog.End(PerfLog.FindGroup, "wood: fires filled from the chests", filledStart);
+				if (!filled && ClaimObject(fire.GetComponent<ZNetView>()))
+				{
+					job = new FuelJob(this, fire);
+					break;
+				}
+			}
+			PerfLog.End(PerfLog.FindGroup, "wood: fires to stack", start);
+			return(job);
+		}
+
+		/// <summary>
+		/// Finds the first of a list of missing pieces the viking takes on building back (see MayRebuild)
+		/// </summary>
+		/// <param name="records">The pieces, in the order they're built back</param>
+		/// <param name="moreWood">Whether there's more wood to get</param>
+		/// <param name="carried">How much wood the viking carries</param>
+		/// <returns>The job building it back, with the piece claimed, or null when it takes on none</returns>
+		private Job FirstRebuild(List<PieceRecord> records, bool moreWood, int carried)
+		{
+			foreach (PieceRecord record in records)
 			{
 				if (MayRebuild(record, moreWood, carried))
 				{
 					return(new RebuildJob(this, record, false));
-				}
-			}
-			foreach (Fireplace fire in village.GatherFires())
-			{
-				if (fire != null && !IsFull(fire) && !FilledFromChests(fire) && ClaimObject(fire.GetComponent<ZNetView>()))
-				{
-					return(new FuelJob(this, fire));
 				}
 			}
 			return(null);

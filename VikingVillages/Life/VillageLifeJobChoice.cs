@@ -918,12 +918,20 @@ namespace VikingVillages
 				}
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "axe", start);
-			if ((CityLets(CityChores.Chore.Wood) || CarriesRebuildNeed()) && (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null))
+			long woodStart = PerfLog.Start();
+			bool woodWork = (CityLets(CityChores.Chore.Wood) || CarriesRebuildNeed());
+			woodStart = PerfLog.Next(PerfLog.FindGroup, "wood: carried rebuild needs", woodStart);
+			woodWork = (woodWork && (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null));
+			PerfLog.End(PerfLog.FindGroup, "wood: wood in the chests", woodStart);
+			if (woodWork)
 			{
 				// A viking carrying what a missing piece takes, like a barrel's hoop, builds it back itself, since no NPC
 				// viking can use what it carries
 				Job wooden = FindWoodWork();
-				if (!CarriesRebuildNeed())
+				woodStart = PerfLog.Start();
+				bool carriesNeed = CarriesRebuildNeed();
+				PerfLog.End(PerfLog.FindGroup, "wood: carried rebuild needs", woodStart);
+				if (!carriesNeed)
 				{
 					wooden = NPCFirst(wooden, "Wood");
 				}
