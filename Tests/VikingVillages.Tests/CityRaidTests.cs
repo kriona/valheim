@@ -88,6 +88,26 @@ namespace VikingVillages.Tests
 			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(51.6f, 41.6f), 5.1f));
 			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(10f, 20f), 0f));
 			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(10f, 20f), 4.5f));
+			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(51.3f, 41.3f), 2.1f));
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(51.3f, 41.3f), 0f));
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(10f, 41.3f), 2.1f));
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(50f, 44.5f), 2.1f));
+		}
+
+		/// <summary>
+		/// Checks that a spot on a tower's lower floors where it juts out past a corner counts as in the tower, and one on
+		/// the ground below it, along a side away from the corners, or past the moat's near bank doesn't
+		/// </summary>
+		[Fact]
+		public void FindsWhoIsInATower()
+		{
+			Assert.True(CityGates.InTower(Line, 3f, new Vector2(51.3f, 41.3f), 2.1f));
+			Assert.True(CityGates.InTower(Line, 3f, new Vector2(-51f, -38f), CityGates.TowerFloorRise));
+			Assert.True(CityGates.InTower(Line, 3f, new Vector2(-50.5f, 40.5f), 5f));
+			Assert.False(CityGates.InTower(Line, 3f, new Vector2(51.3f, 41.3f), 0.5f));
+			Assert.False(CityGates.InTower(Line, 3f, new Vector2(51f, 40f - CityGates.TowerReach - 1f), 2.1f));
+			Assert.False(CityGates.InTower(Line, 3f, new Vector2(0f, 41.3f), 2.1f));
+			Assert.False(CityGates.InTower(Line, 3f, new Vector2(50f, 43.5f), 2.1f));
 		}
 
 		/// <summary>

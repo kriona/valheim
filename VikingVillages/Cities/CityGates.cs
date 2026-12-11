@@ -276,7 +276,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether closing a city's gates would shut one of its vikings out - one past the walls' line, but not one
-		/// up on the walls or a tower jutting out past it (see CityRaid.OnWalls)
+		/// up on the walls or a tower jutting out past it (see CityRaid.OnWalls), or on a tower's lower floors where it
+		/// juts out (see InTower)
 		/// </summary>
 		/// <param name="line">The walls' line</param>
 		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
@@ -285,7 +286,43 @@ namespace VikingVillages
 		/// <returns>True when it would</returns>
 		internal static bool ShutOut(CityLayout.Box line, float moatFrom, Vector2 point, float rise)
 		{
-			return(!line.Contains(point) && !CityRaid.OnWalls(line, moatFrom, 0f, point, rise));
+			return(!line.Contains(point) && !CityRaid.OnWalls(line, moatFrom, 0f, point, rise) && !InTower(line, moatFrom, point, rise));
+		}
+
+		/// <summary>
+		/// How far above the city's ground a tower's lowest floor stands at least, and how far from a corner of the walls'
+		/// line a tower juts out past it, in meters - well short of the nearest gate, which stands at least a tower's arm
+		/// from a corner (see CityWalls.Corners)
+		/// </summary>
+		internal const float TowerFloorRise = 1f;
+		internal const float TowerReach = 4f;
+
+		/// <summary>
+		/// Checks whether a spot is inside one of a city's towers, on any of its floors, where it juts out past the walls'
+		/// line at a corner - off the ground, out to the moat's near bank and within TowerReach of a corner. Only near a
+		/// corner, as a gate's floors and drawbridge stand about as high as a tower's lowest floor, and one standing in a
+		/// gateway outside the gates is shut out
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="point">The spot, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it is, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool InTower(CityLayout.Box line, float moatFrom, Vector2 point, float rise)
+		{
+			if (rise < TowerFloorRise || !line.Grow(moatFrom).Contains(point))
+			{
+				return(false);
+			}
+			Vector2[] corners = { line.Min, new Vector2(line.Max.x, line.Min.y), line.Max, new Vector2(line.Min.x, line.Max.y) };
+			foreach (Vector2 corner in corners)
+			{
+				if (Vector2.Distance(corner, point) <= TowerReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -931,7 +968,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's gates are closed, by the loaded piece nearest a gate
+		/// Checks whether a city's gates are closed, by the loaded piece nearest a gate - looked for among the doors that
+		/// have woken (see VikingDoors.Loaded), since a search of the whole scene takes tens of milliseconds in a city
 		/// </summary>
 		/// <param name="gate">The gate's opening</param>
 		/// <returns>True when they are, false too when no piece is loaded</returns>
@@ -939,9 +977,14 @@ namespace VikingVillages
 		{
 			Door nearest = null;
 			float best = float.MaxValue;
-			foreach (Door door in Object.FindObjectsByType<Door>(FindObjectsSortMode.None))
+			foreach (Door door in VikingDoors.Loaded())
 			{
-				if (door.m_nview == null || !door.m_nview.IsValid() || System.Array.IndexOf(GatePrefabs, Utils.GetPrefabName(door.gameObject)) < 0)
+				if (!door || door.m_nview == null || !door.m_nview.IsValid())
+				{
+					continue;
+				}
+				int prefab = door.m_nview.GetZDO().GetPrefab();
+				if (prefab != DarkwoodGateHash && prefab != DrawbridgeHash)
 				{
 					continue;
 				}
