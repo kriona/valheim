@@ -1112,7 +1112,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's bonfire or campfire, looking again every FireCheckInterval seconds
+		/// Finds the village's bonfire or campfire, looking again every FireCheckInterval seconds - each look timed for
+		/// the test log's PerfLog
 		/// </summary>
 		/// <returns>The fire, or null when it has none loaded</returns>
 		public Fireplace Fire()
@@ -1122,7 +1123,9 @@ namespace VikingVillages
 				return((fire != null) ? fire : null);
 			}
 			nextFireCheck = Time.time + FireCheckInterval;
+			long start = PerfLog.Start();
 			fire = FindFire();
+			PerfLog.End(PerfLog.FindGroup, "the village's fire", start);
 			if (fire == null && IsOwner())
 			{
 				fire = AdoptFire();

@@ -60,7 +60,7 @@ namespace VikingVillages
 			catch (System.Exception exception)
 			{
 				broken = true;
-				Plugin.Log.LogWarning("Couldn't search the navmesh for paths within a number of polygons, so doors' paths are searched in full: " + exception.Message);
+				Plugin.Log.LogWarning("Couldn't search the navmesh for paths within a number of polygons, so doors' paths and the ways out for trapped vikings are searched in full: " + exception.Message);
 				return(true);
 			}
 		}

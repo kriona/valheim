@@ -142,6 +142,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a slow line notes the heap in use as it started and ended, a drop as well as growth, and nothing
+		/// when its start wasn't noted
+		/// </summary>
+		[Fact]
+		public void NotesHeapChange()
+		{
+			long megabyte = 1024L * 1024L;
+			Assert.Equal("", TestLogSlow.HeapChangeNote(0L, 900L * megabyte));
+			Assert.Equal(", the managed heap in use going from 1180MB to 850MB", TestLogSlow.HeapChangeNote(1180L * megabyte, 850L * megabyte));
+			Assert.Equal(", the managed heap in use going from 1180MB to 1181MB", TestLogSlow.HeapChangeNote(1180L * megabyte, 1181L * megabyte));
+		}
+
+		/// <summary>
 		/// Checks that the heap's growth leaves out a frame it shrank in and the first frame, and counts the rest
 		/// </summary>
 		[Fact]

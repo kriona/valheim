@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using UnityEngine;
+using UnityEngine.Profiling;
 
 namespace VikingVillages
 {
@@ -103,6 +104,22 @@ namespace VikingVillages
 				return("");
 			}
 			return(" (" + ((collections == 1) ? "a garbage collection" : collections + " garbage collections") + " in that time)");
+		}
+
+		/// <summary>
+		/// Notes the managed heap in use as something slow started and as it ended, for the end of its line - a drop shows
+		/// a garbage collection finished in it, even one the collection count doesn't show yet
+		/// </summary>
+		/// <param name="before">The heap in use as it started, in bytes, or 0 when that wasn't noted</param>
+		/// <param name="after">The heap in use as it ended, in bytes</param>
+		/// <returns>The note, or nothing when the start wasn't noted</returns>
+		internal static string HeapChangeNote(long before, long after)
+		{
+			if (before <= 0L)
+			{
+				return("");
+			}
+			return(", the managed heap in use going from " + PerfLog.Megabytes(before) + "MB to " + PerfLog.Megabytes(after) + "MB");
 		}
 
 		/// <summary>
@@ -240,7 +257,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes a single object's update that took SlowObjectTime or longer, naming the object and the slowest timed
 		/// parts of the update (see PerfLog.TraceNote) - at once after a quiet stretch, or as the slowest of those in the
-		/// SlowQuiet seconds after a line (see SlowLines) - noting a garbage collection that fell in it
+		/// SlowQuiet seconds after a line (see SlowLines) - noting a garbage collection that fell in it and the managed
+		/// heap in use as it started and ended (see HeapChangeNote)
 		/// </summary>
 		/// <param name="update">Which update it was, like "AI update"</param>
 		/// <param name="item">The object updated</param>
@@ -265,7 +283,7 @@ namespace VikingVillages
 			{
 				return(end);
 			}
-			string head = "Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections);
+			string head = "Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + HeapChangeNote(PerfLog.HeapAt(start), Profiler.GetMonoUsedSizeLong());
 			string tail = PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost);
 			if (outcome == SlowLines.Outcome.Keep)
 			{

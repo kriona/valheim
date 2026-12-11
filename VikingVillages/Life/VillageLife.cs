@@ -2475,8 +2475,23 @@ namespace VikingVillages
 				return(UpdateKite(dt, ai.m_targetCreature) || UpdateShotLine(dt, ai.m_targetCreature));
 			}
 			partStart = PerfLog.Start();
-			bool moved = (UpdateMakeWay(dt) || UpdateOutOfPen(dt) || UpdateOffRoof(dt) || UpdateOutOfWater(dt));
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "making way, pens, roofs and water", partStart);
+			bool moved = UpdateMakeWay(dt);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "making way", partStart);
+			if (!moved)
+			{
+				moved = UpdateOutOfPen(dt);
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "out of a pen", partStart);
+			}
+			if (!moved)
+			{
+				moved = UpdateOffRoof(dt);
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "off a roof", partStart);
+			}
+			if (!moved)
+			{
+				moved = UpdateOutOfWater(dt);
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "out of water", partStart);
+			}
 			if (moved)
 			{
 				return(true);

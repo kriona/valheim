@@ -214,6 +214,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the managed heap in use when a section timed this frame started (see Start)
+		/// </summary>
+		/// <param name="start">When the section started, from Start, or 0 when it wasn't timed</param>
+		/// <returns>The bytes, or 0 when it wasn't timed or started in an earlier frame</returns>
+		public static long HeapAt(long start)
+		{
+			if (start == 0L || !heapAtStart.TryGetValue(start, out long used))
+			{
+				return(0L);
+			}
+			return(used);
+		}
+
+		/// <summary>
 		/// Adds the time since a start to a section, with what it allocated
 		/// </summary>
 		/// <param name="group">The section's group, like TickGroup</param>

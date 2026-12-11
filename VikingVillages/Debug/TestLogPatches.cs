@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Kriona.Ground;
 
 namespace VikingVillages
 {
@@ -227,6 +228,32 @@ namespace VikingVillages
 		private static void Postfix(long __state)
 		{
 			PerfLog.End(PerfLog.GameGroup, "navmesh paths", __state);
+		}
+	}
+
+	/// <summary>
+	/// Times the mod's lookups of the nearest point on the navmesh for the test log's PerfLog, which the game's paths
+	/// don't take in (see TestLogPathPatch)
+	/// </summary>
+	[HarmonyPatch(typeof(NavmeshPoints), nameof(NavmeshPoints.FindValidPoint))]
+	public static class TestLogNavmeshPointPatch
+	{
+		/// <summary>
+		/// Notes when the lookup starts
+		/// </summary>
+		/// <param name="__state">Set to the start, or 0 when no run is going</param>
+		private static void Prefix(out long __state)
+		{
+			__state = PerfLog.Start();
+		}
+
+		/// <summary>
+		/// Adds the time the lookup took
+		/// </summary>
+		/// <param name="__state">When it started</param>
+		private static void Postfix(long __state)
+		{
+			PerfLog.End(PerfLog.GameGroup, "navmesh points", __state);
 		}
 	}
 

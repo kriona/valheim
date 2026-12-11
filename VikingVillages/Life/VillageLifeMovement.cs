@@ -127,6 +127,14 @@ namespace VikingVillages
 		private const float FreeRoom = 1f;
 
 		/// <summary>
+		/// How many of the navmesh's polygons the search for a way from a spot around a trapped viking to the village's
+		/// open ground looks through before the spot is passed over (see FreeSpot) - plenty for a way across a city to its
+		/// open ground, while a search from the far side of shut gates or a fence, through all the navmesh on that side,
+		/// is cut short
+		/// </summary>
+		private const int FreeSearchPolygons = 4096;
+
+		/// <summary>
 		/// Writes to the log when the viking has stood still for StuckLogTime at a job that shouldn't keep it still that
 		/// long - anything but resting, sitting, lying, in bed or sitting on something, or gathering at a fire, counting
 		/// only from when it last stopped doing those, so a night in bed isn't taken for being stuck the morning after,
@@ -405,7 +413,8 @@ namespace VikingVillages
 		/// out of any pen, off the roofs and clear of fires, looking further out a FreeStep at a time, up to a reach -
 		/// or else the open ground itself. Looking from up on a roof, it looks on the ground under each point around the
 		/// viking rather than at its own height, passing over spots with anything overhead, like the floor of the house
-		/// under the roof
+		/// under the roof. A spot whose search for a way runs past FreeSearchPolygons is passed over (see
+		/// FreeSearchEnds), so the spots on the far side of a shut gate don't each search all the navmesh on that side
 		/// </summary>
 		/// <param name="from">Where the viking stands</param>
 		/// <param name="open">The spot on the village's open ground (see Village.RallyPoint)</param>
@@ -416,6 +425,7 @@ namespace VikingVillages
 		/// <returns>False when the open ground isn't on the navmesh either</returns>
 		private static bool FreeSpot(Vector3 from, Vector3 open, float reach, bool toGround, out Vector3 spot)
 		{
+			bool openFound = NavmeshPoints.FindValidPoint(out Vector3 openPoint, open, FreeStep, Pathfinding.AgentType.Humanoid);
 			for (float step = FreeStep; step <= reach; step += FreeStep)
 			{
 				for (int i = 0; i < FreeSides; i++)
@@ -433,14 +443,40 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (Pathfinding.instance.HavePath(valid, open, Pathfinding.AgentType.Humanoid))
+					if (FreeSearchEnds(valid, openPoint) && Pathfinding.instance.HavePath(valid, open, Pathfinding.AgentType.Humanoid))
 					{
 						spot = valid;
 						return(true);
 					}
 				}
 			}
-			return(NavmeshPoints.FindValidPoint(out spot, open, FreeStep, Pathfinding.AgentType.Humanoid));
+			spot = openPoint;
+			return(openFound);
+		}
+
+		/// <summary>
+		/// Checks whether the search for a way from a spot around a trapped viking to the village's open ground ends
+		/// within FreeSearchPolygons (see PathSearch), before the game's path is asked for (see FreeSpot) - timed for the
+		/// test log's PerfLog, with a search given up counted
+		/// </summary>
+		/// <param name="spot">The spot, on the navmesh</param>
+		/// <param name="open">The open ground, on the navmesh when it has any near</param>
+		/// <returns>False when the search was given up</returns>
+		private static bool FreeSearchEnds(Vector3 spot, Vector3 open)
+		{
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
+			if (settings == null)
+			{
+				return(true);
+			}
+			long timed = PerfLog.Start();
+			bool ends = PathSearch.EndsWithin(spot, open, settings.m_build.agentTypeID, settings.m_areaMask, FreeSearchPolygons);
+			PerfLog.End(PerfLog.LifeGroup, (ends ? "freeing: navmesh search" : "freeing: navmesh search, given up"), timed);
+			if (!ends)
+			{
+				TestLog.Count("Free spot paths given up as too long to search", "past " + FreeSearchPolygons + " polygons");
+			}
+			return(ends);
 		}
 
 		/// <summary>
