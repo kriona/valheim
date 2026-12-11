@@ -218,6 +218,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that with one side of a shut door reaching the open ground and the other not, the other side is the
+		/// room however both score - as for a door set back in a roofed porch, whose porch scores as walled in as the
+		/// house behind it
+		/// </summary>
+		/// <param name="frontScore">The score of the side the door faces</param>
+		/// <param name="backScore">The score of the side behind it</param>
+		/// <param name="frontReachesOpen">Whether the side it faces reaches the open ground</param>
+		/// <param name="expectedFront">Whether the side it faces is a room</param>
+		/// <param name="expectedBack">Whether the side behind it is a room</param>
+		[Theory]
+		[InlineData(8, 8, true, false, true)]
+		[InlineData(8, 7, true, false, true)]
+		[InlineData(8, 7, false, true, false)]
+		[InlineData(0, 0, false, true, false)]
+		[InlineData(9, 0, true, false, true)]
+		public void RoomSidesPutsTheRoomOnTheSideCutOffFromTheOpenGround(int frontScore, int backScore, bool frontReachesOpen, bool expectedFront, bool expectedBack)
+		{
+			DoorGeometry.RoomSides(frontScore, backScore, frontReachesOpen, !frontReachesOpen, out bool frontRoom, out bool backRoom);
+			Assert.Equal(expectedFront, frontRoom);
+			Assert.Equal(expectedBack, backRoom);
+		}
+
+		/// <summary>
+		/// Checks that with both sides of a door reaching the open ground, or neither, each side goes by its score (see
+		/// IsRoom) - as for a door with another door of its house open, or one between two rooms of a house
+		/// </summary>
+		/// <param name="frontScore">The score of the side the door faces</param>
+		/// <param name="backScore">The score of the side behind it</param>
+		/// <param name="reachesOpen">Whether both sides reach the open ground, or else neither</param>
+		[Theory]
+		[InlineData(8, 7, true)]
+		[InlineData(8, 7, false)]
+		[InlineData(8, 8, false)]
+		[InlineData(7, 7, true)]
+		[InlineData(6, 2, false)]
+		[InlineData(2, 6, true)]
+		public void RoomSidesGoesByScoresWhenBothSidesReachTheOpenGroundOrNeither(int frontScore, int backScore, bool reachesOpen)
+		{
+			DoorGeometry.RoomSides(frontScore, backScore, reachesOpen, reachesOpen, out bool frontRoom, out bool backRoom);
+			Assert.Equal(DoorGeometry.IsRoom(frontScore, backScore), frontRoom);
+			Assert.Equal(DoorGeometry.IsRoom(backScore, frontScore), backRoom);
+		}
+
+		/// <summary>
 		/// Checks which side of a door is its house when it's a house's outer door - the one side that's a room, unless
 		/// that side is a pen - and that a door with rooms on both sides or neither, or a pen's gate, is no outer door
 		/// </summary>

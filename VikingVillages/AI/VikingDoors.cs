@@ -198,6 +198,26 @@ namespace VikingVillages
 			public bool BackRoom;
 
 			/// <summary>
+			/// How walled in the side the door faces scored, and the side behind it (see SideScore)
+			/// </summary>
+			public int FrontScore;
+			public int BackScore;
+
+			/// <summary>
+			/// Whether the sides were worked out with the door shut yet, and the rooms found then - kept while it stands
+			/// open, since an open door joins the ground either side of it
+			/// </summary>
+			public bool SidesFoundShut;
+			public bool ShutFrontRoom;
+			public bool ShutBackRoom;
+
+			/// <summary>
+			/// Whether the rooms found with the door shut come from the way to the open ground, which made them other than
+			/// the scores did (see DoorGeometry.RoomSides)
+			/// </summary>
+			public bool ByOpenGround;
+
+			/// <summary>
 			/// Whether the door is a pen's gate - one side of it fenced in and open to the sky (see Village.FencedIn),
 			/// which counts as a room, so the vikings go through the gate rather than jumping the fence
 			/// </summary>
@@ -1980,7 +2000,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log how a spot inside a house stands toward the house's doors - each door found around the
 		/// house's middle the way FindHouseRooms looks for them, open or shut, and whether it's counted as one of the
-		/// house's outer doors or why not, with the path from just inside each outer door to the spot (see
+		/// house's outer doors or why not and how its rooms were found (see SidesNote), with the path from just inside each outer door to the spot (see
 		/// DescribeWayFrom), whole or ending short and where - and the door nearest the spot, open or shut, how far its
 		/// doorway stands from the spot against RoomReach, and whether the spot is in its room by sight (see FindRooms),
 		/// or what blocks the sight lines from inside it
@@ -2008,7 +2028,7 @@ namespace VikingVillages
 				string notOuter = DoorGeometry.NotOuterWhy(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen);
 				if (notOuter != null)
 				{
-					parts.Add(name + ", not an outer door - " + notOuter);
+					parts.Add(name + ", not an outer door - " + notOuter + SidesNote(info));
 					continue;
 				}
 				if (!Village.InHouse(house, info.Floor, HouseDoorPadding))
@@ -2018,11 +2038,22 @@ namespace VikingVillages
 				}
 				Vector3 inside = DoorGeometry.SidePoint(info, DoorGeometry.OuterRoomSide(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen));
 				outer++;
-				parts.Add(name + ", an outer door, " + DescribeWayFrom(inside, spot, out bool fromHere));
+				parts.Add(name + ", an outer door" + SidesNote(info) + ", " + DescribeWayFrom(inside, spot, out bool fromHere));
 				whole = (whole || fromHere);
 			}
 			string doors = ((parts.Count > 0) ? string.Join(" | ", parts) : "none found");
 			return("the house's doors: " + doors + "; the nearest door to the spot: " + DescribeNearestDoor(spot));
+		}
+
+		/// <summary>
+		/// Describes for the log how a door's rooms were found - its sides' scores (see SideScore), and whether the way to
+		/// the open ground with it shut made them other than the scores did (see FindRoomSides)
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <returns>The description, like " (scores 8 in front and 7 behind)"</returns>
+		private static string SidesNote(DoorInfo info)
+		{
+			return(" (scores " + info.FrontScore + " in front and " + info.BackScore + " behind" + (info.ByOpenGround ? ", its rooms found by the way to the open ground" : "") + ")");
 		}
 
 		/// <summary>
@@ -2982,7 +3013,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What's either side of a door, worked out again once it's DoorRefresh old - for a double door, one for both
 		/// wings, worked out from its first wing, the one with the lower instance ID, with the doorway's middle between
-		/// the wings. Working it out is timed for the test log's PerfLog and counted for FindDoors
+		/// the wings, and its rooms from its sides' scores and the way to the open ground (see FindRoomSides). Working it
+		/// out is timed for the test log's PerfLog and counted for FindDoors
 		/// </summary>
 		/// <param name="door">The door, or either wing of a double door</param>
 		/// <returns>The door's floor, facing and rooms</returns>
@@ -3029,13 +3061,19 @@ namespace VikingVillages
 			info.FrontPen = false;
 			info.BackPen = false;
 			info.ClearHalf = ClearReach;
-			if (upright)
+			info.FrontScore = 0;
+			info.BackScore = 0;
+			if (!upright)
+			{
+				info.SidesFoundShut = false;
+				info.ByOpenGround = false;
+			}
+			else
 			{
 				info.ClearHalf = MeasureClearHalf(door, info);
-				int front = SideScore(info, 1);
-				int back = SideScore(info, -1);
-				info.FrontRoom = DoorGeometry.IsRoom(front, back);
-				info.BackRoom = DoorGeometry.IsRoom(back, front);
+				info.FrontScore = SideScore(info, 1);
+				info.BackScore = SideScore(info, -1);
+				FindRoomSides(info);
 				// A pen's fence is too low to score as walls, so the pen inside a gate is told by its being fenced in
 				bool frontPen = Village.FencedIn(DoorGeometry.SidePoint(info, 1));
 				bool backPen = Village.FencedIn(DoorGeometry.SidePoint(info, -1));
@@ -3051,6 +3089,63 @@ namespace VikingVillages
 			infoRefreshes++;
 			PerfLog.End(PerfLog.LifeGroup, "doors: door info", start);
 			return(info);
+		}
+
+		/// <summary>
+		/// Works out which sides of an upright door are rooms from its sides' scores and, while all its wings are shut,
+		/// the way to the open ground (see DoorGeometry.RoomSides) - so a door set back in a roofed porch, whose porch
+		/// scores as walled in as the house, is told by the porch being open to the ground around the house. While the
+		/// door stands open it keeps the rooms found the last time it was shut, or goes by its scores until it's been
+		/// shut. The way to the open ground first making the rooms other than the scores do is written to the log and
+		/// counted
+		/// </summary>
+		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
+		private static void FindRoomSides(DoorInfo info)
+		{
+			bool shut = !WingOpen(info.Door) && (info.Partner == null || !WingOpen(info.Partner));
+			if (!shut)
+			{
+				if (info.SidesFoundShut)
+				{
+					info.FrontRoom = info.ShutFrontRoom;
+					info.BackRoom = info.ShutBackRoom;
+					return;
+				}
+				DoorGeometry.RoomSides(info.FrontScore, info.BackScore, false, false, out info.FrontRoom, out info.BackRoom);
+				return;
+			}
+			Village village = Village.Find(info.Floor);
+			bool frontOpen = ReachesOpenGround(village, DoorGeometry.SidePoint(info, 1));
+			bool backOpen = ReachesOpenGround(village, DoorGeometry.SidePoint(info, -1));
+			DoorGeometry.RoomSides(info.FrontScore, info.BackScore, frontOpen, backOpen, out info.FrontRoom, out info.BackRoom);
+			bool byScoreFront = DoorGeometry.IsRoom(info.FrontScore, info.BackScore);
+			bool byScoreBack = DoorGeometry.IsRoom(info.BackScore, info.FrontScore);
+			bool byOpenGround = (info.FrontRoom != byScoreFront || info.BackRoom != byScoreBack);
+			if (byOpenGround && !info.ByOpenGround)
+			{
+				string scored = DoorGeometry.NotOuterWhy(byScoreFront, byScoreBack, false, false) ?? ("its room " + (byScoreFront ? "in front" : "behind"));
+				TestLog.Count("Door sides judged by the way to the open ground, by what the scores said", scored);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " has its room " + (info.FrontRoom ? "in front" : "behind") + ", the side " + (frontOpen ? "it faces" : "behind it") + " having a whole path to the open ground while it's shut and the other none, where its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind gave " + scored);
+				}
+			}
+			info.ByOpenGround = byOpenGround;
+			info.SidesFoundShut = true;
+			info.ShutFrontRoom = info.FrontRoom;
+			info.ShutBackRoom = info.BackRoom;
+		}
+
+		/// <summary>
+		/// Checks whether a point beside a door has a whole navmesh path to its village's open ground (see
+		/// Village.RallyPoint)
+		/// </summary>
+		/// <param name="village">The village the door stands in, or null</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it has, false outside a village</returns>
+		private static bool ReachesOpenGround(Village village, Vector3 point)
+		{
+			return(village != null && Pathfinding.instance != null && Pathfinding.instance.HavePath(point, village.RallyPoint(), Pathfinding.AgentType.Humanoid));
 		}
 
 		/// <summary>
@@ -3454,6 +3549,30 @@ namespace VikingVillages
 		internal static bool IsRoom(int score, int otherScore)
 		{
 			return(score >= VikingDoors.RoomScore || (score >= VikingDoors.PartRoomScore && otherScore <= VikingDoors.OpenScore));
+		}
+
+		/// <summary>
+		/// Works out which sides of a door are rooms - with the door shut, a side with a whole path to the village's open
+		/// ground while the other has none is outside, and the other side, cut off by the door, is a room, however walled
+		/// in either scores, as for a door set back in a roofed porch. Otherwise each side goes by its score (see IsRoom)
+		/// </summary>
+		/// <param name="frontScore">The score of the side the door faces</param>
+		/// <param name="backScore">The score of the side behind it</param>
+		/// <param name="frontReachesOpen">Whether the side it faces has a whole path to the open ground while it's
+		/// shut</param>
+		/// <param name="backReachesOpen">Whether the side behind it has one</param>
+		/// <param name="frontRoom">Set to whether the side it faces is a room</param>
+		/// <param name="backRoom">Set to whether the side behind it is a room</param>
+		internal static void RoomSides(int frontScore, int backScore, bool frontReachesOpen, bool backReachesOpen, out bool frontRoom, out bool backRoom)
+		{
+			if (frontReachesOpen != backReachesOpen)
+			{
+				frontRoom = !frontReachesOpen;
+				backRoom = !backReachesOpen;
+				return;
+			}
+			frontRoom = IsRoom(frontScore, backScore);
+			backRoom = IsRoom(backScore, frontScore);
 		}
 
 		/// <summary>
