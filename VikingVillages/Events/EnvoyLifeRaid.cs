@@ -3,10 +3,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy through a raid, and when it fights in a city (see CITIES.md's Raids and Dvergr Envoy) - in a
-	/// village going after the raiders with its vikings, and in a city taking a place as the city's own do, up on the
-	/// walls, holding the gate for a support mage, or guarding a house against fliers, and in a city only joining a fight
-	/// in a raid or once the city calls for more to fight
+	/// One of a Dvergr envoy through a raid (see CITIES.md's Raids and Dvergr Envoy) - in a village going after the
+	/// raiders with its vikings, and in a city taking a place as the city's own do, up on the walls, holding the gate for
+	/// a support mage, or guarding a house against fliers
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -25,12 +24,6 @@ namespace VikingVillages
 		private const float RaidLookSpread = 60f;
 
 		/// <summary>
-		/// How long after a city calls for more to fight its envoy may fight, in seconds - the call comes again as often
-		/// while too few are fighting (see CityAlarm.CallInterval)
-		/// </summary>
-		private const float CallUpFight = CityAlarm.CallInterval;
-
-		/// <summary>
 		/// The support mage's prefab, which holds the gate rather than going up on the walls
 		/// </summary>
 		private const string SupportMagePrefab = "DvergerMageSupport";
@@ -42,11 +35,6 @@ namespace VikingVillages
 		private string raidPlace = "";
 		private float raidPostUntil;
 		private float nextRaidLook;
-
-		/// <summary>
-		/// Until when it may fight in a city, after the city called for more to fight
-		/// </summary>
-		private float calledUpUntil;
 
 		/// <summary>
 		/// How often it looks for a raider to go after through a raid on a village, in seconds, and how far past the
@@ -101,39 +89,6 @@ namespace VikingVillages
 			ai.SetAlerted(true);
 			Plugin.Log.LogInfo(LogName() + " goes after " + TestLog.Name(nearest) + " in the raid on " + VillageNames.Get(village) + ", " + nearestDistance.ToString("F0") + "m away");
 			return(true);
-		}
-
-		/// <summary>
-		/// Notes a city's call for more to fight, when it's in that city
-		/// </summary>
-		/// <param name="farm">The city's farm</param>
-		public void OnCallUp(Vector3 farm)
-		{
-			if (village == null || !village.IsCity() || Utils.DistanceXZ(village.Farm, farm) > 1f)
-			{
-				return;
-			}
-			calledUpUntil = Time.time + CallUpFight;
-			Plugin.Log.LogInfo(LogName() + " answers " + VillageNames.Get(village) + "'s call for more to fight");
-		}
-
-		/// <summary>
-		/// Checks whether it may fight now - always in a village, and in a city only through a raid or for a while after
-		/// the city called for more to fight (see OnCallUp) - a mage keeping with the Jarl, with its escort here, only
-		/// through a raid or while its escort fights (see EscortMayFight)
-		/// </summary>
-		/// <returns>True when it may</returns>
-		public bool MayFight()
-		{
-			if (village == null || !village.IsCity())
-			{
-				return(true);
-			}
-			if (EscortMayFight(out bool fights))
-			{
-				return(fights);
-			}
-			return(Time.time < calledUpUntil || VillageRaids.On(village));
 		}
 
 		/// <summary>

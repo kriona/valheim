@@ -118,15 +118,14 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Keeps a Dvergr envoy at peace with the vikings and with tamed animals - which the game would set the Dvergr
-	/// against while they're aggravated, after a player hurts one of them - and in a city out of fights until a raid or
-	/// the city's call for more to fight (see EnvoyLife.MayFight)
+	/// against while they're aggravated, after a player hurts one of them
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IsEnemy), typeof(Character), typeof(Character))]
 	public static class EnvoyEnemyPatch
 	{
 		/// <summary>
-		/// Turns the pair down as enemies when one is of an envoy and the other a viking or a tamed animal, or the envoy
-		/// may not fight now, after the mod's other rules - so neither the envoy nor its foe picks the other as a target
+		/// Turns the pair down as enemies when one is of an envoy and the other a viking or a tamed animal, after the
+		/// mod's other rules - so neither picks the other as a target
 		/// </summary>
 		/// <param name="a">One creature</param>
 		/// <param name="b">The other</param>
@@ -146,12 +145,6 @@ namespace VikingVillages
 			}
 			Character other = (first ? b : a);
 			if (VikingCore.IsLivingViking(other) || other.IsTamed())
-			{
-				__result = false;
-				return;
-			}
-			EnvoyLife life = EnvoyLife.Of(first ? a : b);
-			if (life != null && !life.MayFight())
 			{
 				__result = false;
 			}

@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// A city's Dvergr envoy's two mages keeping with the Jarl, each with its escort through the whole visit (see
 	/// CITIES.md's Dvergr Envoy) - the Ambassador, its 2-star mage, with the city's Jarl, and the other mage with the
 	/// Jarl's spouse - meeting its escort inside the first gate, shaking their hand and walking in to the Jarl's house with
-	/// them, sitting with them there, keeping by them through a raid and out of the city's calls to fight unless they're
-	/// fighting, and walking out to the gate with them as the envoy leaves, shaking their hand and saying goodbye there.
+	/// them, sitting with them there, keeping by them through a raid, and walking out to the gate with them as the envoy
+	/// leaves, shaking their hand and saying goodbye there.
 	/// With no escort this client runs, it goes about the visit on its own
 	/// </summary>
 	internal partial class EnvoyLife
@@ -163,24 +163,6 @@ namespace VikingVillages
 			}
 			ZDO zdo = mage.Zdo();
 			return((zdo.GetBool(LeavingKey) && !zdo.GetBool(PartedKey) && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero) ? mage : null);
-		}
-
-		/// <summary>
-		/// Checks whether a mage keeping with the Jarl may fight now, when it has its escort here - through a raid, or
-		/// while its escort is fighting, so the city's calls for more to fight don't take it from their side
-		/// </summary>
-		/// <param name="fights">Whether it may</param>
-		/// <returns>False for any other of the envoy, or with no escort here, for the envoy's own rules to decide</returns>
-		private bool EscortMayFight(out bool fights)
-		{
-			fights = false;
-			VillageLife escort = Escort();
-			if (escort == null)
-			{
-				return(false);
-			}
-			fights = (VillageRaids.On(village) || escort.InFight());
-			return(true);
 		}
 
 		/// <summary>

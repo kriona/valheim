@@ -89,15 +89,6 @@ namespace VikingVillages
 		private const float SpouseGateShift = 2.5f;
 
 		/// <summary>
-		/// Checks whether the viking is fighting something
-		/// </summary>
-		/// <returns>True when it is</returns>
-		internal bool InFight()
-		{
-			return(ai != null && ai.m_targetCreature != null);
-		}
-
-		/// <summary>
 		/// Finds a city's Jarl's, Jarl's spouse's or Merchant's work with a Dvergr envoy - the Jarl and the spouse each
 		/// seeing the mage they escort (see EnvoyLife.Escort) out to the gate as it leaves, all keeping to their house
 		/// while the envoy's mages keep with them there, and for the Jarl and the spouse, up, waiting at the gate while the

@@ -146,7 +146,6 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting and " + asleep + " asleep");
 			VikingSpeech.SayFirst(humanoid, CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 			VillageSignals.SendAlarm(village);
-			VillageSignals.SendCallUp(village);
 		}
 
 		/// <summary>
