@@ -219,7 +219,7 @@ That's 48 PC Vikings, 13 NPC Vikings and the Jarl. The Jarl always has a surname
 - Adventurers take the barracks' beds last, and with none free sleep in a tavern
 - ✅No player can claim a bed in a city - one it was built with or one a player built there - but those in the Player House once it's sold, while a village's beds stay theirs to claim. The Vikings never sleep in the Player House or call one of its beds their own
 - ✅A tavern rents its beds to players for 10 coins a night, paid into the treasury - any but the Tavernkeeper's, while no one is sleeping in it, and one bed a player at a time. A player renting at night goes straight to sleep. The player can sleep there and it's their spawn point until the next morning, when the spawn point they had before comes back (see [The People](LOGIC.md#the-people) in LOGIC.md)
-- A house's upstairs, with its bedroom, is only for the Vikings who live there. Every other Viking keeps to the ground floor - delivering food and mead, minding a shop or visiting. Only the Maintenance Worker goes up, to fuel the lights there, and in a raid with fliers anyone hiding in a house may hide upstairs too. So a house's chests that others deliver to are on its ground floor
+- A house's upstairs, with its bedroom, is only for the Vikings who live there. Every other Viking keeps to the ground floor - delivering food and mead, minding a shop or visiting. Only the Maintenance Worker goes up, to fuel the lights there, and anyone hiding in a house through a raid may hide upstairs too. So a house's chests that others deliver to are on its ground floor
 
 ### How Many Barracks Beds
 
@@ -651,7 +651,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅A Viking who runs out of arrows runs to the barracks for more - the best they can take, then practice arrows - or, with none there, crafts wood arrows at the Smithy's workbench. With nothing to take or craft, they go to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
 - ✅Dvergr mages don't cast Fireball or Clusterbomb where it would hit the farms, fields or pens. They may cast a Fireball that doesn't explode when it hits the ground, doing damage only on a direct hit
 - ✅Dvergr mages can cast Mistile at an enemy 1-50 meters away. Mistiles chase the enemy - from the gate, they fly over the gate and walls to them
-- ✅A raid with fliers has the NPC Vikings hide in the houses, upstairs as well as down, whoever's house it is, and the sleeping watch shift wakes up to defend them. The Adventurers, Elsa (an NPC Viking), traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the NPC Vikings' houses and shooting the fliers, and the Dvergr envoy - mages, rogues and Dvergr Vikings - clusters together in the plaza
+- ✅A raid with fliers has the NPC Vikings run to the barracks and hide there, upstairs as well as down, shutting its doors behind them, and the sleeping watch shift wakes up to defend them. The Adventurers, Elsa (an NPC Viking), traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the barracks and shooting the fliers, and the Dvergr envoy - mages, rogues and Dvergr Vikings - clusters together in the plaza. Until the barracks is built, the NPC Vikings hide in the houses instead and those guarding them guard the houses
 
 ## Marriage
 

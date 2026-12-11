@@ -2696,6 +2696,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Closes a house's outer doors that stand open (see IsOuterDoor) - each one that can swing now, isn't swinging
+		/// already and has nobody in its doorway (see IsOccupied), a double door once for both wings - so the ones hiding
+		/// inside it are shut in
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>How many it closed</returns>
+		internal static int CloseOuterDoors(VillagePaths.House house)
+		{
+			int closed = 0;
+			foreach (ZNetView view in Village.DoorPieces(house))
+			{
+				Door door = view.GetComponent<Door>();
+				if (door == null || IsWaiting(door) || !AnyWingOpen(door) || !IsOuterDoor(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				// A double door is closed through its first wing, which stands for both
+				if (info.Door != door || !CanSwing(door) || IsOccupied(info))
+				{
+					continue;
+				}
+				AskDoor(door, 0);
+				closed++;
+			}
+			return(closed);
+		}
+
+		/// <summary>
 		/// Checks whether a viking can use a door - one with no key, that can be closed again, that isn't a drawbridge or
 		/// a piece of a city's gates, which only a gate guard working the gates moves (see CityGates.KeptFromVikings), and
 		/// that isn't a door a player built inside an active ward

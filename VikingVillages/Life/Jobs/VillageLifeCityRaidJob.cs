@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// A city's PC viking keeping its place through a raid (see CityRaid) - holding the gate nearest the raid, or up on
-	/// the walls on the raid's side shooting down at it
+	/// the walls on the raid's side shooting down at it, or against fliers guarding the barracks its NPC vikings hide in
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -15,9 +16,16 @@ namespace VikingVillages
 		private const float WallCastReach = 50f;
 
 		/// <summary>
-		/// How far out past a house's reach toward the city's middle one guarding it from fliers stands, in meters
+		/// How far out past a house's reach toward the city's middle one guarding it from fliers stands, in meters, and
+		/// how far either way of straight toward the middle those guarding the barracks spread, in degrees
 		/// </summary>
 		private const float HouseGuardGap = 2f;
+		private const float BarracksGuardSpread = 75f;
+
+		/// <summary>
+		/// How often one hiding in the barracks from fliers shuts its open doors, in seconds
+		/// </summary>
+		private const float ShutDoorsInterval = 2f;
 
 		/// <summary>
 		/// How far past its city's edge an enemy brings its Adventurers to the gate guards outside a raid, in meters
@@ -87,8 +95,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what a city's NPC viking does through a raid on its city - running inside the walls from the farms,
-		/// hiding in the nearest house against fliers or once an enemy is inside the walls, and otherwise carrying on
-		/// with its work
+		/// hiding in the barracks against fliers and shutting its doors, or in the nearest house once an enemy is inside
+		/// the walls or with no barracks, and otherwise carrying on with its work
 		/// </summary>
 		/// <returns>The job, or null to carry on with its work</returns>
 		private Job CityNPCRaidJob()
@@ -110,9 +118,15 @@ namespace VikingVillages
 					return(new CityRaidJob(this, new Vector3(anchor.x + inside.x, level, anchor.z + inside.y), false, "running inside the walls"));
 				}
 			}
-			if (!VillageRaids.WithFliers(village) && !EnemyInsideWalls(plan, anchor))
+			bool fliers = VillageRaids.WithFliers(village);
+			if (!fliers && !EnemyInsideWalls(plan, anchor))
 			{
 				return(null);
+			}
+			// Against fliers they all hide in the barracks, shutting its doors behind them
+			if (fliers && CityBarracks(out VillagePaths.House barracks))
+			{
+				return(HideIn(barracks, "the barracks", true));
 			}
 			if (village.Houses.Count == 0)
 			{
@@ -126,12 +140,44 @@ namespace VikingVillages
 					nearest = house;
 				}
 			}
-			// Half of them, by their ZDOs, hide upstairs when the house has an upper floor, so they're spread out
-			if ((nview.GetZDO().m_uid.GetHashCode() & 1) == 1 && UpstairsSpot(nearest, out Vector3 upstairs))
+			return(HideIn(nearest, "a house", false));
+		}
+
+		/// <summary>
+		/// Has a city's NPC viking hide in a building through a raid - half of them, by their ZDOs, upstairs when it has an
+		/// upper floor, so they're spread out, and the rest on its ground floor
+		/// </summary>
+		/// <param name="house">The building</param>
+		/// <param name="name">What it is, for the debug hover text, like "a house"</param>
+		/// <param name="shut">Whether it shuts the building's outer doors once it's inside (see VikingDoors.CloseOuterDoors)</param>
+		/// <returns>The job</returns>
+		private Job HideIn(VillagePaths.House house, string name, bool shut)
+		{
+			VillagePaths.House? shutHouse = (shut ? house : (VillagePaths.House?)null);
+			if ((nview.GetZDO().m_uid.GetHashCode() & 1) == 1 && UpstairsSpot(house, out Vector3 upstairs))
 			{
-				return(new CityRaidJob(this, upstairs, false, "hiding upstairs in a house"));
+				return(new CityRaidJob(this, upstairs, false, "hiding upstairs in " + name, true, shutHouse));
 			}
-			return(new CityRaidJob(this, FloorSpot(nearest), false, "hiding in a house"));
+			return(new CityRaidJob(this, FloorSpot(house), false, "hiding in " + name, true, shutHouse));
+		}
+
+		/// <summary>
+		/// Finds the viking's city's barracks
+		/// </summary>
+		/// <param name="house">The barracks</param>
+		/// <returns>False when the city has none built</returns>
+		private bool CityBarracks(out VillagePaths.House house)
+		{
+			house = default(VillagePaths.House);
+			foreach (CityHomes.Place place in CityHomes.Places(village))
+			{
+				if (CityDesigns.Is(place.Design, CityDesigns.BarracksName))
+				{
+					house = place.House;
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -189,16 +235,23 @@ namespace VikingVillages
 					return(new CityRaidJob(this, new Vector3(anchor.x + outside.x, level, anchor.z + outside.y), false, "going out to fight"));
 				}
 			}
-			// Against fliers, the Adventurers, the city's guests and an NPC Elsa stay inside to guard the houses the NPC
-			// vikings hide in
-			if ((caster || IsTraveler() || CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer) && village.Houses.Count > 0 && VillageRaids.WithFliers(village))
+			// Against fliers, the Adventurers, the city's guests and an NPC Elsa stay inside to guard the barracks the NPC
+			// vikings hide in - or with no barracks, the houses they hide in
+			if ((caster || IsTraveler() || CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer) && VillageRaids.WithFliers(village))
 			{
-				VillagePaths.House house = village.Houses[(int)((uint)hash % (uint)village.Houses.Count)];
-				Vector3 toMiddle = village.Middle - house.Center;
-				toMiddle.y = 0f;
-				Vector3 guard = house.Center + ((toMiddle.sqrMagnitude > 0.01f) ? toMiddle.normalized : Vector3.forward) * (house.HalfSize + HouseGuardGap);
-				guard.y = level;
-				return(new CityRaidJob(this, guard, false, "guarding a house from fliers"));
+				if (CityBarracks(out VillagePaths.House barracks))
+				{
+					return(new CityRaidJob(this, BarracksGuardSpot(barracks, level), false, "guarding the barracks from fliers", true, null, barracks.Center));
+				}
+				if (village.Houses.Count > 0)
+				{
+					VillagePaths.House house = village.Houses[(int)((uint)hash % (uint)village.Houses.Count)];
+					Vector3 toMiddle = village.Middle - house.Center;
+					toMiddle.y = 0f;
+					Vector3 guard = house.Center + ((toMiddle.sqrMagnitude > 0.01f) ? toMiddle.normalized : Vector3.forward) * (house.HalfSize + HouseGuardGap);
+					guard.y = level;
+					return(new CityRaidJob(this, guard, false, "guarding a house from fliers"));
+				}
 			}
 			if (caster || !CityHoldsGate())
 			{
@@ -221,6 +274,29 @@ namespace VikingVillages
 			}
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(hash, CityRaid.GateSpread));
 			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "holding the gate"));
+		}
+
+		/// <summary>
+		/// Picks a spot guarding the barracks from fliers - HouseGuardGap out past its reach, on the side facing the
+		/// city's middle, up to BarracksGuardSpread either way of straight toward it, picked at random each time so the
+		/// guards spread around it, on the navmesh when there's some near
+		/// </summary>
+		/// <param name="barracks">The barracks</param>
+		/// <param name="level">The city's ground level</param>
+		/// <returns>The spot</returns>
+		private Vector3 BarracksGuardSpot(VillagePaths.House barracks, float level)
+		{
+			Vector3 toMiddle = village.Middle - barracks.Center;
+			toMiddle.y = 0f;
+			Vector3 facing = ((toMiddle.sqrMagnitude > 0.01f) ? toMiddle.normalized : Vector3.forward);
+			Vector3 way = Quaternion.Euler(0f, Random.Range(-BarracksGuardSpread, BarracksGuardSpread), 0f) * facing;
+			Vector3 spot = barracks.Center + way * (barracks.HalfSize + HouseGuardGap);
+			spot.y = level;
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, spot, 2f, ai.m_pathAgentType))
+			{
+				spot = valid;
+			}
+			return(spot);
 		}
 
 		/// <summary>
@@ -312,8 +388,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Keeping a place through a raid on a city - walking there, up onto the walls for an archer, and standing with
-		/// its weapon drawn looking out away from the city's middle, picking its place again every GuardTimeMin to
-		/// GuardTimeMax, as the raid moves, until the raid is over
+		/// its weapon drawn looking out away from the city's middle, or from the building it guards, picking its place
+		/// again every GuardTimeMin to GuardTimeMax, as the raid moves, until the raid is over - and for an NPC viking
+		/// hiding in the barracks, shutting its open doors every ShutDoorsInterval once it's there
 		/// </summary>
 		private class CityRaidJob : Job
 		{
@@ -321,9 +398,12 @@ namespace VikingVillages
 			private readonly bool onWalls;
 			private readonly string place;
 			private readonly bool raid;
+			private readonly VillagePaths.House? shut;
+			private readonly Vector3? lookFrom;
 			private float nextEnemyCheck;
 			private float until;
 			private float nextLook;
+			private float nextShut;
 
 			/// <summary>
 			/// Makes the job
@@ -334,12 +414,16 @@ namespace VikingVillages
 			/// <param name="place">What its place is, for the debug hover text</param>
 			/// <param name="raid">True through a raid, which it lasts until, false against an enemy near the city outside
 			/// one, which it lasts until no enemy is within CityAttackReach</param>
-			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true) : base(owner)
+			/// <param name="shutHouse">The building whose open outer doors it shuts once it's there, or null</param>
+			/// <param name="lookOutFrom">Where it looks out away from, or null for the city's middle</param>
+			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true, VillagePaths.House? shutHouse = null, Vector3? lookOutFrom = null) : base(owner)
 			{
 				this.raid = raid;
 				this.post = post;
 				this.onWalls = onWalls;
 				this.place = place;
+				shut = shutHouse;
+				lookFrom = lookOutFrom;
 			}
 
 			/// <summary>
@@ -396,6 +480,16 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				// Holding its place is the job's work, so standing there job after job isn't taken for being stuck
 				Worked();
+				// Hiding in the barracks, it shuts any door left open, by a player or one going out to fight
+				if (shut.HasValue && Time.time >= nextShut)
+				{
+					nextShut = Time.time + ShutDoorsInterval;
+					int closed = VikingDoors.CloseOuterDoors(shut.Value);
+					if (closed > 0)
+					{
+						Plugin.Log.LogInfo("City: " + life.LogName() + " shuts " + closed + " of the barracks' doors against the fliers");
+					}
+				}
 				// An NPC Elsa, who picks no fights, casts Icebolt down at the nearest enemy herself
 				if (life.Peaceful() && life.UpdateIceSpells(life.NearestEnemy(WallCastReach)))
 				{
@@ -404,7 +498,7 @@ namespace VikingVillages
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(2f, 4f);
-					Vector3 outward = life.transform.position - life.village.Middle;
+					Vector3 outward = life.transform.position - (lookFrom ?? life.village.Middle);
 					outward.y = 0f;
 					if (outward.sqrMagnitude > 0.01f)
 					{
