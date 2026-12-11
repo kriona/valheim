@@ -128,7 +128,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				return(!spotIndoors || Indoors(position, Village.Doors(house).Count > 0));
+				return(!spotIndoors || Indoors(position, Village.HasDownstairsDoor(house, Village.Doors(house))));
 			}
 
 			/// <summary>
@@ -366,7 +366,7 @@ namespace VikingVillages
 					VikingPoses.SetSitting(life.humanoid, true);
 					if (hasHouse)
 					{
-						TestLog.Count("Rests on the floor, by where", (Indoors(life.transform.position, Village.Doors(house).Count > 0) ? "indoors" : "outside the walls"));
+						TestLog.Count("Rests on the floor, by where", (Indoors(life.transform.position, Village.HasDownstairsDoor(house, Village.Doors(house))) ? "indoors" : "outside the walls"));
 					}
 					Plugin.Log.LogInfo("Rest: " + life.LogName() + " sits down for the night " + DescribeFloor(life.transform.position));
 				}
@@ -386,10 +386,10 @@ namespace VikingVillages
 					return("out by the fire, with no house of the village standing");
 				}
 				Vector2 half = Village.HouseHalf(house);
-				bool hasDoors = (Village.Doors(house).Count > 0);
+				bool hasDoors = Village.HasDownstairsDoor(house, Village.Doors(house));
 				bool roofed = VikingWeather.UnderRoof(position + Vector3.up * IndoorRoofHeight);
 				bool inRoom = (hasDoors && VikingDoors.InRoom(position));
-				string room = (!hasDoors ? "with no doors" : (inRoom ? "in a door's room" : "in no door's room"));
+				string room = (!hasDoors ? "with no doors downstairs" : (inRoom ? "in a door's room" : "in no door's room"));
 				return("on the floor of its home at " + house.Center.ToString("F0") + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from the edge of its bounds - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees - " + (roofed ? "under a roof" : "open to the sky") + ", " + room + (spotIndoors ? "" : ", no spot indoors found") + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
 			}
 

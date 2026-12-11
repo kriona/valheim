@@ -84,7 +84,7 @@ namespace VikingVillages
 		internal static Vector3 FloorSpot(VillagePaths.House house, out bool indoors, FloorSpotMisses misses)
 		{
 			List<Vector3> doors = Village.Doors(house);
-			bool hasDoors = (doors.Count > 0);
+			bool hasDoors = Village.HasDownstairsDoor(house, doors);
 			float floor = Village.FloorHeight(house, doors);
 			misses?.Floor(floor, house.Center.y);
 			Vector3 middle = new Vector3(house.Center.x, floor, house.Center.z);
@@ -390,11 +390,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a spot on a house's floor is indoors - under a roof and, for a house with doors, in the room
-		/// inside one of them - rather than only within the house's bounds
+		/// Checks whether a spot on a house's floor is indoors - under a roof and, for a house with doors downstairs, in
+		/// the room inside one of them - rather than only within the house's bounds
 		/// </summary>
 		/// <param name="point">The spot, at its feet</param>
-		/// <param name="hasDoors">Whether the house has doors</param>
+		/// <param name="hasDoors">Whether the house has doors downstairs (see Village.HasDownstairsDoor)</param>
 		/// <returns>True when it is</returns>
 		private static bool Indoors(Vector3 point, bool hasDoors)
 		{

@@ -1820,7 +1820,7 @@ namespace VikingVillages
 			Vector3 position = transform.position;
 			bool inBounds = Village.InHouse(shop, position, -0.5f);
 			bool onRoof = NavmeshRoofs.OnRoof(position);
-			bool hasDoors = (Village.Doors(shop).Count > 0);
+			bool hasDoors = Village.HasDownstairsDoor(shop, Village.Doors(shop));
 			bool underRoof = VikingWeather.UnderRoof(position + Vector3.up * IndoorRoofHeight);
 			bool inRoom = (!hasDoors || VikingDoors.InRoom(position));
 			if (inBounds && !onRoof && underRoof && inRoom)
@@ -1830,7 +1830,7 @@ namespace VikingVillages
 			float distance = Utils.DistanceXZ(position, spot);
 			float rise = position.y - spot.y;
 			TestLog.Count("Minding the shop outside, by why", ShopMissTrouble(gaveUp, shopSpotIndoors, !OnHouseFloor(position.y, spot.y), distance > ArriveReach));
-			string standing = (inBounds ? "inside its bounds" : "outside its bounds") + (onRoof ? ", on its roof" : "") + (underRoof ? ", under a roof" : ", not under a roof") + (hasDoors ? (inRoom ? ", in a door's room" : ", not in a door's room") : ", with no doors");
+			string standing = (inBounds ? "inside its bounds" : "outside its bounds") + (onRoof ? ", on its roof" : "") + (underRoof ? ", under a roof" : ", not under a roof") + (hasDoors ? (inRoom ? ", in a door's room" : ", not in a door's room") : ", with no doors downstairs");
 			string range = (CityReaches(spot) ? "" : "; the city's range refuses the spot");
 			Plugin.Log.LogInfo("Shop: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ", " + CityProfessions.Of(nview.GetZDO()) + ") " + (gaveUp ? "gave up on the way to its spot, by " + mover : "got to its spot") + " and stands " + standing + ", " + distance.ToString("F1") + "m from the spot and " + rise.ToString("F1") + "m above it; the spot is at " + spot.ToString("F1") + ", picked " + (shopSpotIndoors ? "indoors" : "outdoors") + " " + (Time.time - shopSpotPicked).ToString("F0") + "s ago - " + shopSpotHow + "; the building's middle is at " + shop.Center.ToString("F1") + ", " + Utils.DistanceXZ(position, shop.Center).ToString("F1") + "m away" + range + "; over the building, " + NavmeshPoints.DescribeTiles(shop.Center, shop.HalfSize, -1f, Pathfinding.AgentType.Humanoid));
 		}

@@ -1930,15 +1930,39 @@ namespace VikingVillages
 		internal static float FloorHeight(VillagePaths.House house, List<Vector3> doors)
 		{
 			float floor = float.MaxValue;
-			float upstairs = house.Center.y + VillageLife.UpstairsRise;
 			foreach (Vector3 door in doors)
 			{
-				if (door.y < floor && door.y < upstairs && InHouse(house, door, FloorDoorPadding))
+				if (door.y < floor && DownstairsDoor(house, door) && InHouse(house, door, FloorDoorPadding))
 				{
 					floor = door.y;
 				}
 			}
 			return((floor == float.MaxValue) ? house.Center.y : floor);
+		}
+
+		/// <summary>
+		/// Checks whether a door of a house stands downstairs - less than VillageLife.UpstairsRise above the house's
+		/// middle - rather than upstairs, as all of a city Tavern's do
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="door">Where the door stands</param>
+		/// <returns>True when it does</returns>
+		internal static bool DownstairsDoor(VillagePaths.House house, Vector3 door)
+		{
+			return(door.y < house.Center.y + VillageLife.UpstairsRise);
+		}
+
+		/// <summary>
+		/// Checks whether any of a house's doors stands downstairs (see DownstairsDoor), so its ground floor has rooms
+		/// behind doors - a house whose doors are all upstairs, like a city Tavern, whose ground floor opens through
+		/// arches with no door, has its ground floor indoors wherever it's under the roof
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="doors">Where the doors around it stand (see Doors)</param>
+		/// <returns>True when one does</returns>
+		internal static bool HasDownstairsDoor(VillagePaths.House house, List<Vector3> doors)
+		{
+			return(doors.Exists((Vector3 door) => DownstairsDoor(house, door)));
 		}
 
 		/// <summary>

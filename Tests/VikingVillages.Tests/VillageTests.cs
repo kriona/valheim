@@ -368,6 +368,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house whose doors are all upstairs, like a city Tavern whose ground floor opens through arches,
+		/// has no door downstairs, and that one door on its ground floor is enough
+		/// </summary>
+		[Fact]
+		public void DoorsOnlyUpstairsAreNoneDownstairs()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(-3780f, 38f, -2734f), HalfSize = 12.5f, Half = new Vector2(12f, 10f), Yaw = 90f };
+			List<Vector3> doors = new List<Vector3> { new Vector3(-3773.7f, 48.2f, -2738f), new Vector3(-3774f, 48.2f, -2730f), new Vector3(-3780f, 47.2f, -2736f), new Vector3(-3780f, 47.2f, -2732f) };
+			Assert.False(Village.HasDownstairsDoor(house, doors));
+			Assert.False(Village.HasDownstairsDoor(house, new List<Vector3>()));
+			doors.Add(new Vector3(-3790f, 39.2f, -2734f));
+			Assert.True(Village.HasDownstairsDoor(house, doors));
+		}
+
+		/// <summary>
+		/// Checks that a door just under VillageLife.UpstairsRise above a house's middle is downstairs, and one at that rise
+		/// isn't
+		/// </summary>
+		[Fact]
+		public void DownstairsDoorIsUnderTheUpstairsRise()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 58f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			Assert.True(Village.DownstairsDoor(house, new Vector3(13.5f, 60.4f, 5f)));
+			Assert.False(Village.DownstairsDoor(house, new Vector3(13.5f, 58f + VillageLife.UpstairsRise, 5f)));
+		}
+
+		/// <summary>
 		/// Makes a door around a house, as Village.PickDoorsteps reads it
 		/// </summary>
 		/// <param name="position">Where it stands</param>
