@@ -153,15 +153,15 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a Dvergr envoy's support mages hold the gate and the rest go up on the walls, and that every one of
-		/// them guards a house against fliers
+		/// them clusters in the plaza against fliers
 		/// </summary>
 		[Fact]
 		public void PlacesTheDvergrEnvoy()
 		{
 			Assert.Equal(CityRaid.EnvoyPlace.Gate, CityRaid.PlaceOfEnvoy(true, false));
 			Assert.Equal(CityRaid.EnvoyPlace.Walls, CityRaid.PlaceOfEnvoy(false, false));
-			Assert.Equal(CityRaid.EnvoyPlace.House, CityRaid.PlaceOfEnvoy(true, true));
-			Assert.Equal(CityRaid.EnvoyPlace.House, CityRaid.PlaceOfEnvoy(false, true));
+			Assert.Equal(CityRaid.EnvoyPlace.Plaza, CityRaid.PlaceOfEnvoy(true, true));
+			Assert.Equal(CityRaid.EnvoyPlace.Plaza, CityRaid.PlaceOfEnvoy(false, true));
 		}
 	}
 }

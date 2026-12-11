@@ -22,21 +22,21 @@ namespace VikingVillages
 		{
 			Gate,
 			Walls,
-			House
+			Plaza
 		}
 
 		/// <summary>
-		/// Works out where one of a Dvergr envoy stands through a raid on a city - guarding a house against fliers, as
-		/// every one of them does, holding the gate for a support mage, and up on the walls for the rest
+		/// Works out where one of a Dvergr envoy stands through a raid on a city - clustered together in the plaza against
+		/// fliers, as every one of them does, holding the gate for a support mage, and up on the walls for the rest
 		/// </summary>
 		/// <param name="supportMage">Whether it's a support mage, who heals and shields rather than fights</param>
-		/// <param name="fliers">Whether the raid sends fliers, and the city has houses to guard</param>
+		/// <param name="fliers">Whether the raid sends fliers</param>
 		/// <returns>Its place</returns>
 		internal static EnvoyPlace PlaceOfEnvoy(bool supportMage, bool fliers)
 		{
 			if (fliers)
 			{
-				return(EnvoyPlace.House);
+				return(EnvoyPlace.Plaza);
 			}
 			return(supportMage ? EnvoyPlace.Gate : EnvoyPlace.Walls);
 		}

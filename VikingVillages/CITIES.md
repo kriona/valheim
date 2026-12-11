@@ -651,7 +651,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅A Viking who runs out of arrows runs to the barracks for more - the best they can take, then practice arrows - or, with none there, crafts wood arrows at the Smithy's workbench. With nothing to take or craft, they go to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
 - ✅Dvergr mages don't cast Fireball or Clusterbomb where it would hit the farms, fields or pens. They may cast a Fireball that doesn't explode when it hits the ground, doing damage only on a direct hit
 - ✅Dvergr mages can cast Mistile at an enemy 1-50 meters away. Mistiles chase the enemy - from the gate, they fly over the gate and walls to them
-- ✅A raid with fliers has the NPC Vikings hide in the houses, upstairs as well as down, whoever's house it is, and the sleeping watch shift wakes up to defend them. The Adventurers, Elsa (an NPC Viking), Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the NPC Vikings' houses and shooting the fliers
+- ✅A raid with fliers has the NPC Vikings hide in the houses, upstairs as well as down, whoever's house it is, and the sleeping watch shift wakes up to defend them. The Adventurers, Elsa (an NPC Viking), traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the NPC Vikings' houses and shooting the fliers, and the Dvergr envoy - mages, rogues and Dvergr Vikings - clusters together in the plaza
 
 ## Marriage
 

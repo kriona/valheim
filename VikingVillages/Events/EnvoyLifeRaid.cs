@@ -5,7 +5,7 @@ namespace VikingVillages
 	/// <summary>
 	/// One of a Dvergr envoy through a raid (see CITIES.md's Raids and Dvergr Envoy) - in a village going after the
 	/// raiders with its vikings, and in a city taking a place as the city's own do, up on the walls, holding the gate for
-	/// a support mage, or guarding a house against fliers
+	/// a support mage, or against fliers clustered together in the plaza
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -16,11 +16,11 @@ namespace VikingVillages
 		private const float RaidPostMax = 40f;
 
 		/// <summary>
-		/// How near its place it has to be, how far out from a house toward the city's middle it guards it, in meters,
-		/// and how far either way of straight out it looks about, in degrees
+		/// How near its place it has to be, and how far from the plaza's fire the envoy clusters against fliers, in
+		/// meters, and how far either way of straight out it looks about, in degrees
 		/// </summary>
 		private const float RaidPostReach = 1.5f;
-		private const float RaidHouseGap = 2f;
+		private const float RaidPlazaRadius = 4f;
 		private const float RaidLookSpread = 60f;
 
 		/// <summary>
@@ -109,10 +109,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks its place through a raid on its city (see CityRaid.PlaceOfEnvoy) - guarding a house of the city's,
-		/// picked by its ZDO, 2 meters out from it toward the city's middle against fliers, holding the gate nearest the
-		/// raid for a support mage, and up on the walls on the raid's side for the rest, or holding the gate with no way up
-		/// found
+		/// Picks its place through a raid on its city (see CityRaid.PlaceOfEnvoy) - clustered with the rest of the envoy
+		/// against fliers, on a ring RaidPlazaRadius around the plaza's fire, each at its own place on it by its place in
+		/// the envoy, holding the gate nearest the raid for a support mage, and up on the walls on the raid's side for the
+		/// rest, or holding the gate with no way up found
 		/// </summary>
 		/// <returns>False when the city's plan or the raid can't be found</returns>
 		private bool PickRaidPost()
@@ -127,16 +127,16 @@ namespace VikingVillages
 			Vector2 toward = new Vector2(raid.x - anchor.x, raid.z - anchor.z);
 			int hash = nview.GetZDO().m_uid.GetHashCode();
 			bool support = (Utils.GetPrefabName(gameObject) == SupportMagePrefab);
-			CityRaid.EnvoyPlace place = CityRaid.PlaceOfEnvoy(support, VillageRaids.WithFliers(village) && village.Houses.Count > 0);
+			CityRaid.EnvoyPlace place = CityRaid.PlaceOfEnvoy(support, VillageRaids.WithFliers(village));
 			raidPostUntil = Time.time + Random.Range(RaidPostMin, RaidPostMax);
-			if (place == CityRaid.EnvoyPlace.House)
+			if (place == CityRaid.EnvoyPlace.Plaza)
 			{
-				VillagePaths.House house = village.Houses[(int)((uint)hash % (uint)village.Houses.Count)];
-				Vector3 toMiddle = village.Middle - house.Center;
-				toMiddle.y = 0f;
-				raidPost = house.Center + ((toMiddle.sqrMagnitude > 0.01f) ? toMiddle.normalized : Vector3.forward) * (house.HalfSize + RaidHouseGap);
+				Fireplace fire = village.Fire();
+				Vector3 center = ((fire != null) ? fire.transform.position : new Vector3(anchor.x, level, anchor.z));
+				ZDO zdo = nview.GetZDO();
+				raidPost = Envoy.RingSpot(center, zdo.GetVec3(Envoy.FromKey, transform.position), zdo.GetInt(Envoy.IndexKey, 0), Envoy.CityRoles(Envoy.Vikings).Count, RaidPlazaRadius);
 				raidPost.y = level;
-				raidPlace = "guarding a house from fliers";
+				raidPlace = "clustered in the plaza against fliers";
 				return(true);
 			}
 			if (place == CityRaid.EnvoyPlace.Walls)
