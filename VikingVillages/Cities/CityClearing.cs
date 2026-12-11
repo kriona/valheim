@@ -237,7 +237,7 @@ namespace VikingVillages
 		/// Takes away an object, loaded or not
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
-		private static void Remove(ZDO zdo)
+		internal static void Remove(ZDO zdo)
 		{
 			ZNetView view = ZNetScene.instance.FindInstance(zdo);
 			if (view != null)

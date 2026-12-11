@@ -43,6 +43,19 @@ namespace VikingVillages
 		public static readonly int TreasuryKey = "kriona.VikingVillages.cityTreasury".GetStableHashCode();
 
 		/// <summary>
+		/// On a city's generator, that the sale signs of its sold Player House and the post they hang on have been taken
+		/// down (see TakeDownSaleSigns)
+		/// </summary>
+		private static readonly int SignsDownKey = "kriona.VikingVillages.playerHouseSignsDown".GetStableHashCode();
+
+		/// <summary>
+		/// The start of the prefab names of the wood poles a Player House's sale signs can hang on, and how far a sign
+		/// hangs from one across the ground, in meters
+		/// </summary>
+		private const string PostPrefix = "wood_pole";
+		private const float PostReach = 1f;
+
+		/// <summary>
 		/// What a player is told, on the hover text and on using it, about a piece of the house they can't use until it's
 		/// sold
 		/// </summary>
@@ -418,6 +431,12 @@ namespace VikingVillages
 			Pay(treasury, Price);
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
+			// The city's noted pieces can only be changed by the client that owns the city, which otherwise takes the
+			// signs down on its next look at the city (see VillageRespawn.Update)
+			if (village.IsOwner())
+			{
+				TakeDownSaleSigns(village);
+			}
 			Say(viking, Sold, name, "");
 			if (StoreGui.instance != null)
 			{
@@ -817,6 +836,69 @@ namespace VikingVillages
 				fuel += taken;
 			}
 			return("filling " + filled + " of its " + fires + " fires and lights with " + fuel + " fuel from the city's chests");
+		}
+
+		/// <summary>
+		/// Takes down the sale signs in front of a sold Player House and the post they hang on - each of the house's wood
+		/// poles with a sign no player built within PostReach of it across the ground, and those signs - and takes them out
+		/// of the city's noted pieces, so its vikings never build them back. Done once, the first time the house is found
+		/// sold
+		/// </summary>
+		/// <param name="village">The city, whose generator this client owns</param>
+		/// <returns>How many pieces it took down</returns>
+		internal static int TakeDownSaleSigns(Village village)
+		{
+			if (!village.IsCity() || village.Zdo.GetBool(SignsDownKey) || !Find(village, out VillagePaths.House house) || OwnerOf(village, house) == 0L)
+			{
+				return(0);
+			}
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
+			List<ZDO> signs = zdos.FindAll(IsSaleSign);
+			List<ZDO> down = new List<ZDO>();
+			foreach (ZDO post in zdos)
+			{
+				GameObject prefab = (IsPiece(post) ? PrefabOf(post) : null);
+				if (prefab == null || !prefab.name.StartsWith(PostPrefix))
+				{
+					continue;
+				}
+				List<ZDO> hung = signs.FindAll((ZDO sign) => Utils.DistanceXZ(sign.GetPosition(), post.GetPosition()) <= PostReach);
+				if (hung.Count == 0)
+				{
+					continue;
+				}
+				down.Add(post);
+				foreach (ZDO sign in hung)
+				{
+					if (!down.Contains(sign))
+					{
+						down.Add(sign);
+					}
+				}
+			}
+			foreach (ZDO zdo in down)
+			{
+				int prefab = zdo.GetPrefab();
+				Vector3 position = zdo.GetPosition();
+				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(record.Position, position));
+				CityClearing.Remove(zdo);
+			}
+			village.Zdo.Set(SignsDownKey, true);
+			Plugin.Log.LogInfo("City: took down " + down.Count + " sale signs and posts of the sold Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village));
+			return(down.Count);
+		}
+
+		/// <summary>
+		/// Checks whether a ZDO is a sign no player built, which a Player House's sale signs are - not by its PieceKey,
+		/// since a sign slid clear of its post is put up again without it (see VillageSigns.TrySwap)
+		/// </summary>
+		/// <param name="zdo">The ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool IsSaleSign(ZDO zdo)
+		{
+			GameObject prefab = PrefabOf(zdo);
+			return(prefab != null && prefab.GetComponent<Sign>() != null && zdo.GetLong(ZDOVars.s_creator, 0L) == 0L);
 		}
 
 		/// <summary>

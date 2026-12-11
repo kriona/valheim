@@ -288,6 +288,7 @@ namespace VikingVillages
 					{
 						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
 					}
+					Timed("taking down the Player House's sale signs", village, () => CityPlayerHouse.TakeDownSaleSigns(village));
 				}
 				if (!settled)
 				{
