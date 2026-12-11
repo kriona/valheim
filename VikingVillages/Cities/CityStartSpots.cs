@@ -153,13 +153,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on the navmesh within PlazaSpread of the plaza's open ground, clear of any fire, lit or not (see
-		/// FireSafety.ByFire), at least Apart from the spots other vikings start at, or the last such spot tried when
-		/// none is that far apart
+		/// FireSafety.ByFire), with a whole path to the open ground, so a patch of navmesh cut off from it, like the top
+		/// of a fire's path blocker, isn't taken - at least Apart from the spots other vikings start at, or the last such
+		/// spot tried when none is that far apart
 		/// </summary>
 		/// <param name="open">The spot on the city's open ground (see Village.RallyPoint)</param>
 		/// <param name="taken">The spots other vikings start at</param>
 		/// <param name="spot">The spot</param>
-		/// <returns>False when no spot tried is on the navmesh and clear of the fires</returns>
+		/// <returns>False when no spot tried is on the navmesh, clear of the fires and with a way to the open
+		/// ground</returns>
 		private static bool PlazaSpot(Vector3 open, List<Vector3> taken, out Vector3 spot)
 		{
 			spot = open;
@@ -168,7 +170,7 @@ namespace VikingVillages
 			{
 				Vector2 offset = Random.insideUnitCircle * PlazaSpread;
 				Vector3 tried = open + new Vector3(offset.x, 0f, offset.y);
-				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, tried, PostReach, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid))
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, tried, PostReach, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid) || !Pathfinding.instance.HavePath(valid, open, Pathfinding.AgentType.Humanoid))
 				{
 					continue;
 				}

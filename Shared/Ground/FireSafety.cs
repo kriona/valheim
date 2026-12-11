@@ -39,9 +39,20 @@ namespace Kriona.Ground
 		private static readonly float[] EscapeTurns = { 45f, -45f, 90f, -90f, 135f, -135f };
 
 		/// <summary>
-		/// The fires loaded on this client, and how far each one's flames reach from its middle, in meters
+		/// A fire loaded on this client, how far its flames reach from its middle across the ground and how high they
+		/// rise above it, in meters
 		/// </summary>
-		private static readonly List<KeyValuePair<Fireplace, float>> fires = new List<KeyValuePair<Fireplace, float>>();
+		private struct NotedFire
+		{
+			public Fireplace Fire;
+			public float Reach;
+			public float Top;
+		}
+
+		/// <summary>
+		/// The fires loaded on this client
+		/// </summary>
+		private static readonly List<NotedFire> fires = new List<NotedFire>();
 
 		/// <summary>
 		/// Notes a fire as it wakes, so paths bend around it while it burns
@@ -52,7 +63,7 @@ namespace Kriona.Ground
 			float reach = AreaReach(fire, EffectArea.Type.Burning);
 			if (reach > 0f)
 			{
-				fires.Add(new KeyValuePair<Fireplace, float>(fire, reach));
+				fires.Add(new NotedFire { Fire = fire, Reach = reach, Top = AreaTop(fire, EffectArea.Type.Burning) });
 			}
 		}
 
@@ -120,6 +131,56 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Measures how high a fire's effect areas of some types rise above its middle - a bonfire's flames, a capsule
+		/// standing up, rise about 5 meters above it
+		/// </summary>
+		/// <param name="fire">The fire</param>
+		/// <param name="types">The types</param>
+		/// <returns>The highest top above the fire's middle, in meters, or 0 when it has none that high</returns>
+		public static float AreaTop(Fireplace fire, EffectArea.Type types)
+		{
+			float top = 0f;
+			foreach (EffectArea area in fire.GetComponentsInChildren<EffectArea>(true))
+			{
+				if ((area.m_type & types) == 0)
+				{
+					continue;
+				}
+				float rise = area.transform.position.y - fire.transform.position.y;
+				Vector3 scale = area.transform.lossyScale;
+				// Measured from the collider's own size rather than its bounds, which are empty while the area is switched
+				// off, as a fire's flames are while it's unlit
+				SphereCollider sphere = area.GetComponent<SphereCollider>();
+				CapsuleCollider capsule = area.GetComponent<CapsuleCollider>();
+				BoxCollider box = area.GetComponent<BoxCollider>();
+				if (sphere != null)
+				{
+					rise += (sphere.center.y + sphere.radius) * scale.y;
+				}
+				else if (capsule != null)
+				{
+					// A capsule standing up rises half its height above its center, and one lying down its radius
+					rise += (capsule.center.y + ((capsule.direction == 1) ? Mathf.Max(capsule.height / 2f, capsule.radius) : capsule.radius)) * scale.y;
+				}
+				else if (box != null)
+				{
+					rise += (box.center.y + box.size.y / 2f) * scale.y;
+				}
+				else
+				{
+					Collider collider = area.GetComponent<Collider>();
+					if (collider == null)
+					{
+						continue;
+					}
+					rise = collider.bounds.max.y - fire.transform.position.y;
+				}
+				top = Mathf.Max(top, rise);
+			}
+			return(top);
+		}
+
+		/// <summary>
 		/// Works out how far a creature's body reaches out from its middle, which the margins it keeps from flames are
 		/// measured past - its collider's radius at its size across the ground, since the game's GetRadius scales a
 		/// creature that isn't a player's by the length of its scale, the square root of 3 times wider for a viking at its
@@ -153,15 +214,15 @@ namespace Kriona.Ground
 				return;
 			}
 			float body = Body(creature);
-			fires.RemoveAll((KeyValuePair<Fireplace, float> entry) => entry.Key == null);
-			foreach (KeyValuePair<Fireplace, float> entry in fires)
+			fires.RemoveAll((NotedFire entry) => entry.Fire == null);
+			foreach (NotedFire entry in fires)
 			{
-				Fireplace fire = entry.Key;
+				Fireplace fire = entry.Fire;
 				if (fire.m_nview == null || !fire.m_nview.IsValid() || !fire.IsBurning())
 				{
 					continue;
 				}
-				BendAround(creature.transform.position, path, fire.transform.position, entry.Value + body + PathMargin, entry.Value);
+				BendAround(creature.transform.position, path, fire.transform.position, entry.Reach + body + PathMargin, entry.Reach);
 			}
 		}
 
@@ -298,18 +359,18 @@ namespace Kriona.Ground
 			fire = null;
 			reach = 0f;
 			float best = float.MaxValue;
-			foreach (KeyValuePair<Fireplace, float> entry in fires)
+			foreach (NotedFire entry in fires)
 			{
-				if (entry.Key == null)
+				if (entry.Fire == null)
 				{
 					continue;
 				}
-				float distance = Utils.DistanceXZ(entry.Key.transform.position, point);
+				float distance = Utils.DistanceXZ(entry.Fire.transform.position, point);
 				if (distance < best)
 				{
 					best = distance;
-					fire = entry.Key;
-					reach = entry.Value;
+					fire = entry.Fire;
+					reach = entry.Reach;
 				}
 			}
 			return(fire != null);

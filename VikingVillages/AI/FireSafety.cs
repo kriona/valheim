@@ -35,14 +35,15 @@ namespace Kriona.Ground
 
 		/// <summary>
 		/// How far above or below a spot a fire's middle can stand for its flames to count as by the spot, in meters -
-		/// within a story, so a hearth upstairs doesn't count for a spot on the floor below it
+		/// within a story, so a hearth upstairs doesn't count for a spot on the floor below it. A spot above a fire whose
+		/// flames rise higher, like a bonfire's, counts up to their top (see WithinFlames)
 		/// </summary>
 		private const float ByFireHeight = 2f;
 
 		/// <summary>
 		/// Checks whether a spot is by a fire loaded on this client, lit or not - nearer its middle than where a viking
-		/// stands to cook over it (see StandOff), with the fire within ByFireHeight above or below - so a viking standing
-		/// there isn't in the flames when it's lit
+		/// stands to cook over it (see StandOff), with the fire within ByFireHeight above or below, or below it by less
+		/// than its flames rise - so a viking standing there isn't in the flames when it's lit
 		/// </summary>
 		/// <param name="point">The spot, at its feet</param>
 		/// <returns>True when it is</returns>
@@ -53,16 +54,16 @@ namespace Kriona.Ground
 
 		/// <summary>
 		/// Checks whether a spot is within some distance past the flames of a fire loaded on this client, lit or not,
-		/// seen from above, with the fire within ByFireHeight above or below
+		/// seen from above, with the fire within ByFireHeight above or below, or below it by less than its flames rise
 		/// </summary>
 		/// <param name="point">The spot</param>
 		/// <param name="margin">How far past the flames, in meters</param>
 		/// <returns>True when it is</returns>
 		public static bool ByFire(Vector3 point, float margin)
 		{
-			foreach (KeyValuePair<Fireplace, float> entry in fires)
+			foreach (NotedFire entry in fires)
 			{
-				if (entry.Key != null && WithinFlames(point, entry.Key.transform.position, entry.Value, margin))
+				if (entry.Fire != null && WithinFlames(point, entry.Fire.transform.position, entry.Reach, entry.Top, margin))
 				{
 					return(true);
 				}
@@ -72,29 +73,33 @@ namespace Kriona.Ground
 
 		/// <summary>
 		/// Checks whether a spot is nearer a fire's middle than CookMargin past its flames, seen from above, with the fire
-		/// within ByFireHeight above or below it
+		/// within ByFireHeight above or below it, or below it by less than its flames rise
 		/// </summary>
 		/// <param name="point">The spot, at its feet</param>
 		/// <param name="middle">The fire's middle</param>
 		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="top">How high the fire's flames rise above its middle, in meters</param>
 		/// <returns>True when it is</returns>
-		internal static bool WithinStandOff(Vector3 point, Vector3 middle, float flames)
+		internal static bool WithinStandOff(Vector3 point, Vector3 middle, float flames, float top)
 		{
-			return(WithinFlames(point, middle, flames, CookMargin));
+			return(WithinFlames(point, middle, flames, top, CookMargin));
 		}
 
 		/// <summary>
 		/// Checks whether a spot is nearer a fire's middle than some distance past its flames, seen from above, with the
-		/// fire within ByFireHeight above or below it
+		/// fire within ByFireHeight above or below it, or below it by less than its flames rise - so a spot on the top
+		/// of a bonfire's path blocker, which the navmesh runs over 2 meters up inside its flames, counts
 		/// </summary>
 		/// <param name="point">The spot</param>
 		/// <param name="middle">The fire's middle</param>
 		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="top">How high the fire's flames rise above its middle, in meters</param>
 		/// <param name="margin">How far past the flames, in meters</param>
 		/// <returns>True when it is</returns>
-		internal static bool WithinFlames(Vector3 point, Vector3 middle, float flames, float margin)
+		internal static bool WithinFlames(Vector3 point, Vector3 middle, float flames, float top, float margin)
 		{
-			if (Mathf.Abs(point.y - middle.y) >= ByFireHeight)
+			float rise = point.y - middle.y;
+			if (rise <= -ByFireHeight || rise >= Mathf.Max(ByFireHeight, top))
 			{
 				return(false);
 			}

@@ -546,9 +546,30 @@ namespace VikingVillages.Tests
 		public void SpotByAFireIsWithinItsStandOff(float distance, float rise, bool expected)
 		{
 			const float hearthFlames = 1.4f;
+			const float hearthTop = 1.12f;
 			Vector3 middle = new Vector3(-3004.5f, 55.9f, 4061f);
 			Vector3 point = middle + new Vector3(0.6f * distance, rise, 0.8f * distance);
-			Assert.Equal(expected, FireSafety.WithinStandOff(point, middle, hearthFlames));
+			Assert.Equal(expected, FireSafety.WithinStandOff(point, middle, hearthFlames, hearthTop));
+		}
+
+		/// <summary>
+		/// Checks that a spot above a bonfire counts as by it up to the top of its flames, 5 meters up - like a spot on
+		/// the top of its path blocker, 1.7 meters from its middle and 2.1 above it, where the navmesh runs - and not past
+		/// that, nor with the bonfire more than a story above
+		/// </summary>
+		[Theory]
+		[InlineData(2.1f, true)]
+		[InlineData(4.9f, true)]
+		[InlineData(5.1f, false)]
+		[InlineData(-1.9f, true)]
+		[InlineData(-2.1f, false)]
+		public void SpotAboveABonfireIsByItUpToItsFlamesTop(float rise, bool expected)
+		{
+			const float bonfireFlames = 1.8f;
+			const float bonfireTop = 5.01f;
+			Vector3 middle = new Vector3(-1999.9f, 39.4f, 4700.2f);
+			Vector3 point = new Vector3(-2000f, middle.y + rise, 4698.5f);
+			Assert.Equal(expected, FireSafety.WithinStandOff(point, middle, bonfireFlames, bonfireTop));
 		}
 
 		/// <summary>
@@ -562,9 +583,10 @@ namespace VikingVillages.Tests
 		public void LootByAFireIsWithinHalfAMeterOfItsFlames(float distance, bool expected)
 		{
 			const float hearthFlames = 1.4f;
+			const float hearthTop = 1.12f;
 			Vector3 middle = new Vector3(-3004.5f, 55.9f, 4061f);
 			Vector3 point = middle + new Vector3(0.6f * distance, 0.6f, 0.8f * distance);
-			Assert.Equal(expected, FireSafety.WithinFlames(point, middle, hearthFlames, FlameEscape.Step));
+			Assert.Equal(expected, FireSafety.WithinFlames(point, middle, hearthFlames, hearthTop, FlameEscape.Step));
 		}
 	}
 }
