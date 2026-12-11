@@ -51,7 +51,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a piece of a prefab stands where one was noted (see VillageRecords.Matches)
+		/// Checks whether a piece of a prefab stands where one was noted (see VillageRecords.Matches) - looking in the
+		/// noted spot's own square first, where a piece standing just where it was noted is, then the eight around it
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <param name="noted">Where the piece was noted</param>
@@ -60,21 +61,43 @@ namespace VikingVillages
 		{
 			int x = Cell(noted.x);
 			int z = Cell(noted.z);
+			if (InCell(prefab, x, z, noted))
+			{
+				return(true);
+			}
 			for (int dx = -1; dx <= 1; dx++)
 			{
 				for (int dz = -1; dz <= 1; dz++)
 				{
-					if (!cells.TryGetValue((prefab, x + dx, z + dz), out List<Vector3> positions))
+					if ((dx != 0 || dz != 0) && InCell(prefab, x + dx, z + dz, noted))
 					{
-						continue;
+						return(true);
 					}
-					foreach (Vector3 position in positions)
-					{
-						if (VillageRecords.Matches(noted, position))
-						{
-							return(true);
-						}
-					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of a prefab standing in one square of the ground is taken for one noted (see
+		/// VillageRecords.Matches)
+		/// </summary>
+		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="x">The square's index east</param>
+		/// <param name="z">The square's index north</param>
+		/// <param name="noted">Where the piece was noted</param>
+		/// <returns>True when one is</returns>
+		private bool InCell(int prefab, int x, int z, Vector3 noted)
+		{
+			if (!cells.TryGetValue((prefab, x, z), out List<Vector3> positions))
+			{
+				return(false);
+			}
+			foreach (Vector3 position in positions)
+			{
+				if (VillageRecords.Matches(noted, position))
+				{
+					return(true);
 				}
 			}
 			return(false);

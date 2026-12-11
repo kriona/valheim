@@ -442,8 +442,11 @@ namespace VikingVillages
 			{
 				return(found);
 			}
+			long start = PerfLog.Start();
 			StandingPieces standing = Standing(village);
+			start = PerfLog.Next(PerfLog.FindGroup, "standing pieces", start);
 			bool[] inRuins = InRuins(village, records, standing);
+			SettledZones zones = new SettledZones();
 			for (int i = 0; i < records.Count; i++)
 			{
 				PieceRecord record = records[i];
@@ -457,7 +460,7 @@ namespace VikingVillages
 					found.InRuins.Add(record);
 					continue;
 				}
-				if (!VillageRespawn.ZoneSettled(record.Position))
+				if (!zones.Settled(record.Position))
 				{
 					continue;
 				}
@@ -472,8 +475,39 @@ namespace VikingVillages
 				found.Missing.Add(record);
 				ReportMissing(village, record);
 			}
+			PerfLog.End(PerfLog.FindGroup, "noted pieces checked", start);
 			VillagePortals.HoldBack(village, found.Missing);
 			return(found);
+		}
+
+		/// <summary>
+		/// Whether the zones a run of noted pieces lie in have finished loading (see VillageRespawn.ZoneSettled), kept
+		/// for the last zone asked about - a village's pieces are noted zone by zone, so one after another mostly lie in
+		/// the same zone
+		/// </summary>
+		private class SettledZones
+		{
+			private bool known;
+			private Vector2s zone;
+			private bool settled;
+
+			/// <summary>
+			/// Checks whether the zone a point is in has finished loading, asking again only when it's another zone than
+			/// the last point's
+			/// </summary>
+			/// <param name="point">The point</param>
+			/// <returns>True when it has</returns>
+			public bool Settled(Vector3 point)
+			{
+				Vector2s at = ZoneSystem.GetZone(point);
+				if (!known || !at.Equals(zone))
+				{
+					known = true;
+					zone = at;
+					settled = VillageRespawn.ZoneSettled(at);
+				}
+				return(settled);
+			}
 		}
 
 		/// <summary>
@@ -598,6 +632,7 @@ namespace VikingVillages
 			StandingPieces standing = ((records.Count > 0) ? Standing(village) : null);
 			List<VillagePaths.House> core = village.CoreHouses;
 			List<int>[] members = HouseMembers(village, records, core, coreHouseIndex);
+			SettledZones zones = new SettledZones();
 			for (int h = 0; h < core.Count; h++)
 			{
 				int noted = 0;
@@ -606,7 +641,7 @@ namespace VikingVillages
 				foreach (int index in members[h])
 				{
 					noted++;
-					if (!VillageRespawn.ZoneSettled(records[index].Position))
+					if (!zones.Settled(records[index].Position))
 					{
 						settled = false;
 						break;

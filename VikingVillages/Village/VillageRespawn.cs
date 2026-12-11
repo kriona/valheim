@@ -790,7 +790,16 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		public static bool ZoneSettled(Vector3 point)
 		{
-			Vector2s zone = ZoneSystem.GetZone(point);
+			return(ZoneSettled(ZoneSystem.GetZone(point)));
+		}
+
+		/// <summary>
+		/// Checks whether a zone has been loaded long enough for everything in it to have arrived
+		/// </summary>
+		/// <param name="zone">The zone</param>
+		/// <returns>True when it has</returns>
+		public static bool ZoneSettled(Vector2s zone)
+		{
 			if (!ZoneSystem.instance.IsZoneLoaded(zone))
 			{
 				return(false);
