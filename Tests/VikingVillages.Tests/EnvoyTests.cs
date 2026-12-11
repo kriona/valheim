@@ -62,6 +62,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's Ambassador is a fire mage whatever the roll, and its other mages each of the kind the roll
+		/// picks
+		/// </summary>
+		[Fact]
+		public void ACitysAmbassadorIsAFireMage()
+		{
+			List<int> roles = Envoy.CityRoles(2);
+			foreach (float roll in new[] { 0f, 0.3f, 0.6f, 0.99f })
+			{
+				Assert.Equal("DvergerMageFire", Envoy.CityMagePrefab(roles, 4, roll));
+			}
+			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f));
+			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f));
+			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f));
+		}
+
+		/// <summary>
 		/// Checks that a point counts as near the envoy's road by its distance from the nearest point along it, ends
 		/// included, rather than from the line running on past them
 		/// </summary>

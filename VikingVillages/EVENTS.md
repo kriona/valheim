@@ -189,7 +189,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | --- | --- | --- | --- |
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
-- The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and two Dvergr Vikings
+- The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them - but the Ambassador, the 2-star mage, always a fire mage - and two Dvergr Vikings
 - While they're in the city, each of them shows "(Envoy)" after their name in purple, and the 2-star mage, who keeps with the Jarl, "(Ambassador)" - on their hover text and over their health bar
 - They don't come on the day of a [Harvest Festival](#harvest-festival) or a wedding
 - They come together from the far end of the stone path out through the first gate's farm, in your sight or not, and walk in along it through the gate where the Jarl waits for them - not while an enemy holds back the city's newcomers, or is within 20 meters of the path's end. From the start of the day they're expected until they've all come to their spots in the city, no monster spawns within 60 meters of that path or the gate - the world's own, an event's or a raid's

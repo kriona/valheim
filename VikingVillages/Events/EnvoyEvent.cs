@@ -58,7 +58,7 @@ namespace VikingVillages
 		/// Ashlands village (see Envoy.HomeIndex), spawned together outside the farm's fence out of every player's sight,
 		/// the way a newcomer comes (see VillageRespawn.ReadyToArrive), each marked as one of the envoy visiting the
 		/// village, leaving in the afternoon (see Envoy.LeaveAt). A city gets Envoy.CityRoles - each mage of a kind picked
-		/// for it, the Jarl's first one at 2 stars - each marked with what it does there (see Envoy.CityTaskOf), coming
+		/// for it, the Jarl's first one at 2 stars and a fire mage (see Envoy.CityMagePrefab) - each marked with what it does there (see Envoy.CityTaskOf), coming
 		/// from the end of the first gate's farm path, in sight or not (see EnvoyRoad), and leaving apart from the
 		/// city's other guests (see Traveler.StaggeredLeave)
 		/// </summary>
@@ -101,8 +101,8 @@ namespace VikingVillages
 			List<int> roles = (city ? Envoy.CityRoles(Envoy.Vikings) : Envoy.Roles(Envoy.Vikings, ashlands));
 			for (int i = 0; i < roles.Count; i++)
 			{
-				// A city's mages are each of a kind picked for them
-				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, Random.value)]) : magePrefab);
+				// A city's mages are each of a kind picked for them, its Ambassador always a fire mage
+				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value)) : magePrefab);
 				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? (mage ?? magePrefab) : roguePrefab));
 				Character member = Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
 				if (city && member != null)

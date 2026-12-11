@@ -76,6 +76,11 @@ namespace VikingVillages
 		internal static readonly string[] MagePrefabs = { "DvergerMage", "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
 
 		/// <summary>
+		/// The prefab of a city's envoy's Ambassador, its 2-star mage - always a fire mage
+		/// </summary>
+		internal const string AmbassadorPrefab = "DvergerMageFire";
+
+		/// <summary>
 		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings
 		/// </summary>
 		internal const int Rogues = 2;
@@ -367,6 +372,19 @@ namespace VikingVillages
 		internal static bool CityTwoStar(List<int> roles, int index)
 		{
 			return(CityTaskOf(roles, index) == CityJarl && (index == 0 || CityTaskOf(roles, index - 1) != CityJarl));
+		}
+
+		/// <summary>
+		/// Picks the prefab of one of a city's envoy's mages - a fire mage for the Ambassador (see CityTwoStar), and one of
+		/// MagePrefabs, each as likely, for the rest
+		/// </summary>
+		/// <param name="roles">Each one's role, in the envoy's order</param>
+		/// <param name="index">The mage's place in the envoy</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The prefab's name</returns>
+		internal static string CityMagePrefab(List<int> roles, int index, float roll)
+		{
+			return(CityTwoStar(roles, index) ? AmbassadorPrefab : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
 		}
 
 		/// <summary>
