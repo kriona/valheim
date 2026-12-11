@@ -5,14 +5,17 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A Dvergr viking of an envoy in a city sitting a while in one of its taverns - claiming a free chair there the way
-	/// the city's vikings claim theirs (see VillageLife.ClaimFor), walking to it and sitting in the player's chair pose,
-	/// held on the seat the way a city viking is (see VillageLife.HoldAttached)
+	/// A Dvergr viking or Dvergr rogue of an envoy in a city sitting a while in one of its taverns - claiming a free chair
+	/// there the way the city's vikings claim theirs (see VillageLife.ClaimFor) and walking to it - a Dvergr viking sitting
+	/// in the player's chair pose, held on the seat the way a city viking is (see VillageLife.HoldAttached), and a rogue,
+	/// whose animations have no sitting, posed sitting by bending its bones as the mages are in the Jarl's house (see
+	/// DvergrSitPose)
 	/// </summary>
 	internal partial class EnvoyLife
 	{
 		/// <summary>
-		/// How likely a Dvergr viking strolling a city is to go and sit in one of its taverns, when it picks what to do
+		/// How likely a Dvergr viking or rogue strolling a city is to go and sit in one of its taverns, when it picks what
+		/// to do
 		/// </summary>
 		private const float TavernWeight = 25f;
 
@@ -37,6 +40,26 @@ namespace VikingVillages
 		private Transform tavernPoint;
 		private Collider[] tavernColliders;
 		private bool inTavernChair;
+
+		/// <summary>
+		/// Checks whether it goes and sits in the city's taverns now and then - a Dvergr viking or a Dvergr rogue
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool SitsInTaverns()
+		{
+			int role = Role();
+			return(role == Envoy.VikingRole || role == Envoy.RogueRole);
+		}
+
+		/// <summary>
+		/// Checks whether it sits in the player's chair pose, rather than posed sitting by bending its bones - a Dvergr
+		/// viking, whose body moves like a player's
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool SitsLikePlayer()
+		{
+			return(character is LivingVikingBody);
+		}
 
 		/// <summary>
 		/// Picks a free chair in one of the city's taverns, at random, and claims it - one no viking holds and no player
@@ -138,11 +161,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sits it in its tavern chair in the player's chair pose, ignoring the chair's colliders while it's there
+		/// Sits it in its tavern chair - a Dvergr viking in the player's chair pose, ignoring the chair's colliders while
+		/// it's there, and a rogue posed sitting by bending its bones (see DvergrSitPose), which holds it on the seat
 		/// </summary>
 		private void SitInTavernChair()
 		{
 			ai.StopMoving();
+			if (!SitsLikePlayer())
+			{
+				DvergrSitPose.SetSeat(character, tavernSeat, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
+				inTavernChair = true;
+				return;
+			}
 			tavernPoint = tavernSeat.m_attachPoint;
 			tavernColliders = tavernSeatView.GetComponentsInChildren<Collider>();
 			foreach (Collider collider in tavernColliders)
@@ -194,11 +224,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets it up out of its tavern chair, beside it when there's room (see ChairStand) and otherwise a little above
-		/// where it sat, and lets go of its claim on the chair
+		/// Gets it up out of its tavern chair, a Dvergr viking beside it when there's room (see ChairStand) and otherwise
+		/// a little above where it sat, and a rogue standing up from its bent pose (see DvergrSitPose), and lets go of its
+		/// claim on the chair
 		/// </summary>
 		private void LeaveTavernSeat()
 		{
+			if (inTavernChair && !SitsLikePlayer())
+			{
+				inTavernChair = false;
+				if (DvergrSitPose.SeatOf(character) != ZDOID.None)
+				{
+					DvergrSitPose.SetSeat(character, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
+				}
+			}
 			if (inTavernChair)
 			{
 				inTavernChair = false;
