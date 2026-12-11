@@ -261,6 +261,14 @@ namespace VikingVillages
 			}
 			try
 			{
+				FireBlockers.FitAll(sources);
+			}
+			catch (Exception error)
+			{
+				Plugin.Log.LogWarning("Couldn't fit the fires' path blockers to their flames in a navmesh tile: " + error);
+			}
+			try
+			{
 				MarkFires(sources, new Bounds(data.position + localBounds.center, localBounds.size));
 			}
 			catch (Exception error)
