@@ -17,18 +17,16 @@ namespace VikingVillages
 		public const double SlowObjectTime = 0.01;
 
 		/// <summary>
-		/// How long after writing a slow list or object no other is written, counting them for the next line instead, in
-		/// seconds
+		/// How long after writing a slow list or object no other is written, keeping the slowest of them for the next line
+		/// instead, in seconds
 		/// </summary>
 		private const float SlowQuiet = 10f;
 
 		/// <summary>
-		/// When a slow list and a slow object were last written, by Time.unscaledTime, and how many since went unwritten
+		/// Which slow lists and slow objects are written, by Time.unscaledTime (see SlowLines)
 		/// </summary>
-		private static float listLoggedAt = float.MinValue;
-		private static float objectLoggedAt = float.MinValue;
-		private static int listsUnlogged;
-		private static int objectsUnlogged;
+		private static readonly SlowLines slowLists = new SlowLines(SlowQuiet, "slow lists");
+		private static readonly SlowLines slowObjects = new SlowLines(SlowQuiet, "slow updates");
 
 		/// <summary>
 		/// The Stopwatch time the game's updates of its pieces' wear and support took since TakeWearTime last took it (see
@@ -123,8 +121,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds a list of objects the game updates to the run's PerfLog, and writes it when it took SlowListTime or longer,
-		/// at most once every SlowQuiet seconds, noting a garbage collection that fell in it
+		/// Writes the slowest list and object kept since the last lines once SlowQuiet seconds have passed since them, or
+		/// straight away as the run ends
+		/// </summary>
+		/// <param name="ending">Whether the run is ending</param>
+		public static void WriteKept(bool ending)
+		{
+			string list = slowLists.Take(Time.unscaledTime, ending);
+			if (list != null)
+			{
+				Plugin.Log.LogWarning(list);
+			}
+			string update = slowObjects.Take(Time.unscaledTime, ending);
+			if (update != null)
+			{
+				Plugin.Log.LogWarning(update);
+			}
+		}
+
+		/// <summary>
+		/// Adds a list of objects the game updates to the run's PerfLog, and writes it when it took SlowListTime or longer
+		/// - at once after a quiet stretch, or as the slowest of those in the SlowQuiet seconds after a line (see
+		/// SlowLines) - noting a garbage collection that fell in it
 		/// </summary>
 		/// <param name="scope">The list's profile scope, like "MonoUpdaters.FixedUpdate.Character"</param>
 		/// <param name="count">How many objects the list had</param>
@@ -146,15 +164,18 @@ namespace VikingVillages
 			{
 				TestLog.Count("Slow updates with a garbage collection in them", scope);
 			}
-			if (Time.unscaledTime - listLoggedAt < SlowQuiet)
+			SlowLines.Outcome outcome = slowLists.Note(seconds, Time.unscaledTime);
+			if (outcome == SlowLines.Outcome.Count)
 			{
-				listsUnlogged++;
 				return;
 			}
-			string more = ((listsUnlogged > 0) ? ", with " + listsUnlogged + " more slow lists since the last line" : "");
-			Plugin.Log.LogWarning("Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects" + CollectionNote(collections) + more);
-			listLoggedAt = Time.unscaledTime;
-			listsUnlogged = 0;
+			string line = "Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects" + CollectionNote(collections);
+			if (outcome == SlowLines.Outcome.Keep)
+			{
+				slowLists.Keep(seconds, line, "");
+				return;
+			}
+			Plugin.Log.LogWarning(line);
 		}
 
 		/// <summary>
@@ -218,8 +239,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes a single object's update that took SlowObjectTime or longer, naming the object and the slowest timed
-		/// parts of the update (see PerfLog.TraceNote), at most once every SlowQuiet seconds, noting a garbage collection
-		/// that fell in it
+		/// parts of the update (see PerfLog.TraceNote) - at once after a quiet stretch, or as the slowest of those in the
+		/// SlowQuiet seconds after a line (see SlowLines) - noting a garbage collection that fell in it
 		/// </summary>
 		/// <param name="update">Which update it was, like "AI update"</param>
 		/// <param name="item">The object updated</param>
@@ -239,15 +260,19 @@ namespace VikingVillages
 			{
 				TestLog.Count("Slow updates with a garbage collection in them", "single " + update + "s");
 			}
-			if (Time.unscaledTime - objectLoggedAt < SlowQuiet)
+			SlowLines.Outcome outcome = slowObjects.Note(seconds, Time.unscaledTime);
+			if (outcome == SlowLines.Outcome.Count)
 			{
-				objectsUnlogged++;
 				return(end);
 			}
-			string more = ((objectsUnlogged > 0) ? ", with " + objectsUnlogged + " more slow updates since the last line" : "");
-			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + more + PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost));
-			objectLoggedAt = Time.unscaledTime;
-			objectsUnlogged = 0;
+			string head = "Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections);
+			string tail = PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost);
+			if (outcome == SlowLines.Outcome.Keep)
+			{
+				slowObjects.Keep(seconds, head, tail);
+				return(end);
+			}
+			Plugin.Log.LogWarning(head + tail);
 			return(end);
 		}
 

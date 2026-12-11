@@ -738,13 +738,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The loaded zones as TrackZones gathers them, kept to fill again
+		/// </summary>
+		private static readonly Dictionary<Vector2s, float> trackedZones = new Dictionary<Vector2s, float>();
+
+		/// <summary>
 		/// Notes when each loaded zone was found loaded, forgetting the zones that aren't - every one, not just those a
 		/// loaded village reaches across, so a village that comes to be in zones loaded a while ago, like one just
 		/// generated or spawned there, finds them settled already
 		/// </summary>
 		private static void TrackZones()
 		{
-			Dictionary<Vector2s, float> loaded = new Dictionary<Vector2s, float>();
+			Dictionary<Vector2s, float> loaded = trackedZones;
+			loaded.Clear();
 			foreach (Vector2s zone in ZoneSystem.instance.m_zones.Keys)
 			{
 				loaded[zone] = (zoneLoadedSince.TryGetValue(zone, out float since) ? since : Time.time);

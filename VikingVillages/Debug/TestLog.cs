@@ -243,6 +243,7 @@ namespace VikingVillages
 		{
 			if (running)
 			{
+				TestLogSlow.WriteKept(true);
 				PerfLog.Report();
 				WriteTotals("as the run ended " + how);
 				Plugin.Log.LogInfo("Test run ended " + how + ", saved to " + runFile);
@@ -485,7 +486,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Times the frame, ends the run as the world is left, and every TickInterval takes up a village for a run that
+		/// Times the frame, writes the slowest lists and updates kept once their quiet stretch is over (see
+		/// TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
 		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food
 		/// and resource lines (see FoodLedger and ResourceLedger) and the vikings this client runs, and every
@@ -503,6 +505,7 @@ namespace VikingVillages
 				return;
 			}
 			TimeFrame();
+			TestLogSlow.WriteKept(false);
 			if (Time.time < nextTick)
 			{
 				return;

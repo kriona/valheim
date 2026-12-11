@@ -499,6 +499,13 @@ namespace VikingVillages
 		private const float UpstairsSnap = 1.5f;
 
 		/// <summary>
+		/// How many of the navmesh's polygons the search for a path between two points around a door looks through
+		/// before it's given up (see SnappedPath) - plenty for a way through a house or around it, while a search across
+		/// a city's whole navmesh for a spot it can't reach is cut short
+		/// </summary>
+		private const int PathSearchPolygons = 2048;
+
+		/// <summary>
 		/// Whether the navmesh has a path reaching a point in a house from just inside or just outside one of its outer
 		/// doors (see FindHouseRooms and ReachesNear), worked out for the two points, and until when it's kept, in Time.time
 		/// seconds
@@ -1893,7 +1900,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out the navmesh path a humanoid walks between two points inside a house, over any area, each moved onto
 		/// the navmesh within UpstairsSnap first - near enough that a point on an upper floor isn't moved down onto the
-		/// floor below it
+		/// floor below it. A search still going after PathSearchPolygons (see PathSearch) is given up, as a path ending
+		/// short where it starts, no nearer the point it goes to than the end of the path the full search would find.
+		/// Working it out is timed for the test log's PerfLog, and a search given up is counted
 		/// </summary>
 		/// <param name="from">Where the path starts, like the point just inside a door</param>
 		/// <param name="to">Where it goes</param>
@@ -1914,8 +1923,19 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			long timed = PerfLog.Start();
+			if (!PathSearch.EndsWithin(start.position, goal.position, filter.agentTypeID, filter.areaMask, PathSearchPolygons))
+			{
+				PerfLog.End(PerfLog.LifeGroup, "doors: navmesh path, given up", timed);
+				TestLog.Count("Door paths given up as too long to search", "past " + PathSearchPolygons + " polygons");
+				status = NavMeshPathStatus.PathPartial;
+				reach = start.position;
+				return(true);
+			}
 			NavMeshPath path = new NavMeshPath();
-			if (!NavMesh.CalculatePath(start.position, goal.position, filter, path) || path.corners.Length == 0)
+			bool found = (NavMesh.CalculatePath(start.position, goal.position, filter, path) && path.corners.Length > 0);
+			PerfLog.End(PerfLog.LifeGroup, "doors: navmesh path", timed);
+			if (!found)
 			{
 				return(false);
 			}
