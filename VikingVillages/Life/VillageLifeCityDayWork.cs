@@ -66,7 +66,7 @@ namespace VikingVillages
 				if (work != null)
 				{
 					CityDayWork.Set(zdo, profession, day);
-					Plugin.Log.LogInfo("City: " + LogName() + ", a " + CityProfessions.Name(CityProfessions.Of(zdo)) + ", took up " + CityProfessions.Name(profession) + " for day " + day);
+					Plugin.Log.LogInfo("City: " + LogName() + ", " + CityProfessions.NameWithArticle(CityProfessions.Of(zdo)) +", took up " + CityProfessions.Name(profession) + " for day " + day);
 					TestLog.Count("City professions taken up for the day", CityProfessions.Name(profession));
 					return(work);
 				}

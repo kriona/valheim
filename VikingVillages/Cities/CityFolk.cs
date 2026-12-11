@@ -138,7 +138,7 @@ namespace VikingVillages
 			if (CityProfessions.Of(zdo) == CityProfessions.Profession.None)
 			{
 				CityProfessions.Profession profession = CityProfessions.Assign(zdo, jarl, vikings, replacing, allowed);
-				Plugin.Log.LogInfo("City: a new " + (zdo.GetPrefab() == VikingCore.NPCPrefabHash ? "NPC" : "PC") + " viking became a " + CityProfessions.Name(profession) + ((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
+				Plugin.Log.LogInfo("City: a new " + (zdo.GetPrefab() == VikingCore.NPCPrefabHash ? "NPC" : "PC") + " viking became " + CityProfessions.NameWithArticle(profession) +((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
 			}
 		}
 

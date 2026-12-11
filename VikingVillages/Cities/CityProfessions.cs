@@ -306,5 +306,16 @@ namespace VikingVillages
 					return(profession.ToString());
 			}
 		}
+
+		/// <summary>
+		/// Names a profession for the log after "a", or "an" before a vowel, like "a Chef" or "an Adventurer"
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>Its name, in words, after its article</returns>
+		internal static string NameWithArticle(Profession profession)
+		{
+			string name = Name(profession);
+			return(((name.Length > 0 && "aeiouAEIOU".IndexOf(name[0]) >= 0) ? "an " : "a ") + name);
+		}
 	}
 }

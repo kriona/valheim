@@ -214,7 +214,7 @@ namespace VikingVillages
 				{
 					village.Adopt(taker, house.Value);
 				}
-				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", a " + CityProfessions.Name(was) + ", takes up " + TestLog.Name(dead) + "'s place as " + CityProfessions.Name(profession));
+				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + TestLog.Name(dead) + "'s place as " + CityProfessions.Name(profession));
 				if (spouse != null && spouse != taker && taker.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None)
 				{
 					Engage(taker, spouse);
