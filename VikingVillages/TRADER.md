@@ -410,25 +410,24 @@ A trader buys the protection and battle idols of their village's biome's tier an
 
 ### In a City
 
-A trader coming to a [city](CITIES.md#wandering-trader) trades what a Plains trader does, with these changes so the city can stock up, at the same prices and in the same sets:
+A trader coming to a [city](CITIES.md#wandering-trader) by the road trades what a Plains trader does, with these changes so the city can stock up, at the same prices and in the same sets:
 
 | Item | Starts with |
 | --- | --- |
 | Bread, Cooked Lox Meat | 2 stacks, twice a Plains trader's |
 | Barley | 20, twice a Plains trader's |
 | Cloudberries | 2 stacks, sold rather than only bought |
-| Raspberries, Dandelion, Honey, Deer Hide | As a Meadows trader starts with, sold rather than only bought |
-| Copper, Tin | As a Black Forest trader starts with, sold rather than only bought |
-| Onion, Onion Seeds, Silver | As a Mountains trader starts with, sold rather than only bought |
 
-The rest of what easier biomes' traders sell, like the Mountains' onion soup, they still only buy.
+What easier biomes' traders sell, like the Meadows' raspberries, the Black Forest's copper or the Mountains' silver, they only buy, as a Plains trader does.
+
+A trader who comes to a city through its portal hub from an easier biome trades what that biome's traders do, with its maps, as if the city were a village of their biome (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md).
 
 ## The City's Merchant
 
 A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:
 
 - Talk to them (E), or press T at them, and they answer you and open the shop - "Trade" in place of "Talk" when you look at them. They won't trade in a fight, swimming, asleep or with danger about, as any NPC Viking won't (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings) in LOGIC.md), and the shop closes when danger comes
-- It trades what a wandering trader coming to a city does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
+- It trades what a wandering trader coming to a city by the road does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
 - What it sells is the city's excess, straight out of its chests: its treasure, but for the 10 each of rubies, amber, amber pearls and silver necklaces its treasury keeps, and what's past half its chest of wood, stone, feathers and resin, and past 200 tar (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md). The coins you pay go to the city
 - What it buys is what the city needs - what the Merchant would buy from a wandering trader: bread and cooked lox meat while the city is low on food, then what its chests are running very low and running low on, up to half its chest (see [Merchant](CITIES.md#merchant) in CITIES.md) - as far as the city's coins go and the Merchant has inventory slots for it. What it buys comes first, under a "Looking to Purchase" header across the window, and everything else after it, under "Other Goods" - each row of what it buys showing "Buying" and how many in place of what's in stock, and "Has enough" once the city has all it wants. A Sell button stays off for what the city doesn't need
 - You're paid once the Merchant takes what you sold, which they carry off and put away in the city's chests, and you get it back when the city no longer needs it. The Merchant carries everything traded with them, what you sell and the coins you pay, however heavy, so none of it is left on the ground. Once they're carrying more than they can, they leave the shop to take it to the city's chests (see [Lighten the Load](JOBS.md#lighten-the-load) in JOBS.md), and a trade only goes through while they have inventory slots for what they'd take. The shop keeps up with the city's chests every 3 seconds

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Xunit;
 
@@ -38,6 +39,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.6f));
 			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.9f));
 			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.DeepNorth, TraderStock.DeepNorth, 0.9f));
+		}
+
+		/// <summary>
+		/// Checks that half the merchants coming to a city come through its hub from an easier biome it has a joined
+		/// portal to, each as likely, and the rest come by the road as to a village of the city's biome - all of them by
+		/// the road when no easier biome's portal is joined
+		/// </summary>
+		[Fact]
+		public void HalfComeToACityThroughItsPortals()
+		{
+			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Meadows, TraderStock.Mistlands };
+			Assert.Equal(TraderStock.Meadows, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.1f, 0.2f));
+			Assert.Equal(TraderStock.Mountains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.49f, 0.8f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.5f, 0.2f));
+			Assert.Equal(TraderStock.Mistlands, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.9f, 0.6f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, new List<int> { TraderStock.Mistlands }, 0.1f, 0.2f));
 		}
 
 		/// <summary>

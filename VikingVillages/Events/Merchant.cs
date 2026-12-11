@@ -39,7 +39,8 @@ namespace VikingVillages
 		public static readonly ZdoLink CartMerchantLink = new ZdoLink("kriona.VikingVillages.merchantCartMerchant");
 
 		/// <summary>
-		/// On the merchant, what it has in stock (see TraderStock.Write) and the village's biome, which its wares go by
+		/// On the merchant, what it has in stock (see TraderStock.Write) and the biome its wares go by - the village's, or
+		/// at a city the merchant's own when it came through the city's portal hub, and otherwise the city's
 		/// </summary>
 		public static readonly int StockKey = "kriona.VikingVillages.merchantStock".GetStableHashCode();
 		public static readonly int WaresBiomeKey = "kriona.VikingVillages.merchantWaresBiome".GetStableHashCode();
@@ -164,6 +165,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How likely a merchant coming to a city is to come through its portal hub from an easier biome, when the hub has
+		/// a joined portal to one
+		/// </summary>
+		internal const float CityPortalChance = 0.5f;
+
+		/// <summary>
+		/// Picks the biome a merchant and its guard come to a city from - CityPortalChance of the time one of the easier
+		/// biomes the city's portal hub has a joined portal to, each as likely, coming through it, and otherwise one picked
+		/// as for a village of the city's biome (see PickBiome), coming by the road
+		/// </summary>
+		/// <param name="city">The city's biome</param>
+		/// <param name="hardest">The hardest biome's index</param>
+		/// <param name="portals">The biomes the hub's joined portals lead to</param>
+		/// <param name="portalRoll">A random number from 0 to 1, for whether it comes through a portal</param>
+		/// <param name="roll">A random number from 0 to 1, for the biome</param>
+		/// <returns>The biome</returns>
+		internal static int PickCityBiome(int city, int hardest, List<int> portals, float portalRoll, float roll)
+		{
+			List<int> easier = portals.FindAll((int biome) => biome < city);
+			if (easier.Count > 0 && portalRoll < CityPortalChance)
+			{
+				easier.Sort();
+				return(Traveler.PickOf(easier, roll));
+			}
+			return(PickBiome(city, hardest, roll));
+		}
+
+		/// <summary>
 		/// Works out when a party arriving at a time leaves - at LeaveFraction of the day it arrives, or StayAtLeastHours
 		/// after it arrives when that's later
 		/// </summary>
@@ -197,7 +226,8 @@ namespace VikingVillages
 		/// one copy of each map it sells there that's one copy a visit (see TraderMaps.IsOneCopy)
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
-		/// <param name="biome">The village's biome</param>
+		/// <param name="biome">The village's biome, or at a city the wares' biome - the merchant's own when it comes
+		/// through the city's portal hub from an easier biome, and otherwise the city's</param>
 		/// <param name="city">Whether it's coming to a city, which it's stocked for instead (see
 		/// TraderStock.CityLinesFor)</param>
 		public static void Stock(ZDO zdo, int biome, bool city)
@@ -438,7 +468,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What a village remembers of the last merchant to visit it
+		/// What a village remembers of the last merchant to visit it, and whether it's there now, having come through a
+		/// city's portal hub
 		/// </summary>
 		public class Visit
 		{
@@ -446,6 +477,7 @@ namespace VikingVillages
 			public string Guard;
 			public string Home;
 			public bool Here;
+			public bool ByPortal;
 		}
 
 		/// <summary>
@@ -472,6 +504,7 @@ namespace VikingVillages
 			GameObject found = ((ZNetScene.instance != null && merchant != null) ? ZNetScene.instance.FindInstance(merchant.m_uid) : null);
 			Character here = ((found != null) ? found.GetComponent<Character>() : null);
 			visit.Here = (here != null && !here.IsDead());
+			visit.ByPortal = (visit.Here && Traveler.ByPortal(merchant));
 			return(visit);
 		}
 

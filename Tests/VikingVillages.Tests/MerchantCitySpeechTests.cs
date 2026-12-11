@@ -47,6 +47,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every line only said by a party that came by the road is one of the party's lines, so none is left
+		/// out by mistake
+		/// </summary>
+		[Fact]
+		public void CartOnlyLinesAreTheParty()
+		{
+			List<string> lines = new List<string>();
+			foreach (string[] said in new[] { MerchantSpeech.MerchantAnswers, MerchantSpeech.GuardAnswers, MerchantSpeech.CityMerchantAnswers, MerchantSpeech.CityGuardAnswers, MerchantSpeech.GuardFarewells, MerchantSpeech.CityMerchantFarewells })
+			{
+				lines.AddRange(said);
+			}
+			foreach (string[][] talks in new[] { MerchantSpeech.GuardTalks, MerchantSpeech.MerchantPartyTalks, MerchantSpeech.GuardPartyTalks, MerchantSpeech.VillagerGuardTalks, MerchantSpeech.VisitingTalks })
+			{
+				foreach (string[] talk in talks)
+				{
+					lines.AddRange(talk);
+				}
+			}
+			foreach (string line in MerchantSpeech.CartOnly)
+			{
+				Assert.Contains(line, lines);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a party that came through a portal leaves out its cart's lines and adds the portal's, and one that
+		/// came by the road keeps them all
+		/// </summary>
+		[Fact]
+		public void PortalPartiesSayNothingOfTheCart()
+		{
+			string[] portal = MerchantSpeech.ForPortal(MerchantSpeech.GuardAnswers, MerchantSpeech.PortalGuardAnswers, true);
+			Assert.DoesNotContain("Keep your hands off the cart, friend. The crates are counted.", portal);
+			Assert.Contains(MerchantSpeech.PortalGuardAnswers[0], portal);
+			Assert.Same(MerchantSpeech.GuardAnswers, MerchantSpeech.ForPortal(MerchantSpeech.GuardAnswers, MerchantSpeech.PortalGuardAnswers, false));
+			string[][] talks = MerchantSpeech.ForPortal(MerchantSpeech.GuardPartyTalks, null, true);
+			Assert.Equal(MerchantSpeech.GuardPartyTalks.Length - 2, talks.Length);
+			Assert.Empty(new List<string>(MerchantSpeech.ForPortal(MerchantSpeech.GuardFarewells, null, true)).FindAll((string line) => line.Contains("Cart")));
+		}
+
+		/// <summary>
 		/// Checks that the Jarl's welcomes take turns with the merchant and fill in only what a merchant's lines can
 		/// </summary>
 		[Fact]

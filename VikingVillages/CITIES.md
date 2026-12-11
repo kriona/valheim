@@ -721,12 +721,12 @@ See [In a City](EVENTS.md#in-a-city-1) in EVENTS.md, [In a City](TRADER.md#in-a-
 
 - ✅66% chance a day, 1 day cooldown, so at most one comes a day, on days in a row too
 - ✅Arrives between 9 and 11 in the morning
-- ✅A Wandering Trader coming to a city sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up
-- ✅It also sells the other things the city keeps that a Wandering Trader of an easier biome sells, as much of each as that biome's trader starts with - raspberries, dandelions, honey and deer hides from the Meadows, copper and tin from the Black Forest, and onions, onion seeds and silver from the Mountains. It sells only the Plains' food, never an easier biome's, like the Mountains' onion soup - raspberries and onions count as ingredients, not food. Its own Plains list already has the needles. What no Wandering Trader sells, like bloodbags, it doesn't
+- ✅A Wandering Trader coming to a city by the road sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up. It carries only what's right for the Plains, so it only buys the easier biomes' goods, like raspberries, copper and silver
+- ✅Half the time, when the portal hub has a joined portal to a biome easier than the Plains, the trader comes through one of them instead, each as likely, buying and selling what their own biome's traders do - so the city gets the raspberries, dandelions, honey and deer hides of the Meadows, the copper and tin of the Black Forest, and the onions, onion seeds and silver of the Mountains from them
 - ✅The Merchant buys what the city is low on from it (see [Merchant](#merchant) and [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
-- ✅The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza
-- ✅The trader and guard spend the night in the same tavern, the plaza's when they can, and leave in the morning
-- ✅The guard stays in the city and farm; the trader stays in the city
+- ✅The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza. A trader who came through a portal has no cart
+- ✅The trader and guard spend the night in the same tavern, the plaza's when they can, and leave in the morning - through the portal they came out of, for those who came through one
+- ✅The guard stays in the city and farm; the trader stays in the city. The guard of a trader who came through a portal stays with the trader, and doesn't help defend the city - when a raid comes, both leave through their portal at once
 - ✅The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
 
 ### Dvergr Envoy (City Edition)

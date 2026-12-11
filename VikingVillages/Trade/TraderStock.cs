@@ -315,38 +315,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The foods a merchant coming to a city sells twice as much of as one coming to a Plains village, so the city can
-		/// stock up - cloudberries, which a Plains merchant only buys, it sells 2 stacks of
+		/// The foods a Plains merchant coming to a city sells twice as much of as one coming to a Plains village, so the
+		/// city can stock up - cloudberries, which a Plains merchant only buys, it sells 2 stacks of
 		/// </summary>
 		internal static readonly string[] CityFood = { "Bread", "CookedLoxMeat", "Cloudberry", "Barley" };
 
 		/// <summary>
-		/// What else a city keeps that a merchant of an easier biome sells, which one coming to a city sells as much of as
-		/// that biome's merchant starts with - none of the easier biomes' foods, as raspberries and onions count as
-		/// ingredients
+		/// Gathers what a merchant trades - at a city, by the wares' biome (see CityLinesFor), or at a village of a biome
 		/// </summary>
-		internal static readonly string[] CityExtras = { "Raspberry", "Dandelion", "Honey", "DeerHide", "Copper", "Tin", "Onion", "OnionSeeds", "Silver" };
-
-		/// <summary>
-		/// Gathers what a merchant trades - at a city or at a village of a biome
-		/// </summary>
-		/// <param name="biome">The village's biome</param>
+		/// <param name="biome">The village's biome, or at a city the wares' biome</param>
 		/// <param name="zombies">Whether Zombie Apocalypse runs in the world (see ZombieLink.Active)</param>
-		/// <param name="city">Whether it's at a city (see CityLinesFor)</param>
+		/// <param name="city">Whether it's at a city</param>
 		/// <returns>The lines</returns>
 		internal static List<Line> LinesFor(int biome, bool zombies, bool city)
 		{
-			return(city ? CityLinesFor(zombies) : LinesFor(biome, zombies));
+			return(city ? CityLinesFor(biome, zombies) : LinesFor(biome, zombies));
 		}
 
 		/// <summary>
-		/// Gathers what a merchant coming to a city trades - a Plains merchant's lines, with twice the CityFood, and the
-		/// CityExtras sold rather than only bought
+		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
+		/// city's portal hub, what its own biome's merchants trade, and otherwise a Plains merchant's lines, with twice the
+		/// CityFood
 		/// </summary>
+		/// <param name="biome">The wares' biome - the merchant's own for one easier than the Plains, and otherwise the
+		/// city's</param>
 		/// <param name="zombies">Whether Zombie Apocalypse runs in the world</param>
 		/// <returns>The lines</returns>
-		internal static List<Line> CityLinesFor(bool zombies)
+		internal static List<Line> CityLinesFor(int biome, bool zombies)
 		{
+			if (biome < Plains)
+			{
+				return(LinesFor(Mathf.Max(Meadows, biome), zombies));
+			}
 			List<Line> lines = LinesFor(Plains, zombies);
 			foreach (Line line in lines)
 			{
@@ -365,10 +365,6 @@ namespace VikingVillages
 					{
 						line.Count *= 2;
 					}
-					line.BuyOnly = false;
-				}
-				else if (System.Array.IndexOf(CityExtras, line.Prefab) >= 0)
-				{
 					line.BuyOnly = false;
 				}
 			}

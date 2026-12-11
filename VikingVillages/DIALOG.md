@@ -1177,6 +1177,39 @@ In their place, besides the rest of the lines above:
 | One of the city's Vikings, with the trader | "Welcome to {village}, {name}!"<br>"Thank you! I'm here until tomorrow morning."<br><br>"Staying the night, {name}?"<br>"In your tavern, and gladly. The road can wait." | PC, NPC, with the trader answering |
 | The Jarl, welcoming the trader once they're in the Merchant's shop (see [Welcome a Traveler](JOBS.md#welcome-a-traveler)) | "Welcome to {village}, {name}. I'm the Jarl here."<br>"An honor, Jarl. I've brought wares fit for a city."<br>"Our Merchant will be glad of them."<br><br>"A trader from {home}! Welcome, {name}."<br>"Thank you, Jarl. I hear your city pays in good coin."<br>"And feeds its guests well. Stay the night."<br><br>"Welcome, {name}. Set up in our Merchant's shop."<br>"Generous, Jarl. I'll open my wares there." | PC, NPC, with the trader answering |
 
+A party that came to the city through its portal hub, with no cart and their own biome's wares, leaves out these lines too, along with any talk holding one:
+
+- "I've come all the way from {home} with that cart. My back remembers every stone of the road."
+- "From {home} to {village} - a long way to come with a cart full of crates."
+- "{guard} keeps the wolves off the cart. And the customers who haggle."
+- "I've pulled that cart all the way from {home}. My arms will never be the same."
+- "Bandits, trolls, wolves - I've seen them all off. The cart's still in one piece."
+- "Keep your hands off the cart, friend. The crates are counted."
+- "That cart weighs more than a troll, {name}."
+- "Keep an eye on the cart, {name}."
+- "I saw how they eyed the cart. I'm watching them."
+- "My arms still ache from that cart, {name}."
+- "Glad we made it here before dark, {name}."
+- "Long enough. The cart doesn't pull itself."
+- "{guard} watches that cart like a dragon over its gold."
+- "Cart's hooked up. We're off."
+- "We'll be off in the morning. A tavern bed beats sleeping under the cart."
+- "I brought twice the bread for {village}. Cities eat like trolls."
+- "A good night's rest and a good day's trade. Safe roads, {village}!"
+
+In their place, besides the rest of the lines above:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| You talk to the trader | 20 m, 6 s | "No cart fits through a portal, {player}. Lucky for me, my wares weigh nothing on the way."<br>"Straight from {home} through the portal. The freshest wares {village} will see." | NPC |
+| You talk to the guard | 20 m, 6 s | "No cart to pull this time. The portal spares my arms."<br>"We go back through the portal in the morning. Sooner, if trouble comes." | PC |
+| The trader sets off | 20 m, 6 s | "Back through the portal to {home}. Farewell, {village}!" | NPC |
+| The guard sets off | 20 m, 6 s | "Through the portal and home. Farewell, {village}." | PC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| One of the city's Vikings, with the guard | "Through the portal from {home}, {name}?"<br>"The only way to travel. No road, no wolves." | PC, NPC, with the guard answering |
+
 ## Dvergr Envoys
 
 A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) has lines of its own - its Dvergr Vikings when they greet you, when you talk to them and in their talks with the village's Vikings, its Dvergr rogues and mage - an Ashlands envoy has no mage - in short gruff words, the gift they hand over and their goodbyes - and the village talks about it while it's there and for 2 game days after it was due to leave, but not once one of it has died. Each Dvergr Viking of the envoy is one of three, and what they say goes by it: one of the village's own who left to work for the Dvergr, an old friend who comes along whenever the Dvergr visit, or one back among Vikings after years in the mist.

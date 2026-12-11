@@ -280,6 +280,114 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The lines above only said by a party that came by the road - of its cart, the road behind it, or the city's
+		/// Plains food it brings - which a party that came to a city through its portal hub, without a cart and with its
+		/// own biome's wares, says the portal's lines below in place of (see ForPortal). A talk with one of them is left
+		/// out whole
+		/// </summary>
+		internal static readonly HashSet<string> CartOnly = new HashSet<string>
+		{
+			"I've come all the way from {home} with that cart. My back remembers every stone of the road.",
+			"From {home} to {village} - a long way to come with a cart full of crates.",
+			"{guard} keeps the wolves off the cart. And the customers who haggle.",
+			"I've pulled that cart all the way from {home}. My arms will never be the same.",
+			"Bandits, trolls, wolves - I've seen them all off. The cart's still in one piece.",
+			"Keep your hands off the cart, friend. The crates are counted.",
+			"That cart weighs more than a troll, {name}.",
+			"Keep an eye on the cart, {name}.",
+			"I saw how they eyed the cart. I'm watching them.",
+			"My arms still ache from that cart, {name}.",
+			"Glad we made it here before dark, {name}.",
+			"Long enough. The cart doesn't pull itself.",
+			"{guard} watches that cart like a dragon over its gold.",
+			"Cart's hooked up. We're off.",
+			"We'll be off in the morning. A tavern bed beats sleeping under the cart.",
+			"I brought twice the bread for {village}. Cities eat like trolls.",
+			"A good night's rest and a good day's trade. Safe roads, {village}!"
+		};
+
+		/// <summary>
+		/// What the merchant and the guard of a party that came to a city through its portal hub say to a player they
+		/// know talking to them, besides their other answers
+		/// </summary>
+		internal static readonly string[] PortalMerchantAnswers =
+		{
+			"No cart fits through a portal, {player}. Lucky for me, my wares weigh nothing on the way.",
+			"Straight from {home} through the portal. The freshest wares {village} will see."
+		};
+		internal static readonly string[] PortalGuardAnswers =
+		{
+			"No cart to pull this time. The portal spares my arms.",
+			"We go back through the portal in the morning. Sooner, if trouble comes."
+		};
+
+		/// <summary>
+		/// The talks one of a city's vikings starts with the guard of a party that came through the city's portal hub,
+		/// besides its other talks
+		/// </summary>
+		internal static readonly string[][] PortalVillagerGuardTalks =
+		{
+			new[] { "Through the portal from {home}, {name}?", "The only way to travel. No road, no wolves." }
+		};
+
+		/// <summary>
+		/// What the merchant and the guard of a party that came to a city through its portal hub say as they set off,
+		/// besides their other farewells
+		/// </summary>
+		internal static readonly string[] PortalMerchantFarewells =
+		{
+			"Back through the portal to {home}. Farewell, {village}!"
+		};
+		internal static readonly string[] PortalGuardFarewells =
+		{
+			"Through the portal and home. Farewell, {village}."
+		};
+
+		/// <summary>
+		/// Picks the lines a merchant's party says, or is talked about with - for one that came by the road, all of them,
+		/// and for one that came through a city's portal hub, those but the CartOnly, with the portal's added
+		/// </summary>
+		/// <param name="lines">The lines</param>
+		/// <param name="portalLines">The portal's lines, or null for none</param>
+		/// <param name="portal">Whether the party came through a city's portal hub</param>
+		/// <returns>The lines</returns>
+		internal static string[] ForPortal(string[] lines, string[] portalLines, bool portal)
+		{
+			if (!portal)
+			{
+				return(lines);
+			}
+			List<string> kept = new List<string>(lines).FindAll((string line) => !CartOnly.Contains(line));
+			if (portalLines != null)
+			{
+				kept.AddRange(portalLines);
+			}
+			return(kept.ToArray());
+		}
+
+		/// <summary>
+		/// Picks the talks a merchant's party has, or is talked about in - for one that came by the road, all of them, and
+		/// for one that came through a city's portal hub, those with none of the CartOnly, with the portal's added
+		/// </summary>
+		/// <param name="talks">The talks</param>
+		/// <param name="portalTalks">The portal's talks, or null for none</param>
+		/// <param name="portal">Whether the party came through a city's portal hub</param>
+		/// <returns>The talks</returns>
+		internal static string[][] ForPortal(string[][] talks, string[][] portalTalks, bool portal)
+		{
+			if (!portal)
+			{
+				return(talks);
+			}
+			List<string[]> kept = new List<string[]>(talks).FindAll((string[] talk) => !System.Array.Exists(talk, (string line) => CartOnly.Contains(line)));
+			if (portalTalks != null)
+			{
+				kept.AddRange(portalTalks);
+			}
+			return(kept.ToArray());
+		}
+
+		/// <summary>
 		/// The talks a city's Jarl welcomes a merchant new to the city with, the Jarl first and the merchant answering
 		/// </summary>
 		internal static readonly string[][] JarlWelcomes =

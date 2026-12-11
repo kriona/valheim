@@ -38,7 +38,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - With a biome, like `kri_vv_event traveler Mistlands`, the traveler comes from that biome, however easy
   - Ending with `pet`, like `kri_vv_event traveler Mistlands pet`, they always bring their biome's animal rather than half the time - a biome without one is turned down, and with no biome given, they bring one if the biome picked has one
 - `kri_vv_event trader [biome]` - starts the Wandering Trader there at once, the same way
-  - With a biome, like `kri_vv_event trader Ashlands`, the trader and guard come from it - what the trader trades still goes by the village's biome
+  - With a biome, like `kri_vv_event trader Ashlands`, the trader and guard come from it - what the trader trades still goes by the village's biome. At a city, a biome easier than the Plains has them come through the portal hub's joined portal to it, trading their own biome's goods, and waits while that portal isn't joined
 - `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome - from the Ashlands' Dvergr in an Ashlands village, and from the Mistlands' anywhere else
 - `kri_vv_event harvest` - starts a city preparing for a Harvest Festival at once, whatever its chance, cooldown, the 6 days a new city waits, its food and its coins, unless a celebration is already on or waiting - its cooldown counts from today as usual
 - `kri_vv_event wedding` - starts a city preparing for a wedding at once, whatever the 3 days of engagement and its coins, unless a celebration is already on or waiting - for the couple engaged the longest, or with none engaged, a married couple, to see the ceremony

@@ -303,7 +303,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what a merchant trades at a village of a biome, or at a city, leaving out anything the game doesn't have
 		/// </summary>
-		/// <param name="biome">The village's biome</param>
+		/// <param name="biome">The village's biome, or at a city the wares' biome</param>
 		/// <param name="city">Whether it's at a city (see TraderStock.CityLinesFor)</param>
 		/// <returns>The wares</returns>
 		public static List<Ware> Wares(int biome, bool city = false)

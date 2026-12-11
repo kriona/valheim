@@ -83,23 +83,40 @@ namespace VikingVillages
 		/// the biome given, or one picked for the village. The merchant gets its wares by the village's biome (see
 		/// Merchant.Stock), and they leave in the afternoon (see Merchant.LeaveAt) - or at a city, stocked for the city,
 		/// they stay the night and leave the next morning, apart from the city's other guests (see
-		/// Traveler.StaggeredLeave)
+		/// Traveler.StaggeredLeave). A party coming to a city from an easier biome comes out of the city's portal hub to
+		/// it, without a cart, stocked with its own biome's wares, and leaves through it (see Merchant.PickCityBiome)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
-		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
+		/// <returns>False when none could come yet - with an enemy near, no spot to come from, or for a party from an
+		/// easier biome than a city's, no joined portal to it</returns>
 		internal static bool Send(Village village, int origin)
 		{
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			if (origin < 0)
 			{
-				origin = Merchant.PickBiome(biome, VikingGear.Biomes.Length - 1, Random.value);
+				origin = (village.IsCity() ? Merchant.PickCityBiome(biome, VikingGear.Biomes.Length - 1, CityHub.JoinedBiomes(village), Random.value, Random.value) : Merchant.PickBiome(biome, VikingGear.Biomes.Length - 1, Random.value));
 			}
 			if (ZNetScene.instance == null || ZNet.instance == null || EnvMan.instance == null)
 			{
 				return(false);
 			}
-			if (!VillageRespawn.ReadyToArrive(village, out Vector3 spot, out bool _, out string why))
+			// A party from an easier biome than a city's comes out of the city's portal hub to it
+			bool byPortal = (village.IsCity() && origin < biome);
+			Vector3 spot;
+			string portalName = "";
+			if (byPortal)
+			{
+				if (!CityHub.JoinedPortal(village, origin, out spot, out portalName) || village.FindEnemy(VillageRespawn.EnemyReach) != null)
+				{
+					if (TestLog.On)
+					{
+						Plugin.Log.LogInfo("A trader can't come through the portal to " + VillageNames.Get(village) + " yet - " + ((spot == Vector3.zero) ? "the portal from " + Traveler.HomeName(origin) + " isn't joined or loaded" : "an enemy is near"));
+					}
+					return(false);
+				}
+			}
+			else if (!VillageRespawn.ReadyToArrive(village, out spot, out bool _, out string why))
 			{
 				if (TestLog.On)
 				{
@@ -129,7 +146,15 @@ namespace VikingVillages
 			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt);
 			Merchant.PartnerLink.Set(merchant, guard);
 			Merchant.PartnerLink.Set(guard, merchant);
-			Merchant.Stock(merchant, biome, village.IsCity());
+			Merchant.Stock(merchant, (byPortal ? origin : biome), village.IsCity());
+			if (byPortal)
+			{
+				merchant.Set(Traveler.PortalKey, spot);
+				guard.Set(Traveler.PortalKey, spot);
+				TestLog.Count("Events", "Wandering Trader");
+				Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ", through the portal from " + portalName);
+				return(true);
+			}
 			Vagon cart = VillageCarts.SpawnFree(spot - inward * 2.5f, facing);
 			if (cart != null)
 			{

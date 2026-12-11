@@ -298,14 +298,26 @@ namespace VikingVillages
 		/// the other of the two once it has died, then leaving, leaving too once the afternoon comes, and until it has
 		/// come to the village's middle, arriving - and by day the merchant standing at its spot by the fire to trade, and
 		/// the guard strolling about, standing about, talking, petting the village's animals and going back to stand by
-		/// the merchant now and then
+		/// the merchant now and then. A party that came to a city through its portal hub leaves through it as soon as a
+		/// raid comes, and its guard keeps by the merchant all day
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job ChooseMerchantJob()
 		{
 			ZDO zdo = nview.GetZDO();
 			bool merchant = IsMerchant();
+			bool portal = Traveler.ByPortal(zdo);
 			Vector3 died = zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero);
+			if (RaidReady() && portal)
+			{
+				// It leaves for good, so it doesn't come back once the raid is over
+				if (NetTime.Now() < zdo.GetLong(Traveler.LeaveAtKey, 0L))
+				{
+					zdo.Set(Traveler.LeaveAtKey, NetTime.Now());
+					Plugin.Log.LogInfo(LogName() + " leaves " + VillageNames.Get(village) + " through the portal at once for the raid");
+				}
+				return(new PartyLeaveJob(this));
+			}
 			if (RaidReady())
 			{
 				if (merchant)
@@ -359,6 +371,15 @@ namespace VikingVillages
 				return(new IdleJob(this, Random.Range(StallStandMin, StallStandMax)));
 			}
 			Character partner = Merchant.PartnerOf(zdo);
+			// A guard that came through a city's portal hub keeps by the merchant, never off about the city
+			if (portal)
+			{
+				if (partner != null && Vector3.Distance(transform.position, partner.transform.position) > GuardBeside + 2f)
+				{
+					return(new KeepByJob(this, 0f));
+				}
+				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax)));
+			}
 			if (partner != null && Time.time < guardStayUntil)
 			{
 				if (Vector3.Distance(transform.position, partner.transform.position) > GuardBeside + 2f)
@@ -647,6 +668,7 @@ namespace VikingVillages
 				return(MerchantSpeech.Pick(MerchantSpeech.MerchantDangerAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 			}
 			string[] answers = (IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantAnswers, MerchantSpeech.CityMerchantAnswers, village.IsCity()) : MerchantSpeech.ForCity(MerchantSpeech.GuardAnswers, MerchantSpeech.CityGuardAnswers, village.IsCity()));
+			answers = MerchantSpeech.ForPortal(answers, (IsMerchant() ? MerchantSpeech.PortalMerchantAnswers : MerchantSpeech.PortalGuardAnswers), CamePortal());
 			return(VikingClothesSpeech.Chat(player, true) ?? MerchantSpeech.Pick(answers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 
@@ -682,16 +704,17 @@ namespace VikingVillages
 			// The merchant and the guard came the whole way together, so with each other they talk about the day, not the road
 			if (leader.InMerchantParty() && partner.InMerchantParty())
 			{
-				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantPartyTalks : MerchantSpeech.GuardPartyTalks, leader.MerchantValues("")));
+				return(MerchantSpeech.PickTalk(MerchantSpeech.ForPortal(leader.IsMerchant() ? MerchantSpeech.MerchantPartyTalks : MerchantSpeech.GuardPartyTalks, null, leader.CamePortal()), leader.MerchantValues("")));
 			}
 			bool city = (leader.village != null && leader.village.IsCity());
 			if (leader.InMerchantParty())
 			{
-				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.ForCity(MerchantSpeech.GuardTalks, MerchantSpeech.CityGuardTalks, city), leader.MerchantValues("")));
+				return(MerchantSpeech.PickTalk(MerchantSpeech.ForPortal(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.ForCity(MerchantSpeech.GuardTalks, MerchantSpeech.CityGuardTalks, city), null, leader.CamePortal()), leader.MerchantValues("")));
 			}
 			if (partner.InMerchantParty())
 			{
-				return(MerchantSpeech.PickTalk(partner.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.VillagerMerchantTalks, MerchantSpeech.CityVillagerMerchantTalks, city) : MerchantSpeech.VillagerGuardTalks, partner.MerchantValues("")));
+				string[][] talks = (partner.IsMerchant() ? MerchantSpeech.ForPortal(MerchantSpeech.ForCity(MerchantSpeech.VillagerMerchantTalks, MerchantSpeech.CityVillagerMerchantTalks, city), null, partner.CamePortal()) : MerchantSpeech.ForPortal(MerchantSpeech.VillagerGuardTalks, MerchantSpeech.PortalVillagerGuardTalks, partner.CamePortal()));
+				return(MerchantSpeech.PickTalk(talks, partner.MerchantValues("")));
 			}
 			Merchant.Visit visit = ((Random.value < MerchantSpeech.VillageTalkChance) ? Merchant.VisitOf(leader.village) : null);
 			if (visit == null)
@@ -699,7 +722,16 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = MerchantSpeech.Values("", VillageNames.Get(leader.village), visit.Name, visit.Guard, "", visit.Home);
-			return(MerchantSpeech.PickTalk(visit.Here ? MerchantSpeech.VisitingTalks : MerchantSpeech.VisitedTalks, values));
+			return(MerchantSpeech.PickTalk(visit.Here ? MerchantSpeech.ForPortal(MerchantSpeech.VisitingTalks, null, visit.ByPortal) : MerchantSpeech.VisitedTalks, values));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's party came to a city through its portal hub, and leaves through it
+		/// </summary>
+		/// <returns>True when it did</returns>
+		private bool CamePortal()
+		{
+			return(nview != null && nview.IsValid() && Traveler.ByPortal(nview.GetZDO()));
 		}
 
 		/// <summary>
@@ -718,7 +750,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The party's arrival - the guard pulling the cart in from where they came to the village's edge and setting it
 		/// down there, then both walking to the merchant's spot by the fire (see StallSpot) and introducing themselves
-		/// (see Introduce). The merchant keeps by the guard while it pulls the cart in, and walks in alone without one
+		/// (see Introduce). The merchant keeps by the guard while it pulls the cart in, and walks in alone without one. A
+		/// party that came through a city's portal hub has no cart, and both walk straight in from the portal
 		/// </summary>
 		private class PartyArriveJob : Job
 		{
@@ -742,11 +775,13 @@ namespace VikingVillages
 			public override bool Tick(float dt)
 			{
 				ZDO zdo = life.nview.GetZDO();
-				if (!life.IsMerchant() && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
+				// A party that came through a city's portal hub has no cart, and walks in together from the portal
+				bool portal = Traveler.ByPortal(zdo);
+				if (!life.IsMerchant() && !portal && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
 				{
 					return(PullIn(dt, zdo));
 				}
-				if (life.IsMerchant())
+				if (life.IsMerchant() && !portal)
 				{
 					ZDO guard = Merchant.PartnerZdoOf(zdo);
 					Character partner = Merchant.PartnerOf(zdo);
@@ -1029,11 +1064,17 @@ namespace VikingVillages
 		/// <summary>
 		/// The party setting off - saying goodbye, the guard walking to the cart, hooking it up and pulling it out past the
 		/// village's edge, away from the middle, and the merchant keeping by the guard, or pulling the cart out itself once
-		/// its guard has died, then heading off out of every player's sight, the way the game's night monsters leave at dawn, until no player
-		/// is within VillageDeparted.GoneReach and it's gone, with its cart
+		/// its guard has died, then heading off out of every player's sight, the way the game's night monsters leave at
+		/// dawn, until no player is within VillageDeparted.GoneReach and it's gone, with its cart. A party that came through
+		/// a city's portal hub walks back to the portal, each of them gone through it once there
 		/// </summary>
 		private class PartyLeaveJob : Job
 		{
+			/// <summary>
+			/// How near the spot in front of its portal one of a party leaving through it walks before it's gone, in meters
+			/// </summary>
+			private const float PortalReach = 1f;
+
 			private CartPull pull;
 			private Vector3 away;
 			private bool hasAway;
@@ -1052,7 +1093,9 @@ namespace VikingVillages
 			/// </summary>
 			public override void Begin()
 			{
-				string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantFarewells, MerchantSpeech.CityMerchantFarewells, life.village.IsCity()) : MerchantSpeech.GuardFarewells, life.MerchantValues(""));
+				string[] farewells = (life.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantFarewells, MerchantSpeech.CityMerchantFarewells, life.village.IsCity()) : MerchantSpeech.GuardFarewells);
+				farewells = MerchantSpeech.ForPortal(farewells, (life.IsMerchant() ? MerchantSpeech.PortalMerchantFarewells : MerchantSpeech.PortalGuardFarewells), life.CamePortal());
+				string line = MerchantSpeech.Pick(farewells, life.MerchantValues(""));
 				if (!string.IsNullOrEmpty(line))
 				{
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -1069,13 +1112,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Pulls the cart out, or keeps by the guard, and is taken away once no player is near
+			/// Pulls the cart out, or keeps by the guard, and is taken away once no player is near - or walks back to the
+			/// portal it came out of (see ThroughPortal)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False - it goes on until the viking is gone</returns>
 			public override bool Tick(float dt)
 			{
 				ZDO zdo = life.nview.GetZDO();
+				if (Traveler.ByPortal(zdo))
+				{
+					return(ThroughPortal(dt, zdo));
+				}
 				bool pulls = life.PullsPartyCart();
 				if (Player.GetClosestPlayer(life.transform.position, VillageDeparted.GoneReach) == null)
 				{
@@ -1142,6 +1190,31 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Walks back to the portal of the city's hub it came out of, and is gone through it once there, or at once
+			/// with no player near
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="zdo">The viking's ZDO</param>
+			/// <returns>False - it goes on until the viking is gone</returns>
+			private bool ThroughPortal(float dt, ZDO zdo)
+			{
+				Vector3 portal = zdo.GetVec3(Traveler.PortalKey, Vector3.zero);
+				if (Player.GetClosestPlayer(life.transform.position, VillageDeparted.GoneReach) != null && Utils.DistanceXZ(life.transform.position, portal) > PortalReach)
+				{
+					life.mover = "leaving through the portal";
+					life.Go(dt, portal, PortalReach, false);
+					if (!life.moveFailed)
+					{
+						return(false);
+					}
+					life.moveFailed = false;
+				}
+				life.travelerOut = true;
+				life.ai.StopMoving();
+				return(false);
+			}
+
+			/// <summary>
 			/// Walks out past the village's edge, then heads off out of every player's sight
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
@@ -1180,6 +1253,10 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
+				if (Traveler.ByPortal(life.nview.GetZDO()))
+				{
+					return("Leave, through the portal");
+				}
 				return("Leave" + ((pull != null && pull.Hitched()) ? ", pulling the cart" : (outside ? ", heading off" : ", walking out")));
 			}
 		}

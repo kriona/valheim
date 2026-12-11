@@ -338,30 +338,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a merchant coming to a city has twice the Plains food, sells the easier biomes' goods the city keeps
-		/// as their own merchants start with, and still only buys the easier biomes' food
+		/// Checks that a Plains merchant coming to a city has twice the Plains food and only buys the easier biomes' goods,
+		/// as a Plains village's merchant does
 		/// </summary>
 		[Fact]
 		public void CityMerchantsStockTheCity()
 		{
-			List<TraderStock.Line> city = TraderStock.CityLinesFor(false);
+			List<TraderStock.Line> city = TraderStock.CityLinesFor(TraderStock.Plains, false);
 			TraderStock.Line bread = city.Find((TraderStock.Line line) => line.Prefab == "Bread");
 			Assert.Equal(2 * Find(TraderStock.Plains, "Bread").Stacks, bread.Stacks);
 			Assert.Equal(2 * Find(TraderStock.Plains, "Barley").Count, city.Find((TraderStock.Line line) => line.Prefab == "Barley").Count);
 			TraderStock.Line cloudberries = city.Find((TraderStock.Line line) => line.Prefab == "Cloudberry");
 			Assert.False(cloudberries.BuyOnly);
 			Assert.Equal(2, cloudberries.Stacks);
-			foreach (string extra in TraderStock.CityExtras)
+			foreach (string easier in new[] { "Raspberry", "Dandelion", "Honey", "DeerHide", "Copper", "Tin", "Onion", "OnionSeeds", "Silver", "OnionSoup" })
 			{
-				TraderStock.Line line = city.Find((TraderStock.Line found) => found.Prefab == extra);
+				TraderStock.Line line = city.Find((TraderStock.Line found) => found.Prefab == easier);
 				Assert.NotNull(line);
-				Assert.False(line.BuyOnly);
-				Assert.True(TraderStock.StartCount(line, 50) > 0);
+				Assert.True(line.BuyOnly);
+				Assert.Equal(0, TraderStock.StartCount(line, 50));
 			}
-			Assert.Equal(20, TraderStock.StartCount(city.Find((TraderStock.Line line) => line.Prefab == "DeerHide"), 50));
-			Assert.True(city.Find((TraderStock.Line line) => line.Prefab == "OnionSoup").BuyOnly);
-			Assert.True(Find(TraderStock.Plains, "Raspberry").BuyOnly);
 			Assert.Equal(1, Find(TraderStock.Plains, "Bread").Stacks);
+		}
+
+		/// <summary>
+		/// Checks that a merchant from a biome easier than the Plains coming to a city trades what its own biome's
+		/// merchants do, with none of the city's extra Plains food
+		/// </summary>
+		[Fact]
+		public void EasierCityMerchantsTradeTheirOwnBiome()
+		{
+			List<TraderStock.Line> city = TraderStock.CityLinesFor(TraderStock.Meadows, false);
+			List<TraderStock.Line> village = TraderStock.LinesFor(TraderStock.Meadows, false);
+			Assert.Equal(village.ConvertAll((TraderStock.Line line) => line.Prefab), city.ConvertAll((TraderStock.Line line) => line.Prefab));
+			TraderStock.Line raspberries = city.Find((TraderStock.Line line) => line.Prefab == "Raspberry");
+			Assert.False(raspberries.BuyOnly);
+			Assert.Null(city.Find((TraderStock.Line line) => line.Prefab == "Bread"));
+			Assert.False(TraderStock.CityLinesFor(TraderStock.Mountains, false).Find((TraderStock.Line line) => line.Prefab == "Silver").BuyOnly);
 		}
 	}
 }
