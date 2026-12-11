@@ -1842,15 +1842,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether vikings coming home from a quest can come in at a spot inside their village - the spot they left
-		/// a trapped village from, or the portal they left through - with no raid on and no hostile creature within
-		/// ArrivalClear of the spot, wherever else around the village one is
+		/// Checks whether vikings can come in at a spot inside a village - those coming home from a quest at the spot they
+		/// left a trapped village from, or out of the portal they left through, and a city's travelers and traders out of
+		/// its hub's portal - with no raid on and no hostile creature within ArrivalClear of the spot, wherever else around
+		/// the village one is
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where they come in</param>
 		/// <param name="why">Set to why they can't come yet, for the log, or "" when they can</param>
 		/// <returns>True when they can</returns>
-		private static bool ClearToComeInside(Village village, Vector3 spot, out string why)
+		internal static bool ClearToComeInside(Village village, Vector3 spot, out string why)
 		{
 			if (VillageRaids.On(village))
 			{

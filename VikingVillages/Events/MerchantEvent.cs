@@ -107,11 +107,20 @@ namespace VikingVillages
 			string portalName = "";
 			if (byPortal)
 			{
-				if (!CityHub.JoinedPortal(village, origin, out spot, out portalName) || village.FindEnemy(VillageRespawn.EnemyReach) != null)
+				if (!CityHub.JoinedPortal(village, origin, out spot, out portalName))
 				{
 					if (TestLog.On)
 					{
-						Plugin.Log.LogInfo("A trader can't come through the portal to " + VillageNames.Get(village) + " yet - " + ((spot == Vector3.zero) ? "the portal from " + Traveler.HomeName(origin) + " isn't joined or loaded" : "an enemy is near"));
+						Plugin.Log.LogInfo("A trader can't come through the portal to " + VillageNames.Get(village) + " yet - the portal from " + Traveler.HomeName(origin) + " isn't joined or loaded");
+					}
+					return(false);
+				}
+				// Only a raid or an enemy in front of the portal keeps them from coming out of it, as for a quest coming home
+				if (!VillageRespawn.ClearToComeInside(village, spot, out string blocked))
+				{
+					if (TestLog.On)
+					{
+						Plugin.Log.LogInfo("A trader can't come through the portal to " + VillageNames.Get(village) + " yet - " + blocked);
 					}
 					return(false);
 				}
