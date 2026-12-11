@@ -943,6 +943,10 @@ namespace VikingVillages
 			{
 				return(poisonGaveUp);
 			}
+			if (Sidestepping(target))
+			{
+				return(false);
+			}
 			run = (run || AwayFromHome() || RunsInRain() || (viking != null && viking.Climbing()));
 			// Something in a pen with no whole path to it is walked to by a side of its fence low enough to jump, rather
 			// than the nearest spot outside, which on a slope can stand at the foot of a bank below the fence
@@ -1299,8 +1303,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
-		/// way can lead away from the spot first, like around a house to its door - jumping whatever low thing is in its
-		/// way when it has stood still for HopAfter seconds and there's no way around - writing to the log why it doesn't
+		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
+		/// wedged against (see TrySidestep), then jumping whatever low thing is in its way, when it has stood still for
+		/// HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
 		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
 		/// </summary>
@@ -1362,6 +1367,7 @@ namespace VikingVillages
 				stuckFrom = transform.position;
 				stuckSince = Time.time;
 				doorTried = false;
+				sidestepTried = false;
 				return(false);
 			}
 			// A door beside it, standing open across its way or shut in front of it, is opened or closed once before it
@@ -1369,6 +1375,12 @@ namespace VikingVillages
 			if (!doorTried && Time.time - stuckSince >= HopAfter && VikingDoors.Unstick(humanoid))
 			{
 				doorTried = true;
+				stuckSince = Time.time;
+				return(false);
+			}
+			// Wedged against something it cut the corner of, it steps aside onto clear floor once before it tries jumping
+			if (!sidestepTried && !climbing && Time.time - stuckSince >= HopAfter && TrySidestep(target))
+			{
 				stuckSince = Time.time;
 				return(false);
 			}
@@ -1422,6 +1434,8 @@ namespace VikingVillages
 			stuckSince = Time.time;
 			hops = 0;
 			doorTried = false;
+			sidestepTried = false;
+			sidestepUntil = -1f;
 			hopRefusedLogged = false;
 			walkProgress.Reset();
 		}
