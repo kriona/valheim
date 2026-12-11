@@ -180,6 +180,31 @@ namespace VikingVillages
 		private float holdOffOpenUntil = -1f;
 
 		/// <summary>
+		/// How long a viking keeps clear of a tough monster that's after no one without getting anywhere against it before
+		/// it lets the monster go, as the game's own monsters give up a fight they haven't attacked in for a minute, and
+		/// how long after that it leaves the monster alone, in seconds (see GivesUpOn)
+		/// </summary>
+		private const float KeepClearGiveUp = 60f;
+		private const float LetGoTime = 600f;
+
+		/// <summary>
+		/// The tough monster the viking is keeping clear of while it waits on its fellows or on someone shooting it (see
+		/// WaitsOn), since when without getting anywhere against it, in Time.time seconds, the most of its fellows that
+		/// have gathered against it since then, and its health when it was last weighed up (see GivesUpOn)
+		/// </summary>
+		private Character keptClearOf;
+		private float keptClearSince;
+		private int keptClearGathered;
+		private float keptClearHealth;
+
+		/// <summary>
+		/// The tough monster the viking last let go (see LetGo), and until when it leaves it alone, in Time.time seconds
+		/// (see LetsGoOf)
+		/// </summary>
+		private Character letGo;
+		private float letGoUntil;
+
+		/// <summary>
 		/// How long after a monster's attack ends a viking holding it off behind its shield takes for a swing, while
 		/// it's still recovering, in seconds
 		/// </summary>
@@ -400,7 +425,157 @@ namespace VikingVillages
 				string block = (blocks ? ", blocks it with " + TestLog.ItemName(blockShield) : ", can't block it - " + cantBlock);
 				LogTough(monster, needed, own, gathered, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
+			if (GivesUpOn(monster, decision, gathered))
+			{
+				LetGo(monster, decision, gathered, needed);
+				return(false);
+			}
 			return(KeepsClear(decision));
+		}
+
+		/// <summary>
+		/// Checks whether the viking gives up waiting on a tough monster it fights - once it has kept clear of it, waiting
+		/// on its fellows to gather or on someone shooting it (see WaitsOn), for KeepClearGiveUp seconds without getting
+		/// anywhere against it (see KeepClearHeadway), so a monster idling where none of them can get at it, like one
+		/// outside a city's walls, doesn't hold them from their lives for good
+		/// </summary>
+		/// <param name="monster">The tough monster</param>
+		/// <param name="decision">What the viking does about it (see ToughDecision)</param>
+		/// <param name="gathered">How many have gathered against it, the viking among them</param>
+		/// <returns>True when it gives up</returns>
+		private bool GivesUpOn(Character monster, string decision, int gathered)
+		{
+			if (monster != ai.m_targetCreature)
+			{
+				return(false);
+			}
+			bool waits = WaitsOn(decision);
+			float health = monster.GetHealth();
+			bool headway = KeepClearHeadway(gathered > keptClearGathered, health < keptClearHealth, AfterSomeone(monster), ai.m_timeSinceHurt < AttackedTime);
+			keptClearHealth = health;
+			if (!waits || monster != keptClearOf || headway)
+			{
+				keptClearOf = (waits ? monster : null);
+				keptClearSince = Time.time;
+				keptClearGathered = gathered;
+				return(false);
+			}
+			return(KeepClearGivesUp(keptClearSince, Time.time));
+		}
+
+		/// <summary>
+		/// Checks whether a viking waits on a tough monster for what it does about it - keeping clear while its fellows
+		/// gather, while it's shot or taking cover from it - rather than fighting it, charging it or holding it off
+		/// </summary>
+		/// <param name="decision">What it does (see ToughDecision and FarmDecision)</param>
+		/// <returns>True when it waits</returns>
+		internal static bool WaitsOn(string decision)
+		{
+			return(decision == GatherDecision || decision == ShotDecision || decision == CoverDecision);
+		}
+
+		/// <summary>
+		/// Checks whether a viking waiting on a tough monster got anywhere against it since it last weighed it up - more of
+		/// its fellows gathered against it than ever since it started waiting, it was hurt, it's after someone, or the
+		/// viking was hurt - which starts its wait over
+		/// </summary>
+		/// <param name="gatheredMore">Whether more have gathered against it than the most since the wait started</param>
+		/// <param name="weakened">Whether the monster has less health than when it was last weighed up</param>
+		/// <param name="afterSomeone">Whether the monster is after anyone or anything (see AfterSomeone)</param>
+		/// <param name="hurt">Whether the viking was hurt lately</param>
+		/// <returns>True when it did</returns>
+		internal static bool KeepClearHeadway(bool gatheredMore, bool weakened, bool afterSomeone, bool hurt)
+		{
+			return(gatheredMore || weakened || afterSomeone || hurt);
+		}
+
+		/// <summary>
+		/// Checks whether a viking has waited on a tough monster long enough without getting anywhere against it to give it
+		/// up - KeepClearGiveUp seconds
+		/// </summary>
+		/// <param name="since">When the wait started, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>True when it gives up</returns>
+		internal static bool KeepClearGivesUp(float since, float now)
+		{
+			return(now - since >= KeepClearGiveUp);
+		}
+
+		/// <summary>
+		/// Checks whether a monster is after anyone or anything - its AI has a creature or a piece it's after, or it's
+		/// alerted
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it is</returns>
+		private static bool AfterSomeone(Character monster)
+		{
+			BaseAI theirs = monster.GetBaseAI();
+			if (theirs == null)
+			{
+				return(false);
+			}
+			return(theirs.GetTargetCreature() != null || theirs.IsAlerted() || (theirs is MonsterAI monsterAI && monsterAI.m_targetStatic != null));
+		}
+
+		/// <summary>
+		/// Lets a tough monster the viking gave up waiting on go (see GivesUpOn) - forgetting it as its target, calming
+		/// down and going back to its life, and leaving the monster alone for LetGoTime seconds unless it comes after
+		/// someone (see LetsGoOf)
+		/// </summary>
+		/// <param name="monster">The tough monster</param>
+		/// <param name="decision">What the viking was doing about it (see ToughDecision)</param>
+		/// <param name="gathered">How many have gathered against it, the viking among them</param>
+		/// <param name="needed">How many vikings it takes to fight it hand to hand together, as the group goes by</param>
+		private void LetGo(Character monster, string decision, int gathered, int needed)
+		{
+			if (TestLog.On || Player.m_debugMode)
+			{
+				float distance = Utils.DistanceXZ(monster.transform.position, transform.position);
+				Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(monster) + " go, " + distance.ToString("F0") + "m off - it " + decision + " for " + (Time.time - keptClearSince).ToString("F0") + "s with " + gathered + " of the " + needed + " it takes gathered, the monster after no one - and leaves it alone for " + LetGoTime.ToString("F0") + "s");
+				TestLog.Count("Tough monsters let go, by what the vikings did", decision);
+			}
+			letGo = monster;
+			letGoUntil = Time.time + LetGoTime;
+			keptClearOf = null;
+			gathering = false;
+			takingCover = false;
+			holdingOff = false;
+			chargingAt = null;
+			if (grudge == monster)
+			{
+				grudge = null;
+			}
+			ai.m_targetCreature = null;
+			ai.SetAlerted(false);
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a monster it let go alone (see LetGo) - for LetGoTime seconds after, while the
+		/// monster is after no one
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it does</returns>
+		private bool LetsGoOf(Character monster)
+		{
+			if (monster == null)
+			{
+				return(false);
+			}
+			return(LetsGoOf(monster == letGo, letGoUntil, Time.time, AfterSomeone(monster)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking leaves a monster alone - the one it let go, until it stops leaving it alone, while the
+		/// monster is after no one
+		/// </summary>
+		/// <param name="isLetGo">Whether the monster is the one it let go</param>
+		/// <param name="until">Until when it leaves that monster alone, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <param name="afterSomeone">Whether the monster is after anyone or anything (see AfterSomeone)</param>
+		/// <returns>True when it does</returns>
+		internal static bool LetsGoOf(bool isLetGo, float until, float now, bool afterSomeone)
+		{
+			return(isLetGo && now < until && !afterSomeone);
 		}
 
 		/// <summary>

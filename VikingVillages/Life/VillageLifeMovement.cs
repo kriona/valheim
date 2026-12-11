@@ -141,6 +141,7 @@ namespace VikingVillages
 		{
 			if (job == null)
 			{
+				LogIfStuckKeepingClear();
 				return;
 			}
 			if (attachPoint != null || inBed || job.Resting() || job.Sitting() || job is GatherJob)
@@ -158,6 +159,35 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "stuck at a job");
 			TestLog.Count("Stuck, by job", LogJobName());
 			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
+		}
+
+		/// <summary>
+		/// The tough monster the viking was last logged as stuck keeping clear of, so each is only logged once
+		/// </summary>
+		private Character loggedStuckFrom;
+
+		/// <summary>
+		/// Writes to the log when the viking, with no job, has stood still for StuckLogTime keeping clear of the tough
+		/// monster it's after while it waits on its fellows or on someone shooting it, or taking cover from it (see
+		/// WaitsOn) - which it lets go once it gets nowhere against a monster that's after no one (see GivesUpOn), so a
+		/// wait that goes on anyway can be found - once for each monster
+		/// </summary>
+		private void LogIfStuckKeepingClear()
+		{
+			Character monster = ai.m_targetCreature;
+			if (monster == null || monster != keptClearOf || monster == loggedStuckFrom || attachPoint != null || inBed)
+			{
+				return;
+			}
+			float still = Time.time - Mathf.Max(stillSince, stillRestedAt);
+			if (still < StuckLogTime)
+			{
+				return;
+			}
+			loggedStuckFrom = monster;
+			string waiting = (takingCover ? CoverDecision : (gathering ? GatherDecision : ShotDecision));
+			TestLog.Count("Troubles", "stuck keeping clear of a tough monster");
+			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s with no job, keeping clear of " + TestLog.Name(monster) + ", " + Utils.DistanceXZ(monster.transform.position, transform.position).ToString("F0") + "m off - it " + waiting + ", getting nowhere against it for " + (Time.time - keptClearSince).ToString("F0") + "s - moved by " + mover + (AfterSomeone(monster) ? ", the monster after someone" : "") + (IsNight() ? ", at night" : ""));
 		}
 
 		/// <summary>

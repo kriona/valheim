@@ -1148,6 +1148,70 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking waits on a tough monster only while it keeps clear as its fellows gather, keeps clear
+		/// while it's shot or takes cover - never while it charges it, holds it off, fights it anyway or stands by a
+		/// city's farm
+		/// </summary>
+		[Fact]
+		public void WaitsOnlyWhileKeepingClear()
+		{
+			Assert.True(VillageLife.WaitsOn(VillageLife.GatherDecision));
+			Assert.True(VillageLife.WaitsOn(VillageLife.ShotDecision));
+			Assert.True(VillageLife.WaitsOn(VillageLife.CoverDecision));
+			Assert.False(VillageLife.WaitsOn(VillageLife.ChargeDecision));
+			Assert.False(VillageLife.WaitsOn(VillageLife.HoldOffDecision));
+			Assert.False(VillageLife.WaitsOn(VillageLife.FightDecision));
+			Assert.False(VillageLife.WaitsOn(VillageLife.FarmStandDecision));
+		}
+
+		/// <summary>
+		/// Checks that a viking waiting on a tough monster gets somewhere against it when more of its fellows gather, the
+		/// monster is hurt or goes after someone, or the viking is hurt - and nowhere while none of those happen, like
+		/// against a goblin idling outside a city's walls
+		/// </summary>
+		/// <param name="gatheredMore">Whether more have gathered</param>
+		/// <param name="weakened">Whether the monster was hurt</param>
+		/// <param name="afterSomeone">Whether the monster is after someone</param>
+		/// <param name="hurt">Whether the viking was hurt</param>
+		/// <param name="expected">Whether it got anywhere</param>
+		[Theory]
+		[InlineData(false, false, false, false, false)]
+		[InlineData(true, false, false, false, true)]
+		[InlineData(false, true, false, false, true)]
+		[InlineData(false, false, true, false, true)]
+		[InlineData(false, false, false, true, true)]
+		public void GetsAnywhereAgainstAToughMonster(bool gatheredMore, bool weakened, bool afterSomeone, bool hurt, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.KeepClearHeadway(gatheredMore, weakened, afterSomeone, hurt));
+		}
+
+		/// <summary>
+		/// Checks that a viking gives up waiting on a tough monster after a minute of getting nowhere against it, and not
+		/// before
+		/// </summary>
+		[Fact]
+		public void GivesUpWaitingAfterAMinute()
+		{
+			Assert.False(VillageLife.KeepClearGivesUp(100f, 100f));
+			Assert.False(VillageLife.KeepClearGivesUp(100f, 159.9f));
+			Assert.True(VillageLife.KeepClearGivesUp(100f, 160f));
+			Assert.True(VillageLife.KeepClearGivesUp(100f, 2700f));
+		}
+
+		/// <summary>
+		/// Checks that a viking leaves the tough monster it let go alone until its time is up, and not once the monster
+		/// is after someone, nor any other monster
+		/// </summary>
+		[Fact]
+		public void LeavesAMonsterItLetGoAlone()
+		{
+			Assert.True(VillageLife.LetsGoOf(true, 700f, 100f, false));
+			Assert.False(VillageLife.LetsGoOf(true, 700f, 700f, false));
+			Assert.False(VillageLife.LetsGoOf(true, 700f, 100f, true));
+			Assert.False(VillageLife.LetsGoOf(false, 700f, 100f, false));
+		}
+
+		/// <summary>
 		/// Checks that the viking best able to block a tough monster's hits holds it off behind its shield, even one that
 		/// outruns it, throws vikings far or takes more than the village has, rather than keep clear or take cover - but
 		/// a group strong enough to charge one that doesn't throw them still charges
