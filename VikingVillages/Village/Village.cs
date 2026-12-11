@@ -1139,7 +1139,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the fires the village's vikings gather at - its own fire first, then the loaded fires in it a player
-		/// made gathering fires - looking again every FireCheckInterval seconds
+		/// made gathering fires (see LoadedObjects.Fires) - looking again every FireCheckInterval seconds, each look timed
+		/// for the test log's PerfLog
 		/// </summary>
 		/// <returns>The fires, which aren't to be changed</returns>
 		public List<Fireplace> GatherFires()
@@ -1156,18 +1157,16 @@ namespace VikingVillages
 			{
 				fires.Add(own);
 			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			long start = PerfLog.Start();
+			foreach (Fireplace found in LoadedObjects.Fires.Loaded())
 			{
-				if (instance.Value == null || !instance.Key.GetBool(GatherFireKey) || instance.Key.GetBool(VillagePaths.BonfireKey) || !Contains(instance.Key.GetPosition()))
-				{
-					continue;
-				}
-				Fireplace found = instance.Value.GetComponent<Fireplace>();
-				if (found != null && found != own)
+				ZDO zdo = found.m_nview.GetZDO();
+				if (found != own && zdo.GetBool(GatherFireKey) && !zdo.GetBool(VillagePaths.BonfireKey) && Contains(zdo.GetPosition()))
 				{
 					fires.Add(found);
 				}
 			}
+			PerfLog.End(PerfLog.FindGroup, "the village's gathering fires", start);
 			gatherFires = fires;
 			return(gatherFires);
 		}
@@ -1321,31 +1320,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks for the village's bonfire or campfire among the loaded objects
+		/// Looks for the village's bonfire or campfire among the loaded fires (see LoadedObjects.Fires) - the nearest
+		/// the village's middle marked as a village's fire, within its reach (see InFireReach)
 		/// </summary>
 		/// <returns>The fire, or null when it has none loaded</returns>
 		private Fireplace FindFire()
 		{
 			Fireplace nearest = null;
 			float nearestDistance = float.MaxValue;
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Fireplace candidate in LoadedObjects.Fires.Loaded())
 			{
-				if (instance.Value == null || !instance.Key.GetBool(VillagePaths.BonfireKey))
+				ZDO zdo = candidate.m_nview.GetZDO();
+				if (!zdo.GetBool(VillagePaths.BonfireKey))
 				{
 					continue;
 				}
-				float distance = Utils.DistanceXZ(instance.Key.GetPosition(), Middle);
-				if (distance <= Mathf.Max(Radius, FireReach) && distance < nearestDistance)
+				float distance = Utils.DistanceXZ(zdo.GetPosition(), Middle);
+				if (InFireReach(zdo.GetPosition(), Middle, Radius) && distance < nearestDistance)
 				{
-					Fireplace fire = instance.Value.GetComponent<Fireplace>();
-					if (fire != null)
-					{
-						nearest = fire;
-						nearestDistance = distance;
-					}
+					nearest = candidate;
+					nearestDistance = distance;
 				}
 			}
 			return(nearest);
+		}
+
+		/// <summary>
+		/// Checks whether a fire stands near enough a village's middle to be its fire - within its radius, or FireReach
+		/// of its middle for a village smaller than that
+		/// </summary>
+		/// <param name="at">Where the fire stands</param>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="radius">The village's radius, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool InFireReach(Vector3 at, Vector3 middle, float radius)
+		{
+			return(Utils.DistanceXZ(at, middle) <= Mathf.Max(radius, FireReach));
 		}
 
 		/// <summary>

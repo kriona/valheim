@@ -535,5 +535,19 @@ namespace VikingVillages.Tests
 			Assert.Contains("3 where the navmesh was never built", described);
 			Assert.Contains("2 whose spot on the navmesh lay inside the fence", described);
 		}
+
+		/// <summary>
+		/// Checks that a village's fire is looked for within its radius, measured across the ground, or within 30m of
+		/// its middle for a village smaller than that
+		/// </summary>
+		[Fact]
+		public void FireReachIsTheRadiusOrThirtyMeters()
+		{
+			Vector3 middle = new Vector3(100f, 40f, 100f);
+			Assert.True(Village.InFireReach(new Vector3(130f, 40f, 100f), middle, 10f));
+			Assert.False(Village.InFireReach(new Vector3(131f, 40f, 100f), middle, 10f));
+			Assert.True(Village.InFireReach(new Vector3(100f, 80f, 230f), middle, 130f));
+			Assert.False(Village.InFireReach(new Vector3(100f, 40f, 231f), middle, 130f));
+		}
 	}
 }
