@@ -24,6 +24,19 @@ You will now need to fight many mobs twice, and zombie Vikings are a challenging
 
 Even the fauna will fight you.
 
+## The Safe Circle
+
+The spawn stones keep the dead away. Within 100 meters of them:
+
+- No zombie or other undead creature (e.g., draugr, skeletons and ghosts) spawns - from the world's spawns, body piles, creature spawners or abandoned houses - and no zombie Viking raid comes to a base inside. Other raids still come, without their undead
+- Nothing rises from the dead - a creature slain inside stays dead and drops its loot straight away, and a player killed inside leaves an ordinary tombstone
+- The dead can't target anyone or any building inside, even someone shooting at them from inside. One chasing someone who runs inside gives up, and one with nothing to fight turns back at the edge, as monsters turn back from Haldor's and Hildir's camps
+- A shimmering wall like the force field over Haldor's and Hildir's camps marks the edge, with a soft white glow on the ground along its foot and white motes drifting up from it near you, and a faint ring of dots marks it on the map and minimap
+- A bright, pulsing white light floats over the spawn stones - read it with E to learn what it does
+- The first time you leave the circle, Hugin greets you and warns you about the dead
+
+Dungeons whose entrance is inside the circle keep their undead.
+
 ## Display
 
 - A zombie's skin is tinted, washed out and blotched with dark rotten patches
@@ -182,6 +195,10 @@ Death:
 Raids:
 
 - `VikingRaids` - zombie Vikings can raid your base, and `false` leaves them out of the raids, though a raid already underway carries on (default `true`)
+
+Safe Circle:
+
+- `SafeRadius` - meters around the spawn stones where no zombie or other undead creature spawns, rises, walks or hunts anyone, marked by a shimmering wall at its edge, a ring on the map and a white light over the stones, or `0` for none (default `100`)
 
 Viking Gear:
 

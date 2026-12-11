@@ -4,7 +4,8 @@ using Kriona.Vikings;
 namespace ZombieApocalypse
 {
 	/// <summary>
-	/// Turns the local player into a zombie viking when a zombie kills them, unless they have corpse run
+	/// Turns the local player into a zombie viking when a zombie kills them, unless they have corpse run or die inside
+	/// the safe circle
 	/// </summary>
 	/// <remarks>
 	/// OnDeath makes the player's corpse and tombstone, so the equipment they're wearing is read first, and their
@@ -25,6 +26,10 @@ namespace ZombieApocalypse
 		{
 			VikingCore.Pending = null;
 			if (!Plugin.TombstoneZombies.Value || !ServerCheck.Active || __instance != Player.m_localPlayer || !__instance.m_nview.IsOwner())
+			{
+				return;
+			}
+			if (SafeCircle.Contains(__instance.transform.position))
 			{
 				return;
 			}

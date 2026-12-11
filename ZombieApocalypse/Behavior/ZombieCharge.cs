@@ -108,7 +108,8 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
-		/// Hunts and rams the nearest enemy, or wanders when there's none, on the owner
+		/// Hunts and rams the nearest enemy outside the safe circle, or wanders when there's none, turning back at the
+		/// circle, on the owner
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		public void UpdateAI(float dt)
@@ -124,7 +125,7 @@ namespace ZombieApocalypse
 					target = enemy;
 				}
 			}
-			if (target != null && (target.IsDead() || Vector3.Distance(target.transform.position, transform.position) > GiveUpDistance))
+			if (target != null && (target.IsDead() || Vector3.Distance(target.transform.position, transform.position) > GiveUpDistance || SafeCircle.Shelters(target)))
 			{
 				target = null;
 			}
@@ -133,7 +134,10 @@ namespace ZombieApocalypse
 			if (target == null)
 			{
 				ai.SetTargetInfo(ZDOID.None);
-				ai.IdleMovement(dt);
+				if (!SafeCircleAI.TurnBack(ai, dt))
+				{
+					ai.IdleMovement(dt);
+				}
 				return;
 			}
 			ai.SetTargetInfo(target.GetZDOID());

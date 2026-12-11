@@ -369,8 +369,8 @@ namespace ZombieApocalypse
 
 		/// <summary>
 		/// Puts one or two zombie vikings in an abandoned house with no creatures of its own, by HouseChance, as it's
-		/// generated - which happens once, the first time its zone is - unless Viking Villages' PC vikings take the
-		/// house in, as one near an abandoned farm (see VillageLink.ClaimsHouse)
+		/// generated - which happens once, the first time its zone is - unless it stands inside the safe circle or Viking
+		/// Villages' PC vikings take the house in, as one near an abandoned farm (see VillageLink.ClaimsHouse)
 		/// </summary>
 		/// <param name="location">The location just placed</param>
 		/// <param name="position">Where it stands</param>
@@ -384,7 +384,7 @@ namespace ZombieApocalypse
 				return;
 			}
 			string name = (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name);
-			if (name == null || !name.StartsWith(HousePrefix, System.StringComparison.OrdinalIgnoreCase) || !IsEmpty(location) || VillageLink.ClaimsHouse(position) || Random.value >= HouseChance)
+			if (name == null || !name.StartsWith(HousePrefix, System.StringComparison.OrdinalIgnoreCase) || SafeCircle.Contains(position) || !IsEmpty(location) || VillageLink.ClaimsHouse(position) || Random.value >= HouseChance)
 			{
 				return;
 			}

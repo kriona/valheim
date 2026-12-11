@@ -19,6 +19,7 @@ namespace ZombieApocalypse
 		private const string VikingGearSection = "Viking Gear";
 		private const string PowersSection = "Forsaken Powers";
 		private const string RaidsSection = "Raids";
+		private const string SafeCircleSection = "Safe Circle";
 
 		/// <summary>
 		/// Undead creatures outside the Undead faction, and creatures that were never alive
@@ -56,6 +57,7 @@ namespace ZombieApocalypse
 		public static ConfigEntry<float> WorldPowerChance;
 		public static ConfigEntry<float> TombstonePowerChance;
 		public static ConfigEntry<float> PowerCooldown;
+		public static ConfigEntry<float> SafeRadius;
 
 		/// <summary>
 		/// The plugin's log
@@ -99,6 +101,7 @@ namespace ZombieApocalypse
 			TombstoneZombies = Config.Bind(DeathSection, "TombstoneZombies", true, "When a zombie kills you, your body gets back up as a zombie viking with your health, wearing your armor and carrying your things, and leaves them in your tombstone when it's killed - food, silver ore and ingots, and spirit weapons stay in your tombstone");
 			VikingRaids = Config.Bind(RaidsSection, "VikingRaids", true, "Zombie vikings can raid your base in any biome, armed for the biome it's in - false leaves them out of the raids, though a raid already underway carries on");
 			VikingRaids.SettingChanged += (sender, args) => VikingRaid.UpdateEnabled();
+			SafeRadius = Config.Bind(SafeCircleSection, "SafeRadius", 100f, new ConfigDescription("Meters around the spawn stones where no zombie or other undead creature spawns, rises, walks or hunts anyone, marked by a shimmering wall at its edge, a ring on the map and a white light over the stones - 0 for none", new AcceptableValueRange<float>(0f, 5000f)));
 			VikingSettings.ZombieArmorChance = Config.Bind(VikingGearSection, "ZombieArmorChance", 65, new ConfigDescription("Percent chance that a zombie viking of the world wears armor - always the set's chest and legs", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.HelmetChance = Config.Bind(VikingGearSection, "HelmetChance", 50, new ConfigDescription("Percent chance that a zombie viking wearing armor also wears the set's helmet", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.CapeChance = Config.Bind(VikingGearSection, "CapeChance", 50, new ConfigDescription("Percent chance that a zombie viking wearing armor also wears the set's cape - from the Mountains on, every one wears one", new AcceptableValueRange<int>(0, 100)));
@@ -138,9 +141,9 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
-		/// Forgets the deaths and blocks under way, takes the vikings' spawns and Hugin's tip about silver out of the
-		/// game, has the server remove the zombies, and in a world, hides the zombies and their corpses until then and
-		/// takes the raid, the mages' spells and the traders' lines out of it
+		/// Forgets the deaths and blocks under way, takes the vikings' spawns, Hugin's tips and the safe circle's wall,
+		/// light and map ring out of the game, has the server remove the zombies, and in a world, hides the zombies and
+		/// their corpses until then and takes the raid, the mages' spells and the traders' lines out of it
 		/// </summary>
 		private static void SwitchOff()
 		{
@@ -152,6 +155,8 @@ namespace ZombieApocalypse
 			VikingSpawns.RemoveFromBodyPiles();
 			VikingSpawns.RemoveFromSpawnLists();
 			SilverHint.Remove();
+			SafeCircleHint.Remove();
+			SafeCircleScene.Remove();
 			ZombieSweep.Request();
 			if (ZNet.instance == null)
 			{
@@ -185,13 +190,18 @@ namespace ZombieApocalypse
 
 		/// <summary>
 		/// Reads the config file again once it has been saved, and shares or puts back the server's settings after a
-		/// change, whether or not the mod is on, and sweeps the zombies out of the world once it's off
+		/// change, whether or not the mod is on, sweeps the zombies out of the world once it's off, and shows the safe
+		/// circle while it's on
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
 			ConfigSync.Update();
 			ZombieSweep.Update();
+			if (ModSwitch.IsOn)
+			{
+				SafeCircleScene.Update();
+			}
 		}
 
 		/// <summary>

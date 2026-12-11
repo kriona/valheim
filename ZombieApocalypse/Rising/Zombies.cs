@@ -65,14 +65,18 @@ namespace ZombieApocalypse
 
 		/// <summary>
 		/// Decides whether a creature that's dying rises as a zombie, rolling RiseChance for one that can - never on a
-		/// server without the mod, when it was killed by spirit damage, or when it took FireStaysDead of its damage as
-		/// fire
+		/// server without the mod, inside the safe circle, when it was killed by spirit damage, or when it took
+		/// FireStaysDead of its damage as fire
 		/// </summary>
 		/// <param name="character">The dying creature</param>
 		/// <returns>True when it rises</returns>
 		public static bool ShouldRise(Character character)
 		{
 			if (!ServerCheck.Active || character.IsPlayer() || character.IsBoss() || ZombieState.IsZombie(character))
+			{
+				return(false);
+			}
+			if (SafeCircle.Contains(character.transform.position))
 			{
 				return(false);
 			}
