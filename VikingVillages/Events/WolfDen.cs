@@ -130,8 +130,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="middle">The farmhouse's middle, on its floor</param>
 		/// <param name="reach">How far from its middle to look, in meters</param>
-		/// <param name="used">Given where each used piece stands, its doors among them</param>
-		/// <param name="doors">Given where each door stands</param>
+		/// <param name="used">Given where each used piece stands, its doors among them by their doorways' middles</param>
+		/// <param name="doors">Given where the middle of each door's doorway stands (see VikingDoors.DoorwayMiddle)</param>
 		private static void FindUsed(Vector3 middle, float reach, List<Vector3> used, List<Vector3> doors)
 		{
 			HashSet<Component> seen = new HashSet<Component>();
@@ -146,11 +146,14 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				used.Add(piece.transform.position);
-				if (door != null)
+				if (door == null)
 				{
-					doors.Add(door.transform.position);
+					used.Add(piece.transform.position);
+					continue;
 				}
+				Vector3 doorway = VikingDoors.DoorwayMiddle(door);
+				used.Add(doorway);
+				doors.Add(doorway);
 			}
 		}
 

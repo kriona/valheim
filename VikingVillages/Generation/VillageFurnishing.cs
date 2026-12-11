@@ -2331,8 +2331,8 @@ namespace VikingVillages
 			private FloorGrid grid;
 
 			/// <summary>
-			/// Where the house's doors stand, and which way each faces, level - the way its frame faces, which doesn't swing
-			/// as the door opens
+			/// Where the middles of the house's doors' doorways stand (see VikingDoors.DoorwayMiddle), and which way each
+			/// faces, level - the way its frame faces, which doesn't swing as the door opens
 			/// </summary>
 			private readonly List<Vector3> doors = new List<Vector3>();
 			private readonly List<Vector3> doorFacings = new List<Vector3>();
@@ -2539,7 +2539,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the house's doors - where each stands and which way it faces
+			/// Finds the house's doors - where the middle of each one's doorway stands and which way it faces
 			/// </summary>
 			private void FindDoors()
 			{
@@ -2550,9 +2550,14 @@ namespace VikingVillages
 						continue;
 					}
 					Door door = collider.GetComponentInParent<Door>();
-					if (door != null && !doors.Contains(door.transform.position))
+					if (door == null)
 					{
-						doors.Add(door.transform.position);
+						continue;
+					}
+					Vector3 middle = VikingDoors.DoorwayMiddle(door);
+					if (!doors.Contains(middle))
+					{
+						doors.Add(middle);
 						Vector3 facing = door.transform.forward;
 						facing.y = 0f;
 						doorFacings.Add(facing.normalized);

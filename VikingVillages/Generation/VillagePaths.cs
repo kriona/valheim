@@ -400,7 +400,8 @@ namespace VikingVillages
 			public float Yaw;
 
 			/// <summary>
-			/// Where the house's doors stand, or null before they're found
+			/// Where the middles of the house's doors' doorways stand (see VikingDoors.DoorwayMiddle), or null before
+			/// they're found
 			/// </summary>
 			public List<Vector3> Doors;
 		}

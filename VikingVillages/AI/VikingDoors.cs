@@ -305,6 +305,13 @@ namespace VikingVillages
 			public float RouteUntil;
 
 			/// <summary>
+			/// When it last worked out its way through the doors (see Steer), in Time.time seconds, or -1 before it has -
+			/// so the debug hover text tells a door state it's acting on from one left over from a walk it stopped, like a
+			/// wait at a door it isn't walking through any more
+			/// </summary>
+			public float SteeredAt = -1f;
+
+			/// <summary>
 			/// Whether it's waiting beside a door for the doorway to clear, since when, in Time.time seconds, or -1 while
 			/// it isn't, the door it's waiting at, and when it last waited there - so its wait carries on while it steps
 			/// about beside the door
@@ -814,6 +821,7 @@ namespace VikingVillages
 			VikingState state = states.GetOrCreateValue(viking);
 			Vector3 position = viking.transform.position;
 			state.Waiting = false;
+			state.SteeredAt = Time.time;
 			if (state.CrossDoor != null)
 			{
 				if (StillCrossing(state, position))
@@ -1170,13 +1178,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes what a viking is doing at doors, for the debug hover text - the door its route goes through, and
 		/// whether it's walking to it, crossing it - lining up in front of it first, when it is (see Steer) - or waiting
-		/// for it, and what for, and where its way leads
+		/// for it, and what for, and where its way leads. A viking that hasn't worked out its way through the doors lately
+		/// (see DoorGeometry.SteeredLately) isn't walking anywhere through them, so what's left from its last walk isn't
+		/// described
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		/// <returns>The line, ending in a line break, or nothing when it knows of no door or has none on its way</returns>
+		/// <returns>The line, ending in a line break, or nothing when it knows of no door, has none on its way or isn't
+		/// walking through them now</returns>
 		public static string DebugLine(Character viking)
 		{
-			if (viking == null || !states.TryGetValue(viking, out VikingState state))
+			if (viking == null || !states.TryGetValue(viking, out VikingState state) || !DoorGeometry.SteeredLately(state.SteeredAt, Time.time))
 			{
 				return("");
 			}
@@ -3973,6 +3984,19 @@ namespace VikingVillages
 		internal static int OpenedSide(VikingDoors.DoorInfo info, Vector3 position)
 		{
 			return((Along(info, 1, position) >= 0f) ? 1 : -1);
+		}
+
+		/// <summary>
+		/// Checks whether a viking has worked out its way through the doors lately - within WaitGap, the break after which
+		/// a wait at a door starts over too - so what it's doing at doors is still going on rather than left from a walk
+		/// it stopped, like one standing to talk
+		/// </summary>
+		/// <param name="steeredAt">When it last worked out its way, or a negative number when it never has</param>
+		/// <param name="now">The time, in seconds</param>
+		/// <returns>True when it has</returns>
+		internal static bool SteeredLately(float steeredAt, float now)
+		{
+			return(steeredAt >= 0f && now - steeredAt <= VikingDoors.WaitGap);
 		}
 
 		/// <summary>

@@ -1016,5 +1016,20 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float>()));
 		}
+
+		/// <summary>
+		/// Checks that a viking's doings at doors count as going on only within WaitGap of when it last worked out its way
+		/// through them, and never before it has - so a wait left from a walk it stopped to talk isn't shown as running
+		/// past its limit
+		/// </summary>
+		[Fact]
+		public void DoorDoingsAreCurrentOnlyWhileSteeredLately()
+		{
+			Assert.False(DoorGeometry.SteeredLately(-1f, 100f));
+			Assert.True(DoorGeometry.SteeredLately(100f, 100f));
+			Assert.True(DoorGeometry.SteeredLately(100f, 100f + VikingDoors.WaitGap));
+			Assert.False(DoorGeometry.SteeredLately(100f, 100.1f + VikingDoors.WaitGap));
+			Assert.False(DoorGeometry.SteeredLately(100f, 113f));
+		}
 	}
 }

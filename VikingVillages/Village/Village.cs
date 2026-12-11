@@ -1967,17 +1967,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where a house's doors stand
+		/// Finds where a house's doors stand, each by the middle of its doorway (see VikingDoors.DoorwayMiddle)
 		/// </summary>
 		/// <param name="house">The house</param>
-		/// <returns>The doors' positions</returns>
+		/// <returns>The middles of the doors' doorways</returns>
 		public static List<Vector3> Doors(VillagePaths.House house)
 		{
-			return(DoorPieces(house).ConvertAll((ZNetView view) => view.transform.position));
+			return(DoorPieces(house).ConvertAll((ZNetView view) => VikingDoors.DoorwayMiddle(view.GetComponent<Door>())));
 		}
 
 		/// <summary>
-		/// Finds a house's doors - the doors loaded within its walls or just outside them
+		/// Finds a house's doors - the doors loaded whose doorways' middles stand within its walls or just outside them
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The doors' pieces</returns>
@@ -1990,7 +1990,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Utils.DistanceXZ(door.transform.position, house.Center) <= house.HalfSize + DoorReach)
+				if (Utils.DistanceXZ(VikingDoors.DoorwayMiddle(door), house.Center) <= house.HalfSize + DoorReach)
 				{
 					doors.Add(door.m_nview);
 				}

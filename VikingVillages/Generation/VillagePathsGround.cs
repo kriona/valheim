@@ -167,7 +167,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds each house's doors among the objects around the village - the doors within DoorReach of its walls
+		/// Finds each house's doors among the objects around the village - the doors within DoorReach of its walls, each
+		/// by the middle of its doorway (see VikingDoors.DoorwayMiddle)
 		/// </summary>
 		/// <param name="houses">The houses, given their doors</param>
 		/// <param name="blockers">The objects around the village</param>
@@ -179,9 +180,15 @@ namespace VikingVillages
 				house.Doors = new List<Vector3>();
 				foreach (Blocker blocker in blockers)
 				{
-					if (blocker.View != null && blocker.View.GetComponent<Door>() != null && Utils.DistanceXZ(blocker.View.transform.position, house.Center) <= house.HalfSize + DoorReach)
+					Door door = ((blocker.View != null) ? blocker.View.GetComponent<Door>() : null);
+					if (door == null)
 					{
-						house.Doors.Add(blocker.View.transform.position);
+						continue;
+					}
+					Vector3 middle = VikingDoors.DoorwayMiddle(door);
+					if (Utils.DistanceXZ(middle, house.Center) <= house.HalfSize + DoorReach)
+					{
+						house.Doors.Add(middle);
 					}
 				}
 				houses[i] = house;
