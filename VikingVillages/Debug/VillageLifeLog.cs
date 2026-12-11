@@ -1928,9 +1928,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to (see DescribeMiss)
-		/// and how far it stood from the bed's nearest edge against the reach it lies down from (see BedEdgeReach) - and
-		/// counts what was wrong
+		/// How far from a point beside a bed (see BedSides) the navmesh is looked for, and the most it can stand above the
+		/// bed's floor - less than a bed's top, so the navmesh on the bed isn't taken for the floor - in meters
+		/// </summary>
+		private const float BedSideProbe = 0.5f;
+		private const float BedSideRise = 0.3f;
+
+		/// <summary>
+		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to and how the floor
+		/// beside the bed stands (see FloorBesideBed and DescribeMiss) - or the spot itself when the floor beside it has no
+		/// navmesh - and how far it stood from the bed's nearest edge against the reach it lies down from (see
+		/// BedEdgeReach), and counts what was wrong. The spot, the bed's spawn point, lies on the bed's top, whose navmesh
+		/// no path reaches, so the paths are tested to the floor beside it
 		/// </summary>
 		/// <param name="bed">The bed</param>
 		/// <param name="spot">Where it walked to lie down in it</param>
@@ -1941,8 +1950,11 @@ namespace VikingVillages
 			{
 				return("");
 			}
-			string detail = DescribeMiss(spot, bed.transform.position, out string trouble);
+			bool beside = FloorBesideBed(bed, out Vector3 floor, out int side);
+			string detail = DescribeMiss((beside ? floor : spot), bed.transform.position, out string trouble);
+			string besideText = (beside ? "the floor beside it at " + floor.ToString("F1") + ", " + ((side == 0) ? "on the side facing the viking" : "on side " + side + " of 4, with none on the side facing the viking") + ", is " : "with no navmesh on the floor beside it within " + BedSideProbe.ToString("F1") + "m of " + (BedSides.Out + BedSideProbe).ToString("F1") + "m out from its sides, the spot is ");
 			TestLog.Count("Beds out of reach, by what's wrong", trouble);
+			TestLog.Count("Beds out of reach, by the floor beside them", (beside ? "navmesh beside it" : "no navmesh beside it"));
 			WearNTear piece = bed.GetComponent<WearNTear>();
 			string edge = "";
 			if (piece != null)
@@ -1951,7 +1963,58 @@ namespace VikingVillages
 				Vector3 nearest = NearestPoint(piece, feet + Vector3.up * BedEdgeKnee);
 				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking, which lies down within " + BedEdgeReach.ToString("F1") + "m of it";
 			}
-			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, which is " + detail + edge);
+			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge);
+		}
+
+		/// <summary>
+		/// Finds a point on the navmesh on the floor beside a bed - at one of the points beside its solid colliders'
+		/// bounds (see BedSides.Points), the side facing the viking first, within BedSideProbe of it and no more than
+		/// BedSideRise above or below the floor the bed stands on, which is where the bed itself stands
+		/// </summary>
+		/// <param name="bed">The bed</param>
+		/// <param name="point">Given the point, or the bed's position when there's none</param>
+		/// <param name="side">Given which of the points it was - 0 for the side facing the viking, and 1 to 4 for the
+		/// bed's sides - or -1 when there's none</param>
+		/// <returns>False when the floor beside the bed has no navmesh</returns>
+		private bool FloorBesideBed(Bed bed, out Vector3 point, out int side)
+		{
+			point = bed.transform.position;
+			side = -1;
+			bool any = false;
+			Bounds bounds = new Bounds(point, Vector3.zero);
+			foreach (Collider collider in bed.GetComponentsInChildren<Collider>())
+			{
+				if (collider == null || collider.isTrigger || !collider.enabled)
+				{
+					continue;
+				}
+				if (!any)
+				{
+					bounds = collider.bounds;
+					any = true;
+				}
+				else
+				{
+					bounds.Encapsulate(collider.bounds);
+				}
+			}
+			float floor = bed.transform.position.y;
+			Vector3 feet = transform.position;
+			List<Vector3> points = BedSides.Points(bounds.center, bounds.extents, floor, feet);
+			// With the viking right over the bed's middle there's no side facing it, so the sides are numbered from the
+			// first point
+			int first = ((points.Count > 4) ? 0 : 1);
+			for (int i = 0; i < points.Count; i++)
+			{
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, points[i], BedSideProbe, Pathfinding.AgentType.Humanoid) || Mathf.Abs(valid.y - floor) > BedSideRise)
+				{
+					continue;
+				}
+				point = valid;
+				side = i + first;
+				return(true);
+			}
+			return(false);
 		}
 
 		/// <summary>

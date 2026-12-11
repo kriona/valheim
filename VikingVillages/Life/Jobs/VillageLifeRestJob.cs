@@ -16,6 +16,21 @@ namespace VikingVillages
 		private const float WorkBedFirst = 20000f;
 
 		/// <summary>
+		/// The beds the vikings this client runs couldn't get to, which each passes over for a game day (see
+		/// UnreachableBeds)
+		/// </summary>
+		private static readonly UnreachableBeds unreachableBeds = new UnreachableBeds();
+
+		/// <summary>
+		/// The game's time now, in seconds, for the beds the vikings pass over (see UnreachableBeds)
+		/// </summary>
+		/// <returns>The time</returns>
+		private static double BedClock()
+		{
+			return((ZNet.instance != null) ? ZNet.instance.GetTimeSeconds() : 0.0);
+		}
+
+		/// <summary>
 		/// Resting at night - lying in a free bed in the village, or else sitting on a chair or the floor of its house -
 		/// and getting up in the morning, after a moment and maybe with a stretch
 		/// </summary>
@@ -227,13 +242,14 @@ namespace VikingVillages
 						retryAt = Time.time + BedRetryWait;
 						return(false);
 					}
-					if (failed && (bed != null || chair != null))
+					// Still held up, it tries another bed, and only once there's none does it rest on the floor
+					bool missedBed = (failed && bed != null);
+					if (missedBed && PassOverBed())
 					{
-						if (bed != null)
-						{
-							Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + bed.transform.position.ToString("F0") + ", so it rests on the floor instead" + life.DescribeBedMiss(bed, spot));
-							life.ReleaseObject(bed.GetComponent<ZNetView>());
-						}
+						return(false);
+					}
+					if (missedBed || (failed && chair != null))
+					{
 						if (chair != null)
 						{
 							life.ReleaseObject(chair.GetComponentInParent<ZNetView>());
@@ -286,6 +302,39 @@ namespace VikingVillages
 					}
 				}
 				return(false);
+			}
+
+			/// <summary>
+			/// Gives up on the bed it couldn't get to, passing it over for a game day (see UnreachableBeds), and looks for
+			/// another free bed (see FindBed) - writing to the log what it does next, and counting it
+			/// </summary>
+			/// <returns>True when it found another bed and is on its way there, or false when it rests on the floor, or by
+			/// the fire with no house of the village standing, with the bed let go</returns>
+			private bool PassOverBed()
+			{
+				Bed missed = bed;
+				ZNetView view = missed.GetComponent<ZNetView>();
+				if (view != null && view.IsValid())
+				{
+					double day = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800.0);
+					unreachableBeds.Note(life.nview.GetZDO().m_uid, view.GetZDO().m_uid, BedClock(), day);
+				}
+				life.ReleaseObject(view);
+				bed = null;
+				Bed next = FindBed();
+				string rests = ((next != null) ? "another bed" : (hasHouse ? "the floor" : "by the fire"));
+				string then = ((next != null) ? "tries the bed at " + next.transform.position.ToString("F0") + " instead" : (hasHouse ? "rests on the floor instead" : "rests out by the fire instead"));
+				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + missed.transform.position.ToString("F0") + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, spot));
+				TestLog.Count("Beds out of reach, by where the viking rests then", rests);
+				if (next == null)
+				{
+					return(false);
+				}
+				bed = next;
+				spot = next.m_spawnPoint.position;
+				bedTries = 0;
+				nextRenew = Time.time + ClaimRenew;
+				return(true);
 			}
 
 			/// <summary>
@@ -453,7 +502,8 @@ namespace VikingVillages
 			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
 			/// sleeps in. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
 			/// only ever theirs, and theirs ahead of any other. A tavern's bed a player has rented for the night (see CityInn)
-			/// is left to them. Passing over the bed it calls its own is logged, with why
+			/// is left to them, and a bed the viking couldn't get to less than a game day ago is passed over (see
+			/// UnreachableBeds). Passing over the bed it calls its own is logged, with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
 			private Bed FindBed()
@@ -464,6 +514,7 @@ namespace VikingVillages
 				List<CityHomes.Place> places = CityHomes.Places(life.village);
 				bool city = (places.Count > 0);
 				List<CityMarks.WorkBed> workBeds = (city ? CityMarks.WorkBeds(life.village) : new List<CityMarks.WorkBed>());
+				double now = BedClock();
 				Bed best = null;
 				bool bestShared = false;
 				float bestScore = float.MaxValue;
@@ -479,7 +530,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view) || CityInn.RenterNow(zdo) != 0L)
+					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view) || CityInn.RenterNow(zdo) != 0L || unreachableBeds.PassesOver(self.m_uid, zdo.m_uid, now))
 					{
 						continue;
 					}
@@ -563,6 +614,10 @@ namespace VikingVillages
 				if (candidate.GetOwner() != 0L)
 				{
 					return(where + " was claimed by a player");
+				}
+				if (unreachableBeds.PassesOver(self.m_uid, zdo.m_uid, BedClock()))
+				{
+					return(where + " couldn't be reached less than a day ago, so it's passed over for a day from then");
 				}
 				if (!life.IsFree(view))
 				{
