@@ -17,14 +17,14 @@ Each biome has a folder named for it - `Meadows`, `BlackForest`, `Swamp`, `Mount
 - A folder per station building, like `Workbench` - and `Forge` from the Black Forest on. A village builds one design from each, and gets only the crafting stations these buildings have
 - `Template` - designs to start new ones from, which aren't built into the DLL
 
-A design's file name ends with its number and tier, like `Meadows_House_1A` or `Meadows_Workbench_1C`. A design with no tier is listed by `kri_vv_blueprints` and not used.
+A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `kri_vv_blueprints` and not used.
 
 A biome with no folder builds the game's own farmhouses, furnished by the mod.
 
 ## Setting Up
 
 1. Install PlanBuild (it needs Jötunn) for a test world - a client with PlanBuild can't join a server without it
-2. In `BepInEx\config\marcopogo.PlanBuild.cfg`, turn off "Add player prefix to file name", so a design saves as `Meadows_House_1A.blueprint` rather than `<Player>_Meadows_House_1A.blueprint`
+2. In `BepInEx\config\marcopogo.PlanBuild.cfg`, turn off "Add player prefix to file name", so a design saves as `Meadows_House_A_1.blueprint` rather than `<Player>_Meadows_House_A_1.blueprint`
 3. Copy the blueprints from `BepInEx\config\PlanBuild\blueprints` to their folder here
 4. To edit a design from here in game, turn on Viking Villages' `ReloadPlanBuildBlueprints` setting in its `[Debug]` section. A blueprint copied into `BepInEx\config\PlanBuild\blueprints` then shows up on the Blueprint Rune within a second, and one copied over, or whose `.png` was, is loaded again. Without it, PlanBuild only finds new files when the game starts or from the refresh button on the Local tab of its blueprint list
 
@@ -39,7 +39,7 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - Give a village design at least one door, which it's turned to face the bonfire by - one with no door isn't used
 - Stand it on floors. Its lowest floor goes on the ground, and the floors within half a meter of it count as on the ground (see below). A design with no floor stands its lowest piece on the ground
 - Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces, wherever its center was
-- Select it with the Blueprint Rune and save it with a short name ending in its number and tier
+- Select it with the Blueprint Rune and save it with a short name ending in its tier and number, like `Meadows_House_A_3`
 - Copy it to its folder, rebuild the mod, and run `kri_vv_blueprints` in game to check it
 
 ## Changing a Design

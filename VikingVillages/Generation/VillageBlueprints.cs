@@ -349,7 +349,7 @@ namespace VikingVillages
 		/// when it's in no biome's folder or has no tier, which leaves it unused
 		/// </summary>
 		/// <param name="design">The design</param>
-		/// <param name="relative">Its path under Blueprints/Villages, like Meadows/Houses/Meadows_House_1A.blueprint</param>
+		/// <param name="relative">Its path under Blueprints/Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
 		internal static void PlaceInFolders(Design design, string relative)
 		{
 			if (BlueprintPlan.ReadFolders(relative, out string biome, out string kind))
@@ -364,7 +364,7 @@ namespace VikingVillages
 			design.Tier = BlueprintPlan.TierOf(design.File);
 			if (design.Tier == '\0')
 			{
-				design.Problems.Add("its file name doesn't end with its number and tier, like House_1A - not used");
+				design.Problems.Add("its file name doesn't end with its tier and number, like House_A_1 - not used");
 			}
 		}
 

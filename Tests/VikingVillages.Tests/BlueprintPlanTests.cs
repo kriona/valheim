@@ -50,13 +50,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a tier is the letter a file name ends with after its number, in upper case
+		/// Checks that a tier is the letter before the number a file name ends with, each after an underscore, in upper
+		/// case
 		/// </summary>
 		/// <param name="file">The file name</param>
 		/// <param name="tier">The tier, or a space for none</param>
 		[Theory]
-		[InlineData("Meadows_House_1A.blueprint", 'A')]
-		[InlineData("Meadows_Workbench_12c", 'C')]
+		[InlineData("Meadows_House_A_1.blueprint", 'A')]
+		[InlineData("Meadows_House_A_2.blueprint", 'A')]
+		[InlineData("Meadows_Workbench_c_12", 'C')]
+		[InlineData("B_3", 'B')]
+		[InlineData("Meadows_House_1A.blueprint", ' ')]
+		[InlineData("Template_Meadows_House_A.blueprint", ' ')]
+		[InlineData("Meadows_House_AB_1.blueprint", ' ')]
+		[InlineData("Meadows_House_A_1b.blueprint", ' ')]
+		[InlineData("Meadows_House_A_.blueprint", ' ')]
 		[InlineData("Shed.blueprint", ' ')]
 		[InlineData("House_2.blueprint", ' ')]
 		[InlineData("B", ' ')]
@@ -71,11 +79,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ReadsTheFolders()
 		{
-			Assert.True(BlueprintPlan.ReadFolders("Meadows/Workbench/Meadows_Workbench_1A.blueprint", out string biome, out string kind));
+			Assert.True(BlueprintPlan.ReadFolders("Meadows/Workbench/Meadows_Workbench_A_1.blueprint", out string biome, out string kind));
 			Assert.Equal("Meadows", biome);
 			Assert.Equal("Workbench", kind);
-			Assert.False(BlueprintPlan.ReadFolders("Meadows/Meadows_House_1A.blueprint", out _, out _));
-			Assert.False(BlueprintPlan.ReadFolders("Meadows/Houses/Old/Meadows_House_1A.blueprint", out _, out _));
+			Assert.False(BlueprintPlan.ReadFolders("Meadows/Meadows_House_A_1.blueprint", out _, out _));
+			Assert.False(BlueprintPlan.ReadFolders("Meadows/Houses/Old/Meadows_House_A_1.blueprint", out _, out _));
 		}
 
 		/// <summary>

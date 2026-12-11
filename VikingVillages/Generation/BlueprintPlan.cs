@@ -11,7 +11,7 @@ namespace VikingVillages
 	/// <remarks>
 	/// A biome's designs are in Blueprints\Villages\&lt;Biome&gt;\: its houses in Houses\, and each station building in a
 	/// folder of its own, like Workbench\. A village builds one design from each station folder and houses for the rest.
-	/// A design's tier is the letter at the end of its file name, like the A of Meadows_House_1A - a village of up to 3
+	/// A design's tier is the letter before the number at the end of its file name, like the A of Meadows_House_A_1 - a village of up to 3
 	/// houses uses tier A, one of 4 uses A and B with at least one B, and one of 5 or more uses A, B and C with at least
 	/// one C
 	/// </remarks>
@@ -74,26 +74,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a design's tier from its file name - the letter it ends with, after the design's number, like the A of
-		/// Meadows_House_1A
+		/// Reads a design's tier from its file name - the letter before the design's number at its end, each after an
+		/// underscore, like the A of Meadows_House_A_1
 		/// </summary>
 		/// <param name="file">The design's file name, with or without its extension</param>
-		/// <returns>The tier's letter in upper case, or '\0' when the name doesn't end with a number and a letter</returns>
+		/// <returns>The tier's letter in upper case, or '\0' when the name doesn't end with a letter and a number</returns>
 		internal static char TierOf(string file)
 		{
 			string name = System.IO.Path.GetFileNameWithoutExtension(file);
-			if (string.IsNullOrEmpty(name) || name.Length < 2)
+			if (string.IsNullOrEmpty(name))
 			{
 				return('\0');
 			}
-			char last = name[name.Length - 1];
-			return((char.IsLetter(last) && char.IsDigit(name[name.Length - 2])) ? char.ToUpperInvariant(last) : '\0');
+			string[] parts = name.Split('_');
+			if (parts.Length < 2)
+			{
+				return('\0');
+			}
+			string tier = parts[parts.Length - 2];
+			string number = parts[parts.Length - 1];
+			if (tier.Length != 1 || !char.IsLetter(tier[0]) || number.Length == 0)
+			{
+				return('\0');
+			}
+			foreach (char digit in number)
+			{
+				if (!char.IsDigit(digit))
+				{
+					return('\0');
+				}
+			}
+			return(char.ToUpperInvariant(tier[0]));
 		}
 
 		/// <summary>
 		/// Reads which biome and folder a village design is in, from its path under Blueprints\Villages
 		/// </summary>
-		/// <param name="relative">Its path under Blueprints\Villages, like Meadows/Houses/Meadows_House_1A.blueprint</param>
+		/// <param name="relative">Its path under Blueprints\Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
 		/// <param name="biome">Set to its biome's folder, like Meadows</param>
 		/// <param name="kind">Set to its folder in the biome, like Houses or Workbench</param>
 		/// <returns>False when it isn't in a folder of a biome's folder</returns>

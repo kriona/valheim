@@ -17,9 +17,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WatchesBlueprintsThumbnailsAndFolders()
 		{
-			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\PlanBuild\blueprints\Meadows_House_1A.blueprint"));
+			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\PlanBuild\blueprints\Meadows_House_A_1.blueprint"));
 			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\old\House.VBUILD"));
-			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\PlanBuild\blueprints\Meadows_House_1A.png"));
+			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\PlanBuild\blueprints\Meadows_House_A_1.png"));
 			Assert.True(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\PlanBuild\blueprints\Houses"));
 			Assert.False(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\LogOutput.log"));
 			Assert.False(PlanBuildReload.IsWatched(@"C:\Valheim\BepInEx\config\kriona.VikingVillages.cfg"));
@@ -31,9 +31,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LoadsOnlyBlueprintFiles()
 		{
-			Assert.True(PlanBuildReload.IsBlueprint("Meadows_House_1A.blueprint"));
+			Assert.True(PlanBuildReload.IsBlueprint("Meadows_House_A_1.blueprint"));
 			Assert.True(PlanBuildReload.IsBlueprint("House.Vbuild"));
-			Assert.False(PlanBuildReload.IsBlueprint("Meadows_House_1A.png"));
+			Assert.False(PlanBuildReload.IsBlueprint("Meadows_House_A_1.png"));
 			Assert.False(PlanBuildReload.IsBlueprint("Houses"));
 		}
 
@@ -63,7 +63,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ThumbnailIsBesideBlueprint()
 		{
-			Assert.Equal(@"C:\Valheim\blueprints\Meadows_House_1A.png", PlanBuildReload.ThumbnailPath(@"C:\Valheim\blueprints\Meadows_House_1A.blueprint"));
+			Assert.Equal(@"C:\Valheim\blueprints\Meadows_House_A_1.png", PlanBuildReload.ThumbnailPath(@"C:\Valheim\blueprints\Meadows_House_A_1.blueprint"));
 			Assert.Equal(@"C:\Valheim\old\House.png", PlanBuildReload.ThumbnailPath(@"C:\Valheim\old\House.vbuild"));
 		}
 

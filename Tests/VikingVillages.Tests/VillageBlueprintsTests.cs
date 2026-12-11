@@ -297,8 +297,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PlacesAVillageDesignInItsFolders()
 		{
-			VillageBlueprints.Design house = new VillageBlueprints.Design { File = "Meadows_House_1B.blueprint" };
-			VillageBlueprints.PlaceInFolders(house, "Meadows/Houses/Meadows_House_1B.blueprint");
+			VillageBlueprints.Design house = new VillageBlueprints.Design { File = "Meadows_House_B_1.blueprint" };
+			VillageBlueprints.PlaceInFolders(house, "Meadows/Houses/Meadows_House_B_1.blueprint");
 			Assert.Equal("Meadows", house.Biome);
 			Assert.Equal("Houses", house.Kind);
 			Assert.Equal('B', house.Tier);
