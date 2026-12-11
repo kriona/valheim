@@ -451,6 +451,13 @@ namespace VikingVillages
 		private static readonly List<BackPath> upPaths = new List<BackPath>();
 
 		/// <summary>
+		/// Whether a viking has no way to the point before a door into its target's room that stands on another floor
+		/// (see NoWayToDoor), worked out for a door and the viking's spot, the spot kept in BackPath.Target, and kept for
+		/// BackPathLife when it hasn't, or NoBackPathLife when it has
+		/// </summary>
+		private static readonly List<BackPath> doorPaths = new List<BackPath>();
+
+		/// <summary>
 		/// Whether the path from just past a room's door, out of the room, to a target leads back in through the doorway
 		/// (see PathBackIn), worked out for a door and the target, and kept for BackPathLife when it does, or
 		/// NoBackPathLife when it doesn't
@@ -1505,7 +1512,9 @@ namespace VikingVillages
 		/// doorway (see PathBackIn), so it leaves the room the way its path goes rather than crossing back and forth.
 		/// A room with its own door inside a house, like a bedroom upstairs, is walked to through its door by a viking in
 		/// the same house rather than out of the house (see DoorInHouse), and by a viking outside through the house's
-		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms)
+		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms). Going in,
+		/// it leaves out a door whose point before it stands on another floor the viking has no way to (see NoWayToDoor),
+		/// as for a door off an upper landing that's only reached across the target's own floor
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1558,6 +1567,7 @@ namespace VikingVillages
 			else
 			{
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
+				rooms.RemoveAll((Room room) => NoWayToDoor(room, position));
 			}
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
@@ -1779,6 +1789,45 @@ namespace VikingVillages
 			}
 			upPaths.Add(new BackPath { Door = room.Door, Target = target, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
 			PerfLog.End(PerfLog.LifeGroup, "doors: way up into a room", start);
+			return(cut);
+		}
+
+		/// <summary>
+		/// Checks whether a door into a target's room is left out of a viking's way in - the point before the door on the
+		/// viking's side stands on another floor than the viking (see DoorGeometry.OnOtherFloor) and the viking has no way
+		/// there (see NoWayUp), as for a door upstairs between a landing and a room off it that's only walked to across the
+		/// target's own floor, which a viking on the ground floor below the room can't get to. Keeps what it found for the
+		/// door and the viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, and writes to the log
+		/// and counts it when it is
+		/// </summary>
+		/// <param name="room">The target's room</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>True when it's left out</returns>
+		private static bool NoWayToDoor(Room room, Vector3 position)
+		{
+			Vector3 before = DoorGeometry.SidePoint(room.Info, -room.Side);
+			if (!DoorGeometry.OnOtherFloor(position.y, before.y))
+			{
+				return(false);
+			}
+			BackPath known = doorPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, position) <= LoopTargetMove);
+			if (known != null)
+			{
+				return(known.Back);
+			}
+			long start = PerfLog.Start();
+			doorPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			bool cut = NoWayUp(position, before, out Vector3 reach);
+			if (cut)
+			{
+				TestLog.Count("Doors left out of the way, by why", "no way to the point before it on another floor");
+				if (Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: the way in from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the point before it at " + before.ToString("F1") + " is " + (before.y - position.y).ToString("+0.0;-0.0") + "m up, and the path there ends at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, before).ToString("F1") + "m off it, so the vikings go in another way");
+				}
+			}
+			doorPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
+			PerfLog.End(PerfLog.LifeGroup, "doors: way to a door on another floor", start);
 			return(cut);
 		}
 
@@ -3734,6 +3783,18 @@ namespace VikingVillages
 			}
 			count++;
 			return(count == VikingDoors.LoopCrossings);
+		}
+
+		/// <summary>
+		/// Checks whether a point stands on another floor than a viking - more than VikingDoors.UpperFloorRise above or
+		/// below it
+		/// </summary>
+		/// <param name="from">The height the viking stands at</param>
+		/// <param name="to">The point's height</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnOtherFloor(float from, float to)
+		{
+			return(Mathf.Abs(to - from) > VikingDoors.UpperFloorRise);
 		}
 	}
 }
