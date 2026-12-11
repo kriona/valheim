@@ -122,6 +122,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZDOID, ZDOID, int>(ForageBonusRpc, OnForageBonus);
 			lastDistress.Clear();
 			lastPieceDistress.Clear();
+			ThreatHeard.Clear();
 			QuietMonsters.Clear();
 		}
 
@@ -248,8 +249,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a badly hurt viking shout for help - its words show on every client, and every client's vikings near it
-		/// come to help against the enemy, the same as for a call for help when someone's hurt
+		/// Has a badly hurt viking shout for help - every client's vikings near it come to help against the enemy, the
+		/// same as for a call for help when someone's hurt, and its words show on every client unless everyone near it
+		/// has heard of the enemy already (see ThreatHeard.AllHeard)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="enemy">The enemy it wants help against</param>
@@ -259,7 +261,14 @@ namespace VikingVillages
 			{
 				return;
 			}
+			// Asked before the call goes out, since this client hears its own call at once
+			bool allHeard = ThreatHeard.AllHeard(viking, enemy);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DistressRpc, viking.transform.position, enemy.GetZDOID());
+			if (allHeard)
+			{
+				TestLog.Count("Shouts for help", "skipped, everyone near had heard");
+				return;
+			}
 			VikingSpeech.CallForHelp(viking, VikingSpeech.Help(), enemy);
 		}
 
@@ -342,14 +351,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hands a call for help to the PC vikings this client owns near where it came from, and to Flight of the
-		/// Valkyrie's valkyries (see ValkyrieLink.AnswerHelp)
+		/// Notes the call for help as heard near where it came from (see ThreatHeard), and hands it to the PC vikings this
+		/// client owns near there and to Flight of the Valkyrie's valkyries (see ValkyrieLink.AnswerHelp)
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="where">Where the victim was</param>
 		/// <param name="attackerId">The attacker's ZDO</param>
 		private static void OnDistress(long sender, Vector3 where, ZDOID attackerId)
 		{
+			ThreatHeard.Note(attackerId, where);
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(attackerId) : null);
 			Character attacker = ((found != null) ? found.GetComponent<Character>() : null);
 			if (attacker == null || attacker.IsDead())

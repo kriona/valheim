@@ -371,7 +371,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the viking shout for help while it's below HelpShare of its health in a fight, every HelpInterval seconds
-		/// at most
+		/// at most - but not about an enemy everyone near it has heard of already (see ThreatHeard.AllHeard)
 		/// </summary>
 		private void UpdateHelp()
 		{
@@ -381,7 +381,12 @@ namespace VikingVillages
 				return;
 			}
 			nextHelp = Time.time + HelpInterval;
-			VikingSpeech.CallForHelp(body, DvergrSpeech.Help(), ai.GetTargetCreature());
+			Character enemy = ai.GetTargetCreature();
+			if (enemy != null && ThreatHeard.AllHeard(body, enemy))
+			{
+				return;
+			}
+			VikingSpeech.CallForHelp(body, DvergrSpeech.Help(), enemy);
 		}
 
 		/// <summary>

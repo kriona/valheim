@@ -465,14 +465,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts an NPC viking sheltering from danger (see BeginShelter), crying out as it runs
+		/// Starts an NPC viking sheltering from danger (see BeginShelter), crying out as it runs unless everyone near it
+		/// has heard of the enemy already (see ThreatHeard.AllHeard) - and those near it have heard of it once it has
 		/// </summary>
 		/// <param name="enemy">The enemy it runs from, or null when it was only hurt</param>
 		private void StartSheltering(Character enemy)
 		{
 			BeginShelter(enemy);
 			TestLog.Count("NPC vikings", "ran from danger");
+			if (enemy != null && ThreatHeard.AllHeard(humanoid, enemy))
+			{
+				return;
+			}
 			VikingSpeech.SayFirst(humanoid, NPCSpeech.Flee(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			if (enemy != null)
+			{
+				ThreatHeard.Note(enemy.GetZDOID(), transform.position);
+			}
 		}
 
 		/// <summary>
