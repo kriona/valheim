@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// The day of one of a Dvergr envoy in the village it visits (see Envoy) - walking in to its spot by the fire, then
 	/// idling there, strolling about, petting the village's animals and talking with the village's vikings, going after
 	/// the raiders through a raid and keeping to its spot between them, and in the afternoon its giver handing the village its gift before the envoy says
-	/// goodbye and walks off out of every player's sight. It leaves at once when another of the envoy dies
+	/// goodbye and walks off out of every player's sight. It leaves at once when another of the envoy dies, or once the
+	/// raid is over when one is on
 	/// </summary>
 	/// <remarks>
 	/// It runs on the client that owns the creature, after the game's AI has had its update (see EnvoyAIPatch), and only
@@ -347,7 +348,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes, on its owner, that another of the envoy died, ending what it's doing so it leaves
+		/// Notes, on its owner, that another of the envoy died, ending what it's doing so it leaves - once the raid is over
+		/// when one is on
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="at">Where it died</param>
@@ -591,7 +593,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes and no raid is on,
+		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes, and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
 		/// keeping to its spot through a raid between going after its raiders (see HuntRaid) - or in a city taking a place
 		/// at its walls, gate or houses (see
@@ -603,7 +605,8 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
 			bool raid = VillageRaids.On(village);
-			if (lost || (NetTime.Now() >= zdo.GetLong(Envoy.LeaveAtKey, 0L) && !raid))
+			// Through a raid it stays to fight, even once another of the envoy has died, and leaves once it's over
+			if (!raid && (lost || NetTime.Now() >= zdo.GetLong(Envoy.LeaveAtKey, 0L)))
 			{
 				ChooseLeaving(zdo, lost);
 				return;

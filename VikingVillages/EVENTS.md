@@ -174,7 +174,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 | The Ashlands | 15-20 grausten, 15-20 blackwood, 5-8 ceramic plates, 10-15 sulfur, or 3-5 flametal ore |
 
 - Then they say goodbye, walk out past the village's edge, 25 meters out on the side they came in from, and head off out of your sight. They're gone once no player is within 40 meters of them
-- When one of them dies, the rest leave at once, without handing over the gift, a Dvergr Viking saying why
+- When one of them dies, the rest leave at once, without handing over the gift, a Dvergr Viking saying why - or through a raid, they stay and fight until it's over, then leave the same way
 - The village talks about them while they're there and for 2 game days after they were due to leave, but stops once one of them dies (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
 
 **When you leave**
