@@ -243,6 +243,97 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that where a village's pieces were noted tells noted pieces from others the same way its list does - a
+		/// piece where one of its prefab was noted, or straight below it, is noted, and one raised above that spot, off to
+		/// the side or of another prefab isn't
+		/// </summary>
+		/// <param name="prefab">The standing piece's prefab hash</param>
+		/// <param name="x">How far east of where the piece was noted it stands, in meters</param>
+		/// <param name="up">How far above where the piece was noted it stands, in meters</param>
+		/// <param name="expected">Whether it's a noted piece</param>
+		[Theory]
+		[InlineData(111, 0f, 0f, true)]
+		[InlineData(111, 0f, -1.2f, true)]
+		[InlineData(111, 0f, 0.4f, true)]
+		[InlineData(111, 0f, 0.6f, false)]
+		[InlineData(111, 0.8f, 0f, false)]
+		[InlineData(222, 0f, 0f, false)]
+		public void NotedSpotsTellNotedPiecesFromOthers(int prefab, float x, float up, bool expected)
+		{
+			List<PieceRecord> records = new List<PieceRecord>
+			{
+				new PieceRecord { Prefab = 111, Position = new Vector3(1294.8f, 45.5f, 899f) },
+				new PieceRecord { Prefab = 333, Position = new Vector3(1294.8f, 45.5f, 899f) }
+			};
+			StandingPieces noted = VillageRecords.NotedSpots(records);
+			Assert.Equal(expected, VillageRecords.IsNotedAt(noted, prefab, new Vector3(1294.8f + x, 45.5f + up, 899f)));
+		}
+
+		/// <summary>
+		/// Checks that a piece standing across the edge of a square of the ground from where one of its prefab was noted,
+		/// either way on either axis, level with it or lowered onto the ground, is noted, and one just too far off in the
+		/// next square isn't
+		/// </summary>
+		/// <param name="notedX">How far east the noted piece stood, in meters</param>
+		/// <param name="notedZ">How far north it stood</param>
+		/// <param name="x">How far east of it the piece standing is</param>
+		/// <param name="z">How far north of it</param>
+		/// <param name="down">How far below it</param>
+		/// <param name="expected">Whether the piece standing is noted</param>
+		[Theory]
+		[InlineData(10.45f, 10.2f, 0.1f, 0f, 0f, true)]
+		[InlineData(10.05f, 10.2f, -0.1f, 0f, 0f, true)]
+		[InlineData(10.2f, 10.45f, 0f, 0.1f, 0f, true)]
+		[InlineData(10.2f, 10.05f, 0f, -0.1f, 0f, true)]
+		[InlineData(10.45f, 10.45f, 0.3f, 0.3f, 0f, true)]
+		[InlineData(10.45f, 10.2f, 0.4f, 0f, 2f, true)]
+		[InlineData(-0.05f, -0.05f, 0.1f, 0.1f, 0f, true)]
+		[InlineData(-3750.05f, -2750.45f, 0.1f, -0.1f, 0f, true)]
+		[InlineData(-3750.45f, -2750.05f, -0.1f, 0.1f, 1.5f, true)]
+		[InlineData(-3750.05f, -2750.45f, -0.55f, 0f, 0f, false)]
+		[InlineData(10.45f, 10.2f, 0.55f, 0f, 0f, false)]
+		[InlineData(10.05f, 10.2f, -0.55f, 0f, 0f, false)]
+		[InlineData(10.45f, 10.45f, 0.4f, 0.4f, 0f, false)]
+		[InlineData(10.45f, 10.2f, 0.1f, 0f, -0.6f, false)]
+		public void NotedAcrossTheEdgeOfASquare(float notedX, float notedZ, float x, float z, float down, bool expected)
+		{
+			Vector3 spot = new Vector3(notedX, 2f, notedZ);
+			List<PieceRecord> records = new List<PieceRecord> { new PieceRecord { Prefab = 111, Position = spot } };
+			StandingPieces noted = VillageRecords.NotedSpots(records);
+			Assert.Equal(expected, VillageRecords.IsNotedAt(noted, 111, spot + new Vector3(x, -down, z)));
+		}
+
+		/// <summary>
+		/// Checks that where a village's pieces were noted gives the same answer as its list for pieces standing all
+		/// around and above and below a few noted ones, of their prefabs and another
+		/// </summary>
+		[Fact]
+		public void NotedSpotsAgreeWithTheList()
+		{
+			List<PieceRecord> records = new List<PieceRecord>
+			{
+				new PieceRecord { Prefab = 111, Position = new Vector3(10.45f, 2f, 10.05f) },
+				new PieceRecord { Prefab = 111, Position = new Vector3(11.2f, 3f, 10.3f) },
+				new PieceRecord { Prefab = 222, Position = new Vector3(-0.02f, 2f, 0.48f) }
+			};
+			StandingPieces noted = VillageRecords.NotedSpots(records);
+			foreach (int prefab in new[] { 111, 222, 333 })
+			{
+				for (float x = -1f; x <= 12.5f; x += 0.15f)
+				{
+					for (float z = -1f; z <= 11.5f; z += 0.15f)
+					{
+						for (float y = -1f; y <= 4f; y += 0.35f)
+						{
+							Vector3 position = new Vector3(x, y, z);
+							Assert.Equal(VillageRecords.IsNotedAt(records, prefab, position), VillageRecords.IsNotedAt(noted, prefab, position));
+						}
+					}
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a noted piece doesn't stand when nothing of its prefab was found
 		/// </summary>
 		[Fact]

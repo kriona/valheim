@@ -1470,15 +1470,32 @@ namespace VikingVillages
 			{
 				return(unnoted);
 			}
+			StandingPieces noted = NotedSpots(records);
 			foreach (Piece piece in pieces)
 			{
 				ZDO zdo = ((piece != null && piece.m_nview != null) ? piece.m_nview.GetZDO() : null);
-				if (zdo != null && !IsNotedAt(records, zdo.GetPrefab(), zdo.GetPosition()))
+				if (zdo != null && !IsNotedAt(noted, zdo.GetPrefab(), zdo.GetPosition()))
 				{
 					unnoted.Add(piece);
 				}
 			}
 			return(unnoted);
+		}
+
+		/// <summary>
+		/// Keeps where a village's pieces were noted by prefab and square of the ground, so a piece standing is matched
+		/// only against the noted pieces of its prefab around it (see IsNotedAt)
+		/// </summary>
+		/// <param name="records">The village's noted pieces</param>
+		/// <returns>Where they were noted</returns>
+		internal static StandingPieces NotedSpots(List<PieceRecord> records)
+		{
+			StandingPieces noted = new StandingPieces();
+			foreach (PieceRecord record in records)
+			{
+				noted.Add(record.Prefab, record.Position);
+			}
+			return(noted);
 		}
 
 		/// <summary>
@@ -1491,6 +1508,19 @@ namespace VikingVillages
 		internal static bool IsNotedAt(List<PieceRecord> records, int prefab, Vector3 position)
 		{
 			return(records.Exists((PieceRecord record) => record.Prefab == prefab && Matches(record.Position, position)));
+		}
+
+		/// <summary>
+		/// Checks whether a piece standing somewhere is one of a village's noted pieces (see Matches), from where they
+		/// were noted (see NotedSpots)
+		/// </summary>
+		/// <param name="noted">Where the village's pieces were noted</param>
+		/// <param name="prefab">The piece's prefab hash</param>
+		/// <param name="position">Where it stands</param>
+		/// <returns>True when a noted piece of its prefab is taken for it</returns>
+		internal static bool IsNotedAt(StandingPieces noted, int prefab, Vector3 position)
+		{
+			return(noted.HasNotedFor(prefab, position));
 		}
 
 		/// <summary>

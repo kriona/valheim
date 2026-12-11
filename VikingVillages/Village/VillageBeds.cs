@@ -557,10 +557,9 @@ namespace VikingVillages
 			int others = 0;
 			int claimed = 0;
 			int outside = 0;
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (ZDO zdo in LoadedBeds())
 			{
-				ZDO zdo = instance.Key;
-				if (instance.Value == null || !IsBedPrefab(zdo.GetPrefab()) || !village.Contains(zdo.GetPosition()))
+				if (!village.Contains(zdo.GetPosition()))
 				{
 					continue;
 				}

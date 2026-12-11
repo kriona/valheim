@@ -154,14 +154,14 @@ namespace VikingVillages
 			int claimed = 0;
 			int noRoom = 0;
 			int wanted = 0;
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (ItemDrop drop in LoadedDrops())
 			{
-				ZNetView view = instance.Value;
-				ItemDrop drop = ((view != null && view.IsValid()) ? view.GetComponent<ItemDrop>() : null);
-				if (drop == null || village.DistanceOutside(view.transform.position) > LootReach + DebugLootMargin)
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				if (view == null || !view.IsValid() || village.DistanceOutside(view.transform.position) > LootReach + DebugLootMargin)
 				{
 					continue;
 				}
+				ZDOID id = view.GetZDO().m_uid;
 				lying++;
 				if (!IsLoot(view))
 				{
@@ -171,11 +171,11 @@ namespace VikingVillages
 				{
 					far++;
 				}
-				else if (Avoided(instance.Key.m_uid))
+				else if (Avoided(id))
 				{
 					avoided++;
 				}
-				else if (workClaims.TryGetValue(instance.Key.m_uid, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				else if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
 				{
 					claimed++;
 				}
