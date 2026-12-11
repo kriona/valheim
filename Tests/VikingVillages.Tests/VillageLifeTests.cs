@@ -582,6 +582,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking jumps a fence onto ground level with it, above it or up to 2 meters below, like a pen's
+		/// fence on a slope or a low step, but not a wall walkway's parapet with the moat or a slope far below it
+		/// </summary>
+		[Fact]
+		public void JumpsDownOnlyALittle()
+		{
+			Assert.True(VillageLife.HopDropSafe(44.5f, 44.5f));
+			Assert.True(VillageLife.HopDropSafe(44.5f, 45.2f));
+			Assert.True(VillageLife.HopDropSafe(44.5f, 43.3f));
+			Assert.True(VillageLife.HopDropSafe(44.5f, 42.5f));
+			Assert.False(VillageLife.HopDropSafe(44.5f, 42.4f));
+			Assert.False(VillageLife.HopDropSafe(44.5f, 39.5f));
+			Assert.False(VillageLife.HopDropSafe(44.5f, 29.9f));
+		}
+
+		/// <summary>
 		/// Checks that a viking backing up for a jump or running at a fence moves straight along the line it jumps along
 		/// while on it, is bent back toward the line from either side, and never more than 45 degrees off it
 		/// </summary>

@@ -732,16 +732,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the ground a viking would land on past what it jumps lies near enough below its feet for it to
+		/// jump - no more than HopDropMax below
+		/// </summary>
+		/// <param name="feet">How high its feet are</param>
+		/// <param name="landing">How high the ground where it would land is</param>
+		/// <returns>True when it is</returns>
+		internal static bool HopDropSafe(float feet, float landing)
+		{
+			return(landing >= feet - HopDropMax);
+		}
+
+		/// <summary>
 		/// Why a try at a jump wasn't made (see TryHop), for the log and its count - there's a whole path where it's
 		/// going, it's there already, it's off the ground, there's nothing in front of its knees it jumps, what's in front
-		/// of it stands too high, the jump would take it into a pen its job doesn't take it into, or into a field or pen
-		/// where it isn't going, or there's no floor on the sill of the doorway it's walking through to step up onto
+		/// of it stands too high, the ground past it lies too far below to land on, the jump would take it into a pen its
+		/// job doesn't take it into, or into a field or pen where it isn't going, or there's no floor on the sill of the
+		/// doorway it's walking through to step up onto
 		/// </summary>
 		private const string HopRefusedPath = "a whole path there";
 		private const string HopRefusedThere = "already where it's going";
 		private const string HopRefusedAir = "off the ground";
 		private const string HopRefusedKnees = "nothing it jumps at its knees";
 		private const string HopRefusedHigh = "the fence's top too far above its feet";
+		private const string HopRefusedDrop = "the ground past it too far below its feet";
 		private const string HopRefusedPen = "a pen its job doesn't take it into";
 		private const string HopRefusedOtherPen = "a field or pen it isn't going to";
 		private const string HopRefusedSill = "no floor on the doorway's sill to step up onto";
@@ -779,6 +793,10 @@ namespace VikingVillages
 				probe.y = hopRefusedFeet.y + HopHeight + 3f;
 				bool found = PieceTop(hopRefusedThing, probe, HopHeight + 4f, out float top);
 				detail = " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + (found ? ", its top " + (top - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
+			}
+			else if (hopRefused == HopRefusedDrop)
+			{
+				detail = ((hopRefusedThing != null) ? " - past the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") : "") + ", the ground lies " + hopRefusedDrop.ToString("F1") + "m below its feet, more than the " + HopDropMax.ToString("F1") + "m it jumps down";
 			}
 			else if (hopRefused == HopRefusedPath)
 			{
@@ -975,7 +993,8 @@ namespace VikingVillages
 		/// there instead of jumping it (see StepOntoSill). One shut in a pen open to the sky that can't
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
 		/// PenWayOutInterval seconds (see FindPenWayOut), jumping that instead, or climbing it at once when it's too high
-		/// to jump and no more than PenClimbHeight above its feet
+		/// to jump and no more than PenClimbHeight above its feet. It never jumps where the ground it would land on lies
+		/// more than HopDropMax below its feet (see HopDropSafe)
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
 		/// <param name="fighting">True when it's going over a pen's fence to an enemy, which it jumps into the pen for,
@@ -1046,10 +1065,17 @@ namespace VikingVillages
 				hopRefused = HopRefusedHigh;
 				return(false);
 			}
-			// It jumps out of a pen it's shut in, but only into one for an enemy or its job - and for its job only into the
-			// field or pen it's going to, not one that stands in the way of somewhere past it
 			Vector3 landing = feet + direction * (HopReach + HopLanding);
 			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
+			// It never jumps down a drop, like a wall walkway's parapet with the moat or a slope far below it
+			if (!HopDropSafe(feet.y, landing.y))
+			{
+				hopRefused = HopRefusedDrop;
+				hopRefusedDrop = feet.y - landing.y;
+				return(false);
+			}
+			// It jumps out of a pen it's shut in, but only into one for an enemy or its job - and for its job only into the
+			// field or pen it's going to, not one that stands in the way of somewhere past it
 			if (!fighting && !Village.FencedIn(feet) && Village.FencedIn(landing))
 			{
 				if (!GoesIntoPens())

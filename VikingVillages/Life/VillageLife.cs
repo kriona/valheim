@@ -1037,6 +1037,13 @@ namespace VikingVillages
 		private const float RunUpDrop = 0.3f;
 
 		/// <summary>
+		/// The most the ground where a viking would land past what it jumps can lie below its feet for it to jump, in
+		/// meters - enough for a pen's fence on a slope or a low step, but not a wall walkway's parapet with the moat or
+		/// the slope below the walls past it
+		/// </summary>
+		private const float HopDropMax = 2f;
+
+		/// <summary>
 		/// How a viking looks for a side of a pen's fence it can jump into the pen from (see PenWayIn) - how many level
 		/// rays it casts out from what it's after in the pen, at what height and how far, how far past the fence's face
 		/// the spot outside it stands at, how much lower than the viking can jump the fence's top has to stand above that
@@ -1861,14 +1868,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For the log of why the viking's last try at a jump wasn't made (see LogHopRefused) - why, or null when it was
-		/// made, where it stood and the way it would have jumped, what was in front of its knees and where, and whether
-		/// it's been written for the time it's been stuck
+		/// made, where it stood and the way it would have jumped, what was in front of its knees and where, how far below
+		/// its feet the ground it would land on lay, and whether it's been written for the time it's been stuck
 		/// </summary>
 		private string hopRefused;
 		private Vector3 hopRefusedFeet;
 		private Vector3 hopRefusedDirection;
 		private Collider hopRefusedThing;
 		private Vector3 hopRefusedPoint;
+		private float hopRefusedDrop;
 		private bool hopRefusedLogged;
 
 		/// <summary>
