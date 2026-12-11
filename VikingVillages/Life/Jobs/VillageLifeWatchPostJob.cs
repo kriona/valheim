@@ -36,6 +36,51 @@ namespace VikingVillages
 		private const float ClimbCornerReach = 0.5f;
 
 		/// <summary>
+		/// How long after its last step up its climbing path a viking still counts as on its way up toward the same
+		/// spot, climbing on past ClimbNear where its path leads away from the spot to the stairs (see ClimbsToward), in
+		/// seconds, and how far from the spot seen from above it climbs on, in meters
+		/// </summary>
+		private const float ClimbKeepTime = 1f;
+		private const float ClimbKeepNear = 10f;
+
+		/// <summary>
+		/// How the viking's last walk toward a spot up top ended when it gave up (see GoUp) - its climbing path's search
+		/// found no way up, its climb got nowhere, or its walk there got nowhere
+		/// </summary>
+		internal enum UpEnd
+		{
+			NoPath,
+			ClimbStuck,
+			WalkGivenUp
+		}
+
+		/// <summary>
+		/// How the viking's last walk toward a spot up top ended, read once it gave up (see KeepWatchBelow)
+		/// </summary>
+		private UpEnd upEnd = UpEnd.WalkGivenUp;
+
+		/// <summary>
+		/// How far from a linked ladder run's line seen from above, and past its ends, and how far above or below its
+		/// slope, a climbing viking that's held up counts as held up by it, for the "Ladder stuck:" line, in meters, and
+		/// how far over its head a piece is looked for, from a body's middle
+		/// </summary>
+		private const float LadderStuckReach = 1f;
+		private const float LadderStuckRise = 2f;
+		private const float OverheadFrom = 1f;
+		private const float OverheadReach = 2f;
+
+		/// <summary>
+		/// Where the viking stood when the hold-up its last "Ladder stuck:" line was written for began (see stuckFrom), so
+		/// each is written once
+		/// </summary>
+		private Vector3 ladderStuckLoggedFrom = Vector3.positiveInfinity;
+
+		/// <summary>
+		/// The layers looked across for a piece over a held-up viking's head (see OverheadNote)
+		/// </summary>
+		private static int overheadMask;
+
+		/// <summary>
 		/// How long a viking's climbing path (see ClimbToward) is kept before it's searched again, in seconds, and how far
 		/// the spot can move before it's searched again sooner, in meters
 		/// </summary>
@@ -222,9 +267,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a Watch viking that found no way up to its spot, or gave up its walk there, keep watch on the ground below
-		/// for NoWayUpTime seconds, saying so in the log and counting it - which of the two it was, given up up on the
-		/// walls already or on its way, and for a walk given up, what moved it and the door its way went through
+		/// Has a Watch viking that found no way up to its spot, got stuck climbing up to it, or gave up its walk there,
+		/// keep watch on the ground below for NoWayUpTime seconds, saying so in the log and counting it - which of the
+		/// three it was (see GoUp), for a stuck climb how far below the spot it got and its climbing path, and for a walk
+		/// given up, whether up on the walls already or on its way, what moved it and the door its way went through
 		/// </summary>
 		/// <param name="role">Its role on watch</param>
 		/// <param name="spot">The spot up top it was going to</param>
@@ -234,20 +280,42 @@ namespace VikingVillages
 			noWayUpUntil = Time.time + NoWayUpTime;
 			TestLog.Count("City", "Watch moved down to the ground, " + role.Kind);
 			Vector3 position = transform.position;
-			// GoUp climbs rather than walks under the same condition, so there it found no way up
-			bool climbing = (spot.y - position.y > ClimbHeight && Utils.DistanceXZ(position, spot) <= ClimbNear);
 			bool upTop = CityWallTops.IsUpTop(position.y, level);
-			TestLog.Count("Watch kept on the ground, by why", (climbing ? "no way up found" : (upTop ? "walk given up up on the walls" : "walk given up on the way")));
+			TestLog.Count("Watch kept on the ground, by why", UpEndName(upEnd, upTop));
 			string post = "its post at " + role.Kind + " " + role.Index + ", " + spot.ToString("F1");
 			string below = ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes";
-			if (climbing)
+			if (upEnd == UpEnd.NoPath)
 			{
 				Plugin.Log.LogInfo("City: " + LogName() + " finds no way up to " + post + below);
+				return;
+			}
+			if (upEnd == UpEnd.ClimbStuck)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " gets stuck climbing up to " + post + ", " + (spot.y - position.y).ToString("F1") + "m below it - " + ClimbText() + below);
 				return;
 			}
 			string door = VikingDoors.DebugLine(humanoid).Trim();
 			string where = (upTop ? "up on the walls already" : "on its way there");
 			Plugin.Log.LogInfo("City: " + LogName() + " gives up its walk to " + post + ", " + where + " - moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + below);
+		}
+
+		/// <summary>
+		/// Names why a Watch viking keeps watch on the ground below, for its count (see KeepWatchBelow)
+		/// </summary>
+		/// <param name="end">How its walk toward its spot up top ended</param>
+		/// <param name="upTop">Whether it stands up on the walls already</param>
+		/// <returns>The why</returns>
+		internal static string UpEndName(UpEnd end, bool upTop)
+		{
+			if (end == UpEnd.NoPath)
+			{
+				return("no way up found");
+			}
+			if (end == UpEnd.ClimbStuck)
+			{
+				return("climb got stuck");
+			}
+			return(upTop ? "walk given up up on the walls" : "walk given up on the way");
 		}
 
 		/// <summary>
@@ -309,9 +377,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking toward a spot that may be up on a city's walls (see Go) - near it seen from above but still
-		/// ClimbHeight or more below it, it climbs up its path (see ClimbToward) rather than stopping under it, once it's
-		/// through any doorway it's crossing, which it walks through first (see VikingDoors.Steer). A climb that gets
-		/// nowhere is given up like any walk (see CheckStuck), its height counting toward getting nearer
+		/// ClimbHeight or more below it (see ClimbsUp), it climbs up its path (see ClimbToward) rather than stopping under
+		/// it, while no door stands on its way there, which it walks through first (see VikingDoors.Steer). A climb that
+		/// gets nowhere is given up like any walk (see CheckStuck), its height counting toward getting nearer. How a walk
+		/// that's given up ended is kept in upEnd
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="spot">The spot</param>
@@ -320,7 +389,7 @@ namespace VikingVillages
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
 		private bool GoUp(float dt, Vector3 spot, float reach, bool run)
 		{
-			if (spot.y - transform.position.y > ClimbHeight && Utils.DistanceXZ(transform.position, spot) <= ClimbNear && !VikingDoors.IsCrossing(humanoid))
+			if (ClimbsUp(spot))
 			{
 				mover = MoverFor("climbing path");
 				walkedThisUpdate = true;
@@ -331,11 +400,97 @@ namespace VikingVillages
 					LogNoWayUp(spot);
 					ai.StopMoving();
 					moveFailed = true;
+					upEnd = UpEnd.NoPath;
 					return(true);
 				}
+				LogLadderStuck(spot);
+				upEnd = UpEnd.ClimbStuck;
 				return(CheckStuck(spot, corner, true));
 			}
+			upEnd = UpEnd.WalkGivenUp;
 			return(Go(dt, spot, reach, run));
+		}
+
+		/// <summary>
+		/// Checks whether the viking climbs up its own path toward a spot up top rather than walking there - when it's
+		/// near enough below it (see ClimbsToward), and neither crossing a doorway nor with a door on its way there (see
+		/// VikingDoors.Steer), since its climbing path stops short at a shut door, which the walk takes it through
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it climbs</returns>
+		private bool ClimbsUp(Vector3 spot)
+		{
+			Vector3 position = transform.position;
+			bool lately = (climbFound && Time.time - climbedAt < ClimbKeepTime && Vector3.Distance(climbSearchedFor, spot) < ClimbSearchMove);
+			if (!ClimbsToward(spot.y - position.y, Utils.DistanceXZ(position, spot), lately))
+			{
+				return(false);
+			}
+			return(!VikingDoors.IsCrossing(humanoid) && !VikingDoors.Steer(humanoid, spot, out _, out _));
+		}
+
+		/// <summary>
+		/// Checks whether a viking below a spot up top climbs toward it rather than walking - more than ClimbHeight below
+		/// it and within ClimbNear of it seen from above, or, while it has been climbing toward it with a way found
+		/// lately, within ClimbKeepNear, so one whose path to the stairs leads it out past ClimbNear keeps on climbing
+		/// rather than turning back to walk under the spot
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="across">How far it is from the viking seen from above, in meters</param>
+		/// <param name="climbingThereLately">Whether the viking has been climbing toward the spot within ClimbKeepTime,
+		/// its search having found a way</param>
+		/// <returns>True when it climbs</returns>
+		internal static bool ClimbsToward(float above, float across, bool climbingThereLately)
+		{
+			if (above <= ClimbHeight)
+			{
+				return(false);
+			}
+			return(across <= ClimbNear || (climbingThereLately && across <= ClimbKeepNear));
+		}
+
+		/// <summary>
+		/// Writes a "Ladder stuck:" line to the log, once for each hold-up, when a climbing viking has been held up for
+		/// HopAfter seconds near a linked ladder run (see LadderLinks.NearLink) - the run's ends, how far along it the
+		/// viking stands, to its side and above its line, whether it stands on its rungs, what's touching it and the piece
+		/// over its head - so what stops it on the ladders can be found
+		/// </summary>
+		/// <param name="spot">The spot it climbs toward</param>
+		private void LogLadderStuck(Vector3 spot)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || Vector3.Distance(spot, stuckTarget) > 0.5f || Time.time - stuckSince < HopAfter || stuckFrom == ladderStuckLoggedFrom)
+			{
+				return;
+			}
+			Vector3 position = transform.position;
+			if (!LadderLinks.NearLink(position, LadderStuckReach, LadderStuckRise, out LadderRuns.Ladder link))
+			{
+				return;
+			}
+			ladderStuckLoggedFrom = stuckFrom;
+			TestLog.Count("Troubles", "climb held up at a ladder");
+			float along = LadderRuns.Along(link, position, out float side);
+			string rungs = (LadderLinks.OnLadder(position, out _) ? "on its rungs" : "off its rungs");
+			Plugin.Log.LogInfo("Ladder stuck: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s climbing to " + spot.ToString("F1") + " at the ladder run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + " - " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m, " + side.ToString("F1") + "m to its side and " + LadderRuns.HeightOffSlope(link, position).ToString("F1") + "m above its line, " + rungs + ", touching " + TouchingNote() + ", " + OverheadNote());
+		}
+
+		/// <summary>
+		/// Names the nearest piece over a viking's head, from OverheadFrom above its feet up to OverheadReach past that,
+		/// for the log
+		/// </summary>
+		/// <returns>The words, like "the wood_pole at (...) 1.9m over its feet", or that there's nothing</returns>
+		private string OverheadNote()
+		{
+			if (overheadMask == 0)
+			{
+				overheadMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+			}
+			Vector3 from = transform.position + Vector3.up * OverheadFrom;
+			if (!Physics.Raycast(from, Vector3.up, out RaycastHit hit, OverheadReach, overheadMask, QueryTriggerInteraction.Ignore))
+			{
+				return("nothing over its head within " + (OverheadFrom + OverheadReach).ToString("F0") + "m");
+			}
+			return("the " + ColliderName(hit.collider) + " at " + hit.point.ToString("F1") + " " + (hit.point.y - transform.position.y).ToString("F1") + "m over its feet");
 		}
 
 		/// <summary>

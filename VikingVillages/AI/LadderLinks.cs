@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures
 	/// that walk as humanoids - greydwarfs, skeletons, draugr - don't start climbing into bases. A viking's AI lets it
 	/// back in while it runs (see NavmeshRoofs.StartAvoiding). Each client links the ladders it has loaded, for the
-	/// vikings it runs
+	/// vikings it runs. The stepladders inside a city's towers are left unlinked - the vikings stall climbing their two
+	/// flights, so a tower's top is reached along the walls' walkway instead
 	/// </remarks>
 	internal static class LadderLinks
 	{
@@ -65,6 +66,11 @@ namespace VikingVillages
 		/// </summary>
 		private static List<LadderRuns.Ladder> ladders = new List<LadderRuns.Ladder>();
 		private static readonly List<LadderRuns.Ladder> links = new List<LadderRuns.Ladder>();
+
+		/// <summary>
+		/// How many ladders the last look left out for standing inside a city's tower (see CityTowers)
+		/// </summary>
+		private static int inTowers;
 		private static readonly List<NavMeshLinkInstance> instances = new List<NavMeshLinkInstance>();
 
 		/// <summary>
@@ -117,22 +123,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the ladders among the loaded pieces, leaving out the ghosts of pieces being placed
+		/// Finds the ladders among the loaded pieces, leaving out the ghosts of pieces being placed and those standing
+		/// inside a city's tower (see CityTowers), counted in inTowers
 		/// </summary>
 		/// <returns>The ladders, sorted by where their feet are</returns>
 		private static List<LadderRuns.Ladder> Find()
 		{
 			List<LadderRuns.Ladder> found = new List<LadderRuns.Ladder>();
+			List<CityLayout.Box> towers = null;
+			inTowers = 0;
 			foreach (Piece piece in Piece.s_allPieces)
 			{
 				if (piece == null || piece.m_name == null || !Shapes.TryGetValue(piece.m_name, out Shape shape) || piece.m_nview == null || !piece.m_nview.IsValid())
 				{
 					continue;
 				}
+				Vector3 at = piece.transform.position;
+				towers = towers ?? CityTowers();
+				if (towers.Exists((CityLayout.Box tower) => tower.Contains(new Vector2(at.x, at.z))))
+				{
+					inTowers++;
+					continue;
+				}
 				found.Add(new LadderRuns.Ladder { Foot = piece.transform.TransformPoint(shape.Foot), Head = piece.transform.TransformPoint(shape.Head) });
 			}
 			found.Sort((LadderRuns.Ladder a, LadderRuns.Ladder b) => (a.Foot.x != b.Foot.x) ? a.Foot.x.CompareTo(b.Foot.x) : ((a.Foot.z != b.Foot.z) ? a.Foot.z.CompareTo(b.Foot.z) : a.Foot.y.CompareTo(b.Foot.y)));
 			return(found);
+		}
+
+		/// <summary>
+		/// Gets the ground the towers of the loaded cities stand on, in the world, seen from above (see
+		/// CityWalls.TowerFootprints)
+		/// </summary>
+		/// <returns>The towers' footprints, none before the city's designs are read or when they're missing</returns>
+		private static List<CityLayout.Box> CityTowers()
+		{
+			List<CityLayout.Box> towers = new List<CityLayout.Box>();
+			CityDesigns designs = CityDesigns.Get();
+			if (designs == null || designs.Missing != null || designs.Tower == null)
+			{
+				return(towers);
+			}
+			foreach (Village village in Village.Loaded())
+			{
+				if (!village.IsCity())
+				{
+					continue;
+				}
+				CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+				if (plan == null || plan.Walls == null)
+				{
+					continue;
+				}
+				Vector3 anchor = village.Zdo.GetPosition();
+				Vector2 offset = new Vector2(anchor.x, anchor.z);
+				foreach (CityLayout.Box tower in CityWalls.TowerFootprints(plan.Walls, designs.Tower.Half))
+				{
+					towers.Add(CityLayout.Box.Of(tower.Min + offset, tower.Max + offset));
+				}
+			}
+			return(towers);
 		}
 
 		/// <summary>
@@ -191,7 +241,7 @@ namespace VikingVillages
 			}
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((unlinked > 0) ? ", leaving " + unlinked + " with no floor out from their foot or past their head" : ""));
+				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((unlinked > 0) ? ", leaving " + unlinked + " with no floor out from their foot or past their head" : "") + ((inTowers > 0) ? ", and leaving out the " + inTowers + " inside the cities' towers" : ""));
 			}
 		}
 
@@ -235,6 +285,36 @@ namespace VikingVillages
 			}
 			link = default(LadderRuns.Ladder);
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds the linked run nearest a point among those it's near (see LadderRuns.Near), for the log
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from a run's line it can be seen from above, and past its ends, in meters</param>
+		/// <param name="rise">How far above or below its slope it can be, in meters</param>
+		/// <param name="link">Set to the run's link, its foot at the floor below and its head at the floor above</param>
+		/// <returns>True when it's near one</returns>
+		public static bool NearLink(Vector3 point, float reach, float rise, out LadderRuns.Ladder link)
+		{
+			link = default(LadderRuns.Ladder);
+			bool found = false;
+			float best = float.MaxValue;
+			foreach (LadderRuns.Ladder each in links)
+			{
+				if (!LadderRuns.Near(each, point, reach, rise))
+				{
+					continue;
+				}
+				LadderRuns.Along(each, point, out float side);
+				if (side < best)
+				{
+					best = side;
+					link = each;
+					found = true;
+				}
+			}
+			return(found);
 		}
 
 		/// <summary>

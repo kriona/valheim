@@ -239,6 +239,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets how far above a run's slope a point lies - above the straight line from its foot to its head, at how far
+		/// along it the point lies seen from above, held to the run's ends
+		/// </summary>
+		/// <param name="run">The run, or its link</param>
+		/// <param name="point">The point</param>
+		/// <returns>How far above the slope it lies, in meters, below zero under it</returns>
+		internal static float HeightOffSlope(Ladder run, Vector3 point)
+		{
+			float length = Length(run);
+			float along = Along(run, point, out _);
+			float part = ((length < 0.01f) ? 0f : Mathf.Clamp01(along / length));
+			return(point.y - Mathf.Lerp(run.Foot.y, run.Head.y, part));
+		}
+
+		/// <summary>
+		/// Checks whether a point is near a run - within a reach of its line seen from above, from that far before its
+		/// foot to that far past its head, and within a rise above or below its slope (see HeightOffSlope)
+		/// </summary>
+		/// <param name="run">The run, or its link</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from its line and past its ends the point can be, in meters</param>
+		/// <param name="rise">How far above or below its slope the point can be, in meters</param>
+		/// <returns>True when it's near</returns>
+		internal static bool Near(Ladder run, Vector3 point, float reach, float rise)
+		{
+			float along = Along(run, point, out float side);
+			return(along >= -reach && along <= Length(run) + reach && side <= reach && Mathf.Abs(HeightOffSlope(run, point)) <= rise);
+		}
+
+		/// <summary>
 		/// Turns the way a viking on a link's ladders moves to straight along them - up when it was moving at all toward
 		/// their head, and down otherwise, which is the safe way off when it was moving sideways - bent back toward their
 		/// middle by how far to the side it is (see CenterPull), so it never steps off a side. Its speed and how it moves

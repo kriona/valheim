@@ -100,6 +100,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking climbs toward a spot well above it within 6 meters of it seen from above, and walks to one
+		/// further off or only 2 meters above it
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="across">How far it is seen from above, in meters</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(4.5f, 0f, true)]
+		[InlineData(4.5f, 6f, true)]
+		[InlineData(4.5f, 6.1f, false)]
+		[InlineData(2f, 1f, false)]
+		[InlineData(2.1f, 1f, true)]
+		public void ClimbsNearBelowASpot(float above, float across, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking climbing toward a spot lately keeps on climbing as its path to the stairs leads it out
+		/// past 6 meters, up to 10, so it doesn't flip between climbing and walking at the edge, but not once it's no
+		/// longer below the spot
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="across">How far it is seen from above, in meters</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(4.5f, 6.1f, true)]
+		[InlineData(4.5f, 10f, true)]
+		[InlineData(4.5f, 10.1f, false)]
+		[InlineData(1.5f, 3f, false)]
+		public void KeepsClimbingPastTheEdgeWhileClimbingLately(float above, float across, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, true));
+		}
+
+		/// <summary>
+		/// Checks that each way a Watch viking's walk up ends is counted under its own why
+		/// </summary>
+		[Fact]
+		public void NamesWhyTheWatchKeepsBelow()
+		{
+			Assert.Equal("no way up found", VillageLife.UpEndName(VillageLife.UpEnd.NoPath, false));
+			Assert.Equal("climb got stuck", VillageLife.UpEndName(VillageLife.UpEnd.ClimbStuck, false));
+			Assert.Equal("walk given up up on the walls", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true));
+			Assert.Equal("walk given up on the way", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false));
+		}
+
+		/// <summary>
 		/// Checks that a walk's progress is measured across the ground, and a climb's in 3D, so the height it gains
 		/// toward a spot right above it counts
 		/// </summary>

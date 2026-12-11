@@ -417,6 +417,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the ground each of the walls' towers stands on, seen from above - its design's footprint around where its
+		/// middle stands, turned the way it's turned
+		/// </summary>
+		/// <param name="walls">The city's walls</param>
+		/// <param name="half">Half the tower design's footprint across and deep, before it's turned</param>
+		/// <returns>The towers' footprints, in the city's coordinates</returns>
+		internal static List<CityLayout.Box> TowerFootprints(Plan walls, Vector2 half)
+		{
+			List<CityLayout.Box> towers = new List<CityLayout.Box>();
+			foreach (Placed piece in walls.Pieces)
+			{
+				if (piece.Kind == Kind.Tower)
+				{
+					towers.Add(CityLayout.Box.Around(piece.Position, CityLayout.Turned(half, piece.Yaw)));
+				}
+			}
+			return(towers);
+		}
+
+		/// <summary>
 		/// Works out where the middles of the wall pieces filling a stretch of wall go - whole pieces end to end when it
 		/// fills with them, or else as many as cover it, spread evenly so they overlap a little
 		/// </summary>

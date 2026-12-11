@@ -149,5 +149,34 @@ namespace VikingVillages.Tests
 			List<Vector3> elsewhere = new List<Vector3> { new Vector3(5f, 0f, 5f), new Vector3(9f, 0f, 9f), new Vector3(12f, 0f, 5f) };
 			Assert.Equal(2, LadderRuns.KeepLinks(elsewhere, 0, 2, links));
 		}
+
+		/// <summary>
+		/// Checks that how far above a run's slope a point lies is measured from the slope's height at how far along it
+		/// the point is, held to the run's ends
+		/// </summary>
+		[Fact]
+		public void MeasuresHeightOffTheSlope()
+		{
+			LadderRuns.Ladder ladder = Stepladder(0f, 0f, 0f);
+			Assert.Equal(0f, LadderRuns.HeightOffSlope(ladder, new Vector3(0f, 1f, 0f)), 3);
+			Assert.Equal(0.5f, LadderRuns.HeightOffSlope(ladder, new Vector3(0.3f, 1.5f, 0f)), 3);
+			Assert.Equal(-1f, LadderRuns.HeightOffSlope(ladder, new Vector3(0f, -1f, 3f)), 3);
+			Assert.Equal(1f, LadderRuns.HeightOffSlope(ladder, new Vector3(0f, 3f, -3f)), 3);
+		}
+
+		/// <summary>
+		/// Checks that a point is near a run within a reach of its line and past its ends, and a rise above or below its
+		/// slope, and not beyond any of them
+		/// </summary>
+		[Fact]
+		public void FindsPointsNearARun()
+		{
+			LadderRuns.Ladder ladder = Stepladder(0f, 0f, 0f);
+			Assert.True(LadderRuns.Near(ladder, new Vector3(0.5f, 1.5f, 0f), 1f, 2f));
+			Assert.True(LadderRuns.Near(ladder, new Vector3(0f, 0f, 1.9f), 1f, 2f));
+			Assert.False(LadderRuns.Near(ladder, new Vector3(1.5f, 1f, 0f), 1f, 2f));
+			Assert.False(LadderRuns.Near(ladder, new Vector3(0f, 0f, 2.5f), 1f, 2f));
+			Assert.False(LadderRuns.Near(ladder, new Vector3(0f, 3.5f, 0f), 1f, 2f));
+		}
 	}
 }
