@@ -719,7 +719,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a hit a PC viking took, for the hits listed when it dies
+		/// Notes a hit a PC viking took, for the hits listed when it dies, and writes a fall that hurt it, with where it
+		/// fell from (see VillageLife.LogFall)
 		/// </summary>
 		/// <param name="character">The creature hit</param>
 		/// <param name="hit">The hit, after its modifiers</param>
@@ -738,6 +739,10 @@ namespace VikingVillages
 			float after = Mathf.Max(0f, character.GetHealth());
 			Count("Damage taken by vikings", SourceKey(hit), before - after);
 			life.NoteHit(Source(hit) + " at " + character.transform.position.ToString("F1") + ", " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + character.GetMaxHealth().ToString("F0"));
+			if (hit.m_hitType == HitData.HitType.Fall && character is LivingVikingBody body)
+			{
+				life.LogFall(body.LastFall, before, after);
+			}
 			if (hit.m_pushForce > 0f)
 			{
 				life.WatchFling(hit, Source(hit));

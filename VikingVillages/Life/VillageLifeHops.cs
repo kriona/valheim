@@ -298,9 +298,7 @@ namespace VikingVillages
 			penHops = 0;
 			Vector3 from = transform.position;
 			Vector3 over = outside + Vector3.up * 0.1f;
-			transform.position = over;
-			humanoid.m_body.position = over;
-			humanoid.m_body.linearVelocity = Vector3.zero;
+			Place(over);
 			ai.StopMoving();
 			TestLog.Count("Troubles", "climbed out of a pen");
 			TestLog.Count("Pen climbs, by why", kind);
@@ -1161,11 +1159,9 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 onto = inside + Vector3.up * 0.1f;
-			transform.position = onto;
+			Place(onto);
 			transform.rotation = Quaternion.LookRotation(direction);
-			humanoid.m_body.position = onto;
 			humanoid.m_body.rotation = transform.rotation;
-			humanoid.m_body.linearVelocity = Vector3.zero;
 			ai.StopMoving();
 			string piece = ColliderName(obstacle.collider);
 			TestLog.Count("Fence jumps", "stepped up onto a doorway's sill");

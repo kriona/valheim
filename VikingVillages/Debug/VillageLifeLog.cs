@@ -745,6 +745,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes a fall that hurt the viking - how far it fell and how long it was in the air, where it left the ground
+		/// and what it stood on there, how far from there it landed and on what, the damage and its health, its job and
+		/// what moved it - and counts it by what it fell from and by its job
+		/// </summary>
+		/// <param name="fall">The fall (see LivingVikingBody.LastFall)</param>
+		/// <param name="before">Its health before the fall's hit</param>
+		/// <param name="after">Its health after it</param>
+		public void LogFall(LivingVikingBody.Fall fall, float before, float after)
+		{
+			TestLog.Count("Falls, by what they fell from", FallPiece(fall.FromCollider));
+			TestLog.Count("Falls, by job", LogJobName());
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Fall: " + TestLog.Name(humanoid, "F1") + " fell " + fall.Height.ToString("F1") + "m after " + fall.AirTime.ToString("F1") + "s in the air, from " + fall.From.ToString("F1") + " on " + DescribeCollider(fall.FromCollider) + ", " + Utils.DistanceXZ(fall.From, transform.position).ToString("F1") + "m away, onto " + DescribeCollider(fall.LandedOn) + " - " + (before - after).ToString("F1") + " damage, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " - " + LogJob() + ", moved by " + mover);
+			}
+		}
+
+		/// <summary>
+		/// Names what a viking fell from for the totals - its piece's prefab, the ground or nothing
+		/// </summary>
+		/// <param name="collider">What it last stood on</param>
+		/// <returns>The name, like "stone_wall_2x1" or "the ground"</returns>
+		private static string FallPiece(Collider collider)
+		{
+			if (collider == null)
+			{
+				return("nothing");
+			}
+			if (collider.GetComponentInParent<Heightmap>() != null)
+			{
+				return("the ground");
+			}
+			ZNetView view = collider.GetComponentInParent<ZNetView>();
+			return(Utils.GetPrefabName((view != null) ? view.gameObject : collider.gameObject));
+		}
+
+		/// <summary>
 		/// Starts watching the viking for LogFlingTime after a hit that pushes it, to write it as flung when it ends up
 		/// LogFlingDistance or more from where it was hit (see CheckFling) - with the hit's push, the viking's body mass
 		/// and the speed the game pushes it at (see Character.ApplyPushback), which the hit has already set. A hit

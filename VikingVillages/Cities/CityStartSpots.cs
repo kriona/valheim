@@ -488,8 +488,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves a viking to a spot, with its body, its ZDO and the point its AI keeps to, noting the spot for the test log
-		/// as where it loaded (see VillageLife.LogLoaded)
+		/// Moves a viking to a spot, with its body, its ZDO, the height a fall of its is measured from and the point its
+		/// AI keeps to, noting the spot for the test log as where it loaded (see VillageLife.LogLoaded)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="spot">The spot</param>
@@ -506,6 +506,11 @@ namespace VikingVillages
 			if (body != null)
 			{
 				body.position = spot;
+			}
+			Character character = instance.GetComponent<Character>();
+			if (character != null)
+			{
+				character.m_maxAirAltitude = spot.y;
 			}
 			BaseAI ai = instance.GetComponent<BaseAI>();
 			if (ai != null)

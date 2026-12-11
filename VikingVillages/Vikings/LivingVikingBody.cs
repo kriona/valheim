@@ -440,13 +440,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hurts the viking for a fall the way the game hurts a player - by the fall's height, less what its effects take
-		/// off it, like a feather cape's (see Character.UpdateGroundContact) - through its armor (see VikingArmorPatch)
+		/// A fall the viking lands from, for the test log - how far it fell, where it left the ground and what it stood on
+		/// there, how long the game counted it in the air, and what it landed on
 		/// </summary>
-		/// <param name="height">How far it fell, in meters</param>
-		public void Land(float height)
+		public struct Fall
 		{
-			float damage = VikingBodyRules.FallDamage(height);
+			public float Height;
+			public Vector3 From;
+			public Collider FromCollider;
+			public float AirTime;
+			public Collider LandedOn;
+		}
+
+		/// <summary>
+		/// The last fall the viking landed from that hurt it (see Land)
+		/// </summary>
+		public Fall LastFall;
+
+		/// <summary>
+		/// Gets the fall the viking lands from as it touches the ground (see LandingHeight) - with where it left the ground
+		/// and what it stood on there, which the game keeps from its last touch of the ground until it sets them to where it
+		/// lands, and how long it was counted in the air, which starts once it's off the ground for a moment, or as it jumps
+		/// </summary>
+		/// <returns>The fall, with a height of 0 when it isn't landing from one</returns>
+		public Fall Falling()
+		{
+			Fall fall = new Fall();
+			fall.Height = LandingHeight();
+			if (fall.Height > 0f)
+			{
+				fall.From = m_lastGroundPoint;
+				fall.FromCollider = m_lastGroundCollider;
+				fall.AirTime = m_fallTimer;
+			}
+			return(fall);
+		}
+
+		/// <summary>
+		/// Hurts the viking for a fall the way the game hurts a player - by the fall's height, less what its effects take
+		/// off it, like a feather cape's (see Character.UpdateGroundContact) - through its armor (see VikingArmorPatch),
+		/// keeping the fall as LastFall, with what it landed on, for the test log's line about it (see TestLog.OnHit)
+		/// </summary>
+		/// <param name="fall">The fall, from Falling as it touched the ground</param>
+		public void Land(Fall fall)
+		{
+			float damage = VikingBodyRules.FallDamage(fall.Height);
 			if (damage <= 0f)
 			{
 				return;
@@ -456,6 +494,8 @@ namespace VikingVillages
 			{
 				return;
 			}
+			fall.LandedOn = m_lastGroundCollider;
+			LastFall = fall;
 			HitData hit = new HitData();
 			hit.m_damage.m_damage = damage;
 			hit.m_point = m_lastGroundPoint;

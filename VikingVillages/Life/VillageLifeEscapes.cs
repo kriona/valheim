@@ -242,9 +242,7 @@ namespace VikingVillages
 		{
 			Vector3 from = transform.position;
 			Vector3 down = roofExit + Vector3.up * 0.1f;
-			transform.position = down;
-			humanoid.m_body.position = down;
-			humanoid.m_body.linearVelocity = Vector3.zero;
+			Place(down);
 			ai.StopMoving();
 			ResetStuck();
 			TestLog.Count("Troubles", "climbed down off a roof");

@@ -340,12 +340,23 @@ namespace VikingVillages
 		private Vector3 PutAt(Vector3 spot)
 		{
 			Vector3 freed = spot + Vector3.up * 0.1f;
-			transform.position = freed;
-			humanoid.m_body.position = freed;
-			humanoid.m_body.linearVelocity = Vector3.zero;
+			Place(freed);
 			ai.StopMoving();
 			ResetStuck();
 			return(freed);
+		}
+
+		/// <summary>
+		/// Moves the viking straight to a spot, still, measuring any fall from there - so being put down lower, like off an
+		/// upper floor or a roof, isn't taken for a fall from where it was (see LivingVikingBody.LandingHeight)
+		/// </summary>
+		/// <param name="at">Where it's put</param>
+		private void Place(Vector3 at)
+		{
+			transform.position = at;
+			humanoid.m_body.position = at;
+			humanoid.m_body.linearVelocity = Vector3.zero;
+			humanoid.m_maxAirAltitude = at.y;
 		}
 
 		/// <summary>
@@ -686,9 +697,7 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck " + (transform.position.y - next.y).ToString("F1") + "m above its path, so it climbs down to " + down.ToString("F1"));
 			}
-			transform.position = down;
-			humanoid.m_body.position = down;
-			humanoid.m_body.linearVelocity = Vector3.zero;
+			Place(down);
 			return(true);
 		}
 

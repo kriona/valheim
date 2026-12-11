@@ -546,23 +546,24 @@ namespace VikingVillages
 	public static class VikingFallDamagePatch
 	{
 		/// <summary>
-		/// Notes how far the viking fell, before the game sets the height it fell from back to where it stands
+		/// Notes the fall the viking lands from - how far it fell, where it left the ground and how long it was in the
+		/// air - before the game sets the height it fell from and the ground it last touched to where it stands
 		/// </summary>
 		/// <param name="__instance">The character</param>
-		/// <param name="__state">How far it fell, in meters, or 0</param>
-		private static void Prefix(Character __instance, out float __state)
+		/// <param name="__state">The fall, with a height of 0 when there's none</param>
+		private static void Prefix(Character __instance, out LivingVikingBody.Fall __state)
 		{
-			__state = ((__instance is LivingVikingBody body) ? body.LandingHeight() : 0f);
+			__state = ((__instance is LivingVikingBody body) ? body.Falling() : new LivingVikingBody.Fall());
 		}
 
 		/// <summary>
 		/// Hurts the viking for the fall, once the game has noted the ground it landed on
 		/// </summary>
 		/// <param name="__instance">The character</param>
-		/// <param name="__state">How far it fell, in meters, or 0</param>
-		private static void Postfix(Character __instance, float __state)
+		/// <param name="__state">The fall, with a height of 0 when there's none</param>
+		private static void Postfix(Character __instance, LivingVikingBody.Fall __state)
 		{
-			if (__state > 0f && __instance is LivingVikingBody body)
+			if (__state.Height > 0f && __instance is LivingVikingBody body)
 			{
 				body.Land(__state);
 			}
