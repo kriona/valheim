@@ -228,10 +228,13 @@ Home is the village's core, not its edge. A Viking away from it runs home:
   - A PC Viking within 15 meters is badly hurt and away from home too - they run home with them
   - 4 or more enemies within 15 meters
   - No PC Viking within 15 meters, and hurt in the last 5 seconds - unless they're hunting or it's a lone greyling
+- Past the village's edge, fighting a [tough monster](#fight) they aren't charging with enough fellows
 
 A lone greyling never sends them home: they fight it.
 
-They run without fighting to the village's rally point - 4 meters from the fire, or when the fire is fenced in or gone, the doorstep of an outer door on a house's ground floor - shouting for help every 6 seconds while an enemy that fights back is within 15 meters. One who ran for being alone stops as soon as a PC Viking is within 15 meters; the rest keep running until they're home. At home, with none of the village within 6 meters, they run on to the nearest, and then turn to fight. One who can't get home - stuck for 10 seconds - stands and fights.
+Past the village's edge - for a city, past its walls and farms, out to 4 meters past a farm's ground and its path - they never call for help, neither by being hurt nor by shouting, so the Vikings at home aren't drawn out after them. Through a raid they're ready for, they still call from within 20 meters past the edge, and in another village they call its Vikings.
+
+They run without fighting to the village's rally point - 4 meters from the fire, or when the fire is fenced in or gone, the doorstep of an outer door on a house's ground floor - shouting for help every 6 seconds, once they're back where they can call, while an enemy that fights back is within 15 meters. One who ran for being alone stops as soon as a PC Viking is within 15 meters; the rest keep running until they're home. At home, with none of the village within 6 meters, they run on to the nearest, and then turn to fight. One who can't get home - stuck for 10 seconds - stands and fights.
 
 ### Fight
 

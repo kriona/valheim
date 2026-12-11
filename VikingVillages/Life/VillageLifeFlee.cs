@@ -18,7 +18,9 @@ namespace VikingVillages
 		/// <remarks>
 		/// Away from home it runs back when it's foraging or getting wood or loot and an enemy comes for it, when it's
 		/// alone and attacked, when FightOutnumbered or more enemies are on it, when it's badly hurt (see BadlyHurtLine),
-		/// or when a viking with it is - though a single greyling with no other enemy near it stays and fights. A viking that ran back for being alone turns to fight as soon as another viking is with it, and every
+		/// when a viking with it is, or out past where its fellows would come to its calls (see BeyondCall), when a
+		/// monster too tough for it is on it that it isn't charging with enough of them - though a single greyling with
+		/// no other enemy near it stays and fights. A viking that ran back for being alone turns to fight as soon as another viking is with it, and every
 		/// other once it's home with another viking of its village within RegroupRange - home with no one beside it, it
 		/// runs on to the nearest of them, and only turns to fight alone when none of them is left. At home, a badly hurt viking hangs back while its fellows can take the fight -
 		/// unless there are more enemies than healthy vikings near, or none of them are healthy - until it's back
@@ -79,10 +81,18 @@ namespace VikingVillages
 				nextTactics = Time.time + TacticsInterval;
 				WeighFight(home);
 			}
-			// A monster too tough for it to bring down alone has it calling the others in
+			// A monster too tough for it to bring down alone has it calling the others in, or out past where they'd come,
+			// running home to them - unless it's charging the monster with enough of them
 			if (!fleeing && target != null && Tough(target))
 			{
-				ShoutForHelp(target);
+				if (chargingAt != target && BeyondCall())
+				{
+					Flee(FleeReason.Tough);
+				}
+				else
+				{
+					ShoutForHelp(target);
+				}
 			}
 			if (fleeing)
 			{
@@ -263,13 +273,19 @@ namespace VikingVillages
 		/// FightsBack) - badly hurt and hanging back, running home from a fight, or fighting a monster too tough for it
 		/// (see Tough) - words over its head on every client, and a call that brings the vikings within DefendRange of
 		/// it to help against the enemy. Prey that runs from people, like a deer, or a boar that isn't alerted, is no
-		/// reason to shout
+		/// reason to shout, and out past where its fellows would come (see BeyondCall) it keeps quiet, looking again
+		/// every BeyondCallRecheck seconds, so it doesn't draw them out of the village after it
 		/// </summary>
 		/// <param name="enemy">The enemy it's shouting about, or null for the nearest one it can hurt that fights back</param>
 		private void ShoutForHelp(Character enemy)
 		{
 			if (Time.time < nextShout)
 			{
+				return;
+			}
+			if (BeyondCall())
+			{
+				nextShout = Time.time + BeyondCallRecheck;
 				return;
 			}
 			if (enemy == null || enemy.IsDead() || !FightsBack(enemy))
@@ -282,6 +298,44 @@ namespace VikingVillages
 			}
 			nextShout = Time.time + ShoutInterval;
 			VillageSignals.SendShout(humanoid, enemy);
+		}
+
+		/// <summary>
+		/// How often a viking out past where its fellows would come looks again whether it can shout for help, in seconds
+		/// </summary>
+		private const float BeyondCallRecheck = 1f;
+
+		/// <summary>
+		/// Checks whether the viking is out past where its fellows come to its calls for help (see WithinCall), so it
+		/// runs home to them for help rather than calling them out to it - neither being hurt nor its shouts call anyone
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool BeyondCall()
+		{
+			return(village != null && !WithinCall(transform.position));
+		}
+
+		/// <summary>
+		/// Checks whether a call for help from a point brings the vikings near it - from inside a loaded village, from
+		/// one of a city's farms or its path out from the gate (see CityRange.FarmAt), or through a raid on the viking's
+		/// village it's ready for, from within RaidCallReach past its edge too (see Hears)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		private bool WithinCall(Vector3 point)
+		{
+			if (RaidReady() && village.DistanceOutside(point) <= RaidCallReach)
+			{
+				return(true);
+			}
+			foreach (Village other in Village.Loaded())
+			{
+				if (other.Contains(point) || CityRange.FarmAt(other, point, CityRange.FarmReach) >= 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

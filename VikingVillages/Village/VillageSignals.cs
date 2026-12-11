@@ -130,7 +130,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Calls for help when a player or PC viking is hurt by a zombie or monster, on the client that owns the
-		/// victim
+		/// victim - but not for a viking out past where its fellows would come (see VillageLife.BeyondCall), which runs
+		/// home to them instead
 		/// </summary>
 		/// <param name="victim">Who was hurt</param>
 		/// <param name="attacker">Who hurt them, or null</param>
@@ -142,6 +143,11 @@ namespace VikingVillages
 				return;
 			}
 			if (!CallsForHelp(victim.IsPlayer(), VikingCore.IsPlayerLikeViking(victim), attacker.IsPlayer(), attacker.IsTamed(), VikingCore.IsPlayerLikeViking(attacker), attacker.GetFaction()))
+			{
+				return;
+			}
+			VillageLife life = (victim.IsPlayer() ? null : victim.GetComponent<VillageLife>());
+			if (life != null && life.BeyondCall())
 			{
 				return;
 			}

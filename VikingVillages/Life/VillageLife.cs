@@ -1698,7 +1698,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Why a viking runs home in a fight - it was foraging, it's alone and was attacked, it's outnumbered, it's badly
-		/// hurt, or a viking with it is
+		/// hurt, a viking with it is, or it's fighting a monster too tough for it out past where its fellows would come
 		/// </summary>
 		internal enum FleeReason
 		{
@@ -1707,7 +1707,8 @@ namespace VikingVillages
 			Alone,
 			Outnumbered,
 			Wounded,
-			Escort
+			Escort,
+			Tough
 		}
 
 		/// <summary>
