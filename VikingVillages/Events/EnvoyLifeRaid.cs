@@ -3,9 +3,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy through a raid on a city, and when it fights there (see CITIES.md's Raids and Dvergr Envoy) -
-	/// taking a place as the city's own do, up on the walls, holding the gate for a support mage, or guarding a house
-	/// against fliers, and in a city only joining a fight in a raid or once the city calls for more to fight
+	/// One of a Dvergr envoy through a raid, and when it fights in a city (see CITIES.md's Raids and Dvergr Envoy) - in a
+	/// village going after the raiders with its vikings, and in a city taking a place as the city's own do, up on the
+	/// walls, holding the gate for a support mage, or guarding a house against fliers, and in a city only joining a fight
+	/// in a raid or once the city calls for more to fight
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -46,6 +47,61 @@ namespace VikingVillages
 		/// Until when it may fight in a city, after the city called for more to fight
 		/// </summary>
 		private float calledUpUntil;
+
+		/// <summary>
+		/// How often it looks for a raider to go after through a raid on a village, in seconds, and how far past the
+		/// village's edge it goes after one, in meters - as far as the village's vikings answer a call for help through a
+		/// raid
+		/// </summary>
+		private const float RaidHuntInterval = 2f;
+		private const float RaidHuntReach = 20f;
+
+		/// <summary>
+		/// When it next looks for a raider to go after, in Time.time seconds
+		/// </summary>
+		private float nextRaidHunt;
+
+		/// <summary>
+		/// Sends it after the raider nearest it through a raid on a village it has come to the middle of, when it has
+		/// nothing to fight - any enemy of its anywhere in the village or within RaidHuntReach past its edge - so it helps
+		/// the village's vikings fight the raid rather than waiting at its spot for the raid to come to it. Through a raid
+		/// on a city it keeps its place instead (see PickRaidPost)
+		/// </summary>
+		/// <returns>True when it went after one</returns>
+		private bool HuntRaid()
+		{
+			if (village == null || village.IsCity() || Time.time < nextRaidHunt || !VillageRaids.On(village))
+			{
+				return(false);
+			}
+			nextRaidHunt = Time.time + RaidHuntInterval;
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character enemy in village.FindEnemies(RaidHuntReach))
+			{
+				if (enemy == null || enemy == character || enemy.IsDead() || enemy.IsPlayer() || !BaseAI.IsEnemy(character, enemy))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(enemy.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = enemy;
+					nearestDistance = distance;
+				}
+			}
+			if (nearest == null)
+			{
+				return(false);
+			}
+			ai.m_targetCreature = nearest;
+			ai.m_lastKnownTargetPos = nearest.transform.position;
+			ai.m_beenAtLastPos = false;
+			ai.m_targetStatic = null;
+			ai.SetAlerted(true);
+			Plugin.Log.LogInfo(LogName() + " goes after " + TestLog.Name(nearest) + " in the raid on " + VillageNames.Get(village) + ", " + nearestDistance.ToString("F0") + "m away");
+			return(true);
+		}
 
 		/// <summary>
 		/// Notes a city's call for more to fight, when it's in that city
