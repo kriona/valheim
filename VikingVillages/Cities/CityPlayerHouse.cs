@@ -49,6 +49,18 @@ namespace VikingVillages
 		private static readonly int SignsDownKey = "kriona.VikingVillages.playerHouseSignsDown".GetStableHashCode();
 
 		/// <summary>
+		/// On a city's generator, that the pieces of its sold Player House have been taken out of the city's noted pieces
+		/// (see LeaveToOwner)
+		/// </summary>
+		private static readonly int LeftToOwnerKey = "kriona.VikingVillages.playerHouseLeftToOwner".GetStableHashCode();
+
+		/// <summary>
+		/// How far past a Player House's walls a noted piece still counts as the house's, in meters - its walls stand on
+		/// its edge
+		/// </summary>
+		private const float PiecePadding = 1f;
+
+		/// <summary>
 		/// The start of the prefab names of the wood poles a Player House's sale signs can hang on, and how far a sign
 		/// hangs from one across the ground, in meters
 		/// </summary>
@@ -432,10 +444,11 @@ namespace VikingVillages
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
 			// The city's noted pieces can only be changed by the client that owns the city, which otherwise takes the
-			// signs down on its next look at the city (see VillageRespawn.Update)
+			// signs down and leaves the house to its owner on its next look at the city (see VillageRespawn.Update)
 			if (village.IsOwner())
 			{
 				TakeDownSaleSigns(village);
+				LeaveToOwner(village);
 			}
 			Say(viking, Sold, name, "");
 			if (StoreGui.instance != null)
@@ -887,6 +900,26 @@ namespace VikingVillages
 			village.Zdo.Set(SignsDownKey, true);
 			Plugin.Log.LogInfo("City: took down " + down.Count + " sale signs and posts of the sold Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village));
 			return(down.Count);
+		}
+
+		/// <summary>
+		/// Takes every piece of a sold Player House out of the city's noted pieces - its walls, roof, doors, chests, beds
+		/// and the rest within PiecePadding of its walls - so its vikings never build back what its owner takes down, or
+		/// what's destroyed, as they never build back a piece a player built. Done once, the first time the house is
+		/// found sold after the city's pieces are noted
+		/// </summary>
+		/// <param name="village">The city, whose generator this client owns</param>
+		/// <returns>How many noted pieces it took out</returns>
+		internal static int LeaveToOwner(Village village)
+		{
+			if (!village.IsCity() || village.Zdo.GetBool(LeftToOwnerKey) || !VillageRecords.IsNoted(village) || !Find(village, out VillagePaths.House house) || OwnerOf(village, house) == 0L)
+			{
+				return(0);
+			}
+			int forgotten = VillageRecords.Remove(village, (PieceRecord record) => Village.InHouse(house, record.Position, PiecePadding));
+			village.Zdo.Set(LeftToOwnerKey, true);
+			Plugin.Log.LogInfo("City: left the sold Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " to its owner, taking its " + forgotten + " pieces out of those the Vikings build back");
+			return(forgotten);
 		}
 
 		/// <summary>

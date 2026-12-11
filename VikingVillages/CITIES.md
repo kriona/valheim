@@ -934,6 +934,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - ✅The Vikings never use a portal inside it for quests
 - ✅Until it's sold, no one can use its chests, beds, fires and lights, portals or workstations. Its fires and lights are built empty, and buying it fills them from the city's chests - the Vikings never fuel them
 - ✅No other door or chest in a city can be closed to the Vikings
+- ✅Once it's sold, the Vikings never build back any of its pieces - what its owner takes down or what's destroyed stays gone, as with a piece a player built
 - ✅Respawning in its beds after a death that drained your skills brings a Viking with 2 each of lox meat pies, cooked lox meat, bread, healing and stamina meads - the Jarl when near and not busy, else a PC Viking with free time, else a Watch Viking patrolling the streets, and no one during a raid - who waits at the door for you to take them, then puts back what's left and restocks their own (see [The Player House](LOGIC.md#the-player-house) in LOGIC.md and [Bring Food After a Respawn](JOBS.md#bring-food-after-a-respawn) in JOBS.md)
 
 ## JOBS.md Audit
