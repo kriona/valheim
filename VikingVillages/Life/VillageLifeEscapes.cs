@@ -11,9 +11,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Gets the viking out of a pen it finds itself in with no danger near and nothing to do there - not foraging
-		/// or petting an animal - by walking for the village's rally point, which jumps the fence when there's no way out,
-		/// until it's there, gives up, or is no longer in a pen (see Penned), which it checks every PenCheckInterval
-		/// seconds since it looks for a whole path. One that gives up still shut in is put out of it (see FreeFromPen)
+		/// or petting an animal - by walking for the open ground (see PenOpenGround), which jumps the fence when there's no
+		/// way out, until it's there, gives up, or is no longer in a pen (see Penned), which it checks every
+		/// PenCheckInterval seconds since it looks for a whole path. One that gives up still shut in is put out of it (see
+		/// FreeFromPen)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -44,7 +45,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				Vector3 rally = village.RallyPoint(out string rallyFrom);
+				Vector3 rally = PenOpenGround(out string rallyFrom);
 				LogEscape("out of a pen", rally, rallyFrom);
 				// A piece it was building back waits a while, rather than sending it straight back into the pen
 				if (job is RebuildJob rebuild)
@@ -55,7 +56,7 @@ namespace VikingVillages
 				gettingOutOfPen = true;
 				ResetStuck();
 			}
-			bool done = Go(dt, village.RallyPoint(), 1f, false);
+			bool done = Go(dt, PenOpenGround(), 1f, false);
 			if (!done && Time.time >= nextPenCheck)
 			{
 				nextPenCheck = Time.time + PenCheckInterval;
@@ -77,8 +78,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a viking in its village whose walk out of a pen gave up while it's still shut in at the nearest spot
-		/// around it with a way to the village's open ground (see FreeSpot), rather than leaving it to try again and
-		/// again from where it stands
+		/// around it with a way to the open ground (see PenOpenGround and FreeSpot), rather than leaving it to try again
+		/// and again from where it stands
 		/// </summary>
 		private void FreeFromPen()
 		{
@@ -88,7 +89,7 @@ namespace VikingVillages
 				return;
 			}
 			string name = TestLog.Name(humanoid, "F1");
-			if (!FreeSpot(from, village.RallyPoint(), FreeReach, false, out Vector3 spot))
+			if (!FreeSpot(from, PenOpenGround(), FreeReach, false, out Vector3 spot))
 			{
 				return;
 			}
@@ -102,11 +103,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the open ground a viking in a pen gets out to, and has to have a whole path to for it not to count as in
+		/// one (see Penned) - the village's rally point (see Village.RallyPoint), or, for one of a city's vikings standing
+		/// outside its walls, the open ground past the moat outside the nearest gate (see OpenGroundOutsideWalls). The
+		/// gates shut at night, when no ground outside the walls has a path in, so a viking out there is in a pen only
+		/// when it's cut off from the ground outside, and one that isn't walks in through the gate (see CallAtGate)
+		/// </summary>
+		/// <returns>The spot</returns>
+		private Vector3 PenOpenGround()
+		{
+			if (OpenGroundOutsideWalls(out Vector3 outside, out Vector3 _))
+			{
+				return(outside);
+			}
+			return(village.RallyPoint());
+		}
+
+		/// <summary>
+		/// Finds the open ground a viking in a pen gets out to (see PenOpenGround), saying what it is, for the log
+		/// </summary>
+		/// <param name="from">Set to what the spot is, like "beside the fire at (10.0, 30.0, 5.0)"</param>
+		/// <returns>The spot</returns>
+		private Vector3 PenOpenGround(out string from)
+		{
+			if (OpenGroundOutsideWalls(out Vector3 outside, out Vector3 gateAt))
+			{
+				from = "outside the city's walls, past the moat by the gate at " + gateAt.ToString("F0");
+				return(outside);
+			}
+			return(village.RallyPoint(out from));
+		}
+
+		/// <summary>
 		/// Checks whether the viking stands in a pen - in its village, open to the sky and on its navmesh (see
-		/// OffItsNavmesh) with no whole path to the village's open ground (see Village.RallyPoint), which tells a pen too
-		/// big to see as fenced in from its far side as well as a small one, and out of it, fenced in (see
-		/// Village.FencedIn). A path says nothing while the ground under the viking or the open ground is being unloaded
-		/// (see VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then
+		/// OffItsNavmesh) with no whole path to the open ground (see PenOpenGround), which tells a pen too big to see as
+		/// fenced in from its far side as well as a small one, and out of it, fenced in (see Village.FencedIn). A path
+		/// says nothing while the ground under the viking or the open ground is being unloaded (see
+		/// VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool Penned()
@@ -121,7 +154,7 @@ namespace VikingVillages
 				return(false);
 			}
 			// Ground being unloaded loses its buildings and navmesh while the vikings on it still run, so paths across it fail
-			Vector3 rally = village.RallyPoint();
+			Vector3 rally = PenOpenGround();
 			if (!VillageSimulation.KeptHere(feet) || !VillageSimulation.KeptHere(rally))
 			{
 				return(false);

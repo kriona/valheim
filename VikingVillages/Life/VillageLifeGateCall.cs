@@ -224,6 +224,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the open ground outside a city's walls for one of its vikings standing outside them (see
+		/// CityGates.ShutOut) - the spot past the moat straight out of the nearest gate, where a viking shut out calls
+		/// from (see CityGates.CallPoint), on the ground there
+		/// </summary>
+		/// <param name="ground">Set to the spot</param>
+		/// <param name="gateAt">Set to where the gate stands</param>
+		/// <returns>False when the viking's village isn't a city or it stands inside the walls</returns>
+		private bool OpenGroundOutsideWalls(out Vector3 ground, out Vector3 gateAt)
+		{
+			ground = Vector3.zero;
+			gateAt = Vector3.zero;
+			if (village == null || !village.IsCity() || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			if (!CityGates.ShutOut(plan.Walls.Line, plan.MoatFrom, here, transform.position.y - level))
+			{
+				return(false);
+			}
+			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
+			if (gate < 0)
+			{
+				return(false);
+			}
+			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.MoatTo);
+			ground = new Vector3(anchor.x + call.x, level, anchor.z + call.y);
+			ground.y = ZoneSystem.instance.GetSolidHeight(ground);
+			gateAt = new Vector3(anchor.x + plan.Walls.Gates[gate].x, level, anchor.z + plan.Walls.Gates[gate].y);
+			return(true);
+		}
+
+		/// <summary>
 		/// Checks whether a city's viking that may go out at night - a Farmer working late, or the gate guard going out
 		/// with one (see EscortJob) - is shut in, outside a raid: inside the walls within GateWaitFrom of the nearest gate
 		/// that has guards, heading for a spot outside them, with that gate closed - and notes where it waits (see
