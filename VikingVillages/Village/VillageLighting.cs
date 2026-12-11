@@ -204,7 +204,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Vector3 at = door.transform.position;
+				Vector3 at = VikingDoors.DoorwayMiddle(door);
 				int house = core.FindIndex((VillagePaths.House each) => Utils.DistanceXZ(at, each.Center) <= each.HalfSize + DoorReach);
 				if (house < 0)
 				{
@@ -253,7 +253,7 @@ namespace VikingVillages
 		/// Works out the two spots a torch could stand by a door, outside the house - DoorOut out from the wall and
 		/// DoorSide to either side of the doorway's middle, clear of the way in
 		/// </summary>
-		/// <param name="door">Where the door stands</param>
+		/// <param name="door">The middle of the door's doorway (see VikingDoors.DoorwayMiddle)</param>
 		/// <param name="forward">Which way it faces, either way through it</param>
 		/// <param name="house">The middle of the house it's a door of</param>
 		/// <returns>The spots, on the door's height</returns>
@@ -589,7 +589,7 @@ namespace VikingVillages
 				}
 				foreach (ZNetView door in Village.DoorPieces(house))
 				{
-					Vector3 at = door.transform.position;
+					Vector3 at = VikingDoors.DoorwayMiddle(door.GetComponent<Door>());
 					if (lit.Exists((Vector3 light) => Utils.DistanceXZ(light, at) <= DoorLitReach))
 					{
 						continue;

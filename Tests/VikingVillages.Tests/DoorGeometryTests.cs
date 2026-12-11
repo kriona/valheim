@@ -991,5 +991,30 @@ namespace VikingVillages.Tests
 			Assert.False(DoorGeometry.EndsNear(false, new Vector3(3678.0f, 51.3f, 2624.4f), bedroomBed));
 			Assert.True(DoorGeometry.EndsNear(false, bed + new Vector3(VikingDoors.SpotReach, 0f, 0f), bed));
 		}
+
+		/// <summary>
+		/// Checks that a door's doorway middle is found halfway between the ends of its snap points along its width, from
+		/// the game's doors' own snap points - in the middle for the wooden door, the iron gate and both gates, though the
+		/// gates have more snap points at one end than the other, and a meter along from the ashwood door's position,
+		/// which stands at one end of its frame
+		/// </summary>
+		[Fact]
+		public void DoorwayMiddleIsHalfwayBetweenTheSnapPointsEnds()
+		{
+			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float> { 1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f }), 3);
+			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float> { 1f, -1f, 1f, -1f }), 3);
+			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float> { 1f, 1f, 1f, -1f }), 3);
+			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float> { 1f, -1f, 1f, -1f, 1f }), 3);
+			Assert.Equal(-1f, DoorGeometry.SpanMiddle(new List<float> { -2f, 0f, -2f, 0f }), 3);
+		}
+
+		/// <summary>
+		/// Checks that a door with no snap points has its doorway middle at its position
+		/// </summary>
+		[Fact]
+		public void DoorwayMiddleWithNoSnapPointsIsThePosition()
+		{
+			Assert.Equal(0f, DoorGeometry.SpanMiddle(new List<float>()));
+		}
 	}
 }

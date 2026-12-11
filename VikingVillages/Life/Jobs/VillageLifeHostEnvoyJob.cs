@@ -63,12 +63,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is keeping to its house with an envoy's mages, free for them to talk with
+		/// Checks whether the viking is keeping to its house with an envoy's mages
 		/// </summary>
 		/// <returns>True when it is</returns>
 		internal bool HostsEnvoyNow()
 		{
 			return(job is HostEnvoyJob && nview.IsOwner());
+		}
+
+		/// <summary>
+		/// Checks whether the viking is keeping to its house with an envoy's mages and has come to its place there (see
+		/// HostEnvoyJob.Settled), free for them to talk with - so a talk never stops it on its way, in a doorway
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool HostsEnvoySettled()
+		{
+			return(job is HostEnvoyJob host && host.Settled() && nview.IsOwner());
 		}
 
 		/// <summary>
@@ -225,6 +235,16 @@ namespace VikingVillages
 			public override bool Sitting()
 			{
 				return(seated);
+			}
+
+			/// <summary>
+			/// Checks whether it has come to its place - sitting in its chair or standing at its spot, or given up getting
+			/// there and staying where it is - rather than still on its way
+			/// </summary>
+			/// <returns>True once it has</returns>
+			public bool Settled()
+			{
+				return(until >= 0f);
 			}
 
 			/// <summary>

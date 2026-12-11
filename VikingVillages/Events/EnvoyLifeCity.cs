@@ -230,8 +230,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what it does by day in a city - one keeping with the Merchant or the Jarl talking with them or standing
-		/// at its spot in their house, and one strolling the city going into a shop, talking with the shopkeeper once it's
+		/// Picks what it does by day in a city - one keeping with the Merchant or the Jarl talking with them, once they've
+		/// come to their place in their house, or standing at its spot there, and one strolling the city going into a shop, talking with the shopkeeper once it's
 		/// in one, strolling, talking with whoever's near or standing about - and a Dvergr viking or rogue sitting a while
 		/// in a tavern too, when one has a free chair (see PickTavernSeat)
 		/// </summary>
@@ -241,7 +241,7 @@ namespace VikingVillages
 			if (task != Envoy.CityStroll)
 			{
 				VillageLife host = VillageLife.CityHost(village, (task == Envoy.CityMerchant) ? CityProfessions.Profession.Merchant : CityProfessions.Profession.Jarl);
-				bool free = (host != null && host.HostsEnvoyNow() && Utils.DistanceXZ(host.transform.position, transform.position) <= ShopTalkReach);
+				bool free = (host != null && host.HostsEnvoySettled() && Utils.DistanceXZ(host.transform.position, transform.position) <= ShopTalkReach);
 				if (free && Random.value * (HostTalkWeight + HostSpotWeight) < HostTalkWeight)
 				{
 					// The Jarl is an Elsa whatever their byname, and the Dvergr talk of the cold with her among the rest

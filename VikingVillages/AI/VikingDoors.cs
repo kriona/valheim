@@ -564,6 +564,13 @@ namespace VikingVillages
 		private static readonly Dictionary<Door, DoorInfo> infos = new Dictionary<Door, DoorInfo>();
 
 		/// <summary>
+		/// How far each door piece's doorway middle stands from its position along its own x, in meters, by the hash of
+		/// its prefab's name (see MiddleOffset), and the list its snap points are gathered into
+		/// </summary>
+		private static readonly Dictionary<int, float> middleOffsets = new Dictionary<int, float>();
+		private static readonly List<Transform> snapPoints = new List<Transform>();
+
+		/// <summary>
 		/// How many times what's either side of a door has been worked out, for FindDoors to tell how many it worked out
 		/// again in one look for the test log's PerfLog
 		/// </summary>
@@ -1043,12 +1050,71 @@ namespace VikingVillages
 		{
 			foreach (Door door in doors)
 			{
-				if (door != null && Mathf.Abs(door.transform.position.y - point.y) < 2f && Utils.DistanceXZ(door.transform.position, point) < DoorwayRadius)
+				if (door != null && Mathf.Abs(door.transform.position.y - point.y) < 2f && Utils.DistanceXZ(DoorwayMiddle(door), point) < DoorwayRadius)
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds the middle of a door's doorway, level with the door's position - the position itself for most doors,
+		/// but for one whose position stands at an end of its frame, as the ashwood door's does, the point along its
+		/// width between its ends (see MiddleOffset)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>The middle</returns>
+		public static Vector3 DoorwayMiddle(Door door)
+		{
+			Transform transform = door.transform;
+			return(transform.position + transform.right * MiddleOffset(door.gameObject, PrefabHash(door)));
+		}
+
+		/// <summary>
+		/// Gets how far along its own x a door piece's doorway middle stands from its position, in meters - for a door
+		/// in a design, from the prefab it's built from
+		/// </summary>
+		/// <param name="piece">The door piece or its prefab</param>
+		/// <returns>The distance, below 0 toward its own -x</returns>
+		internal static float MiddleOffset(GameObject piece)
+		{
+			return(MiddleOffset(piece, Utils.GetPrefabName(piece).GetStableHashCode()));
+		}
+
+		/// <summary>
+		/// Gets how far along its own x a door piece's doorway middle stands from its position - the middle between the
+		/// snap points at either end of its width (see DoorGeometry.SpanMiddle), worked out once for each prefab
+		/// </summary>
+		/// <param name="piece">The door piece or its prefab</param>
+		/// <param name="prefab">The hash of its prefab's name</param>
+		/// <returns>The distance in meters, below 0 toward its own -x</returns>
+		private static float MiddleOffset(GameObject piece, int prefab)
+		{
+			if (middleOffsets.TryGetValue(prefab, out float offset))
+			{
+				return(offset);
+			}
+			snapPoints.Clear();
+			Piece part = piece.GetComponent<Piece>();
+			if (part != null)
+			{
+				part.GetSnapPoints(snapPoints);
+			}
+			offset = DoorGeometry.SpanMiddle(snapPoints.ConvertAll((Transform point) => point.localPosition.x));
+			middleOffsets[prefab] = offset;
+			return(offset);
+		}
+
+		/// <summary>
+		/// Gets the hash of a door's prefab name - from its ZDO, or from its name when it has none
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>The hash</returns>
+		private static int PrefabHash(Door door)
+		{
+			ZDO zdo = ((door.m_nview != null && door.m_nview.IsValid()) ? door.m_nview.GetZDO() : null);
+			return((zdo != null) ? zdo.GetPrefab() : Utils.GetPrefabName(door.gameObject).GetStableHashCode());
 		}
 
 		/// <summary>
@@ -3063,12 +3129,13 @@ namespace VikingVillages
 			info.Partner = partner;
 			info.Time = Time.time;
 			Transform transform = door.transform;
-			Vector3 middle = transform.position;
+			Vector3 middle = DoorwayMiddle(door);
 			info.HalfWidth = DoorwayHalfWidth;
 			if (partner != null)
 			{
-				middle = (transform.position + partner.transform.position) * 0.5f;
-				info.HalfWidth = DoorwayHalfWidth + Utils.DistanceXZ(transform.position, partner.transform.position) * 0.5f;
+				Vector3 partnerMiddle = DoorwayMiddle(partner);
+				info.HalfWidth = DoorwayHalfWidth + Utils.DistanceXZ(middle, partnerMiddle) * 0.5f;
+				middle = (middle + partnerMiddle) * 0.5f;
 			}
 			info.Floor = FindFloor(middle);
 			Vector3 facing = transform.forward;
@@ -3233,16 +3300,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the floor under the middle of a doorway - the ground or floor piece under the door's position, or under
-		/// the point between a double door's wings
+		/// Finds the floor under the middle of a doorway - the ground or floor piece under the door's doorway middle (see
+		/// DoorwayMiddle), or under the point between a double door's wings
 		/// </summary>
 		/// <remarks>
 		/// A wooden door's position is in the middle of its doorway a meter up, inside the closed door's collider,
-		/// which a ray cast from inside doesn't hit, so the ray starts just above the position rather than over the
-		/// top of the door. A wooden gate's is in the middle of its own wing a meter up, so the point between a pair of
-		/// them is where their leaves meet
+		/// which a ray cast from inside doesn't hit, so the ray starts just above the point rather than over the top of
+		/// the door. A wooden gate's is in the middle of its own wing a meter up, so the point between a pair of them is
+		/// where their leaves meet. An ashwood door's position is on its floor at one end of its frame, by its hinge, so
+		/// its middle is a meter along its width from there, on the floor
 		/// </remarks>
-		/// <param name="position">The door's position, or the point between a double door's wings</param>
+		/// <param name="position">The door's doorway middle, or the point between a double door's wings</param>
 		/// <returns>The floor, or the position when nothing is under it</returns>
 		private static Vector3 FindFloor(Vector3 position)
 		{
@@ -3347,6 +3415,30 @@ namespace VikingVillages
 		internal static Vector3 SidePoint(VikingDoors.DoorInfo info, int side)
 		{
 			return(info.Floor + info.Facing * (side * VikingDoors.StepOut));
+		}
+
+		/// <summary>
+		/// Works out how far a door piece's doorway middle stands from its position along its own x - halfway between
+		/// the farthest of its snap points either way along it, which stand at the ends of its width. The middle between
+		/// the two ends, rather than the average of every snap point, since a gate has more of them at one end than the
+		/// other
+		/// </summary>
+		/// <param name="across">Where each of its snap points stands along its own x, in meters</param>
+		/// <returns>The distance in meters, below 0 toward its own -x, or 0 with no snap points</returns>
+		internal static float SpanMiddle(List<float> across)
+		{
+			if (across.Count == 0)
+			{
+				return(0f);
+			}
+			float low = float.MaxValue;
+			float high = float.MinValue;
+			foreach (float x in across)
+			{
+				low = Mathf.Min(low, x);
+				high = Mathf.Max(high, x);
+			}
+			return((low + high) * 0.5f);
 		}
 
 		/// <summary>

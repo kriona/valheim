@@ -202,7 +202,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// One of the city's buildings laid out - its design, how it was laid out, and where its doors stand
+		/// One of the city's buildings laid out - its design, how it was laid out, and where the middles of its doors'
+		/// doorways stand
 		/// </summary>
 		public class Building
 		{
@@ -522,7 +523,7 @@ namespace VikingVillages
 				{
 					if (isDoor(part))
 					{
-						building.Doors.Add(Place(part.Position, placed.Center, placed.Yaw, 0f));
+						building.Doors.Add(Place(DoorwayMiddle(part), placed.Center, placed.Yaw, 0f));
 					}
 				}
 				plan.AddDoorPaths(building);
@@ -722,6 +723,22 @@ namespace VikingVillages
 		{
 			Vector2 turned = CityLayout.Turn(new Vector2(local.x, local.z), yaw);
 			return(new Vector3(at.x + turned.x, local.y + up, at.y + turned.y));
+		}
+
+		/// <summary>
+		/// Works out where the middle of a design's door's doorway stands in the design - its position, moved along its
+		/// width for a door whose position stands at an end of its frame, like the ashwood door (see
+		/// VikingDoors.MiddleOffset), when its prefab is known
+		/// </summary>
+		/// <param name="door">The door piece</param>
+		/// <returns>Where its doorway's middle stands in the design</returns>
+		private static Vector3 DoorwayMiddle(VillageBlueprints.Part door)
+		{
+			if (door.Resolved == null)
+			{
+				return(door.Position);
+			}
+			return(door.Position + door.Rotation * new Vector3(VikingDoors.MiddleOffset(door.Resolved), 0f, 0f));
 		}
 
 		/// <summary>

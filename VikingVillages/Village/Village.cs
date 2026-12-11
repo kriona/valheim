@@ -1870,8 +1870,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the doorsteps of a house's doors - a little outside each of its outer doors on its ground floor (see
-		/// PickDoorsteps)
+		/// Finds the doorsteps of a house's doors - a little outside the middle of each of its outer doors' doorways on
+		/// its ground floor (see PickDoorsteps and VikingDoors.DoorwayMiddle)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The doorsteps</returns>
@@ -1880,7 +1880,8 @@ namespace VikingVillages
 			List<DoorSpot> doors = new List<DoorSpot>();
 			foreach (ZNetView view in DoorPieces(house))
 			{
-				doors.Add(new DoorSpot { Position = view.transform.position, Facing = view.transform.forward, Outer = VikingDoors.IsOuterDoor(view.GetComponent<Door>()) });
+				Door door = view.GetComponent<Door>();
+				doors.Add(new DoorSpot { Position = VikingDoors.DoorwayMiddle(door), Facing = view.transform.forward, Outer = VikingDoors.IsOuterDoor(door) });
 			}
 			return(PickDoorsteps(house, doors));
 		}
