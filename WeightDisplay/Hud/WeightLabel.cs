@@ -28,8 +28,8 @@ namespace WeightDisplay
 		private int shownSlots = -1;
 
 		/// <summary>
-		/// Creates the label once the HUD exists, hides it while the inventory or large map is open and otherwise
-		/// refreshes its text and position
+		/// Creates the label once the HUD exists, hides it while the player is dying or dead, or the inventory or large map
+		/// is open, and otherwise refreshes its text and position
 		/// </summary>
 		/// <param name="fontSize">Size of the weight text</param>
 		/// <param name="margin">Gap between the minimap or screen corner and the text</param>
@@ -40,8 +40,17 @@ namespace WeightDisplay
 		{
 			Player player = Player.m_localPlayer;
 			Hud hud = Hud.instance;
-			if (player == null || hud == null)
+			if (hud == null)
 			{
+				return;
+			}
+			// The game hides the minimap while the player dies, and the player is gone until they respawn
+			if (player == null || player.IsDead())
+			{
+				if (text != null && text.gameObject.activeSelf)
+				{
+					text.gameObject.SetActive(false);
+				}
 				return;
 			}
 			if (text == null)

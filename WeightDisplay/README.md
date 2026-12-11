@@ -6,7 +6,7 @@ Shows your current and maximum carry weight, followed by how many inventory slot
 - Slot count turns yellow when every slot is in use. Optional: it can warn you when you're close to full
 - All of the colors and warning thresholds can be changed, and either the weight or the slot count can be turned off
 - Moves to the top-right corner when the minimap is hidden
-- Hides along with the rest of the HUD
+- Hides along with the rest of the HUD, and while you're dying
 
 <img src="images/WeightDisplay.jpg" alt="Your carrying capacity being shown under the minimap">
 

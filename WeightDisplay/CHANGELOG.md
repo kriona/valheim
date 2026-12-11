@@ -2,6 +2,7 @@
 
 ## 1.3.2
 - Added an Enabled setting
+- The weight and slot count are hidden while you're dying, rather than jumping to the top-right corner as the minimap hides
 
 ## 1.3.1
 - The slot count only includes items in the inventory grid, so items in another mod's equipment slots (such as CDEV Equipment Slots) aren't counted (suggested by Tyrant1872)
