@@ -768,6 +768,7 @@ namespace VikingVillages
 			VillageSnow.Forget();
 			CityFood.Forget();
 			CityFields.Forget();
+			CityStartSpots.Forget();
 			mismatches.Clear();
 			checking.Clear();
 		}

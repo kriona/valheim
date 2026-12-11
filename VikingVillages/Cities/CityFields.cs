@@ -134,6 +134,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out where a field's spots in a quarter are, laid out as the city plants them (see CityPlan.AddPlants)
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="quarter">The quarter</param>
+		/// <returns>The spots, at the height of the field's middle</returns>
+		internal static List<Vector3> SpotsIn(CityFarms.FieldRecord field, int quarter)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			float startX = -(field.Columns - 1) * field.Spacing / 2f;
+			float startZ = -(field.Rows - 1) * field.Spacing / 2f;
+			for (int row = 0; row < field.Rows; row++)
+			{
+				if (QuarterOfRow(row, field.Rows) != quarter)
+				{
+					continue;
+				}
+				for (int column = 0; column < field.Columns; column++)
+				{
+					Vector2 turned = CityLayout.Turn(new Vector2(startX + column * field.Spacing, startZ + row * field.Spacing), field.Yaw);
+					spots.Add(new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y));
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Counts the spots with no crop on them, growing or grown - none within a distance of the spot, seen from above
+		/// </summary>
+		/// <param name="spots">The spots</param>
+		/// <param name="crops">Where the crops stand</param>
+		/// <param name="reach">How near a spot a crop has to stand to be on it, in meters</param>
+		/// <returns>How many</returns>
+		internal static int EmptySpots(List<Vector3> spots, List<Vector3> crops, float reach)
+		{
+			int empty = 0;
+			foreach (Vector3 spot in spots)
+			{
+				if (!crops.Exists((Vector3 crop) => Utils.DistanceXZ(crop, spot) <= reach))
+				{
+					empty++;
+				}
+			}
+			return(empty);
+		}
+
+		/// <summary>
+		/// Works out the day a city's crops count as planted on once the city runs again after no one was near it - moved
+		/// on as many days as it was gone, so today's ready quarter is the one that was ready the day it was left, when
+		/// that quarter was left part harvested or planted, and left as it was otherwise
+		/// </summary>
+		/// <param name="planted">The day its crops count as planted on (see PlantedDayKey)</param>
+		/// <param name="leftDay">The game's day it was left on</param>
+		/// <param name="today">The game's day</param>
+		/// <param name="unfinished">Whether the quarter ready the day it was left has spots left empty</param>
+		/// <returns>The day</returns>
+		internal static int CaughtUpPlantedDay(int planted, int leftDay, int today, bool unfinished)
+		{
+			if (!unfinished)
+			{
+				return(planted);
+			}
+			return(planted + ((today - leftDay) % Quarters + Quarters) % Quarters);
+		}
+
+		/// <summary>
 		/// Each city's fields as noted on its anchor, read once, by its anchor's ZDO
 		/// </summary>
 		private static readonly Dictionary<ZDOID, List<CityFarms.FieldRecord>> fields = new Dictionary<ZDOID, List<CityFarms.FieldRecord>>();

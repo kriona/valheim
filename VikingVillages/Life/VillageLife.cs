@@ -2826,6 +2826,11 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			// Loading as its city runs again after a while with no player near, it starts where its schedule has it now
+			if (UpdateCityCatchUp())
+			{
+				return(true);
+			}
 			UpdateSpouseKiss();
 			if (!traveler)
 			{

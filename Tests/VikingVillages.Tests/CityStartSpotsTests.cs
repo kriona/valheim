@@ -81,5 +81,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(new int[] { 2, 1, 0 }, counts);
 			Assert.Equal(2, elsewhere);
 		}
+
+		/// <summary>
+		/// Checks that a viking caught up starts where a new city's would, but at home or at the plaza in its free time,
+		/// by its seed, and at the plaza at work with no post or shop, or celebrating
+		/// </summary>
+		[Fact]
+		public void CatchesUpWhereScheduled()
+		{
+			Assert.Equal(Place.Post, CityStartSpots.CatchUpPlaceFor(Profession.Watch, Activity.Work, false, 1));
+			Assert.Equal(Place.Shop, CityStartSpots.CatchUpPlaceFor(Profession.Smith, Activity.Free, true, 1));
+			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Sleep, false, 1));
+			Assert.Equal(Place.Tavern, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Tavern, false, 1));
+			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, false, 2));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, false, 3));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Work, false, 2));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Celebrate, false, 2));
+		}
 	}
 }

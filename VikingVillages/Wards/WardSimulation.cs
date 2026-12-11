@@ -77,6 +77,11 @@ namespace VikingVillages
 		/// On the server, each city's circle, the whole of its ground, by its group (see CityCircle)
 		/// </summary>
 		private static readonly List<KeyValuePair<Vector3, float>> cityCircles = new List<KeyValuePair<Vector3, float>>();
+
+		/// <summary>
+		/// On the server, each city's anchor by its group, ZDOID.None for a layout's, which is never a village
+		/// </summary>
+		private static readonly List<ZDOID> cityAnchors = new List<ZDOID>();
 		private static readonly List<ZDO> scan = new List<ZDO>();
 		private static bool scanning;
 		private static int scanIndex;
@@ -106,9 +111,11 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			AreaRunner.Forget();
+			CityCatchUp.Forget();
 			wards.Clear();
 			wardGroups.Clear();
 			cityCircles.Clear();
+			cityAnchors.Clear();
 			villages.Clear();
 			scan.Clear();
 			scanning = false;
@@ -170,6 +177,7 @@ namespace VikingVillages
 			wards.Clear();
 			wardGroups.Clear();
 			cityCircles.Clear();
+			cityAnchors.Clear();
 			villages.Clear();
 			int wardHash = VikingWard.PrefabName.GetStableHashCode();
 			List<ZDO> cities = new List<ZDO>();
@@ -197,6 +205,7 @@ namespace VikingVillages
 			for (int i = 0; i < cities.Count; i++)
 			{
 				cityCircles.Add(CityCircle(cities[i]));
+				cityAnchors.Add(CityAnchor.IsAnchor(cities[i].GetPrefab()) ? cities[i].m_uid : ZDOID.None);
 				foreach (Vector3 point in CityBuilder.LoadPoints(cities[i]))
 				{
 					AddWard(point, i);
@@ -291,17 +300,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the wards each player reaches - the host's own and every player connected - and hands them to
-		/// AreaRunner, forgetting those who left
+		/// AreaRunner, forgetting those who left. The cities no player reaches any more and those reached again are
+		/// handed to CityCatchUp first, so a city is caught up before any of its objects are sent to a player who reaches
+		/// it
 		/// </summary>
 		private static void Refresh()
 		{
 			HashSet<long> seen = new HashSet<long>();
+			HashSet<int> groups = new HashSet<int>();
+			List<KeyValuePair<long, AreaRunner.Area>> areas = new List<KeyValuePair<long, AreaRunner.Area>>();
 			List<KeyValuePair<Vector3, float>> circles = VillageCircles();
 			if (!ZNet.instance.IsDedicated())
 			{
 				long self = ZDOMan.GetSessionID();
 				seen.Add(self);
-				AreaRunner.Set(self, Reached(ZNet.instance.GetReferencePosition(), self, circles));
+				areas.Add(new KeyValuePair<long, AreaRunner.Area>(self, Reached(ZNet.instance.GetReferencePosition(), self, circles, groups)));
 			}
 			foreach (ZNetPeer peer in ZNet.instance.GetPeers())
 			{
@@ -310,9 +323,32 @@ namespace VikingVillages
 					continue;
 				}
 				seen.Add(peer.m_uid);
-				AreaRunner.Set(peer.m_uid, Reached(peer.GetRefPos(), peer.m_uid, circles));
+				areas.Add(new KeyValuePair<long, AreaRunner.Area>(peer.m_uid, Reached(peer.GetRefPos(), peer.m_uid, circles, groups)));
+			}
+			CityCatchUp.Update(AnchorsOf(groups));
+			foreach (KeyValuePair<long, AreaRunner.Area> area in areas)
+			{
+				AreaRunner.Set(area.Key, area.Value);
 			}
 			AreaRunner.Keep(seen);
+		}
+
+		/// <summary>
+		/// Gets the anchors of the cities in some groups, leaving out layouts
+		/// </summary>
+		/// <param name="groups">The groups - each city's index in cityCircles</param>
+		/// <returns>The anchors</returns>
+		private static HashSet<ZDOID> AnchorsOf(HashSet<int> groups)
+		{
+			HashSet<ZDOID> anchors = new HashSet<ZDOID>();
+			foreach (int group in groups)
+			{
+				if (group >= 0 && group < cityAnchors.Count && cityAnchors[group] != ZDOID.None)
+				{
+					anchors.Add(cityAnchors[group]);
+				}
+			}
+			return(anchors);
 		}
 
 		/// <summary>
@@ -328,8 +364,9 @@ namespace VikingVillages
 		/// <param name="reference">The player's reference position</param>
 		/// <param name="session">The player's session</param>
 		/// <param name="circles">Every village's middle and radius</param>
+		/// <param name="reachedGroups">Added to with the groups of the cities run whole</param>
 		/// <returns>The wards, the zones around them, the cities run whole and the villages left out</returns>
-		private static AreaRunner.Area Reached(Vector3 reference, long session, List<KeyValuePair<Vector3, float>> circles)
+		private static AreaRunner.Area Reached(Vector3 reference, long session, List<KeyValuePair<Vector3, float>> circles, HashSet<int> reachedGroups)
 		{
 			Vector2s zone = ZoneSystem.GetZone(reference);
 			HashSet<int> groupsReached = new HashSet<int>();
@@ -368,6 +405,7 @@ namespace VikingVillages
 				centers.AddRange(portalVillages);
 			}
 			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(groupsReached, cityCircles, circles);
+			reachedGroups.UnionWith(groupsReached);
 			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
 			if (centers.Count > 0)
 			{

@@ -189,6 +189,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession gets up from sleep, on time, within some hours after an hour of the day - any
+		/// time a part of its day after sleep starts in that stretch, and always for a stretch of a whole day or more
+		/// for a day with sleep in it
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="fromHour">The hour of the day the stretch starts, 0 to 24</param>
+		/// <param name="hours">How long the stretch is, in hours</param>
+		/// <returns>True when it does</returns>
+		internal static bool WakesWithin(CityProfessions.Profession profession, CityProfessions.Shift shift, float fromHour, float hours)
+		{
+			if (hours <= 0f)
+			{
+				return(false);
+			}
+			Part[] day = DayOf(profession, shift);
+			for (int i = 0; i < day.Length; i++)
+			{
+				Activity previous = day[(i + day.Length - 1) % day.Length].Activity;
+				if (previous != Activity.Sleep || day[i].Activity == Activity.Sleep)
+				{
+					continue;
+				}
+				float until = Mathf.Repeat(day[i].From - fromHour, 24f);
+				if (hours >= 24f || (until > 0f && until <= hours))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out when a city viking gets up from its night's sleep today (see WakeHour)
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>

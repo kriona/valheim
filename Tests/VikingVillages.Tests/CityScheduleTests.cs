@@ -675,6 +675,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking gets up within a stretch of the day when a part of its day after sleep starts in it -
+		/// across midnight too, and always for a whole day - and not when the stretch ends before it or starts on it
+		/// </summary>
+		[Fact]
+		public void WakesWithinStretch()
+		{
+			Assert.True(CitySchedule.WakesWithin(Profession.Hunter, Shift.Morning, 14f, 17f));
+			Assert.False(CitySchedule.WakesWithin(Profession.Hunter, Shift.Morning, 14f, 15f));
+			Assert.False(CitySchedule.WakesWithin(Profession.Hunter, Shift.Morning, 6f, 10f));
+			Assert.True(CitySchedule.WakesWithin(Profession.Hunter, Shift.Morning, 6f, 24f));
+			Assert.False(CitySchedule.WakesWithin(Profession.Hunter, Shift.Morning, 6f, 0f));
+			Assert.True(CitySchedule.WakesWithin(Profession.Tavernkeeper, Shift.Morning, 1f, 9.5f));
+			Assert.True(CitySchedule.WakesWithin(Profession.Watch, Shift.Morning, 20f, 4f));
+			Assert.False(CitySchedule.WakesWithin(Profession.Watch, Shift.Morning, 20f, 3f));
+			// The Afternoon shift sleeps until its free time starts at 8:00, with no getting up of its own
+			Assert.True(CitySchedule.WakesWithin(Profession.Watch, Shift.Afternoon, 7f, 2f));
+		}
+
+		/// <summary>
 		/// Checks that a city's guest is free all day, in a tavern from 20:00 and in bed from 22:00 to 6:00
 		/// </summary>
 		[Fact]

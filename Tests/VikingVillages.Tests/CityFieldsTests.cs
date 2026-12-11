@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 using Xunit;
@@ -87,6 +88,56 @@ namespace VikingVillages.Tests
 			Assert.False(CityFields.WorkedToday(2, 0, true, "Barley", true));
 			Assert.False(CityFields.WorkedToday(1, 2, false, "Barley", true));
 			Assert.False(CityFields.WorkedToday(1, 2, true, "Barley", false));
+		}
+
+		/// <summary>
+		/// Checks that a quarter's spots are its rows' share of the field, each lying in that quarter, turned with the
+		/// field
+		/// </summary>
+		[Fact]
+		public void LaysOutQuarterSpots()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = 90f, Columns = 4, Rows = 10, Spacing = 1.5f };
+			Assert.Equal(12, CityFields.SpotsIn(field, 0).Count);
+			Assert.Equal(8, CityFields.SpotsIn(field, 1).Count);
+			for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
+			{
+				foreach (Vector3 spot in CityFields.SpotsIn(field, quarter))
+				{
+					Assert.Equal(quarter, CityFields.QuarterOf(field, spot));
+					Assert.Equal(20f, spot.y);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a spot counts as empty with no crop within reach of it, seen from above
+		/// </summary>
+		[Fact]
+		public void CountsEmptySpots()
+		{
+			List<Vector3> spots = new List<Vector3> { new Vector3(0f, 0f, 0f), new Vector3(2f, 0f, 0f), new Vector3(4f, 0f, 0f) };
+			List<Vector3> crops = new List<Vector3> { new Vector3(0.2f, 5f, 0f), new Vector3(4f, 0f, 0.8f) };
+			Assert.Equal(2, CityFields.EmptySpots(spots, crops, 0.5f));
+			Assert.Equal(1, CityFields.EmptySpots(spots, crops, 1f));
+			Assert.Equal(3, CityFields.EmptySpots(spots, new List<Vector3>(), 1f));
+		}
+
+		/// <summary>
+		/// Checks that a city left with the day's quarter unfinished comes back to that quarter however many days it was
+		/// gone, and one left with it finished goes on with the world's days
+		/// </summary>
+		[Fact]
+		public void ComesBackToUnfinishedQuarter()
+		{
+			for (int gone = 1; gone <= 9; gone++)
+			{
+				int caught = CityFields.CaughtUpPlantedDay(10, 13, 13 + gone, true);
+				Assert.Equal(CityFields.ReadyQuarter(13, 10), CityFields.ReadyQuarter(13 + gone, caught));
+				Assert.InRange(caught - 10, 0, CityFields.Quarters - 1);
+			}
+			Assert.Equal(10, CityFields.CaughtUpPlantedDay(10, 13, 15, false));
+			Assert.Equal(10, CityFields.CaughtUpPlantedDay(10, 13, 17, true));
 		}
 	}
 }

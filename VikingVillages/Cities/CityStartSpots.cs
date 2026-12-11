@@ -8,7 +8,9 @@ namespace VikingVillages
 	/// Where a new city's vikings start as they all move in at once - where their schedule has them at that hour (see
 	/// CitySchedule): the Watch on watch at their posts or on their rounds, a shopkeeper at work or minding its shop in
 	/// its shop, a Tavernkeeper at work in its tavern, anyone with an evening at the tavern in a tavern, and anyone
-	/// asleep or getting up in their home. The rest stay where they came, beside the city's buildings
+	/// asleep or getting up in their home. The rest stay where they came, beside the city's buildings. A city's vikings
+	/// start the same way when it runs again after no one was near it for a while (see CityCatchUp), but the rest start
+	/// at home or at the plaza in their free time, and at the plaza otherwise
 	/// </summary>
 	internal static class CityStartSpots
 	{
@@ -21,8 +23,25 @@ namespace VikingVillages
 			Home,
 			Shop,
 			Post,
-			Tavern
+			Tavern,
+			Plaza
 		}
+
+		/// <summary>
+		/// How far from the plaza's open ground a viking caught up there starts at most, in meters
+		/// </summary>
+		private const float PlazaSpread = 6f;
+
+		/// <summary>
+		/// How long a spot a viking was caught up to is kept from the next, in seconds - a city's vikings load over a
+		/// few seconds as its ground does, and are caught up one at a time
+		/// </summary>
+		private const float CaughtUpKeep = 60f;
+
+		/// <summary>
+		/// The spots vikings were lately caught up to, and when, in Time.time seconds
+		/// </summary>
+		private static readonly List<KeyValuePair<Vector3, float>> caughtUp = new List<KeyValuePair<Vector3, float>>();
 
 		/// <summary>
 		/// How far from a watch post the navmesh is looked for, in meters
@@ -63,6 +82,112 @@ namespace VikingVillages
 				default:
 					return(Place.Arrival);
 			}
+		}
+
+		/// <summary>
+		/// Works out where a city viking starts once its city is caught up (see CityCatchUp) - where a new city's viking
+		/// would (see PlaceFor), but in its free time at home or at the plaza, half of them each by their seed, and at the
+		/// plaza at work with no post or shop to be at, or celebrating
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="activity">What its schedule has it doing</param>
+		/// <param name="mindsShop">Whether it minds its shop in its free time now (see CitySchedule.MindsShopNow)</param>
+		/// <param name="seed">A number of the viking's own</param>
+		/// <returns>Where it starts</returns>
+		internal static Place CatchUpPlaceFor(CityProfessions.Profession profession, CitySchedule.Activity activity, bool mindsShop, int seed)
+		{
+			Place place = PlaceFor(profession, activity, mindsShop);
+			if (place != Place.Arrival)
+			{
+				return(place);
+			}
+			return((activity == CitySchedule.Activity.Free && (seed & 1) == 0) ? Place.Home : Place.Plaza);
+		}
+
+		/// <summary>
+		/// Finds where a city viking starts once its city is caught up (see CatchUpPlaceFor) - at the plaza, once it may
+		/// fall back on it, when its place has no spot, like a shopkeeper whose city doesn't have its shop or a home
+		/// whose navmesh isn't built yet - kept apart from those lately caught up
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="fallBack">Whether it starts at the plaza when its place has no spot</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="place">Set to where it starts</param>
+		/// <returns>False with no spot on the navmesh found, when it isn't built there yet, or for a viking with no
+		/// profession</returns>
+		internal static bool CatchUpSpot(Village village, ZDO zdo, bool fallBack, out Vector3 spot, out Place place)
+		{
+			spot = Vector3.zero;
+			place = Place.Arrival;
+			if (village == null || !village.IsCity() || !CitySchedule.Now(zdo, out CitySchedule.Activity activity))
+			{
+				return(false);
+			}
+			caughtUp.RemoveAll((KeyValuePair<Vector3, float> kept) => Time.time - kept.Value > CaughtUpKeep);
+			List<Vector3> taken = caughtUp.ConvertAll((KeyValuePair<Vector3, float> kept) => kept.Key);
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			place = CatchUpPlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, CityCelebration.Preparing(village)), zdo.m_uid.GetHashCode());
+			Vector3 open = village.RallyPoint();
+			if (place != Place.Plaza)
+			{
+				List<CityHomes.Place> taverns = CityHomes.Places(village).FindAll((CityHomes.Place found) => CityDesigns.Is(found.Design, CityDesigns.TavernName));
+				if (SpotFor(village, CityBuilder.PlanOf(village.Zdo), zdo, profession, place, taverns, new int[taverns.Count], taken, open, out spot, out string _))
+				{
+					caughtUp.Add(new KeyValuePair<Vector3, float>(spot, Time.time));
+					return(true);
+				}
+				if (!fallBack)
+				{
+					return(false);
+				}
+				place = Place.Plaza;
+			}
+			if (!PlazaSpot(open, taken, out spot))
+			{
+				return(false);
+			}
+			caughtUp.Add(new KeyValuePair<Vector3, float>(spot, Time.time));
+			return(true);
+		}
+
+		/// <summary>
+		/// Picks a spot on the navmesh within PlazaSpread of the plaza's open ground, clear of any fire, lit or not (see
+		/// FireSafety.ByFire), at least Apart from the spots other vikings start at, or the last such spot tried when
+		/// none is that far apart
+		/// </summary>
+		/// <param name="open">The spot on the city's open ground (see Village.RallyPoint)</param>
+		/// <param name="taken">The spots other vikings start at</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>False when no spot tried is on the navmesh and clear of the fires</returns>
+		private static bool PlazaSpot(Vector3 open, List<Vector3> taken, out Vector3 spot)
+		{
+			spot = open;
+			bool found = false;
+			for (int i = 0; i < FloorTries; i++)
+			{
+				Vector2 offset = Random.insideUnitCircle * PlazaSpread;
+				Vector3 tried = open + new Vector3(offset.x, 0f, offset.y);
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, tried, PostReach, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid))
+				{
+					continue;
+				}
+				spot = valid;
+				found = true;
+				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, valid) < Apart))
+				{
+					break;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Forgets the spots vikings were lately caught up to, as the world is left
+		/// </summary>
+		internal static void Forget()
+		{
+			caughtUp.Clear();
 		}
 
 		/// <summary>
@@ -188,7 +313,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="place">Where it starts</param>
 		/// <returns>The description</returns>
-		private static string DescribePlace(Place place)
+		internal static string DescribePlace(Place place)
 		{
 			switch (place)
 			{
@@ -200,6 +325,8 @@ namespace VikingVillages
 					return("in a tavern for the evening");
 				case Place.Post:
 					return("at its watch post");
+				case Place.Plaza:
+					return("at the plaza");
 				default:
 					return("beside the buildings");
 			}
@@ -359,12 +486,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves a viking spawned this frame to a spot, with its body, its ZDO and the point its AI keeps to, noting the
-		/// spot for the test log as where it loaded (see VillageLife.LogLoaded)
+		/// Moves a viking to a spot, with its body, its ZDO and the point its AI keeps to, noting the spot for the test log
+		/// as where it loaded (see VillageLife.LogLoaded)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="spot">The spot</param>
-		private static void Move(ZDO zdo, Vector3 spot)
+		internal static void Move(ZDO zdo, Vector3 spot)
 		{
 			zdo.SetPosition(spot);
 			GameObject instance = ZNetScene.instance.FindInstance(zdo.m_uid);
