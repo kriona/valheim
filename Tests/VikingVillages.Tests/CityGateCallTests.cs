@@ -59,5 +59,35 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, east.y, 3);
 			Assert.True(CityGates.ShutOut(Line, 3f, north, 0f));
 		}
+
+		/// <summary>
+		/// Checks that a Viking gives up calling at a gate only when its walk to call there failed out of the guards'
+		/// sight, and calls from where it got to otherwise
+		/// </summary>
+		[Fact]
+		public void GivesUpCallingOutOfSight()
+		{
+			Assert.True(VillageLife.GivesUpCalling(true, CityGates.WaveReach + 1f));
+			Assert.True(VillageLife.GivesUpCalling(true, 64f));
+			Assert.False(VillageLife.GivesUpCalling(true, CityGates.WaveReach));
+			Assert.False(VillageLife.GivesUpCalling(true, 12f));
+			Assert.False(VillageLife.GivesUpCalling(false, 64f));
+		}
+
+		/// <summary>
+		/// Checks that a Viking leaves the gate it gave up calling at be until its time is up, and calls at any other gate
+		/// meanwhile
+		/// </summary>
+		[Fact]
+		public void LeavesAGivenUpGateBeAWhile()
+		{
+			Vector3 north = new Vector3(0f, 39.5f, 40f);
+			Vector3 east = new Vector3(50f, 39.5f, 0f);
+			Assert.True(VillageLife.GateCallHeldOff(north, north, 100f, 160f));
+			Assert.True(VillageLife.GateCallHeldOff(new Vector3(0.5f, 41f, 40f), north, 159.9f, 160f));
+			Assert.False(VillageLife.GateCallHeldOff(north, north, 160f, 160f));
+			Assert.False(VillageLife.GateCallHeldOff(east, north, 100f, 160f));
+			Assert.False(VillageLife.GateCallHeldOff(north, Vector3.zero, 100f, -1f));
+		}
 	}
 }

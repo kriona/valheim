@@ -31,6 +31,18 @@ namespace VikingVillages
 		private const float GateWaitFrom = 20f;
 
 		/// <summary>
+		/// How long a viking that gave up its walk to call at a gate, too far from it for the guards to see, leaves that
+		/// gate be before calling at it again, in seconds - walking its own way meanwhile, so its job and the stuck checks
+		/// see the walk fail rather than it heading back to the same call spot every look (see GateCallHeldOff)
+		/// </summary>
+		private const float GateCallRetry = 60f;
+
+		/// <summary>
+		/// How near a gate counts as the same gate for GateCallHeldOff, in meters
+		/// </summary>
+		private const float SameGateReach = 1f;
+
+		/// <summary>
 		/// When the viking next looks whether it's shut out, whether it was, where it calls from and the gate it calls at,
 		/// whether it's got there, when it next calls, and why the guards last didn't open the gates, so that's written
 		/// to the log once
@@ -42,6 +54,13 @@ namespace VikingVillages
 		private bool atGateCall;
 		private float nextGateCall;
 		private string lastGateRefusal;
+
+		/// <summary>
+		/// The gate the viking last gave up calling at, and until when it leaves that gate be, in Time.time seconds (see
+		/// GateCallRetry)
+		/// </summary>
+		private Vector3 gateCallGivenUp;
+		private float gateCallHeldUntil = -1f;
 
 		/// <summary>
 		/// Whether the viking was shut in, heading out at night through a closed gate it may go out by (see ShutInFrom),
@@ -56,17 +75,21 @@ namespace VikingVillages
 		/// ShutOutFrom) - walking to where it calls from, then standing there facing the gate, shouting up and waving
 		/// every GateCallAgain seconds until the gate opens - or one shut in wait inside the gate rather than walk toward a
 		/// spot outside them (see ShutInFrom), noting it's passing through near a gate either way (see
-		/// CityGates.PassingKey)
+		/// CityGates.PassingKey). One whose walk to where it calls from fails too far from the gate for the guards to see
+		/// gives up calling there, its walk failing, and leaves that gate be for GateCallRetry
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot it's walking to</param>
-		/// <returns>True while it's calling or waiting at the gate, rather than walking to the spot</returns>
-		private bool CallAtGate(float dt, Vector3 target)
+		/// <param name="gaveUp">Set to true when it gave up its walk to call at the gate, which leaves moveFailed set</param>
+		/// <returns>True while it's calling or waiting at the gate, rather than walking to the spot, and when it gave up
+		/// calling</returns>
+		private bool CallAtGate(float dt, Vector3 target, out bool gaveUp)
 		{
+			gaveUp = false;
 			if (Time.time >= nextGateLook)
 			{
 				nextGateLook = Time.time + GateLookInterval;
-				gateShut = ShutOutFrom(target, out bool comingIn);
+				gateShut = (ShutOutFrom(target, out bool comingIn) && !GateCallHeldOff(gateCallAt, gateCallGivenUp, Time.time, gateCallHeldUntil));
 				gateShutIn = ShutInFrom(target, out bool goingOut);
 				if ((comingIn || goingOut) && ZNet.instance != null)
 				{
@@ -91,7 +114,19 @@ namespace VikingVillages
 					mover = MoverFor("walking to call at the gate");
 					return(true);
 				}
-				// It calls from where it got to
+				float fromGate = Utils.DistanceXZ(transform.position, gateCallAt);
+				if (GivesUpCalling(moveFailed, fromGate))
+				{
+					ai.StopMoving();
+					gateShut = false;
+					gateCallGivenUp = gateCallAt;
+					gateCallHeldUntil = Time.time + GateCallRetry;
+					Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, but gives up its walk to call at the gate at " + gateCallAt.ToString("F0") + ", stopping " + fromGate.ToString("F0") + "m from it, too far for the guards to see, so it leaves that gate be for " + GateCallRetry.ToString("F0") + "s");
+					TestLog.Count("City", "Vikings shut out giving up their walk to call at a gate");
+					gaveUp = true;
+					return(true);
+				}
+				// It calls from where it got to, within sight of the guards
 				moveFailed = false;
 				atGateCall = true;
 				nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
@@ -114,6 +149,32 @@ namespace VikingVillages
 				lastGateRefusal = why;
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking whose walk to call at a gate ended gives up calling there - its walk failed, and where
+		/// it stopped is farther from the gate than the guards see a wave from (see CityGates.WaveReach)
+		/// </summary>
+		/// <param name="walkFailed">Whether its walk failed rather than got there</param>
+		/// <param name="fromGate">How far from the gate it stopped, across the ground, in meters</param>
+		/// <returns>True when it gives up</returns>
+		internal static bool GivesUpCalling(bool walkFailed, float fromGate)
+		{
+			return(walkFailed && fromGate > CityGates.WaveReach);
+		}
+
+		/// <summary>
+		/// Checks whether a viking leaves a gate be rather than calling at it, having given up calling there lately (see
+		/// GateCallRetry)
+		/// </summary>
+		/// <param name="gate">The gate it would call at</param>
+		/// <param name="givenUp">The gate it last gave up calling at</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <param name="heldUntil">Until when it leaves that gate be, in Time.time seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool GateCallHeldOff(Vector3 gate, Vector3 givenUp, float now, float heldUntil)
+		{
+			return(now < heldUntil && new Vector2(gate.x - givenUp.x, gate.z - givenUp.z).magnitude <= SameGateReach);
 		}
 
 		/// <summary>

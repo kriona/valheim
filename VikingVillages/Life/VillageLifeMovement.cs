@@ -928,11 +928,11 @@ namespace VikingVillages
 			}
 			cityRefusals = 0;
 			long gateStart = PerfLog.Start();
-			bool calling = CallAtGate(dt, target);
+			bool calling = CallAtGate(dt, target, out bool gateCallGaveUp);
 			PerfLog.End(PerfLog.LifeGroup, "city gate call", gateStart);
 			if (calling)
 			{
-				return(false);
+				return(gateCallGaveUp);
 			}
 			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()));
 			long roadStart = PerfLog.Start();

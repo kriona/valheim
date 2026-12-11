@@ -121,7 +121,7 @@ namespace VikingVillages
 		/// How near a gate a player outside has to be for the guards to see them wave, and to call out to them, how near
 		/// the gate a guard has to be, and how long before the guards call out to a player again, in meters and seconds
 		/// </summary>
-		private const float WaveReach = 30f;
+		internal const float WaveReach = 30f;
 		private const float GreetReach = 20f;
 		private const float GuardReach = 25f;
 		private const float GreetAgain = 300f;
