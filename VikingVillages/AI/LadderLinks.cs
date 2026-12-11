@@ -209,19 +209,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes the links again for the ladders found - one for each run with a floor out from its foot and past its
-		/// head, for each agent a viking walks as - writing to the log how many it made
+		/// head, for each agent a viking walks as - writing to the log how many it made, and where each run it left
+		/// unlinked stands and which of its ends found no floor
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Link(Pathfinding pathfinding)
 		{
 			RemoveLinks();
 			List<LadderRuns.Ladder> runs = LadderRuns.Join(ladders);
-			int unlinked = 0;
+			List<string> unlinked = new List<string>();
 			foreach (LadderRuns.Ladder run in runs)
 			{
-				if (!Floor(LadderRuns.Below(run), out Vector3 below) || !Floor(LadderRuns.Above(run), out Vector3 above))
+				bool hasBelow = Floor(LadderRuns.Below(run), out Vector3 below);
+				bool hasAbove = Floor(LadderRuns.Above(run), out Vector3 above);
+				if (!hasBelow || !hasAbove)
 				{
-					unlinked++;
+					string end = ((!hasBelow && !hasAbove) ? "no floor out from its foot or past its head" : (!hasBelow ? "no floor out from its foot" : "no floor past its head"));
+					unlinked.Add("the run from " + run.Foot.ToString("F1") + " up to " + run.Head.ToString("F1") + ", " + end);
 					continue;
 				}
 				links.Add(new LadderRuns.Ladder { Foot = below, Head = above });
@@ -241,7 +245,7 @@ namespace VikingVillages
 			}
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((unlinked > 0) ? ", leaving " + unlinked + " with no floor out from their foot or past their head" : "") + ((inTowers > 0) ? ", and leaving out the " + inTowers + " inside the cities' towers" : ""));
+				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((unlinked.Count > 0) ? ", leaving " + unlinked.Count + " with no floor out from their foot or past their head" : "") + ((inTowers > 0) ? ", and leaving out the " + inTowers + " inside the cities' towers" : "") + ((unlinked.Count > 0) ? " - unlinked: " + string.Join(" | ", unlinked) : ""));
 			}
 		}
 

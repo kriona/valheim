@@ -993,19 +993,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks or runs the viking to the spot to stand at to use a chest, near enough that it's within reach of the
-		/// chest there, rather than to the chest itself, whose own spot can't be stood on
+		/// chest there, rather than to the chest itself, whose own spot can't be stood on. A walk counts as there once
+		/// the viking is near enough seen from above, so one that gets there on another floor - under a chest upstairs
+		/// with no way up, or over one downstairs - and still can't use it (see AtChest) fails, setting moveFailed, so
+		/// its job leaves the chest alone and tries another
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="chest">The chest</param>
 		/// <param name="run">True to run there</param>
 		internal void GoToChest(float dt, Container chest, bool run = false)
 		{
+			bool there;
 			if (!ChestStand(chest, out Vector3 stand))
 			{
-				Go(dt, chest.transform.position, ChestReach, run);
+				there = Go(dt, chest.transform.position, ChestReach, run);
+			}
+			else
+			{
+				there = Go(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run);
+			}
+			if (!there || moveFailed || AtChest(chest))
+			{
 				return;
 			}
-			Go(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run);
+			ai.StopMoving();
+			moveFailed = true;
+			TestLog.Count("Troubles", "chest walk ended under or over the chest");
+			TestLog.Count("Walks given up, by job", LogJobName());
 		}
 
 		/// <summary>
