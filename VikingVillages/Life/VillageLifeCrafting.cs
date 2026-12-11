@@ -267,7 +267,7 @@ namespace VikingVillages
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
-					if (item.m_dropPrefab != null && item.m_dropPrefab.name == name && !VikingItems.IsCarried(item))
+					if (item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item))
 					{
 						count += item.m_stack;
 					}
@@ -342,7 +342,7 @@ namespace VikingVillages
 			int count = 0;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (IsCarriedFor(item, CarryCraft) && item.m_dropPrefab != null && item.m_dropPrefab.name == name)
+				if (IsCarriedFor(item, CarryCraft) && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name)
 				{
 					count += item.m_stack;
 				}
@@ -381,7 +381,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when none holds any</returns>
 		private Container ChestWithCraft(string name)
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == name && !VikingItems.IsCarried(item)))));
+			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item)))));
 		}
 
 		/// <summary>

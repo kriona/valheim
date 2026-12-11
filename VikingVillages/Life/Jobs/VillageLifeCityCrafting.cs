@@ -78,7 +78,7 @@ namespace VikingVillages
 			int carried = 0;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && item.m_dropPrefab.name == prefab)
+				if (IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab)
 				{
 					carried += item.m_stack;
 				}
@@ -196,7 +196,7 @@ namespace VikingVillages
 			}
 			foreach (ItemDrop.ItemData carried in humanoid.GetInventory().GetAllItems())
 			{
-				if (IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == item)
+				if (IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && PrefabNames.Of(carried.m_dropPrefab) == item)
 				{
 					held += carried.m_stack;
 				}

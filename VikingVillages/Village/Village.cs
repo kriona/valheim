@@ -1359,12 +1359,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the loaded PC and NPC vikings that belong to the village
+		/// The village's vikings as Vikings last listed them, shared by every caller until the time moves on
 		/// </summary>
-		/// <returns>The vikings, alive</returns>
+		private readonly List<Character> listedVikings = new List<Character>();
+
+		/// <summary>
+		/// The frame and the time the village's vikings were last listed at - a frame runs several fixed updates, each at
+		/// a time of its own, and a viking can die in any of them
+		/// </summary>
+		private int vikingsFrame = -1;
+		private float vikingsTime = -1f;
+
+		/// <summary>
+		/// Lists the loaded PC and NPC vikings that belong to the village - looking them up once per update and handing
+		/// every caller the same list, as each of the vikings' AI updates asks for it, often more than once
+		/// </summary>
+		/// <returns>The vikings, alive - a list shared with other callers, which isn't to be changed or kept</returns>
 		public List<Character> Vikings()
 		{
-			List<Character> vikings = new List<Character>();
+			if (vikingsFrame == Time.frameCount && vikingsTime == Time.time)
+			{
+				return(listedVikings);
+			}
+			vikingsFrame = Time.frameCount;
+			vikingsTime = Time.time;
+			listedVikings.Clear();
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				if (character == null || character.IsDead() || !VikingCore.IsPlayerLikeViking(character))
@@ -1376,10 +1395,10 @@ namespace VikingVillages
 				Vector3 farm = zdo.GetVec3(VillageKey, Vector3.zero);
 				if (farm != Vector3.zero && Utils.DistanceXZ(farm, Farm) <= FarmReach && !zdo.GetBool(VillageFounding.LeavingKey))
 				{
-					vikings.Add(character);
+					listedVikings.Add(character);
 				}
 			}
-			return(vikings);
+			return(listedVikings);
 		}
 
 		/// <summary>

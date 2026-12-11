@@ -193,7 +193,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsTrainingArrow(ItemDrop.ItemData item)
 		{
-			return(item.m_dropPrefab != null && item.m_dropPrefab.name == ArrowPrefab && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item));
+			return(item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == ArrowPrefab && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item));
 		}
 
 		/// <summary>
@@ -212,7 +212,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsStoredTrainingArrow(ItemDrop.ItemData item)
 		{
-			return(item.m_dropPrefab != null && item.m_dropPrefab.name == ArrowPrefab);
+			return(item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == ArrowPrefab);
 		}
 
 		/// <summary>

@@ -49,13 +49,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The characters NearestRoot looks through, kept between its calls as every viking looks every update
+		/// </summary>
+		private static readonly List<Character> rootSearch = new List<Character>();
+
+		/// <summary>
 		/// Finds the nearest root hostile to the viking within a range of it
 		/// </summary>
 		/// <param name="range">The range, in meters</param>
 		/// <returns>The root, or null when there's none</returns>
 		private Character NearestRoot(float range)
 		{
-			List<Character> near = new List<Character>();
+			List<Character> near = rootSearch;
+			near.Clear();
 			Character.GetCharactersInRange(transform.position, range, near);
 			Character nearest = null;
 			float best = float.MaxValue;

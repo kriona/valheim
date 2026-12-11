@@ -66,10 +66,26 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		private bool EnemyNear(Vector3 point, float range, System.Predicate<Character> ignored)
 		{
-			List<Character> near = new List<Character>();
+			List<Character> near = ignoringSearch;
+			near.Clear();
 			Character.GetCharactersInRange(point, range, near);
-			return(near.Exists((Character other) => other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other) && !ignored(other)));
+			foreach (Character other in near)
+			{
+				if (other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other) && !ignored(other))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
+
+		/// <summary>
+		/// The characters EnemyNear and DangerNear look through, kept between their calls as the finders call them for
+		/// every spot they weigh - the one that leaves some out has its own, as its check could look around too
+		/// </summary>
+		private static readonly List<Character> ignoringSearch = new List<Character>();
+		private static readonly List<Character> enemySearch = new List<Character>();
+		private static readonly List<Character> dangerSearch = new List<Character>();
 
 		/// <summary>
 		/// Checks whether an enemy of the viking's is within a range of a point
@@ -79,9 +95,17 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		private bool EnemyNear(Vector3 point, float range)
 		{
-			List<Character> near = new List<Character>();
+			List<Character> near = enemySearch;
+			near.Clear();
 			Character.GetCharactersInRange(point, range, near);
-			return(near.Exists((Character other) => other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other)));
+			foreach (Character other in near)
+			{
+				if (other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -92,7 +116,8 @@ namespace VikingVillages
 		/// <returns>True when there is</returns>
 		private bool DangerNear(Vector3 point)
 		{
-			List<Character> near = new List<Character>();
+			List<Character> near = dangerSearch;
+			near.Clear();
 			Character.GetCharactersInRange(point, ForageSafety, near);
 			int enemies = 0;
 			bool greyling = false;

@@ -1113,7 +1113,7 @@ namespace VikingVillages
 		/// <returns>The tool, or null when it has none</returns>
 		private ItemDrop.ItemData OwnTool(string prefab)
 		{
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
 		}
 
 		/// <summary>

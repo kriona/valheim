@@ -493,7 +493,7 @@ namespace VikingVillages
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
-					if (item.m_dropPrefab != null && item.m_dropPrefab.name == StonePrefab)
+					if (item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == StonePrefab)
 					{
 						stone += item.m_stack;
 					}
@@ -867,7 +867,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when none holds one</returns>
 		private Container ChestWithTool(string prefab)
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item)))));
+			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && !VikingItems.IsCarried(item)))));
 		}
 
 		/// <summary>
@@ -1795,7 +1795,8 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				return(SpendLeft(item.m_dropPrefab.name) > 0 || (VikingFood.IsFood(item) && FoodPicked(item.m_dropPrefab.name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)));
+				string name = PrefabNames.Of(item.m_dropPrefab);
+				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)));
 			}
 
 			/// <summary>

@@ -486,16 +486,41 @@ namespace VikingVillages
 		private static int RoleRoom(string role, string item, List<Container> chests)
 		{
 			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == role);
-			GameObject prefab = ((store != null && ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
-			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
-			if (drop == null)
+			ItemDrop.ItemData sample = ((store != null) ? RoomSample(item) : null);
+			if (sample == null)
 			{
 				return(int.MaxValue);
 			}
-			// A prefab's own item data has no drop prefab set, which the chest's rules go by
-			ItemDrop.ItemData sample = drop.m_itemData.Clone();
-			sample.m_dropPrefab = prefab;
 			return(CityChests.RoomIn(CityChests.KeepsOf(store), store, sample));
+		}
+
+		/// <summary>
+		/// The items RoomSample made, by prefab name - a crafter weighs the room for what it crafts every update
+		/// </summary>
+		private static readonly Dictionary<string, ItemDrop.ItemData> roomSamples = new Dictionary<string, ItemDrop.ItemData>();
+
+		/// <summary>
+		/// Gets an item to weigh a chest's room for one of a prefab with - a copy of the prefab's own item data, which
+		/// has no drop prefab set, with its drop prefab set, as the chest's rules go by it. It's only read, never stored
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The item, or null when the game has no such item</returns>
+		private static ItemDrop.ItemData RoomSample(string item)
+		{
+			if (roomSamples.TryGetValue(item, out ItemDrop.ItemData sample) && sample.m_dropPrefab != null)
+			{
+				return(sample);
+			}
+			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			if (drop == null)
+			{
+				return(null);
+			}
+			sample = drop.m_itemData.Clone();
+			sample.m_dropPrefab = prefab;
+			roomSamples[item] = sample;
+			return(sample);
 		}
 
 		/// <summary>

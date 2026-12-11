@@ -51,7 +51,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<Character> near = new List<Character>();
+			List<Character> near = crowdSearch;
+			near.Clear();
 			Character.GetCharactersInRange(enemy.transform.position, reach, near);
 			int at = 0;
 			foreach (Character other in near)
@@ -1056,10 +1057,25 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			List<Character> near = new List<Character>();
+			List<Character> near = shooterSearch;
+			near.Clear();
 			Character.GetCharactersInRange(monster.transform.position, ShooterRange, near);
-			return(near.Exists((Character other) => other != humanoid && !other.IsDead() && VikingCore.IsPCViking(other) && HasBow(other)));
+			foreach (Character other in near)
+			{
+				if (other != humanoid && !other.IsDead() && VikingCore.IsPCViking(other) && HasBow(other))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
+
+		/// <summary>
+		/// The characters ShootersNear and Crowded look through, kept between their calls as the vikings in a fight weigh
+		/// them every update
+		/// </summary>
+		private static readonly List<Character> shooterSearch = new List<Character>();
+		private static readonly List<Character> crowdSearch = new List<Character>();
 
 		/// <summary>
 		/// Kites a tough monster or poison blob (see Kites) - the viking it's after lures it, staying just out of its reach, past

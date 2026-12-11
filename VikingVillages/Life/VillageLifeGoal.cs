@@ -383,7 +383,7 @@ namespace VikingVillages
 				if (VikingCore.IsNPCViking(humanoid))
 				{
 					// A city's Smith holds the piece it was handed for an order until it's upgraded or lined
-					if (humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData held) => IsCarriedFor(held, CarryOrder) && held.m_dropPrefab != null && held.m_dropPrefab.name == weapon && (lining ? ZombieLink.LiningRecipe(held) != null : held.m_quality == quality - 1)))
+					if (humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData held) => IsCarriedFor(held, CarryOrder) && held.m_dropPrefab != null && PrefabNames.Of(held.m_dropPrefab) == weapon && (lining ? ZombieLink.LiningRecipe(held) != null : held.m_quality == quality - 1)))
 					{
 						return(true);
 					}
@@ -391,7 +391,7 @@ namespace VikingVillages
 				}
 				if (lining)
 				{
-					if (LineableWeapons(core, humanoid).Exists((ItemDrop.ItemData own) => own.m_dropPrefab.name == weapon))
+					if (LineableWeapons(core, humanoid).Exists((ItemDrop.ItemData own) => PrefabNames.Of(own.m_dropPrefab) == weapon))
 					{
 						return(true);
 					}
@@ -402,7 +402,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (quality > 1 && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData own) => own.m_dropPrefab != null && own.m_dropPrefab.name == prefab && own.m_quality == quality - 1))
+				if (quality > 1 && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData own) => own.m_dropPrefab != null && PrefabNames.Of(own.m_dropPrefab) == prefab && own.m_quality == quality - 1))
 				{
 					return(true);
 				}
@@ -687,7 +687,7 @@ namespace VikingVillages
 				{
 					if (item.m_dropPrefab != null && !VikingItems.IsCarried(item))
 					{
-						holdings.Put(item.m_dropPrefab.name, item.m_stack);
+						holdings.Put(PrefabNames.Of(item.m_dropPrefab), item.m_stack);
 					}
 				}
 			}
@@ -702,7 +702,7 @@ namespace VikingVillages
 				{
 					if (item.m_dropPrefab != null && !VikingItems.IsProp(item))
 					{
-						holdings.Put(item.m_dropPrefab.name, item.m_stack);
+						holdings.Put(PrefabNames.Of(item.m_dropPrefab), item.m_stack);
 					}
 				}
 			}
@@ -736,7 +736,7 @@ namespace VikingVillages
 			{
 				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
 				{
-					holdings.Put(drop.m_itemData.m_dropPrefab.name, drop.m_itemData.m_stack);
+					holdings.Put(PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
 				}
 			}
 			foreach (KeyValuePair<string, int> station in holdings.Stations)
