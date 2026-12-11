@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// A farm's rooms come with blank signposts, a piece with no text on it. Whoever owns a village's generator swaps
 	/// each one for the game's sign, which looks the same, whenever everything across the village has loaded. Each
 	/// sign gets a name picked at random, and is noted among the village's pieces as a sign, so one the vikings build
-	/// back is a sign with a name too, and the blank signposts are never noted, so they're never built back.
+	/// back is a sign too, saying what the one that stood there said (see VillageSignTexts), and the blank signposts
+	/// are never noted, so they're never built back.
 	///
 	/// A blank signpost can stand with a wooden post through it, which would cut through the text, so each sign is
 	/// slid along the way it faces until its text is clear of every building piece but the other signs - as little as
@@ -91,8 +92,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Swaps a village's blank signposts for signs with names on them - taking away one left standing by a sign put
 		/// up in its place instead - slides the signs it already has clear of the posts through them, once, and gives
-		/// another name to each of its signs that names a village one of its portals leads to. The blank signposts are
-		/// taken out of the village's noted pieces, so its vikings never build them back
+		/// another name to each of its signs that names a village one of its portals leads to, then notes what's written
+		/// on its signs (see NoteTexts). The blank signposts are taken out of the village's noted pieces, so its vikings
+		/// never build them back
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TrySwap(Village village)
@@ -111,6 +113,7 @@ namespace VikingVillages
 			HashSet<string> linked = PortalNames(village);
 			List<ZNetView> found = new List<ZNetView>();
 			List<ZNetView> pointing = new List<ZNetView>();
+			List<ZNetView> standing = new List<ZNetView>();
 			List<Vector3> signs = new List<Vector3>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
@@ -122,6 +125,7 @@ namespace VikingVillages
 				if (kind == SignHash)
 				{
 					signs.Add(instance.Key.GetPosition());
+					standing.Add(instance.Value);
 					if (NamesLinked(instance.Key.GetString(ZDOVars.s_text), instance.Key.GetString(ZDOVars.s_authorDisplayName), linked))
 					{
 						pointing.Add(instance.Value);
@@ -176,6 +180,7 @@ namespace VikingVillages
 				{
 					Rewrite(instance, text, author, authorName);
 				}
+				standing.Add(instance.GetComponent<ZNetView>());
 				if (moved)
 				{
 					slid++;
@@ -196,10 +201,55 @@ namespace VikingVillages
 				Name(view.gameObject, village);
 				renamed++;
 			}
+			NoteTexts(village, standing);
 			if (put > 0 || slid > 0 || leftovers > 0 || unnoted > 0 || renamed > 0)
 			{
 				Plugin.Log.LogInfo("Put up " + put + " signs in the village at " + village.Farm.ToString("F0") + ", sliding " + slid + " clear of the posts through them, taking away " + leftovers + " blank signposts left by signs and " + unnoted + " noted among its pieces, and renaming " + renamed + " that named a village its portals lead to");
 			}
+		}
+
+		/// <summary>
+		/// Notes what's written on a village's signs standing now, so one the vikings build back says the same (see
+		/// VillageSignTexts) - those slid clear and put up again just now included, in place of the ones taken away
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		/// <param name="standing">Its signs no player built, but the portal's</param>
+		private static void NoteTexts(Village village, List<ZNetView> standing)
+		{
+			List<VillageSignTexts.Entry> seen = new List<VillageSignTexts.Entry>();
+			foreach (ZNetView view in standing)
+			{
+				if (view == null || !view.IsValid())
+				{
+					continue;
+				}
+				ZDO zdo = view.GetZDO();
+				seen.Add(new VillageSignTexts.Entry { Position = zdo.GetPosition(), Text = zdo.GetString(ZDOVars.s_text), Author = zdo.GetString(ZDOVars.s_author), AuthorName = zdo.GetString(ZDOVars.s_authorDisplayName) });
+			}
+			List<Vector3> noted = (VillageRecords.IsNoted(village) ? VillageRecords.Find(village, (PieceRecord record) => record.Prefab == SignHash).ConvertAll((PieceRecord record) => record.Position) : null);
+			VillageSignTexts.Note(village, seen, noted);
+		}
+
+		/// <summary>
+		/// Writes on a sign the vikings just built back what was written on the one that stood there (see
+		/// VillageSignTexts), or a name picked as for a new sign when nothing was noted there (see Name). Anything but a
+		/// sign is left as it is
+		/// </summary>
+		/// <param name="instance">The piece just built back</param>
+		/// <param name="village">The village it's in</param>
+		/// <param name="position">Where the piece was noted</param>
+		public static void Restore(GameObject instance, Village village, Vector3 position)
+		{
+			if (instance == null || instance.GetComponent<Sign>() == null)
+			{
+				return;
+			}
+			if (village != null && VillageSignTexts.Find(village, position, out VillageSignTexts.Entry entry) && !string.IsNullOrEmpty(entry.Text))
+			{
+				Rewrite(instance, entry.Text, entry.Author, entry.AuthorName);
+				return;
+			}
+			Name(instance, village);
 		}
 
 		/// <summary>
