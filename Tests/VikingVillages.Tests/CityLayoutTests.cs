@@ -309,6 +309,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Player House stands farther from the barracks than any house the size of it, which it can
+		/// always trade plots with, still clear of the other buildings and facing a way in
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void PlayerHouseFarFromTheBarracks(int seed)
+		{
+			List<CityLayout.Building> buildings = Buildings();
+			for (int i = 0; i < 20; i++)
+			{
+				buildings.Add(new CityLayout.Building { Name = "House " + i, Half = new Vector2(5f, 5f) });
+			}
+			buildings.Add(new CityLayout.Building { Name = "Player_House", Half = new Vector2(5f, 5f), Kind = CityLayout.Kind.PlayerHouse });
+			CityLayout.Plan plan = CityLayout.Lay(new Vector2(14f, 14f), buildings, Seeded(seed));
+			Assert.Empty(plan.Unplaced);
+			CityLayout.Placed barracks = plan.Buildings.Find((CityLayout.Placed placed) => placed.Building.Kind == CityLayout.Kind.Barracks);
+			CityLayout.Placed house = plan.Buildings.Find((CityLayout.Placed placed) => placed.Building.Kind == CityLayout.Kind.PlayerHouse);
+			float away = Vector2.Distance(house.Center, barracks.Center);
+			foreach (CityLayout.Placed placed in plan.Buildings)
+			{
+				if (placed.Building.Name.StartsWith("House "))
+				{
+					Assert.True(Vector2.Distance(placed.Center, barracks.Center) <= away + 0.01f, placed.Building.Name + " is farther from the barracks");
+				}
+			}
+			for (int i = 0; i < plan.Buildings.Count; i++)
+			{
+				for (int j = i + 1; j < plan.Buildings.Count; j++)
+				{
+					Assert.False(plan.Buildings[i].Box.Overlaps(plan.Buildings[j].Box.Grow(CityLayout.Gap - 0.01f)), plan.Buildings[i].Building.Name + " crowds " + plan.Buildings[j].Building.Name);
+				}
+			}
+			AssertFrontsFaceAWay(plan);
+		}
+
+		/// <summary>
 		/// Checks that every building's front faces a way in - a road or lane Gap out from it, or the city's edge, where
 		/// the walls' ring road runs - and that each lane has a building beside it on its far side from the plaza
 		/// </summary>

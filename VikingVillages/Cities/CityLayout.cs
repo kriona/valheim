@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// toward one pair of opposite sides, as far apart as two rows of the deepest building back to back, so the corners
 	/// between the roads fill with a row facing each road and a row behind it facing the lane. One tavern takes a corner
 	/// by the plaza ahead of the rest, then the other tavern and the barracks take the plots nearest the plaza along the
-	/// first two gates' roads. A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
+	/// first two gates' roads, and once every building is laid out the Player House trades plots with the building
+	/// farthest from the barracks it can (see AwayFromBarracks). A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
 	/// the walls' ring road instead. A city is laid out several times, keeping the one reaching least far from the
 	/// plaza (see LaySmallest). The walls are laid around what this lays out (see CityWalls)
 	/// </remarks>
@@ -75,13 +76,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a building is to the layout - most go wherever there's room, the first tavern by the plaza, the second by
-		/// one gate and the barracks by the other
+		/// one gate, the barracks by the other, and the Player House on the plot of those going wherever there's room that's
+		/// farthest from the barracks (see AwayFromBarracks)
 		/// </summary>
 		public enum Kind
 		{
 			Building,
 			Tavern,
-			Barracks
+			Barracks,
+			PlayerHouse
 		}
 
 		/// <summary>
@@ -198,7 +201,8 @@ namespace VikingVillages
 		/// <summary>
 		/// A building laid out - where its middle stands, which way it's turned in degrees about the vertical (a multiple
 		/// of 90, the way Unity measures it), the ground it takes, the side of it its doors face, as an index into Sides,
-		/// and whether it took a corner by the plaza
+		/// whether it took a corner by the plaza, and its plot - the stretch of road edge and how far along it the plot
+		/// starts
 		/// </summary>
 		public class Placed
 		{
@@ -208,6 +212,8 @@ namespace VikingVillages
 			public Box Box;
 			public int Facing;
 			public bool AtCorner;
+			internal Frontage Frontage;
+			internal float Offset;
 		}
 
 		/// <summary>
@@ -369,7 +375,7 @@ namespace VikingVillages
 					first.Add(building);
 					plazaTavern = true;
 				}
-				else if (building.Kind == Kind.Building)
+				else if (building.Kind == Kind.Building || building.Kind == Kind.PlayerHouse)
 				{
 					rest.Add(building);
 				}
@@ -388,6 +394,7 @@ namespace VikingVillages
 			{
 				Place(plan, building, frontages, taken, null);
 			}
+			AwayFromBarracks(plan, taken);
 			plan.Inside = plan.PlazaRoad;
 			foreach (Placed placed in plan.Buildings)
 			{
@@ -449,6 +456,78 @@ namespace VikingVillages
 				}
 			}
 			return(allAtCorners);
+		}
+
+		/// <summary>
+		/// Moves the Player House as far from the barracks as the plots laid out allow - swapping it with the building
+		/// going wherever there's room whose plot puts it farthest from the barracks, measured between their middles,
+		/// when each fits the other's plot - so the city takes the same plots it would have
+		/// </summary>
+		/// <param name="plan">The layout, with every building laid out</param>
+		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
+		internal static void AwayFromBarracks(Plan plan, List<Box> taken)
+		{
+			int house = plan.Buildings.FindIndex((Placed placed) => placed.Building.Kind == Kind.PlayerHouse);
+			Placed barracks = plan.Buildings.Find((Placed placed) => placed.Building.Kind == Kind.Barracks);
+			if (house < 0 || barracks == null)
+			{
+				return;
+			}
+			Placed standing = plan.Buildings[house];
+			float farthest = Vector2.Distance(standing.Center, barracks.Center);
+			int swapWith = -1;
+			Placed movedHouse = null;
+			Placed movedOther = null;
+			for (int i = 0; i < plan.Buildings.Count; i++)
+			{
+				Placed other = plan.Buildings[i];
+				if (other.Building.Kind != Kind.Building)
+				{
+					continue;
+				}
+				Placed houseThere = At(standing.Building, other.Frontage, other.Offset);
+				float distance = Vector2.Distance(houseThere.Center, barracks.Center);
+				if (distance <= farthest)
+				{
+					continue;
+				}
+				Placed otherHere = At(other.Building, standing.Frontage, standing.Offset);
+				if (!Swaps(plan, standing, other, houseThere, otherHere, taken))
+				{
+					continue;
+				}
+				farthest = distance;
+				swapWith = i;
+				movedHouse = houseThere;
+				movedOther = otherHere;
+			}
+			if (swapWith >= 0)
+			{
+				plan.Buildings[house] = movedHouse;
+				plan.Buildings[swapWith] = movedOther;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether two buildings can trade plots - each facing its road and clear of the roads, the other buildings
+		/// and each other at its new plot
+		/// </summary>
+		/// <param name="plan">The layout</param>
+		/// <param name="first">One of the buildings, where it stands</param>
+		/// <param name="second">The other, where it stands</param>
+		/// <param name="firstMoved">The first at the second's plot</param>
+		/// <param name="secondMoved">The second at the first's plot</param>
+		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
+		/// <returns>True when they can</returns>
+		internal static bool Swaps(Plan plan, Placed first, Placed second, Placed firstMoved, Placed secondMoved, List<Box> taken)
+		{
+			if (!FacesItsRoad(firstMoved, firstMoved.Frontage, firstMoved.Offset) || !FacesItsRoad(secondMoved, secondMoved.Frontage, secondMoved.Offset) || firstMoved.Box.Overlaps(secondMoved.Box.Grow(Gap)))
+			{
+				return(false);
+			}
+			Plan others = new Plan();
+			others.Buildings = plan.Buildings.FindAll((Placed placed) => placed != first && placed != second);
+			return(Fits(firstMoved, taken, others) && Fits(secondMoved, taken, others));
 		}
 
 		/// <summary>
@@ -808,7 +887,7 @@ namespace VikingVillages
 			float deep = Mathf.Abs(frontage.Out.x) * half.x + Mathf.Abs(frontage.Out.y) * half.y;
 			Vector2 center = frontage.Start + frontage.Along * (offset + Gap + along) + frontage.Out * (Gap + deep);
 			int facing = System.Array.IndexOf(Sides, -frontage.Out);
-			return(new Placed { Building = building, Center = center, Yaw = yaw, Box = Box.Around(center, half), Facing = facing, AtCorner = (offset == 0f && !frontage.Lane) });
+			return(new Placed { Building = building, Center = center, Yaw = yaw, Box = Box.Around(center, half), Facing = facing, AtCorner = (offset == 0f && !frontage.Lane), Frontage = frontage, Offset = offset });
 		}
 
 		/// <summary>

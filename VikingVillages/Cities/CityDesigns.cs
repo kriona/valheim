@@ -308,6 +308,10 @@ namespace VikingVillages
 			{
 				return(CityLayout.Kind.Tavern);
 			}
+			if (Is(name, CityHomes.PlayerHouseName))
+			{
+				return(CityLayout.Kind.PlayerHouse);
+			}
 			return(Is(name, BarracksName) ? CityLayout.Kind.Barracks : CityLayout.Kind.Building);
 		}
 
