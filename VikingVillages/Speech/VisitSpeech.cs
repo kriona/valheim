@@ -52,13 +52,25 @@ namespace VikingVillages
 		internal static readonly string[] NPCStayLines = { "I'll carry the food home.", "Look at all they have.", "We'll eat well tonight." };
 
 		/// <summary>
+		/// What a stand-in on a city's trip for fireworks says as it gets to Haldor's for the thunderstone of its show's
+		/// finale, and now and then while it stays there
+		/// </summary>
+		internal static readonly string[] FinaleArrivalLines = { "We've come for a thunderstone, Haldor. Our fireworks need a finale.", "Haldor! Hildir sold us the fireworks. Now we need a thunderstone." };
+		internal static readonly string[] FinaleStayLines = { "One thunderstone, and the whole sky will light up.", "Hildir's fireworks and Haldor's thunderstone. What a night it'll be." };
+
+		/// <summary>
 		/// Picks what a stand-in says as it gets where it trades
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="place">The name of the trader or village it trades with</param>
+		/// <param name="forFinale">Whether it's at Haldor's for the thunderstone of a city's show's finale</param>
 		/// <returns>The line</returns>
-		public static string Arrival(QuestKind kind, string place)
+		public static string Arrival(QuestKind kind, string place, bool forFinale)
 		{
+			if (forFinale)
+			{
+				return(FinaleArrivalLines[Random.Range(0, FinaleArrivalLines.Length)]);
+			}
 			return(Named(Pick(ArrivalLines, kind), place));
 		}
 
@@ -68,9 +80,14 @@ namespace VikingVillages
 		/// <param name="kind">The quest</param>
 		/// <param name="npc">Whether it's an NPC viking's stand-in</param>
 		/// <param name="place">The name of the trader or village it trades with</param>
+		/// <param name="forFinale">Whether it's at Haldor's for the thunderstone of a city's show's finale</param>
 		/// <returns>The line</returns>
-		public static string Line(QuestKind kind, bool npc, string place)
+		public static string Line(QuestKind kind, bool npc, string place, bool forFinale)
 		{
+			if (forFinale)
+			{
+				return(FinaleStayLines[Random.Range(0, FinaleStayLines.Length)]);
+			}
 			if (npc && kind == QuestKind.TradeFood && Random.value < 0.5f)
 			{
 				return(NPCStayLines[Random.Range(0, NPCStayLines.Length)]);

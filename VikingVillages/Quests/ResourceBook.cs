@@ -323,13 +323,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the quest that buys something from a trader (see Bought) - fireworks of every color from Hildir
+		/// Gets the quest that buys something from a trader (see Bought) - fireworks of every color from Hildir, and the
+		/// thunderstone a city's show ends with from Haldor on the same trip
 		/// </summary>
 		/// <param name="bought">The item's prefab name, or the key of the pockets</param>
 		/// <returns>The quest, or None for something no quest buys</returns>
 		public static QuestKind PurchaseOf(string bought)
 		{
-			if (CityFireworks.IsFirework(bought))
+			if (CityFireworks.IsBoughtForShow(bought))
 			{
 				return(QuestKind.BuyFireworks);
 			}

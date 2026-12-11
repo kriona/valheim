@@ -602,7 +602,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the trip to Hildir for the fireworks a city preparing to celebrate still has to buy (see
-		/// CityFireworks.Short), half of them in its color - unless one is already out for them
+		/// CityFireworks.BasketFor), half of them in its color besides its finale's - going on to Haldor's for the
+		/// thunderstone of its finale when it has to buy one, which is what the trip is for then, so its road is worked out
+		/// apart - unless one is already out for them
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="book">Every way to get each item</param>
@@ -624,7 +626,8 @@ namespace VikingVillages
 			{
 				count += entry.Value;
 			}
-			Choice choice = Possible(book, holdings, QuestKind.BuyFireworks, ResourceBook.Fireworks, count);
+			string item = (basket.Exists((KeyValuePair<string, int> entry) => entry.Key == CityFireworks.Thunderstone) ? CityFireworks.Thunderstone : ResourceBook.Fireworks);
+			Choice choice = Possible(book, holdings, QuestKind.BuyFireworks, item, count);
 			if (choice != null)
 			{
 				choice.Buys = basket;

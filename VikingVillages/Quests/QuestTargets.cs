@@ -165,6 +165,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds where a quest goes on to after the place it goes to - Haldor's camps, nearest that place, for a city's
+		/// trip to Hildir for fireworks that also buys a thunderstone for its show's finale
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="from">The place it goes to first</param>
+		/// <returns>The spots, nearest first, or none for a quest that goes nowhere after</returns>
+		public static List<Vector3> SecondStops(QuestKind kind, string item, Vector3 from)
+		{
+			if (kind == QuestKind.BuyFireworks && item == CityFireworks.Thunderstone)
+			{
+				return(NearestLocations(TraderCamps[1], from));
+			}
+			return(new List<Vector3>());
+		}
+
+		/// <summary>
 		/// Gets the kind of location a quest goes to, as part of the location's lowercase name - selling treasure, which
 		/// goes to whichever trader it can sell to, aside (see TradersFor)
 		/// </summary>
@@ -290,10 +307,12 @@ namespace VikingVillages
 				case QuestKind.KillYagluth:
 				case QuestKind.GatherTar:
 					return(ResourceBook.Plains);
+				case QuestKind.BuyFireworks:
+					// A trip for a thunderstone goes on from Hildir's to Haldor's
+					return((item == CityFireworks.Thunderstone) ? ResourceBook.BlackForest : ResourceBook.Meadows);
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:
 				case QuestKind.HuntGreylings:
-				case QuestKind.BuyFireworks:
 					return(ResourceBook.Meadows);
 				case QuestKind.ChopTrees:
 					return(TreeBiome(item, villageBiome));

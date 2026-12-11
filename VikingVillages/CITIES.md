@@ -508,7 +508,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - 1 treasure chest
   - 1 chest of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), protection and battle idols, surtling cores, and fuling totems, all sold to the Wandering Trader (a Plains trader already buys fuling totems, for 30 coins). Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
   - 2 black metal chests (32 slots) of coins - starting with 1 stack. Once 1 chest is full, about 32,000 coins, no more quests go out to gather coins; once both are full, no more Sell quests go out either
-  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks until they're needed
+  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks and a finale's thunderstone until they're needed
 
 ### Smith
 
@@ -754,11 +754,11 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 - ✅A new city starts with a 6-day cooldown on it. 10% chance a day, 6 day cooldown
 - ✅Only when the city has the food and resources for every Viking to skip their chores for a day - if it eats 25 lox meat and 50 bread a day, it needs 50 lox meat and 100 bread in store, to make up for the day's food that won't be made tomorrow
-- ✅Only when the city has the coins for fireworks - fewer fireworks, and fewer coins, when it's low on food
+- ✅Only when the city has the coins for fireworks - 10, or 5 when it's low on food, and a finale of 2 more in the city's color and a thunderstone or surtling core - a surtling core of the city's own half the time when it has one, and otherwise a thunderstone
 - ✅Not while a wedding event or Clean Up Celebration is on
 - ✅2 or more Vikings dying calls it off, and Clean Up Celebration comes the next day
 - ✅In their free time and the tavern gathering, spread out so they don't all go at once, the Vikings living in the taverns and barracks fetch a Celebratory Cap from the Weaver and a Tankard from a tavern
-- ✅The Merchant and a PC Adventurer (the Merchant's spouse first, when they're an Adventurer) go to buy fireworks from Hildir. They come in the color wanted, with no crafting - colored fireworks cost 10 coins more - in the city's color half the time. They're kept in the Merchant's shop until they're needed
+- ✅The Merchant and a PC Adventurer (the Merchant's spouse first, when they're an Adventurer) go to buy fireworks from Hildir. They come in the color wanted, with no crafting - colored fireworks cost 10 coins more - in the city's color half the time, besides the finale's 2. For a thunderstone finale, they go on from Hildir to Haldor for one. They're kept in the Merchant's shop until they're needed
 - ✅Only quests that will be home before nightfall can start, besides buying fireworks
 - ✅The Brewer, Baker and Chef stay in their shops all day, even when free time would have them leave early
 
@@ -771,7 +771,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅Everyone wears a Celebratory Cap - PC Vikings switch to helmets in a fight and circlets at night - and wears a Tankard sheathed on their belt. The Jarl has the Horn of Celebration. They take up their weapons in a fight, and sheathe their Tankard again after
 - ✅They gather in the taverns at 20:00 as on any evening, and stay gathered there
 - ✅At 21:00 everyone goes to the plaza, and the Jarl gives a short speech. Everyone raises their Tankard through it, the Jarl too, and sheathes it after
-- ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire
+- ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire, ending with the finale, its 2 fireworks and the thunderstone or surtling core all at once
 - ✅All 4 Vikings on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00
 - ✅They mingle in the plaza before bed, putting their usual headgear back on as they head for bed
 - ✅Nobody but the Watch and the Tavernkeepers does their chores that day
@@ -786,7 +786,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 See [Wedding](EVENTS.md#wedding) in EVENTS.md.
 
-- ✅When two Vikings have been engaged for at least 3 days, the city has the coins for fireworks, and no harvest event, wedding event or Clean Up Celebration is on
+- ✅When two Vikings have been engaged for at least 3 days, the city has the coins for 5 fireworks and the finale, as for the Harvest Festival, and no harvest event, wedding event or Clean Up Celebration is on
 - ✅2 or more Vikings dying calls it off, until tomorrow
 - ✅The wedding party is the Jarl and the 2 Vikings marrying
 - ✅In their free time and the tavern gathering, spread out, the Vikings living in the taverns and barracks, other than the wedding party, fetch a Celebratory Cap from the Weaver and a Tankard from a tavern
@@ -807,7 +807,7 @@ See [Wedding](EVENTS.md#wedding) in EVENTS.md.
   - ✅The Jarl stands in front of the maypole facing the center of plaza, the couple in front of the Jarl, facing each other
   - ✅The Jarl gives a short speech
   - ✅Vows: everyone but the wedding party raises their Tankard, the couple say their vows, the Jarl pronounces them married, and the couple kiss - a new pose, holding each other's arms with their faces together - while everyone else cheers
-  - ✅The Jarl sets off the fireworks in the plaza's bonfire - the wedding's only show
+  - ✅The Jarl sets off the fireworks in the plaza's bonfire, ending with the finale - the wedding's only show
   - ✅Everyone mingles for a while, then the Watch go back to their shifts, the couple go straight to bed, and everyone else gathers at the taverns early
 - ✅Clean Up Celebration comes the next day
 
@@ -885,6 +885,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Dverger circlets, strength belts | On the Vikings | Merchant (Haldor) |
 | Wider and deeper pockets | On the Vikings | Each Viking goes to Haldor |
 | Fireworks | Shop | Merchant (Hildir) |
+| Thunderstone, for a show's finale | Shop | Merchant (Haldor, on the trip to Hildir) |
 | Celebratory Caps | Weaver Shop, every house | Weaver |
 | Tankards | Taverns, every house | Tavernkeepers |
 | Linen capes | Weaver Shop, on the Vikings | Weaver |

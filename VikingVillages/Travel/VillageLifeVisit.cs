@@ -77,7 +77,8 @@ namespace VikingVillages
 				if (Time.time >= visitTalkAt)
 				{
 					visitTalkAt = Time.time + Random.Range(VisitTalkLeast, VisitTalkMost);
-					VikingSpeech.Say(humanoid, VisitSpeech.Line((QuestKind)zdo.GetInt(QuestVisits.KindKey), Peaceful(), VisitPlaceName(face)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					QuestKind visitKind = (QuestKind)zdo.GetInt(QuestVisits.KindKey);
+					VikingSpeech.Say(humanoid, VisitSpeech.Line(visitKind, Peaceful(), VisitPlaceName(face), ForFinale(visitKind, face)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
 				return(true);
 			}
@@ -110,7 +111,7 @@ namespace VikingVillages
 		{
 			visitTalkAt = Time.time + Random.Range(VisitTalkLeast, VisitTalkMost);
 			QuestKind kind = (QuestKind)zdo.GetInt(QuestVisits.KindKey);
-			VikingSpeech.Say(humanoid, VisitSpeech.Arrival(kind, VisitPlaceName(face)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			VikingSpeech.Say(humanoid, VisitSpeech.Arrival(kind, VisitPlaceName(face), ForFinale(kind, face)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			string quest = zdo.GetString(QuestVisits.VisitKey);
 			Trader trader = (!ResourceBook.TradesAtVillage(kind) ? QuestVisits.NearestTrader(face) : null);
 			if (trader != null && trader.m_randomGreets != null && trader.m_randomGreets.Count > 0 && visitGreeted.Add(quest))
@@ -118,6 +119,28 @@ namespace VikingVillages
 				trader.Say(trader.m_randomGreets, "Greet");
 			}
 		}
+
+		/// <summary>
+		/// Checks whether a stand-in is at Haldor's on a city's trip for fireworks, for the thunderstone of its show's
+		/// finale - the trader it faces being Haldor, by his prefab
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="face">Where it faces</param>
+		/// <returns>True when it is</returns>
+		private static bool ForFinale(QuestKind kind, Vector3 face)
+		{
+			if (kind != QuestKind.BuyFireworks)
+			{
+				return(false);
+			}
+			Trader trader = QuestVisits.NearestTrader(face);
+			return(trader != null && Utils.GetPrefabName(trader.gameObject) == HaldorPrefab);
+		}
+
+		/// <summary>
+		/// Haldor's prefab
+		/// </summary>
+		private const string HaldorPrefab = "Haldor";
 
 		/// <summary>
 		/// Gets the name of where a stand-in trades, for what it says - the trader it faces, or the village it trades for

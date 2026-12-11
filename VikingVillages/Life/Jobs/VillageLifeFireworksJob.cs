@@ -36,10 +36,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a city's Jarl's errand with the fireworks while it's up and about - fetching every one in the nearest
-		/// chest holding any on the day of a celebration (see CityCelebration.Holiday), and putting back those it still
-		/// carries once the day is over, in the nearest chest that keeps them with room for them - looking every
-		/// FireworksLook seconds
+		/// Finds a city's Jarl's errand with the fireworks while it's up and about - on the day of a celebration (see
+		/// CityCelebration.Holiday), before its show, fetching every one in the nearest chest holding any while it carries
+		/// none, and the thunderstone or surtling core of the show's finale (see CityFireworks.FinaleOf) while it carries
+		/// none, and putting back what it still carries once the day is over, in the nearest chest that keeps it with room
+		/// for it - looking every FireworksLook seconds
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindFireworksWork()
@@ -54,12 +55,21 @@ namespace VikingVillages
 				return(null);
 			}
 			nextFireworksLook = Time.time + FireworksLook;
-			bool holiday = CityCelebration.Holiday(CityCelebration.Of(village));
+			CityCelebration.Stage stage = CityCelebration.Of(village);
+			bool holiday = CityCelebration.Holiday(stage);
 			List<ItemDrop.ItemData> held = HeldFireworks();
 			List<Container> chests = UsableChests();
-			if (holiday && held.Count == 0)
+			if (holiday)
 			{
-				Container source = Nearest(chests.FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && CityFireworks.IsFirework(item.m_dropPrefab.name) && !VikingItems.IsCarried(item))));
+				float showHour = ((stage == CityCelebration.Stage.Wedding) ? CityWedding.FireworksHour : CityFestival.FireworksHour);
+				if (EnvMan.instance.GetDayFraction() * 24f >= showHour)
+				{
+					return(null);
+				}
+				bool wantsFireworks = !held.Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && CityFireworks.IsFirework(item.m_dropPrefab.name));
+				string finale = CityFireworks.FinaleOf(village);
+				bool wantsFinale = !held.Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == finale);
+				Container source = Nearest(chests.FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && ((wantsFireworks && CityFireworks.IsFirework(item.m_dropPrefab.name)) || (wantsFinale && item.m_dropPrefab.name == finale)))));
 				return((source != null) ? new FireworksJob(this, source, true) : null);
 			}
 			if (!holiday && held.Count > 0)
@@ -71,15 +81,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets off one of the fireworks the viking carries in a fire, the way a player throwing one in does
-		/// (Fireplace.UseItem) - the fire's effect for it, which every client sees
+		/// Picks what the viking sets off next of what it carries for a show (see CityFireworks.NextOfShow)
+		/// </summary>
+		/// <param name="finale">Set to whether it's the show's finale</param>
+		/// <returns>Each item's prefab name, or none when it carries nothing for the show</returns>
+		private List<string> NextOfShow(out bool finale)
+		{
+			List<KeyValuePair<string, int>> held = new List<KeyValuePair<string, int>>();
+			foreach (ItemDrop.ItemData item in HeldFireworks())
+			{
+				if (item.m_dropPrefab != null)
+				{
+					held.Add(new KeyValuePair<string, int>(item.m_dropPrefab.name, item.m_stack));
+				}
+			}
+			string cityPrefab = CityFireworks.PrefabOf(CityFireworks.ColorFor(CityColors.Of(village.Zdo).Name));
+			return(CityFireworks.NextOfShow(held, cityPrefab, out finale));
+		}
+
+		/// <summary>
+		/// Sets off one of the things the viking carries for a show in a fire - a firework, or the thunderstone or surtling
+		/// core of its finale - the way a player throwing one in does (Fireplace.UseItem) - the fire's effect for it, which
+		/// every client sees
 		/// </summary>
 		/// <param name="fire">The fire, burning</param>
-		/// <returns>False when it carries none the fire takes</returns>
-		private bool SetOffFirework(Fireplace fire)
+		/// <param name="prefab">What it sets off, by its prefab name</param>
+		/// <returns>False when it carries none of it the fire takes</returns>
+		private bool SetOffFirework(Fireplace fire, string prefab)
 		{
 			foreach (ItemDrop.ItemData item in HeldFireworks())
 			{
+				if (item.m_dropPrefab == null || item.m_dropPrefab.name != prefab)
+				{
+					continue;
+				}
 				foreach (Fireplace.FireworkItem kind in fire.m_fireworkItemList)
 				{
 					if (kind.m_fireworkItem == null || kind.m_fireworkItem.m_itemData.m_shared.m_name != item.m_shared.m_name || item.m_stack < kind.m_fireworkItemCount)
@@ -177,18 +212,37 @@ namespace VikingVillages
 				int moved = 0;
 				if (fetch)
 				{
-					foreach (ItemDrop.ItemData item in store.GetAllItems().FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && CityFireworks.IsFirework(stored.m_dropPrefab.name) && !VikingItems.IsCarried(stored)))
+					List<ItemDrop.ItemData> held = life.HeldFireworks();
+					if (!held.Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && CityFireworks.IsFirework(item.m_dropPrefab.name)))
 					{
-						ItemDrop.ItemData taken = item.Clone();
-						taken.m_customData[VikingItems.CarryKey] = CarryFireworks;
-						if (!inventory.AddItem(taken))
+						foreach (ItemDrop.ItemData item in store.GetAllItems().FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && CityFireworks.IsFirework(stored.m_dropPrefab.name) && !VikingItems.IsCarried(stored)))
 						{
-							break;
+							ItemDrop.ItemData taken = item.Clone();
+							taken.m_customData[VikingItems.CarryKey] = CarryFireworks;
+							if (!inventory.AddItem(taken))
+							{
+								break;
+							}
+							store.RemoveItem(item);
+							moved += taken.m_stack;
 						}
-						store.RemoveItem(item);
-						moved += taken.m_stack;
 					}
-					Plugin.Log.LogInfo("City: " + life.LogName() + " fetches " + moved + " fireworks for the celebration");
+					// One thunderstone or surtling core for the finale, however many the chest holds
+					string finale = CityFireworks.FinaleOf(life.village);
+					ItemDrop.ItemData special = (held.Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == finale) ? null : store.GetAllItems().Find((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == finale && !VikingItems.IsCarried(stored)));
+					bool tookFinale = false;
+					if (special != null)
+					{
+						ItemDrop.ItemData taken = special.Clone();
+						taken.m_stack = 1;
+						taken.m_customData[VikingItems.CarryKey] = CarryFireworks;
+						if (inventory.AddItem(taken))
+						{
+							store.RemoveItem(special, 1);
+							tookFinale = true;
+						}
+					}
+					Plugin.Log.LogInfo("City: " + life.LogName() + " fetches " + moved + " fireworks" + (tookFinale ? " and a " + finale + " for the finale" : "") + " for the celebration");
 					TestLog.Count("City celebrations", "fireworks fetched");
 					return;
 				}

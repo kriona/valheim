@@ -64,7 +64,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a city prepares for a Harvest Festival only once it has waited 6 days, with no celebration on, food
-		/// above very low and the coins for its show - fewer when it's low on food
+		/// above very low and the coins for its show - 10 fireworks and a finale of 2 more and a thunderstone, or 5 and the
+		/// finale when it's low on food
 		/// </summary>
 		[Fact]
 		public void PreparesWhenReady()
@@ -72,9 +73,10 @@ namespace VikingVillages.Tests
 			Assert.False(CityCelebration.Settled(-1, 30));
 			Assert.False(CityCelebration.Settled(10, 15));
 			Assert.True(CityCelebration.Settled(10, 16));
-			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 600));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 599));
-			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 300));
+			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 770));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 769));
+			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 470));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 469));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.VeryLow, 1000));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, false, CityFood.Level.Enough, 1000));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.CleanUp, true, CityFood.Level.Enough, 1000));
@@ -82,14 +84,15 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a wedding is prepared once the couple have been engaged 3 days and the city has the coins for its
-		/// show, with nothing else on and nothing ended or called off today
+		/// show - 5 fireworks and a finale of 2 more and a thunderstone - with nothing else on and nothing ended or called
+		/// off today
 		/// </summary>
 		[Fact]
 		public void PreparesAWeddingWhenReady()
 		{
-			Assert.True(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 300));
-			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 8, 300));
-			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 299));
+			Assert.True(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 470));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 8, 470));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 469));
 			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 10, 10, 2, 300));
 			Assert.False(CityCelebration.CanPrepareWedding(Stage.PrepareHarvest, 7, 10, 2, 1000));
 		}

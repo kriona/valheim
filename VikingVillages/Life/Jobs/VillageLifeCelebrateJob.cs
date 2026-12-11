@@ -63,10 +63,11 @@ namespace VikingVillages
 		private const float PlazaJarlReach = 12f;
 
 		/// <summary>
-		/// The seconds between the fireworks the Jarl sets off, and how likely one of the crowd is to call out as it
-		/// drinks to the toast or cheers the kiss
+		/// The seconds between the fireworks the Jarl sets off, the seconds more they wait before the finale, and how likely
+		/// one of the crowd is to call out as it drinks to the toast or cheers the kiss
 		/// </summary>
 		private const float FireworkGap = 2f;
+		private const float FinaleWait = 4f;
 		private const float CrowdToastChance = 0.3f;
 
 		/// <summary>
@@ -310,6 +311,7 @@ namespace VikingVillages
 			private float kissStepUntil = -1f;
 			private bool fireworksCalled;
 			private bool fireworksRefused;
+			private bool finaleWaited;
 			private float nextFirework;
 
 			/// <summary>
@@ -635,7 +637,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Has the Jarl walk up to the plaza's fire and set off the fireworks they carry one at a time, FireworkGap
-			/// seconds apart, calling out as the first goes up - while the fire burns
+			/// seconds apart, calling out as the first goes up, and after FinaleWait more, the finale all at once - the
+			/// fireworks in the city's color kept for it and its thunderstone or surtling core (see
+			/// CityFireworks.NextOfShow) - while the fire burns
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			private void SetOffFireworks(float dt)
@@ -661,6 +665,14 @@ namespace VikingVillages
 				{
 					return;
 				}
+				List<string> next = life.NextOfShow(out bool finale);
+				// A pause before the finale, after the show's other fireworks
+				if (finale && fireworksCalled && !finaleWaited)
+				{
+					finaleWaited = true;
+					nextFirework = Time.time + FinaleWait;
+					return;
+				}
 				nextFirework = Time.time + FireworkGap;
 				if (!fireworksCalled)
 				{
@@ -668,7 +680,17 @@ namespace VikingVillages
 					VikingSpeech.SayFirst(life.humanoid, LineMemory.ChooseFor(life.humanoid, FestivalSpeech.JarlFireworks), VikingSpeech.TalkTime, VikingSpeech.CallCull);
 				}
 				VikingPoses.Interact(life.humanoid);
-				if (!life.SetOffFirework(fire))
+				int setOff = 0;
+				foreach (string prefab in next)
+				{
+					setOff += (life.SetOffFirework(fire, prefab) ? 1 : 0);
+				}
+				if (finale && setOff > 0)
+				{
+					Plugin.Log.LogInfo("City: " + life.LogName() + " sets off the finale, " + setOff + " at once");
+					TestLog.Count("City celebrations", "finales set off");
+				}
+				if (setOff == 0)
 				{
 					// The rest are put back after the celebration
 					fireworksRefused = true;

@@ -82,7 +82,8 @@ namespace VikingVillages
 		internal const float WeddingGathers = 17f;
 
 		/// <summary>
-		/// The fireworks a Harvest Festival's show sets off, one when the city is low on food, and a wedding's
+		/// The fireworks a Harvest Festival's show sets off before its finale, one when the city is low on food, and a
+		/// wedding's - each finale setting off CityFireworks.FinaleColored more and a thunderstone or surtling core
 		/// </summary>
 		internal const int HarvestShow = 10;
 		internal const int LowFoodShow = 5;
@@ -206,13 +207,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the most a show's fireworks can cost - every one of them of a color
+		/// Works out the most a show can cost - every one of its fireworks, the finale's among them, of a color, and a
+		/// thunderstone for its finale
 		/// </summary>
-		/// <param name="count">How many fireworks</param>
+		/// <param name="count">How many fireworks it sets off before its finale</param>
 		/// <returns>The coins</returns>
 		internal static int MostCost(int count)
 		{
-			return(count * CityFireworks.ColorPrice);
+			return((count + CityFireworks.FinaleColored) * CityFireworks.ColorPrice + CityFireworks.ThunderstonePrice);
+		}
+
+		/// <summary>
+		/// Notes the show a city's celebration wants - its fireworks, the finale's among them, and what its finale sets off
+		/// besides them (see CityFireworks.PickFinale)
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="count">How many fireworks it sets off before its finale</param>
+		private static void SetShow(Village village, int count)
+		{
+			bool hasCore = (CityFireworks.Held(village, (string prefab) => prefab == CityFireworks.SurtlingCore) > 0);
+			string finale = CityFireworks.PickFinale(hasCore, (int range) => Random.Range(0, range));
+			village.Zdo.Set(FireworksKey, count + CityFireworks.FinaleColored);
+			village.Zdo.Set(CityFireworks.FinaleKey, finale);
+			Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " wants " + count + " fireworks and a finale of " + CityFireworks.FinaleColored + " more and a " + finale + (hasCore ? "" : ", having no surtling core"));
 		}
 
 		/// <summary>
@@ -294,7 +311,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts a city preparing for a couple's wedding today, wanting WeddingShow fireworks
+		/// Starts a city preparing for a couple's wedding today, wanting WeddingShow fireworks and a finale (see SetShow)
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <param name="first">One of the couple</param>
@@ -303,7 +320,7 @@ namespace VikingVillages
 		{
 			village.Zdo.Set(CoupleFirstKey, first.m_uid);
 			village.Zdo.Set(CoupleSecondKey, second.m_uid);
-			village.Zdo.Set(FireworksKey, WeddingShow);
+			SetShow(village, WeddingShow);
 			Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " prepares for the wedding of " + TestLog.Name(first) + " and " + TestLog.Name(second));
 			Set(village, new Step(Stage.PrepareWedding, EnvMan.instance.GetDay()));
 		}
@@ -510,14 +527,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts a city preparing for a Harvest Festival today, wanting a show of fireworks by its food (see ShowSize)
+		/// Starts a city preparing for a Harvest Festival today, wanting a show of fireworks by its food (see ShowSize) and
+		/// a finale (see SetShow)
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <returns>True, as it always starts</returns>
 		internal static bool PrepareHarvest(Village village)
 		{
 			bool low = (CityFood.Of(village) != CityFood.Level.Enough);
-			village.Zdo.Set(FireworksKey, ShowSize(low));
+			SetShow(village, ShowSize(low));
 			Set(village, new Step(Stage.PrepareHarvest, EnvMan.instance.GetDay()));
 			return(true);
 		}
@@ -633,7 +651,7 @@ namespace VikingVillages
 				return("");
 			}
 			bool waiting = (Current(noted.Stage, noted.Day, EnvMan.instance.GetDay()) == Stage.None);
-			return("Celebration: " + Describe(noted.Stage) + (waiting ? " from day " + noted.Day : " since day " + noted.Day) + ", " + village.Zdo.GetInt(DeathsKey, 0) + " died since, " + village.Zdo.GetInt(FireworksKey, 0) + " fireworks wanted\n");
+			return("Celebration: " + Describe(noted.Stage) + (waiting ? " from day " + noted.Day : " since day " + noted.Day) + ", " + village.Zdo.GetInt(DeathsKey, 0) + " died since, " + village.Zdo.GetInt(FireworksKey, 0) + " fireworks wanted, a finale of " + CityFireworks.FinaleOf(village) + "\n");
 		}
 	}
 }

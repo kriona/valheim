@@ -293,7 +293,7 @@ namespace VikingVillages
 					All("Coins"),
 					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Coins"),
-					Misc(All("Fireworks*"))
+					Misc(All("Fireworks*", "Thunderstone"))
 				}
 			},
 			{

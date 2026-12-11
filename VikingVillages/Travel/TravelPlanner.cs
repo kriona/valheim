@@ -933,6 +933,12 @@ namespace VikingVillages
 				TravelParty home = TravelParty.Of(biome);
 				home.Unteleportable = !Teleportable(item);
 				QuestPortal portal = StartPortalOf(outward, home.Unteleportable);
+				List<Vector3> onward = QuestTargets.SecondStops(kind, item, target);
+				if (onward.Count > 0)
+				{
+					GoOnTo(sender, id, label, from, target, seconds, reached, sea, portal, onward, home);
+					return;
+				}
 				if (!outward.Found || outward.Road.PortalCount() == 0 || !home.Unteleportable)
 				{
 					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s each way" + (portal.Found ? ", " + portal.There.ToString("F0") + "s from the portal at " + portal.Entry.ToString("F0") : ""));
@@ -950,6 +956,50 @@ namespace VikingVillages
 				searches.Enqueue(back);
 			};
 			searches.Enqueue(there);
+		}
+
+		/// <summary>
+		/// Works out on the server the rest of a quest's road that goes on from the place it goes to - the road from there
+		/// to whichever of the places after it gets to soonest, added to the time there, and the road home from that one,
+		/// the time back - and answers the client that asked, the harder of the two places' biomes the one the road goes
+		/// to. Coming home from the second place, it doesn't come home through a portal it set out through
+		/// </summary>
+		/// <param name="sender">The client that asked</param>
+		/// <param name="id">The question's ID</param>
+		/// <param name="label">What the road is, for the log</param>
+		/// <param name="from">Where the village stands</param>
+		/// <param name="first">The place the quest goes to first</param>
+		/// <param name="seconds">How long the road there takes, in seconds</param>
+		/// <param name="reached">The first place's biome, by VikingGear's order, or -1 when it isn't known</param>
+		/// <param name="sea">The sea the road sets out across from the village, as TravelRoad.Encode writes it</param>
+		/// <param name="portal">The portal the road starts through</param>
+		/// <param name="onward">The places it could go on to, nearest the first place first</param>
+		/// <param name="home">Who comes home, and what they carry</param>
+		private static void GoOnTo(long sender, long id, string label, Vector3 from, Vector3 first, float seconds, int reached, byte[] sea, QuestPortal portal, List<Vector3> onward, TravelParty home)
+		{
+			Search next = new Search { From = first, Party = home, Targets = onward, Label = label + " going on from " + first.ToString("F0"), Quest = true };
+			next.Local = (Answer between) =>
+			{
+				Vector3 second = (between.Found ? between.Destination : onward[0]);
+				float on = (between.Found ? between.Seconds : TravelTime.Seconds(Utils.DistanceXZ(first, second)));
+				int secondBiome = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(second)) : -1);
+				int hardest = Mathf.Max(reached, secondBiome);
+				Search back = new Search { From = second, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home from " + second.ToString("F0"), Quest = true };
+				back.Local = (Answer homeward) =>
+				{
+					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(second, from)));
+					if (portal.Found)
+					{
+						portal.There += on;
+						portal.Back = returning;
+						portal.HomeThrough = false;
+					}
+					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + first.ToString("F0") + " and on to " + second.ToString("F0") + ", " + (seconds + on).ToString("F0") + "s there and " + returning.ToString("F0") + "s back");
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds + on, returning, hardest, RoutePackage(sea, portal));
+				};
+				searches.Enqueue(back);
+			};
+			searches.Enqueue(next);
 		}
 
 		/// <summary>

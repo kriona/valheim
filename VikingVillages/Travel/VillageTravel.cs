@@ -1468,9 +1468,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Plans the trip of a group out on a quest, on the server, as its first viking leaves - the road from where they
 		/// left the village to whichever place the quest could go they get to soonest (see QuestTargets), the work there,
-		/// and the road home, without the portals that won't take what they bring back - due back once it's done, rather
-		/// than when the village guessed as it sent them, which it's told (see OnQuestDue). A trip that can't be planned
-		/// leaves the group due when the village guessed
+		/// for a quest that goes on to a second place (see QuestTargets.SecondStops) the road on to whichever of those they
+		/// get to soonest and the work split between the two, and the road home, without the portals that won't take what
+		/// they bring back - due back once it's done, rather than when the village guessed as it sent them, which it's told
+		/// (see OnQuestDue). A trip that can't be planned leaves the group due when the village guessed, and one that can't
+		/// reach its second place stays at the first
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
 		private static void PlanQuest(TravelEntry entry)
@@ -1491,26 +1493,60 @@ namespace VikingVillages
 				{
 					return;
 				}
-				TravelParty homeward = PartyOf(entry);
-				homeward.Unteleportable = !TravelPlanner.Teleportable(entry.QuestItem);
-				TravelPlanner.PlanTo(there.Destination, homeward, new List<Vector3> { entry.From }, label + " coming home", (TravelPlanner.Answer back) =>
+				List<Vector3> onward = QuestTargets.SecondStops(kind, entry.QuestItem, there.Destination);
+				if (onward.Count == 0)
 				{
-					if (!back.Found || entry.Journey != null || !queue.Contains(entry))
-					{
-						return;
-					}
-					TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
-					// Moder's power gets them along the roads as much faster as the village worked out
-					journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
-					journey.AddStay(entry.QuestActive);
-					journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
-					long guessed = entry.Due;
-					entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
-					Plugin.Log.LogInfo("Travel: " + label + " goes to " + there.Destination.ToString("F0") + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
-					TestLog.Count("Travel", "quest trips planned");
-					NoteQuestDue(entry);
-					Save();
+					PlanQuestHome(entry, label, outward, there, null);
+					return;
+				}
+				TravelPlanner.PlanTo(there.Destination, outward, onward, label + " going on", (TravelPlanner.Answer next) =>
+				{
+					PlanQuestHome(entry, label, outward, there, (next.Found ? next : null));
 				});
+			});
+		}
+
+		/// <summary>
+		/// Plans the rest of a quest's trip on the server, once the road there is known (see PlanQuest) - the road home
+		/// from the last place it goes to, and the trip with the work at each place, split evenly between two
+		/// </summary>
+		/// <param name="entry">The group, kept in the queue meanwhile</param>
+		/// <param name="label">What the trip is, for the log</param>
+		/// <param name="outward">What the group can do on the road there</param>
+		/// <param name="there">The road to the first place</param>
+		/// <param name="next">The road on to the second place, or null for a quest that goes to one</param>
+		private static void PlanQuestHome(TravelEntry entry, string label, TravelParty outward, TravelPlanner.Answer there, TravelPlanner.Answer next)
+		{
+			Vector3 last = ((next != null) ? next.Destination : there.Destination);
+			TravelParty homeward = PartyOf(entry);
+			homeward.Unteleportable = !TravelPlanner.Teleportable(entry.QuestItem);
+			TravelPlanner.PlanTo(last, homeward, new List<Vector3> { entry.From }, label + " coming home", (TravelPlanner.Answer back) =>
+			{
+				if (!back.Found || entry.Journey != null || !queue.Contains(entry))
+				{
+					return;
+				}
+				TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
+				// Moder's power gets them along the roads as much faster as the village worked out
+				journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
+				if (next != null)
+				{
+					journey.AddStay(entry.QuestActive * 0.5f);
+					journey.AddRoad(next.Road, outward.Unteleportable, false, entry.QuestPaceThere);
+					journey.AddStay(entry.QuestActive * 0.5f);
+				}
+				else
+				{
+					journey.AddStay(entry.QuestActive);
+				}
+				journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
+				long guessed = entry.Due;
+				entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
+				string onTo = ((next != null) ? " and on to " + next.Destination.ToString("F0") + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
+				Plugin.Log.LogInfo("Travel: " + label + " goes to " + there.Destination.ToString("F0") + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + onTo + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
+				TestLog.Count("Travel", "quest trips planned");
+				NoteQuestDue(entry);
+				Save();
 			});
 		}
 

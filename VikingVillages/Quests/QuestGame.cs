@@ -1187,14 +1187,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what a trader asks for an item a quest buys - a firework by its color (see CityFireworks.PriceOf), and
-		/// anything else by its quest (see PriceOf)
+		/// Gets what a trader asks for an item a quest buys - a firework by its color, or the thunderstone of a city's
+		/// show (see CityFireworks.PriceOf), and anything else by its quest (see PriceOf)
 		/// </summary>
 		/// <param name="item">The item's prefab name, or the key of the pockets</param>
 		/// <returns>The price in coins, or int.MaxValue when it isn't known</returns>
 		internal static int PriceOfItem(string item)
 		{
-			return(CityFireworks.IsFirework(item) ? CityFireworks.PriceOf(item) : PriceOf(ResourceBook.PurchaseOf(item)));
+			return(CityFireworks.IsBoughtForShow(item) ? CityFireworks.PriceOf(item) : PriceOf(ResourceBook.PurchaseOf(item)));
 		}
 
 		/// <summary>

@@ -213,8 +213,9 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 **Prepare for Harvest Festival**
 
 - A new city waits 6 days for its first, counted from the first day its events are rolled
-- It's only rolled when the city has the food for every Viking to skip a day's chores - anything above very low, which leaves it 2 days of meals (see [The People](LOGIC.md#the-people)) - and the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food. It's never rolled while another celebration is on or waiting
-- The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, half of them in the city's color (see [Traders](QUESTS.md#traders) in QUESTS.md)
+- It's only rolled when the city has the food for every Viking to skip a day's chores - anything above very low, which leaves it 2 days of meals (see [The People](LOGIC.md#the-people)) - and the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food, and the finale's 2 more and a 50-coin thunderstone. It's never rolled while another celebration is on or waiting
+- The show ends with a finale of 2 fireworks in the city's color and a thunderstone or a surtling core, which a fire sets off as a firework too - a surtling core from the city's own chests half the time when they hold one, and otherwise a thunderstone, picked as the city starts preparing
+- The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, the finale's 2 in the city's color and half the rest, and for a thunderstone finale the shop has none for, on to Haldor's for one, staying half their time at each (see [Traders](QUESTS.md#traders) in QUESTS.md)
 - While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them - besides the trip for fireworks. A quest planned before then waits until the festival is over
 - The Brewer, the Baker and the Chef stay in their shops all their free time after work, rather than leaving after a while
 - The Vikings of the taverns and barracks fetch a Celebratory Cap from the Weaver Shop and a Tankard from a tavern, in their free time and the tavern's gathering, spread out (see [Fetch Celebration Gear](JOBS.md#fetch-celebration-gear) in JOBS.md)
@@ -229,7 +230,7 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - They gather in the taverns at 20:00, as on any evening. Both patrols and one of each gate's two Vikings on watch leave their posts then to join in, going back to them at 22:00
 - At 21:00 everyone up then goes to the plaza - the Tavernkeepers and the city's guests too - standing about the plaza's fire and mingling, moving to another spot every 10-20 seconds, until they head for bed at 22:00. The Watch of the day shift, due in bed at 21:30, stay up until then (see [Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md)
 - From 21:05 to 21:25 the Jarl gives a speech from beside the fire, a line every 5 game minutes (see [Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md). Through it everyone stays put, facing the Jarl and holding up their Tankard - the Jarl their Horn of Celebration - and at its last line, the toast, they all drink to it, some calling out. After it they hang their Tankards back at their belts
-- That morning the Jarl fetches the fireworks from the chests they're kept in. At 21:30 they walk up to the plaza's fire and set them off in it, one every 2 seconds, the way you throw one in - and put back any left the next day
+- That morning the Jarl fetches the fireworks from the chests they're kept in, and the finale's thunderstone or surtling core. At 21:30 they walk up to the plaza's fire and set them off in it, one every 2 seconds, the way you throw one in, keeping 2 in the city's color back, then after 4 seconds more the finale, those 2 and the thunderstone or surtling core all at once - and put back any left the next day
 - A Wandering Trader in the city that day, with the city low on food, leaves it a gift before trading: a stack of bread and a stack of cooked lox meat, each in the nearest chest with room for it, saying it isn't much
 - The city's Vikings, travelers and Wandering Traders talk about it while it prepares and on the day (see [Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md)
 - Quests only set out when they'll be home before nightfall, as while preparing
@@ -247,9 +248,9 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 
 **Prepare for Wedding**
 
-- It starts for the couple engaged the longest, once they've been engaged 3 days and the city has the coins for the wedding's 5 fireworks, at most 60 coins each - while no celebration is on or waiting, and not on a day one ended or was called off
+- It starts for the couple engaged the longest, once they've been engaged 3 days and the city has the coins for the wedding's 5 fireworks, at most 60 coins each, and its finale's 2 more and a 50-coin thunderstone, as at the Harvest Festival - while no celebration is on or waiting, and not on a day one ended or was called off
 - The wedding party is the Jarl and the couple
-- The Merchant and an Adventurer go to Hildir for the fireworks, as for the Harvest Festival, and quests only set out when they'll be home before nightfall
+- The Merchant and an Adventurer go to Hildir for the fireworks, and on to Haldor's for a thunderstone finale, as for the Harvest Festival, and quests only set out when they'll be home before nightfall
 - The Vikings of the taverns and barracks, but the wedding party, fetch a Celebratory Cap and a Tankard, as for the Harvest Festival
 - 2 or more of the city's Vikings dying calls it off until the next day, when it starts again - and one of the couple dying calls it off for good
 
@@ -261,7 +262,7 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 - Everyone works a normal day. At 17:00 everyone up then goes to the plaza - the Tavernkeepers and the city's guests too - and puts on their Celebratory Cap. Both patrols and one of each gate's two Vikings on watch leave their posts to join in until 18:20 (see [Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md)
 - The Jarl stands before the plaza's maypole, facing out, and the couple before the Jarl, facing each other. Everyone else stands about the plaza, keeping 4 meters from the couple, and from 17:30 keeps still, facing the couple
 - The ceremony runs a line every 5 game minutes from 17:30 (see [Weddings](DIALOG.md#weddings) in DIALOG.md): the Jarl's speech in three lines, the couple's vows - everyone but the wedding party holding up their Tankard from then on - and the Jarl naming them wed, when the couple step in and kiss - leaning in, their hands on each other's arms and their faces together, with a heart rising above them - the crowd cheers and the couple are married
-- At 18:00 the Jarl sets off the fireworks in the plaza's fire, as at the Harvest Festival, fetching them that day the same way
+- At 18:00 the Jarl sets off the fireworks in the plaza's fire, ending with the finale, as at the Harvest Festival, fetching them that day the same way
 - Everyone mingles until 18:20, when the Watch go back to their posts, the couple go straight to bed, and everyone else goes to the taverns early, gathering there until bed
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city
 - 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
