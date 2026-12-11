@@ -176,7 +176,8 @@ namespace VikingVillages
 		public float ArrivedAt { get; private set; } = -1f;
 
 		/// <summary>
-		/// Puts a life on one of an envoy, when it hasn't one yet
+		/// Puts a life on one of an envoy, when it hasn't one yet, and on one of its Dvergr what lets a player talk to it
+		/// (see EnvoyDvergrTalk)
 		/// </summary>
 		/// <param name="instance">The creature's game object</param>
 		public static void Attach(GameObject instance)
@@ -185,6 +186,7 @@ namespace VikingVillages
 			{
 				instance.AddComponent<EnvoyLife>();
 			}
+			EnvoyDvergrTalk.Attach(instance);
 		}
 
 		/// <summary>
@@ -473,7 +475,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs its day (see AfterAI) - once it has loaded a few seconds, it's gone at once when the envoy left while no
 		/// player was near, its giver handing the gift over to one of the village's vikings as it goes - holding still out
-		/// of a fight for a viking shaking its hand (see UpdateShaken)
+		/// of a fight for a viking shaking its hand (see UpdateShaken) or facing a player it answered (see UpdateFacing)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void Run(float dt)
@@ -526,7 +528,7 @@ namespace VikingVillages
 				SetDoing(Doing.Choose);
 				return;
 			}
-			if (UpdateShaken())
+			if (UpdateShaken() || UpdateFacing())
 			{
 				return;
 			}

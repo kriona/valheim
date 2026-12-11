@@ -245,6 +245,8 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.Greetings);
 			lines.AddRange(EnvoySpeech.VikingFarewells);
 			lines.AddRange(EnvoySpeech.DvergrFarewells);
+			lines.AddRange(EnvoySpeech.DvergrAnswers);
+			lines.AddRange(EnvoySpeech.DvergrBusy);
 			lines.AddRange(EnvoySpeech.LostLines);
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
@@ -343,7 +345,7 @@ namespace VikingVillages.Tests
 			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
-			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
+			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
 			lists.AddRange(EnvoySpeech.FirstGreetings);
 			lists.AddRange(EnvoySpeech.Answers);
 			foreach (bool ashlands in new[] { false, true })

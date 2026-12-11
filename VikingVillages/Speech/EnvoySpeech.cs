@@ -282,6 +282,29 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What one of the envoy's Dvergr says to a player talking to it, and when it's in a fight
+		/// </summary>
+		internal static readonly string[] DvergrAnswers =
+		{
+			"Hm. {player}.",
+			"You. Want something?",
+			"Talk. Then go.",
+			"Good fire here. Hm.",
+			"{village}. Loud. Good mead.",
+			"Mead? You have?",
+			"Copper. Tin. You trade?",
+			"Strong arms. Good for mining.",
+			"Envoy business. Not yours.",
+			"{mistlands}Mist is better. Still. Good place.",
+			"{ashlands}Charred come. Keep blade sharp."
+		};
+		internal static readonly string[] DvergrBusy =
+		{
+			"Later. Fight now!",
+			"Hm! Busy!"
+		};
+
+		/// <summary>
 		/// What a Dvergr viking of the envoy says as it leaves at once, another of the envoy having died
 		/// </summary>
 		internal static readonly string[] LostLines =

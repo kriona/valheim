@@ -84,6 +84,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | Key | Look at | What it does |
 | --- | --- | --- |
 | E | A PC or NPC Viking | Talk to them |
+| E | A Dvergr Viking, or one of the Dvergr visiting a village or city with an envoy | Talk to them |
 | Shift+E | A PC or NPC Viking | Rename them |
 | I | A PC or NPC Viking | Open their inventory |
 | T | An NPC Viking | Trade with them for their village |
