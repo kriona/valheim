@@ -4,8 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A PC Viking of the Mistlands riding a valkyrie in a Flight of the Valkyries (see ValkyrieFlyover) - sitting in her
-	/// saddle the whole way, belonging to no village, and gone with her
+	/// A PC Viking of the Mistlands riding a valkyrie in a Flight of the Valkyries (see ValkyrieFlyover) or the Valkyries
+	/// Drake Raid Assist (see VillageLife.UpdateRaidRider) - in her saddle the whole way, belonging to no village, and gone
+	/// with her
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -20,7 +21,7 @@ namespace VikingVillages
 		private float flightMountLostSince = -1f;
 
 		/// <summary>
-		/// Checks whether the viking rides a valkyrie in a Flight of the Valkyries
+		/// Checks whether the viking rides a valkyrie in a Flight of the Valkyries or the Valkyries Drake Raid Assist
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool IsValkyrieRider()
@@ -29,8 +30,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a rider of a Flight of the Valkyries in their valkyrie's saddle, in the player's riding pose for her, on
-		/// its owner - taken away once she hasn't been loaded for FlightMountWait, as when she's gone
+		/// Keeps a rider of a Flight of the Valkyries or the Valkyries Drake Raid Assist in their valkyrie's saddle, in the
+		/// player's riding pose for her, on its owner - a rider of the raid assist standing up in it to shoot and shouting
+		/// as they come and go (see UpdateRaidRider) - taken away once she hasn't been loaded for FlightMountWait, as when
+		/// she's gone
 		/// </summary>
 		/// <remarks>
 		/// The rest of its life is left out, so it neither moves, looks for enemies nor joins a village it flies over
@@ -56,17 +59,20 @@ namespace VikingVillages
 				return(true);
 			}
 			flightMountLostSince = -1f;
-			if (attachPoint != null)
+			if (attachPoint == null)
 			{
-				return(true);
+				Sadle saddle = mount.GetComponentInChildren<Sadle>();
+				if (saddle == null || saddle.m_attachPoint == null || !saddle.gameObject.activeInHierarchy)
+				{
+					return(true);
+				}
+				Attach(saddle.m_attachPoint, mount.gameObject);
+				VikingPoses.SetRidePose(humanoid, saddle.m_attachAnimation, true);
 			}
-			Sadle saddle = mount.GetComponentInChildren<Sadle>();
-			if (saddle == null || saddle.m_attachPoint == null || !saddle.gameObject.activeInHierarchy)
+			if (ValkyrieRaidWing.IsHelper(nview.GetZDO()))
 			{
-				return(true);
+				UpdateRaidRider(mount);
 			}
-			Attach(saddle.m_attachPoint, mount.gameObject);
-			VikingPoses.SetRidePose(humanoid, saddle.m_attachAnimation, true);
 			return(true);
 		}
 	}

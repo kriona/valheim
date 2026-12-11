@@ -5,9 +5,10 @@ namespace VikingVillages
 	/// <summary>
 	/// The kri_vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
-	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing
-	/// and Flight of the Valkyries world events, saying what they have waiting, or sending a ship past the player or a flight
-	/// over them (see SailingEvent and ValkyrieFlightEvent)
+	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing,
+	/// Flight of the Valkyries and Valkyries Drake Raid Assist world events, saying what they have waiting, or sending a
+	/// ship past the player, a flight over them or the valkyries to the drake raid they're in (see SailingEvent,
+	/// ValkyrieFlightEvent and ValkyrieRaidEvent)
 	/// </summary>
 	/// <remarks>
 	/// Only the client that runs a village keeps its roll, so only that client can see or set it
@@ -37,7 +38,8 @@ namespace VikingVillages
 			options.Add(NoneWord);
 			options.Add(SailingEvent.Id);
 			options.Add(ValkyrieFlightEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing and Flight of the Valkyries events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather", Run, isCheat: true, optionsFetcher: () => options);
+			options.Add(ValkyrieRaidEvent.Id);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
@@ -149,12 +151,24 @@ namespace VikingVillages
 				args.Context.AddString(ValkyrieFlightEvent.Name + " flies over you at once");
 				return;
 			}
+			if (args.Length >= 2 && string.Equals(args[1], ValkyrieRaidEvent.Id, System.StringComparison.OrdinalIgnoreCase))
+			{
+				if (!ValkyrieFlightEvent.Available())
+				{
+					args.Context.AddString(ValkyrieRaidEvent.Name + " needs Flight of the Valkyrie installed and on");
+					return;
+				}
+				// The server answers whether a drake raid is on for them to join
+				ValkyrieRaidEvent.Force();
+				return;
+			}
 			Village village = Village.Find(player.transform.position);
 			if (args.Length < 2)
 			{
 				// The server answers with what the world events have waiting, beside the village's events
 				SailingEvent.AskState();
 				ValkyrieFlightEvent.AskState();
+				ValkyrieRaidEvent.AskState();
 			}
 			if (village == null)
 			{

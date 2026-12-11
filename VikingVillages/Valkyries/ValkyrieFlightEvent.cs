@@ -278,7 +278,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="names">Set to each one's name</param>
 		/// <returns>Where each one is</returns>
-		private static Dictionary<long, Vector3> Players(out Dictionary<long, string> names)
+		internal static Dictionary<long, Vector3> Players(out Dictionary<long, string> names)
 		{
 			Dictionary<long, Vector3> found = new Dictionary<long, Vector3>();
 			names = new Dictionary<long, string>();

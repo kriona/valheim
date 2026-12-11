@@ -384,3 +384,33 @@ A Sailing ship broken at sea is built again by its own crew.
 - The Vikings of a village they fly over shout at them as at any valkyrie flying over (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie) in LOGIC.md)
 - Each valkyrie is taken away with her rider once she's about to fly out of the ground loaded around every player, 10 meters before she would. A player who follows them keeps them flying, on along the line 600 meters past where it would have left the ground loaded around the player they came to, and past that, each is taken away once no player is within 80 meters of her
 - A flight left out of every player's reach - like when the player goes through a portal - is taken away once it's loaded again, when it's had its time
+
+### Valkyries Drake Raid Assist
+
+| Chance | Cooldown | Where | Comes |
+| --- | --- | --- | --- |
+| 33% a drake raid | None | The drake raid | As the raid starts |
+
+2 PC Vikings of the Mistlands, each riding a valkyrie, fly in to help fight a drake raid - the game's raid that sends drakes. It's [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s valkyries they ride, so it only happens with that installed and on, on the server and on the player's game.
+
+**How it's rolled**
+
+- Each drake raid rolls once, as the server first sees it on. The raid it rolled for is kept by the server, so a raid that carries on after the world is saved and loaded again isn't rolled for again
+- When it comes up, the server asks the game of a player in the raid to send them, asking again 30 seconds later when it can't, taking each player in the raid in turn. A raid with no player in it waits for one
+
+**Coming in**
+
+- They start side by side, 16 meters apart, 12 meters inside the edge of the ground loaded around that player, coming in to the raid's middle from ahead of where the player looks where the ground loaded reaches at least 40 meters out that way, and otherwise from the way it reaches farthest
+- They fly at 80% of a valkyrie's fast flying speed, slowing as they come to where they're going. As they reach the raid, each Viking shouts that they've come to join the battle (see [DIALOG.md](DIALOG.md#valkyries-drake-raid-assist)), and the first valkyrie cries out, the Fallen Valkyrie's call at its full loudness. Otherwise they fly in silence, making not even their own idle calls
+
+**The fight**
+
+- With nothing to fight, each hovers 18 meters over the ground, or anything built on it, 8 meters to her side of the raid's middle - never landing
+- While there's an enemy within 10 meters past the raid's reach, each goes after the nearest to her, hovering 16 meters across from it on her side of it and 4 meters to her side of the other, at least 18 meters over the ground and 8 meters over the enemy, but never more than 10 meters past the raid's reach
+- Each Viking shoots their bow at the nearest enemy within 40 meters - standing up in the saddle, turned to face it, as a Viking on a boat stands up at its seat to shoot, and aiming ahead of it and over it for the arrow's drop. They sit back down 3 seconds after the last enemy is gone. Their quiver is filled again whenever it's down to 10 arrows, so they never run out
+- Nothing takes them for an enemy, so nothing goes after them or hits them, and nothing can hurt them or their riders. You can't get on one of their valkyries
+
+**Leaving**
+
+- Once the raid has been over for 6 seconds, each Viking wishes the player luck and they fly off out from the raid's middle, climbing until they're 36 meters over the ground. Each valkyrie is taken away with her rider once she's about to fly out of the ground loaded around every player, 10 meters before she would, or 90 seconds after setting off with no player within 80 meters of her
+- Loaded again after the raid ended without them, like when the player goes through a portal, they're taken away at once when no player is within 80 meters, and otherwise leave as above

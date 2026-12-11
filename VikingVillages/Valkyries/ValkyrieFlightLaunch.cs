@@ -100,10 +100,14 @@ namespace VikingVillages
 				Speed = fastest * ValkyrieFlightRules.SpeedShare,
 				SetOut = NetTime.Now()
 			};
-			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			Quaternion facing = Quaternion.LookRotation(flight.Direction, Vector3.up);
 			for (int index = 0; index < count; index++)
 			{
-				SpawnPair(valkyriePrefab, vikingPrefab, flight, index, mistlands);
+				Vector3 place = ValkyrieFlightRules.Place(flight.Start, flight.Direction, flight.Heights, flight.LeadStart, index);
+				if (SpawnPair(valkyriePrefab, vikingPrefab, place, facing, out ZDO mount, out _))
+				{
+					flight.Write(mount, index);
+				}
 			}
 			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + count + " Vikings of the Mistlands on valkyries set out from " + start.ToString("F0") + " heading " + direction.ToString("F2") + " over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
 			TestLog.Count("Events", "Valkyrie flights flown");
@@ -111,41 +115,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts one valkyrie of a flight in the air at her place in the V, tamed and saddled, with a PC Viking of the
-		/// Mistlands in her saddle (see VillageLife.UpdateValkyrieRider)
+		/// Puts a valkyrie in the air, tamed and saddled, with a PC Viking of the Mistlands in her saddle (see
+		/// VillageLife.UpdateValkyrieRider) - for a Flight of the Valkyries or the Valkyries Drake Raid Assist, which each
+		/// write what she does to her ZDO
 		/// </summary>
 		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
 		/// <param name="vikingPrefab">The PC Vikings' prefab</param>
-		/// <param name="flight">The flight</param>
-		/// <param name="index">Her place in the V, the lead being 0</param>
-		/// <param name="biome">The Mistlands, by VikingGear's order</param>
-		private static void SpawnPair(GameObject valkyriePrefab, GameObject vikingPrefab, ValkyrieFlyover.Flight flight, int index, int biome)
+		/// <param name="place">Where she's put</param>
+		/// <param name="facing">Which way she faces</param>
+		/// <param name="mount">Set to her ZDO, or null</param>
+		/// <param name="rider">Set to her rider's ZDO, or null</param>
+		/// <returns>False when she couldn't be put there</returns>
+		internal static bool SpawnPair(GameObject valkyriePrefab, GameObject vikingPrefab, Vector3 place, Quaternion facing, out ZDO mount, out ZDO rider)
 		{
-			Vector3 place = ValkyrieFlightRules.Place(flight.Start, flight.Direction, flight.Heights, flight.LeadStart, index);
-			Quaternion facing = Quaternion.LookRotation(flight.Direction, Vector3.up);
+			mount = null;
+			rider = null;
 			GameObject valkyrie = Object.Instantiate(valkyriePrefab, place, facing);
-			Character mount = valkyrie.GetComponent<Character>();
+			Character body = valkyrie.GetComponent<Character>();
 			ZNetView mountView = valkyrie.GetComponent<ZNetView>();
-			if (mount == null || mountView == null || !mountView.IsValid())
+			if (body == null || mountView == null || !mountView.IsValid())
 			{
-				return;
+				return(false);
 			}
-			ZDO mountZdo = mountView.GetZDO();
-			mount.SetTamed(true);
-			mountZdo.Set(ZDOVars.s_haveSaddleHash, true);
+			mount = mountView.GetZDO();
+			body.SetTamed(true);
+			mount.Set(ZDOVars.s_haveSaddleHash, true);
 			mountView.InvokeRPC(ZNetView.Everybody, "SetSaddle", true);
-			flight.Write(mountZdo, index);
-			GameObject rider = Object.Instantiate(vikingPrefab, place + Vector3.up, facing);
-			ZNetView riderView = rider.GetComponent<ZNetView>();
+			GameObject viking = Object.Instantiate(vikingPrefab, place + Vector3.up, facing);
+			ZNetView riderView = viking.GetComponent<ZNetView>();
 			if (riderView == null || VikingIdentity.Ensure(riderView).Length == 0)
 			{
-				return;
+				return(true);
 			}
-			ZDO riderZdo = riderView.GetZDO();
-			riderZdo.Set(VikingSpawnCommand.BiomeKey, biome + 1);
-			riderZdo.Set(VillageTravel.ConfusedKey, false);
-			ValkyrieFlyover.MountLink.Set(riderZdo, mountZdo);
-			ValkyrieFlyover.RiderLink.Set(mountZdo, riderZdo);
+			rider = riderView.GetZDO();
+			rider.Set(VikingSpawnCommand.BiomeKey, VikingGear.IndexOf(Heightmap.Biome.Mistlands) + 1);
+			rider.Set(VillageTravel.ConfusedKey, false);
+			ValkyrieFlyover.MountLink.Set(rider, mount);
+			ValkyrieFlyover.RiderLink.Set(mount, rider);
+			return(true);
 		}
 
 		/// <summary>
@@ -209,7 +216,7 @@ namespace VikingVillages
 		/// <param name="way">The way, flat and of length 1</param>
 		/// <param name="player">Where the player is</param>
 		/// <returns>The distance, in meters</returns>
-		private static float EdgeReach(Vector3 from, Vector3 way, Vector3 player)
+		internal static float EdgeReach(Vector3 from, Vector3 way, Vector3 player)
 		{
 			float reach = 0f;
 			for (float step = EdgeStep; step <= EdgeFarthest; step += EdgeStep)
@@ -229,7 +236,7 @@ namespace VikingVillages
 		/// <param name="x">The point's x</param>
 		/// <param name="z">Its z</param>
 		/// <returns>The height</returns>
-		private static float Ground(float x, float z)
+		internal static float Ground(float x, float z)
 		{
 			Vector3 point = new Vector3(x, 0f, z);
 			if (ZoneSystem.instance.IsZoneLoaded(point) && ZoneSystem.instance.GetGroundHeight(point, out float height))

@@ -1308,6 +1308,15 @@ A Sailing ship (see [EVENTS.md](EVENTS.md#sailing)) carries only PC Vikings, so 
 | The one who builds a wrecked ship again, as they set to it ashore, while the rest tread water saying what the crew of any wrecked boat says (see [Speech](#speech)) | 40 m, 8 s | "One swing and she floats again! Hold on out there!"<br>"I'll have her back in the water before you can drown!"<br>"Tread water, all of you! I'm building her again!"<br>"The sea took one ship. It won't keep us from the edge!" | PC |
 | Two or three of them, 40 m short of where the game takes ships over the edge of the world | 40 m, 8 s | "See you in Valhalla!"<br>"See you in Valhalla, friends!"<br>"To Valhalla!"<br>"Oden, open your doors!" | PC |
 
+## Valkyries Drake Raid Assist
+
+The Vikings of the Mistlands who fly in on valkyries to help against a drake raid (see [EVENTS.md](EVENTS.md#valkyries-drake-raid-assist)) are PC Vikings. Each of the two shouts once as the valkyries reach the raid and once as they leave, the second 1.5 seconds after the first, and never the same line as the other.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| Each of them, as the valkyries reach the raid | 40 m, 8 s | "We've come to join the battle!"<br>"Drakes! Leave some for us - we're joining the fight!"<br>"The valkyries heard the drakes. We fight beside you!"<br>"Hold fast - we're here to join the battle!"<br>"From the Mistlands to the battle! Bows ready!"<br>"We're here to fight! Show us the drakes!" | PC |
+| Each of them, as the valkyries leave once the raid is over | 40 m, 8 s | "That's the last of them. Good luck to you!"<br>"Good luck, friend! May the winds be kind to you."<br>"Well fought! Good luck out there."<br>"We're off. Good luck, and keep your bow strung!"<br>"Good hunting, and good luck!"<br>"The skies are clear again. Good luck to you!" | PC |
+
 ## Harvest Festival
 
 While a [city](CITIES.md#prepare-for-harvest-festival) prepares for its Harvest Festival and on the day (see [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md), its Vikings talk about it - 40% of the time a Viking you know talks to you, after what it says about its training, its watch, your clothes, you wearing the city's colors and its quests, and half of those times about their work for it, when their profession has lines for it. 30% of the talks two of them have are about it too. On the day, a traveler or a Wandering Trader you know talks about it 40% of the time. "Low" is the city's food short of Enough (see [Food](CITIES.md#food)).

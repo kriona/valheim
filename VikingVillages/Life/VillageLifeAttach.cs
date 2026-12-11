@@ -111,15 +111,17 @@ namespace VikingVillages
 		/// Holds the viking where it lies or sits, still - with its gravity off, which the game's own motion update turns
 		/// back on every physics update, the way it does for a player sitting down - moving with what it sits on when that
 		/// moves, like a ship, so it keeps up with it between physics updates rather than jumping after it (see
-		/// Player.UpdateAttach)
+		/// Player.UpdateAttach). It faces the way its seat does, or a rider standing in a valkyrie's saddle to shoot faces
+		/// what they shoot at (see standFacing)
 		/// </summary>
 		private void HoldAttached()
 		{
+			Quaternion turn = ((standFacing.sqrMagnitude > 0.0001f) ? Quaternion.LookRotation(standFacing, Vector3.up) : attachPoint.rotation);
 			heldAt = attachPoint.position;
 			transform.position = attachPoint.position;
-			transform.rotation = attachPoint.rotation;
+			transform.rotation = turn;
 			humanoid.m_body.position = attachPoint.position;
-			humanoid.m_body.rotation = attachPoint.rotation;
+			humanoid.m_body.rotation = turn;
 			humanoid.m_body.useGravity = false;
 			Rigidbody carrier = attachPoint.GetComponentInParent<Rigidbody>();
 			humanoid.m_body.linearVelocity = ((carrier != null) ? carrier.GetPointVelocity(attachPoint.position) : Vector3.zero);

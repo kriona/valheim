@@ -50,6 +50,8 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - `kri_vv_event` with nothing after it also says what the Sailing event has waiting - the day the last ship came, whether the world has rolled today and whether a ship waits to come - anywhere in the world
 - `kri_vv_event valkyries` - works anywhere, not only in a village. Sends a [Flight of the Valkyries](EVENTS.md#flight-of-the-valkyries) over you at once, whatever its chance and cooldown, the time of day and the weather - with Flight of the Valkyrie installed and on. Its cooldown counts from today as usual
   - `kri_vv_event` with nothing after it also says what the Flight of the Valkyries has waiting - the day the last flight came, whether the world has rolled today and the time a flight comes today, if one does
+- `kri_vv_event drakeassist` - works anywhere, not only in a village. Sends the [Valkyries Drake Raid Assist](EVENTS.md#valkyries-drake-raid-assist) to the drake raid on at once, whatever the roll, through your game while you're in it - with Flight of the Valkyrie installed and on. With no drake raid on, it says so - start one first with the game's `event army_moder`
+  - `kri_vv_event` with nothing after it also says whether a drake raid is on and whether its valkyries come, wait to be sent or were sent
 
 ## Quests
 

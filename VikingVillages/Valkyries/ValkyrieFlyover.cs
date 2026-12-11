@@ -13,7 +13,9 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Each valkyrie's ZDO holds the whole flight - its line, the heights it keeps along it, its speed and when it set out
-	/// - with her place in the V, so whichever client owns her works out where she should be from the time alone
+	/// - with her place in the V, so whichever client owns her works out where she should be from the time alone. It also
+	/// finds the Valkyries Drake Raid Assist's valkyries and riders, which ValkyrieRaidWing flies, so the same links,
+	/// riders and patches serve both - except that those come to fight, so they take the raid's creatures for enemies
 	/// </remarks>
 	internal static class ValkyrieFlyover
 	{
@@ -46,8 +48,8 @@ namespace VikingVillages
 		/// How far ahead of a valkyrie the ground loaded around a player has to reach for her to fly on, and how far a
 		/// valkyrie past the end of her line is from every player once she's taken away, in meters
 		/// </summary>
-		private const float LeaveAhead = 10f;
-		private const float GoneReach = 80f;
+		internal const float LeaveAhead = 10f;
+		internal const float GoneReach = 80f;
 
 		/// <summary>
 		/// The creature whose cry the lead valkyrie cries, at its full loudness - a valkyrie's own idle calls are quieter
@@ -135,11 +137,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The flights' valkyries loaded on this client, by their character, every valkyrie and rider of a flight loaded,
-		/// and when the loaded characters are next looked through
+		/// The flights' valkyries loaded on this client, by their character, every valkyrie and rider loaded of a flight
+		/// or of the Valkyries Drake Raid Assist (see ValkyrieRaidWing), those of them that come to fight, and when the
+		/// loaded characters are next looked through
 		/// </summary>
 		private static readonly Dictionary<Character, Flyer> flyers = new Dictionary<Character, Flyer>();
 		private static readonly HashSet<Character> members = new HashSet<Character>();
+		private static readonly HashSet<Character> fighters = new HashSet<Character>();
 		private static float nextScan;
 
 		/// <summary>
@@ -148,13 +152,25 @@ namespace VikingVillages
 		private static EffectList cry;
 
 		/// <summary>
-		/// Checks whether a creature is one of a flight's valkyries or riders loaded on this client
+		/// Checks whether a creature is one of the valkyries or riders loaded on this client of a flight or of the Valkyries
+		/// Drake Raid Assist
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsMember(Character character)
 		{
 			return(character != null && members.Contains(character));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one of the Valkyries Drake Raid Assist's valkyries or riders loaded on this client,
+		/// who take the raid's creatures for enemies
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsFighter(Character character)
+		{
+			return(character != null && fighters.Contains(character));
 		}
 
 		/// <summary>
@@ -175,11 +191,11 @@ namespace VikingVillages
 		public static Character MountOf(ZDO rider)
 		{
 			List<ZDO> loaded = new List<ZDO>();
-			foreach (Character valkyrie in flyers.Keys)
+			foreach (Character member in members)
 			{
-				if (valkyrie != null && valkyrie.m_nview != null && valkyrie.m_nview.IsValid())
+				if (member != null && member.m_nview != null && member.m_nview.IsValid())
 				{
-					loaded.Add(valkyrie.m_nview.GetZDO());
+					loaded.Add(member.m_nview.GetZDO());
 				}
 			}
 			ZDO found = MountLink.Find(rider, loaded);
@@ -218,11 +234,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the flights' valkyries and riders among the loaded characters, forgetting those gone
+		/// Notes the valkyries and riders of the flights and of the Valkyries Drake Raid Assist among the loaded
+		/// characters, forgetting those gone
 		/// </summary>
 		private static void Scan()
 		{
 			members.Clear();
+			fighters.Clear();
 			List<Character> gone = new List<Character>();
 			foreach (Character valkyrie in flyers.Keys)
 			{
@@ -242,9 +260,20 @@ namespace VikingVillages
 					continue;
 				}
 				ZDO zdo = character.m_nview.GetZDO();
+				bool helps = ValkyrieRaidWing.IsHelper(zdo);
+				if (helps)
+				{
+					fighters.Add(character);
+				}
 				if (IsRider(zdo))
 				{
 					members.Add(character);
+					continue;
+				}
+				if (helps)
+				{
+					members.Add(character);
+					ValkyrieRaidWing.Note(character);
 					continue;
 				}
 				int slot = zdo.GetInt(SlotKey);
@@ -280,14 +309,16 @@ namespace VikingVillages
 				flyer.Checked = true;
 				if (ValkyrieFlightRules.Expired(seconds, flight.Length, flight.Speed))
 				{
-					TakeAway(flyer, "had its time while it wasn't loaded");
+					flyers.Remove(valkyrie);
+					TakeAway(valkyrie, ValkyrieFlightEvent.Name, "of the flight had its time while it wasn't loaded");
 					return;
 				}
 			}
 			Vector3 position = valkyrie.transform.position;
 			if (Leaving(position, flight))
 			{
-				TakeAway(flyer, "flew out of every player's reach");
+				flyers.Remove(valkyrie);
+				TakeAway(valkyrie, ValkyrieFlightEvent.Name, "of the flight flew out of every player's reach");
 				return;
 			}
 			float leadAlong = ValkyrieFlightRules.LeadAlong(flight.LeadStart, flight.Speed, seconds);
@@ -311,22 +342,35 @@ namespace VikingVillages
 		/// <returns>True when she is</returns>
 		private static bool Leaving(Vector3 position, Flight flight)
 		{
-			Vector3 front = position + flight.Direction * LeaveAhead;
-			foreach (Player player in Player.GetAllPlayers())
+			if (!InReach(position + flight.Direction * LeaveAhead))
 			{
-				if (player != null && ZNetScene.InActiveArea(front, player.transform.position))
-				{
-					return(Vector3.Dot(position - flight.Start, flight.Direction) > flight.Length && Player.GetClosestPlayer(position, GoneReach) == null);
-				}
+				return(true);
 			}
-			return(true);
+			return(Vector3.Dot(position - flight.Start, flight.Direction) > flight.Length && Player.GetClosestPlayer(position, GoneReach) == null);
 		}
 
 		/// <summary>
-		/// Has the lead valkyrie cry out, the Fallen Valkyrie's call at its full loudness, for every client nearby to hear
+		/// Checks whether a point is in the ground loaded around any player here
 		/// </summary>
-		/// <param name="valkyrie">The lead valkyrie</param>
-		private static void Cry(Character valkyrie)
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool InReach(Vector3 point)
+		{
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				if (player != null && ZNetScene.InActiveArea(point, player.transform.position))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Has a valkyrie cry out, the Fallen Valkyrie's call at its full loudness, for every client nearby to hear
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		internal static void Cry(Character valkyrie)
 		{
 			if (cry == null && ZNetScene.instance != null)
 			{
@@ -343,13 +387,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes a valkyrie of a flight away with her rider, on the client that owns her
+		/// Takes a valkyrie of a flight or of the Valkyries Drake Raid Assist away with her rider, on the client that owns
+		/// her
 		/// </summary>
-		/// <param name="flyer">The valkyrie</param>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="eventName">Her event's name, for the log</param>
 		/// <param name="why">Why, for the log</param>
-		private static void TakeAway(Flyer flyer, string why)
+		internal static void TakeAway(Character valkyrie, string eventName, string why)
 		{
-			Character valkyrie = flyer.Valkyrie;
 			ZDO zdo = valkyrie.m_nview.GetZDO();
 			ZDO rider = RiderLink.Find(zdo, ZdoLink.LoadedCharacters());
 			if (rider != null)
@@ -362,19 +407,22 @@ namespace VikingVillages
 					view.Destroy();
 				}
 			}
-			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": a valkyrie of the flight " + why + " at " + valkyrie.transform.position.ToString("F0") + ", and was taken away" + ((rider != null) ? " with her rider" : ""));
-			flyers.Remove(valkyrie);
+			Plugin.Log.LogInfo(eventName + ": a valkyrie " + why + " at " + valkyrie.transform.position.ToString("F0") + ", and was taken away" + ((rider != null) ? " with her rider" : ""));
 			members.Remove(valkyrie);
+			fighters.Remove(valkyrie);
 			valkyrie.m_nview.Destroy();
 		}
 
 		/// <summary>
-		/// Forgets the flights' valkyries and riders, as a world is left or the mod is turned off
+		/// Forgets the valkyries and riders of the flights and of the Valkyries Drake Raid Assist, as a world is left or
+		/// the mod is turned off
 		/// </summary>
 		public static void Forget()
 		{
 			flyers.Clear();
 			members.Clear();
+			fighters.Clear();
+			ValkyrieRaidWing.Forget();
 		}
 	}
 }

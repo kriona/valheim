@@ -118,6 +118,7 @@ namespace VikingVillages
 			NeighborNews.Register();
 			SailingEvent.Register();
 			ValkyrieFlightEvent.Register();
+			ValkyrieRaidEvent.Register();
 			PowerGivers.Register();
 			BossStore.Register();
 			ZRoutedRpc.instance.Register<ZDOID, ZDOID, int>(ForageBonusRpc, OnForageBonus);
