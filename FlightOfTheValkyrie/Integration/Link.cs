@@ -41,6 +41,31 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Flies a valkyrie at a velocity, for code steering her (see ValkyrieFlight.FlyAt)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="velocity">How fast she flies and which way, in meters a second</param>
+		/// <returns>True when she's flown, false when she isn't a valkyrie or the mod is off</returns>
+		public static bool FlyAt(Character valkyrie, Vector3 velocity)
+		{
+			if (!ModSwitch.IsOn || valkyrie == null || !valkyrie.TryGetComponent(out ValkyrieFlight flight))
+			{
+				return(false);
+			}
+			flight.FlyAt(velocity);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the mod is on, so its valkyries are in the world (see ModSwitch)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public static bool IsOn()
+		{
+			return(ModSwitch.IsOn);
+		}
+
+		/// <summary>
 		/// Checks whether a valkyrie is in the air, on every client (see ValkyrieFlight.IsFlying)
 		/// </summary>
 		/// <param name="valkyrie">The valkyrie</param>

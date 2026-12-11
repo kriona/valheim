@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// The kri_vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
 	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing
-	/// world event, saying what it has waiting or sending a ship past the player (see SailingEvent)
+	/// and Flight of the Valkyries world events, saying what they have waiting, or sending a ship past the player or a flight
+	/// over them (see SailingEvent and ValkyrieFlightEvent)
 	/// </summary>
 	/// <remarks>
 	/// Only the client that runs a village keeps its roll, so only that client can see or set it
@@ -35,7 +36,8 @@ namespace VikingVillages
 			options.Add(WeddingWord);
 			options.Add(NoneWord);
 			options.Add(SailingEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing event has waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan", Run, isCheat: true, optionsFetcher: () => options);
+			options.Add(ValkyrieFlightEvent.Id);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing and Flight of the Valkyries events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
@@ -136,11 +138,23 @@ namespace VikingVillages
 				RunSailing(args);
 				return;
 			}
+			if (args.Length >= 2 && string.Equals(args[1], ValkyrieFlightEvent.Id, System.StringComparison.OrdinalIgnoreCase))
+			{
+				if (!ValkyrieFlightEvent.Available())
+				{
+					args.Context.AddString(ValkyrieFlightEvent.Name + " needs Flight of the Valkyrie installed and on");
+					return;
+				}
+				ValkyrieFlightEvent.Force();
+				args.Context.AddString(ValkyrieFlightEvent.Name + " flies over you at once");
+				return;
+			}
 			Village village = Village.Find(player.transform.position);
 			if (args.Length < 2)
 			{
-				// The server answers with what the Sailing event has waiting, beside the village's events
+				// The server answers with what the world events have waiting, beside the village's events
 				SailingEvent.AskState();
+				ValkyrieFlightEvent.AskState();
 			}
 			if (village == null)
 			{

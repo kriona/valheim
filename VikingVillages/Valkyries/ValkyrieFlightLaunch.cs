@@ -1,0 +1,242 @@
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Sends a Flight of the Valkyries on the game of the player it flies over, as the server asks (see
+	/// ValkyrieFlightEvent) - only in the daytime, out of the rain and with the player outdoors, unless it was asked for
+	/// from the console. It picks a straight line passing over the player, coming toward them from ahead of where they
+	/// look where it can and keeping as low over them as the ground allows, and puts the valkyries and their riders in
+	/// the air at the edge of the ground loaded around them (see ValkyrieFlyover)
+	/// </summary>
+	internal static class ValkyrieFlightLaunch
+	{
+		/// <summary>
+		/// How many ways around the player a line is tried
+		/// </summary>
+		private const int Headings = 12;
+
+		/// <summary>
+		/// How far in from the edge of the ground loaded around the player the last of the flight starts, the farthest out
+		/// that edge is looked for, in what steps, and how far the flight flies at least before it reaches the player, in
+		/// meters
+		/// </summary>
+		private const float StartMargin = 12f;
+		private const float EdgeFarthest = 250f;
+		private const float EdgeStep = 4f;
+		private const float ApproachLeast = 60f;
+
+		/// <summary>
+		/// How far the line goes on past the edge of the ground loaded around the player beyond them, for a player who
+		/// follows the flight, in meters
+		/// </summary>
+		private const float LineBeyond = 600f;
+
+		/// <summary>
+		/// How much a line coming in from away from where the player looks counts against it, against a line keeping
+		/// lower over them, in meters a degree
+		/// </summary>
+		private const float TurnCost = 0.15f;
+
+		/// <summary>
+		/// The Fallen Valkyrie's fast flying speed, for when the valkyrie's prefab doesn't say, in meters a second
+		/// </summary>
+		private const float FallbackSpeed = 10f;
+
+		/// <summary>
+		/// Starts sending a flight over this game's player, as the server asks - answering the server with what became of
+		/// it
+		/// </summary>
+		/// <param name="sender">The server</param>
+		/// <param name="token">The server's token, sent back with the answer</param>
+		/// <param name="forced">Whether it was asked for from the console, which comes whatever the weather and time</param>
+		public static void OnSend(long sender, long token, bool forced)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || player.IsDead() || WorldGenerator.instance == null || ZoneSystem.instance == null || EnvMan.instance == null || !ValkyrieFlightEvent.Available())
+			{
+				ValkyrieFlightEvent.Answer(token, ValkyrieFlightEvent.Outcome.Failed);
+				return;
+			}
+			if (!forced && (EnvMan.IsWet() || !EnvMan.IsDay() || player.InInterior()))
+			{
+				ValkyrieFlightEvent.Answer(token, ValkyrieFlightEvent.Outcome.NotNow);
+				return;
+			}
+			ValkyrieFlightEvent.Answer(token, (Send(player) ? ValkyrieFlightEvent.Outcome.Sent : ValkyrieFlightEvent.Outcome.Failed));
+		}
+
+		/// <summary>
+		/// Puts a flight in the air at the edge of the ground loaded around a player, on its line over them
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>False when it couldn't be</returns>
+		private static bool Send(Player player)
+		{
+			GameObject valkyriePrefab = ZNetScene.instance.GetPrefab(ValkyrieLink.PrefabName);
+			GameObject vikingPrefab = ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash);
+			if (valkyriePrefab == null || vikingPrefab == null)
+			{
+				Plugin.Log.LogWarning(ValkyrieFlightEvent.Name + ": couldn't find the valkyries' or the Vikings' prefab");
+				return(false);
+			}
+			int count = ValkyrieFlightRules.RiderCount(Random.value);
+			float depth = ValkyrieFlightRules.Depth(count);
+			if (!PlanLine(player, depth, out Vector3 start, out Vector3 direction, out float length, out float[] heights))
+			{
+				Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": no line for a flight over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0"));
+				return(false);
+			}
+			Character body = valkyriePrefab.GetComponent<Character>();
+			float fastest = ((body != null && body.m_flyFastSpeed > 0f) ? body.m_flyFastSpeed : FallbackSpeed);
+			ValkyrieFlyover.Flight flight = new ValkyrieFlyover.Flight
+			{
+				Start = start,
+				Direction = direction,
+				Length = length,
+				Heights = heights,
+				LeadStart = depth,
+				Speed = fastest * ValkyrieFlightRules.SpeedShare,
+				SetOut = NetTime.Now()
+			};
+			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			for (int index = 0; index < count; index++)
+			{
+				SpawnPair(valkyriePrefab, vikingPrefab, flight, index, mistlands);
+			}
+			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + count + " Vikings of the Mistlands on valkyries set out from " + start.ToString("F0") + " heading " + direction.ToString("F2") + " over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
+			TestLog.Count("Events", "Valkyrie flights flown");
+			return(true);
+		}
+
+		/// <summary>
+		/// Puts one valkyrie of a flight in the air at her place in the V, tamed and saddled, with a PC Viking of the
+		/// Mistlands in her saddle (see VillageLife.UpdateValkyrieRider)
+		/// </summary>
+		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
+		/// <param name="vikingPrefab">The PC Vikings' prefab</param>
+		/// <param name="flight">The flight</param>
+		/// <param name="index">Her place in the V, the lead being 0</param>
+		/// <param name="biome">The Mistlands, by VikingGear's order</param>
+		private static void SpawnPair(GameObject valkyriePrefab, GameObject vikingPrefab, ValkyrieFlyover.Flight flight, int index, int biome)
+		{
+			Vector3 place = ValkyrieFlightRules.Place(flight.Start, flight.Direction, flight.Heights, flight.LeadStart, index);
+			Quaternion facing = Quaternion.LookRotation(flight.Direction, Vector3.up);
+			GameObject valkyrie = Object.Instantiate(valkyriePrefab, place, facing);
+			Character mount = valkyrie.GetComponent<Character>();
+			ZNetView mountView = valkyrie.GetComponent<ZNetView>();
+			if (mount == null || mountView == null || !mountView.IsValid())
+			{
+				return;
+			}
+			ZDO mountZdo = mountView.GetZDO();
+			mount.SetTamed(true);
+			mountZdo.Set(ZDOVars.s_haveSaddleHash, true);
+			mountView.InvokeRPC(ZNetView.Everybody, "SetSaddle", true);
+			flight.Write(mountZdo, index);
+			GameObject rider = Object.Instantiate(vikingPrefab, place + Vector3.up, facing);
+			ZNetView riderView = rider.GetComponent<ZNetView>();
+			if (riderView == null || VikingIdentity.Ensure(riderView).Length == 0)
+			{
+				return;
+			}
+			ZDO riderZdo = riderView.GetZDO();
+			riderZdo.Set(VikingSpawnCommand.BiomeKey, biome + 1);
+			riderZdo.Set(VillageTravel.ConfusedKey, false);
+			ValkyrieFlyover.MountLink.Set(riderZdo, mountZdo);
+			ValkyrieFlyover.RiderLink.Set(mountZdo, riderZdo);
+		}
+
+		/// <summary>
+		/// Picks the flight's line over a player - out of Headings ways, passing PassSideMin to PassSideMax to one side of
+		/// them, from StartMargin inside the edge of the ground loaded around them, at least ApproachLeast before them, to
+		/// LineBeyond past that edge on their other side. The way that keeps lowest over them wins, a line coming toward
+		/// them from ahead of where they look counting for it
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="depth">How far behind the lead the last of the flight flies, in meters</param>
+		/// <param name="start">Set to where the line starts, where the last of them starts</param>
+		/// <param name="direction">Set to which way it goes, flat and of length 1</param>
+		/// <param name="length">Set to how long it is, in meters</param>
+		/// <param name="heights">Set to the heights the flight keeps along it (see ValkyrieFlightRules.Profile)</param>
+		/// <returns>False when there's no way</returns>
+		private static bool PlanLine(Player player, float depth, out Vector3 start, out Vector3 direction, out float length, out float[] heights)
+		{
+			start = Vector3.zero;
+			direction = Vector3.forward;
+			length = 0f;
+			heights = null;
+			Vector3 at = player.transform.position;
+			Vector3 looking = SailingLaunch.LookDirection(player);
+			float water = ZoneSystem.instance.m_waterLevel;
+			float here = Ground(at.x, at.z);
+			float best = float.MaxValue;
+			float turn = Random.value * 360f / Headings;
+			for (int i = 0; i < Headings; i++)
+			{
+				Vector3 way = Quaternion.AngleAxis(turn + 360f * i / Headings, Vector3.up) * Vector3.forward;
+				Vector3 right = new Vector3(way.z, 0f, -way.x);
+				float side = Random.Range(ValkyrieFlightRules.PassSideMin, ValkyrieFlightRules.PassSideMax) * ((Random.value < 0.5f) ? -1f : 1f);
+				Vector3 pass = at + right * side;
+				pass.y = at.y;
+				float behind = EdgeReach(pass, -way, at) - StartMargin;
+				float ahead = EdgeReach(pass, way, at);
+				if (behind - depth < ApproachLeast)
+				{
+					continue;
+				}
+				Vector3 from = pass - way * behind;
+				float span = behind + ahead + LineBeyond;
+				float[] profile = ValkyrieFlightRules.Profile(from, way, span, Ground, water);
+				float score = ValkyrieFlightRules.HeightAt(profile, behind) - here + Vector3.Angle(looking, -way) * TurnCost;
+				if (score < best)
+				{
+					best = score;
+					start = from;
+					direction = way;
+					length = span;
+					heights = profile;
+				}
+			}
+			return(heights != null);
+		}
+
+		/// <summary>
+		/// Measures how far out from a point the ground loaded around the player reaches one way
+		/// </summary>
+		/// <param name="from">The point</param>
+		/// <param name="way">The way, flat and of length 1</param>
+		/// <param name="player">Where the player is</param>
+		/// <returns>The distance, in meters</returns>
+		private static float EdgeReach(Vector3 from, Vector3 way, Vector3 player)
+		{
+			float reach = 0f;
+			for (float step = EdgeStep; step <= EdgeFarthest; step += EdgeStep)
+			{
+				if (!ZNetScene.InActiveArea(from + way * step, player))
+				{
+					break;
+				}
+				reach = step;
+			}
+			return(reach);
+		}
+
+		/// <summary>
+		/// Finds the ground's height at a point - the terrain where it's loaded, and the world's shape where it isn't
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">Its z</param>
+		/// <returns>The height</returns>
+		private static float Ground(float x, float z)
+		{
+			Vector3 point = new Vector3(x, 0f, z);
+			if (ZoneSystem.instance.IsZoneLoaded(point) && ZoneSystem.instance.GetGroundHeight(point, out float height))
+			{
+				return(height);
+			}
+			return(WorldGenerator.instance.GetHeight(x, z));
+		}
+	}
+}

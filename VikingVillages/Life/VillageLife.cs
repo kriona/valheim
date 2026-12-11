@@ -2281,7 +2281,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Runs before the viking's AI on its owner - has one leaving a disbanded village say goodbye and run off (see
+		/// Runs before the viking's AI on its owner - keeps a rider of a Flight of the Valkyries in its valkyrie's saddle
+		/// (see UpdateValkyrieRider), has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt (see
@@ -2294,6 +2295,11 @@ namespace VikingVillages
 		public bool BeforeAI(float dt)
 		{
 			EndIceCast();
+			// A rider of a Flight of the Valkyries only sits in its valkyrie's saddle (see UpdateValkyrieRider)
+			if (IsValkyrieRider())
+			{
+				return(UpdateValkyrieRider(dt));
+			}
 			// A stand-in for a viking out trading only walks in, trades and walks off again (see QuestVisits)
 			if (nview != null && nview.IsValid() && QuestVisits.Is(nview.GetZDO()))
 			{

@@ -75,6 +75,31 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Flies a valkyrie at a velocity, for code steering her - call it each update on the client that owns her, with
+		/// no one riding her. She takes off if she isn't flying and flies that way as near that speed as she can, facing
+		/// the way she flies across the ground, never landing, still climbing over what's in her way
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="velocity">How fast she flies and which way, in meters a second</param>
+		/// <returns>True when she's flown, false when the installed version can't or the mod is off</returns>
+		public static bool FlyAt(Character valkyrie, Vector3 velocity)
+		{
+			Func<Character, Vector3, bool> fly = link.Get<Func<Character, Vector3, bool>>("FlyAt");
+			return(fly != null && fly(valkyrie, velocity));
+		}
+
+		/// <summary>
+		/// Checks whether Flight of the Valkyrie is installed and on, in a version that can fly a valkyrie at a velocity
+		/// (see FlyAt)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public static bool IsOn()
+		{
+			Func<bool> on = link.Get<Func<bool>>("IsOn");
+			return(on != null && on() && link.Get<Func<Character, Vector3, bool>>("FlyAt") != null);
+		}
+
+		/// <summary>
 		/// Checks whether a valkyrie is in the air, on every client
 		/// </summary>
 		/// <param name="valkyrie">The valkyrie</param>

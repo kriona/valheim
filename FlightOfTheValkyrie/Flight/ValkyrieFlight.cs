@@ -59,6 +59,13 @@ namespace FlightOfTheValkyrie
 		private bool pilotLands;
 
 		/// <summary>
+		/// Whether code flies her at a velocity rather than to a destination, and the velocity, in meters a second (see
+		/// FlyAt)
+		/// </summary>
+		private bool pilotSteady;
+		private Vector3 pilotVelocity;
+
+		/// <summary>
 		/// Her roosting in a village (see ValkyrieRoost) - whether she's to roost once she's had nothing to fight a while,
 		/// whether she's flying to a roof to roost on and which, when she next looks for one, and whether she stands on a
 		/// roof as last found and when that's next looked at
@@ -480,6 +487,27 @@ namespace FlightOfTheValkyrie
 			pilotTime = Time.time;
 			pilotTo = destination;
 			pilotLands = land;
+			pilotSteady = false;
+		}
+
+		/// <summary>
+		/// Flies her at a velocity, for code steering her rather than a player or her AI - like Viking Villages' Vikings
+		/// flying her in formation (see Link.FlyAt). Call it each update on the client that owns her, without anyone in
+		/// her saddle: she takes off if she isn't flying - at once without climbing first when she's in the air already -
+		/// faces the way she flies across the ground and flies that way, as near that speed as her fast flying allows,
+		/// never landing. She still climbs over what's in her way and keeps above water (see Steer), and her AI leaves her
+		/// be as it does for Pilot
+		/// </summary>
+		/// <param name="velocity">How fast she flies and which way, in meters a second</param>
+		public void FlyAt(Vector3 velocity)
+		{
+			if (nview == null || !nview.IsValid() || !nview.IsOwner() || character.IsDead())
+			{
+				return;
+			}
+			pilotTime = Time.time;
+			pilotSteady = true;
+			pilotVelocity = velocity;
 		}
 
 		/// <summary>
@@ -502,11 +530,57 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Flies her toward where code is flying her, on the client that owns her, in place of her AI (see Pilot)
+		/// Flies her toward where code is flying her, or at the velocity it flies her at, on the client that owns her, in
+		/// place of her AI (see Pilot and FlyAt)
 		/// </summary>
 		private void FlyPiloted()
 		{
+			if (pilotSteady)
+			{
+				FlySteady(pilotVelocity);
+				return;
+			}
 			FlyToward(pilotTo, pilotLands);
+		}
+
+		/// <summary>
+		/// Flies her at a velocity, on the client that owns her - taking off if she isn't flying, straight into it when
+		/// she's in the air already, facing the way she flies across the ground (see FlyAt)
+		/// </summary>
+		/// <param name="velocity">How fast she flies and which way, in meters a second</param>
+		private void FlySteady(Vector3 velocity)
+		{
+			if (!character.IsFlying())
+			{
+				bool aloft = !character.IsOnGround();
+				TakeOff();
+				// Already in the air, she flies on at once rather than climbing first
+				if (aloft)
+				{
+					takeoffTime = -100f;
+				}
+				return;
+			}
+			Vector3 across = new Vector3(velocity.x, 0f, velocity.z);
+			if (across.sqrMagnitude > 0.0001f)
+			{
+				facing = across.normalized;
+				character.SetLookDir(facing);
+			}
+			facingAt = Time.time;
+			if (Time.time - takeoffTime < ValkyrieMotion.TakeoffDuration)
+			{
+				character.SetMoveDir(transform.forward * 0.001f + Vector3.up);
+				character.SetRun(false);
+				return;
+			}
+			Vector3 dir = ValkyrieMotion.SteadyDirection(velocity, character.m_flyFastSpeed);
+			if (new Vector2(dir.x, dir.z).sqrMagnitude < 0.000001f)
+			{
+				dir += transform.forward * 0.001f;
+			}
+			character.SetMoveDir(dir);
+			character.SetRun(true);
 		}
 
 		/// <summary>

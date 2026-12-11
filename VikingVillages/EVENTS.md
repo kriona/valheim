@@ -352,3 +352,35 @@ A Sailing ship broken at sea is built again by its own crew.
 - The ship built again is the same ship - its Vikings, what it came for, whether it was seen, its torches, Moder's power and whether it let players off already - with the Viking who built it at their seat. It sails back to where it went down, comes about for each of its crew there and anyone who was on board, as for anyone overboard, then goes on its way to the edge of the world
 - A player who was on board and is in the water near its crew treading water gets no rescue ship, as their own comes back for them
 - Its crew tread water for 10 minutes at most - after that, or when it never comes, they swim for the shore and go their own way like any Viking wrecked at sea
+
+### Flight of the Valkyries
+
+| Chance a day | Cooldown | Where | Comes |
+| --- | --- | --- | --- |
+| 10% | 5 days | Over a player out in the world, in the daytime and out of the rain | At a time picked between about 7 in the morning (0.3) and 5 in the afternoon (0.7) |
+
+3-5 PC Vikings of the Mistlands, each riding a valkyrie, fly over a player in a V. It's [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s valkyries they ride, so it only happens with that installed and on, on the server and on the player's game.
+
+**How it's rolled**
+
+- The world rolls once a day, the first time the server looks that day, while the event is off its cooldown. It comes up at a time picked at random in its window - or from then to the end of the window when the world rolls partway through it, and not at all when the window has closed
+- Once its time comes, the server asks a player out in the world - not in a dungeon - to have it fly over them. When it's raining where they are, it's dark or they're indoors, it asks again 30 seconds later, taking each player out in the world in turn
+- One that hasn't flown over anybody by the end of its window is missed, and the world rolls again the next day. The cooldown counts from the day it flies, so a flight that comes on day 10 lets the world roll again on day 15
+- What's waiting is kept by the server, so it carries on after the world is saved and loaded again
+
+**Its line**
+
+- They fly a straight line across the ground loaded around the player, passing 5-30 meters to one side of them. The line is picked out of 12 ways around them - the one that keeps the flight lowest over them, coming toward them from ahead of where they look where it can
+- They come in from 12 meters inside the edge of the ground loaded around the player, at least 60 meters before they reach them, so they come in from out of sight
+- They keep 25 meters above the highest ground or water within 20 meters to each side of their line, climbing ahead of high ground and coming down after it no more steeply than 35 cm a meter, so they rise before a hill rather than into it. Each valkyrie still climbs over anything in her way, like a tree, as she does however she's flown
+- They fly at 70% of a valkyrie's fast flying speed
+
+**The flight**
+
+- The Vikings are PC Vikings rolled up like any of the Mistlands, with its gear, but they belong to no village, and each sits in the saddle of a tamed valkyrie the whole way
+- They fly in a V: the lead at its point, and the rest taking turns to her left and right, each 7 meters farther out to the side and 6 meters farther back than the last on that side. Each keeps to her place as the V moves along the line, flying faster to catch up to it when she's behind
+- The lead valkyrie cries out every 6-11 seconds, the Fallen Valkyrie's call at its full loudness, and the rest fly in silence, making not even their own idle calls
+- They pay no mind to anything below. Nothing takes them for an enemy and nothing can hurt them or their riders, and you can't get on one of their valkyries
+- The Vikings of a village they fly over shout at them as at any valkyrie flying over (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie) in LOGIC.md)
+- Each valkyrie is taken away with her rider once she's about to fly out of the ground loaded around every player, 10 meters before she would. A player who follows them keeps them flying, on along the line 600 meters past where it would have left the ground loaded around the player they came to, and past that, each is taken away once no player is within 80 meters of her
+- A flight left out of every player's reach - like when the player goes through a portal - is taken away once it's loaded again, when it's had its time

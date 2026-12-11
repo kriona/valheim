@@ -524,6 +524,18 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Which way she flies, flown by code at a velocity (see ValkyrieFlight.FlyAt) - the velocity as a share of her
+		/// fast flying speed, which the game multiplies it by, so no longer than 1
+		/// </summary>
+		/// <param name="velocity">How fast she's to fly and which way, in meters a second</param>
+		/// <param name="fastSpeed">Her fast flying speed, in meters a second</param>
+		/// <returns>Her move direction, no longer than 1</returns>
+		public static Vector3 SteadyDirection(Vector3 velocity, float fastSpeed)
+		{
+			return(Vector3.ClampMagnitude(velocity / Mathf.Max(0.01f, fastSpeed), 1f));
+		}
+
+		/// <summary>
 		/// How high above water her feet keep as she flies, in meters - swimming wins over flying in the game, so dipping
 		/// in would have her swim, held at the surface, rather than fly
 		/// </summary>

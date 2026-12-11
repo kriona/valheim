@@ -127,6 +127,7 @@ namespace VikingVillages
 			TraderSpeech.RemoveFromLoaded();
 			PlayerPoses.RemoveFromLoaded();
 			TravelerPet.RemoveAll();
+			ValkyrieFlyover.Forget();
 			PortalRemarks.TurnOffAll();
 			VikingBoat.TurnOffAll();
 			CartObstacle.RemoveAll();

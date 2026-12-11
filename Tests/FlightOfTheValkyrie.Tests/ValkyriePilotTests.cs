@@ -93,5 +93,22 @@ namespace FlightOfTheValkyrie.Tests
 		{
 			Assert.Equal(1f, ValkyrieMotion.AboveWater(-1f, -2f));
 		}
+
+		/// <summary>
+		/// Checks that flown at a velocity, she's told the share of her fast speed it is, and no more than her fast speed
+		/// when it's faster
+		/// </summary>
+		[Fact]
+		public void FlownAtAVelocitySheFliesItsShareOfHerFastSpeed()
+		{
+			Vector3 half = ValkyrieMotion.SteadyDirection(new Vector3(0f, 0f, 5f), 10f);
+			Assert.Equal(0.5f, half.z, 3);
+			Vector3 climbing = ValkyrieMotion.SteadyDirection(new Vector3(3f, 4f, 0f), 10f);
+			Assert.Equal(0.3f, climbing.x, 3);
+			Assert.Equal(0.4f, climbing.y, 3);
+			Vector3 tooFast = ValkyrieMotion.SteadyDirection(new Vector3(30f, 0f, 40f), 10f);
+			Assert.Equal(1f, tooFast.magnitude, 3);
+			Assert.Equal(0.6f, tooFast.x, 3);
+		}
 	}
 }

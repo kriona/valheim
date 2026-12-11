@@ -48,6 +48,8 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 - `kri_vv_event sailing leviathan [biome]` - sends a Sailing ship past you at once as if you'd stood on a [leviathan](EVENTS.md#leviathan-ships), whatever the cooldown and wherever you are, as long as there's water deep enough for it near you and a way from there to the edge of the world. It counts as the day's Sailing ship. With a biome, its Vikings come from that biome
 - `kri_vv_event sailing rescue [biome]` - sends a Sailing ship to [rescue](EVENTS.md#rescue-ships) you at once, stranded or not, wherever there's water deep enough for it near you and a way from there to the edge of the world. Like a rescue of a stranded player, it counts as the day's Sailing ship. With a biome, its Vikings come from that biome, and otherwise from the Ashlands or Deep North in their waters and any from the Mountains on elsewhere
   - `kri_vv_event` with nothing after it also says what the Sailing event has waiting - the day the last ship came, whether the world has rolled today and whether a ship waits to come - anywhere in the world
+- `kri_vv_event valkyries` - works anywhere, not only in a village. Sends a [Flight of the Valkyries](EVENTS.md#flight-of-the-valkyries) over you at once, whatever its chance and cooldown, the time of day and the weather - with Flight of the Valkyrie installed and on. Its cooldown counts from today as usual
+  - `kri_vv_event` with nothing after it also says what the Flight of the Valkyries has waiting - the day the last flight came, whether the world has rolled today and the time a flight comes today, if one does
 
 ## Quests
 
