@@ -573,8 +573,9 @@ namespace VikingVillages
 		/// hurt anyone (see QuietMonsters), or one enough of its fellows are already after (see LeavesToOthers)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
+		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after (see IsThreat)</param>
 		/// <returns>The enemy, or null</returns>
-		private Character NearestEnemy(float reach)
+		private Character NearestEnemy(float reach, bool threatsOnly = false)
 		{
 			Character nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -584,7 +585,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (village.DistanceOutside(character.transform.position) > reach || LeavesToOthers(character))
+				if (village.DistanceOutside(character.transform.position) > reach || (threatsOnly && !IsThreat(character)) || LeavesToOthers(character))
 				{
 					continue;
 				}

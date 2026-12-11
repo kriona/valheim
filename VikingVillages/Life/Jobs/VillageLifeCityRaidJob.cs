@@ -39,6 +39,12 @@ namespace VikingVillages
 		private const float WallsDepth = 6f;
 
 		/// <summary>
+		/// The enemy an Adventurer last wrote to the log that it joins the gate guards against, so a stand against the same
+		/// enemy, picked again as each one ends, is written once
+		/// </summary>
+		private ZDOID defendLogged;
+
+		/// <summary>
 		/// Checks whether the viking stands up on its city's walls, towers or gates while a point is outside them - so it
 		/// keeps to them and shoots, rather than coming down
 		/// </summary>
@@ -63,19 +69,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds an Adventurer's place when an enemy comes near its city outside a raid - with the gate guards at the gate
-		/// nearest it
+		/// Checks whether a city viking's schedule leaves it free to join the gate guards against an enemy near the city -
+		/// in its work or free time, so one due in bed, getting up or at the tavern keeps to its schedule
 		/// </summary>
-		/// <returns>The job, or null for any other viking, or with no enemy near</returns>
+		/// <param name="activity">What its schedule has it doing (see CityActivity)</param>
+		/// <returns>True when it does</returns>
+		internal static bool DefendsCityAt(CitySchedule.Activity? activity)
+		{
+			return(activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free);
+		}
+
+		/// <summary>
+		/// Finds an Adventurer's place when an enemy that's a threat (see IsThreat) comes near its city outside a raid, in
+		/// its work or free time (see DefendsCityAt) - with the gate guards at the gate nearest it. Eating comes first: it
+		/// eats the day's food it has of its own, and leaves the gate to go to a chest while it's wounded or its foods
+		/// are running out, the way FindWork has it eat
+		/// </summary>
+		/// <returns>The job, or null for any other viking, with no such enemy near, or to eat</returns>
 		private Job CityDefendJob()
 		{
-			if (village == null || !village.IsCity() || Peaceful() || VillageRaids.On(village) || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.Adventurer)
+			if (village == null || !village.IsCity() || Peaceful() || VillageRaids.On(village) || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.Adventurer || !DefendsCityAt(CityActivity()))
 			{
 				return(null);
 			}
-			Character enemy = NearestEnemy(CityAttackReach);
+			Character enemy = NearestEnemy(CityAttackReach, true);
+			if (enemy == null)
+			{
+				return(null);
+			}
+			EatOwnInCity();
+			if (Time.time >= eatAgainAt && ((Wounded() && FindFoodChest(false) != null) || (FoodToSpare() && FindFoodChest(true) != null)))
+			{
+				return(null);
+			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
-			if (enemy == null || plan == null)
+			if (plan == null)
 			{
 				return(null);
 			}
@@ -89,7 +117,12 @@ namespace VikingVillages
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(nview.GetZDO().m_uid.GetHashCode(), CityRaid.GateSpread));
 			BaseAI enemyAI = enemy.GetBaseAI();
 			Character target = ((enemyAI != null) ? enemyAI.GetTargetCreature() : null);
-			Plugin.Log.LogInfo("City: " + LogName() + " joins the gate guards against " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, " + ((enemyAI != null && enemyAI.IsAlerted()) ? "alerted" : "not alerted") + ", " + ((target != null) ? "its target " + TestLog.Name(target) : "no target"));
+			ZDOID enemyId = enemy.GetZDOID();
+			if (enemyId != defendLogged)
+			{
+				defendLogged = enemyId;
+				Plugin.Log.LogInfo("City: " + LogName() + " joins the gate guards against " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, " + ((enemyAI != null && enemyAI.IsAlerted()) ? "alerted" : "not alerted") + ", " + ((target != null) ? "its target " + TestLog.Name(target) : "no target"));
+			}
 			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "with the gate guards against " + enemy.GetHoverName(), false));
 		}
 
@@ -413,7 +446,7 @@ namespace VikingVillages
 			/// <param name="onWalls">Whether that's up on the walls</param>
 			/// <param name="place">What its place is, for the debug hover text</param>
 			/// <param name="raid">True through a raid, which it lasts until, false against an enemy near the city outside
-			/// one, which it lasts until no enemy is within CityAttackReach</param>
+			/// one, which it lasts until no enemy that's a threat (see IsThreat) is within CityAttackReach</param>
 			/// <param name="shutHouse">The building whose open outer doors it shuts once it's there, or null</param>
 			/// <param name="lookOutFrom">Where it looks out away from, or null for the city's middle</param>
 			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true, VillagePaths.House? shutHouse = null, Vector3? lookOutFrom = null) : base(owner)
@@ -457,7 +490,7 @@ namespace VikingVillages
 				if (!raid && Time.time >= nextEnemyCheck)
 				{
 					nextEnemyCheck = Time.time + 2f;
-					if (life.NearestEnemy(CityAttackReach) == null)
+					if (life.NearestEnemy(CityAttackReach, true) == null)
 					{
 						return(true);
 					}

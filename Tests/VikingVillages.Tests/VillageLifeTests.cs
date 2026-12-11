@@ -2436,5 +2436,21 @@ namespace VikingVillages.Tests
 				}
 			}
 		}
+
+		/// <summary>
+		/// Checks that a city's Adventurer joins the gate guards against an enemy near the city only in its work or free
+		/// time, and never while it's due in bed, getting up, at the tavern or celebrating, or off a city's schedule
+		/// </summary>
+		[Fact]
+		public void AdventurersDefendTheCityOnlyInWorkOrFreeTime()
+		{
+			Assert.True(VillageLife.DefendsCityAt(CitySchedule.Activity.Work));
+			Assert.True(VillageLife.DefendsCityAt(CitySchedule.Activity.Free));
+			Assert.False(VillageLife.DefendsCityAt(CitySchedule.Activity.Sleep));
+			Assert.False(VillageLife.DefendsCityAt(CitySchedule.Activity.WakeUp));
+			Assert.False(VillageLife.DefendsCityAt(CitySchedule.Activity.Tavern));
+			Assert.False(VillageLife.DefendsCityAt(CitySchedule.Activity.Celebrate));
+			Assert.False(VillageLife.DefendsCityAt(null));
+		}
 	}
 }
