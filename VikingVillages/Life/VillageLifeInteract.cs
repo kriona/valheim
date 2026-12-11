@@ -13,7 +13,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a player talk to the viking, or with the alternate key down name it, when it's a PC viking that isn't
 		/// their enemy - its owner answers. A traveler can't be named, nor a viking whose village doesn't welcome the
-		/// player (see VillageFavor), who's told why, and a city's Merchant opens their shop in place of talking (see
+		/// player (see VillageFavor), who's told why, a city's viking that brought the player food after their respawn
+		/// hands it over in place of talking (see GiveAid), and a city's Merchant opens their shop in place of talking (see
 		/// TraderWindow.AskShop)
 		/// </summary>
 		/// <param name="user">Who's talking to it</param>
@@ -40,6 +41,12 @@ namespace VikingVillages
 					nextNamingPing = Time.time + NamingPingInterval;
 					nview.InvokeRPC(NamingRpc, user.GetZDOID(), true);
 				}
+				return(false);
+			}
+			// A city's viking that brought the player food after their respawn hands it over in place of talking
+			if (user == Player.m_localPlayer && AidOffered(Player.m_localPlayer))
+			{
+				AskForAid(Player.m_localPlayer);
 				return(false);
 			}
 			if (IsCityMerchant() && user == Player.m_localPlayer && CanTradeWith(Player.m_localPlayer))

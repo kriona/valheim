@@ -70,6 +70,8 @@ namespace VikingVillages
 			{ "MindShopJob", "mind shop" },
 			{ "SortChestsJob", "sort chests" },
 			{ "RestockJob", "restock" },
+			{ "RespawnAidJob", "bring food to a player" },
+			{ "AidPutBackJob", "put back food" },
 			{ "BrewJob", "brew" },
 			{ "MournJob", "mourn" },
 			{ "PartnerMournJob", "mourn" },

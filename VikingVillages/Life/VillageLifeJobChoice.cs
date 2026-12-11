@@ -135,6 +135,14 @@ namespace VikingVillages
 			{
 				return(questLoot);
 			}
+			// A city viking bringing food to a player who respawned goes on with it after something cut it short, and once
+			// it's done puts back what it fetched and didn't hand over and restocks what of its own it gave away, before
+			// going back to its duties
+			Job respawnAid = FindRespawnAidWork();
+			if (respawnAid != null)
+			{
+				return(respawnAid);
+			}
 			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts
 			if (CitySleepsByDay())
 			{

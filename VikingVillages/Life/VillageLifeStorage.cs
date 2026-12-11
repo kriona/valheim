@@ -992,19 +992,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks the viking to the spot to stand at to use a chest, near enough that it's within reach of the chest
-		/// there, rather than to the chest itself, whose own spot can't be stood on
+		/// Walks or runs the viking to the spot to stand at to use a chest, near enough that it's within reach of the
+		/// chest there, rather than to the chest itself, whose own spot can't be stood on
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="chest">The chest</param>
-		internal void GoToChest(float dt, Container chest)
+		/// <param name="run">True to run there</param>
+		internal void GoToChest(float dt, Container chest, bool run = false)
 		{
 			if (!ChestStand(chest, out Vector3 stand))
 			{
-				Go(dt, chest.transform.position, ChestReach, false);
+				Go(dt, chest.transform.position, ChestReach, run);
 				return;
 			}
-			Go(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), false);
+			Go(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run);
 		}
 
 		/// <summary>

@@ -2049,6 +2049,7 @@ namespace VikingVillages
 				nview.Register<string, string>(NameRpc, RPC_Name);
 				nview.Register<ZDOID, bool>(NamingRpc, RPC_Naming);
 				nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
+				nview.Register<ZDOID, long>(AidTakeRpc, RPC_AidTake);
 				RegisterMerchantRpcs();
 				RegisterPlayerTradeRpcs();
 				RegisterShopRpcs();

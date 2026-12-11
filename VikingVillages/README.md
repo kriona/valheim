@@ -78,6 +78,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - Make your own fires gathering fires, so a large village spreads out over them at night (see [Gathering Fires](LOGIC.md#gathering-fires))
 - See everything in the village's chests at once from its fire (see [Village Stock](LOGIC.md#village-stock))
 - The Vikings use the chests you build in their village too, and you can keep them out of any chest you choose (see [Village Chests](LOGIC.md#village-chests))
+- Buy a city's Player House from its Jarl, and when a death costs you skills and you respawn in its beds, one of the city's Vikings runs over with food and potions (see [The Player House](LOGIC.md#the-player-house))
 - A village welcomes you once you've met 9 in 10 of its Vikings, or when you started it, and a city once you own its Player House - until then, and while any of its Vikings is angry with you, you can only look in a city's chests and its Vikings' inventories, can't close its doors and chests to the Vikings, rename it or them, take their carts and boats or call them to your help, and can only repair and build back in a city. Only a village's founder can disband it (see [Being Welcome](LOGIC.md#being-welcome))
 
 | Key | Look at | What it does |
@@ -87,6 +88,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | I | A PC or NPC Viking | Open their inventory |
 | T | An NPC Viking | Trade with them for their village |
 | E or T | A city's Merchant | Open their shop |
+| E | A city's Viking who brought you food after you respawned in its Player House | Take the food and potions |
 | E | A city's tavern bed | Rent it for the night for 10 coins, as your spawn point until morning, then sleep in it |
 | I | A village's bonfire or campfire | Show the village's stock |
 | N | A village's bonfire or campfire | Rename the village |

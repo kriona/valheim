@@ -181,6 +181,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageTradeWindow key", start);
 			CityPlayerHouse.UpdateKey();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityPlayerHouse key", start);
+			VillageLife.UpdateRespawnAid();
+			start = PerfLog.Next(PerfLog.ModGroup, "VillageLife respawn aid", start);
 			ValkyrieSighting.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "ValkyrieSighting", start);
 			VikingConcernSpeech.Update();

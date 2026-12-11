@@ -465,14 +465,15 @@ namespace VikingVillages
 		/// Checks whether an object is loot the viking puts away - an item at rest that has lain on the ground for
 		/// DropSettle, or LootSettle for one a player dropped outside ghost mode, so what a player just put down is left a
 		/// while, and not a fish, food set out as a piece, one a viking dropped outside the village because the chests
-		/// hold enough of it, or feed a viking put down for the village's hens (see FeedJob). Arrows and bolts that
+		/// hold enough of it, feed a viking put down for the village's hens (see FeedJob), or food and potions a viking
+		/// threw to a player who respawned (see GiveAid). Arrows and bolts that
 		/// dropped where they landed are loot like the rest, put away for the village's archers
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
 		private static bool IsLoot(ZNetView view)
 		{
-			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(FeedKey))
+			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(FeedKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
 			{
 				return(false);
 			}
@@ -919,13 +920,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an object is an item a hunter gathers from its kill - one lying on the ground that isn't set
-		/// out as a piece, a fish, or one a viking dropped outside the village, however long it has lain there
+		/// out as a piece, a fish, one a viking dropped outside the village, or one a viking threw to a player who
+		/// respawned, however long it has lain there
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
 		private static bool IsKillDrop(ZNetView view)
 		{
-			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey))
+			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
 			{
 				return(false);
 			}
