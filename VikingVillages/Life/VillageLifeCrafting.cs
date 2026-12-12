@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -529,9 +530,116 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far out in front of a crafting station a viking walks to use it, in meters - its front being the way it
-		/// faces, which furnishing keeps clear (see VillageFurnishing.StationFrontClear)
+		/// faces, which furnishing keeps clear (see VillageFurnishing.StationFrontClear), or its back when only that has
+		/// floor to stand on (see StationFront)
 		/// </summary>
 		private const float StationFrontOut = 1f;
+
+		/// <summary>
+		/// How near the spot in front of or behind a crafting station the navmesh has to come across the ground, and how
+		/// far above or below the spot it can lie, for the spot to count as on floor a viking can stand on, in meters
+		/// (see StationFront)
+		/// </summary>
+		internal const float StationFrontFloor = 1f;
+		private const float StationFrontRise = 0.5f;
+
+		/// <summary>
+		/// The crafting station whose spot to work at it from the viking last settled on, and the spot, kept while it
+		/// walks there, since GoToStation runs every update (see StationFront)
+		/// </summary>
+		private CraftingStation stationFrontOf;
+		private Vector3 stationFront;
+
+		/// <summary>
+		/// The crafting stations worked from behind that have been written to the log this session (see StationFront)
+		/// </summary>
+		private static readonly HashSet<ZDOID> stationBackLogged = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// Works out the spot a viking walks to to work at a crafting station - StationFrontOut out in front of it, the
+		/// way it faces, or as far out behind it when only that side has floor to stand on (see StationFrontBehind), like
+		/// a forge in a mirrored city building, which is turned half round to stand as its mirror image (see
+		/// BlueprintMirror) and so faces the wall behind it. The spot is kept for the station once either side has floor,
+		/// and worked out again while neither has, as before the navmesh there is built
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>The spot</returns>
+		private Vector3 StationFront(CraftingStation station)
+		{
+			if (station == stationFrontOf)
+			{
+				return(stationFront);
+			}
+			Vector3 forward = Flat(station.transform.forward) * StationFrontOut;
+			Vector3 ahead = station.transform.position + forward;
+			Vector3 behind = station.transform.position - forward;
+			float aheadOff = StationFloorOff(ahead);
+			float behindOff = StationFloorOff(behind);
+			bool back = StationFrontBehind(aheadOff, behindOff);
+			Vector3 front = (back ? behind : ahead);
+			if (aheadOff <= StationFrontFloor || behindOff <= StationFrontFloor)
+			{
+				stationFrontOf = station;
+				stationFront = front;
+			}
+			if (back)
+			{
+				LogStationBack(station, ahead, behind, behindOff);
+			}
+			return(front);
+		}
+
+		/// <summary>
+		/// Checks whether a viking works at a crafting station from behind it - when the spot in front of it has no floor
+		/// to stand on and the spot behind it has, so a station facing a wall is worked at from the room it stands in,
+		/// while one with floor in front, or none on either side, is worked at from the front
+		/// </summary>
+		/// <param name="aheadOff">How far across the ground the navmesh nearest the spot in front of it is from that spot,
+		/// in meters, or float.MaxValue when none is near (see StationFloorOff)</param>
+		/// <param name="behindOff">The same for the spot behind it</param>
+		/// <returns>True when it does</returns>
+		internal static bool StationFrontBehind(float aheadOff, float behindOff)
+		{
+			return(aheadOff > StationFrontFloor && behindOff <= StationFrontFloor);
+		}
+
+		/// <summary>
+		/// Measures how far across the ground the navmesh nearest a spot by a crafting station is from it, counting only
+		/// navmesh within StationFrontRise above or below the spot - so the ground outside a house, a floor below the
+		/// station's, isn't taken for floor in front of it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The distance, in meters, or float.MaxValue when no navmesh is near</returns>
+		private static float StationFloorOff(Vector3 spot)
+		{
+			if (!NavmeshPoints.FindValidPoint(out Vector3 point, spot, StationFrontFloor + StationFrontRise, Pathfinding.AgentType.Humanoid) || Mathf.Abs(point.y - spot.y) > StationFrontRise)
+			{
+				return(float.MaxValue);
+			}
+			return(Utils.DistanceXZ(point, spot));
+		}
+
+		/// <summary>
+		/// Counts a crafting station worked at from behind (see StationFront), and in a test run or debug mode writes it
+		/// to the log the first time this session
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="ahead">The spot in front of it, with no floor</param>
+		/// <param name="behind">The spot behind it</param>
+		/// <param name="behindOff">How far the navmesh nearest the spot behind it is from that spot, in meters</param>
+		private void LogStationBack(CraftingStation station, Vector3 ahead, Vector3 behind, float behindOff)
+		{
+			ZNetView view = station.GetComponent<ZNetView>();
+			if (view == null || !view.IsValid() || !stationBackLogged.Add(view.GetZDO().m_uid))
+			{
+				return;
+			}
+			TestLog.Count("Stations worked from behind", Utils.GetPrefabName(station.gameObject));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Station back: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") works at the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " from behind it, at " + behind.ToString("F1") + " with the navmesh " + behindOff.ToString("F2") + "m from it - the spot in front of it at " + ahead.ToString("F1") + " has no floor within " + StationFrontFloor.ToString("F0") + "m across and " + StationFrontRise.ToString("F1") + "m up or down");
+			}
+		}
 
 		/// <summary>
 		/// The height above the ground the viking looks at a crafting station from, and the height above the station's
@@ -546,7 +654,7 @@ namespace VikingVillages
 		private static int stationSightMask;
 
 		/// <summary>
-		/// Walks the viking to the front of a crafting station to work at it - near enough to it (see
+		/// Walks the viking to the front of a crafting station to work at it (see StationFront) - near enough to it (see
 		/// WithinStationReach), with no wall, floor or roof between them, so it doesn't work at one from the far side of
 		/// a house's wall - leaving the station alone (see Avoid) when the walk fails or ends out of its reach or with a
 		/// wall still between them, so a station it can't get to - in a house with no navmesh inside, say - isn't walked
@@ -558,7 +666,7 @@ namespace VikingVillages
 		/// moveFailed</returns>
 		private bool GoToStation(float dt, CraftingStation station)
 		{
-			Vector3 front = station.transform.position + Flat(station.transform.forward) * StationFrontOut;
+			Vector3 front = StationFront(station);
 			if (AtStation(station, front, out Collider _))
 			{
 				stationWalk = null;

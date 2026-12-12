@@ -39,5 +39,37 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.WithinStationReach(1.9f, 1.2f));
 			Assert.False(VillageLife.WithinStationReach(3f, 2f));
 		}
+
+		/// <summary>
+		/// Checks that a station with floor in front of it is worked at from the front, whether or not there's floor
+		/// behind it
+		/// </summary>
+		[Fact]
+		public void FloorInFrontKeepsTheFront()
+		{
+			Assert.False(VillageLife.StationFrontBehind(0.2f, 0.1f));
+			Assert.False(VillageLife.StationFrontBehind(VillageLife.StationFrontFloor, float.MaxValue));
+		}
+
+		/// <summary>
+		/// Checks that a station facing a wall, like a mirrored Smithy's forge with no floor in front of it and the
+		/// raised yard behind it, is worked at from behind
+		/// </summary>
+		[Fact]
+		public void NoFloorInFrontTurnsToTheBack()
+		{
+			Assert.True(VillageLife.StationFrontBehind(float.MaxValue, 0.2f));
+			Assert.True(VillageLife.StationFrontBehind(1.5f, VillageLife.StationFrontFloor));
+		}
+
+		/// <summary>
+		/// Checks that a station with no floor on either side is still worked at from the front
+		/// </summary>
+		[Fact]
+		public void NoFloorEitherSideKeepsTheFront()
+		{
+			Assert.False(VillageLife.StationFrontBehind(float.MaxValue, float.MaxValue));
+			Assert.False(VillageLife.StationFrontBehind(1.5f, 1.2f));
+		}
 	}
 }

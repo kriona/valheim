@@ -88,6 +88,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a forge, turned half round to stand as its mirror image, faces away from the mirror image of the
+		/// way it faced as drawn - so a mirrored Smithy's forge, drawn facing its yard, faces the wall behind it, and the
+		/// vikings work at it from behind (see VillageLife.StationFrontBehind)
+		/// </summary>
+		[Fact]
+		public void MirroredForgeFacesBack()
+		{
+			foreach (float yaw in new float[] { -90f, 0f, 37f, 180f })
+			{
+				VillageBlueprints.Part part = new VillageBlueprints.Part { Prefab = "forge", Position = new Vector3(20.3f, 1.2f, 11f), Rotation = CityPlan.Yaw(yaw) };
+				VillageBlueprints.Part copy = BlueprintMirror.MirrorPart(part);
+				Vector3 drawnFacing = BlueprintMirror.Flip(part.Rotation * Vector3.forward);
+				Vector3 facing = copy.Rotation * Vector3.forward;
+				Assert.True(Vector3.Distance(facing, -drawnFacing) < 0.001f, "the forge turned " + yaw + " faces " + facing + " mirrored, not away from " + drawnFacing);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a mirrored design has its pieces and ground markers mirrored, its doors facing the mirrored way,
 		/// and its size the same - and that mirroring it again gives back the design as drawn
 		/// </summary>
