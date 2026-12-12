@@ -206,6 +206,14 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>> damagedCache = new Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>>();
 
 		/// <summary>
+		/// Every building piece loaded that's below full health, whatever village it's in, and when they were found, by
+		/// Time.time - found once every DamagedInterval seconds for all the villages, which each pick theirs from it (see
+		/// FindDamaged), so the loaded pieces are gone through once rather than once for each village
+		/// </summary>
+		private static readonly List<WearNTear> worn = new List<WearNTear>();
+		private static float wornFound = float.MinValue;
+
+		/// <summary>
 		/// A noted piece as it's written - its prefab, where it stood, its angles in degrees and the wood it takes to
 		/// build
 		/// </summary>
@@ -1311,6 +1319,8 @@ namespace VikingVillages
 			coreHouseIndex.Clear();
 			standingKept.Clear();
 			damagedCache.Clear();
+			worn.Clear();
+			wornFound = float.MinValue;
 			reportedMissing.Clear();
 		}
 
@@ -1356,13 +1366,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out a village's damaged pieces, going through every building piece loaded (see Damaged)
+		/// Gives every building piece loaded that's below full health (see worn), going through them all again once
+		/// DamagedInterval seconds have passed
 		/// </summary>
-		/// <param name="village">The village</param>
-		/// <returns>The damaged pieces</returns>
-		private static List<WearNTear> FindDamaged(Village village)
+		/// <returns>The pieces, some of which may since have been destroyed or repaired</returns>
+		private static List<WearNTear> Worn()
 		{
-			List<WearNTear> damaged = new List<WearNTear>();
+			if (Time.time - wornFound < DamagedInterval)
+			{
+				return(worn);
+			}
+			wornFound = Time.time;
+			worn.Clear();
 			long start = PerfLog.Start();
 			foreach (WearNTear wear in WearNTear.GetAllInstances())
 			{
@@ -1372,7 +1387,31 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// Whether it's worn is looked at first, since it's the quickest to tell and leaves out most pieces
+				if (wear.m_nview.GetZDO().GetFloat(ZDOVars.s_health, wear.m_health) < wear.m_health * FullHealthShare)
+				{
+					worn.Add(wear);
+				}
+			}
+			PerfLog.End(PerfLog.FindGroup, "worn pieces", start);
+			return(worn);
+		}
+
+		/// <summary>
+		/// Works out a village's damaged pieces from the building pieces loaded that are below full health (see Damaged
+		/// and Worn)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The damaged pieces</returns>
+		private static List<WearNTear> FindDamaged(Village village)
+		{
+			List<WearNTear> damaged = new List<WearNTear>();
+			long start = PerfLog.Start();
+			foreach (WearNTear wear in Worn())
+			{
+				if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
+				{
+					continue;
+				}
 				ZDO zdo = wear.m_nview.GetZDO();
 				float health = zdo.GetFloat(ZDOVars.s_health, wear.m_health);
 				if (health >= wear.m_health * FullHealthShare)

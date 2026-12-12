@@ -1089,21 +1089,56 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindRepairWork(bool npcFirst)
 		{
-			List<WearNTear> damaged = VillageRecords.Damaged(village);
+			List<WearNTear> damaged = DamagedByDistance();
 			if (damaged.Count == 0 || (npcFirst && LeavesToNPC("Repair")))
 			{
 				return(null);
 			}
-			damaged.Sort((WearNTear a, WearNTear b) => Vector3.Distance(a.transform.position, transform.position).CompareTo(Vector3.Distance(b.transform.position, transform.position)));
 			foreach (WearNTear piece in damaged)
 			{
-				ZNetView view = piece.GetComponent<ZNetView>();
+				ZNetView view = ((piece != null) ? piece.m_nview : null);
 				if (view != null && view.IsValid() && !HammerAvoided(view.GetZDO().m_uid) && CityReaches(piece.transform.position) && ClaimWork(view.GetZDO().m_uid))
 				{
 					return(new RepairJob(this, piece, view.GetZDO().m_uid));
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// The village's damaged pieces, nearest the viking first, and the frame they were sorted on - kept for the
+		/// frame, as a city viking looking for a profession for the day looks for repairs once for each it tries (see
+		/// FindDayWork)
+		/// </summary>
+		private List<WearNTear> damagedByDistance = new List<WearNTear>();
+		private int damagedByDistanceFrame = -1;
+
+		/// <summary>
+		/// Gives the village's damaged pieces (see VillageRecords.Damaged), nearest the viking first, worked out once a
+		/// frame
+		/// </summary>
+		/// <returns>The pieces</returns>
+		private List<WearNTear> DamagedByDistance()
+		{
+			if (damagedByDistanceFrame == Time.frameCount)
+			{
+				return(damagedByDistance);
+			}
+			damagedByDistanceFrame = Time.frameCount;
+			damagedByDistance = VillageRecords.Damaged(village);
+			if (damagedByDistance.Count > 1)
+			{
+				Vector3 from = transform.position;
+				float[] distances = new float[damagedByDistance.Count];
+				WearNTear[] pieces = damagedByDistance.ToArray();
+				for (int i = 0; i < pieces.Length; i++)
+				{
+					distances[i] = Vector3.Distance(pieces[i].transform.position, from);
+				}
+				System.Array.Sort(distances, pieces);
+				damagedByDistance = new List<WearNTear>(pieces);
+			}
+			return(damagedByDistance);
 		}
 
 		/// <summary>
