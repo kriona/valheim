@@ -1031,6 +1031,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is no more than some distance outside the village (see DistanceOutside)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far outside still counts, in meters</param>
+		/// <returns>True when it is</returns>
+		public bool Within(Vector3 point, float reach)
+		{
+			// Every zone lies within Radius of Middle, so a point past that and the reach is too far without looking
+			// through them
+			if (Zones.Count > 0 && FlatDistance(point, Middle) > Radius + reach)
+			{
+				return(false);
+			}
+			return(DistanceOutside(point) <= reach);
+		}
+
+		/// <summary>
 		/// Finds the house a point is in - within its bounds or padding past them (see HouseAround)
 		/// </summary>
 		/// <param name="point">The point</param>

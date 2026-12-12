@@ -213,6 +213,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point is within a reach of the village when it's no further outside it than the reach, both near
+		/// a zone and past the village's whole radius
+		/// </summary>
+		[Fact]
+		public void WithinReachOfTheZones()
+		{
+			List<Village.Zone> zones = new List<Village.Zone>
+			{
+				new Village.Zone { Center = new Vector3(0f, 0f, 0f), Radius = 10f },
+				new Village.Zone { Center = new Vector3(40f, 0f, 0f), Radius = 5f }
+			};
+			Village village = MakeVillage(zones, new Vector3(20f, 0f, 0f), 30f);
+			Assert.True(village.Within(new Vector3(5f, 0f, 0f), 0f));
+			Assert.False(village.Within(new Vector3(25f, 0f, 0f), 0f));
+			Assert.True(village.Within(new Vector3(25f, 0f, 0f), 10f));
+			Assert.False(village.Within(new Vector3(25f, 0f, 0f), 9.9f));
+			Assert.True(village.Within(new Vector3(-30f, 0f, 0f), 20f));
+			Assert.False(village.Within(new Vector3(-30f, 0f, 0f), 19.9f));
+			Assert.False(village.Within(new Vector3(500f, 0f, 0f), 100f));
+			Assert.False(village.Within(new Vector3(5f, 5000f, 0f), 100f));
+		}
+
+		/// <summary>
 		/// Checks that a village with no zones measures from its middle and reach instead
 		/// </summary>
 		[Fact]

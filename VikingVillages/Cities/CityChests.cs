@@ -675,8 +675,14 @@ namespace VikingVillages
 		/// <returns>How many fit</returns>
 		internal static int RoomIn(Kept[] keeps, Container chest, ItemDrop.ItemData item)
 		{
-			Inventory store = chest.GetInventory();
 			Facts facts = FactsOf(item);
+			// A chest that doesn't keep the item has no room for it, so its contents aren't looked through
+			if (KeptBy(keeps, facts) == null)
+			{
+				return(0);
+			}
+			Inventory store = chest.GetInventory();
+			string prefab = ((item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : null);
 			int held = 0;
 			int stackRoom = 0;
 			foreach (ItemDrop.ItemData stored in store.GetAllItems())
@@ -686,7 +692,7 @@ namespace VikingVillages
 					held += stored.m_stack;
 					stackRoom += Mathf.Max(0, facts.MaxStack - stored.m_stack);
 				}
-				else if (stored.m_dropPrefab != null && item.m_dropPrefab != null && PrefabNames.Of(stored.m_dropPrefab) == PrefabNames.Of(item.m_dropPrefab))
+				else if (prefab != null && stored.m_dropPrefab != null && PrefabNames.Of(stored.m_dropPrefab) == prefab)
 				{
 					held += stored.m_stack;
 				}

@@ -149,12 +149,12 @@ namespace VikingVillages
 			foreach (Pickable pickable in LoadedPickables())
 			{
 				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-				if (view == null || !view.IsValid() || village.DistanceOutside(view.transform.position) > reach)
+				if (view == null || !view.IsValid())
 				{
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || !Forageable(pickable, only))
+				if (Avoided(id) || !village.Within(view.transform.position, reach) || !Forageable(pickable, only))
 				{
 					continue;
 				}

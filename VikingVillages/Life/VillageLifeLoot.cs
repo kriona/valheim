@@ -131,7 +131,7 @@ namespace VikingVillages
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !view.IsValid() || Vector3.Distance(view.transform.position, transform.position) > GrabRange || village.DistanceOutside(view.transform.position) > LootReach || !IsLoot(view))
+				if (view == null || !view.IsValid() || Vector3.Distance(view.transform.position, transform.position) > GrabRange || !village.Within(view.transform.position, LootReach) || !IsLoot(view))
 				{
 					continue;
 				}
@@ -357,7 +357,7 @@ namespace VikingVillages
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !IsLoot(view) || village.DistanceOutside(view.transform.position) > reach || FireSafety.ByFire(view.transform.position, FlameStep))
+				if (view == null || !view.IsValid() || !village.Within(view.transform.position, reach) || !IsLoot(view) || FireSafety.ByFire(view.transform.position, FlameStep))
 				{
 					continue;
 				}
