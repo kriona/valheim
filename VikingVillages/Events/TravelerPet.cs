@@ -93,13 +93,13 @@ namespace VikingVillages
 		/// <summary>
 		/// The ZDO key on a traveler noting they've called their valkyrie down as they leave (see VillageLife.LeaveJob)
 		/// </summary>
-		public static readonly int CalledKey = "kri_vv_valkyrie_called".GetStableHashCode();
+		public static readonly int CalledKey = "vv_valkyrie_called".GetStableHashCode();
 
 		/// <summary>
 		/// The ZDO key on a valkyrie noting a viking of the village she flies her traveler into has shouted that she's
 		/// coming (see Herald), and how near the village's edge she has to be for it, in meters
 		/// </summary>
-		private static readonly int HeraldedKey = "kri_vv_valkyrie_heralded".GetStableHashCode();
+		private static readonly int HeraldedKey = "vv_valkyrie_heralded".GetStableHashCode();
 		private const float HeraldReach = 60f;
 
 		/// <summary>

@@ -23,14 +23,14 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The RPCs on a grabbed creature to grab and drop it, and on her that it's been grabbed
 		/// </summary>
-		public const string GrabRPC = "kri_fv_valkyrie_grab";
-		public const string DropRPC = "kri_fv_valkyrie_drop";
-		public const string GrabbedRPC = "kri_fv_valkyrie_grabbed";
+		public const string GrabRPC = "fv_valkyrie_grab";
+		public const string DropRPC = "fv_valkyrie_drop";
+		public const string GrabbedRPC = "fv_valkyrie_grabbed";
 
 		/// <summary>
 		/// The ZDO key on a creature holding when a valkyrie last dropped it, in the game's ticks
 		/// </summary>
-		public static readonly int DroppedKey = "kri_fv_valkyrie_dropped".GetStableHashCode();
+		public static readonly int DroppedKey = "fv_valkyrie_dropped".GetStableHashCode();
 
 		/// <summary>
 		/// The least time between her grabs, and before a creature she dropped can be grabbed again, in seconds

@@ -16,8 +16,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The routed RPCs a player asks the server by, and it answers by
 		/// </summary>
-		private const string AskRpc = "kri_vv_TraderMapAsk";
-		private const string AnswerRpc = "kri_vv_TraderMapAnswer";
+		private const string AskRpc = "vv_TraderMapAsk";
+		private const string AnswerRpc = "vv_TraderMapAnswer";
 
 		/// <summary>
 		/// How many of the nearest places of each map the server sends, so there are enough left once those found are
@@ -41,8 +41,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The routed RPCs a player asks the server to settle where a trader's camp is by, and it answers by
 		/// </summary>
-		private const string PlaceRpc = "kri_vv_TraderCampPlace";
-		private const string PlacedRpc = "kri_vv_TraderCampPlaced";
+		private const string PlaceRpc = "vv_TraderCampPlace";
+		private const string PlacedRpc = "vv_TraderCampPlaced";
 
 		/// <summary>
 		/// How long the server keeps trying to lay out a camp's zone before it gives up, in seconds

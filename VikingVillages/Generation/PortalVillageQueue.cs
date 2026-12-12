@@ -51,7 +51,7 @@ namespace VikingVillages
 		/// The routed RPC a player's game tells the server it's quiet by, the seconds between its telling, and how long
 		/// after a player's game last said it was quiet the server still starts something in it
 		/// </summary>
-		private const string QuietRpc = "kri_vv_CityQuiet";
+		private const string QuietRpc = "vv_CityQuiet";
 		private const float QuietInterval = 5f;
 		private const float QuietAge = QuietInterval * 2f + CheckInterval;
 

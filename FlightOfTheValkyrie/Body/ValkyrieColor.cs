@@ -12,7 +12,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO key holding her color, by its index in ValkyrieColors
 		/// </summary>
-		public static readonly int ColorKey = "kri_fv_valkyrie_color".GetStableHashCode();
+		public static readonly int ColorKey = "fv_valkyrie_color".GetStableHashCode();
 
 		/// <summary>
 		/// How often her ZDO is checked for a color she doesn't show yet, in seconds

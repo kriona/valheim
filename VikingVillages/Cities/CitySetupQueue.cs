@@ -16,7 +16,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The routed RPC a player tells the server a city's map was bought by
 		/// </summary>
-		private const string WantRpc = "kri_vv_CityWanted";
+		private const string WantRpc = "vv_CityWanted";
 
 		/// <summary>
 		/// Seconds between the server's looks at the cities wanted

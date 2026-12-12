@@ -9,7 +9,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The ZDO key the short name of what the viking is doing is kept under, "" while it has none
 		/// </summary>
-		public const string JobLabelKey = "kri_vv_JobLabel";
+		public const string JobLabelKey = "vv_JobLabel";
 
 		/// <summary>
 		/// How often the owner looks at whether the viking's short job name has changed, in seconds

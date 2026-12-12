@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The RPC a player holds the Merchant facing them by while the shop's window is open
 		/// </summary>
-		private const string TradeHoldRpc = "kri_vv_PlayerTradeHold";
+		private const string TradeHoldRpc = "vv_PlayerTradeHold";
 
 		/// <summary>
 		/// How long the Merchant stands facing a player trading with them after each word that the window is still open,

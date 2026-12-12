@@ -554,6 +554,6 @@ namespace VikingVillages
 		/// <summary>
 		/// The RPC a party's viking is told by that its partner died, with where and its name
 		/// </summary>
-		public const string PartnerDiedRpc = "kri_vv_MerchantPartnerDied";
+		public const string PartnerDiedRpc = "vv_MerchantPartnerDied";
 	}
 }

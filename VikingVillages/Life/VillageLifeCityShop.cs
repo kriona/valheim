@@ -23,14 +23,14 @@ namespace VikingVillages
 		/// The RPCs a player asks a city's Merchant's owner what their shop offers by, and is answered by, buys, sells,
 		/// buys back and sells back by, is told whether a trade went through by, and tells it the shop's window closed by
 		/// </summary>
-		private const string ShopAskRpc = "kri_vv_CityShopAsk";
-		private const string ShopOfferRpc = "kri_vv_CityShopOffer";
-		private const string ShopBuyRpc = "kri_vv_CityShopBuy";
-		private const string ShopSellRpc = "kri_vv_CityShopSell";
-		private const string ShopBuyBackRpc = "kri_vv_CityShopBuyBack";
-		private const string ShopSellBackRpc = "kri_vv_CityShopSellBack";
-		private const string ShopDoneRpc = "kri_vv_CityShopDone";
-		private const string ShopClosedRpc = "kri_vv_CityShopClosed";
+		private const string ShopAskRpc = "vv_CityShopAsk";
+		private const string ShopOfferRpc = "vv_CityShopOffer";
+		private const string ShopBuyRpc = "vv_CityShopBuy";
+		private const string ShopSellRpc = "vv_CityShopSell";
+		private const string ShopBuyBackRpc = "vv_CityShopBuyBack";
+		private const string ShopSellBackRpc = "vv_CityShopSellBack";
+		private const string ShopDoneRpc = "vv_CityShopDone";
+		private const string ShopClosedRpc = "vv_CityShopClosed";
 
 		/// <summary>
 		/// What each player with the shop's window open sold it and bought from it, by their client, on the Merchant's

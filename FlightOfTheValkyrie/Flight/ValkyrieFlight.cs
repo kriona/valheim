@@ -17,7 +17,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO key holding whether she flies
 		/// </summary>
-		private static readonly int FlyingKey = "kri_fv_valkyrie_flying".GetStableHashCode();
+		private static readonly int FlyingKey = "fv_valkyrie_flying".GetStableHashCode();
 
 		/// <summary>
 		/// How long a rider's held keys count for after they were last read, in seconds

@@ -183,14 +183,14 @@ namespace VikingVillages
 		/// <summary>
 		/// The RPCs a merchant's stock is changed by, on its owner, and a buyer is told whether its buy went through by
 		/// </summary>
-		private const string TradeRpc = "kri_vv_MerchantTrade";
-		private const string TradedRpc = "kri_vv_MerchantTraded";
+		private const string TradeRpc = "vv_MerchantTrade";
+		private const string TradedRpc = "vv_MerchantTraded";
 
 		/// <summary>
 		/// The RPC a player with the merchant's wares open tells its owner they're still trading by, every half second
 		/// or so (see TraderWindow), and how long the merchant holds still for each, in seconds
 		/// </summary>
-		private const string BrowseRpc = "kri_vv_MerchantBrowse";
+		private const string BrowseRpc = "vv_MerchantBrowse";
 		private const float BrowseHold = 1.5f;
 
 		/// <summary>

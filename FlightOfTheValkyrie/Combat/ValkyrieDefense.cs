@@ -18,7 +18,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO key holding whether she's withdrawn into the city to rest
 		/// </summary>
-		private static readonly int RetreatKey = "kri_fv_valkyrie_retreat".GetStableHashCode();
+		private static readonly int RetreatKey = "fv_valkyrie_retreat".GetStableHashCode();
 
 		/// <summary>
 		/// The share of her health below which she withdraws into the city, and the share she goes back to the fight at

@@ -25,7 +25,7 @@ namespace VikingVillages
 		/// The ZDO key on a spawned viking holding the biome it's rolled up for, by its index in VikingGear's tables - 0
 		/// isn't kept, so the index is kept one higher
 		/// </summary>
-		public static readonly int BiomeKey = "kri_vv_spawn_biome".GetStableHashCode();
+		public static readonly int BiomeKey = "vv_spawn_biome".GetStableHashCode();
 
 		/// <summary>
 		/// The words for each biome, as the game names them and as players might

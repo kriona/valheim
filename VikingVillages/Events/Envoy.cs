@@ -65,7 +65,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The RPC one of the envoy is told by that another of it died, with where and its name
 		/// </summary>
-		public const string LostRpc = "kri_vv_EnvoyLost";
+		public const string LostRpc = "vv_EnvoyLost";
 
 		/// <summary>
 		/// The Dvergr rogue's prefab, the Ashlands' Dvergr rogue's, and the Dvergr mage's, one picked at random - the

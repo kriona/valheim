@@ -30,7 +30,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO key holding the pose she died in, every bone's turn in order
 		/// </summary>
-		private static readonly int PoseKey = "kri_fv_valkyrie_corpse_pose".GetStableHashCode();
+		private static readonly int PoseKey = "fv_valkyrie_corpse_pose".GetStableHashCode();
 
 		/// <summary>
 		/// The bones that get a body, each joined to the nearest one above it - her pelvis, spine, head, legs, wings and

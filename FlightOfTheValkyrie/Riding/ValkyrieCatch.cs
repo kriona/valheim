@@ -17,8 +17,8 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The RPCs on her that she's caught her rider, and that she's let go of them
 		/// </summary>
-		public const string CaughtRPC = "kri_fv_valkyrie_caught";
-		public const string ReleasedRPC = "kri_fv_valkyrie_released";
+		public const string CaughtRPC = "fv_valkyrie_caught";
+		public const string ReleasedRPC = "fv_valkyrie_released";
 
 		/// <summary>
 		/// How far above the ground a fall has to start for her to catch her rider, in meters - the game's fall damage
@@ -75,7 +75,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO key saying she's carrying her rider down, so every client spreads her wings wide (see ValkyrieModel)
 		/// </summary>
-		private static readonly int CatchingKey = "kri_fv_valkyrie_catching".GetStableHashCode();
+		private static readonly int CatchingKey = "fv_valkyrie_catching".GetStableHashCode();
 
 		/// <summary>
 		/// The cape that softens a player's fall

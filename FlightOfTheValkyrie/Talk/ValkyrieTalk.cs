@@ -17,13 +17,13 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO keys holding her name and the players who know it
 		/// </summary>
-		private static readonly int NameKey = "kri_fv_valkyrie_name".GetStableHashCode();
-		private static readonly int KnownKey = "kri_fv_valkyrie_known".GetStableHashCode();
+		private static readonly int NameKey = "fv_valkyrie_name".GetStableHashCode();
+		private static readonly int KnownKey = "fv_valkyrie_known".GetStableHashCode();
 
 		/// <summary>
 		/// The RPC a player who's talked to her sends the client that owns her, to be noted as knowing her name
 		/// </summary>
-		private const string MeetRPC = "kri_fv_valkyrie_meet";
+		private const string MeetRPC = "fv_valkyrie_meet";
 
 		/// <summary>
 		/// The most players she remembers telling her name to, forgetting the one she told longest ago past it

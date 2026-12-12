@@ -24,8 +24,8 @@ namespace FlightOfTheValkyrie
 		/// On a valkyrie, when she last waved back, in ZNet time ticks, and whether it was with her left wing - the one on
 		/// the player's side - so every client has her wave it (see ValkyrieModel)
 		/// </summary>
-		internal static readonly int WaveAtKey = "kri_fv_valkyrie_waveAt".GetStableHashCode();
-		internal static readonly int WaveLeftKey = "kri_fv_valkyrie_waveLeft".GetStableHashCode();
+		internal static readonly int WaveAtKey = "fv_valkyrie_waveAt".GetStableHashCode();
+		internal static readonly int WaveLeftKey = "fv_valkyrie_waveLeft".GetStableHashCode();
 
 		/// <summary>
 		/// When she last answered each emote, in Time.time seconds

@@ -35,8 +35,8 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// The ZDO keys holding her pack, and noting she's been given her start
 		/// </summary>
-		private static readonly int PackKey = "kri_fv_valkyrie_pack".GetStableHashCode();
-		private static readonly int StockedKey = "kri_fv_valkyrie_stocked".GetStableHashCode();
+		private static readonly int PackKey = "fv_valkyrie_pack".GetStableHashCode();
+		private static readonly int StockedKey = "fv_valkyrie_stocked".GetStableHashCode();
 
 		/// <summary>
 		/// The raw foods she eats that aren't food themselves, by prefab name - whatever cooks into food (see RawFoods)
