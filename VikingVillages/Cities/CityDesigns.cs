@@ -68,6 +68,30 @@ namespace VikingVillages
 		/// </summary>
 		private const float MarkerLayer = 0.05f;
 
+		/// <summary>
+		/// Where a Dvergr pole lantern's pole meets what it stands on, from the prefab's position in its own frame - 3
+		/// meters below it and a little to the side, in meters
+		/// </summary>
+		internal static readonly Vector3 PoleLanternFoot = new Vector3(-0.2f, -3f, 0f);
+
+		/// <summary>
+		/// The stone fence a Dvergr pole lantern can stand on as on the ground, how high its top is above its position, and
+		/// half its length and thickness, along its own x and z, in meters
+		/// </summary>
+		internal const string StoneFence = "stone_fence";
+		internal const float StoneFenceTop = 1f;
+		private const float StoneFenceHalfLength = 1f;
+		private const float StoneFenceHalfThickness = 0.5f;
+
+		/// <summary>
+		/// How far past a stone fence's sides, seen from above, a lantern's foot still stands on it, how far a lantern's
+		/// foot can be from the ground or a fence's top and still be stood on it, and how far into it the foot is sunk so
+		/// it touches, in meters
+		/// </summary>
+		private const float StandAcross = 0.15f;
+		internal const float StandReach = 1f;
+		internal const float StandSink = 0.02f;
+
 		public VillageBlueprints.Design Plaza;
 		public VillageBlueprints.Design Gate;
 		public VillageBlueprints.Design Tower;
@@ -144,6 +168,7 @@ namespace VikingVillages
 				}
 				designs.Errors.AddRange(PavingErrors(design));
 				TakeGroundMarkers(design);
+				StandLanterns(design);
 				string name = Path.GetFileNameWithoutExtension(design.File);
 				if (Is(name, PlazaName))
 				{
@@ -262,6 +287,70 @@ namespace VikingVillages
 				}
 			}
 			return(taken);
+		}
+
+		/// <summary>
+		/// Stands each of a design's Dvergr pole lanterns on what's under it, so it doesn't float and break for want of
+		/// support or sink into the ground - the top of a stone fence its foot stands over (see FenceTopUnder), or else the
+		/// ground, its foot sunk StandSink into it. A lantern whose foot is more than StandReach from both, standing on
+		/// something else the design has, is left where it is
+		/// </summary>
+		/// <param name="design">The design, its ground markers taken out, so its ground is at 0</param>
+		/// <returns>How many lanterns were moved</returns>
+		internal static int StandLanterns(VillageBlueprints.Design design)
+		{
+			int moved = 0;
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				if (part.Prefab != CityColors.PoleLanternPrefab)
+				{
+					continue;
+				}
+				Vector3 foot = part.Position + part.Rotation * PoleLanternFoot;
+				float top = FenceTopUnder(design.Parts, foot);
+				if (Mathf.Abs(foot.y - top) > StandReach)
+				{
+					continue;
+				}
+				float rise = top - StandSink - foot.y;
+				if (Mathf.Abs(rise) > 0.001f)
+				{
+					part.Position.y += rise;
+					moved++;
+				}
+			}
+			return(moved);
+		}
+
+		/// <summary>
+		/// Finds the height a lantern's foot stands on - the highest top of a stone fence whose top it stands over, seen
+		/// from above within StandAcross of its sides, and no more than StandReach above the foot, or else the ground
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="foot">The lantern's foot</param>
+		/// <returns>The height, 0 for the ground</returns>
+		internal static float FenceTopUnder(List<VillageBlueprints.Part> parts, Vector3 foot)
+		{
+			float best = 0f;
+			foreach (VillageBlueprints.Part fence in parts)
+			{
+				if (fence.Prefab != StoneFence)
+				{
+					continue;
+				}
+				float top = fence.Position.y + StoneFenceTop;
+				if (top <= best || top > foot.y + StandReach)
+				{
+					continue;
+				}
+				Quaternion turn = fence.Rotation;
+				Vector3 local = new Quaternion(-turn.x, -turn.y, -turn.z, turn.w) * (foot - fence.Position);
+				if (Mathf.Abs(local.x) <= StoneFenceHalfLength + StandAcross && Mathf.Abs(local.z) <= StoneFenceHalfThickness + StandAcross)
+				{
+					best = top;
+				}
+			}
+			return(best);
 		}
 
 		/// <summary>

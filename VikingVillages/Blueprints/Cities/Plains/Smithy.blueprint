@@ -141,8 +141,8 @@ wood_floor_1x1;BuildingWorkbench;10.5;0.25;13.5;0;0.7071068;0;0.7071068;"";1;1;1
 wood_floor_1x1;BuildingWorkbench;10.5;0.25;14.5;0;0.7071068;0;0.7071068;"";1;1;1
 stone_stair;BuildingStonecutter;12;0.25;13;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_stair;BuildingStonecutter;12;0.25;15;0;0.7071068;0;-0.7071068;"";1;1;1
-stone_stair;BuildingStonecutter;16;0.25;17;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;16;0.25;17;0;0.7071068;0;0.7071068;"";1;1;1
+stone_stair;BuildingStonecutter;16;0.25;17;0;0;0;1;"";1;1;1
 stone_stair;BuildingStonecutter;18;0.25;17;0;0;0;1;"";1;1;1
 piece_chest_blackmetal;Furniture;9.346863;0.323555;9.970123;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;0.75;2;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -357,6 +357,7 @@ stone_wall_2x1;BuildingStonecutter;21.5;2.75;12;0;0.7071068;0;-0.7071068;"";1;1;
 stone_wall_2x1;BuildingStonecutter;21.5;2.75;14;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;21.5;2.75;16;0;0.7071068;0;-0.7071068;"";1;1;1
 piece_dvergr_lantern_pole;Furniture;9.132053;3.208176;8.154846;0;0;0;1;"";1;1;1
+piece_dvergr_lantern_pole;Furniture;13.94321;3.208176;19.06836;0;0.7071068;0;0.7071068;"";1;1;1
 wood_pole2;BuildingWorkbench;10;3.25;6;0;0.7071068;0;-0.7071068;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;10;3.25;6.5;0;0.7071068;0;-0.7071068;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;10;3.25;7.5;0;0.7071068;0;-0.7071068;"";1;1;1

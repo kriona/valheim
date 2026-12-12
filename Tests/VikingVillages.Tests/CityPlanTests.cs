@@ -65,7 +65,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Marks a design's fires by their prefabs' names and takes out its ground markers, the way the game reads it
+		/// Marks a design's fires by their prefabs' names, takes out its ground markers and stands its lanterns on the
+		/// ground, the way the game reads it
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <returns>The design</returns>
@@ -76,7 +77,75 @@ namespace VikingVillages.Tests
 				part.IsFire = VillageBlueprints.IsFireName(part.Prefab);
 			}
 			CityDesigns.TakeGroundMarkers(design);
+			CityDesigns.StandLanterns(design);
 			return(design);
+		}
+
+		/// <summary>
+		/// Makes a design part
+		/// </summary>
+		/// <param name="prefab">Its prefab</param>
+		/// <param name="position">Where it stands</param>
+		/// <param name="yaw">How far it's turned about the vertical, 0 or 90 degrees</param>
+		/// <returns>The part</returns>
+		private static VillageBlueprints.Part Part(string prefab, Vector3 position, float yaw)
+		{
+			Quaternion rotation = ((yaw == 0f) ? Quaternion.identity : new Quaternion(0f, 0.7071068f, 0f, 0.7071068f));
+			return(new VillageBlueprints.Part { Prefab = prefab, Position = position, Rotation = rotation });
+		}
+
+		/// <summary>
+		/// Checks that a Dvergr pole lantern floating over the ground or sunk into it is stood on the ground, one over a
+		/// stone fence on its top, turned or not, and one far above both, on something else, is left where it is
+		/// </summary>
+		[Fact]
+		public void StandsLanternsOnTheGround()
+		{
+			float foot = -CityDesigns.PoleLanternFoot.y;
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			VillageBlueprints.Part floating = Part(CityColors.PoleLanternPrefab, new Vector3(0f, foot + 0.4f, 0f), 0f);
+			VillageBlueprints.Part sunk = Part(CityColors.PoleLanternPrefab, new Vector3(10f, foot - 0.3f, 0f), 90f);
+			VillageBlueprints.Part fenced = Part(CityColors.PoleLanternPrefab, new Vector3(20.2f, foot + 0.6f, 0.8f), 0f);
+			VillageBlueprints.Part turned = Part(CityColors.PoleLanternPrefab, new Vector3(30f, foot + 1.3f, 0.6f), 90f);
+			VillageBlueprints.Part high = Part(CityColors.PoleLanternPrefab, new Vector3(40f, foot + 3f, 0f), 0f);
+			design.Parts.AddRange(new[] { floating, sunk, fenced, turned, high });
+			design.Parts.Add(Part(CityDesigns.StoneFence, new Vector3(20f, 0f, 0.5f), 0f));
+			design.Parts.Add(Part(CityDesigns.StoneFence, new Vector3(30f, 0f, 0f), 90f));
+			Assert.Equal(4, CityDesigns.StandLanterns(design));
+			Assert.Equal(foot - CityDesigns.StandSink, floating.Position.y, 3);
+			Assert.Equal(foot - CityDesigns.StandSink, sunk.Position.y, 3);
+			Assert.Equal(foot + CityDesigns.StoneFenceTop - CityDesigns.StandSink, fenced.Position.y, 3);
+			Assert.Equal(foot + CityDesigns.StoneFenceTop - CityDesigns.StandSink, turned.Position.y, 3);
+			Assert.Equal(foot + 3f, high.Position.y, 3);
+			Assert.Equal(0, CityDesigns.StandLanterns(design));
+		}
+
+		/// <summary>
+		/// Checks that every Dvergr pole lantern in the city's designs stands on the ground or a stone fence's top once
+		/// they're read
+		/// </summary>
+		[Fact]
+		public void StandsEveryDesignsLanternsOnTheGround()
+		{
+			CityDesigns designs = Designs();
+			List<VillageBlueprints.Design> all = new List<VillageBlueprints.Design>(designs.Buildings) { designs.Plaza, designs.Farmhouse, designs.Wall, designs.Gate, designs.Tower, designs.Stairs };
+			int lanterns = 0;
+			foreach (VillageBlueprints.Design design in all)
+			{
+				foreach (VillageBlueprints.Part part in design.Parts)
+				{
+					if (part.Prefab != CityColors.PoleLanternPrefab)
+					{
+						continue;
+					}
+					lanterns++;
+					float foot = (part.Position + part.Rotation * CityDesigns.PoleLanternFoot).y + CityDesigns.StandSink;
+					bool ground = Mathf.Abs(foot) < 0.01f;
+					bool fence = Mathf.Abs(foot - CityDesigns.StoneFenceTop) < 0.01f;
+					Assert.True(ground || fence, design.Name + "'s lantern at " + part.Position + " has its foot at " + foot);
+				}
+			}
+			Assert.True(lanterns > 0);
 		}
 
 		/// <summary>
@@ -1297,6 +1366,77 @@ namespace VikingVillages.Tests
 					{
 						Assert.False(placed.Box.Contains(Vector2.Lerp(path.From, path.To, t)), "Seed " + seed + ": the path from " + path.From + " crosses the building at " + placed.Center);
 					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a road's lanterns on one side stand every spacing from the start past the offset, none past the
+		/// end, and none on a road too short for one
+		/// </summary>
+		[Fact]
+		public void SpacesRoadLanterns()
+		{
+			Assert.Equal(new List<float> { 20f, 30f, 40f }, CityPlan.RoadLanternSpots(20f, 45f, 10f, 0f));
+			Assert.Equal(new List<float> { 25f, 35f, 45f }, CityPlan.RoadLanternSpots(20f, 45f, 10f, 5f));
+			Assert.Equal(new List<float> { 20f, 30f }, CityPlan.RoadLanternSpots(20f, 30f, 10f, 0f));
+			Assert.Empty(CityPlan.RoadLanternSpots(20f, 24f, 10f, 5f));
+			Assert.Empty(CityPlan.RoadLanternSpots(20f, 45f, 0f, 0f));
+		}
+
+		/// <summary>
+		/// Checks that the gate's roads get Dvergr pole lanterns between the road around the plaza and the ring road,
+		/// beside the road rather than on it, outside every building, out from in front of its doors and clear of the
+		/// city's other things and lanterns, and that no other road gets any
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void LightsTheGateRoads(int seed)
+		{
+			CityPlan plan = Make(seed);
+			List<CityPlan.Item> lanterns = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == CityColors.PoleLanternPrefab);
+			List<CityLayout.Road> gateRoads = plan.Walls.Roads.FindAll((CityLayout.Road road) => road.Gate && road.Side >= 0);
+			Assert.NotEmpty(gateRoads);
+			Assert.NotEmpty(lanterns);
+			foreach (CityLayout.Road road in gateRoads)
+			{
+				Vector2 direction = CityLayout.Sides[road.Side];
+				Vector2 across = new Vector2(Mathf.Abs(direction.y), Mathf.Abs(direction.x));
+				float from = CityLayout.Reach(plan.Layout.PlazaRoad, road.Side);
+				float to = CityLayout.Reach(plan.Walls.RingInner, road.Side);
+				List<CityPlan.Item> mine = lanterns.FindAll((CityPlan.Item item) => road.Box.Grow(CityPlan.RoadLanternOut + 0.01f).Contains(new Vector2(item.Position.x, item.Position.z)));
+				foreach (CityPlan.Item item in mine)
+				{
+					Vector2 spot = new Vector2(item.Position.x, item.Position.z);
+					float along = Vector2.Dot(spot, direction);
+					Assert.InRange(along, from, to);
+					Assert.Equal(road.Width / 2f + CityPlan.RoadLanternOut, Mathf.Abs(Vector2.Dot(spot, across) - Vector2.Dot(road.Box.Center, across)), 3);
+				}
+			}
+			foreach (CityPlan.Item lantern in lanterns.FindAll((CityPlan.Item item) => item.Building < 0))
+			{
+				Vector2 spot = new Vector2(lantern.Position.x, lantern.Position.z);
+				Assert.Contains(gateRoads, (CityLayout.Road road) => road.Box.Grow(CityPlan.RoadLanternOut + 0.01f).Contains(spot));
+				Assert.False(plan.OnRoad(spot), "Seed " + seed + ": a lantern stands on a road or path at " + spot);
+				foreach (KeyValuePair<Vector2, Vector2> path in plan.DoorPaths)
+				{
+					Assert.False(CityPlan.NearSegment(spot, path.Key, path.Value, CityPlan.RoadLanternEntranceClear - 0.01f), "Seed " + seed + ": a lantern at " + spot + " stands in front of the door at " + path.Key);
+				}
+				foreach (CityLayout.Placed placed in plan.Layout.Buildings)
+				{
+					Assert.False(placed.Box.Contains(spot), "Seed " + seed + ": a lantern stands in the building at " + placed.Center);
+				}
+				foreach (CityPlan.Item other in plan.Items)
+				{
+					if (other.Position == lantern.Position)
+					{
+						continue;
+					}
+					float apart = (CityPlan.IsLantern(other) ? CityPlan.RoadLanternApart : CityPlan.RoadLanternClear);
+					Assert.True(Vector2.Distance(new Vector2(other.Position.x, other.Position.z), spot) >= apart - 0.01f, "Seed " + seed + ": a lantern at " + spot + " stands beside a " + (other.Prefab ?? other.Part?.Prefab));
 				}
 			}
 		}

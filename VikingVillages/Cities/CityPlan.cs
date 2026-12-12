@@ -82,6 +82,38 @@ namespace VikingVillages
 		internal const float MoatFenceClear = DrawbridgeHalf + MoatFenceBridgeGap;
 
 		/// <summary>
+		/// How far apart the Dvergr pole lanterns along each side of a gate's road stand, the two sides' staggered by half
+		/// of it, how far past the road's edge they stand, how far short of the road around the plaza, which has lanterns
+		/// of its own, and of the ring road they start and stop, how far one keeps from anything else the city has there
+		/// and from a building's ground, and how far from the middle of a path into a building, which keeps them out from
+		/// in front of its entrances, whose blueprints light them, in meters
+		/// </summary>
+		internal const float RoadLanternSpacing = 10f;
+		internal const float RoadLanternOut = 0.5f;
+		internal const float RoadLanternEndGap = 2f;
+		internal const float RoadLanternClear = 1.5f;
+		internal const float RoadLanternBuildingClear = 0.3f;
+		internal const float RoadLanternEntranceClear = 4f;
+
+		/// <summary>
+		/// How far a lantern by a gate's road keeps from any Dvergr lantern the city already has - a design's, or another
+		/// by the road - in meters, so it lights a stretch none of them does
+		/// </summary>
+		internal const float RoadLanternApart = 6f;
+
+		/// <summary>
+		/// The Dvergr lanterns a lantern by a gate's road keeps RoadLanternApart from
+		/// </summary>
+		internal static readonly string[] LanternPrefabs = { CityColors.PoleLanternPrefab, "piece_dvergr_lantern" };
+
+		/// <summary>
+		/// How high above the ground a Dvergr pole lantern's position stands, in meters - the prefab's position is near the
+		/// top of its pole, whose foot is 3 meters below it (the plaza's blueprint stands its lanterns a meter higher, on
+		/// top of its stone fences)
+		/// </summary>
+		internal const float RoadLanternHeight = 3f;
+
+		/// <summary>
 		/// How far a fire standing on no floor is set into the ground, so it touches it, in meters
 		/// </summary>
 		private const float FireSink = 0.1f;
@@ -542,6 +574,7 @@ namespace VikingVillages
 				plan.AddDesign(design, placed.Position, placed.Yaw, 0f, -1, shared, wall);
 			}
 			plan.AddStakes();
+			plan.AddRoadLanterns();
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				plan.AddFarm(farm, farmhouse);
@@ -1385,6 +1418,130 @@ namespace VikingVillages
 				spots.Add(from - length / 2f);
 			}
 			return(spots);
+		}
+
+		/// <summary>
+		/// Adds Dvergr pole lanterns along both sides of each gate's road, from the ring road inside the walls in to the
+		/// road around the plaza (see RoadLanternSpots), RoadLanternOut past the road's edge and facing it, leaving out a
+		/// spot in a building, on another road, in front of a building's entrance, near anything else the city has there or near a Dvergr
+		/// lantern it already has (see
+		/// RoadLanternBlocked). Each is lit at PoleLanternLight as it's built (see CityColors.Tint), as the plaza's are
+		/// </summary>
+		private void AddRoadLanterns()
+		{
+			foreach (CityLayout.Road road in Walls.Roads)
+			{
+				if (!road.Gate || road.Side < 0)
+				{
+					continue;
+				}
+				Vector2 direction = CityLayout.Sides[road.Side];
+				Vector2 across = new Vector2(Mathf.Abs(direction.y), Mathf.Abs(direction.x));
+				float from = CityLayout.Reach(Layout.PlazaRoad, road.Side) + RoadLanternEndGap;
+				float to = CityLayout.Reach(Walls.RingInner, road.Side) - RoadLanternEndGap;
+				foreach (int sign in new[] { 1, -1 })
+				{
+					Vector2 offset = across * (sign * (road.Width / 2f + RoadLanternOut));
+					Quaternion rotation = Yaw(CityLayout.YawToFace(new Vector2(0f, 1f), -across * sign));
+					foreach (float at in RoadLanternSpots(from, to, RoadLanternSpacing, (sign > 0) ? 0f : RoadLanternSpacing / 2f))
+					{
+						Vector2 spot = direction * at + offset;
+						if (RoadLanternBlocked(spot, road))
+						{
+							continue;
+						}
+						Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = CityColors.PoleLanternPrefab, Position = new Vector3(spot.x, RoadLanternHeight, spot.y), Rotation = rotation, Building = -1 });
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out how far out along a road its lanterns on one side stand - every spacing from a start, staggered by an
+		/// offset, as far as the end
+		/// </summary>
+		/// <param name="from">How far out the first may stand, in meters from the city's middle</param>
+		/// <param name="to">How far out the last may stand</param>
+		/// <param name="spacing">How far apart they stand</param>
+		/// <param name="offset">How far past the start the first stands</param>
+		/// <returns>How far out each stands, nearest the middle first, or none when the road is too short</returns>
+		internal static List<float> RoadLanternSpots(float from, float to, float spacing, float offset)
+		{
+			List<float> spots = new List<float>();
+			if (spacing <= 0f)
+			{
+				return(spots);
+			}
+			for (float at = from + offset; at <= to + 0.001f; at += spacing)
+			{
+				spots.Add(at);
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Checks whether a lantern by a gate's road can't stand at a spot - in a building's ground, on another of the
+		/// city's roads, in front of a building's entrance, within RoadLanternEntranceClear of the middle of its path to a
+		/// door or from a floor or stair at its edge, within RoadLanternClear of anything else the
+		/// city has there, or within RoadLanternApart of a Dvergr lantern, a design's or another by the road (see
+		/// IsLantern)
+		/// </summary>
+		/// <param name="spot">The spot, in the city's coordinates</param>
+		/// <param name="road">The road it lights</param>
+		/// <returns>True when it can't</returns>
+		private bool RoadLanternBlocked(Vector2 spot, CityLayout.Road road)
+		{
+			foreach (Building building in Buildings)
+			{
+				if (building.Placed.Box.Grow(RoadLanternBuildingClear).Contains(spot))
+				{
+					return(true);
+				}
+			}
+			foreach (CityLayout.Road other in Walls.Roads)
+			{
+				if (other != road && other.Box.Grow(RoadLanternOut).Contains(spot))
+				{
+					return(true);
+				}
+			}
+			foreach (KeyValuePair<Vector2, Vector2> path in DoorPaths)
+			{
+				if (NearSegment(spot, path.Key, path.Value, RoadLanternEntranceClear))
+				{
+					return(true);
+				}
+			}
+			foreach (EdgePath path in EdgePaths)
+			{
+				if (NearSegment(spot, path.From, path.To, Mathf.Max(RoadLanternEntranceClear, path.Half + RoadLanternClear)))
+				{
+					return(true);
+				}
+			}
+			float clearSquared = RoadLanternClear * RoadLanternClear;
+			float apartSquared = RoadLanternApart * RoadLanternApart;
+			foreach (Item item in Items)
+			{
+				float distance = (new Vector2(item.Position.x, item.Position.z) - spot).sqrMagnitude;
+				if (distance < clearSquared || (distance < apartSquared && IsLantern(item)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether one of the city's items is a Dvergr lantern (see LanternPrefabs) - a design's piece or one placed
+		/// by a gate's road
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsLantern(Item item)
+		{
+			string prefab = ((item.Kind == ItemKind.Piece && item.Part != null) ? item.Part.Prefab : item.Prefab);
+			return(prefab != null && System.Array.IndexOf(LanternPrefabs, prefab) >= 0);
 		}
 
 		/// <summary>

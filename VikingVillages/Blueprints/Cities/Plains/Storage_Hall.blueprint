@@ -149,6 +149,7 @@ piece_workbench_ext4;Crafting;12.68143;2.59613;4.957184;0;0.7071068;0;-0.7071068
 piece_walltorch;Furniture;4.393099;2.89386;2.205017;0;0.7071068;0;-0.7071068;"";1;1;1
 piece_walltorch;Furniture;9.517366;2.947029;13.79507;0;0.7071068;0;0.7071068;"";1;1;1
 piece_walltorch;Furniture;9.524416;2.986572;2.205017;0;0.7071068;0;-0.7071068;"";1;1;1
+piece_dvergr_lantern_pole;Furniture;3.88278;2.989044;16.21622;0;0.7071068;0;0.7071068;"";1;1;1
 stone_wall_4x2;BuildingStonecutter;0.5;3;12.00003;0;0.7071068;0;0.7071068;"";1;1;1
 stone_pillar;BuildingStonecutter;0.5;3;14.50003;0;0;0;1;"";1;1;1
 stone_pillar;BuildingStonecutter;0.5000019;3;1.500031;0;0;0;1;"";1;1;1
