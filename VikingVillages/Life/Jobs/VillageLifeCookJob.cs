@@ -51,6 +51,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a cook stands where it cooks at a station - within its reach of the spot it cooks from (see
+		/// FireSafety.CookSpot), or within ArriveReach of the floor nearest a station with no fire under it, which it walks
+		/// to since the station's own middle is off the floor it walks on and its walk there stops short of it
+		/// </summary>
+		/// <param name="toSpot">How far it stands from the spot, seen from above, in meters</param>
+		/// <param name="within">How near the spot is near enough, in meters</param>
+		/// <param name="toStand">How far it stands from the floor nearest the station, seen from above, in meters</param>
+		/// <param name="standFound">Whether the station has floor near it to stand on (see CookJob.StandFor)</param>
+		/// <returns>True when it does</returns>
+		internal static bool WithinCookReach(float toSpot, float within, float toStand, bool standFound)
+		{
+			return(toSpot <= Mathf.Max(within, ArriveReach) || (standFound && toStand <= ArriveReach));
+		}
+
+		/// <summary>
 		/// Cooking at the village's cooking stations - at the one it set out for and the others at the same fire no other
 		/// viking is at, so it cooks all it can at once - putting the raw food it carries on, fetching more from the
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
@@ -72,6 +87,30 @@ namespace VikingVillages
 			/// The layers what stands beside a cook's spot is looked for on (see LogGiveUp)
 			/// </summary>
 			private static int besideMask;
+
+			/// <summary>
+			/// How far above or below a station with no fire under it the floor nearest it can lie and still be where the
+			/// cook stands to use it, in meters, and how long before a station with no such floor is looked at again, in
+			/// seconds, as when the navmesh there isn't built yet (see StandFor)
+			/// </summary>
+			private const float StandRise = 0.5f;
+			private const float StandRetry = 5f;
+
+			/// <summary>
+			/// Where a cook stands to use a station with no fire under it - the floor nearest its middle, whether there is
+			/// any within CookReach, and when to look again when there isn't (see StandFor)
+			/// </summary>
+			private struct CookStand
+			{
+				public bool Found;
+				public Vector3 Point;
+				public float RetryAt;
+			}
+
+			/// <summary>
+			/// Where the cook stands to use each of its stations with no fire under it, kept since stations don't move
+			/// </summary>
+			private readonly Dictionary<CookingStation, CookStand> stands = new Dictionary<CookingStation, CookStand>();
 
 			private readonly List<CookingStation> stations = new List<CookingStation>();
 			private Container chest;
@@ -219,7 +258,14 @@ namespace VikingVillages
 				{
 					FireSafety.CookSpot(target.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
-					life.Go(dt, spot, within, false);
+					if (StandFor(target, spot, out Vector3 stand))
+					{
+						life.Go(dt, stand, ArriveReach, false);
+					}
+					else
+					{
+						life.Go(dt, spot, within, false);
+					}
 					if (life.moveFailed)
 					{
 						// The station is left alone for a while, so raw food the viking carries goes to a chest instead of it
@@ -299,15 +345,55 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether the viking stands where it cooks at a station - near it and outside the flames of the fire
-			/// under it (see FireSafety.CookSpot)
+			/// Checks whether the viking stands where it cooks at a station - near it, or at the floor nearest it for one with
+			/// no fire under it (see StandFor), and outside the flames of the fire under it (see FireSafety.CookSpot and
+			/// WithinCookReach)
 			/// </summary>
 			/// <param name="cooker">The station</param>
 			/// <returns>True when it does</returns>
 			private bool InReach(CookingStation cooker)
 			{
 				FireSafety.CookSpot(cooker.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
-				return(Utils.DistanceXZ(spot, life.transform.position) <= Mathf.Max(within, ArriveReach));
+				bool standFound = StandFor(cooker, spot, out Vector3 stand);
+				return(WithinCookReach(Utils.DistanceXZ(spot, life.transform.position), within, Utils.DistanceXZ(stand, life.transform.position), standFound));
+			}
+
+			/// <summary>
+			/// Finds where the cook stands to use a station with no fire under it - the navmesh nearest the station's middle,
+			/// within CookReach of it and StandRise above or below it - since the middle itself lies inside the station, off
+			/// the navmesh, and the game ends a walk there up to a meter short of the navmesh's edge, which can leave the
+			/// cook out of reach of the middle. A station over a fire has its spot outside the flames, on the floor already
+			/// </summary>
+			/// <param name="cooker">The station</param>
+			/// <param name="spot">Where it cooks at the station from (see FireSafety.CookSpot)</param>
+			/// <param name="stand">Given where it stands, or the spot when it has nowhere</param>
+			/// <returns>False for a station over a fire, or one with no floor near enough</returns>
+			private bool StandFor(CookingStation cooker, Vector3 spot, out Vector3 stand)
+			{
+				stand = spot;
+				if ((spot - cooker.transform.position).sqrMagnitude > 0.0001f)
+				{
+					return(false);
+				}
+				if (!stands.TryGetValue(cooker, out CookStand known) || (!known.Found && Time.time >= known.RetryAt))
+				{
+					known = new CookStand();
+					if (NavmeshPoints.FindValidPoint(out Vector3 point, spot, CookReach, Pathfinding.AgentType.Humanoid) && Utils.DistanceXZ(point, spot) <= CookReach && Mathf.Abs(point.y - spot.y) <= StandRise)
+					{
+						known.Found = true;
+						known.Point = point;
+					}
+					else
+					{
+						known.RetryAt = Time.time + StandRetry;
+					}
+					stands[cooker] = known;
+				}
+				if (known.Found)
+				{
+					stand = known.Point;
+				}
+				return(known.Found);
 			}
 
 			/// <summary>

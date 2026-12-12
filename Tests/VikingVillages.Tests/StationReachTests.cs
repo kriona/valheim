@@ -71,5 +71,40 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.StationFrontBehind(float.MaxValue, float.MaxValue));
 			Assert.False(VillageLife.StationFrontBehind(1.5f, 1.2f));
 		}
+
+		/// <summary>
+		/// Checks that a cook within 2 meters of an oven's middle is there to cook, with or without floor found near it
+		/// </summary>
+		[Fact]
+		public void CookWithinReachOfTheOven()
+		{
+			Assert.True(VillageLife.WithinCookReach(1.9f, 2f, 5f, false));
+			Assert.True(VillageLife.WithinCookReach(2f, 2f, 0f, true));
+		}
+
+		/// <summary>
+		/// Checks that a cook who stopped by the floor nearest an oven is there to cook, though past 2 meters of its
+		/// middle - like a Baker stopping 2.17 meters from an oven whose nearest floor is 1.77 meters from it, 0.4 meters
+		/// short of that floor
+		/// </summary>
+		[Fact]
+		public void CookStoppedByTheStandIsThere()
+		{
+			Assert.True(VillageLife.WithinCookReach(2.17f, 2f, 0.4f, true));
+			Assert.True(VillageLife.WithinCookReach(2.77f, 2f, 1f, true));
+		}
+
+		/// <summary>
+		/// Checks that a cook past 2 meters of a station is out of reach with no floor found near it or when it's over a
+		/// meter from that floor, and that one at a station over a fire still has to stand at its spot outside the flames
+		/// </summary>
+		[Fact]
+		public void CookPastBothIsOutOfReach()
+		{
+			Assert.False(VillageLife.WithinCookReach(2.5f, 2f, 0.4f, false));
+			Assert.False(VillageLife.WithinCookReach(3.2f, 2f, 1.3f, true));
+			Assert.True(VillageLife.WithinCookReach(0.9f, 0.5f, 0f, false));
+			Assert.False(VillageLife.WithinCookReach(1.2f, 0.5f, 0f, false));
+		}
 	}
 }
