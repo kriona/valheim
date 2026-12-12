@@ -154,6 +154,14 @@ namespace VikingVillages
 		private const float StationFrontClear = 1f;
 
 		/// <summary>
+		/// The most cells out from a wall a piece laid out against it stands, and a crafting station and its upgrades -
+		/// a cell farther, so a tall upgrade like the forge's bellows can stand clear of a roof's low eaves, which leave
+		/// too little room over the cells along a farmhouse's long walls, and its station beside it, within its reach
+		/// </summary>
+		private const int WallGapMost = 1;
+		private const int StationGapMost = 2;
+
+		/// <summary>
 		/// How a crafting station is put up under a shelter out on a village's open ground when no house has room for
 		/// it - how many spots are tried each way (see PlaceSheltered), the most the ground can rise and fall under it,
 		/// and the most it can when the ground is flattened for it, how far above the ground the room for it is checked
@@ -2410,13 +2418,15 @@ namespace VikingVillages
 			/// chest (see CutsSight), the house left too hard to get around, or out of reach of the point once pushed
 			/// back against the wall or slid along it - and for a piece placed near a point, how many spots with free
 			/// cells were out of its reach, and how many cells the piece takes along the wall and out from it, for the
-			/// log (see DescribeMisses)
+			/// log (see DescribeMisses). What stood in the way is counted once a spot, by the name of the first thing
+			/// found there
 			/// </summary>
 			private int missTried;
 			private int missStanding;
 			private int missKeptClear;
 			private int missTaken;
 			private int missBlocked;
+			private readonly Dictionary<string, int> missBlockedBy = new Dictionary<string, int>();
 			private int missSight;
 			private int missCramped;
 			private int missPushedFar;
@@ -2437,7 +2447,7 @@ namespace VikingVillages
 				{
 					return(floor + ": the piece's size couldn't be measured");
 				}
-				string tried = floor + ": " + missTried + " spots tried for a piece " + missWidth + "x" + missDepth + " cells along the wall and out from it - " + missStanding + " on cells something stands on or with no floor, " + missKeptClear + " on cells kept clear by a door or in front of a station, " + missTaken + " on cells taken by pieces laid out, " + missBlocked + " with something already standing in the way, " + missSight + " standing between a door and a bed or chest, " + missCramped + " leaving the house too hard to get around";
+				string tried = floor + ": " + missTried + " spots tried for a piece " + missWidth + "x" + missDepth + " cells along the wall and out from it - " + missStanding + " on cells something stands on or with no floor, " + missKeptClear + " on cells kept clear by a door or in front of a station, " + missTaken + " on cells taken by pieces laid out, " + missBlocked + " with something already standing in the way" + DescribeInTheWay(missBlockedBy) + ", " + missSight + " standing between a door and a bed or chest, " + missCramped + " leaving the house too hard to get around";
 				if (!missNear)
 				{
 					return(tried);
@@ -2455,6 +2465,7 @@ namespace VikingVillages
 				missKeptClear = 0;
 				missTaken = 0;
 				missBlocked = 0;
+				missBlockedBy.Clear();
 				missSight = 0;
 				missCramped = 0;
 				missPushedFar = 0;
@@ -2906,14 +2917,30 @@ namespace VikingVillages
 				HashSet<string> names = new HashSet<string>();
 				foreach (Collider collider in standing)
 				{
-					ZNetView view = collider.GetComponentInParent<ZNetView>();
-					string name = ((collider.gameObject.layer == terrain) ? "terrain" : ((view != null) ? Utils.GetPrefabName(view.gameObject) : collider.gameObject.name));
+					string name = StandingName(collider, terrain);
 					if (names.Add(name))
 					{
 						standingCells.TryGetValue(name, out int count);
 						standingCells[name] = count + 1;
 					}
 				}
+			}
+
+			/// <summary>
+			/// Names something standing in the house for the log, by its prefab - or the collider's name for what isn't a
+			/// networked object, and "terrain" for the ground
+			/// </summary>
+			/// <param name="collider">Its collider</param>
+			/// <param name="terrain">The terrain's layer</param>
+			/// <returns>The name</returns>
+			private static string StandingName(Collider collider, int terrain)
+			{
+				if (collider.gameObject.layer == terrain)
+				{
+					return("terrain");
+				}
+				ZNetView view = collider.GetComponentInParent<ZNetView>();
+				return((view != null) ? Utils.GetPrefabName(view.gameObject) : collider.gameObject.name);
 			}
 
 			/// <summary>
@@ -3197,7 +3224,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				foreach (WallSpot spot in WallSpots(width, depth))
+				foreach (WallSpot spot in WallSpots(width, depth, WallGapMost))
 				{
 					if (TryWallSpot(prefabName, size, spot, width, depth))
 					{
@@ -3235,17 +3262,18 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Lists the spots along the walls a piece is tried at, in turn - every wall right against it before any a
-			/// cell out from one, starting from a random wall and a random spot along each, and leaving out spots that run
-			/// past the end of a wall
+			/// cell out from one, and those before any two cells out, starting from a random wall and a random spot along
+			/// each, and leaving out spots that run past the end of a wall
 			/// </summary>
 			/// <param name="width">How many cells the piece takes along a wall</param>
 			/// <param name="depth">How many cells it takes out from a wall</param>
+			/// <param name="gapMost">The most cells out from a wall it stands (see WallGapMost and StationGapMost)</param>
 			/// <returns>The spots</returns>
-			private List<WallSpot> WallSpots(int width, int depth)
+			private List<WallSpot> WallSpots(int width, int depth, int gapMost)
 			{
 				List<WallSpot> spots = new List<WallSpot>();
 				int start = Random.Range(0, 4);
-				for (int gap = 0; gap <= 1; gap++)
+				for (int gap = 0; gap <= gapMost; gap++)
 				{
 					for (int side = 0; side < 4; side++)
 					{
@@ -3359,7 +3387,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Finds the spot along the walls for a crafting station where the most of its upgrades fit beside it (see
 			/// LayOutUpgrades) - the first spot where they all do, or else the first where the most do - trying the
-			/// station and its upgrades at each spot it fits and taking them back out, so the layout is left as it was
+			/// station and its upgrades at each spot it fits, up to StationGapMost cells out from a wall, and taking them
+			/// back out, so the layout is left as it was
 			/// </summary>
 			/// <param name="prefabName">The station's prefab</param>
 			/// <param name="upgrades">The prefabs of the upgrades it needs, in the order they're added</param>
@@ -3373,7 +3402,7 @@ namespace VikingVillages
 					return(-1);
 				}
 				int bestFitted = -1;
-				foreach (WallSpot spot in WallSpots(width, depth))
+				foreach (WallSpot spot in WallSpots(width, depth, StationGapMost))
 				{
 					if (!TryWallSpot(prefabName, size, spot, width, depth))
 					{
@@ -3459,8 +3488,8 @@ namespace VikingVillages
 			/// Places a piece against one of the house's walls within reach of a point, back to the wall and facing into
 			/// the house - right against a wall before a cell out from one, and the nearest the point first - sliding it
 			/// along the wall toward the point when its cells leave it out of reach (see SlideToward), and for a station's
-			/// upgrade a cell out from the wall, backing it up toward the wall when that's still not near enough (see
-			/// BackToward)
+			/// upgrade, which can stand up to StationGapMost cells out from the wall, backing it up toward the wall when
+			/// that's still not near enough (see BackToward)
 			/// </summary>
 			/// <param name="prefabName">The piece</param>
 			/// <param name="point">The point, like the crafting station it's an upgrade of</param>
@@ -3483,7 +3512,8 @@ namespace VikingVillages
 				// A spot a little out of reach can still be tried, since the piece can slide along the wall toward the point
 				float slideMost = SlideRoom(width, size.size.x) + Cell;
 				List<WallSpot> spots = new List<WallSpot>();
-				for (int gap = 0; gap <= 1; gap++)
+				int gapMost = (station.HasValue ? StationGapMost : WallGapMost);
+				for (int gap = 0; gap <= gapMost; gap++)
 				{
 					for (int quarter = 0; quarter < 4; quarter++)
 					{
@@ -3532,7 +3562,7 @@ namespace VikingVillages
 					{
 						SlideToward(Placed.Count - 1, size, point, spot, width, depth, station);
 					}
-					if (station.HasValue && spot.Gap == 1 && Vector3.Distance(Placed[Placed.Count - 1].Position, point) > reach)
+					if (station.HasValue && spot.Gap > 0 && Vector3.Distance(Placed[Placed.Count - 1].Position, point) > reach)
 					{
 						BackToward(Placed.Count - 1, size, point, depth);
 					}
@@ -3689,9 +3719,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Backs a piece laid out a cell out from a wall up toward the wall when a point stands nearer the wall than it
-			/// does, no farther than the room its cells leave behind it, so it stands as near the point as it can - like
-			/// an upgrade deeper than its station, which stands farther out from the wall in the middle of its cells
+			/// Backs a piece laid out a cell or more out from a wall up toward the wall when a point stands nearer the wall
+			/// than it does, no farther than the room its cells leave behind it, so it stands as near the point as it can -
+			/// like an upgrade deeper than its station, which stands farther out from the wall in the middle of its cells -
+			/// stopping short of anything standing behind it, like a roof's low eaves over a tall upgrade
 			/// </summary>
 			/// <param name="index">The piece's place among the pieces laid out</param>
 			/// <param name="size">Its size</param>
@@ -3702,6 +3733,15 @@ namespace VikingVillages
 				Placement placement = Placed[index];
 				Vector3 back = placement.Rotation * Vector3.back;
 				float room = Mathf.Min(SlideRoom(depth, size.size.z), Vector3.Dot(point - placement.Position, back));
+				if (room <= 0f)
+				{
+					return;
+				}
+				PieceBox(size, placement.Position, placement.Rotation, out Vector3 center, out Vector3 half);
+				if (BoxCastStanding(center, half, back, placement.Rotation, room + FitSlack, out RaycastHit hit))
+				{
+					room = Mathf.Min(room, hit.distance - FitSlack);
+				}
 				if (room <= 0f)
 				{
 					return;
@@ -3817,9 +3857,13 @@ namespace VikingVillages
 				missTried++;
 				Vector3 position = Origin(size, rotation, taken);
 				PieceBox(size, position, rotation, out Vector3 boxCenter, out Vector3 half);
-				if (System.Array.Exists(Physics.OverlapBox(boxCenter, half, rotation, pieceMask, QueryTriggerInteraction.Ignore), (Collider collider) => !Gone(collider)))
+				Collider inTheWay = System.Array.Find(Physics.OverlapBox(boxCenter, half, rotation, pieceMask, QueryTriggerInteraction.Ignore), (Collider collider) => !Gone(collider));
+				if (inTheWay != null)
 				{
 					missBlocked++;
+					string name = StandingName(inTheWay, LayerMask.NameToLayer("terrain"));
+					missBlockedBy.TryGetValue(name, out int count);
+					missBlockedBy[name] = count + 1;
 					return(false);
 				}
 				if (CutsSight(boxCenter, half, rotation))
@@ -4119,14 +4163,42 @@ namespace VikingVillages
 		/// <returns>The description, like "8 with no floor, 30 by woodwall, 12 by wood_pole"</returns>
 		internal static string DescribeBlocked(int floorless, Dictionary<string, int> standing)
 		{
-			List<KeyValuePair<string, int>> counts = new List<KeyValuePair<string, int>>(standing);
-			counts.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => ((a.Value != b.Value) ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key)));
 			List<string> parts = new List<string> { floorless + " with no floor" };
-			foreach (KeyValuePair<string, int> count in counts)
+			parts.AddRange(CountsByName(standing));
+			return(string.Join(", ", parts));
+		}
+
+		/// <summary>
+		/// Describes what stood in the way of the spots tried for a piece for the log - how many spots each thing stood
+		/// in the way of, the most first and by name among those alike, in brackets
+		/// </summary>
+		/// <param name="inTheWay">How many spots each thing stood in the way of, by its name</param>
+		/// <returns>The description with a space before it, like " (3 by wood_roof_45, 1 by bed)", or nothing when
+		/// nothing stood in the way</returns>
+		internal static string DescribeInTheWay(Dictionary<string, int> inTheWay)
+		{
+			if (inTheWay.Count == 0)
+			{
+				return("");
+			}
+			return(" (" + string.Join(", ", CountsByName(inTheWay)) + ")");
+		}
+
+		/// <summary>
+		/// Lists counts by name for the log, the most first and by name among those alike
+		/// </summary>
+		/// <param name="counts">The counts, by name</param>
+		/// <returns>Each count, like "30 by woodwall"</returns>
+		private static List<string> CountsByName(Dictionary<string, int> counts)
+		{
+			List<KeyValuePair<string, int>> sorted = new List<KeyValuePair<string, int>>(counts);
+			sorted.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => ((a.Value != b.Value) ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key)));
+			List<string> parts = new List<string>();
+			foreach (KeyValuePair<string, int> count in sorted)
 			{
 				parts.Add(count.Value + " by " + count.Key);
 			}
-			return(string.Join(", ", parts));
+			return(parts);
 		}
 
 		/// <summary>

@@ -820,25 +820,62 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a forge's bellows laid out in the four cells beside it along the wall, a cell out from it, ends
-		/// within its 1.9 meters of the forge on either side once slid to meet the forge and backed up in its cells -
-		/// the bellows' footprint sitting 0.057 meters off its origin, toward its left
+		/// Works out how far a forge's bellows end from the forge when laid out in the four cells beside it along the
+		/// wall, once slid to meet the forge and backed up in their cells - the forge 1.8 by 1 meters in 4x2 cells, the
+		/// bellows 1.76 by 1.59 meters in 4x4 cells, their footprint sitting 0.057 meters off their origin, toward their
+		/// left
 		/// </summary>
 		/// <param name="side">1 for the bellows on the forge's right, -1 on its left</param>
-		[Theory]
-		[InlineData(1f)]
-		[InlineData(-1f)]
-		public void BellowsReachTheForgeFromEitherSide(float side)
+		/// <param name="forgeGap">How many cells out from the wall the forge stands</param>
+		/// <param name="bellowsGap">How many cells out from the wall the bellows stand</param>
+		/// <returns>The distance between their origins, in meters</returns>
+		private static float BellowsFromForge(float side, int forgeGap, int bellowsGap)
 		{
-			// Along the wall and out from it, in meters from the grid's edge, the forge's 4x2 cells' middle at the origin
-			Vector2 forge = new Vector2(0f, 1f);
+			// Along the wall and out from it, in meters from the grid's edge, the forge's cells' middle at its origin
+			Vector2 forge = new Vector2(0f, (forgeGap + 1) * 0.5f);
 			float offset = -0.0572f;
-			Vector2 cells = new Vector2(side * 2f, 1.5f);
+			Vector2 cells = new Vector2(side * 2f, (bellowsGap + 2) * 0.5f);
 			Vector2 bellows = new Vector2(cells.x - offset, cells.y);
 			float meet = VillageFurnishing.SlideToMeet(cells, new Vector2(1.7606f / 2f, 1.5946f / 2f), forge, new Vector2(0.9f, 0.5f));
 			bellows.x -= side * Mathf.Min(meet, VillageFurnishing.SlideRoom(4, 1.7606f) + 0.5f);
 			bellows.y -= Mathf.Min(VillageFurnishing.SlideRoom(4, 1.5946f), bellows.y - forge.y);
-			Assert.InRange(Vector2.Distance(bellows, forge), 0f, 1.9f);
+			return(Vector2.Distance(bellows, forge));
+		}
+
+		/// <summary>
+		/// Checks that a forge's bellows laid out beside it along the wall, as many cells out from it as the forge -
+		/// one, or two to clear a roof's low eaves - end within their 1.9 meters of the forge on either side
+		/// </summary>
+		/// <param name="side">1 for the bellows on the forge's right, -1 on its left</param>
+		/// <param name="gap">How many cells out from the wall the forge and the bellows stand</param>
+		[Theory]
+		[InlineData(1f, 1)]
+		[InlineData(-1f, 1)]
+		[InlineData(1f, 2)]
+		[InlineData(-1f, 2)]
+		public void BellowsReachTheForgeFromEitherSide(float side, int gap)
+		{
+			Assert.InRange(BellowsFromForge(side, gap, gap), 0f, 1.9f);
+		}
+
+		/// <summary>
+		/// Checks what stood in the way of the spots tried for a piece is listed in brackets, what stood in the way of
+		/// the most first and by name among those alike
+		/// </summary>
+		[Fact]
+		public void DescribesWhatStoodInTheWayTheMostFirst()
+		{
+			Dictionary<string, int> inTheWay = new Dictionary<string, int> { { "bed", 1 }, { "wood_roof_45", 3 }, { "VikingPC", 1 } };
+			Assert.Equal(" (3 by wood_roof_45, 1 by VikingPC, 1 by bed)", VillageFurnishing.DescribeInTheWay(inTheWay));
+		}
+
+		/// <summary>
+		/// Checks that nothing standing in the way adds nothing
+		/// </summary>
+		[Fact]
+		public void DescribesNothingInTheWay()
+		{
+			Assert.Equal("", VillageFurnishing.DescribeInTheWay(new Dictionary<string, int>()));
 		}
 
 		/// <summary>
