@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Kriona.Areas;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -304,8 +305,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Measures how far a point is past the edge of the nearest of some circles, seen from above
+		/// </summary>
+		/// <param name="circles">Each circle's middle and radius</param>
+		/// <param name="point">The point</param>
+		/// <returns>The distance, in meters - less than 0 inside one, float.MaxValue with no circles</returns>
+		internal static float PastCircles(List<KeyValuePair<Vector3, float>> circles, Vector3 point)
+		{
+			float nearest = float.MaxValue;
+			foreach (KeyValuePair<Vector3, float> circle in circles)
+			{
+				nearest = Mathf.Min(nearest, AreaCircles.DistanceXZ(circle.Key, point) - circle.Value);
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Measures how far a point is past the edge of the nearest of some squares of the same size, across the square
+		/// (see SquareDistance)
+		/// </summary>
+		/// <param name="middles">Each square's middle</param>
+		/// <param name="reach">How far each square reaches from its middle, in meters</param>
+		/// <param name="point">The point</param>
+		/// <returns>The distance, in meters - less than 0 inside one, float.MaxValue with no squares</returns>
+		internal static float PastSquares(List<Vector3> middles, float reach, Vector3 point)
+		{
+			float nearest = float.MaxValue;
+			foreach (Vector3 middle in middles)
+			{
+				nearest = Mathf.Min(nearest, SquareDistance(middle, point) - reach);
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Describes a distance past an edge for the log
+		/// </summary>
+		/// <param name="past">How far past the edge, in meters - less than 0 inside it</param>
+		/// <returns>The description, like "12m past" or "5m inside"</returns>
+		internal static string PastOrInside(float past)
+		{
+			return(((past > 0f) ? past.ToString("F0") + "m past" : Mathf.Abs(past).ToString("F0") + "m inside"));
+		}
+
+		/// <summary>
 		/// Describes where a point stands against the area the game runs things in around this client's player - how far
-		/// it is from the middle of the player's zone, against how far the area reaches, and where the player is
+		/// it is from the middle of the player's zone, against how far the area reaches, and where the player is - then
+		/// against what this client runs through the Viking wards and cities it reaches (see DescribeWardArea) and the
+		/// village its player is in (see DescribeCover)
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The description</returns>
@@ -324,7 +371,60 @@ namespace VikingVillages
 				text += " and " + Utils.DistanceXZ(middle, point).ToString("F0") + "m out on a circle reaching " + (RoundReach * zoneSize).ToString("F0") + "m";
 			}
 			Player player = Player.m_localPlayer;
-			return(text + ", from " + middle.ToString("F0") + ", the middle of the zone " + ((player != null) ? "of the player at " + player.transform.position.ToString("F0") : "this client runs around"));
+			text += ", from " + middle.ToString("F0") + ", the middle of the zone " + ((player != null) ? "of the player at " + player.transform.position.ToString("F0") : "this client runs around");
+			return(text + "; " + DescribeWardArea(point, SquareReach(distance.NearSimulationDistance) * zoneSize) + "; " + DescribeCover(point));
+		}
+
+		/// <summary>
+		/// Describes where a point stands against what this client runs through the Viking wards and cities it reaches
+		/// (see AreaRunner.Local) - how far past the circles of the cities run whole and the squares around the wards it
+		/// is, whether it's in a village they leave out, and whether its zone is among those they load, where everything
+		/// is made though only what's in a circle or square is run
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far the square around each ward reaches from the middle of its zone, in meters</param>
+		/// <returns>The description</returns>
+		private static string DescribeWardArea(Vector3 point, float reach)
+		{
+			AreaRunner.Area area = AreaRunner.Local();
+			if (area.Centers.Count == 0 && area.Whole.Count == 0)
+			{
+				return("no Viking ward or city reached");
+			}
+			List<string> parts = new List<string>();
+			if (area.Whole.Count > 0)
+			{
+				parts.Add(PastOrInside(PastCircles(area.Whole, point)) + " the nearest of the " + area.Whole.Count + " city circles run whole");
+			}
+			if (area.Centers.Count > 0)
+			{
+				List<Vector3> middles = area.Centers.ConvertAll((Vector3 center) => ZoneSystem.GetZonePos(ZoneSystem.GetZone(center)));
+				parts.Add(PastOrInside(PastSquares(middles, reach, point)) + " the square around the nearest of the " + area.Centers.Count + " wards reached");
+			}
+			if (AreaCircles.InAny(area.Excluded, point))
+			{
+				parts.Add("in a village the wards leave out");
+			}
+			bool loaded = AreaCircles.InZones(area.ZoneSet, area.Excluded, ZoneSystem.GetZone(point), point);
+			parts.Add("its zone " + (loaded ? "among" : "not among") + " the " + area.Zones.Count + " zones they load");
+			return("through the wards: " + string.Join(", ", parts));
+		}
+
+		/// <summary>
+		/// Describes where a point stands against the village this client's player is in, whose ground this client runs
+		/// as far as it's loaded (see VillageSimulation.CoversRun)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The description</returns>
+		private static string DescribeCover(Vector3 point)
+		{
+			if (ZDOMan.instance == null || !VillageSimulation.LocalCover(out Vector3 middle, out float radius))
+			{
+				return("the player in no village, so no cover");
+			}
+			float reach = radius + VillageSimulation.CoverMargin;
+			bool covered = VillageSimulation.CoversRun(point, ZNet.instance.GetReferencePosition(), ZDOMan.GetSessionID());
+			return("cover: " + PastOrInside(AreaCircles.DistanceXZ(middle, point) - reach) + " the " + reach.ToString("F0") + "m around the middle of the village the player is in, at " + middle.ToString("F0") + " - " + (covered ? "run here through it" : "not run through it"));
 		}
 
 		/// <summary>

@@ -6,7 +6,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how the test log writes the game's time of day, names a run's file, tells one kind of exception from
-	/// another, describes the pieces a village hasn't noted, and times a frame and a snapshot
+	/// another, describes the pieces a village hasn't noted, times a frame and a snapshot, and measures how far a point
+	/// is past the areas run around it
 	/// </summary>
 	public class TestLogTests
 	{
@@ -213,6 +214,54 @@ namespace VikingVillages.Tests
 			string text = TestLog.DescribeSnapshotTime(2532L, parts, 1000L);
 			Assert.StartsWith("2532ms - frames 2ms, perf report 0ms, exceptions 0ms, villages 2400ms, ", text);
 			Assert.EndsWith(", writing out 130ms", text);
+		}
+
+		/// <summary>
+		/// Checks that a point's distance past the nearest circle is measured from its edge, seen from above, less than 0
+		/// inside one - the Meadows-8 run's frozen goblin stood just past the city's 160m circle
+		/// </summary>
+		[Fact]
+		public void PastCirclesMeasuresFromTheNearestEdge()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>>
+			{
+				new KeyValuePair<Vector3, float>(new Vector3(0f, 0f, 0f), 50f),
+				new KeyValuePair<Vector3, float>(new Vector3(200f, 0f, 0f), 20f)
+			};
+			Assert.Equal(10f, TestLog.PastCircles(circles, new Vector3(60f, 30f, 0f)), 3);
+			Assert.Equal(-20f, TestLog.PastCircles(circles, new Vector3(0f, 0f, 30f)), 3);
+			Assert.Equal(5f, TestLog.PastCircles(circles, new Vector3(175f, 0f, 0f)), 3);
+			Assert.Equal(float.MaxValue, TestLog.PastCircles(new List<KeyValuePair<Vector3, float>>(), Vector3.zero));
+			List<KeyValuePair<Vector3, float>> city = new List<KeyValuePair<Vector3, float>>
+			{
+				new KeyValuePair<Vector3, float>(new Vector3(-3100f, 35f, 3250f), 160f)
+			};
+			Assert.InRange(TestLog.PastCircles(city, new Vector3(-3067f, 35f, 3093f)), 0.1f, 1f);
+		}
+
+		/// <summary>
+		/// Checks that a point's distance past the nearest square is measured across the square, the farther of the two
+		/// ways along the ground, less than 0 inside one
+		/// </summary>
+		[Fact]
+		public void PastSquaresMeasuresAcrossTheSquare()
+		{
+			List<Vector3> middles = new List<Vector3> { new Vector3(0f, 0f, 0f), new Vector3(256f, 0f, 0f) };
+			Assert.Equal(4f, TestLog.PastSquares(middles, 96f, new Vector3(50f, 0f, -100f)), 3);
+			Assert.Equal(-46f, TestLog.PastSquares(middles, 96f, new Vector3(50f, 0f, 10f)), 3);
+			Assert.Equal(-96f, TestLog.PastSquares(middles, 96f, new Vector3(256f, 0f, 0f)), 3);
+			Assert.Equal(float.MaxValue, TestLog.PastSquares(new List<Vector3>(), 96f, Vector3.zero));
+		}
+
+		/// <summary>
+		/// Checks that a distance past an edge is written as past it, and one inside as inside it
+		/// </summary>
+		[Fact]
+		public void PastOrInsideWritesTheSide()
+		{
+			Assert.Equal("12m past", TestLog.PastOrInside(12.2f));
+			Assert.Equal("5m inside", TestLog.PastOrInside(-5f));
+			Assert.Equal("0m inside", TestLog.PastOrInside(0f));
 		}
 	}
 }
