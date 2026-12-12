@@ -29,18 +29,10 @@ namespace VikingVillages
 		private const float LogUnderDepth = 1f;
 
 		/// <summary>
-		/// How far above a point what's under it is looked for, straight down to as far below it (see DescribeUnder), and
-		/// above the viking's feet the top of a piece it's sunk into (see LogSunk), in meters
+		/// How far above a point what's under it is looked for, straight down to as far below it (see DescribeUnder), in
+		/// meters
 		/// </summary>
 		private const float LogUnderLook = 1.5f;
-
-		/// <summary>
-		/// How far under the top of a piece the viking's feet have to be to be written as sunk into it, in meters, and the
-		/// radius of the ball, that far above its feet, that has to touch the piece too, so a piece only over its head
-		/// doesn't count
-		/// </summary>
-		private const float LogInsideDepth = 0.3f;
-		private const float LogInsideProbe = 0.1f;
 
 		/// <summary>
 		/// The layers what's under a point is looked for on - the ground and the solid pieces and things standing on it,
@@ -910,39 +902,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the piece the viking's feet are sunk into - a solid piece whose top, straight above its feet, stands
-		/// more than LogInsideDepth over them, with a ball LogInsideProbe across just above its feet touching it, so a
-		/// piece over its head, like a stair it walks under, doesn't count
-		/// </summary>
-		/// <param name="feet">Where its feet are</param>
-		/// <param name="piece">Given the piece's collider, or null when there's none</param>
-		/// <param name="top">Given the height of the piece's top over its feet</param>
-		/// <returns>True when its feet are sunk into one</returns>
-		private static bool LogSunk(Vector3 feet, out Collider piece, out float top)
-		{
-			piece = null;
-			top = feet.y;
-			if (!Physics.Raycast(feet + Vector3.up * LogUnderLook, Vector3.down, out RaycastHit hit, LogUnderLook, UnderMask(), QueryTriggerInteraction.Ignore))
-			{
-				return(false);
-			}
-			if (hit.point.y - feet.y <= LogInsideDepth || hit.collider.GetComponentInParent<Piece>() == null)
-			{
-				return(false);
-			}
-			foreach (Collider touched in Physics.OverlapSphere(feet + Vector3.up * (LogInsideProbe * 2f), LogInsideProbe, UnderMask(), QueryTriggerInteraction.Ignore))
-			{
-				if (touched == hit.collider)
-				{
-					piece = touched;
-					top = hit.point.y;
-					return(true);
-				}
-			}
-			return(false);
-		}
-
-		/// <summary>
 		/// Describes for the log what's under a point - the first solid thing straight down from LogUnderLook above it
 		/// to as far below it, and how far its top is from the point
 		/// </summary>
@@ -1017,7 +976,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
-		/// coming to it from outside (see LogArriving), being under the ground, its feet sunk into a piece (see LogSunk),
+		/// coming to it from outside (see LogArriving), being under the ground, its feet sunk into a piece (see SunkPieces),
 		/// when it's held on no bed or seat, swimming, being badly hurt, its gear left
 		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - on the client that runs
 		/// its life
@@ -1080,7 +1039,7 @@ namespace VikingVillages
 			}
 			if (attachPoint == null && !humanoid.IsAttached())
 			{
-				bool inside = LogSunk(position, out Collider piece, out float top);
+				bool inside = SunkPieces.Find(position, out Collider piece, out float top);
 				if (inside != logInside)
 				{
 					logInside = inside;

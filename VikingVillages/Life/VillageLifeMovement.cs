@@ -277,6 +277,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When the viking next looks for a piece its feet are sunk into (see LiftOutOfPiece), by Time.time - 0 so it looks
+		/// in its first update after loading - how often it looks, in seconds, and how far around the piece's top straight
+		/// above its feet a spot on the navmesh to lift it to is looked for, in meters
+		/// </summary>
+		private float nextLiftCheck;
+		private const float LiftCheckInterval = 2f;
+		private const float LiftReach = 1.5f;
+
+		/// <summary>
+		/// Lifts a viking standing on the ground down inside a building piece, like a floor, back onto the piece's top -
+		/// onto the navmesh there, by the top straight above its feet - looking in its first update after loading and
+		/// every LiftCheckInterval seconds, since one sunk into a floor can't step or jump up out of it, and its paths
+		/// start on the floor's top as if it stood there already. It's left where it is while the piece's top stands more
+		/// than SunkPieces.LiftMax above its feet, or the navmesh there isn't built yet, looking again later
+		/// </summary>
+		private void LiftOutOfPiece()
+		{
+			if (Time.time < nextLiftCheck || attachPoint != null || inBed || humanoid.IsAttached() || !humanoid.IsOnGround())
+			{
+				return;
+			}
+			nextLiftCheck = Time.time + LiftCheckInterval;
+			Vector3 feet = transform.position;
+			if (!SunkPieces.Find(feet, out Collider piece, out float top) || !SunkPieces.Liftable(feet.y, top))
+			{
+				return;
+			}
+			if (!NavmeshPoints.FindValidPoint(out Vector3 spot, new Vector3(feet.x, top, feet.z), LiftReach, Pathfinding.AgentType.Humanoid) || !SunkPieces.OnTop(spot.y, top))
+			{
+				return;
+			}
+			Vector3 lifted = PutAt(spot);
+			TestLog.Count("Troubles", "lifted out of a piece");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Lifted: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " had its feet " + (top - feet.y).ToString("F2") + "m down inside " + DescribeCollider(piece) + ", so it's put on its top at " + lifted.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a viking that moved off where it stood got anywhere, which starts its tries at walking over
 		/// for FreeIfTrapped - it strayed from where they started counting (see Strayed), or, in its village, stands
 		/// where it has a way to the village's open ground (see WayToOpenGround), looked for at most every

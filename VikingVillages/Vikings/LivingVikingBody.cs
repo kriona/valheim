@@ -61,6 +61,11 @@ namespace VikingVillages
 		public VikingAdrenaline Adrenaline { get; private set; }
 
 		/// <summary>
+		/// Holds the viking still when the piece it stands on unloads before it does (see UnloadHold)
+		/// </summary>
+		private UnloadHold unloadHold;
+
+		/// <summary>
 		/// The viking's own frost modifier from its prefab, the name it was last checked for frost immunity by and
 		/// whether that name makes it immune (see FrostImmune)
 		/// </summary>
@@ -113,6 +118,7 @@ namespace VikingVillages
 			ownFrost = m_damageModifiers.m_frost;
 			Powers = new VikingPowers(this);
 			Adrenaline = new VikingAdrenaline(this);
+			unloadHold = new UnloadHold(this);
 		}
 
 		/// <summary>
@@ -264,7 +270,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Keeps the height the viking falls from at where it stands while another client owns it, since the game only
 		/// follows it on the client that owns it - so a viking handed back to this client doesn't land from where it was
-		/// when this client last had it
+		/// when this client last had it - and on the client that owns it, holds it still when the piece it stands on
+		/// unloads before it does (see UnloadHold)
 		/// </summary>
 		/// <param name="fixedDeltaTime">Seconds since the last physics update</param>
 		public override void CustomFixedUpdate(float fixedDeltaTime)
@@ -273,11 +280,13 @@ namespace VikingVillages
 			if (m_nview != null && m_nview.IsValid() && !m_nview.IsOwner())
 			{
 				m_maxAirAltitude = transform.position.y;
+				unloadHold.Forget();
 			}
 			else if (m_nview != null && m_nview.IsValid())
 			{
 				RegainStamina(fixedDeltaTime);
 				Adrenaline.Update(fixedDeltaTime);
+				unloadHold.Update();
 			}
 		}
 

@@ -183,8 +183,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether this game keeps a point loaded - in a zone loaded around its player's reference position, or
-		/// among the zones around the wards it runs (see AreaRunner.Local) - rather than unloading it, when a viking there
-		/// can still be running for a few seconds while the ground, buildings and navmesh around it go
+		/// among the zones around the wards it runs (see AreaRunner.Local) and out of the villages that area leaves out,
+		/// the way AreaRunner.AddObjects lists their objects - rather than unloading it, when a viking there can still be
+		/// running for a few seconds while the ground, buildings and navmesh around it go
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>True when it does</returns>
@@ -198,7 +199,8 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(AreaRunner.Local().Zones.Contains(ZoneSystem.GetZone(point)));
+			AreaRunner.Area area = AreaRunner.Local();
+			return(area.Zones.Contains(ZoneSystem.GetZone(point)) && !AreaCircles.InAny(area.Excluded, point));
 		}
 
 		/// <summary>
