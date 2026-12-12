@@ -486,19 +486,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much a fall would hurt the viking, the way the game works out a player's (see
+		/// Character.UpdateGroundContact) - by the fall's height, less what its effects take off it, like a feather cape's
+		/// </summary>
+		/// <param name="height">How far it falls, in meters</param>
+		/// <returns>The damage before its armor, or 0 when the fall doesn't hurt it</returns>
+		public float FallDamage(float height)
+		{
+			if (!TakesFallDamage())
+			{
+				return(0f);
+			}
+			float damage = VikingBodyRules.FallDamage(height);
+			if (damage <= 0f)
+			{
+				return(0f);
+			}
+			m_seman.ModifyFallDamage(damage, ref damage);
+			return(Mathf.Max(0f, damage));
+		}
+
+		/// <summary>
 		/// Hurts the viking for a fall the way the game hurts a player - by the fall's height, less what its effects take
-		/// off it, like a feather cape's (see Character.UpdateGroundContact) - through its armor (see VikingArmorPatch),
+		/// off it (see FallDamage) - through its armor (see VikingArmorPatch),
 		/// keeping the fall as LastFall, with what it landed on, for the test log's line about it (see TestLog.OnHit)
 		/// </summary>
 		/// <param name="fall">The fall, from Falling as it touched the ground</param>
 		public void Land(Fall fall)
 		{
-			float damage = VikingBodyRules.FallDamage(fall.Height);
-			if (damage <= 0f)
-			{
-				return;
-			}
-			m_seman.ModifyFallDamage(damage, ref damage);
+			float damage = FallDamage(fall.Height);
 			if (damage <= 0f)
 			{
 				return;

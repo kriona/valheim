@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Keeps a PC viking from stepping off a ledge it would be hurt falling from - more than SafeDrop down onto
-	/// the ground or into water too shallow to swim in, or into water it shouldn't go in: the boiling sea around the
+	/// the ground or into water too shallow to swim in, unless its effects take all the fall's damage off, like a
+	/// feather cape's, or into water it shouldn't go in: the boiling sea around the
 	/// Ashlands, water in freezing weather it doesn't resist, or water with no way out on the navmesh. A move that would
 	/// step off is turned aside, up to 90 degrees either way, or stopped (see VikingDangerStepPatch)
 	/// </summary>
@@ -145,7 +146,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a step a heading takes the viking would hurt it - a fall, or water it shouldn't go in
+		/// Checks whether a step a heading takes the viking would hurt it - a fall that would hurt it through what its
+		/// effects take off it, like a feather cape's (see LivingVikingBody.FallDamage), or water it shouldn't go in
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="heading">The way it steps, flat on the ground and of length 1</param>
@@ -172,7 +174,7 @@ namespace VikingVillages
 				case Landing.Water:
 					return(!SafeWater(viking, new Vector3(ahead.x, water, ahead.z)));
 				default:
-					return(true);
+					return(viking.FallDamage(here.y - ground) > 0f);
 			}
 		}
 
