@@ -36,4 +36,37 @@ namespace VikingVillages
 			__result = VikingProtection.TakesIn(caster, target);
 		}
 	}
+
+	/// <summary>
+	/// Has a Viking, or one of a Dvergr envoy, comment on a shield a player's Staff of Protection just gave them (see
+	/// VikingProtection.Comment), on the client that owns them, where the game adds the shield
+	/// </summary>
+	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+	public static class VikingShieldCommentPatch
+	{
+		/// <summary>
+		/// Notes whether the creature is already shielded, so only a new shield draws a comment
+		/// </summary>
+		/// <param name="__instance">The creature hit</param>
+		/// <param name="hit">The hit</param>
+		/// <param name="__state">Set to whether a shield hit finds it unshielded</param>
+		private static void Prefix(Character __instance, HitData hit, out bool __state)
+		{
+			__state = (__instance.m_nview != null && __instance.m_nview.IsValid() && __instance.m_nview.IsOwner() && VikingProtection.IsShield(hit) && !__instance.GetSEMan().HaveStatusEffect(hit.m_statusEffectHash));
+		}
+
+		/// <summary>
+		/// Has the creature comment once a shield hit has shielded it
+		/// </summary>
+		/// <param name="__instance">The creature hit</param>
+		/// <param name="hit">The hit</param>
+		/// <param name="__state">Whether the hit found it unshielded</param>
+		private static void Postfix(Character __instance, HitData hit, bool __state)
+		{
+			if (__state && __instance.GetSEMan().HaveStatusEffect(hit.m_statusEffectHash))
+			{
+				VikingProtection.Comment(__instance, hit.GetAttacker() as Player);
+			}
+		}
+	}
 }

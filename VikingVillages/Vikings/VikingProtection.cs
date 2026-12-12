@@ -1,11 +1,14 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lets a player's Staff of Protection shield the PC and NPC Vikings and a Dvergr envoy that aren't their enemies
-	/// while their hits can't anger them, the same as it shields other players. The game's area spells take any creature that can be angered as an enemy of the player
-	/// who cast them, so a spell for allies passes the Vikings and the Dvergr by (see VikingProtectionPatch), and the
+	/// Lets a player's Staff of Protection shield the PC and NPC Vikings, a Dvergr envoy and a traveler's valkyrie that
+	/// aren't their enemies while their hits can't anger them, the same as it shields other players, and has the
+	/// Vikings comment on it. The game's area spells take any creature that can be angered as an enemy of the player
+	/// who cast them, so a spell for allies passes the Vikings, the Dvergr and the valkyries by (see VikingProtectionPatch), and the
 	/// hit it shields them with is turned away while the player's PvP is off (see VikingPvpPatch and TravelerPVPPatch)
 	/// </summary>
 	internal static class VikingProtection
@@ -30,10 +33,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player's spell for allies takes in a creature the game passes by - a PC or NPC Viking, or one
-		/// of a Dvergr envoy (see Envoy), that the player's hits can't anger, their PvP being off (see VikingPvpPatch), and
-		/// that isn't their enemy, angry at them or otherwise. A creature the player's hits can anger, with their PvP on
-		/// or a village's Dvergr Vikings, which PvP doesn't spare, is left to the game, which passes it by
+		/// How long after a Viking on this client comments on a player's shield another stays quiet about one from the
+		/// same player, in seconds, so a spell that shields several at once draws one comment
+		/// </summary>
+		private const float CommentGap = 3f;
+
+		/// <summary>
+		/// When a Viking on this client last commented on a shield from each player, by the player's ZDOID, in Time.time
+		/// seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> commentedAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Checks whether a player's spell for allies takes in a creature the game passes by - a PC or NPC Viking, one of
+		/// a Dvergr envoy (see Envoy) or a traveler's valkyrie (see TravelerPets.NeedsPVP), that the player's hits can't
+		/// anger, their PvP being off (see VikingPvpPatch and TravelerPVPPatch), and that isn't their enemy, angry at
+		/// them or, for the valkyrie, with her traveler angry at them. A creature the player's hits can anger, with their
+		/// PvP on or a village's Dvergr Vikings, which PvP doesn't spare, is left to the game, which passes it by
 		/// </summary>
 		/// <param name="caster">The player who cast it</param>
 		/// <param name="target">The creature</param>
@@ -44,11 +60,46 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!VikingCore.IsPlayerLikeViking(target) && !Envoy.Is(target))
+			if (!VikingCore.IsPlayerLikeViking(target) && !Envoy.Is(target) && !TravelerPets.NeedsPVP(target))
 			{
 				return(false);
 			}
 			return(!BaseAI.IsEnemy(caster, target));
+		}
+
+		/// <summary>
+		/// Has a Viking, or one of a Dvergr envoy, just shielded by a player comment on it (see ShieldSpeech) - unless
+		/// another on this client has just commented on a shield from the same player, so one cast draws one comment.
+		/// A Viking, Dvergr Viking or the envoy's Ambassador thanks the player by name, and the envoy's other Dvergr in a
+		/// few gruff words
+		/// </summary>
+		/// <param name="target">The creature shielded, owned by this client</param>
+		/// <param name="caster">The player who shielded it</param>
+		public static void Comment(Character target, Player caster)
+		{
+			if (target == null || caster == null)
+			{
+				return;
+			}
+			bool viking = VikingCore.IsLivingViking(target);
+			if (!viking && !Envoy.Is(target))
+			{
+				return;
+			}
+			ZDOID id = caster.GetZDOID();
+			if (commentedAt.TryGetValue(id, out float at) && Time.time - at < CommentGap)
+			{
+				return;
+			}
+			EnvoyLife envoy = (viking ? null : target.GetComponent<EnvoyLife>());
+			bool gruff = (envoy != null && !envoy.IsAmbassador());
+			string line = LineMemory.ChooseFor(target, (gruff ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks));
+			if (line == null)
+			{
+				return;
+			}
+			commentedAt[id] = Time.time;
+			VikingSpeech.Say(target, line.Replace("{0}", caster.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
 	}
 }
