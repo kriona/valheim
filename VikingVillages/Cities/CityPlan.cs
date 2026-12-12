@@ -210,10 +210,10 @@ namespace VikingVillages
 		internal const string SignpostPrefab = "sign_notext";
 
 		/// <summary>
-		/// One thing to build - a design's piece, a tree or wild plant a design marks, a stake, a farm's single piece, a
-		/// field's plant or a rock on a farm's bank (see CityBanks) - where it stands and which way it's turned, the
-		/// building it's part of (an index into Buildings, or -1), for a tree which kind, for a wild plant, a farm's piece
-		/// or a rock its prefab, for a plant its crop's key, whether it grows the crop's seeds and its field's quarter (see
+		/// One thing to build - a design's piece, a tree or wild plant a design marks, a stake, a farm's single piece, the
+		/// city's standing stone (see CityStone), a field's plant or a rock on a farm's bank (see CityBanks) - where it
+		/// stands and which way it's turned, the building it's part of (an index into Buildings, or -1), for a tree which
+		/// kind, for a wild plant, a farm's piece, the standing stone or a rock its prefab, for a plant its crop's key, whether it grows the crop's seeds and its field's quarter (see
 		/// CityFields), for a chest what it starts with (see CityStock), or null, for one of the Brewery's fermenters its
 		/// place among them, from 1, or 0 (see CityBrewing), and for a rock its size, as a share of its prefab's
 		/// </summary>
@@ -575,6 +575,7 @@ namespace VikingVillages
 			}
 			plan.AddStakes();
 			plan.AddRoadLanterns();
+			CityStone.Add(plan, new System.Random(seed ^ CityStone.Salt));
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				plan.AddFarm(farm, farmhouse);

@@ -1103,7 +1103,8 @@ namespace VikingVillages
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
 		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), a
-		/// rock on a farm's bank, or a sharp stake
+		/// rock on a farm's bank, the city's standing stone, marked as the city's so it can't be mined (see CityStone),
+		/// or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -1218,6 +1219,10 @@ namespace VikingVillages
 			if (item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == VillageTraining.DummyPrefab)
 			{
 				zdo.Set(VillageTraining.VillageKey, anchor);
+			}
+			if (item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == CityStone.Prefab)
+			{
+				zdo.Set(CityStone.StoneKey, true);
 			}
 		}
 
