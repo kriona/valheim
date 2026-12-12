@@ -51,6 +51,7 @@ namespace VikingVillages
 			RedoCommand.Register();
 			RepairBuildCommand.Register();
 			DevCommand.Register();
+			MistCommand.Register();
 			PlayerPoses.Register();
 		}
 	}

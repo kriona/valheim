@@ -97,8 +97,9 @@ namespace VikingVillages
 		/// Ends what the mod had going and takes away what it showed and added - its windows closed, with what was handed
 		/// over for a trade still waiting on its answer given back, everything it shows on screen and on the map, its
 		/// villages' player base areas, its parts on the game's players, animals, portals, boats and carts, its lines in
-		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires and the
-		/// hover text - stops watching PlanBuild's blueprints and forgets what it noted of the world
+		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires, the hover
+		/// text and the fog and mist (see MistCommand) - stops watching PlanBuild's blueprints and forgets what it noted
+		/// of the world
 		/// </summary>
 		private static void TurnOff()
 		{
@@ -113,6 +114,7 @@ namespace VikingVillages
 			VillageNameTags.RemoveAll();
 			VillageDebugPanel.Hide();
 			NavmeshView.Stop();
+			MistCommand.Show();
 			DebugHoverLayoutPatch.PutBack();
 			SpeechBubbles.Clear();
 			VillageArea.RemoveAll();
