@@ -80,7 +80,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DvergrHaveWordsForEveryEmote()
 		{
-			foreach (string emote in new[] { "wave", "comehere", "point", "pointme", "thumbsup", "nonono", "laugh", "shrug", "cheer", "roar", "challenge", "flex", "bow", "kneel", "cry", "despair", "blowkiss", "loveyou", "toast", "dance", "headbang", "vibe", "sit" })
+			foreach (string emote in new[] { "wave", "comehere", "point", "pointme", "thumbsup", "nonono", "laugh", "shrug", "cheer", "roar", "challenge", "flex", "bow", "kneel", "cry", "despair", "blowkiss", "loveyou", "toast", "dance", "headbang", "vibe", "sit", "shake", "kiss" })
 			{
 				Assert.True(EmoteSpeech.Dvergr.ContainsKey(emote), emote);
 			}

@@ -151,6 +151,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "LockKey", start);
 			CrowdPassing.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CrowdPassing", start);
+			PartnerEmotes.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "PartnerEmotes", start);
 			VillageLife.UpdateGoals();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageLife goals", start);
 			VillageQuests.Update();

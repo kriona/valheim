@@ -606,7 +606,7 @@ namespace VikingVillages
 		/// <returns>True while it walks back, so nothing else is done</returns>
 		private bool UpdateCityReturn(float dt)
 		{
-			// One shaking hands walks back once it's done
+			// One shaking hands or kissing a player walks back once it's done
 			if (Shaking())
 			{
 				return(false);

@@ -60,7 +60,8 @@ namespace VikingVillages
 		/// Answers a player's emote - going after an enemy they point out or cower from when it has no fight already,
 		/// saying hello once another viking has named it for them, and otherwise, out of a fight and the water, a word of
 		/// its own, with the same emote back for some (see EmoteSpeech.Mirrored), or greeting a player it doesn't know
-		/// yet, or hasn't seen for GreetAwayTime, who waves
+		/// yet, or hasn't seen for GreetAwayTime, who waves. It holds still facing a player holding out their hand for them
+		/// to shake it (see PartnerEmotes), and never kisses one
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="emote">The emote</param>
@@ -118,7 +119,16 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Face(player, EmoteFaceTime);
+			// It holds its hand out at its post for a player's handshake, which the player starts as they step up
+			if (emote == PlayerPoses.ShakeCommand)
+			{
+				Face(player, PartnerEmotes.HoldTime(body, player));
+				PartnerEmotes.SendAgree(body, player, emote);
+			}
+			else
+			{
+				Face(player, EmoteFaceTime);
+			}
 			if (EmoteSpeech.Mirrored.Contains(emote))
 			{
 				VikingPoses.Emote(body, emote);

@@ -24,7 +24,8 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Get out of the water](#get-out-of-the-water) | Always | Walk to dry ground | Yes |
 | [Walk back](#walk-back) | Always | Return when more than 75 m past the village's edge | Yes |
 | [Kiss their spouse](#kiss-their-spouse) | A city's married couple within 3 m of each other, as either goes to bed or leaves for work | Step in toward each other and kiss - going to bed, after a last chat | Yes |
-| [Shake hands](#shake-hands) | A city's Jarl meeting and parting from the Dvergr envoy's Ambassador, the Jarl's spouse from the other mage keeping with the Jarl, and its Merchant after a trade | Step in and clasp forearms | Yes |
+| [Shake hands](#shake-hands) | A city's Jarl meeting and parting from the Dvergr envoy's Ambassador, the Jarl's spouse from the other mage keeping with the Jarl, its Merchant after a trade, and a free Viking you hold your hand out to | Step in and clasp forearms | Yes |
+| [Kiss you](#kiss-you) | A free Viking who knows you well, when you lean in to kiss them | Step in and kiss | Yes |
 | [Mourn the dead](#mourn-the-dead) | Day or night | Grieve by a fallen Viking of their village, then put away their gear | Yes |
 | [Keep guard](#keep-guard) | During a raid | Stand around the fire, facing out, with their weapon drawn | No - they [shelter from the raid](#shelter-from-a-raid) |
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
@@ -318,8 +319,13 @@ A city's Jarl and Merchant shake hands with those they deal with, dropping what 
 - **Greeting visitors**, without leaving the talk: the first time one of the village's Vikings and a traveler, a wandering trader or their guard talk, whoever starts it steps in and shakes the other's hand as the talk starts - but not with one who sits by the fire through it (see [Travelers](#travelers) and [Wandering Traders](#wandering-traders)) - and a Viking who comes up to greet one of a Dvergr envoy steps in and shakes their hand as they get there, then talks, unless they sit in a chair (see [Dvergr Envoys](#dvergr-envoys))
 - **The Jarl** shakes the hand of the Dvergr envoy's Ambassador as the two meet inside the city's first gate, and again as they part there - and the Jarl's spouse that of the other mage keeping with the Jarl (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)). The traveler they welcome they shake hands with without leaving the talk, stepping in as the welcome starts (see [Welcome a Traveler](#welcome-a-traveler))
 - **The Merchant** shakes on each trade: with a wandering trader once they've traded with them (see [Trade With the Trader](#trade-with-the-trader)), with the Dvergr mage they strike their deal with once the two have talked it over (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)), and with you once you close their shop, when you bought or sold something there you didn't trade back (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
+- **You**, when you hold out your hand to a Viking in their free time (see [Emotes](LOGIC.md#emotes) in LOGIC.md)
 
 They walk to within 1.5 meters of whoever they shake hands with - when they're no more than 8 meters off - and step in for up to 2 seconds until they're 0.75 meters apart - 0.85 with one of the Dvergr, 1 when they kneel to them, and 0.95 between two, whose cloaks stand out wider - slowing to a quarter of their walk over the last half meter so they don't bump into them, then clasp forearms and stand facing them for the 3 seconds it lasts - kneeling to one of the Dvergr half a second before and standing back up after, so it lasts 4.3 (see [LOGIC.md](LOGIC.md)). They give up after 15 seconds of not getting to them, or once they're more than 16 meters off. A Viking or one of the Dvergr they go to stops and stands facing them until they're done.
+
+### Kiss You
+
+A Viking in their free time who knows you well - an old friend - kisses you back when you lean in to kiss them (see [Emotes](LOGIC.md#emotes) in LOGIC.md), dropping what they're doing. They walk to within 1.5 meters of you when you're no more than 8 meters off, step in for up to 2.5 seconds until you're half a meter apart, and kiss with the wedding's kiss (see [Wedding](EVENTS.md#wedding) in EVENTS.md), one heart rising over the two of you, as you lean in to them too. They stand facing you for the 4 seconds it lasts, then carry on. They give up after 15 seconds of not getting to you, or once you're more than 16 meters off.
 
 ### Mourn the Dead
 

@@ -342,6 +342,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Sends a handshake or kiss the local player aims at a viking to it alone, for its owner to answer (see
+		/// PartnerEmotes)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="player">The local player</param>
+		/// <param name="emote">PlayerPoses.ShakeCommand or PlayerPoses.KissCommand</param>
+		public static void SendFaced(Character viking, Player player, string emote)
+		{
+			EmoteContext context = new EmoteContext();
+			context.Skill = BestSkill(player);
+			Send(viking, player, emote, context.For(EmoteRole.Faced, 0, ZDOID.None));
+		}
+
+		/// <summary>
 		/// Sends an emote to a viking, for its owner to answer
 		/// </summary>
 		/// <param name="viking">The viking</param>

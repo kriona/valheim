@@ -104,6 +104,7 @@ namespace VikingVillages
 			IntroduceCommand.RegisterRpc();
 			VillageSpawnCommand.RegisterRpc();
 			QuestCommand.RegisterRpc();
+			PartnerEmotes.Register();
 			ZdoLink.Register();
 			VillagePaths.Register();
 			VillageLocations.Register();

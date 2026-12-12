@@ -915,7 +915,7 @@ namespace VikingVillages
 		/// Shows one of a petted animal's hearts rising from a spot, on this client only, since every client plays the kiss
 		/// </summary>
 		/// <param name="at">Where it rises from</param>
-		private void ShowHeart(Vector3 at)
+		internal static void ShowHeart(Vector3 at)
 		{
 			GameObject prefab = GamePrefabs.Find(HeartEffect);
 			if (prefab == null)

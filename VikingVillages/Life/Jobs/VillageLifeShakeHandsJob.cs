@@ -76,13 +76,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is going to shake hands with someone, shaking them, or having its hand shaken - which
-		/// keeps it where it is rather than walking back into its village or out of a pen, for the few seconds it takes
+		/// Checks whether the viking is going to shake hands with someone, shaking them, having its hand shaken, or going
+		/// to kiss a player or kissing them (see KissPlayerJob) - which keeps it where it is rather than walking back into
+		/// its village or out of a pen, for the few seconds it takes
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool Shaking()
 		{
-			return(job is ShakeHandsJob || (shakenBy != null && Time.time < shakenUntil));
+			return(job is ShakeHandsJob || job is KissPlayerJob || (shakenBy != null && Time.time < shakenUntil));
 		}
 
 		/// <summary>

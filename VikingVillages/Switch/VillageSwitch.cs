@@ -128,6 +128,7 @@ namespace VikingVillages
 			GhostPlayers.Forget();
 			TraderSpeech.RemoveFromLoaded();
 			PlayerPoses.RemoveFromLoaded();
+			PartnerEmotes.Clear();
 			TravelerPet.RemoveAll();
 			ValkyrieFlyover.Forget();
 			PortalRemarks.TurnOffAll();

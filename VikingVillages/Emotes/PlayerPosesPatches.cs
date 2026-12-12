@@ -7,8 +7,8 @@ using Valheim.UI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Gives every player the yawn and the stretch (see PlayerPoses) - the local player and the others this client
-	/// draws
+	/// Gives every player the yawn, the stretch, the kiss and the handshake they lead (see PlayerPoses.AddTo) - the local
+	/// player and the others this client draws
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.Awake))]
 	internal static class PlayerPosesAddPatch
@@ -19,15 +19,12 @@ namespace VikingVillages
 		/// <param name="__instance">The player</param>
 		private static void Postfix(Player __instance)
 		{
-			if (__instance.GetComponent<PlayerPoses>() == null)
-			{
-				__instance.gameObject.AddComponent<PlayerPoses>();
-			}
+			PlayerPoses.AddTo(__instance);
 		}
 	}
 
 	/// <summary>
-	/// Lists the yawn and the stretch with the game's emotes in the chat (see PlayerPoses.AddToEmoteList)
+	/// Lists the yawn, the stretch, the handshake and the kiss with the game's emotes in the chat (see PlayerPoses.AddToEmoteList)
 	/// </summary>
 	[HarmonyPatch(typeof(Chat), nameof(Chat.Awake))]
 	internal static class PlayerPosesChatListPatch
@@ -43,7 +40,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Adds the yawn and the stretch to the emote wheel (see PlayerPoses.AddToWheel)
+	/// Adds the yawn, the stretch, the handshake and the kiss to the emote wheel (see PlayerPoses.AddToWheel)
 	/// </summary>
 	[HarmonyPatch(typeof(EmoteGroupConfig), nameof(EmoteGroupConfig.InitRadialConfig))]
 	internal static class PlayerPosesWheelPatch
@@ -62,7 +59,7 @@ namespace VikingVillages
 			int found = result.FindAll((CodeInstruction instruction) => construct != null && instruction.Calls(construct)).Count;
 			if (found != 1)
 			{
-				Plugin.Log.LogWarning("Expected one RadialBase.ConstructRadial call in EmoteGroupConfig.InitRadialConfig but found " + found + " - the yawn and stretch aren't on the emote wheel");
+				Plugin.Log.LogWarning("Expected one RadialBase.ConstructRadial call in EmoteGroupConfig.InitRadialConfig but found " + found + " - the mod's emotes aren't on the emote wheel");
 				return(result);
 			}
 			int at = result.FindIndex((CodeInstruction instruction) => instruction.Calls(construct));

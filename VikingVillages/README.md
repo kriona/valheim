@@ -34,7 +34,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They wear the game's adrenaline trinkets, each the one that suits their gear and skills best, filling with adrenaline as they fight the way yours does, shown under their health bar - more of them start with one the harder their biome, and the rest get theirs from their village (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
-- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more - and catch the yawn the mod adds, typed as `/yawn`, as they yawn at the fire themselves (see [Emotes](LOGIC.md#emotes))
+- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more - catch the yawn the mod adds, typed as `/yawn`, as they yawn at the fire themselves, shake the hand you hold out with `/shake`, and kiss you back with `/kiss` once they know you well (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
 - A stray hit with PvP off doesn't turn the village on you, and a Viking you angered forgives you once they've slept on it (see [Hurting a Viking](LOGIC.md#hurting-a-viking))
 - A Viking who dies comes back in time, so a village wiped out fills up again (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining))
@@ -114,7 +114,7 @@ Each day, each of a nearby village's biome events that isn't on cooldown gets it
 
 ## Other Mechanics
 
-- **Emotes** - added yawn and stretch emotes (see [Emotes](LOGIC.md#emotes)).
+- **Emotes** - added yawn, stretch, handshake and kiss emotes. Hold out your hand or lean in to kiss whoever you face - another player agrees by pressing the use key at you or doing it back, a Viking comes to shake your hand, and one who knows you well kisses you back (see [Emotes](LOGIC.md#emotes)).
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
 - **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 - **Vikings With No Village** - a Viking with no village sets out for another village, on foot, through portals and across the sea in boats they build (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
@@ -189,3 +189,8 @@ By hand:
 ## Multiplayer
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the mod stays off and the player can still join - and its console commands don't work there, and its Vikings and village anchors can't be spawned there, since no one else would have them.
+
+## Credits
+
+- The building blieprints were built by aletheia and me
+- The yawn and stretch icons on the emote wheel were drawn by [Lucia Pan](https://www.behance.net/luciapan)

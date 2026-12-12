@@ -40,6 +40,7 @@ namespace VikingVillages
 			{ "GateWaitJob", "wait at the gate" },
 			{ "SpouseKissJob", "kiss their spouse" },
 			{ "ShakeHandsJob", "shake hands" },
+			{ "KissPlayerJob", "kiss a player" },
 			{ "HostEnvoyJob", "host the Dvergr envoy" },
 			{ "AwaitEnvoyJob", "wait for the Dvergr envoy" },
 			{ "SeeOffEnvoyJob", "see the Dvergr envoy out" },

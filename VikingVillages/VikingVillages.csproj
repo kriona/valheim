@@ -95,4 +95,10 @@
 		<EmbeddedResource Include="Blueprints\**\*.blueprint" Exclude="Blueprints\**\Template\**;Blueprints\**\Templates\**" LogicalName="Blueprints/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- The icons of the mod's emotes on the emote wheel, carried in the DLL and named like Emotes/Icons/yawn.png (see
+	PlayerPoses) -->
+	<ItemGroup>
+		<EmbeddedResource Include="Emotes\Icons\*.png" LogicalName="Emotes/Icons/%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>

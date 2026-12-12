@@ -2508,7 +2508,7 @@ namespace VikingVillages
 					walkingIn = true;
 				}
 			}
-			// A traveler setting off is meant to be outside, and one shaking hands walks back once it's done
+			// A traveler setting off is meant to be outside, and one shaking hands or kissing a player walks back once it's done
 			if (!returning && !(job is LeaveJob) && !Shaking() && village.DistanceOutside(transform.position) > StrayRange)
 			{
 				Interrupt("straying out of the village");

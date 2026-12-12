@@ -317,6 +317,12 @@ namespace VikingVillages
 				case PlayerPoses.YawnCommand:
 					CatchYawn(player, true, 0);
 					return;
+				case PlayerPoses.ShakeCommand:
+					ShakeBack(player, known, free);
+					return;
+				case PlayerPoses.KissCommand:
+					KissBack(player, known, free);
+					return;
 				case "sit":
 					if (free)
 					{
@@ -395,6 +401,46 @@ namespace VikingVillages
 				return;
 			}
 			Later(UnityEngine.Random.Range(YawnCatchDelayMin, YawnCatchDelayMax) + rank * YawnCatchStagger, () => VikingPoses.Yawn(humanoid));
+		}
+
+		/// <summary>
+		/// Goes up to a player holding out their hand to shake it, when it's free (see ShakeHandsWith), or says it's busy
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="known">Whether it knows them</param>
+		/// <param name="free">Whether it's free to stop</param>
+		private void ShakeBack(Player player, bool known, bool free)
+		{
+			string name = player.GetPlayerName();
+			if (!free || !ShakeHandsWith(player, "with a player who held out their hand"))
+			{
+				SayTo(EmoteSpeech.Pick(EmoteSpeech.ShakeBusy, known, name));
+				return;
+			}
+			SayTo(EmoteSpeech.Pick(EmoteSpeech.Shake, known, name));
+		}
+
+		/// <summary>
+		/// Goes up to a player leaning in to kiss it and kisses them, when it knows them well (see VikingIdentity.OldFriends)
+		/// and it's free (see KissPlayerJob) - or laughs it off as it does a blown kiss, or says it's busy
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="known">Whether it knows them</param>
+		/// <param name="free">Whether it's free to stop</param>
+		private void KissBack(Player player, bool known, bool free)
+		{
+			string name = player.GetPlayerName();
+			if (!VikingIdentity.OldFriends(nview, player.GetPlayerID()))
+			{
+				Answer(player, EmoteSpeech.Pick(EmoteSpeech.Kiss, known, name), "laugh", free);
+				return;
+			}
+			if (!free || !KissPlayer(player))
+			{
+				SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBusy, known, name));
+				return;
+			}
+			SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBack, known, name));
 		}
 
 		/// <summary>

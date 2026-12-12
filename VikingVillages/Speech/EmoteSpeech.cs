@@ -391,6 +391,36 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a viking says going to kiss a player who knows it well and leans in to kiss it, and what one at work says
+		/// to them instead - one who doesn't know them well answers with the lines for a blown kiss above
+		/// </summary>
+		internal static readonly Lines KissBack = new Lines
+		{
+			Known = new[] { "Come here, you.", "Ha! Alright, {0}.", "Just the one, {0}." }
+		};
+
+		internal static readonly Lines KissBusy = new Lines
+		{
+			Known = new[] { "Not while I'm working, {0}!", "Later, {0}. Hands full." }
+		};
+
+		/// <summary>
+		/// What a viking says going to shake the hand of a player who holds theirs out, and what one at work says to them
+		/// instead
+		/// </summary>
+		internal static readonly Lines Shake = new Lines
+		{
+			Known = new[] { "Good to see you, {0}.", "Ha! Well met, {0}.", "That's a firm grip, {0}." },
+			Stranger = new[] { "Well met, traveler.", "A pleasure, traveler." }
+		};
+
+		internal static readonly Lines ShakeBusy = new Lines
+		{
+			Known = new[] { "My hands are full, {0}.", "After this, {0}. I'm working." },
+			Stranger = new[] { "Not now, traveler. I'm working." }
+		};
+
+		/// <summary>
 		/// What a viking with mead says toasting back, and what one with none says
 		/// </summary>
 		internal static readonly Lines Toast = new Lines
@@ -482,6 +512,8 @@ namespace VikingVillages
 			{ "despair", new Lines { Known = new[] { "Is it the mist? It gets to everyone.", "Chin up, {0}. It's only fog." }, Stranger = new[] { "Is it the mist? It gets to everyone." } } },
 			{ "blowkiss", new Lines { Known = new[] { "Ha! Not on duty, {0}.", "The Dvergr are watching, {0}." }, Stranger = new[] { "We've only just met, traveler!" } } },
 			{ "loveyou", new Lines { Known = new[] { "Ha! Not on duty, {0}.", "The Dvergr are watching, {0}." }, Stranger = new[] { "We've only just met, traveler!" } } },
+			{ PlayerPoses.ShakeCommand, new Lines { Known = new[] { "Well met, {0}.", "Ha. Good to see a friendly face out here." }, Stranger = new[] { "Well met, traveler." } } },
+			{ PlayerPoses.KissCommand, new Lines { Known = new[] { "Ha! Not on duty, {0}.", "Easy, {0}. The Dvergr frown on that sort of thing." }, Stranger = new[] { "We've only just met, traveler!" } } },
 			{ "toast", new Lines { Known = new[] { "If only they'd let me drink on watch.", "Skål, {0}. Mine's water, sadly." } } },
 			{ "dance", new Lines { Known = new[] { "Is that a dance where you come from?", "Dancing? Out here, in the mist?", "I'll stay right here, thanks." } } },
 			{ "headbang", new Lines { Known = new[] { "Is that a dance where you come from?", "Are you alright, {0}? Your head's going everywhere." } } },
