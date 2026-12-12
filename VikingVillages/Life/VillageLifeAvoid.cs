@@ -339,7 +339,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="point">Where it lies</param>
 		/// <param name="stand">Where the viking can stand to reach it</param>
-		/// <param name="why">Why it can't, for the log, or null when it can</param>
+		/// <param name="why">Why it can't, for the log, or null when it can - for a missing whole path, with how long ago
+		/// the zones around were loaded in test or debug mode (see ZonesLoadedNote)</param>
 		/// <param name="noPath">True when there's a spot near enough to stand at, and only the whole path there is
 		/// missing</param>
 		/// <returns>False when it can't get within reach</returns>
@@ -369,7 +370,7 @@ namespace VikingVillages
 			if (!Pathfinding.instance.HavePath(transform.position, stand, Pathfinding.AgentType.Humanoid))
 			{
 				bool onMesh = NavmeshPoints.FindValidPoint(out Vector3 from, transform.position, 1f, Pathfinding.AgentType.Humanoid);
-				why = "no whole path from the viking to " + stand.ToString("F1") + (onMesh ? "" : " - the viking isn't on the navmesh itself");
+				why = "no whole path from the viking to " + stand.ToString("F1") + (onMesh ? "" : " - the viking isn't on the navmesh itself") + ((TestLog.On || Player.m_debugMode) ? " - " + ZonesLoadedNote(stand, "the spot's", true) : "");
 				noPath = true;
 				return(false);
 			}

@@ -46,7 +46,13 @@ namespace VikingVillages
 					return(false);
 				}
 				Vector3 rally = PenOpenGround(out string rallyFrom);
-				LogEscape("out of a pen", rally, rallyFrom);
+				string note = null;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					note = PenPathNote(rally, out string where);
+					TestLog.Count("Pen checks with no whole path, by where the path ends", where);
+				}
+				LogEscape("out of a pen", rally, rallyFrom, note);
 				// A piece it was building back waits a while, rather than sending it straight back into the pen
 				if (job is RebuildJob rebuild)
 				{
@@ -78,8 +84,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a viking in its village whose walk out of a pen gave up while it's still shut in at the nearest spot
-		/// around it with a way to the open ground (see PenOpenGround and FreeSpot), rather than leaving it to try again
-		/// and again from where it stands
+		/// within FreeReach around it with a way to the open ground (see PenOpenGround and FreeSpot), rather than leaving
+		/// it to try again and again from where it stands. With no such spot it stays where it is - FreeSpot's fallback,
+		/// the open ground itself, can be across the whole village - and once it has tried to walk for FreeAfter seconds
+		/// without getting anywhere it's freed the way any viking held up that long is (see FreeIfTrapped)
 		/// </summary>
 		private void FreeFromPen()
 		{
@@ -88,17 +96,30 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string name = TestLog.Name(humanoid, "F1");
-			if (!FreeSpot(from, PenOpenGround(), FreeReach, false, out Vector3 spot))
+			Vector3 open = PenOpenGround();
+			if (!FreeSpot(from, open, FreeReach, false, out Vector3 spot))
 			{
+				return;
+			}
+			string name = TestLog.Name(humanoid, "F1");
+			// Where its path toward the open ground ends is looked for before it's moved, from where it was shut in
+			string note = ((TestLog.On || Player.m_debugMode) ? PenPathNote(open, out string _) : null);
+			if (Utils.DistanceXZ(from, spot) > FreeReach)
+			{
+				TestLog.Count("Troubles", "walk out of a pen given up with no spot within reach");
+				TestLog.Count("Freed, by where to", "nowhere, no spot within reach with a way to the open ground, its walk out of a pen given up");
+				if (note != null)
+				{
+					Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", but no spot within " + FreeReach.ToString("F0") + "m of it has a way to the open ground at " + open.ToString("F1") + ", " + Utils.DistanceXZ(from, open).ToString("F1") + "m away, so it stays where it is until it has tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere - " + note);
+				}
 				return;
 			}
 			Vector3 freed = PutAt(spot);
 			TestLog.Count("Troubles", "freed after its walk out of a pen gave up");
 			TestLog.Count("Freed, by where to", "the nearest spot with a way to the open ground, its walk out of a pen given up");
-			if (TestLog.On || Player.m_debugMode)
+			if (note != null)
 			{
-				Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away");
+				Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away, the nearest spot within " + FreeReach.ToString("F0") + "m with a way to the open ground - " + note);
 			}
 		}
 

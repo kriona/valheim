@@ -924,6 +924,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log how long ago this game found the zone a point is in loaded - noting a zone it generated
+		/// itself, which had everything in it placed at once
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The description, like "40s ago" or "not loaded"</returns>
+		internal static string DescribeZoneLoaded(Vector3 point)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return("with no zones");
+			}
+			Vector2s zone = ZoneSystem.GetZone(point);
+			if (!ZoneSystem.instance.IsZoneLoaded(zone))
+			{
+				return("not loaded");
+			}
+			string generated = (generatedHere.Contains(zone) ? ", generated here" : "");
+			if (!zoneLoadedSince.TryGetValue(zone, out float since))
+			{
+				return("not noted yet" + generated);
+			}
+			return((Time.time - since).ToString("F0") + "s ago" + generated);
+		}
+
+		/// <summary>
 		/// Checks whether a zone has been loaded long enough for everything in it to have arrived
 		/// </summary>
 		/// <param name="zone">The zone</param>

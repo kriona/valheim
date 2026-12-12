@@ -3,6 +3,7 @@ using System.Text;
 using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace VikingVillages
 {
@@ -443,7 +444,9 @@ namespace VikingVillages
 		/// <param name="toward">Where it walks to get there</param>
 		/// <param name="rallyFrom">For the village's rally point, what it is (see Village.RallyPoint), which adds how it
 		/// stands (see RallyNote), or null for anywhere else</param>
-		private void LogEscape(string what, Vector3 toward, string rallyFrom = null)
+		/// <param name="note">More about why it gets out, like where its path toward the open ground ends (see
+		/// PenPathNote), or null</param>
+		private void LogEscape(string what, Vector3 toward, string rallyFrom = null, string note = null)
 		{
 			if (job == null || !(TestLog.On || Player.m_debugMode) || Time.time < logEscapeAt)
 			{
@@ -452,7 +455,77 @@ namespace VikingVillages
 			logEscapeAt = Time.time + LogEscapeInterval;
 			float below = transform.position.y - toward.y;
 			string rally = ((rallyFrom != null) ? " - " + RallyNote(toward, rallyFrom) : "");
-			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + toward.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher") + rally);
+			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + toward.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher") + rally + ((note != null) ? "; " + note : ""));
+		}
+
+		/// <summary>
+		/// Describes for the log where the path from a viking taken for penned toward the open ground ends (see
+		/// PenPaths.WhereItEnds) - whether it's whole, partial or not found, where it ends and how far that is from
+		/// the viking and the open ground, how far its end lies from the nearest navmesh tile edge and how long ago the
+		/// tiles either side of that edge were built, the tiles over the ground around the viking that FreeSpot looks
+		/// over, whether the viking stands in one of its village's pens or fenced in, and how long ago the zones under it
+		/// and the open ground were loaded here (see ZonesLoadedNote) - so a viking shut in a pen can be told from one cut
+		/// off where two tiles meet, or on tiles built before everything around them had loaded
+		/// </summary>
+		/// <param name="open">The open ground it gets out to (see PenOpenGround)</param>
+		/// <param name="where">Set to where the path ends, for the totals</param>
+		/// <returns>The description</returns>
+		private string PenPathNote(Vector3 open, out string where)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			Pathfinding.AgentSettings settings = ((pathfinding != null) ? pathfinding.GetSettings(Pathfinding.AgentType.Humanoid) : null);
+			if (settings == null)
+			{
+				where = "no navmesh";
+				return("no navmesh to look for its path on");
+			}
+			Vector3 feet = transform.position;
+			NavMeshPathStatus status = PathStatus(feet, open, new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask }, out Vector3 end);
+			float size = pathfinding.m_tileSize;
+			float edge = CityWallTops.TileEdgeDistance(end, size);
+			NavmeshPoints.TilesAcrossEdge(end, size, out Vector2Int near, out Vector2Int far);
+			bool inPen = InOwnPen(feet);
+			bool fenced = Village.FencedIn(feet);
+			where = PenPaths.WhereItEnds(status != NavMeshPathStatus.PathInvalid, status == NavMeshPathStatus.PathComplete, inPen || fenced, edge);
+			string pen = "the viking " + (inPen ? "in one of the village's pens" : "in none of the village's pens") + " and " + (fenced ? "fenced in" : "not fenced in");
+			return("its path toward the open ground " + StatusName(status) + ", " + where + ", ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(feet, end).ToString("F1") + "m from the viking and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the edge between tile " + near + " (" + NavmeshPoints.DescribeTile(near, Pathfinding.AgentType.Humanoid) + ") and tile " + far + " (" + NavmeshPoints.DescribeTile(far, Pathfinding.AgentType.Humanoid) + "); over the ground within " + FreeReach.ToString("F0") + "m of the viking, " + NavmeshPoints.DescribeTiles(feet, FreeReach, -1f, Pathfinding.AgentType.Humanoid) + "; " + pen + "; " + ZonesLoadedNote(open, "the open ground's", false));
+		}
+
+		/// <summary>
+		/// Checks whether a spot lies inside the fence of one of the viking's village's pens, as its farm planned them
+		/// (see FarmPens.EnclosureReach)
+		/// </summary>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>True when it does</returns>
+		private bool InOwnPen(Vector3 ground)
+		{
+			if (village == null)
+			{
+				return(false);
+			}
+			foreach (FarmPens.Pen pen in village.Pens)
+			{
+				if (FarmPens.EnclosureReach(pen, ground) > 0f)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Describes for the log how long ago this game found loaded the zones under the viking and a spot, and the
+		/// village's rally point (see VillageRespawn.DescribeZoneLoaded) - so a navmesh tile built soon after its ground
+		/// loaded, before all that stands on it had arrived, shows
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="spotName">What the spot is, possessive, like "the spot's"</param>
+		/// <param name="withRally">True to add the zone under the village's rally point</param>
+		/// <returns>The description, like "the zones loaded here: the viking's 40s ago, the spot's 40s ago"</returns>
+		private string ZonesLoadedNote(Vector3 spot, string spotName, bool withRally)
+		{
+			string rally = ((withRally && village != null) ? ", the rally point's " + VillageRespawn.DescribeZoneLoaded(village.RallyPoint()) : "");
+			return("the zones loaded here: the viking's " + VillageRespawn.DescribeZoneLoaded(transform.position) + ", " + spotName + " " + VillageRespawn.DescribeZoneLoaded(spot) + rally);
 		}
 
 		/// <summary>
@@ -2017,7 +2090,8 @@ namespace VikingVillages
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
 		/// within the bounds of the house the thing stands in (see Village.HouseAround), whether the viking has a whole
 		/// path to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't,
-		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), whether the viking stands off its
+		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), how long ago the zones under the
+		/// viking, the spot and the rally point were loaded here (see ZonesLoadedNote), whether the viking stands off its
 		/// navmesh, what moved it last, the door its way goes through, and when it was walking to that door, its way to
 		/// the point before it (see VikingDoors.DescribeApproach) and the game AI's last path search (see
 		/// DescribeGamePath), counting how the way there stood, how the viking and the spot stand toward the houses' rooms
@@ -2061,7 +2135,7 @@ namespace VikingVillages
 				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int outer, out bool wholeFromDoor);
 				TestLog.Count("Spots in a house out of reach, by the way from its outer doors", HouseWayTrouble(outer, wholeFromDoor));
 			}
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", " + ZonesLoadedNote(spot, "the spot's", true) + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
 		}
 
 		/// <summary>

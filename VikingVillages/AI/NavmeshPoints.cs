@@ -63,6 +63,62 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Finds the two navmesh tiles either side of the tile edge nearest a point, seen from above - the tile the point
+		/// lies in and the one across that edge from it, where the game joins their navmesh only by the links it laid
+		/// along the edge
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="tileSize">How wide a tile is, in meters</param>
+		/// <param name="near">Set to the tile the point lies in, its column and row across x and z</param>
+		/// <param name="far">Set to the tile across the nearest edge</param>
+		internal static void TilesAcrossEdge(Vector3 point, float tileSize, out Vector2Int near, out Vector2Int far)
+		{
+			int x = TileIndex(point.x, tileSize);
+			int z = TileIndex(point.z, tileSize);
+			near = new Vector2Int(x, z);
+			float intoX = Mathf.Repeat(point.x + tileSize / 2f, tileSize);
+			float intoZ = Mathf.Repeat(point.z + tileSize / 2f, tileSize);
+			float edgeX = Mathf.Min(intoX, tileSize - intoX);
+			float edgeZ = Mathf.Min(intoZ, tileSize - intoZ);
+			if (edgeX <= edgeZ)
+			{
+				far = new Vector2Int(x + ((intoX < tileSize / 2f) ? -1 : 1), z);
+			}
+			else
+			{
+				far = new Vector2Int(x, z + ((intoZ < tileSize / 2f) ? -1 : 1));
+			}
+		}
+
+		/// <summary>
+		/// Describes how one navmesh tile stands, for the log - never built, being built now, or how long ago its last
+		/// build started - without poking it, so looking changes nothing
+		/// </summary>
+		/// <param name="tile">The tile's column and row, across x and z</param>
+		/// <param name="agentType">The kind of agent whose navmesh it is</param>
+		/// <returns>The description, like "built 12.3s ago"</returns>
+		public static string DescribeTile(Vector2Int tile, Pathfinding.AgentType agentType)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return("no navmesh");
+			}
+			Vector3Int id = new Vector3Int(tile.x, tile.y, (int)agentType);
+			bool known = pathfinding.m_tiles.TryGetValue(id, out Pathfinding.NavMeshTile found);
+			float buildTime = (known ? found.m_buildTime : -1f);
+			switch (TileStateOf(known, buildTime, known && found == pathfinding.m_buildTile, float.MinValue))
+			{
+				case TileState.Unbuilt:
+					return("never built");
+				case TileState.Building:
+					return("being built, its last build started " + (Time.time - buildTime).ToString("F1") + "s ago");
+				default:
+					return("built " + (Time.time - buildTime).ToString("F1") + "s ago");
+			}
+		}
+
+		/// <summary>
 		/// Checks whether every navmesh tile over an area has been built since a time, poking each that hasn't so the
 		/// game builds it again (see Pathfinding.Buildtiles)
 		/// </summary>
