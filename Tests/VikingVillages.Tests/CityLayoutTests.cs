@@ -403,6 +403,31 @@ namespace VikingVillages.Tests
 			buildings.Add(new CityLayout.Building { Name = "Barracks", Half = new Vector2(4f, 9f), Door = new Vector2(1f, 0f), Kind = CityLayout.Kind.Barracks });
 			Assert.Equal(22f, CityLayout.RowDepth(buildings));
 			Assert.Equal(24f, CityLayout.GateRoadLength(buildings));
+			Assert.Equal(new[] { "Side door", "Front door" }, CityLayout.Wherever(buildings, true).ConvertAll((CityLayout.Building building) => building.Name));
+			Assert.Equal(new[] { "Tavern", "Tavern", "Barracks" }, CityLayout.Wherever(buildings, false).ConvertAll((CityLayout.Building building) => building.Name));
+		}
+
+		/// <summary>
+		/// Checks that the lanes nearest the roads they run alongside are spaced for two rows of the buildings going
+		/// wherever there's room, and kept past the taverns and the barracks when those are deeper
+		/// </summary>
+		/// <param name="depth">How deep a row of the buildings going wherever there's room is</param>
+		/// <param name="firstDepth">How deep the deepest tavern or barracks is</param>
+		/// <param name="nearest">How far the nearest lane's edge should be from the plaza's middle</param>
+		[Theory]
+		[InlineData(10f, 15f, 26f)]
+		[InlineData(5f, 30f, 35f)]
+		public void LanesClearTheTavernsAndBarracks(float depth, float firstDepth, float nearest)
+		{
+			CityLayout.Plan plan = new CityLayout.Plan();
+			plan.Plaza = CityLayout.Box.Around(Vector2.zero, new Vector2(14f, 14f));
+			plan.PlazaRoad = plan.Plaza.Grow(CityLayout.PlazaRoadWidth);
+			plan.Gates = new List<int> { 0, 2 };
+			List<CityLayout.Road> lanes = CityLayout.Lanes(plan, 0, depth, firstDepth, 0f);
+			float east = lanes.FindAll((CityLayout.Road lane) => lane.Box.Center.x > 0f).Min((CityLayout.Road lane) => lane.Box.Min.x);
+			float west = lanes.FindAll((CityLayout.Road lane) => lane.Box.Center.x < 0f).Max((CityLayout.Road lane) => lane.Box.Max.x);
+			Assert.Equal(nearest, east, 3);
+			Assert.Equal(-nearest, west, 3);
 		}
 
 		/// <summary>
