@@ -18,6 +18,11 @@ namespace VikingVillages
 		/// <returns>True while it's stepping away, so the AI's own update is skipped</returns>
 		private bool UpdateRoots()
 		{
+			// Whether the viking has a bow is only worked out with a root near, as it looks through its inventory
+			if (NearestRoot(Mathf.Max(RootKeepAway, RootCallRange)) == null)
+			{
+				return(false);
+			}
 			bool archer = HasBow(humanoid);
 			Character root = NearestRoot(archer ? RootKeepAway : RootCallRange);
 			if (root == null)
@@ -49,9 +54,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The characters NearestRoot looks through, kept between its calls as every viking looks every update
+		/// The roots loaded, and when they're next looked for, by Time.time - looked for every RootsInterval seconds for
+		/// every viking at once, as every viking looks for the nearest every update
 		/// </summary>
-		private static readonly List<Character> rootSearch = new List<Character>();
+		private static readonly List<Character> loadedRoots = new List<Character>();
+		private static float nextRootsLook;
+		private const float RootsInterval = 0.5f;
+
+		/// <summary>
+		/// Gives the roots loaded, looking for them again once RootsInterval seconds have passed
+		/// </summary>
+		/// <returns>The roots, some of which may since have been destroyed</returns>
+		private static List<Character> LoadedRoots()
+		{
+			if (Time.time >= nextRootsLook)
+			{
+				nextRootsLook = Time.time + RootsInterval;
+				loadedRoots.Clear();
+				foreach (Character character in Character.GetAllCharacters())
+				{
+					// A village's training dummy never moves either, but it only spars with whoever trains on it
+					if (MonsterThreat.IsRoot(character) && !VillageTraining.IsDummy(character))
+					{
+						loadedRoots.Add(character);
+					}
+				}
+			}
+			return(loadedRoots);
+		}
 
 		/// <summary>
 		/// Finds the nearest root hostile to the viking within a range of it
@@ -60,15 +90,11 @@ namespace VikingVillages
 		/// <returns>The root, or null when there's none</returns>
 		private Character NearestRoot(float range)
 		{
-			List<Character> near = rootSearch;
-			near.Clear();
-			Character.GetCharactersInRange(transform.position, range, near);
 			Character nearest = null;
 			float best = float.MaxValue;
-			foreach (Character other in near)
+			foreach (Character other in LoadedRoots())
 			{
-				// A village's training dummy never moves either, but it only spars with whoever trains on it
-				if (other == humanoid || other.IsDead() || !MonsterThreat.IsRoot(other) || VillageTraining.IsDummy(other) || !BaseAI.IsEnemy(other, humanoid))
+				if (other == null || other == humanoid || Vector3.Distance(other.transform.position, transform.position) > range || other.IsDead() || !BaseAI.IsEnemy(other, humanoid))
 				{
 					continue;
 				}
