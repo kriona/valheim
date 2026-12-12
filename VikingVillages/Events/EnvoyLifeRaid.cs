@@ -16,6 +16,12 @@ namespace VikingVillages
 		private const float RaidPostMax = 40f;
 
 		/// <summary>
+		/// How long it holds the gate when no place up on the walls was found while the navmesh there hasn't caught up
+		/// with them, before picking again (see CityWallTops.JudgeMissAt), in seconds
+		/// </summary>
+		private const float RaidPostRetry = 5f;
+
+		/// <summary>
 		/// How near its place it has to be, and how far from the plaza's fire the envoy clusters against fliers, in
 		/// meters, and how far either way of straight out it looks about, in degrees
 		/// </summary>
@@ -35,6 +41,12 @@ namespace VikingVillages
 		private string raidPlace = "";
 		private float raidPostUntil;
 		private float nextRaidLook;
+
+		/// <summary>
+		/// When its first look for a place up on the walls found none with the navmesh there built, in Time.time seconds,
+		/// or -1 when its last look found one (see CityWallTops.JudgeMissAt)
+		/// </summary>
+		private float raidWallMissAt = -1f;
 
 		/// <summary>
 		/// How often it looks for a raider to go after through a raid on a village, in seconds, and how far past the
@@ -112,7 +124,8 @@ namespace VikingVillages
 		/// Picks its place through a raid on its city (see CityRaid.PlaceOfEnvoy) - clustered with the rest of the envoy
 		/// against fliers, on a ring RaidPlazaRadius around the plaza's fire, each at its own place on it by its place in
 		/// the envoy, holding the gate nearest the raid for a support mage, and up on the walls on the raid's side for the
-		/// rest, or holding the gate with no way up found
+		/// rest, or holding the gate with no way up found - only for RaidPostRetry while the navmesh there hasn't caught up
+		/// with the walls (see CityWallTops.JudgeMissAt)
 		/// </summary>
 		/// <returns>False when the city's plan or the raid can't be found</returns>
 		private bool PickRaidPost()
@@ -144,11 +157,18 @@ namespace VikingVillages
 				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
 				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
 				{
+					raidWallMissAt = -1f;
 					raidPost = top;
 					raidPlace = "on the walls";
 					return(true);
 				}
 				TestLog.Count("City", "Raid envoy kept at the gate, no way up found");
+				CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(anchor.x + point.x, level + CityWallTops.WalkwayRise, anchor.z + point.y), ai.m_pathAgentType, ref raidWallMissAt);
+				TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
+				if (miss != CityWallTops.Miss.Stands)
+				{
+					raidPostUntil = Time.time + RaidPostRetry;
+				}
 			}
 			int gate = CityRaid.NearestGate(plan.Walls.Gates, toward);
 			if (gate < 0)

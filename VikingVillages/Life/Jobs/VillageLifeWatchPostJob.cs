@@ -386,27 +386,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Judges why the viking found no spot up top around a point on the walkway (see CityWallTops.JudgeMiss) -
-		/// noting its first look there to find none with the navmesh there built, and poking the tiles there not built
-		/// since, so the game builds them again with the walls that have loaded since
+		/// Judges why the viking found no spot up top around a point on the walkway (see CityWallTops.JudgeMissAt) - its
+		/// first look there to find none being the first since it last looked around another point, as each of its role's
+		/// points is judged on its own
 		/// </summary>
 		/// <param name="probe">The point on the walkway probed around</param>
 		/// <returns>Why</returns>
 		private CityWallTops.Miss JudgeTopMiss(Vector3 probe)
 		{
-			bool neverBuilt = (NavmeshPoints.TilesNotBuilt(probe, CityWallTops.LookReach, ai.m_pathAgentType) > 0);
-			bool firstLook = (topMissAt < 0f || topMissProbe != probe);
-			if (neverBuilt)
+			if (topMissProbe != probe)
 			{
 				topMissAt = -1f;
 			}
-			else if (firstLook)
-			{
-				topMissProbe = probe;
-				topMissAt = Time.time;
-			}
-			bool builtSince = (!neverBuilt && !firstLook && NavmeshPoints.TilesBuiltSince(probe, CityWallTops.LookReach, topMissAt, ai.m_pathAgentType));
-			return(CityWallTops.JudgeMiss(neverBuilt, firstLook, builtSince, VillageRespawn.ZoneSettled(probe)));
+			topMissProbe = probe;
+			return(CityWallTops.JudgeMissAt(probe, ai.m_pathAgentType, ref topMissAt));
 		}
 
 		/// <summary>

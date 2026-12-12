@@ -45,6 +45,12 @@ namespace VikingVillages
 		private ZDOID defendLogged;
 
 		/// <summary>
+		/// When the viking's first look for its place up on the walls through a raid found none with the navmesh there
+		/// built, in Time.time seconds, or -1 when its last look found one (see CityWallTops.JudgeMissAt)
+		/// </summary>
+		private float raidWallMissAt = -1f;
+
+		/// <summary>
 		/// Checks whether the viking stands up on its city's walls, towers or gates while a point is outside them - so it
 		/// keeps to them and shoots, rather than coming down
 		/// </summary>
@@ -238,7 +244,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city viking's or guest's place through a raid on its city - for an NPC Elsa, up on the walls to cast at
-		/// it
+		/// it. An archer with no place up on the walls found holds the gate, only until it looks again after NavmeshRetry
+		/// while the navmesh there hasn't caught up with the walls (see CityWallTops.JudgeMissAt)
 		/// </summary>
 		/// <returns>The job, or null outside a city, when its plan or the raid can't be found, or for an NPC Elsa with no
 		/// way up</returns>
@@ -286,14 +293,24 @@ namespace VikingVillages
 					return(new CityRaidJob(this, guard, false, "guarding a house from fliers"));
 				}
 			}
+			// With no place up on the walls found while the navmesh there hasn't caught up with them, the gate is held only
+			// until it looks again
+			float keepFor = -1f;
 			if (caster || !CityHoldsGate())
 			{
 				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
 				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
 				{
+					raidWallMissAt = -1f;
 					return(new CityRaidJob(this, top, true, "on the walls"));
 				}
 				TestLog.Count("City", (caster ? "Raid caster kept sheltering" : "Raid archer kept at the gate") + ", no way up found");
+				CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(anchor.x + point.x, level + CityWallTops.WalkwayRise, anchor.z + point.y), ai.m_pathAgentType, ref raidWallMissAt);
+				TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
+				if (miss != CityWallTops.Miss.Stands)
+				{
+					keepFor = NavmeshRetry;
+				}
 			}
 			// An NPC Elsa with no way up shelters rather than holding the gate
 			if (caster)
@@ -306,7 +323,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(hash, CityRaid.GateSpread));
-			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "holding the gate"));
+			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "holding the gate", keepFor: keepFor));
 		}
 
 		/// <summary>
@@ -422,7 +439,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Keeping a place through a raid on a city - walking there, up onto the walls for an archer, and standing with
 		/// its weapon drawn looking out away from the city's middle, or from the building it guards, picking its place
-		/// again every GuardTimeMin to GuardTimeMax, as the raid moves, until the raid is over - and for an NPC viking
+		/// again every GuardTimeMin to GuardTimeMax, or as long as it was given, as the raid moves, until the raid is over
+		/// - and for an NPC viking
 		/// hiding in the barracks, shutting its open doors every ShutDoorsInterval once it's there
 		/// </summary>
 		private class CityRaidJob : Job
@@ -433,6 +451,7 @@ namespace VikingVillages
 			private readonly bool raid;
 			private readonly VillagePaths.House? shut;
 			private readonly Vector3? lookFrom;
+			private readonly float keep;
 			private float nextEnemyCheck;
 			private float until;
 			private float nextLook;
@@ -449,7 +468,9 @@ namespace VikingVillages
 			/// one, which it lasts until no enemy that's a threat (see IsThreat) is within CityAttackReach</param>
 			/// <param name="shutHouse">The building whose open outer doors it shuts once it's there, or null</param>
 			/// <param name="lookOutFrom">Where it looks out away from, or null for the city's middle</param>
-			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true, VillagePaths.House? shutHouse = null, Vector3? lookOutFrom = null) : base(owner)
+			/// <param name="keepFor">How long it keeps the place before picking again, in seconds, or 0 or less for
+			/// GuardTimeMin to GuardTimeMax</param>
+			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true, VillagePaths.House? shutHouse = null, Vector3? lookOutFrom = null, float keepFor = -1f) : base(owner)
 			{
 				this.raid = raid;
 				this.post = post;
@@ -457,6 +478,7 @@ namespace VikingVillages
 				this.place = place;
 				shut = shutHouse;
 				lookFrom = lookOutFrom;
+				keep = keepFor;
 			}
 
 			/// <summary>
@@ -464,7 +486,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void Begin()
 			{
-				until = Time.time + Random.Range(GuardTimeMin, GuardTimeMax);
+				until = Time.time + ((keep > 0f) ? keep : Random.Range(GuardTimeMin, GuardTimeMax));
 			}
 
 			/// <summary>

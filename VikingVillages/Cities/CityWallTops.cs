@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -170,6 +171,32 @@ namespace VikingVillages
 				default:
 					return("navmesh built since its first look");
 			}
+		}
+
+		/// <summary>
+		/// Judges why no spot up top was found around a point on the walkway (see JudgeMiss) - noting the first look to
+		/// find none with the navmesh there built, and poking the tiles there not built since, so the game builds them
+		/// again with the walls that have loaded since
+		/// </summary>
+		/// <param name="probe">The point on the walkway probed around</param>
+		/// <param name="agent">The agent the viking walks as</param>
+		/// <param name="firstMissAt">When the first look found none with the navmesh built, in Time.time seconds, or
+		/// below 0 for none yet - set on that first look, and cleared while a tile there was never built</param>
+		/// <returns>Why</returns>
+		internal static Miss JudgeMissAt(Vector3 probe, Pathfinding.AgentType agent, ref float firstMissAt)
+		{
+			bool neverBuilt = (NavmeshPoints.TilesNotBuilt(probe, LookReach, agent) > 0);
+			bool firstLook = (firstMissAt < 0f);
+			if (neverBuilt)
+			{
+				firstMissAt = -1f;
+			}
+			else if (firstLook)
+			{
+				firstMissAt = Time.time;
+			}
+			bool builtSince = (!neverBuilt && !firstLook && NavmeshPoints.TilesBuiltSince(probe, LookReach, firstMissAt, agent));
+			return(JudgeMiss(neverBuilt, firstLook, builtSince, VillageRespawn.ZoneSettled(probe)));
 		}
 
 		/// <summary>
