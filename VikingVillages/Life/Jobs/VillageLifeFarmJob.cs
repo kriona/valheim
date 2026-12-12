@@ -41,13 +41,15 @@ namespace VikingVillages
 		private float nextFarmCheck;
 
 		/// <summary>
-		/// What was last seen of a village's fields - its plots, the spots with nothing growing or something growing on
-		/// ground that isn't tilled, which won't grow until it is, how many of each thing its spots are planted with take
-		/// between them (see FieldHeld), and when it was looked at, by Time.time
+		/// What was last seen of a village's fields - whether it has any to work, its plots (none in a city, whose fields
+		/// are its own, see CityFields), the spots with nothing growing or something growing on ground that isn't tilled,
+		/// which won't grow until it is, how many of each thing its spots are planted with take between them (see
+		/// FieldHeld), and when it was looked at, by Time.time
 		/// </summary>
 		private class FieldLook
 		{
 			public float At;
+			public bool Any;
 			public List<FarmPlots.Plot> Plots;
 			public List<FarmPlots.Spot> Empty;
 			public Dictionary<string, int> Held;
@@ -69,22 +71,21 @@ namespace VikingVillages
 			{
 				return(known);
 			}
-			FieldLook look = new FieldLook { At = Time.time, Plots = FarmPlots.Of(village.Zdo), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>() };
-			foreach (FarmPlots.Plot plot in look.Plots)
+			FieldLook look = new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>() };
+			if (village.IsCity())
 			{
-				bool loaded = ZoneSystem.instance.IsZoneLoaded(plot.Center);
-				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
+				LookAtCityFields(village, look);
+			}
+			else
+			{
+				look.Plots = FarmPlots.Of(village.Zdo);
+				look.Any = (look.Plots.Count > 0);
+				foreach (FarmPlots.Plot plot in look.Plots)
 				{
-					string cost = PlantCost(spot, out int amount);
-					if (cost != null)
+					bool loaded = ZoneSystem.instance.IsZoneLoaded(plot.Center);
+					foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 					{
-						look.Held.TryGetValue(cost, out int held);
-						look.Held[cost] = held + amount;
-					}
-					// A city plants only the quarter of its fields that's ready today (see CityFields)
-					if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)) && !CityFields.LeftToday(village, spot.Position, false, false))
-					{
-						look.Empty.Add(spot);
+						LookAtSpot(look, spot, loaded);
 					}
 				}
 			}
@@ -93,9 +94,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Looks at the quarter of a city's fields that's ready today (see CityFields) - the only one its vikings plant,
+		/// and so the only one whose planting it holds back what it takes for, a day's planting at a time
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="look">What's seen, added to</param>
+		private static void LookAtCityFields(Village village, FieldLook look)
+		{
+			List<CityFarms.FieldRecord> fields = CityFields.Fields(village);
+			int ready = CityFields.ReadyToday(village);
+			look.Any = (fields.Count > 0 && ready >= 0);
+			if (!look.Any)
+			{
+				return;
+			}
+			foreach (CityFarms.FieldRecord field in fields)
+			{
+				Crops.Crop crop = Crops.Find(field.Crop);
+				foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, ready, crop != null && crop.SeedSapling != null))
+				{
+					LookAtSpot(look, spot, ZoneSystem.instance.IsZoneLoaded(spot.Position));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Notes what a spot of the fields is planted with toward what's held back for them, and the spot as one to plant
+		/// when its ground is loaded and it has nothing growing, or something growing on ground that isn't tilled
+		/// </summary>
+		/// <param name="look">What's seen, added to</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="loaded">Whether its ground is loaded</param>
+		private static void LookAtSpot(FieldLook look, FarmPlots.Spot spot, bool loaded)
+		{
+			string cost = PlantCost(spot, out int amount);
+			if (cost != null)
+			{
+				look.Held.TryGetValue(cost, out int held);
+				look.Held[cost] = held + amount;
+			}
+			if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
+			{
+				look.Empty.Add(spot);
+			}
+		}
+
+		/// <summary>
 		/// Works out what a village holds back in its chests to plant its fields with - as many of a thing as its spots
 		/// planted with it take, so its seed plants always have a carrot or onion to grow from and its barley something
-		/// to sow, rather than all of it going into meals or being eaten
+		/// to sow, rather than all of it going into meals or being eaten. A city holds back what its quarter ready today
+		/// takes, a day's planting (see LookAtCityFields)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The prefab name of what a spot is planted with</param>
@@ -164,11 +212,11 @@ namespace VikingVillages
 		{
 			missing = null;
 			FieldLook look = LookAtFields(village);
-			if (look.Plots.Count == 0)
+			if (!look.Any)
 			{
 				return(false);
 			}
-			if (FindHarvest(look.Plots) != null)
+			if (FindHarvest(look) != null)
 			{
 				return(true);
 			}
@@ -262,18 +310,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point stands in the village's fields - inside one of its plots, or in a city, among the
+		/// plants of one of its own fields (see CityFields.CropAt)
+		/// </summary>
+		/// <param name="look">What was seen of the village's fields</param>
+		/// <param name="point">The point</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <returns>True when it does</returns>
+		private bool InFields(FieldLook look, Vector3 point, bool city)
+		{
+			return(city ? CityFields.CropAt(village, point) != null : FarmFields.PlotAt(look.Plots, point) != null);
+		}
+
+		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
 		/// city, only a Farmer harvests, and the Weaver its flax, and only today's quarter of the fields (see CityFields) -
 		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
-		/// <param name="plots">The village's plots</param>
+		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(List<FarmPlots.Plot> plots)
+		private Pickable FindHarvest(FieldLook look)
 		{
 			// A city's Farm Guards leave the harvest, which takes the Farming skill, to its Farmers
 			bool city = village.IsCity();
-			if (city && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard)
+			if (!look.Any || (city && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard))
 			{
 				return(null);
 			}
@@ -285,7 +346,7 @@ namespace VikingVillages
 			foreach (Pickable pickable in LoadedPickables())
 			{
 				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-				if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !pickable.CanBePicked() || FarmFields.PlotAt(plots, view.transform.position) == null)
+				if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !pickable.CanBePicked() || !InFields(look, view.transform.position, city))
 				{
 					continue;
 				}
@@ -487,7 +548,7 @@ namespace VikingVillages
 			private bool PickNext()
 			{
 				FieldLook look = LookAtFields(life.village);
-				harvest = life.FindHarvest(look.Plots);
+				harvest = life.FindHarvest(look);
 				if (harvest != null)
 				{
 					harvestId = harvest.m_nview.GetZDO().m_uid;

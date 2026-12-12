@@ -111,6 +111,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the spots the vikings plant in a quarter are where the city plants it, with the field's crop, the
+		/// quarters together covering the whole field, and one in four growing seeds only for a crop grown from seeds
+		/// </summary>
+		[Fact]
+		public void PlantsQuarterSpots()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = 90f, Crop = "Onion", Columns = 4, Rows = 10, Spacing = 1.5f };
+			int total = 0;
+			for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
+			{
+				List<FarmPlots.Spot> spots = CityFields.PlantSpots(field, quarter, true);
+				List<Vector3> laid = CityFields.SpotsIn(field, quarter);
+				Assert.Equal(laid.Count, spots.Count);
+				for (int i = 0; i < spots.Count; i++)
+				{
+					Assert.Equal(laid[i], spots[i].Position);
+					Assert.Equal("Onion", spots[i].Crop);
+				}
+				Assert.DoesNotContain(CityFields.PlantSpots(field, quarter, false), (FarmPlots.Spot spot) => spot.Seed);
+				total += spots.Count;
+			}
+			Assert.Equal(field.Columns * field.Rows, total);
+			// The first quarter holds rows 0-2, and a spot grows seeds where (column + row * 2) % 4 is 0
+			List<FarmPlots.Spot> first = CityFields.PlantSpots(field, 0, true);
+			bool[] seeds = { true, false, false, false, false, false, true, false, true, false, false, false };
+			for (int i = 0; i < seeds.Length; i++)
+			{
+				Assert.Equal(seeds[i], first[i].Seed);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a spot counts as empty with no crop within reach of it, seen from above
 		/// </summary>
 		[Fact]

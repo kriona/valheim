@@ -901,7 +901,7 @@ A city's Weaver harvests only the flax, planting nothing, and leaves the rest to
 
 They stop after 40 harvests and plantings, at dusk, or when there's nothing left they can do. A worn cultivator is repaired at the forge first, unless night falls, and then they put away what they harvested, the cultivator and what's left of what they plant with.
 
-What the fields are planted with is held back in the chests: no Viking eats, or cooks a meal with, the last of a crop the fields' spots are planted with - as many as those spots take, like the carrots of a carrot bed's seed plants.
+What the fields are planted with is held back in the chests: no Viking eats, or cooks a meal with, the last of a crop the fields' spots are planted with - as many as those spots take, like the carrots of a carrot bed's seed plants. A city holds back what the quarter of its fields ready today takes, a day's planting.
 
 A [city's](CITIES.md#farmer) fields run on a 4-day rotation (see [Farms](LOGIC.md#farms) in LOGIC.md): its Farmers and Farm Guards only work the quarter of each field that's ready today, harvesting it and planting it again, and leave the other three growing. Only the Farmers harvest, since it takes the Farming skill - both plant. While the city is low on food, the Farmers also harvest barley that's ready in the quarters on either side of today's, planting those again on their own day.
 

@@ -201,6 +201,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists a field's spots in a quarter as the vikings plant them, laid out as the city plants them (see
+		/// CityPlan.AddPlants) - each with the field's crop, one in four growing its seeds for a crop grown from seeds
+		/// (see Crops.IsSeedSpot)
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="quarter">The quarter</param>
+		/// <param name="seeds">Whether the field's crop is grown from seeds</param>
+		/// <returns>The spots, at the height of the field's middle</returns>
+		internal static List<FarmPlots.Spot> PlantSpots(CityFarms.FieldRecord field, int quarter, bool seeds)
+		{
+			List<FarmPlots.Spot> spots = new List<FarmPlots.Spot>();
+			float startX = -(field.Columns - 1) * field.Spacing / 2f;
+			float startZ = -(field.Rows - 1) * field.Spacing / 2f;
+			for (int row = 0; row < field.Rows; row++)
+			{
+				if (QuarterOfRow(row, field.Rows) != quarter)
+				{
+					continue;
+				}
+				for (int column = 0; column < field.Columns; column++)
+				{
+					Vector2 turned = CityLayout.Turn(new Vector2(startX + column * field.Spacing, startZ + row * field.Spacing), field.Yaw);
+					spots.Add(new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(column, row) });
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
 		/// Counts the spots with no crop on them, growing or grown - none within a distance of the spot, seen from above
 		/// </summary>
 		/// <param name="spots">The spots</param>
@@ -285,6 +314,21 @@ namespace VikingVillages
 		private static readonly List<CityFarms.FieldRecord> noFields = new List<CityFarms.FieldRecord>();
 
 		/// <summary>
+		/// Works out which quarter of a city's fields is ready today (see ReadyQuarter)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The quarter, or -1 for a village that isn't a city or a city whose crops aren't planted yet</returns>
+		internal static int ReadyToday(Village village)
+		{
+			int planted = ((village != null && village.IsCity()) ? village.Zdo.GetInt(PlantedDayKey, -1) : -1);
+			if (planted < 0 || EnvMan.instance == null)
+			{
+				return(-1);
+			}
+			return(ReadyQuarter(EnvMan.instance.GetDay(), planted));
+		}
+
+		/// <summary>
 		/// Checks whether a spot of a village's fields is left alone today - one of a city's fields outside the quarter
 		/// worked today (see WorkedToday). A village's fields, and spots outside a city's fields, are always worked
 		/// </summary>
@@ -295,12 +339,11 @@ namespace VikingVillages
 		/// <returns>True when it's left alone</returns>
 		internal static bool LeftToday(Village village, Vector3 point, bool harvest, bool foodLow)
 		{
-			int planted = ((village != null && village.IsCity()) ? village.Zdo.GetInt(PlantedDayKey, -1) : -1);
-			if (planted < 0 || EnvMan.instance == null)
+			int ready = ReadyToday(village);
+			if (ready < 0)
 			{
 				return(false);
 			}
-			int ready = ReadyQuarter(EnvMan.instance.GetDay(), planted);
 			foreach (CityFarms.FieldRecord field in FieldsOf(village))
 			{
 				int quarter = QuarterOf(field, point);
