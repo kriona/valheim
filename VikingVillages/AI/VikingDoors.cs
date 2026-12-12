@@ -121,9 +121,33 @@ namespace VikingVillages
 		private const float RouteTargetMove = 0.5f;
 
 		/// <summary>
-		/// How long what's either side of a door is kept before it's looked at again, in seconds
+		/// How long a route worked out with no room on either side - neither the viking nor its target in a room - is
+		/// kept, in seconds, and how far the viking can move before then, in meters
 		/// </summary>
-		private const float DoorRefresh = 30f;
+		private const float QuietRouteRefresh = 1f;
+		private const float QuietRouteMove = 2f;
+
+		/// <summary>
+		/// How long what's either side of a door is kept before it's looked at again, in seconds - each door's for this
+		/// give or take DoorRefreshSpread of it (see DoorGeometry.InfoLife), so doors first worked out together aren't
+		/// all worked out again together
+		/// </summary>
+		internal const float DoorRefresh = 30f;
+		internal const float DoorRefreshSpread = 0.25f;
+
+		/// <summary>
+		/// How many doors whose info has run out are worked out again in one frame - the rest keep what they had until a
+		/// later frame, while a door with no info at all is always worked out at once
+		/// </summary>
+		internal const int InfoRefreshesPerFrame = 2;
+
+		/// <summary>
+		/// How long the doors found around a viking for opening the one it walks into are kept, in seconds, and how far
+		/// it can move before then, in meters - looked for that much farther than they open from, so every door near
+		/// enough to open from where it stands now is among them
+		/// </summary>
+		private const float NearDoorsLife = 0.5f;
+		private const float NearDoorsMove = 1f;
 
 		/// <summary>
 		/// How far past a barracks' walls a doorway still counts as in it, in meters - a door stands in the wall, and a
@@ -249,9 +273,9 @@ namespace VikingVillages
 			public float ClearHalf;
 
 			/// <summary>
-			/// When this was worked out, in Time.time seconds
+			/// When this is worked out again, in Time.time seconds
 			/// </summary>
-			public float Time;
+			public float Until;
 		}
 
 		/// <summary>
@@ -316,6 +340,20 @@ namespace VikingVillages
 			public int RouteSide;
 			public Vector3 RouteTarget;
 			public float RouteUntil;
+
+			/// <summary>
+			/// Where it stood when its route was worked out, which is worked out again once it's moved QuietRouteMove from
+			/// there
+			/// </summary>
+			public Vector3 RouteFrom;
+
+			/// <summary>
+			/// The doors found around it for opening the one it walks into (see Update), where it stood when they were
+			/// found, and until when they're kept, in Time.time seconds
+			/// </summary>
+			public readonly List<Door> NearDoors = new List<Door>();
+			public Vector3 NearFrom;
+			public float NearUntil;
 
 			/// <summary>
 			/// When it last worked out its way through the doors (see Steer), in Time.time seconds, or -1 before it has -
@@ -456,7 +494,9 @@ namespace VikingVillages
 		/// Whether a room's door is left out of the way to a target - the path from just inside it leads back out through
 		/// the doorway (see PathBackOut), the path from just past it leads back in (see PathBackIn), or the floor inside
 		/// it has no way up or down (see NoWayUpInto and NoWayDown) - worked out for a door and a target, and until when
-		/// it's kept, in Time.time seconds
+		/// it's kept, in Time.time seconds. For a path through the doorway, the door's stamp when it was worked out (see
+		/// DoorStamp), and for a viking's spot, the viking it was worked out for, whose spots a few steps on use it too
+		/// (see DoorGeometry.SameWalk)
 		/// </summary>
 		private class BackPath
 		{
@@ -464,17 +504,33 @@ namespace VikingVillages
 			public Vector3 Target;
 			public bool Back;
 			public float Until;
+			public uint Stamp;
+			public VikingState Viking;
 		}
 
 		/// <summary>
 		/// The paths worked out from inside rooms' doors to the targets the vikings head for, and how long each is kept
-		/// before it's worked out again, in seconds, since what stands around the door can change - one that doesn't
-		/// lead back out for less, since the ground the vikings walk on can take a moment to open up through a door
-		/// that was just opened
+		/// before it's worked out again, in seconds, since what stands around the door can change - dropped as soon as
+		/// the door opens or closes, and one that doesn't lead back out worked out just after that kept for less, since
+		/// the ground the vikings walk on can take a moment to open up through a door that was just opened (see
+		/// DoorGeometry.ThroughPathLife)
 		/// </summary>
 		private static readonly List<BackPath> backPaths = new List<BackPath>();
-		private const float BackPathLife = 10f;
-		private const float NoBackPathLife = 2f;
+		internal const float BackPathLife = 10f;
+		internal const float NoBackPathLife = 2f;
+
+		/// <summary>
+		/// A stamp of each door's state looked at for the paths through its doorway (see DoorStamp), and when it was first
+		/// seen with it, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<Door, KeyValuePair<uint, float>> stamps = new Dictionary<Door, KeyValuePair<uint, float>>();
+
+		/// <summary>
+		/// How far from where a viking stood when whether it has a way to or from a door was worked out it can walk and
+		/// still use what was found, seen from above, in meters, as long as it stays on the same floor (see
+		/// DoorGeometry.SameWalk)
+		/// </summary>
+		internal const float WalkReuse = 4f;
 
 		/// <summary>
 		/// Whether the floor just inside a room's door has no way up to where a viking stands over the room on an upper
@@ -528,7 +584,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Whether the navmesh has a path reaching a point in a house from just inside or just outside one of its outer
 		/// doors (see FindHouseRooms and ReachesNear), worked out for the two points, and until when it's kept, in Time.time
-		/// seconds
+		/// seconds - and when the point is where a viking stands, the viking, whose spots a few steps on use it too (see
+		/// DoorGeometry.SameWalk), or null
 		/// </summary>
 		private class HouseWay
 		{
@@ -536,6 +593,7 @@ namespace VikingVillages
 			public Vector3 To;
 			public bool Whole;
 			public float Until;
+			public VikingState Walker;
 		}
 
 		/// <summary>
@@ -595,6 +653,13 @@ namespace VikingVillages
 		/// again in one look for the test log's PerfLog
 		/// </summary>
 		private static int infoRefreshes;
+
+		/// <summary>
+		/// The frame doors' info was last worked out in, and how many doors' info was worked out in it (see
+		/// FrameRefreshes)
+		/// </summary>
+		private static int refreshFrame = -1;
+		private static int frameRefreshes;
 
 		/// <summary>
 		/// When each door asked to open or close can be asked again, in Time.time seconds
@@ -689,6 +754,7 @@ namespace VikingVillages
 			crossings[0].Remove(door);
 			crossings[1].Remove(door);
 			openers.Remove(door);
+			stamps.Remove(door);
 		}
 
 		/// <summary>
@@ -863,13 +929,14 @@ namespace VikingVillages
 				state.CrossDoor = null;
 				state.RouteUntil = 0f;
 			}
-			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove)
+			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove || Vector3.Distance(position, state.RouteFrom) > QuietRouteMove)
 			{
 				long routeStart = PerfLog.Start();
-				FindRoute(state, position, target);
+				bool quiet = FindRoute(state, position, target);
 				PerfLog.End(PerfLog.LifeGroup, "doors: find route", routeStart);
 				state.RouteTarget = target;
-				state.RouteUntil = Time.time + RouteRefresh;
+				state.RouteFrom = position;
+				state.RouteUntil = Time.time + (quiet ? QuietRouteRefresh : RouteRefresh);
 			}
 			if (!IsUsable(state.RouteDoor))
 			{
@@ -1582,15 +1649,24 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 position = viking.transform.position;
-			FindDoors(position, DoorwayRadius + OpenReach);
 			Vector3 heading = viking.GetMoveDir();
 			heading.y = 0f;
 			if (heading.sqrMagnitude > 0.01f)
 			{
 				heading.Normalize();
-				foreach (Door door in nearby)
+				// The doors around it are looked for NearDoorsMove farther than they open from and kept while it moves less,
+				// and whether each is shut, closed to the vikings and right in front of it is looked at every update
+				if (Time.time >= state.NearUntil || Vector3.Distance(position, state.NearFrom) > NearDoorsMove)
 				{
-					if (IsClosed(door) && DoorGeometry.IsAhead(GetInfo(door), position, heading))
+					FindDoors(position, DoorwayRadius + OpenReach + NearDoorsMove);
+					state.NearDoors.Clear();
+					state.NearDoors.AddRange(nearby);
+					state.NearFrom = position;
+					state.NearUntil = Time.time + NearDoorsLife;
+				}
+				foreach (Door door in state.NearDoors)
+				{
+					if (IsClosed(door) && !ClosedToVikings(door) && DoorGeometry.IsAhead(GetInfo(door), position, heading))
 					{
 						Open(door, viking, position, state);
 					}
@@ -1639,38 +1715,42 @@ namespace VikingVillages
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="target">Where it's heading</param>
-		private static void FindRoute(VikingState state, Vector3 position, Vector3 target)
+		/// <returns>True when neither the viking nor its target is in a room</returns>
+		private static bool FindRoute(VikingState state, Vector3 position, Vector3 target)
 		{
 			// Each part is timed for the test log, so a slow route says which part it was
 			long part = PerfLog.Start();
 			state.RouteDoor = null;
+			// The probe stands in for any viking, so what's kept for a viking's own spots is only kept for a viking's own
+			// state
+			VikingState walker = ((state == probe) ? null : state);
 			FindDoors(position, DoorRange);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the viking", part);
 			FindRooms(position, vikingRooms);
-			FindHouseRooms(position, vikingRooms);
+			FindHouseRooms(position, vikingRooms, walker);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the viking's rooms", part);
 			FindDoors(target, DoorRange);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the target", part);
 			FindRooms(target, targetRooms);
 			targetRooms.RemoveAll((Room room) => !room.Info.Gate && NoWayUpInto(room, target));
-			FindHouseRooms(target, targetRooms);
+			FindHouseRooms(target, targetRooms, null);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the target's rooms", part);
 			if (vikingRooms.Count == 0 && targetRooms.Count == 0)
 			{
-				return;
+				return(true);
 			}
 			bool together = (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || InSight(position, target, null)));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: in the same room or sight", part);
 			if (together)
 			{
-				return;
+				return(false);
 			}
 			// Between floors, the viking upstairs over the target's room walks down to it, and the viking in the room
 			// under the target, which is in a room of its own up there, goes in through that room's door rather than
 			// leaving its own
 			if (vikingRooms.Count > 0 && targetRooms.Count > 0 && StandsOverAny(position, targetRooms))
 			{
-				return;
+				return(false);
 			}
 			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: leaving or going in", part);
@@ -1682,32 +1762,32 @@ namespace VikingVillages
 			}
 			if (leaving)
 			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position) || PathBackIn(room, target)));
+				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position, walker) || PathBackIn(room, target)));
 			}
 			else
 			{
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
-				rooms.RemoveAll((Room room) => NoWayToDoor(room, position));
+				rooms.RemoveAll((Room room) => NoWayToDoor(room, position, walker));
 			}
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: picking the door", part);
 			if (pick < 0)
 			{
-				return;
+				return(false);
 			}
 			state.RouteDoor = rooms[pick].Door;
 			state.RouteSide = routeSide;
 			if (leaving || vikingRooms.Count > 0)
 			{
-				return;
+				return(false);
 			}
 			// The point before a door inside a house with its doors shut is only walked to from inside the house, so a
 			// viking outside goes in through the house's outer door first
 			Door inner = rooms[pick].Door;
 			Vector3 before = DoorGeometry.SidePoint(rooms[pick].Info, routeSide);
 			houseRooms.Clear();
-			FindHouseRooms(before, houseRooms);
+			FindHouseRooms(before, houseRooms, null);
 			houseRooms.RemoveAll((Room room) => room.Door == inner);
 			int outer = DoorGeometry.PickRoute(houseRooms, position, before, false, out int outerSide);
 			PerfLog.End(PerfLog.LifeGroup, "doors: route: the house's outer door", part);
@@ -1716,6 +1796,7 @@ namespace VikingVillages
 				state.RouteDoor = houseRooms[outer].Door;
 				state.RouteSide = outerSide;
 			}
+			return(false);
 		}
 
 		/// <summary>
@@ -1741,7 +1822,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (WholeWay(position, before))
+				if (WholeWay(position, before, null))
 				{
 					return(true);
 				}
@@ -1752,32 +1833,38 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a room's door is left out of the way to a target - the navmesh path from just inside the door
 		/// leads back out through the doorway (see DoorGeometry.LeadsBackOut), for a target in sight from inside the room
-		/// that can only be walked to from outside it - keeping what it found for the door and target for BackPathLife, or
-		/// NoBackPathLife when it isn't left out, and writing to the log and counting it when it is. It's only looked at
-		/// while the door stands open, since a shut door can cut the ground the vikings walk on off at the doorway, which
-		/// would hide a path back out through it. A target on an upper floor the room's floor has no way up to isn't in
-		/// the room at all (see NoWayUpInto). Working it out is timed for the test log's PerfLog
+		/// that can only be walked to from outside it - keeping what it found for the door and target while the door
+		/// stays as it is (see DoorGeometry.ThroughPathLife), and writing to the log and counting it when it is. It's only
+		/// looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
+		/// doorway, which would hide a path back out through it. A target on an upper floor the room's floor has no way
+		/// up to isn't in the room at all (see NoWayUpInto). The path is only searched within PathSearchPolygons (see
+		/// BoundedPath). Working it out is timed for the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="target">Where the viking is heading</param>
 		/// <returns>True when it's left out</returns>
 		private static bool PathBackOut(Room room, Vector3 target)
 		{
-			BackPath known = backPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid())
+			{
+				return(false);
+			}
+			uint stamp = DoorStamp(room.Door, out float age);
+			BackPath known = backPaths.Find((BackPath each) => each.Door == room.Door && each.Stamp == stamp && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
 			if (known != null)
 			{
 				return(known.Back);
 			}
-			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || !AnyWingOpen(room.Door))
+			if (!AnyWingOpen(room.Door))
 			{
 				return(false);
 			}
 			long start = PerfLog.Start();
-			backPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			backPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until || (each.Door == room.Door && each.Stamp != stamp));
 			bool back = false;
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
 			List<Vector3> path = new List<Vector3>();
-			if (Pathfinding.instance != null && Pathfinding.instance.GetPath(inside, target, path, Pathfinding.AgentType.Humanoid))
+			if (BoundedPath(inside, target, path))
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
 			}
@@ -1789,7 +1876,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
 				}
 			}
-			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
+			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, age), Stamp = stamp });
 			PerfLog.End(PerfLog.LifeGroup, "doors: path back out", start);
 			return(back);
 		}
@@ -1798,31 +1885,37 @@ namespace VikingVillages
 		/// Checks whether a room's door is left out of a viking's way out of the room - the navmesh path from just past
 		/// the door, out of the room, to the target leads back in through the doorway (see DoorGeometry.LeadsBackOut), as
 		/// for a door between two parts of a barracks when the way to the target goes out another side of the room - so
-		/// it walks out the way its path goes. Keeps what it found for the door and target for BackPathLife, or
-		/// NoBackPathLife when it isn't left out, and writes to the log and counts it when it is. Like PathBackOut, it's
-		/// only looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
-		/// doorway. Working it out is timed for the test log's PerfLog
+		/// it walks out the way its path goes. Keeps what it found for the door and target while the door stays as it is
+		/// (see DoorGeometry.ThroughPathLife), and writes to the log and counts it when it is. Like PathBackOut, it's only
+		/// looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
+		/// doorway, and the path is only searched within PathSearchPolygons (see BoundedPath). Working it out is timed
+		/// for the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room the viking is in</param>
 		/// <param name="target">Where the viking is heading</param>
 		/// <returns>True when it's left out</returns>
 		private static bool PathBackIn(Room room, Vector3 target)
 		{
-			BackPath known = inPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid())
+			{
+				return(false);
+			}
+			uint stamp = DoorStamp(room.Door, out float age);
+			BackPath known = inPaths.Find((BackPath each) => each.Door == room.Door && each.Stamp == stamp && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
 			if (known != null)
 			{
 				return(known.Back);
 			}
-			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || !AnyWingOpen(room.Door))
+			if (!AnyWingOpen(room.Door))
 			{
 				return(false);
 			}
 			long start = PerfLog.Start();
-			inPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			inPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until || (each.Door == room.Door && each.Stamp != stamp));
 			bool back = false;
 			Vector3 past = DoorGeometry.SidePoint(room.Info, -room.Side);
 			List<Vector3> path = new List<Vector3>();
-			if (Pathfinding.instance != null && Pathfinding.instance.GetPath(past, target, path, Pathfinding.AgentType.Humanoid))
+			if (BoundedPath(past, target, path))
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, -room.Side, path);
 			}
@@ -1834,28 +1927,113 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way out to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + past.ToString("F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
 				}
 			}
-			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
+			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, age), Stamp = stamp });
 			PerfLog.End(PerfLog.LifeGroup, "doors: path back in", start);
 			return(back);
+		}
+
+		/// <summary>
+		/// Works out the game's path for a humanoid between two points (see Pathfinding.GetPath) once the navmesh's search
+		/// between them has ended within PathSearchPolygons (see PathSearch.EndsWithin) - a search still going past them
+		/// finds no path, since the game's search through a city's whole navmesh for a point it can't reach takes a few
+		/// hundred milliseconds in one frame. A point with no navmesh within PathSnap is left to the game's path alone.
+		/// The search is timed for the test log's PerfLog, and one given up is counted
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="path">Given the path's corners</param>
+		/// <returns>True when a path is found</returns>
+		private static bool BoundedPath(Vector3 from, Vector3 to, List<Vector3> path)
+		{
+			path.Clear();
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return(false);
+			}
+			Pathfinding.AgentSettings settings = pathfinding.GetSettings(Pathfinding.AgentType.Humanoid);
+			if (settings != null && Kriona.Ground.NavmeshPoints.FindValidPoint(out Vector3 start, from, PathSnap, Pathfinding.AgentType.Humanoid) && Kriona.Ground.NavmeshPoints.FindValidPoint(out Vector3 end, to, PathSnap, Pathfinding.AgentType.Humanoid))
+			{
+				long timed = PerfLog.Start();
+				bool ends = PathSearch.EndsWithin(start, end, settings.m_build.agentTypeID, settings.m_areaMask, PathSearchPolygons);
+				PerfLog.End(PerfLog.LifeGroup, (ends ? "doors: path through a doorway, search" : "doors: path through a doorway, given up"), timed);
+				if (!ends)
+				{
+					TestLog.Count("Door paths given up as too long to search", "past " + PathSearchPolygons + " polygons");
+					return(false);
+				}
+			}
+			return(pathfinding.GetPath(from, to, path, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// How far from a point the navmesh is looked for before the search for a path from or to it (see BoundedPath),
+		/// in meters
+		/// </summary>
+		private const float PathSnap = 1f;
+
+		/// <summary>
+		/// Gets a stamp of a door's state that changes whenever either of its wings opens or closes - the sum of its
+		/// wings' ZDO data revisions, which any change to a wing's data raises - and how long it's had that stamp, counted
+		/// from when it was first seen with it
+		/// </summary>
+		/// <param name="door">The door, with a valid ZDO</param>
+		/// <param name="age">Set to how long it's had the stamp, in seconds</param>
+		/// <returns>The stamp</returns>
+		private static uint DoorStamp(Door door, out float age)
+		{
+			uint stamp = door.m_nview.GetZDO().DataRevision;
+			Door other = OtherWing(door);
+			if (other != null)
+			{
+				stamp += other.m_nview.GetZDO().DataRevision;
+			}
+			if (!stamps.TryGetValue(door, out KeyValuePair<uint, float> seen) || seen.Key != stamp)
+			{
+				seen = new KeyValuePair<uint, float>(stamp, Time.time);
+				stamps[door] = seen;
+			}
+			age = Time.time - seen.Value;
+			return(stamp);
+		}
+
+		/// <summary>
+		/// Checks whether what was worked out for a door and a viking's spot holds for where it stands - the same door,
+		/// still kept, and either within LoopTargetMove of the spot, or worked out for the same viking a few steps back on
+		/// the same floor (see DoorGeometry.SameWalk), which it walked from, so the ways to and from both are the same
+		/// </summary>
+		/// <param name="known">What was worked out</param>
+		/// <param name="door">The door</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <returns>True when it holds</returns>
+		private static bool HoldsForSpot(BackPath known, Door door, Vector3 position, VikingState walker)
+		{
+			if (known.Door != door || Time.time >= known.Until)
+			{
+				return(false);
+			}
+			return(Vector3.Distance(known.Target, position) <= LoopTargetMove || (walker != null && known.Viking == walker && DoorGeometry.SameWalk(known.Target, position)));
 		}
 
 		/// <summary>
 		/// Checks whether a room a viking stands over on an upper floor is left out of its way out - the floor just inside
 		/// the room's door has no way up to where it stands (see NoWayUp), as on top of a city's tower, whose doors below
 		/// it can't get down to, so it walks off the way its path goes - keeping what it found for the door and the
-		/// viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, and writing to the log and counting
-		/// it when it is
+		/// viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, used for the viking's spots a few
+		/// steps on too (see HoldsForSpot), and writing to the log and counting it when it is
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="position">Where the viking stands</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
 		/// <returns>True when it's left out</returns>
-		private static bool NoWayDown(Room room, Vector3 position)
+		private static bool NoWayDown(Room room, Vector3 position, VikingState walker)
 		{
 			if (position.y - room.Info.Floor.y <= UpperFloorRise)
 			{
 				return(false);
 			}
-			BackPath known = downPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, position) <= LoopTargetMove);
+			BackPath known = downPaths.Find((BackPath each) => HoldsForSpot(each, room.Door, position, walker));
 			if (known != null)
 			{
 				return(known.Back);
@@ -1871,7 +2049,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way out from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it below has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (position.y - reach.y).ToString("F1") + "m below it, so the vikings walk off the way their path goes");
 				}
 			}
-			downPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
+			downPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife), Viking = walker });
 			return(cut);
 		}
 
@@ -1917,20 +2095,21 @@ namespace VikingVillages
 		/// viking's side stands on another floor than the viking (see DoorGeometry.OnOtherFloor) and the viking has no way
 		/// there (see NoWayUp), as for a door upstairs between a landing and a room off it that's only walked to across the
 		/// target's own floor, which a viking on the ground floor below the room can't get to. Keeps what it found for the
-		/// door and the viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, and writes to the log
-		/// and counts it when it is
+		/// door and the viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, used for the viking's
+		/// spots a few steps on too (see HoldsForSpot), and writes to the log and counts it when it is
 		/// </summary>
 		/// <param name="room">The target's room</param>
 		/// <param name="position">Where the viking stands</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
 		/// <returns>True when it's left out</returns>
-		private static bool NoWayToDoor(Room room, Vector3 position)
+		private static bool NoWayToDoor(Room room, Vector3 position, VikingState walker)
 		{
 			Vector3 before = DoorGeometry.SidePoint(room.Info, -room.Side);
 			if (!DoorGeometry.OnOtherFloor(position.y, before.y))
 			{
 				return(false);
 			}
-			BackPath known = doorPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, position) <= LoopTargetMove);
+			BackPath known = doorPaths.Find((BackPath each) => HoldsForSpot(each, room.Door, position, walker));
 			if (known != null)
 			{
 				return(known.Back);
@@ -1946,7 +2125,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way in from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the point before it at " + before.ToString("F1") + " is " + (before.y - position.y).ToString("+0.0;-0.0") + "m up, and the path there ends at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, before).ToString("F1") + "m off it, so the vikings go in another way");
 				}
 			}
-			doorPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
+			doorPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife), Viking = walker });
 			PerfLog.End(PerfLog.LifeGroup, "doors: way to a door on another floor", start);
 			return(cut);
 		}
@@ -2130,10 +2309,10 @@ namespace VikingVillages
 		{
 			FindDoors(from, DoorRange);
 			FindRooms(from, vikingRooms);
-			int fromDoors = FindHouseRooms(from, vikingRooms);
+			int fromDoors = FindHouseRooms(from, vikingRooms, null);
 			FindDoors(to, DoorRange);
 			FindRooms(to, targetRooms);
-			int toDoors = FindHouseRooms(to, targetRooms);
+			int toDoors = FindHouseRooms(to, targetRooms, null);
 			return("in " + vikingRooms.Count + " and " + targetRooms.Count + " rooms" + HouseRoomsNote("the first", fromDoors, vikingRooms.Count) + HouseRoomsNote("the second", toDoors, targetRooms.Count) + ", " + (SharesRoom() ? "sharing one" : "sharing none") + ", " + (InSight(from, to, null) ? "in sight" : "out of sight"));
 		}
 
@@ -2342,7 +2521,7 @@ namespace VikingVillages
 		{
 			FindDoors(point, DoorRange);
 			FindRooms(point, targetRooms);
-			FindHouseRooms(point, targetRooms);
+			FindHouseRooms(point, targetRooms, null);
 			return(targetRooms.Count > 0);
 		}
 
@@ -2427,9 +2606,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">The rooms found for it by sight, given the house's rooms when there are none</param>
+		/// <param name="walker">The state of the viking standing at the point, whose ways from the doors worked out a few
+		/// steps back are used for it (see WholeWay), or null for a point looked at for no viking of its own</param>
 		/// <returns>How many of the house's outer doors it was looked at from, or 0 when it was in a room already or isn't
 		/// inside a house under its roof</returns>
-		private static int FindHouseRooms(Vector3 point, List<Room> rooms)
+		private static int FindHouseRooms(Vector3 point, List<Room> rooms, VikingState walker)
 		{
 			if (rooms.Count > 0)
 			{
@@ -2459,7 +2640,7 @@ namespace VikingVillages
 					continue;
 				}
 				looked++;
-				if (WholeWay(DoorGeometry.SidePoint(info, side), point) && !WholeWay(DoorGeometry.SidePoint(info, -side), point))
+				if (WholeWay(DoorGeometry.SidePoint(info, side), point, walker) && !WholeWay(DoorGeometry.SidePoint(info, -side), point, walker))
 				{
 					rooms.Add(new Room { Door = door, Info = info, Side = side });
 				}
@@ -2469,21 +2650,25 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the navmesh has a path between two points that reaches the second (see ReachesNear), keeping the
-		/// answer for HouseWayLife
+		/// answer for HouseWayLife - used for points within HouseWayMove of both, or, when the second is where a viking
+		/// stands, for the same viking a few steps on along the same floor (see DoorGeometry.SameWalk), since it walked
+		/// there from the spot the answer was worked out for
 		/// </summary>
 		/// <param name="from">Where the path starts, like the point just inside a door</param>
 		/// <param name="to">Where it goes</param>
+		/// <param name="walker">The state of the viking standing at the second point, or null for a point looked at for no
+		/// viking of its own</param>
 		/// <returns>True when it reaches it</returns>
-		private static bool WholeWay(Vector3 from, Vector3 to)
+		private static bool WholeWay(Vector3 from, Vector3 to, VikingState walker)
 		{
-			HouseWay known = houseWays.Find((HouseWay each) => Time.time < each.Until && Vector3.Distance(each.From, from) <= HouseWayMove && Vector3.Distance(each.To, to) <= HouseWayMove);
+			HouseWay known = houseWays.Find((HouseWay each) => Time.time < each.Until && Vector3.Distance(each.From, from) <= HouseWayMove && (Vector3.Distance(each.To, to) <= HouseWayMove || (walker != null && each.Walker == walker && DoorGeometry.SameWalk(each.To, to))));
 			if (known != null)
 			{
 				return(known.Whole);
 			}
 			houseWays.RemoveAll((HouseWay each) => Time.time >= each.Until);
 			bool whole = ReachesNear(from, to, out _, out _);
-			houseWays.Add(new HouseWay { From = from, To = to, Whole = whole, Until = Time.time + HouseWayLife });
+			houseWays.Add(new HouseWay { From = from, To = to, Whole = whole, Until = Time.time + HouseWayLife, Walker = walker });
 			return(whole);
 		}
 
@@ -3201,17 +3386,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What's either side of a door, worked out again once it's DoorRefresh old - for a double door, one for both
-		/// wings, worked out from its first wing, the one with the lower instance ID, with the doorway's middle between
-		/// the wings, and its rooms from its sides' scores and the way to the open ground (see FindRoomSides). Working it
-		/// out is timed for the test log's PerfLog and counted for FindDoors
+		/// What's either side of a door, worked out again once it's about DoorRefresh old (see DoorGeometry.InfoLife), in
+		/// a frame that hasn't worked out InfoRefreshesPerFrame doors yet - for a double door, one for both wings, worked
+		/// out from its first wing, the one with the lower instance ID, with the doorway's middle between the wings, and
+		/// its rooms from its sides' scores and the way to the open ground (see FindRoomSides). A door with no info yet is
+		/// worked out at once. Working it out is timed for the test log's PerfLog and counted for FindDoors
 		/// </summary>
 		/// <param name="door">The door, or either wing of a double door</param>
 		/// <returns>The door's floor, facing and rooms</returns>
 		private static DoorInfo GetInfo(Door door)
 		{
-			// A second wing's first wing being gone leaves it a door of its own
-			if (infos.TryGetValue(door, out DoorInfo info) && Time.time - info.Time < DoorRefresh && (info.Door == door || info.Door))
+			// A second wing's first wing being gone leaves it a door of its own, and info that has run out is used until
+			// there's room in a frame to work it out again
+			if (infos.TryGetValue(door, out DoorInfo info) && (info.Door == door || info.Door) && (Time.time < info.Until || FrameRefreshes() >= InfoRefreshesPerFrame))
 			{
 				return(info);
 			}
@@ -3231,7 +3418,7 @@ namespace VikingVillages
 			}
 			info.Door = door;
 			info.Partner = partner;
-			info.Time = Time.time;
+			info.Until = Time.time + DoorGeometry.InfoLife(Random.value);
 			Transform transform = door.transform;
 			Vector3 middle = DoorwayMiddle(door);
 			info.HalfWidth = DoorwayHalfWidth;
@@ -3280,8 +3467,24 @@ namespace VikingVillages
 				}
 			}
 			infoRefreshes++;
+			FrameRefreshes();
+			frameRefreshes++;
 			PerfLog.End(PerfLog.LifeGroup, "doors: door info", start);
 			return(info);
+		}
+
+		/// <summary>
+		/// Gets how many doors' info has been worked out this frame, starting the count again in a new frame
+		/// </summary>
+		/// <returns>How many</returns>
+		private static int FrameRefreshes()
+		{
+			if (refreshFrame != Time.frameCount)
+			{
+				refreshFrame = Time.frameCount;
+				frameRefreshes = 0;
+			}
+			return(frameRefreshes);
 		}
 
 		/// <summary>
@@ -4171,6 +4374,50 @@ namespace VikingVillages
 		internal static bool OnOtherFloor(float from, float to)
 		{
 			return(Mathf.Abs(to - from) > VikingDoors.UpperFloorRise);
+		}
+
+		/// <summary>
+		/// Works out how long what's either side of a door is kept - VikingDoors.DoorRefresh, give or take
+		/// VikingDoors.DoorRefreshSpread of it by a roll, so doors worked out together run out apart
+		/// </summary>
+		/// <param name="roll">A roll from 0 to 1</param>
+		/// <returns>How long it's kept, in seconds</returns>
+		internal static float InfoLife(float roll)
+		{
+			float spread = Mathf.Clamp01(roll) * 2f - 1f;
+			return(VikingDoors.DoorRefresh * (1f + VikingDoors.DoorRefreshSpread * spread));
+		}
+
+		/// <summary>
+		/// Works out how long whether a path through a doorway leads back out or back in is kept while the door stays as
+		/// it is - VikingDoors.BackPathLife, but VikingDoors.NoBackPathLife for a path that doesn't, worked out within
+		/// NoBackPathLife of the door opening or closing, since the ground the vikings walk on can take a moment to open
+		/// up through a door that was just opened
+		/// </summary>
+		/// <param name="back">Whether the path leads back</param>
+		/// <param name="doorAge">How long the door has stood as it is, as far as it's been seen, in seconds</param>
+		/// <returns>How long it's kept, in seconds</returns>
+		internal static float ThroughPathLife(bool back, float doorAge)
+		{
+			return((back || doorAge >= VikingDoors.NoBackPathLife) ? VikingDoors.BackPathLife : VikingDoors.NoBackPathLife);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's spot is a few steps on from one it stood at before on the same floor - within
+		/// VikingDoors.WalkReuse seen from above and VikingDoors.FloorReach up or down - so what has a way to or from the
+		/// one it walked from has a way to or from the other too
+		/// </summary>
+		/// <param name="before">Where it stood before</param>
+		/// <param name="now">Where it stands now</param>
+		/// <returns>True when it is</returns>
+		internal static bool SameWalk(Vector3 before, Vector3 now)
+		{
+			if (Mathf.Abs(now.y - before.y) > VikingDoors.FloorReach)
+			{
+				return(false);
+			}
+			Vector2 across = new Vector2(now.x - before.x, now.z - before.z);
+			return(across.magnitude <= VikingDoors.WalkReuse);
 		}
 	}
 }
