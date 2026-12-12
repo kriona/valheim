@@ -348,6 +348,12 @@ namespace VikingVillages
 			public Vector3 RouteFrom;
 
 			/// <summary>
+			/// The door its route last left out for standing wholly on another floor than it and its target (see
+			/// DoorOnOtherFloor), so that's written to the log once rather than each time its route is worked out
+			/// </summary>
+			public Door OtherFloorDoor;
+
+			/// <summary>
 			/// The doors found around it for opening the one it walks into (see Update), where it stood when they were
 			/// found, and until when they're kept, in Time.time seconds
 			/// </summary>
@@ -932,7 +938,7 @@ namespace VikingVillages
 			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove || Vector3.Distance(position, state.RouteFrom) > QuietRouteMove)
 			{
 				long routeStart = PerfLog.Start();
-				bool quiet = FindRoute(state, position, target);
+				bool quiet = FindRoute(state, viking, position, target);
 				PerfLog.End(PerfLog.LifeGroup, "doors: find route", routeStart);
 				state.RouteTarget = target;
 				state.RouteFrom = position;
@@ -1036,7 +1042,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			FindRoute(probe, viking.transform.position, target);
+			FindRoute(probe, viking, viking.transform.position, target);
 			bool through = IsUsable(probe.RouteDoor);
 			probe.RouteDoor = null;
 			return(through);
@@ -1710,13 +1716,16 @@ namespace VikingVillages
 		/// the same house rather than out of the house (see DoorInHouse), and by a viking outside through the house's
 		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms). Going in,
 		/// it leaves out a door whose point before it stands on another floor the viking has no way to (see NoWayToDoor),
-		/// as for a door off an upper landing that's only reached across the target's own floor
+		/// as for a door off an upper landing that's only reached across the target's own floor. Going in or leaving, it
+		/// leaves out a door standing wholly on another floor than a viking and target that share one (see
+		/// DoorOnOtherFloor), as for a door off a tavern's upper landing over a viking crossing the ground floor
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
+		/// <param name="viking">The viking, for the log</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="target">Where it's heading</param>
 		/// <returns>True when neither the viking nor its target is in a room</returns>
-		private static bool FindRoute(VikingState state, Vector3 position, Vector3 target)
+		private static bool FindRoute(VikingState state, Character viking, Vector3 position, Vector3 target)
 		{
 			// Each part is timed for the test log, so a slow route says which part it was
 			long part = PerfLog.Start();
@@ -1769,6 +1778,7 @@ namespace VikingVillages
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
 				rooms.RemoveAll((Room room) => NoWayToDoor(room, position, walker));
 			}
+			rooms.RemoveAll((Room room) => DoorOnOtherFloor(room, position, target, walker, viking));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: picking the door", part);
@@ -1797,6 +1807,39 @@ namespace VikingVillages
 				state.RouteSide = outerSide;
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a room's door is left out of a viking's way for standing wholly on another floor than the viking
+		/// and its target, which share one (see DoorGeometry.SidesOnOtherFloor) - as for a door off a tavern's upper
+		/// landing, whose room a viking crossing the ground floor under it is taken to be in, which would otherwise send
+		/// it up the stairs and out through that door to get across its own floor. Writes to the log and counts it the
+		/// first time it's left out of a viking's way, until another door is
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="target">Where it's heading</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <returns>True when it's left out</returns>
+		private static bool DoorOnOtherFloor(Room room, Vector3 position, Vector3 target, VikingState walker, Character viking)
+		{
+			Vector3 front = DoorGeometry.SidePoint(room.Info, 1);
+			Vector3 back = DoorGeometry.SidePoint(room.Info, -1);
+			if (!DoorGeometry.SidesOnOtherFloor(position.y, target.y, front.y, back.y))
+			{
+				return(false);
+			}
+			if (walker != null && walker.OtherFloorDoor != room.Door)
+			{
+				walker.OtherFloorDoor = room.Door;
+				TestLog.Count("Doors left out of the way, by why", "both its sides on another floor than the viking and its target");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + target.ToString("F1") + " on its own floor leaves out " + DoorName(room.Door) + " - the points either side of it, at " + front.ToString("F1") + " and " + back.ToString("F1") + ", are " + (front.y - position.y).ToString("+0.0;-0.0") + "m and " + (back.y - position.y).ToString("+0.0;-0.0") + "m up, on another floor, so it goes another way or the way its path goes");
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -4374,6 +4417,21 @@ namespace VikingVillages
 		internal static bool OnOtherFloor(float from, float to)
 		{
 			return(Mathf.Abs(to - from) > VikingDoors.UpperFloorRise);
+		}
+
+		/// <summary>
+		/// Checks whether a door stands wholly on another floor than a viking walking to a target on its own floor - the
+		/// target isn't on another floor than the viking, and the points either side of the door both are (see
+		/// OnOtherFloor), as for a door off a tavern's upper landing over a viking walking across the ground floor
+		/// </summary>
+		/// <param name="viking">The height the viking stands at</param>
+		/// <param name="target">The target's height</param>
+		/// <param name="front">The height of the point in front of the door</param>
+		/// <param name="back">The height of the point behind it</param>
+		/// <returns>True when it does</returns>
+		internal static bool SidesOnOtherFloor(float viking, float target, float front, float back)
+		{
+			return(!OnOtherFloor(viking, target) && OnOtherFloor(viking, front) && OnOtherFloor(viking, back));
 		}
 
 		/// <summary>
