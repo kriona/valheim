@@ -60,6 +60,12 @@ namespace VikingVillages
 		private bool logInside;
 
 		/// <summary>
+		/// Whether the viking's first AI update since it loaded has looked for it standing on top of furniture (see
+		/// LogLoadedOnTop)
+		/// </summary>
+		private bool logTopChecked;
+
+		/// <summary>
 		/// The share of its health the viking has to fall below to be written as badly hurt, and climb back to before it
 		/// counts as recovered
 		/// </summary>
@@ -972,6 +978,39 @@ namespace VikingVillages
 				return("loaded before the test log started");
 			}
 			return("loaded " + (Time.time - logLoadedTime).ToString("F1") + "s ago at " + logLoadedAt.ToString("F2") + ", " + logLoadedOn + ", " + logLastUnloaded);
+		}
+
+		/// <summary>
+		/// Writes the viking found on top of a bed, chair, bench or table in its first AI update since it loaded (see
+		/// FurnitureTops) - what it's on, how far above the piece's floor, whether it's lying or sitting there or
+		/// standing on it, and how it loaded (see LogLoad) - and counts it by which, so the test log shows whether loading
+		/// puts vikings up there
+		/// </summary>
+		private void LogLoadedOnTop()
+		{
+			if (logTopChecked)
+			{
+				return;
+			}
+			logTopChecked = true;
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			Vector3 feet = transform.position;
+			if (!Physics.Raycast(feet + Vector3.up * LogUnderLook, Vector3.down, out RaycastHit hit, LogUnderLook * 2f, UnderMask(), QueryTriggerInteraction.Ignore))
+			{
+				return;
+			}
+			WearNTear piece = hit.collider.GetComponentInParent<WearNTear>();
+			if (!FurnitureTops.Furniture(piece) || !FurnitureTops.OnTop(feet.y, piece.transform.position.y))
+			{
+				return;
+			}
+			bool held = (attachPoint != null || humanoid.IsAttached());
+			string how = (held ? (inBed ? "lying in it" : "held on it") : "standing on it");
+			TestLog.Count("Loaded on top of furniture, by how", how);
+			Plugin.Log.LogInfo("Loaded: " + TestLog.Name(humanoid, "F1") + " is on top of " + DescribeCollider(hit.collider) + " in its first update since it loaded, " + how + ", its feet " + (feet.y - piece.transform.position.y).ToString("F2") + "m above the piece's floor and " + (feet.y - hit.point.y).ToString("+0.00;-0.00") + "m from its top, " + (humanoid.IsOnGround() ? "on the ground" : "not on the ground yet") + " - " + LogLoad() + " - " + LogDoing());
 		}
 
 		/// <summary>

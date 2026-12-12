@@ -2727,7 +2727,8 @@ namespace VikingVillages
 		/// Notes how the viking moved this AI update, after its AI and village life have both had their say, so its
 		/// twitching - stopping and starting, or turning one way then the other, over and over - shows in its debug
 		/// hover text and, with debug mode on, is written to the log with what it was doing, and a viking twitching on
-		/// top of something it's stuck on climbs down (see ClimbDown) - lifts a viking sunk into a floor back onto it (see
+		/// top of something it's stuck on climbs down (see ClimbDown) - writes a viking found on top of furniture as it
+		/// loads (see LogLoadedOnTop), lifts a viking sunk into a floor back onto it (see
 		/// LiftOutOfPiece), frees a viking that has tried to walk somewhere for a long time without getting anywhere (see
 		/// FreeIfTrapped), writes it getting onto a roof (see LogOnRoof),
 		/// and notes which forsaken powers it's under, for other clients' vikings to tell
@@ -2768,6 +2769,7 @@ namespace VikingVillages
 			walkedThisUpdate = false;
 			stillCheckedAt = Time.time;
 			LogIfStuck();
+			LogLoadedOnTop();
 			LiftOutOfPiece();
 			FreeIfTrapped();
 			LogOnRoof(mover);
