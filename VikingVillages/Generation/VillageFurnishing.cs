@@ -1541,7 +1541,7 @@ namespace VikingVillages
 		/// <returns>The description</returns>
 		private static string CoreNavmesh(Village village)
 		{
-			return(NavmeshPoints.DescribeTiles(village.CoreMiddle, village.CoreRadius, VillagePaths.SinceGenerated(village.Farm), Pathfinding.AgentType.Humanoid));
+			return(NavmeshPoints.DescribeTiles(village.CoreMiddle, village.CoreRadius, VillagePaths.SinceGenerated(village.Farm), Pathfinding.AgentType.Humanoid, "the farm was generated"));
 		}
 
 		/// <summary>

@@ -230,8 +230,10 @@ namespace Kriona.Ground
 		/// <param name="radius">How far it reaches from its middle, in meters</param>
 		/// <param name="since">How many seconds ago the time was, or below 0 when it isn't known</param>
 		/// <param name="agentType">The kind of agent whose navmesh it is</param>
+		/// <param name="sinceWhat">What happened at the time, like "the farm was generated", for a time that's
+		/// known</param>
 		/// <returns>The description</returns>
-		public static string DescribeTiles(Vector3 middle, float radius, float since, Pathfinding.AgentType agentType)
+		public static string DescribeTiles(Vector3 middle, float radius, float since, Pathfinding.AgentType agentType, string sinceWhat = "")
 		{
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
@@ -260,7 +262,7 @@ namespace Kriona.Ground
 			string text = "navmesh: " + total + " tiles of " + size.ToString("F0") + "m over it - " + counts[(int)TileState.Unbuilt] + " never built, " + counts[(int)TileState.Building] + " being built";
 			if (since >= 0f)
 			{
-				text += ", " + counts[(int)TileState.Stale] + " last built before the farm was generated " + since.ToString("F1") + "s ago and " + counts[(int)TileState.Current] + " built since";
+				text += ", " + counts[(int)TileState.Stale] + " last built before " + sinceWhat + " " + since.ToString("F1") + "s ago and " + counts[(int)TileState.Current] + " built since";
 			}
 			return(text + ((oldest >= 0f) ? ", the oldest built " + oldest.ToString("F1") + "s ago" : ""));
 		}

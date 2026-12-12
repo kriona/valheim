@@ -6,8 +6,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests which of a city's Watch keep watch up on the walls and where (see CityWatch.TopPointsFor), the probes
-	/// that find the walkway around a spot (see CityWallTops), and how soon one that found none looks again (see
-	/// VillageLife.StintFor)
+	/// that find the walkway around a spot (see CityWallTops), and why one found none and how soon it looks again (see
+	/// CityWallTops.JudgeMiss and VillageLife.StintFor)
 	/// </summary>
 	public class CityWallTopsTests
 	{
@@ -249,14 +249,52 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Watch viking that found no spot up top because the navmesh there isn't built yet looks again
-		/// within seconds, and one that otherwise keeps a whole stint
+		/// Checks that a Watch viking that found no spot up top while the navmesh there isn't built yet or hasn't caught
+		/// up with the walls looks again within seconds, and one that otherwise keeps a whole stint
 		/// </summary>
 		[Fact]
 		public void LooksAgainSoonWhenTheNavmeshIsNotBuilt()
 		{
 			Assert.Equal(5f, VillageLife.StintFor(true));
 			Assert.Equal(60f, VillageLife.StintFor(false));
+		}
+
+		/// <summary>
+		/// Checks that a miss up top only stands once every navmesh tile there has been built since the first look found
+		/// none, with the zone there settled - a tile never built, the first look, a tile last built before it, as one
+		/// built while the walls there were unloaded, or a zone still settling all keep looking
+		/// </summary>
+		/// <param name="neverBuilt">Whether a tile there was never built</param>
+		/// <param name="firstLook">Whether it's the first look there to find none</param>
+		/// <param name="builtSince">Whether every tile there has been built since the first look</param>
+		/// <param name="settled">Whether the zone there has settled</param>
+		/// <param name="expected">The judgment</param>
+		[Theory]
+		[InlineData(true, false, true, true, CityWallTops.Miss.NotBuilt)]
+		[InlineData(true, true, false, false, CityWallTops.Miss.NotBuilt)]
+		[InlineData(false, true, false, true, CityWallTops.Miss.NotCaughtUp)]
+		[InlineData(false, true, true, true, CityWallTops.Miss.NotCaughtUp)]
+		[InlineData(false, false, false, true, CityWallTops.Miss.NotCaughtUp)]
+		[InlineData(false, false, true, false, CityWallTops.Miss.NotCaughtUp)]
+		[InlineData(false, false, true, true, CityWallTops.Miss.Stands)]
+		public void MissStandsOnlyOnceTheNavmeshIsBuiltAgain(bool neverBuilt, bool firstLook, bool builtSince, bool settled, object expected)
+		{
+			Assert.Equal((CityWallTops.Miss)expected, CityWallTops.JudgeMiss(neverBuilt, firstLook, builtSince, settled));
+		}
+
+		/// <summary>
+		/// Checks that each reason a miss up top is counted under has a name of its own
+		/// </summary>
+		[Fact]
+		public void NamesEachMiss()
+		{
+			HashSet<string> names = new HashSet<string>
+			{
+				CityWallTops.MissName(CityWallTops.Miss.NotBuilt),
+				CityWallTops.MissName(CityWallTops.Miss.NotCaughtUp),
+				CityWallTops.MissName(CityWallTops.Miss.Stands)
+			};
+			Assert.Equal(3, names.Count);
 		}
 
 		/// <summary>

@@ -118,6 +118,61 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why no spot up top was found around a point (see JudgeMiss) - the navmesh there was never built, it hasn't
+		/// caught up with the walls since the first look there found none, or it was built again since then and still has
+		/// no walkway there
+		/// </summary>
+		internal enum Miss
+		{
+			NotBuilt,
+			NotCaughtUp,
+			Stands
+		}
+
+		/// <summary>
+		/// Judges why no spot up top was found around a point. A navmesh tile holds what was loaded when it was last
+		/// built, so one built while the walls there were unloaded, or before their pieces had all arrived, has only the
+		/// ground. A miss only stands once every tile there has been built again since the first look found none, with the
+		/// walls' zone settled - until then the tiles may not have caught up with the walls
+		/// </summary>
+		/// <param name="neverBuilt">Whether a tile there was never built</param>
+		/// <param name="firstLook">Whether this is the first look there to find none since tiles there were built</param>
+		/// <param name="builtSince">Whether every tile there has been built since the first look found none</param>
+		/// <param name="settled">Whether the zone there has been loaded long enough for all of its pieces to have
+		/// arrived</param>
+		/// <returns>Why</returns>
+		internal static Miss JudgeMiss(bool neverBuilt, bool firstLook, bool builtSince, bool settled)
+		{
+			if (neverBuilt)
+			{
+				return(Miss.NotBuilt);
+			}
+			if (firstLook || !builtSince || !settled)
+			{
+				return(Miss.NotCaughtUp);
+			}
+			return(Miss.Stands);
+		}
+
+		/// <summary>
+		/// Names why no spot up top was found around a point, for the log and its count (see JudgeMiss)
+		/// </summary>
+		/// <param name="miss">Why</param>
+		/// <returns>Its name</returns>
+		internal static string MissName(Miss miss)
+		{
+			switch (miss)
+			{
+				case Miss.NotBuilt:
+					return("navmesh not built yet");
+				case Miss.NotCaughtUp:
+					return("navmesh not caught up since its first look");
+				default:
+					return("navmesh built since its first look");
+			}
+		}
+
+		/// <summary>
 		/// How near a navmesh tile's edge the end of a spot's own patch of navmesh has to lie to count as ending there,
 		/// in meters (see WhyNoWayUp)
 		/// </summary>

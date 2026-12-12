@@ -20,9 +20,9 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
-		/// How long a Watch viking keeps watch on the ground when no spot up top was found because the navmesh there
-		/// isn't built yet, as just after the city loads, before looking at its jobs again to look for it again, in
-		/// seconds (see StintFor)
+		/// How long a Watch viking keeps watch on the ground when no spot up top was found while the navmesh there isn't
+		/// built yet or hasn't caught up with the walls (see CityWallTops.JudgeMiss), as just after the city loads,
+		/// before looking at its jobs again to look for it again, in seconds (see StintFor)
 		/// </summary>
 		private const float NavmeshRetry = 5f;
 
@@ -127,6 +127,14 @@ namespace VikingVillages
 		private float nextNoWayUpLog;
 
 		/// <summary>
+		/// The point on the walkway the viking's first look found no spot up top around, with the navmesh there built,
+		/// and when, in Time.time seconds, or -1 when its last look found every spot or the navmesh there wasn't built
+		/// (see JudgeTopMiss)
+		/// </summary>
+		private Vector3 topMissProbe;
+		private float topMissAt = -1f;
+
+		/// <summary>
 		/// How long a Watch viking whose watch is over waits at its post for its relief before leaving anyway, and how
 		/// near its relief has to come, in seconds and meters
 		/// </summary>
@@ -209,7 +217,7 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			List<Vector3> ground = points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
 			List<Vector3> spots = null;
-			bool unbuilt = false;
+			bool lookSoon = false;
 			float facing = float.NaN;
 			CityMarks.Spot? idle = WatchIdleSpot(plan, role);
 			if (idle.HasValue && !CityWatch.UpTop(role))
@@ -228,9 +236,9 @@ namespace VikingVillages
 			}
 			else
 			{
-				spots = TopSpots(plan, role, anchor, level, out unbuilt);
+				spots = TopSpots(plan, role, anchor, level, out lookSoon);
 			}
-			return(new WatchPostJob(this, role, spots ?? ground, ground, StintFor(unbuilt), facing));
+			return(new WatchPostJob(this, role, spots ?? ground, ground, StintFor(lookSoon), facing));
 		}
 
 		/// <summary>
@@ -256,14 +264,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how long a Watch viking keeps at its watch job before looking at its jobs again - NavmeshRetry when
-		/// no spot up top was found because the navmesh there isn't built yet, so it looks for it again once it is, and
-		/// WatchStint otherwise
+		/// no spot up top was found while the navmesh there isn't built yet or hasn't caught up with the walls, so it
+		/// looks for it again once it has (see CityWallTops.JudgeMiss), and WatchStint otherwise
 		/// </summary>
-		/// <param name="navmeshUnbuilt">Whether no spot up top was found because the navmesh there isn't built yet</param>
+		/// <param name="lookSoon">Whether no spot up top was found while the navmesh there isn't built yet or hasn't
+		/// caught up with the walls</param>
 		/// <returns>How long, in seconds</returns>
-		internal static float StintFor(bool navmeshUnbuilt)
+		internal static float StintFor(bool lookSoon)
 		{
-			return(navmeshUnbuilt ? NavmeshRetry : WatchStint);
+			return(lookSoon ? NavmeshRetry : WatchStint);
 		}
 
 		/// <summary>
@@ -339,20 +348,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds where a Watch viking whose role keeps watch up on the walls stands or walks up there (see
-		/// CityWallTops), every one of its points found on the walkway - noting whether one that isn't found lies where
-		/// the navmesh isn't built yet, and saying so in the log (see LogNoTopSpot)
+		/// CityWallTops), every one of its points found on the walkway - judging why one that isn't found wasn't, and
+		/// saying so in the log (see JudgeTopMiss and LogNoTopSpot)
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The viking's role</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height the city's ground is leveled to</param>
-		/// <param name="unbuilt">Set to true when a point isn't found up top and a navmesh tile CityWallTops looks in
-		/// there was never built</param>
+		/// <param name="lookSoon">Set to true when a point isn't found up top while the navmesh there isn't built yet or
+		/// hasn't caught up with the walls, so the viking looks again soon</param>
 		/// <returns>The spots, or null for a role on the ground, or when one of them isn't found up top, which keeps it
 		/// on the ground</returns>
-		private List<Vector3> TopSpots(CityPlan plan, CityWatch.Role role, Vector3 anchor, float level, out bool unbuilt)
+		private List<Vector3> TopSpots(CityPlan plan, CityWatch.Role role, Vector3 anchor, float level, out bool lookSoon)
 		{
-			unbuilt = false;
+			lookSoon = false;
 			List<Vector2> points = CityWatch.TopPointsFor(plan, role);
 			if (points.Count == 0)
 			{
@@ -365,33 +374,60 @@ namespace VikingVillages
 				{
 					TestLog.Count("City", "Watch kept on the ground, no way up found, " + role.Kind);
 					Vector3 probe = new Vector3(anchor.x + point.x, level + CityWallTops.WalkwayRise, anchor.z + point.y);
-					unbuilt = (NavmeshPoints.TilesNotBuilt(probe, CityWallTops.LookReach, ai.m_pathAgentType) > 0);
-					LogNoTopSpot(role, probe, unbuilt);
+					CityWallTops.Miss miss = JudgeTopMiss(probe);
+					lookSoon = (miss != CityWallTops.Miss.Stands);
+					LogNoTopSpot(role, probe, miss);
 					return(null);
 				}
 				spots.Add(top);
 			}
+			topMissAt = -1f;
 			return(spots);
 		}
 
 		/// <summary>
+		/// Judges why the viking found no spot up top around a point on the walkway (see CityWallTops.JudgeMiss) -
+		/// noting its first look there to find none with the navmesh there built, and poking the tiles there not built
+		/// since, so the game builds them again with the walls that have loaded since
+		/// </summary>
+		/// <param name="probe">The point on the walkway probed around</param>
+		/// <returns>Why</returns>
+		private CityWallTops.Miss JudgeTopMiss(Vector3 probe)
+		{
+			bool neverBuilt = (NavmeshPoints.TilesNotBuilt(probe, CityWallTops.LookReach, ai.m_pathAgentType) > 0);
+			bool firstLook = (topMissAt < 0f || topMissProbe != probe);
+			if (neverBuilt)
+			{
+				topMissAt = -1f;
+			}
+			else if (firstLook)
+			{
+				topMissProbe = probe;
+				topMissAt = Time.time;
+			}
+			bool builtSince = (!neverBuilt && !firstLook && NavmeshPoints.TilesBuiltSince(probe, CityWallTops.LookReach, topMissAt, ai.m_pathAgentType));
+			return(CityWallTops.JudgeMiss(neverBuilt, firstLook, builtSince, VillageRespawn.ZoneSettled(probe)));
+		}
+
+		/// <summary>
 		/// Writes to the log, in test or debug mode, that a Watch viking found no spot up top for one of its role's
-		/// points - its role, its city, the point on the walkway probed around and the navmesh tiles there (see
-		/// NavmeshPoints.DescribeTiles), and whether it looks again soon, the navmesh there not built yet, or keeps
-		/// watch on the ground this stint - counting each why
+		/// points - its role, its city, the point on the walkway probed around, why (see JudgeTopMiss), the navmesh tiles
+		/// there against its first look there (see NavmeshPoints.DescribeTiles), when the zone there was found loaded,
+		/// and whether it looks again soon or keeps watch on the ground this stint - counting each why
 		/// </summary>
 		/// <param name="role">Its role on watch</param>
 		/// <param name="probe">The point on the walkway probed around</param>
-		/// <param name="unbuilt">Whether a navmesh tile there was never built</param>
-		private void LogNoTopSpot(CityWatch.Role role, Vector3 probe, bool unbuilt)
+		/// <param name="miss">Why it found none</param>
+		private void LogNoTopSpot(CityWatch.Role role, Vector3 probe, CityWallTops.Miss miss)
 		{
-			TestLog.Count("Watch spots up top not found, by why", (unbuilt ? "navmesh not built yet" : "navmesh built"));
+			TestLog.Count("Watch spots up top not found, by why", CityWallTops.MissName(miss));
 			if (!TestLog.On && !Player.m_debugMode)
 			{
 				return;
 			}
-			string then = (unbuilt ? "so it keeps watch on the ground and looks again in " + NavmeshRetry.ToString("F0") + "s" : "so it keeps watch on the ground for " + WatchStint.ToString("F0") + "s");
-			Plugin.Log.LogInfo("City: " + TestLog.Name(humanoid, "F1") + " finds no spot up top for " + role.Kind + " " + role.Index + " of the city at " + village.Farm.ToString("F0") + " - nothing on the walkway within " + CityWallTops.LookReach.ToString("F1") + "m of " + probe.ToString("F1") + ", " + NavmeshPoints.DescribeTiles(probe, CityWallTops.LookReach, -1f, ai.m_pathAgentType) + ", " + then);
+			string then = ((miss != CityWallTops.Miss.Stands) ? "so it keeps watch on the ground and looks again in " + NavmeshRetry.ToString("F0") + "s" : "so it keeps watch on the ground for " + WatchStint.ToString("F0") + "s");
+			float since = ((topMissAt >= 0f) ? Time.time - topMissAt : -1f);
+			Plugin.Log.LogInfo("City: " + TestLog.Name(humanoid, "F1") + " finds no spot up top for " + role.Kind + " " + role.Index + " of the city at " + village.Farm.ToString("F0") + " - nothing on the walkway within " + CityWallTops.LookReach.ToString("F1") + "m of " + probe.ToString("F1") + ", " + CityWallTops.MissName(miss) + " - " + NavmeshPoints.DescribeTiles(probe, CityWallTops.LookReach, since, ai.m_pathAgentType, "its first look") + ", the zone there loaded: " + VillageRespawn.DescribeZoneLoaded(probe) + ", " + then);
 		}
 
 		/// <summary>
