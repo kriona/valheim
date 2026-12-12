@@ -363,7 +363,8 @@ namespace VikingVillages
 		/// Rushes the viking to help when someone near it is attacked - through a raid, anywhere in its village (see
 		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
 		/// hears its own shouts for help too, and one whose fellows already after the attacker are enough leaves it to
-		/// them (see LeavesToOthers). A call about an attacker no game runs (see RunByNobody) goes unanswered
+		/// them (see LeavesToOthers). A call about an attacker no game runs (see RunByNobody), or at night about one
+		/// outside the walls of a city the viking is inside on the ground (see LeftOutsideAtNight), goes unanswered
 		/// </summary>
 		/// <param name="where">Where they were attacked</param>
 		/// <param name="attacker">Who attacked them</param>
@@ -386,6 +387,11 @@ namespace VikingVillages
 			}
 			if (village != null && village.IsCity() && (inBed || dulled))
 			{
+				return;
+			}
+			if (LeftOutsideAtNight(attacker.transform.position))
+			{
+				TestLog.Count("Enemies left outside a city's walls at night", "a call for help");
 				return;
 			}
 			Character current = ai.m_targetCreature;
@@ -632,8 +638,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest enemy of the viking within a distance of its village's edge that it would fight - not an
 		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), a leech that hasn't
-		/// hurt anyone (see QuietMonsters), one no game runs (see RunByNobody), or one enough of its fellows are already
-		/// after (see LeavesToOthers)
+		/// hurt anyone (see QuietMonsters), one no game runs (see RunByNobody), one enough of its fellows are already
+		/// after (see LeavesToOthers), or at night one outside the walls of a city the viking is inside on the ground
+		/// (see LeftOutsideAtNight)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after (see IsThreat)</param>
@@ -650,7 +657,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if ((threatsOnly && !IsThreat(character)) || LeavesToOthers(character))
+				if ((threatsOnly && !IsThreat(character)) || LeftOutsideAtNight(character.transform.position) || LeavesToOthers(character))
 				{
 					continue;
 				}
@@ -732,8 +739,9 @@ namespace VikingVillages
 		/// Checks whether a monster is a threat a PC viking goes after (see CountsAsThreat). A living animal that only
 		/// ever runs, like a deer or a hare, is never one, even alerted as it runs from a hunter's arrows - only the prey
 		/// the viking is hunting itself, or a zombie one, which comes after people instead. Nor is one that runs from
-		/// people until it's alerted, like a boar or a hen, while it isn't (see FightsBack), or a leech that hasn't hurt
-		/// anyone (see QuietMonsters)
+		/// people until it's alerted, like a boar or a hen, while it isn't (see FightsBack), a leech that hasn't hurt
+		/// anyone (see QuietMonsters), or at night one outside the walls of a city the viking is inside on the ground
+		/// (see LeftOutsideAtNight)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it is</returns>
@@ -750,6 +758,10 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 position = monster.transform.position;
+			if (LeftOutsideAtNight(position))
+			{
+				return(false);
+			}
 			BaseAI other = monster.GetBaseAI();
 			MonsterAI hunter = other as MonsterAI;
 			Character target = ((other != null) ? other.GetTargetCreature() : null);

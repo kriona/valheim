@@ -27,7 +27,8 @@ namespace VikingVillages
 		/// RecoveredMargin above its badly hurt line. Hanging back, it runs from any enemy coming after it, and otherwise circles behind an enemy busy
 		/// with someone else to strike it there. A viking running home, hanging back badly hurt or fighting a monster too
 		/// tough for it shouts for help, and one with no enemy of its own joins a fight it sees its fellows in (see
-		/// TryJoinFight)
+		/// TryJoinFight). Outside its city's walls at night, outside a raid, it runs in through the gates from any fight
+		/// there rather than taking it on, until it's inside (see VillageLifeNightWalls)
 		/// </remarks>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy its AI is after, or null</param>
@@ -67,6 +68,16 @@ namespace VikingVillages
 						Flee(FleeReason.Wounded);
 					}
 				}
+			}
+			// Outside its city's walls at night it runs in rather than fight there, and stops once it's inside
+			bool shutOut = ShutOutAtNight();
+			if (fleeing && fleeReason == FleeReason.Night && !shutOut)
+			{
+				RanInAtNight();
+			}
+			else if (!fleeing && RunsInAtNight(shutOut, target != null, ai.m_timeSinceHurt))
+			{
+				Flee(FleeReason.Night);
 			}
 			bool fighting = (target != null || ai.m_timeSinceHurt < AttackedTime || fleeing);
 			// Each part is timed for the test log, so a slow update says which part it was
@@ -109,6 +120,22 @@ namespace VikingVillages
 				mover = "running home";
 				// Running from a fight it won't take on alone, it shouts for the others, whatever it's running for
 				ShoutForHelp(target);
+				// Outside its city's walls at night, it runs in through the gates, which the guards open as it comes, and
+				// calls at a gate still closed when it gets there
+				if (shutOut)
+				{
+					NotePassingIn();
+					if (CallAtGate(dt, village.RallyPoint(), out bool gateCallGaveUp))
+					{
+						if (gateCallGaveUp)
+						{
+							moveFailed = false;
+							StopFleeing();
+						}
+						PerfLog.End(PerfLog.LifeGroup, "fleeing: running home", part);
+						return(fleeing);
+					}
+				}
 				if (fleeTo != null && !fleeTo.IsDead())
 				{
 					Go(dt, fleeTo.transform.position, RegroupRange / 2f, true);
@@ -325,7 +352,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a call for help from a point brings the vikings near it - from inside a loaded village, from
 		/// one of a city's farms or its path out from the gate (see CityRange.FarmAt), or through a raid on the viking's
-		/// village it's ready for, from within RaidCallReach past its edge too (see Hears)
+		/// village it's ready for, from within RaidCallReach past its edge too (see Hears). From outside the walls of the
+		/// viking's own city at night it brings none of them (see OutsideWallsAtNight)
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>True when it does</returns>
@@ -335,8 +363,14 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			// Its own city's vikings keep inside the walls at night, so a call from outside them brings none out
+			bool shutOut = OutsideWallsAtNight(point);
 			foreach (Village other in Village.Loaded())
 			{
+				if (other == village && shutOut)
+				{
+					continue;
+				}
 				if (other.Contains(point) || CityRange.FarmAt(other, point, CityRange.FarmReach) >= 0)
 				{
 					return(true);
@@ -393,6 +427,12 @@ namespace VikingVillages
 			badlyHurtLine = BadlyHurtLine(humanoid.GetMaxHealth(), taken, BadlyHurtShare, NextHitMargin, BadlyHurtCap);
 			float health = humanoid.GetHealthPercentage();
 			fleeTo = null;
+			// Running in from outside its city's walls at night, it keeps running until it's inside them (see UpdateFlee)
+			if (fleeing && fleeReason == FleeReason.Night)
+			{
+				hangingBack = false;
+				return;
+			}
 			if (home)
 			{
 				// Home with no one beside it, it keeps running to the nearest of its village's vikings rather than

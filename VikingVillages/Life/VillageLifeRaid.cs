@@ -107,11 +107,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a city's PC viking fighting, outside a raid, call the city up once too few of its PC vikings are awake and
 		/// fighting while others sleep (see CityAlarm), waking them all - slaughtering livestock isn't fighting (see
-		/// AfterFoe)
+		/// AfterFoe), and one out past where its fellows would come (see BeyondCall), like outside the walls at night,
+		/// calls nobody
 		/// </summary>
 		private void UpdateTooFewFighting()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village))
+			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
 			{
 				return;
 			}

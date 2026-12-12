@@ -1008,7 +1008,7 @@ namespace VikingVillages
 					continue;
 				}
 				Character enemy = ((other.GetBaseAI() is MonsterAI theirs) ? theirs.GetTargetCreature() : null);
-				if (enemy == null || enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy))
+				if (enemy == null || enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy) || LeftOutsideAtNight(enemy.transform.position))
 				{
 					continue;
 				}

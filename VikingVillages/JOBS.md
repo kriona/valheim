@@ -230,8 +230,9 @@ Home is the village's core, not its edge. A Viking away from it runs home:
   - 4 or more enemies within 15 meters
   - No PC Viking within 15 meters, and hurt in the last 5 seconds - unless they're hunting or it's a lone greyling
 - Past the village's edge, fighting a [tough monster](#fight) they aren't charging with enough fellows
+- Outside a city's walls at night, outside a raid, with an enemy to fight or hurt in the last 5 seconds - they run in through the nearest gate with guards, which the guards open as they come and close once they're in, until they're inside the walls, and a Farmer working late stops for the night (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
 
-A lone greyling never sends them home: they fight it.
+A lone greyling never sends them home: they fight it - but outside a city's walls at night they run in from it too.
 
 Past the village's edge - for a city, past its walls and farms, out to 4 meters past a farm's ground and its path - they never call for help, neither by being hurt nor by shouting, so the Vikings at home aren't drawn out after them. Through a raid they're ready for, they still call from within 20 meters past the edge, and in another village they call its Vikings.
 
@@ -239,7 +240,7 @@ They run without fighting to the village's rally point - 4 meters from the fire,
 
 ### Fight
 
-They go after an enemy when it's a threat: inside the village, within 10 meters, alerted, after someone, or attacking a building. At night, only one inside the village, or after them or someone or something in the village, is a threat - the night's monsters outside that leave the village alone are left alone, unless they attack a Viking or the Vikings are called to help. They leave alone:
+They go after an enemy when it's a threat: inside the village, within 10 meters, alerted, after someone, or attacking a building. At night, only one inside the village, or after them or someone or something in the village, is a threat - the night's monsters outside that leave the village alone are left alone, unless they attack a Viking or the Vikings are called to help. In a city at night, outside a raid, a Viking inside the walls on the ground leaves every enemy outside them alone, calls for help and the city's call to get up included, while those up on the walls, towers and gates shoot it from there (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md). They leave alone:
 
 - Animals that only run, like deer, hares and birds - unless it's the prey they're hunting, or a zombie
 - Animals that run from people until they're alerted, like boars and hens, until they are - unless it's the prey they're hunting, or a zombie
