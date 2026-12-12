@@ -119,7 +119,6 @@ namespace VikingVillages
 			mySeat = Mathf.Max(0, record.Crew.IndexOf(VikingIdentity.Get(zdo)));
 			GetAboard(zdo, "built its wrecked ship again and got");
 			boat.StartHomeward();
-			SailingEvent.Track(boat.GetComponent<ZNetView>().GetZDO().m_uid);
 			Plugin.Log.LogInfo(LogName() + " built its wrecked " + TravelTime.BoatName(record.Biome) + " again at " + launchSpot.ToString("F0") + ", and sails back for the rest of its crew at " + record.At.ToString("F0"));
 			TestLog.Count("Events", "Sailing ships built again");
 		}

@@ -515,6 +515,12 @@ namespace VikingVillages
 				return(null);
 			}
 			ZDO zdo = view.GetZDO();
+			// A Sailing ship is gone from the world, with its crew, once the game unloads it on the client that owns it,
+			// and never saved with it - until a player takes it for their own (see Claim)
+			if (sailing > 0)
+			{
+				zdo.Persistent = false;
+			}
 			zdo.Set(GroupKey, group);
 			zdo.Set(IndexKey, index);
 			zdo.Set(CrewKey, string.Join(",", crew));
@@ -2151,6 +2157,10 @@ namespace VikingVillages
 			}
 			nview.ClaimOwnership();
 			Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took " + Key + " at " + transform.position.ToString("F0"));
+			if (Sailing != null)
+			{
+				Sailing.Kept();
+			}
 			Unmark();
 		}
 

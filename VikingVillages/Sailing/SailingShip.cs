@@ -12,9 +12,9 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// It runs on the client that owns the ship - the game of the player it came to, which sent it - and everything about
-	/// it is kept in the ship's ZDO, so it carries on where another game takes it over. A ship left out of every player's
-	/// reach before it could see itself go, like when the player it came to goes through a portal, is taken away by the
-	/// server (see SailingEvent.Sweep)
+	/// it is kept in the ship's ZDO, so it carries on where a player on board takes it over. Neither it nor its crew is
+	/// kept in the world: the game takes each out of it as it unloads on the client that owns it, like when the player it
+	/// came to goes through a portal, or as that player leaves the world, and never saves them (see OnDestroy)
 	/// </remarks>
 	internal partial class SailingShip : MonoBehaviour
 	{
@@ -100,6 +100,15 @@ namespace VikingVillages
 		private bool gone;
 
 		/// <summary>
+		/// What the ship last was here, for telling the server as the game unloads it (see OnDestroy) - whether this game
+		/// owned it, whether the player it came to had seen it, whether it came to pass them, and the server's token
+		/// </summary>
+		private bool owned;
+		private bool seen;
+		private bool passing;
+		private long token;
+
+		/// <summary>
 		/// Notes the ship's parts as it loads, and watches for it breaking
 		/// </summary>
 		private void Awake()
@@ -136,10 +145,15 @@ namespace VikingVillages
 		/// </summary>
 		private void Update()
 		{
-			if (!Valid() || !nview.IsOwner() || gone || (Game.instance != null && Game.instance.IsShuttingDown()))
+			owned = (Valid() && nview.IsOwner());
+			if (!owned || gone || (Game.instance != null && Game.instance.IsShuttingDown()))
 			{
 				return;
 			}
+			ZDO zdo = nview.GetZDO();
+			seen = zdo.GetBool(SeenKey);
+			passing = (Kind == SailingEvent.Kind.Pass);
+			token = zdo.GetLong(TokenKey, 0L);
 			// Over the edge of the world, a player still on board falls with it, as the game has them fall from a ship of
 			// their own, and it leaves once none is
 			if (OverTheEdge())
@@ -169,6 +183,38 @@ namespace VikingVillages
 			if (Valid() && nview.IsOwner() && !gone && ship.m_players.Count == 0)
 			{
 				Leave("has nobody left to sail it", false);
+			}
+		}
+
+		/// <summary>
+		/// Keeps the ship in the world as a player takes it for their own, on its owner - saved with the world like any
+		/// ship, and no longer the event's
+		/// </summary>
+		public void Kept()
+		{
+			gone = true;
+			if (Valid())
+			{
+				nview.GetZDO().Persistent = true;
+			}
+		}
+
+		/// <summary>
+		/// Notes the ship going as the game unloads it on the client that owns it, which takes it out of the world for good
+		/// (see VikingBoat.Build) - telling the server when the player it came to never saw it, so the event comes again
+		/// later. A ship that left the world itself, or was wrecked or taken by a player, has been seen to already
+		/// </summary>
+		private void OnDestroy()
+		{
+			if (!owned || gone || ZRoutedRpc.instance == null || Game.instance == null || Game.instance.IsShuttingDown())
+			{
+				return;
+			}
+			Plugin.Log.LogInfo("Sailing: a ship unloaded at " + transform.position.ToString("F0") + ", leaving the world with its crew" + (seen ? "" : ", never seen"));
+			TestLog.Count("Events", "Sailing ships unloaded");
+			if (!seen && passing)
+			{
+				SailingEvent.Answer(token, SailingEvent.Outcome.Unseen);
 			}
 		}
 

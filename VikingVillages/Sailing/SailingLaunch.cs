@@ -133,7 +133,7 @@ namespace VikingVillages
 			if (!FindPass(player, out Vector3 pass))
 			{
 				Plugin.Log.LogInfo("Sailing: no water deep enough for a ship near " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + Retry(kind));
-				Finish(kind, token, SailingEvent.Outcome.NoRoute, ZDOID.None);
+				Finish(kind, token, SailingEvent.Outcome.NoRoute);
 				return;
 			}
 			sending = new Sending
@@ -166,16 +166,15 @@ namespace VikingVillages
 		/// <param name="kind">What it came for</param>
 		/// <param name="token">The server's token, or 0 for a ship this game sent itself</param>
 		/// <param name="outcome">What became of it</param>
-		/// <param name="ship">The ship's ZDO when it's on the water, or ZDOID.None</param>
-		private static void Finish(SailingEvent.Kind kind, long token, SailingEvent.Outcome outcome, ZDOID ship)
+		private static void Finish(SailingEvent.Kind kind, long token, SailingEvent.Outcome outcome)
 		{
 			if (kind == SailingEvent.Kind.Pass)
 			{
-				SailingEvent.Answer(token, outcome, ship);
+				SailingEvent.Answer(token, outcome);
 			}
 			else if (outcome == SailingEvent.Outcome.Sent)
 			{
-				SailingEvent.Came(kind, ship);
+				SailingEvent.Came(kind);
 			}
 		}
 
@@ -191,7 +190,7 @@ namespace VikingVillages
 			}
 			if (sending.Player == null || WorldGenerator.instance == null)
 			{
-				Finish(sending.Kind, sending.Token, SailingEvent.Outcome.Failed, ZDOID.None);
+				Finish(sending.Kind, sending.Token, SailingEvent.Outcome.Failed);
 				sending = null;
 				return;
 			}
@@ -204,11 +203,10 @@ namespace VikingVillages
 			if (!done.Route.Found)
 			{
 				Plugin.Log.LogInfo("Sailing: no way to the edge of the world from " + done.Pass.ToString("F0") + " after looking at " + done.Route.Looked + " squares of the sea" + Retry(done.Kind));
-				Finish(done.Kind, done.Token, SailingEvent.Outcome.NoRoute, ZDOID.None);
+				Finish(done.Kind, done.Token, SailingEvent.Outcome.NoRoute);
 				return;
 			}
-			SailingEvent.Outcome outcome = Launch(done, out ZDOID ship);
-			Finish(done.Kind, done.Token, outcome, ship);
+			Finish(done.Kind, done.Token, Launch(done));
 		}
 
 		/// <summary>
@@ -243,11 +241,9 @@ namespace VikingVillages
 		/// on to the edge of the world
 		/// </summary>
 		/// <param name="done">The ship being sent</param>
-		/// <param name="ship">Set to the ship's ZDO once it's on the water, and ZDOID.None otherwise</param>
 		/// <returns>What became of it, for the server</returns>
-		private static SailingEvent.Outcome Launch(Sending done, out ZDOID ship)
+		private static SailingEvent.Outcome Launch(Sending done)
 		{
-			ship = ZDOID.None;
 			if (ZNetScene.instance == null)
 			{
 				return(SailingEvent.Outcome.Failed);
@@ -300,7 +296,6 @@ namespace VikingVillages
 			zdo.Set(SailingShip.NextModerKey, now + NetTime.Ticks(transit / 2f));
 			zdo.Set(SailingShip.TorchSeatsKey, string.Join(",", TorchSeats(ids.Count, Random.value)));
 			SailingShip.SetCrewZdos(zdo, zdos);
-			ship = zdo.m_uid;
 			if (done.Kind == SailingEvent.Kind.Rescue && boat.Sailing != null)
 			{
 				boat.Sailing.StartRescue(done.Player);
@@ -331,6 +326,8 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = view.GetZDO();
+			// Like its ship, it's gone from the world once the game unloads it, never saved with it (see VikingBoat.Build)
+			zdo.Persistent = false;
 			zdo.Set(VikingSpawnCommand.BiomeKey, biome + 1);
 			zdo.Set(VillageTravel.ConfusedKey, false);
 			zdo.Set(VillageTravel.GroupKey, group);

@@ -304,7 +304,7 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 - Halfway through the time it's expected to be within the ground loaded around the player, one of them who isn't at the helm uses Moder's power for the wind, and one does again every 5 minutes after. Every PC Viking of the Mountains and later knows it (see [Forsaken Powers](LOGIC.md#forsaken-powers)). The ship uses no other power for the wind
 - While a player who isn't on it is within 60 meters, one of them who isn't at the helm shouts to them now and then - about the sea serpents they hunt, the leviathans they look for and the edge of the world they sail to (see [DIALOG.md](DIALOG.md#sailing))
 - Once it's past the player and about to sail out of the ground loaded around every player, with no player on board, it leaves the world with its crew - all but any swimming within 60 meters of a player, who go their own way. It goes the same way once it sails over the edge of the world, or once nobody of its crew has been on it for a while
-- A ship left out of every player's reach before it could leave - like when the player it came to goes through a portal or leaves the world - is taken away by the server within 10 seconds
+- The ship and its crew are never saved with the world. Each is gone as soon as the ground it's on unloads for the player whose game sails it - the player it came to, or a player on board, who takes it over - like when that player goes through a portal, and once that player leaves the world. A ship that unloads before the player it came to has seen it comes again later. A player who takes its helm with none of its Vikings near makes it their own, saved like any ship
 
 **On board**
 
@@ -383,7 +383,7 @@ A Sailing ship broken at sea is built again by its own crew.
 - They pay no mind to anything below. Nothing takes them for an enemy and nothing can hurt them or their riders, and you can't get on one of their valkyries
 - The Vikings of a village they fly over shout at them as at any valkyrie flying over (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie) in LOGIC.md)
 - Each valkyrie is taken away with her rider once she's about to fly out of the ground loaded around every player, 10 meters before she would. A player who follows them keeps them flying, on along the line 600 meters past where it would have left the ground loaded around the player they came to, and past that, each is taken away once no player is within 80 meters of her
-- A flight left out of every player's reach - like when the player goes through a portal - is taken away once it's loaded again, when it's had its time
+- The valkyries and their riders are never saved with the world. Each is gone as soon as the ground she's in unloads for the player whose game flies her, like when that player goes through a portal, and once that player leaves the world
 
 ### Valkyries Drake Raid Assist
 
@@ -413,4 +413,4 @@ A Sailing ship broken at sea is built again by its own crew.
 **Leaving**
 
 - Once the raid has been over for 6 seconds, each Viking wishes the player luck and they fly off out from the raid's middle, climbing until they're 36 meters over the ground. Each valkyrie is taken away with her rider once she's about to fly out of the ground loaded around every player, 10 meters before she would, or 90 seconds after setting off with no player within 80 meters of her
-- Loaded again after the raid ended without them, like when the player goes through a portal, they're taken away at once when no player is within 80 meters, and otherwise leave as above
+- Like a flight's, the valkyries and their riders are never saved with the world, and each is gone as soon as the ground she's in unloads for the player whose game flies her, like when that player goes through a portal, and once that player leaves the world

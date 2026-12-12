@@ -138,6 +138,9 @@ namespace VikingVillages
 				return(false);
 			}
 			mount = mountView.GetZDO();
+			// She and her rider are gone from the world once the game unloads them on the client that owns them, and never
+			// saved with it
+			mount.Persistent = false;
 			body.SetTamed(true);
 			mount.Set(ZDOVars.s_haveSaddleHash, true);
 			mountView.InvokeRPC(ZNetView.Everybody, "SetSaddle", true);
@@ -148,6 +151,7 @@ namespace VikingVillages
 				return(true);
 			}
 			rider = riderView.GetZDO();
+			rider.Persistent = false;
 			rider.Set(VikingSpawnCommand.BiomeKey, VikingGear.IndexOf(Heightmap.Biome.Mistlands) + 1);
 			rider.Set(VillageTravel.ConfusedKey, false);
 			ValkyrieFlyover.MountLink.Set(rider, mount);
