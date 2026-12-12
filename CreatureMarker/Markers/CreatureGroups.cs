@@ -20,6 +20,29 @@ namespace CreatureMarker
 		internal const float ReferenceHeight = 1080f;
 
 		/// <summary>
+		/// Works out a marker's kind - only markers of the same kind share a group, so creatures of the same prefab, color,
+		/// level and Viking Villages profession, both on screen or both pinned to its edge
+		/// </summary>
+		/// <param name="prefab">The creature's prefab hash</param>
+		/// <param name="color">The marker color's hash</param>
+		/// <param name="level">The creature's level, its star count plus one</param>
+		/// <param name="profession">The profession the player sees on a Viking Villages city Viking, or 0 for none shown or
+		/// any other creature</param>
+		/// <param name="onScreen">Whether the arrow is on screen rather than pinned to its edge</param>
+		/// <returns>The kind</returns>
+		internal static int Kind(int prefab, int color, int level, int profession, bool onScreen)
+		{
+			unchecked
+			{
+				int kind = prefab;
+				kind = (kind * 31) + color;
+				kind = (kind * 31) + level;
+				kind = (kind * 31) + profession;
+				return((kind * 2) + (onScreen ? 1 : 0));
+			}
+		}
+
+		/// <summary>
 		/// Groups markers - the first markers of the frame before's groups start theirs again, unless one lands within
 		/// join of an earlier one of the same kind, so groups drifting together merge. Then each other marker stays with
 		/// the marker first of its group the frame before, in whichever group that one went into, while that group's

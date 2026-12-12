@@ -27,6 +27,17 @@ namespace CreatureMarker.Tests
 		}
 
 		[Fact]
+		public void CreaturesOfAnotherLevelOrProfessionAreAnotherKind()
+		{
+			int kind = CreatureGroups.Kind(1234, 99, 2, 0, true);
+			Assert.Equal(kind, CreatureGroups.Kind(1234, 99, 2, 0, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 3, 0, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 5, true));
+			Assert.NotEqual(CreatureGroups.Kind(1234, 99, 1, 3, true), CreatureGroups.Kind(1234, 99, 1, 4, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 0, false));
+		}
+
+		[Fact]
 		public void MarkersOfAKindLandingTogetherShareOne()
 		{
 			List<Vector2> points = new List<Vector2> { new Vector2(500f, 500f), new Vector2(530f, 510f), new Vector2(490f, 540f) };

@@ -75,7 +75,7 @@ These are the settings I have changed from the defaults when I play:
 | Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500), unless its switch has a Max Distance of its own |
 | Far Distance | 50 | How far away, in meters, a creature has to be for its marker to be drawn at Far Scale (5 - 500) |
 | Far Scale | 0.66 | Size of the arrow and label of a creature beyond Far Distance (0.2 - 1). 1 keeps every marker full size |
-| Creature Group Distance | 20 | How far away, in meters, creatures have to be for those of the same kind and color whose markers sit within about 60 pixels of each other on a 1080p screen to share one marker at their middle, named with how many there are, like "Viking (x5)" (0 - 500). A creature that has a red !, is talking or has the game's own name showing keeps its own marker, and the map still shows a dot for each. 0 never groups them |
+| Creature Group Distance | 20 | How far away, in meters, creatures have to be for those of the same kind, color and star level - and of the same profession, for Viking Villages' city Vikings you've been introduced to - whose markers sit within about 60 pixels of each other on a 1080p screen to share one marker at their middle, named with how many there are and the stars they share, like "Viking (x5)" (0 - 500). A creature that has a red !, is talking or has the game's own name showing keeps its own marker, and the map still shows a dot for each. 0 never groups them |
 | Bob Height | 0 | How far, in pixels, an on-screen arrow bobs up and down (0 - 30). 0 disables bobbing |
 | Show Name | false | Shows the creature's name with its marker |
 | Show Distance | false | Shows the creature's distance with its marker |

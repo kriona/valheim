@@ -62,6 +62,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the profession the local player sees after a city viking's name (see CityFolk.NameMark) - the Jarl's
+		/// always, and another's once it knows them or in debug mode - for Creature Marker to group only the markers of
+		/// vikings whose professions look the same
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>The profession as a number, or 0 for none shown or a creature that isn't a city's viking</returns>
+		public static int ShownProfession(Character character)
+		{
+			LivingVikingBody viking = (ModSwitch.IsOn ? character as LivingVikingBody : null);
+			ZDO zdo = ((viking != null && viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
+			if (zdo == null)
+			{
+				return(0);
+			}
+			if (CityFolk.IsJarl(zdo))
+			{
+				return((int)CityProfessions.Profession.Jarl);
+			}
+			if (!CityFolk.IsTownsfolk(zdo) || (!Player.m_debugMode && viking.Stranger()))
+			{
+				return(0);
+			}
+			return((int)CityProfessions.Of(zdo));
+		}
+
+		/// <summary>
 		/// Checks whether a point is inside the walls of one of the cities loaded here, out to the moat's near bank (see
 		/// CityRange), for Creature Marker's distance for the vikings in a city
 		/// </summary>

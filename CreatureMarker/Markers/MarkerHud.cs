@@ -375,8 +375,10 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Lists the targets to show on screen, with the creatures past Creature Group Distance whose arrows land close
-		/// together - of the same kind, color and either on screen or pinned to its edge - sharing one marker at their
-		/// middle, named after their kind with how many there are, like Viking (x5) (see CreatureGroups). Players, ping
+		/// together - of the same kind, color and level, of the same profession for Viking Villages' city Vikings whose
+		/// profession the player knows (see CityVikings.ShownProfession), and
+		/// either on screen or pinned to its edge - sharing one marker at their middle, named after their kind with the
+		/// stars they share and how many there are, like Viking (x5) (see CreatureGroups). Players, ping
 		/// and shout texts, what's seen through a portal, and creatures that have a red !, are talking or have the game's own
 		/// name showing above them keep markers of their own. Each target keeps its place in the list, a group taking its
 		/// first creature's
@@ -417,10 +419,11 @@ namespace CreatureMarker
 				bool onScreen = ScreenEdge.OnScreen(screen, screenSize);
 				Vector2 point = (onScreen ? (Vector2)screen : ScreenEdge.Pin(screen, screenSize, EdgeMargin, target.position.y > playerPosition.y + HigherMargin, out Vector2 _));
 				int prefab = ((character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO().GetPrefab() : character.m_name.GetStableHashCode());
+				int profession = CityVikings.ShownProfession(character);
 				candidateOf[target.source] = groupCandidates.Count;
 				groupCandidates.Add(i);
 				groupPoints.Add(point);
-				groupKinds.Add(((prefab * 31) + target.color.GetHashCode()) * 2 + (onScreen ? 1 : 0));
+				groupKinds.Add(CreatureGroups.Kind(prefab, target.color.GetHashCode(), target.level, profession, onScreen));
 			}
 			foreach (int i in groupCandidates)
 			{
@@ -452,7 +455,6 @@ namespace CreatureMarker
 					first.position = position / group.Count;
 					first.top = top / group.Count;
 					first.nameToken = ((Character)first.source).m_name;
-					first.level = 1;
 					first.grouped = group.Count;
 				}
 				groupTargets[first.source] = first;
