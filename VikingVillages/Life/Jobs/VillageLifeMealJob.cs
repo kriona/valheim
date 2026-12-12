@@ -338,7 +338,7 @@ namespace VikingVillages
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
-					if (item.m_dropPrefab != null && item.m_dropPrefab.name == prefab)
+					if (PrefabNames.Of(item.m_dropPrefab) == prefab)
 					{
 						count += item.m_stack;
 					}

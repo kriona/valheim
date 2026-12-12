@@ -247,6 +247,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The ZDOs around a point FindCircle looks through, kept from one look to the next since there are tens of
+		/// thousands around a city
+		/// </summary>
+		private static readonly List<ZDO> circleNear = new List<ZDO>();
+
+		/// <summary>
 		/// Finds the village a point is in, from the middles and radii noted on the generators around it
 		/// </summary>
 		/// <param name="point">The point</param>
@@ -255,7 +261,8 @@ namespace VikingVillages
 		/// <returns>False when it's in no village</returns>
 		public static bool FindCircle(Vector3 point, out Vector3 middle, out float radius)
 		{
-			List<ZDO> zdos = new List<ZDO>();
+			List<ZDO> zdos = circleNear;
+			zdos.Clear();
 			VillageRespawn.ZdosNear(point, FindReach, zdos);
 			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>>();
 			foreach (ZDO zdo in zdos)
@@ -271,6 +278,7 @@ namespace VikingVillages
 					circles.Add(new KeyValuePair<Vector3, float>(zdo.GetVec3(MiddleKey, zdo.GetPosition()), reach));
 				}
 			}
+			zdos.Clear();
 			int picked = PickCircle(circles, point);
 			middle = ((picked >= 0) ? circles[picked].Key : Vector3.zero);
 			radius = ((picked >= 0) ? circles[picked].Value : 0f);

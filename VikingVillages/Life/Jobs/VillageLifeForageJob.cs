@@ -158,8 +158,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string gives = pickable.m_itemPrefab.name;
-				if ((only != null) ? (gives != only) : (gives == StonePrefab))
+				string gives = PrefabNames.Of(pickable.m_itemPrefab);
+				if (gives == null || ((only != null) ? (gives != only) : (gives == StonePrefab)))
 				{
 					continue;
 				}

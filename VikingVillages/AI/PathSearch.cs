@@ -153,6 +153,142 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a search short of a whole path search found (see WayWithin)
+		/// </summary>
+		internal enum Way
+		{
+			Whole,
+			None,
+			Unsettled
+		}
+
+		/// <summary>
+		/// How many polygons the search from the far end of a path looks through before it's left to the game's (see
+		/// HavePath)
+		/// </summary>
+		public const int ShortSearchPolygons = 2048;
+
+		/// <summary>
+		/// Checks whether there's a whole path for a humanoid from one point to another, the way Pathfinding.HavePath
+		/// does, searching first from the point it goes to within ShortSearchPolygons - a point cut off from the rest,
+		/// like loot on a ledge, has little navmesh around it, so a search from it runs out at once, where the game's
+		/// search from the other end looks through all the navmesh it can reach first, across a city a few hundred
+		/// milliseconds in one frame. When the short search doesn't settle it, or either point has no navmesh within a
+		/// meter, the game's own search answers
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <returns>True when there's a whole path</returns>
+		public static bool HavePath(Vector3 from, Vector3 to)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return(false);
+			}
+			Pathfinding.AgentSettings settings = pathfinding.GetSettings(Pathfinding.AgentType.Humanoid);
+			if (settings != null && NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, Pathfinding.AgentType.Humanoid) && NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, Pathfinding.AgentType.Humanoid))
+			{
+				long timed = PerfLog.Start();
+				Way way = WayWithin(end, start, settings.m_build.agentTypeID, settings.m_areaMask, ShortSearchPolygons);
+				PerfLog.End(PerfLog.GameGroup, ((way == Way.Unsettled) ? "short path search, left to the game's" : "short path search"), timed);
+				if (way != Way.Unsettled)
+				{
+					return(way == Way.Whole);
+				}
+			}
+			return(pathfinding.HavePath(from, to, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Searches for a path between two points on the navmesh within a number of polygons, saying whether it found a
+		/// whole path, found there's none, or didn't settle it - still going, out of room in its pool, or unable to
+		/// start, as on a version of the game whose Unity has no NavMeshQuery
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <returns>What it found</returns>
+		public static Way WayWithin(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons)
+		{
+			if (broken)
+			{
+				return(Way.Unsettled);
+			}
+			try
+			{
+				return(SearchWay(from, to, agentTypeID, areaMask, polygons));
+			}
+			catch (System.Exception exception)
+			{
+				broken = true;
+				Plugin.Log.LogWarning("Couldn't search the navmesh for paths within a number of polygons, so doors' paths and the ways out for trapped vikings are searched in full: " + exception.Message);
+				return(Way.Unsettled);
+			}
+		}
+
+		/// <summary>
+		/// Runs the search for WayWithin with Unity's NavMeshQuery, in a method of its own so a Unity without it fails
+		/// inside WayWithin's try as this method is compiled
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <returns>What it found</returns>
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		private static Way SearchWay(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons)
+		{
+			NavMeshWorld world = NavMeshWorld.GetDefaultWorld();
+			if (!world.IsValid())
+			{
+				return(Way.Unsettled);
+			}
+			NavMeshQuery query = new NavMeshQuery(world, Allocator.Persistent, polygons * PoolPerPolygon);
+			try
+			{
+				NavMeshLocation start = query.MapLocation(from, MapExtents, agentTypeID, areaMask);
+				NavMeshLocation end = query.MapLocation(to, MapExtents, agentTypeID, areaMask);
+				if (!query.IsValid(start) || !query.IsValid(end))
+				{
+					return(Way.Unsettled);
+				}
+				PathQueryStatus searched = query.BeginFindPath(start, end, areaMask);
+				if ((searched & PathQueryStatus.InProgress) != 0)
+				{
+					searched = query.UpdateFindPath(polygons, out _);
+				}
+				if (!Ended(searched) || (searched & PathQueryStatus.Failure) != 0)
+				{
+					return(Way.Unsettled);
+				}
+				return(WayOf(query.EndFindPath(out _)));
+			}
+			finally
+			{
+				query.Dispose();
+			}
+		}
+
+		/// <summary>
+		/// Reads what a finished path search found from the status of finishing it - a whole path unless it fell short of
+		/// the end it went to, and unsettled when finishing failed
+		/// </summary>
+		/// <param name="finished">The status of finishing the search</param>
+		/// <returns>What it found</returns>
+		internal static Way WayOf(PathQueryStatus finished)
+		{
+			if ((finished & PathQueryStatus.Success) == 0)
+			{
+				return(Way.Unsettled);
+			}
+			return((((finished & PathQueryStatus.PartialResult) != 0) ? Way.None : Way.Whole));
+		}
+
+		/// <summary>
 		/// Checks whether a path search's status says it ended - found the end or ran out of navmesh to look through,
 		/// rather than still going or stopped by running out of room in its pool
 		/// </summary>

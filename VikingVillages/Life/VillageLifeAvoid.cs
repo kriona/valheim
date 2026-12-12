@@ -367,7 +367,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (!Pathfinding.instance.HavePath(transform.position, stand, Pathfinding.AgentType.Humanoid))
+			if (!PathSearch.HavePath(transform.position, stand))
 			{
 				bool onMesh = NavmeshPoints.FindValidPoint(out Vector3 from, transform.position, 1f, Pathfinding.AgentType.Humanoid);
 				why = "no whole path from the viking to " + stand.ToString("F1") + (onMesh ? "" : " - the viking isn't on the navmesh itself") + ((TestLog.On || Player.m_debugMode) ? " - " + ZonesLoadedNote(stand, "the spot's", true) : "");

@@ -544,15 +544,18 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none</returns>
 		private Container FindFoodChest(bool topUp)
 		{
-			List<Container> pantries = UsableChests().FindAll((Container chest) => FoodIn(chest, topUp) != null);
-			// A city viking eats from its home's chests, where its food is delivered, while they hold food it eats now
-			if (village.IsCity() && pantries.Count > 0 && Home(out VillagePaths.House home))
+			List<Container> usable = UsableChests();
+			Dictionary<Container, ItemDrop.ItemData> foods = new Dictionary<Container, ItemDrop.ItemData>();
+			List<Container> pantries = null;
+			// A city viking eats from its home's chests, where its food is delivered, while they hold food it eats now - so
+			// only when they hold none are the rest of a city's many chests looked through
+			if (village.IsCity() && Home(out VillagePaths.House home))
 			{
-				List<Container> atHome = pantries.FindAll((Container chest) => Village.InHouse(home, chest.transform.position, DeliveryHousePadding));
-				if (atHome.Count > 0)
-				{
-					pantries = atHome;
-				}
+				pantries = Pantries(usable.FindAll((Container chest) => Village.InHouse(home, chest.transform.position, DeliveryHousePadding)), topUp, foods);
+			}
+			if (pantries == null || pantries.Count == 0)
+			{
+				pantries = Pantries(usable, topUp, foods);
 			}
 			if (!topUp || pantries.Count == 0)
 			{
@@ -567,13 +570,39 @@ namespace VikingVillages
 			ItemDrop.ItemData first = null;
 			foreach (Container chest in pantries)
 			{
-				ItemDrop.ItemData food = FoodIn(chest, true);
+				ItemDrop.ItemData food = foods[chest];
 				if (first == null || EatsBefore(food, first))
 				{
 					first = food;
 				}
 			}
-			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, FoodIn(chest, true)))));
+			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, foods[chest]))));
+		}
+
+		/// <summary>
+		/// Lists the chests holding food the viking eats now (see FoodIn), noting the food found in each so it's only
+		/// looked for once
+		/// </summary>
+		/// <param name="chests">The chests to look in</param>
+		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
+		/// <param name="foods">Given the food found in each chest looked in, null for one with none</param>
+		/// <returns>The chests with food</returns>
+		private List<Container> Pantries(List<Container> chests, bool topUp, Dictionary<Container, ItemDrop.ItemData> foods)
+		{
+			List<Container> pantries = new List<Container>();
+			foreach (Container chest in chests)
+			{
+				if (!foods.TryGetValue(chest, out ItemDrop.ItemData food))
+				{
+					food = FoodIn(chest, topUp);
+					foods[chest] = food;
+				}
+				if (food != null)
+				{
+					pantries.Add(chest);
+				}
+			}
+			return(pantries);
 		}
 
 		/// <summary>

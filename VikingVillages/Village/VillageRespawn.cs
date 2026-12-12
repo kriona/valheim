@@ -1106,6 +1106,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The ZDOs around a village Census looks through, kept from one census to the next since a city has tens of
+		/// thousands
+		/// </summary>
+		private static readonly List<ZDO> censusNear = new List<ZDO>();
+
+		/// <summary>
 		/// Lists the PC and NPC vikings this client has that belong to a village - those that note it as their village,
 		/// and those inside it that note none, which are taken in when this client owns them - never a traveler, which
 		/// only visits (see Traveler)
@@ -1114,7 +1120,8 @@ namespace VikingVillages
 		/// <returns>The vikings' ZDOs</returns>
 		private static List<ZDO> Census(Village village)
 		{
-			List<ZDO> zdos = new List<ZDO>();
+			List<ZDO> zdos = censusNear;
+			zdos.Clear();
 			ZdosNear(village.Middle, village.Radius + StrayReach, zdos);
 			List<ZDO> vikings = new List<ZDO>();
 			List<ZDO> homeless = new List<ZDO>();
@@ -1137,6 +1144,7 @@ namespace VikingVillages
 					homeless.Add(zdo);
 				}
 			}
+			zdos.Clear();
 			// One on its way to another village passes through, and one that comes before the village has every viking it
 			// starts with waits outside, so it doesn't take a new viking's place
 			homeless.RemoveAll((ZDO zdo) => !VillageTravel.Bound(zdo, village) || !VillageTravel.Takes(village));
