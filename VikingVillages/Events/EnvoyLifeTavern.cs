@@ -83,15 +83,18 @@ namespace VikingVillages
 			ZDOID me = nview.GetZDO().m_uid;
 			List<Chair> free = new List<Chair>();
 			List<ZNetView> views = new List<ZNetView>();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			List<Chair> seats = LoadedObjects.Chairs.Loaded();
+			List<ZNetView> seatViews = LoadedObjects.Chairs.Views();
+			for (int i = 0; i < seats.Count; i++)
 			{
-				ZNetView view = instance.Value;
-				if (view == null || !view.IsValid() || !taverns.Exists((VillagePaths.House house) => Village.InHouse(house, view.transform.position, 0.5f)))
+				ZNetView view = seatViews[i];
+				Vector3 at = view.transform.position;
+				if (!taverns.Exists((VillagePaths.House house) => Village.InHouse(house, at, 0.5f)))
 				{
 					continue;
 				}
-				Chair candidate = view.GetComponentInChildren<Chair>();
-				if (candidate == null || candidate.m_attachPoint == null || candidate.m_inShip || !VillageLife.FreeFor(view, me))
+				Chair candidate = seats[i];
+				if (candidate.m_attachPoint == null || candidate.m_inShip || !VillageLife.FreeFor(view, me))
 				{
 					continue;
 				}

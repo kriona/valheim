@@ -682,15 +682,17 @@ namespace VikingVillages
 			/// <returns>The chair, or null</returns>
 			private Chair FindChair(VillagePaths.House house)
 			{
-				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+				List<Chair> seats = LoadedObjects.Chairs.Loaded();
+				List<ZNetView> views = LoadedObjects.Chairs.Views();
+				for (int i = 0; i < seats.Count; i++)
 				{
-					ZNetView view = instance.Value;
-					if (view == null || !Village.InHouse(house, view.transform.position, 0.5f))
+					ZNetView view = views[i];
+					if (!Village.InHouse(house, view.transform.position, 0.5f))
 					{
 						continue;
 					}
-					Chair candidate = view.GetComponentInChildren<Chair>();
-					if (candidate != null && candidate.m_attachPoint != null && !candidate.m_inShip && life.IsFree(view) && life.ClaimObject(view))
+					Chair candidate = seats[i];
+					if (candidate.m_attachPoint != null && !candidate.m_inShip && life.IsFree(view) && life.ClaimObject(view))
 					{
 						return(candidate);
 					}

@@ -182,15 +182,16 @@ namespace VikingVillages
 				return(null);
 			}
 			List<Chair> chairs = new List<Chair>();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			List<Chair> loaded = LoadedObjects.Chairs.Loaded();
+			List<ZNetView> views = LoadedObjects.Chairs.Views();
+			for (int i = 0; i < loaded.Count; i++)
 			{
-				ZNetView view = instance.Value;
-				if (view == null || !Village.InHouse(place.House, view.transform.position, HousePadding))
+				if (!Village.InHouse(place.House, views[i].transform.position, HousePadding))
 				{
 					continue;
 				}
-				Chair chair = view.GetComponentInChildren<Chair>();
-				if (chair != null && chair.m_attachPoint != null && !chair.m_inShip)
+				Chair chair = loaded[i];
+				if (chair.m_attachPoint != null && !chair.m_inShip)
 				{
 					chairs.Add(chair);
 				}
