@@ -222,7 +222,9 @@ namespace VikingVillages
 		{
 			if (inTavernChair && nview != null && nview.IsValid() && nview.IsOwner())
 			{
+				long timed = PerfLog.Start();
 				HoldInTavernChair();
+				PerfLog.End(PerfLog.EnvoyGroup, "holding it in its tavern chair", timed);
 			}
 		}
 

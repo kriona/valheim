@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// update and fixed update, navmesh paths and the pieces' wear and support, and the parts of a village viking's AI
 	/// (before and after the game's AI and their parts, its village life and its parts, checking the fire and for work,
 	/// picking a job and each job's tick by job, walking, and the city's range checks, roads and road routing), the
-	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces - and writes it
+	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces, and the parts of
+	/// a Dvergr envoy's day - and writes it
 	/// with each snapshot as a table, the costliest first, then the sections that allocated the most on the managed
 	/// heap (see AllocatedSince), along with how much of each frame went on the vikings' AI,
 	/// how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
@@ -37,6 +38,7 @@ namespace VikingVillages
 		internal const string TickGroup = "Job tick";
 		internal const string FindGroup = "Find work";
 		internal const string ModGroup = "Mod update";
+		internal const string EnvoyGroup = "Envoy";
 
 		/// <summary>
 		/// How many sections a snapshot writes at most, the costliest

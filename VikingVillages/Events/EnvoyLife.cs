@@ -463,6 +463,7 @@ namespace VikingVillages
 			// What it says is picked for it, so it doesn't say the same as last time (see LineMemory)
 			Character before = VikingSpeech.Speaker;
 			VikingSpeech.Speaker = character;
+			long timed = PerfLog.Start();
 			try
 			{
 				Run(dt);
@@ -470,6 +471,7 @@ namespace VikingVillages
 			finally
 			{
 				VikingSpeech.Speaker = before;
+				PerfLog.End(PerfLog.EnvoyGroup, "its day", timed);
 			}
 		}
 
@@ -522,14 +524,20 @@ namespace VikingVillages
 				}
 				return;
 			}
+			// Each part is timed for the test log, so a slow update says which part it was
+			long part = PerfLog.Start();
 			// Through a raid on a village it goes after the raiders, as the village's vikings do
-			if (doing != Doing.Leave && doing != Doing.Arrive && HuntRaid())
+			bool raid = (doing != Doing.Leave && doing != Doing.Arrive && HuntRaid());
+			part = PerfLog.Next(PerfLog.EnvoyGroup, "raids", part);
+			if (raid)
 			{
 				LeaveSeat();
 				SetDoing(Doing.Choose);
 				return;
 			}
-			if (UpdateShaken() || UpdateFacing())
+			bool held = (UpdateShaken() || UpdateFacing());
+			part = PerfLog.Next(PerfLog.EnvoyGroup, "handshakes and facing players", part);
+			if (held)
 			{
 				return;
 			}
@@ -537,6 +545,38 @@ namespace VikingVillages
 			{
 				LeaveSeat();
 			}
+			part = PerfLog.Next(PerfLog.EnvoyGroup, "its seat", part);
+			Doing was = doing;
+			RunDoing(dt);
+			PerfLog.End(PerfLog.EnvoyGroup, DoingSection(was), part);
+		}
+
+		/// <summary>
+		/// The name each thing it does is timed under (see DoingSection), made once each
+		/// </summary>
+		private static readonly Dictionary<Doing, string> doingSections = new Dictionary<Doing, string>();
+
+		/// <summary>
+		/// Names what it does for the test log's PerfLog, like "doing: Stroll"
+		/// </summary>
+		/// <param name="what">What it does</param>
+		/// <returns>The name</returns>
+		private static string DoingSection(Doing what)
+		{
+			if (!doingSections.TryGetValue(what, out string name))
+			{
+				name = "doing: " + what;
+				doingSections[what] = name;
+			}
+			return(name);
+		}
+
+		/// <summary>
+		/// Runs what it's doing now (see Run)
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		private void RunDoing(float dt)
+		{
 			switch (doing)
 			{
 				case Doing.Arrive:
