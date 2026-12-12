@@ -41,5 +41,38 @@ namespace VikingVillages.Tests
 			CitySites.ZoneCorners(spot - Vector2.one * reach, spot + Vector2.one * reach, filled);
 			Assert.Equal(corners, filled);
 		}
+
+		/// <summary>
+		/// Checks that two cities RunGap apart stand far enough that the area the game runs around a ward at the edge of
+		/// one, from anywhere in its zone, never comes within a zone of the other's ground, and that the world's cities
+		/// keep at least that far apart
+		/// </summary>
+		[Fact]
+		public void RunGapKeepsCitiesApart()
+		{
+			float zone = ZoneSystem.c_ZoneSize;
+			// A ward at the near edge of one city, at the far corner of its zone, with the area 1.5 zones out from the
+			// zone's middle, reaching to the square's corner
+			float wardAreaReach = Mathf.Sqrt(2f) * 2f * zone;
+			float nearestReach = CitySites.SiteReach + wardAreaReach;
+			Assert.True(CitySites.RunGap - nearestReach >= CitySites.SiteReach + zone);
+			Assert.True(CitySites.LeastCityGap >= CitySites.RunGap);
+			Assert.True(CitySites.NearCityGap >= CitySites.LeastCityGap);
+		}
+
+		/// <summary>
+		/// Checks that a city is refused nearer another than RunGap, saying how far to move, and allowed from RunGap out
+		/// </summary>
+		[Fact]
+		public void RefusesCityWithinRunGap()
+		{
+			Vector3 other = new Vector3(-3100f, 35f, 3250f);
+			string near = CitySpawnCommand.CityTooNear(other, false, new Vector3(-2675f, 38f, 3021f));
+			Assert.NotNull(near);
+			Assert.Contains("483 meters away", near);
+			Assert.Contains(CitySites.RunGap.ToString("F0"), near);
+			Assert.Contains("city's layout", CitySpawnCommand.CityTooNear(other, true, other + new Vector3(100f, 0f, 0f)));
+			Assert.Null(CitySpawnCommand.CityTooNear(other, false, other + new Vector3(CitySites.RunGap, 50f, 0f)));
+		}
 	}
 }

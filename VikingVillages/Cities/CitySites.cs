@@ -73,11 +73,26 @@ namespace VikingVillages
 		internal const float CityGap = 1500f;
 
 		/// <summary>
-		/// How far apart cities keep when too few spots that far apart can be found (see TiersOf), and at the least -
-		/// past each other's ground, corners and all, with a location's gap between - in meters
+		/// How far the area the game runs around a point reaches from the middle of the point's zone, in zones - out to
+		/// each side of a square (see ZNetScene.PointInsideActiveArea)
+		/// </summary>
+		private const float ActiveAreaZones = 1.5f;
+
+		/// <summary>
+		/// How far apart two cities' middles keep so a player running one never runs the other too, in meters - a city's
+		/// wards stand within SiteReach of its middle, each at most half a zone from the middle of its zone, the area the
+		/// game runs around a ward reaches ActiveAreaZones from there, out to the square's corners, and a city is run
+		/// whole as soon as one of those areas comes within a zone of its ground (see WardSimulation.Reached)
+		/// </summary>
+		internal const float RunGap = SiteReach + (0.5f + ActiveAreaZones) * ZoneSystem.c_ZoneSize * 1.42f + ZoneSystem.c_ZoneSize + SiteReach;
+
+		/// <summary>
+		/// How far apart cities keep when too few spots that far apart can be found (see TiersOf), and at the least - far
+		/// enough that neither runs the other (see RunGap), which also keeps them past each other's ground, corners and
+		/// all, with a location's gap between - in meters
 		/// </summary>
 		internal const float NearCityGap = 750f;
-		internal const float LeastCityGap = 500f;
+		internal const float LeastCityGap = RunGap;
 
 		/// <summary>
 		/// How bad what's wrong with the ground under a spot's walls and moat is, which a city goes on only when the

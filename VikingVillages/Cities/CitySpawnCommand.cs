@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// with its plaza there, to be built once its ground loads (see CityBuilder) - or with the layout option, only its
 	/// buildings, never becoming a village. It refuses a spot whose ground a city couldn't be placed on in a world (see
 	/// CitySites.GroundProblem), saying why, unless the confirm option is given - and always one near Hildir's camp or
-	/// one of her quests' dungeons (see NearHildir), since building the city would take it away
+	/// one of her quests' dungeons (see NearHildir), since building the city would take it away, and one near enough
+	/// another city for a player running either to run both (see NearCity)
 	/// </summary>
 	internal static class CitySpawnCommand
 	{
@@ -88,6 +89,12 @@ namespace VikingVillages
 				args.Context.AddString(hildir);
 				return;
 			}
+			string city = NearCity(spot);
+			if (city != null)
+			{
+				args.Context.AddString(city);
+				return;
+			}
 			string problem = CitySites.GroundProblem(spot);
 			if (problem != null && !confirmed)
 			{
@@ -146,6 +153,55 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a city started at a spot would stand near enough another city, or a city's layout, for a player
+		/// running either to run both (see CitySites.RunGap) - on the server every city in the world, on a client those
+		/// loaded, since a client knows only those
+		/// </summary>
+		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <returns>Why a city can't go there, or null when it can</returns>
+		internal static string NearCity(Vector3 spot)
+		{
+			if (ZDOMan.instance == null)
+			{
+				return(null);
+			}
+			List<ZDO> anchors = CitySites.All();
+			int index = 0;
+			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.LayoutPrefabName, anchors, ref index))
+			{
+			}
+			ZDO nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (ZDO anchor in anchors)
+			{
+				float distance = Utils.DistanceXZ(anchor.GetPosition(), spot);
+				if (distance < nearestDistance)
+				{
+					nearest = anchor;
+					nearestDistance = distance;
+				}
+			}
+			return((nearest != null) ? CityTooNear(nearest.GetPosition(), CityAnchor.IsLayout(nearest.GetPrefab()), spot) : null);
+		}
+
+		/// <summary>
+		/// Says why a city can't go at a spot near another city, when the two would stand nearer than CitySites.RunGap
+		/// </summary>
+		/// <param name="other">Where the other city's anchor stands</param>
+		/// <param name="layout">Whether the other is only a city's layout</param>
+		/// <param name="spot">Where the new city's plaza would stand</param>
+		/// <returns>Why a city can't go there, or null when it can</returns>
+		internal static string CityTooNear(Vector3 other, bool layout, Vector3 spot)
+		{
+			float distance = Utils.DistanceXZ(other, spot);
+			if (distance >= CitySites.RunGap)
+			{
+				return(null);
+			}
+			return("A city can't go here: the " + (layout ? "city's layout" : "city") + " at " + other.ToString("F0") + " is " + distance.ToString("F0") + " meters away, near enough that a player running either city would run both - move at least " + CitySites.RunGap.ToString("F0") + " meters from it");
 		}
 
 		/// <summary>
