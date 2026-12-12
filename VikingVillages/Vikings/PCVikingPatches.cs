@@ -128,20 +128,21 @@ namespace VikingVillages
 	/// <remarks>
 	/// The game lets a player with PvP off hit a creature that can be angered, like the dvergr and PC vikings, so
 	/// the hit is stopped here, where every hit lands. A viking that's already hostile can be fought back, and a hit
-	/// the game marks as ignoring PvP still lands
+	/// the game marks as ignoring PvP, or one that only shields it (see VikingProtection), still lands
 	/// </remarks>
 	[HarmonyPatch(typeof(Character), nameof(Character.Damage))]
 	public static class VikingPvpPatch
 	{
 		/// <summary>
-		/// Skips a hit on a PC viking or one of a Dvergr envoy from a player with PvP off, unless it's hostile
+		/// Skips a hit on a PC viking or one of a Dvergr envoy from a player with PvP off, unless it's hostile or the hit
+		/// only shields it
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
 		/// <returns>False to skip the hit</returns>
 		private static bool Prefix(Character __instance, HitData hit)
 		{
-			if (hit == null || hit.m_ignorePVP || __instance == null || (!VikingCore.IsPlayerLikeViking(__instance) && !Envoy.Is(__instance)))
+			if (hit == null || hit.m_ignorePVP || __instance == null || (!VikingCore.IsPlayerLikeViking(__instance) && !Envoy.Is(__instance)) || VikingProtection.IsShield(hit))
 			{
 				return(true);
 			}

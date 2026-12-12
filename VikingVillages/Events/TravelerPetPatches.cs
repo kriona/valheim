@@ -183,14 +183,15 @@ namespace VikingVillages
 	public static class TravelerPVPPatch
 	{
 		/// <summary>
-		/// Skips a hit from a player without PVP on, unless it ignores PVP the way the game's own checks allow
+		/// Skips a hit from a player without PVP on, unless it ignores PVP the way the game's own checks allow, or only
+		/// shields what it lands on (see VikingProtection)
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
 		/// <returns>False to skip the hit</returns>
 		private static bool Prefix(Character __instance, HitData hit)
 		{
-			if (hit == null || hit.m_ignorePVP || !__instance.m_nview.IsValid() || !__instance.m_nview.IsOwner())
+			if (hit == null || hit.m_ignorePVP || !__instance.m_nview.IsValid() || !__instance.m_nview.IsOwner() || VikingProtection.IsShield(hit))
 			{
 				return(true);
 			}
