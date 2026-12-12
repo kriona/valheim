@@ -164,18 +164,19 @@ namespace VikingVillages
 		private Vector3 watchIdleSpot;
 
 		/// <summary>
-		/// Finds the Watch viking of the next shift with the same role, come within ReliefReach of the viking
+		/// Finds the Watch viking of the next shift with the same role, come within a distance of the viking
 		/// </summary>
 		/// <param name="role">The viking's role</param>
-		/// <returns>The relief, or null when it isn't here yet</returns>
-		private Character ReliefHere(CityWatch.Role role)
+		/// <param name="reach">How near the relief has to be, seen from above, in meters - ReliefReach for one that's here</param>
+		/// <returns>The relief, or null when it isn't that near</returns>
+		private Character ReliefWithin(CityWatch.Role role, float reach)
 		{
 			CityProfessions.Shift relief = CityWatch.Relief(CityProfessions.ShiftOf(nview.GetZDO()));
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				ZNetView view = character.GetComponent<ZNetView>();
 				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
-				if (zdo == null || character.IsDead() || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || CityProfessions.ShiftOf(zdo) != relief || Utils.DistanceXZ(character.transform.position, transform.position) > ReliefReach)
+				if (zdo == null || character.IsDead() || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || CityProfessions.ShiftOf(zdo) != relief || Utils.DistanceXZ(character.transform.position, transform.position) > reach)
 				{
 					continue;
 				}
@@ -185,6 +186,89 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Works out why a Watch viking's relief didn't come in time, for the log's totals
+		/// </summary>
+		/// <param name="known">Whether the relief was found and this client runs it, so its job is known</param>
+		/// <param name="onWatch">Whether the relief is on its watch job</param>
+		/// <param name="spotOff">How far the spot the relief is heading for is from where the viking waits, seen from
+		/// above, in meters</param>
+		/// <returns>"heading for another spot" for a relief on watch heading for a spot farther than ReliefReach from
+		/// the viking, "near but not there in time" for one heading for a spot within it, "still on other work" for one
+		/// doing something else, and "other" for one not found or run by another client</returns>
+		internal static string ReliefMissWhy(bool known, bool onWatch, float spotOff)
+		{
+			if (!known)
+			{
+				return("other");
+			}
+			if (!onWatch)
+			{
+				return("still on other work");
+			}
+			return((spotOff > ReliefReach) ? "heading for another spot" : "near but not there in time");
+		}
+
+		/// <summary>
+		/// Writes to the log that a Watch viking's relief never came and it leaves its post, counting it by why (see
+		/// ReliefMissWhy) - naming the Watch viking of the next shift with its role wherever it is, how far off it is,
+		/// its job, what its schedule last had it doing and the spot it's heading for, against where this viking waits
+		/// </summary>
+		/// <param name="role">The viking's role</param>
+		private void LogReliefMissed(CityWatch.Role role)
+		{
+			string line = "City: " + LogName() + "'s relief at " + role.Kind + " " + role.Index + " never came, so it leaves its post";
+			Vector3 waits = transform.position;
+			Character relief = ReliefWithin(role, float.MaxValue);
+			VillageLife theirs = ((relief != null) ? relief.GetComponent<VillageLife>() : null);
+			bool known = (theirs != null && theirs.nview != null && theirs.nview.IsValid() && theirs.nview.IsOwner());
+			bool onWatch = false;
+			float spotOff = 0f;
+			if (relief == null)
+			{
+				line += " - no Watch viking of the next shift with its role is loaded";
+			}
+			else
+			{
+				line += " - its relief " + TestLog.Name(relief) + ", " + Utils.DistanceXZ(relief.transform.position, waits).ToString("F1") + "m off";
+				if (!known)
+				{
+					line += ", run by another client";
+				}
+				else
+				{
+					string activity = (theirs.lastCityActivity.HasValue ? theirs.lastCityActivity.Value.ToString() : "none");
+					line += ", " + theirs.LogJob() + ", its schedule at " + activity;
+					Vector3 spot = Vector3.zero;
+					bool heading = false;
+					if (theirs.job is WatchPostJob post)
+					{
+						post.GoingUp(out CityWatch.Role _, out spot);
+						onWatch = true;
+						heading = true;
+					}
+					else if (theirs.walkNotedAt >= 0f && Time.time - theirs.walkNotedAt <= HeadOnRecent)
+					{
+						spot = theirs.walkTarget;
+						heading = true;
+					}
+					if (heading)
+					{
+						spotOff = Utils.DistanceXZ(spot, waits);
+						line += ", heading for " + spot.ToString("F1") + ", " + spotOff.ToString("F1") + "m from where it waits at " + waits.ToString("F1");
+					}
+					else
+					{
+						line += ", walking nowhere, while it waits at " + waits.ToString("F1");
+					}
+				}
+			}
+			string why = ReliefMissWhy(known, onWatch, spotOff);
+			Plugin.Log.LogInfo(line + " - " + why);
+			TestLog.Count("City", "Watch left unrelieved");
+			TestLog.Count("Watch left unrelieved, by why", why);
 		}
 
 		/// <summary>
@@ -979,7 +1063,7 @@ namespace VikingVillages
 				{
 					life.watchEndedAt = Time.time;
 				}
-				Character relief = life.ReliefHere(role);
+				Character relief = life.ReliefWithin(role, ReliefReach);
 				if (relief != null)
 				{
 					string line = string.Format(HandOverLines[Random.Range(0, HandOverLines.Length)], relief.GetHoverName());
@@ -990,8 +1074,7 @@ namespace VikingVillages
 				}
 				if (Time.time - life.watchEndedAt >= ReliefTimeout)
 				{
-					Plugin.Log.LogInfo("City: " + life.LogName() + "'s relief at " + role.Kind + " " + role.Index + " never came, so it leaves its post");
-					TestLog.Count("City", "Watch left unrelieved");
+					life.LogReliefMissed(role);
 					life.watchEndedAt = -1f;
 					return(true);
 				}
