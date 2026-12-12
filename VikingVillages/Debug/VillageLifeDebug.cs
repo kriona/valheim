@@ -147,6 +147,7 @@ namespace VikingVillages
 		{
 			List<Container> chests = UsableChests();
 			bool mayLeave = MayLeave();
+			Dictionary<string, bool> wants = DebugWants(chests);
 			int lying = 0;
 			int settling = 0;
 			int far = 0;
@@ -179,7 +180,7 @@ namespace VikingVillages
 				{
 					claimed++;
 				}
-				else if ((!WantsLoot(drop.m_itemData, chests, mayLeave) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
+				else if ((!DebugWantsLoot(drop.m_itemData, chests, mayLeave, wants) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
 				{
 					noRoom++;
 				}
@@ -193,6 +194,79 @@ namespace VikingVillages
 				return("Loot: none, " + chests.Count + " usable chests\n");
 			}
 			return("Loot: " + lying + " lying, " + wanted + " to take, " + chests.Count + " usable chests - left: " + settling + " not loot or settling, " + far + " too far, " + avoided + " unreachable, " + claimed + " taken by others, " + noRoom + " no room\n");
+		}
+
+		/// <summary>
+		/// The answers of WantsLoot worked out for the debug loot line this frame, by village and then by LootWantKey -
+		/// shared by each of a village's vikings that may use every chest of the village listed this frame, as the
+		/// snapshot describes them all in one frame (see DebugWants)
+		/// </summary>
+		private static readonly Dictionary<Village, Dictionary<string, bool>> debugWants = new Dictionary<Village, Dictionary<string, bool>>();
+
+		/// <summary>
+		/// The frame debugWants was filled in, or -1 before it has been
+		/// </summary>
+		private static int debugWantsAt = -1;
+
+		/// <summary>
+		/// Gets where the debug loot line keeps WantsLoot's answers for the viking - its village's for this frame when the
+		/// chests it may use are all those listed for the village this frame, which UsableChests keeps in the same order,
+		/// so the answers are the same for each viking that uses them, or else a new one for this viking alone
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use (see UsableChests)</param>
+		/// <returns>The answers, by LootWantKey</returns>
+		private Dictionary<string, bool> DebugWants(List<Container> chests)
+		{
+			if (Time.frameCount != debugWantsAt)
+			{
+				debugWants.Clear();
+				debugWantsAt = Time.frameCount;
+			}
+			if (chests.Count != FrameVillageChests(village).Count)
+			{
+				return(new Dictionary<string, bool>());
+			}
+			if (!debugWants.TryGetValue(village, out Dictionary<string, bool> wants))
+			{
+				wants = new Dictionary<string, bool>();
+				debugWants[village] = wants;
+			}
+			return(wants);
+		}
+
+		/// <summary>
+		/// Checks whether a viking wants an item lying around the village (see WantsLoot), for the debug loot line -
+		/// answered once for each kind of item, since the answer doesn't depend on how many lie in a stack
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
+		/// <param name="wants">The answers so far, by LootWantKey (see DebugWants)</param>
+		/// <returns>True when it wants it</returns>
+		private static bool DebugWantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, Dictionary<string, bool> wants)
+		{
+			string key = LootWantKey(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_name, item.m_quality, item.m_worldLevel, mayLeave);
+			if (!wants.TryGetValue(key, out bool want))
+			{
+				want = WantsLoot(item, chests, mayLeave);
+				wants[key] = want;
+			}
+			return(want);
+		}
+
+		/// <summary>
+		/// Names a kind of item lying around the village and whether the viking may leave it, for keeping WantsLoot's
+		/// answers by - what a chest takes of the item goes by its prefab, its name, quality and world level
+		/// </summary>
+		/// <param name="prefab">The item's prefab's name, or null when it has none</param>
+		/// <param name="name">The item's name</param>
+		/// <param name="quality">The item's quality</param>
+		/// <param name="worldLevel">The item's world level</param>
+		/// <param name="mayLeave">Whether the viking may leave the village (see MayLeave)</param>
+		/// <returns>The key</returns>
+		internal static string LootWantKey(string prefab, string name, int quality, int worldLevel, bool mayLeave)
+		{
+			return((prefab ?? "") + "|" + name + "|" + quality + "|" + worldLevel + "|" + (mayLeave ? "leaves" : "stays"));
 		}
 	}
 }

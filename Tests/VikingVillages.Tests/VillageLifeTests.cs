@@ -2547,5 +2547,27 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.StepsOnToPathEnd(1.4f, 0f, 1.77f, 2f, true));
 			Assert.False(VillageLife.StepsOnToPathEnd(0.4f, 2.5f, 1.77f, 2f, false));
 		}
+
+		/// <summary>
+		/// Checks that the debug loot line keeps one answer for items of the same kind, and a separate one for an item of
+		/// another prefab, name, quality or world level, or for a viking that may or may not leave the village
+		/// </summary>
+		[Fact]
+		public void KeysLootWantsByKindAndLeaving()
+		{
+			string key = VillageLife.LootWantKey("BlackMetalScrap", "$item_blackmetalscrap", 1, 0, true);
+			Assert.Equal(key, VillageLife.LootWantKey("BlackMetalScrap", "$item_blackmetalscrap", 1, 0, true));
+			HashSet<string> others = new HashSet<string>
+			{
+				key,
+				VillageLife.LootWantKey("Iron", "$item_blackmetalscrap", 1, 0, true),
+				VillageLife.LootWantKey("BlackMetalScrap", "$item_iron", 1, 0, true),
+				VillageLife.LootWantKey("BlackMetalScrap", "$item_blackmetalscrap", 2, 0, true),
+				VillageLife.LootWantKey("BlackMetalScrap", "$item_blackmetalscrap", 1, 1, true),
+				VillageLife.LootWantKey("BlackMetalScrap", "$item_blackmetalscrap", 1, 0, false),
+				VillageLife.LootWantKey(null, "$item_blackmetalscrap", 1, 0, true)
+			};
+			Assert.Equal(7, others.Count);
+		}
 	}
 }
