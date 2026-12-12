@@ -153,6 +153,15 @@ namespace VikingVillages
 		private static int batchPieces;
 
 		/// <summary>
+		/// On the server, whether the world's cities have been listed to have their ground markers checked (see
+		/// RepairNext), those left to check, how many there were and how many zones had none of their city's markers
+		/// </summary>
+		private static bool repairListed;
+		private static readonly List<ZDO> toRepair = new List<ZDO>();
+		private static int repairCities;
+		private static int repairMissing;
+
+		/// <summary>
 		/// Checks whether a city has been built and set up as a village
 		/// </summary>
 		/// <param name="anchor">Its anchor's ZDO</param>
@@ -174,7 +183,51 @@ namespace VikingVillages
 			building = null;
 			leveling = null;
 			toRepaint.Clear();
+			repairListed = false;
+			toRepair.Clear();
 			CityGround.Forget();
+		}
+
+		/// <summary>
+		/// On the server, checks the ground markers of another of the world's cities and layouts whose markers were placed
+		/// each frame once a world is loaded, leaving any that are missing (see CityGround.Repair), and writes to the log
+		/// how many were checked and how many zones had none once all of them are. A world's objects are all loaded before
+		/// its first frame, so a marker not found is missing
+		/// </summary>
+		private static void RepairNext()
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer())
+			{
+				return;
+			}
+			if (!repairListed)
+			{
+				repairListed = true;
+				List<ZDO> anchors = CitySites.All();
+				int index = 0;
+				while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.LayoutPrefabName, anchors, ref index))
+				{
+				}
+				toRepair.AddRange(anchors.FindAll((ZDO zdo) => zdo.GetBool(CityAnchor.MarkedKey)));
+				repairCities = toRepair.Count;
+				repairMissing = 0;
+				return;
+			}
+			if (toRepair.Count == 0)
+			{
+				return;
+			}
+			ZDO city = toRepair[toRepair.Count - 1];
+			toRepair.RemoveAt(toRepair.Count - 1);
+			CityPlan plan = (city.IsValid() ? PlanOf(city) : null);
+			if (plan != null)
+			{
+				repairMissing += CityGround.Repair(city, plan);
+			}
+			if (toRepair.Count == 0)
+			{
+				Plugin.Log.LogInfo("City: checked the ground markers of the world's " + repairCities + " cities and layouts whose ground was marked - " + ((repairMissing > 0) ? repairMissing + " zones had none of their city's and were given one" : "every zone had its city's"));
+			}
 		}
 
 		/// <summary>
@@ -191,6 +244,7 @@ namespace VikingVillages
 			}
 			CityGround.PokeNext();
 			RepaintNext();
+			RepairNext();
 			if (building != null)
 			{
 				bool more = (building.IsValid() && building.IsOwner() && ((leveling != null) ? LevelBatch(building) : BuildBatch(building)));

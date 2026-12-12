@@ -133,6 +133,7 @@ namespace VikingVillages
 				return(0);
 			}
 			int placed = 0;
+			List<string> left = new List<string>();
 			placing = true;
 			try
 			{
@@ -144,11 +145,13 @@ namespace VikingVillages
 					ZDO zdo = ((view != null) ? view.GetZDO() : null);
 					if (zdo == null)
 					{
+						left.Add(zone.x + "," + zone.y + " none");
 						continue;
 					}
 					zdo.Set(AnchorKey, anchor);
 					zdo.Set(CityAnchor.SeedKey, seed);
 					zdo.Set(CityAnchor.LevelKey, level);
+					left.Add(zone.x + "," + zone.y + " " + zdo.m_uid);
 					placed++;
 				}
 			}
@@ -156,6 +159,7 @@ namespace VikingVillages
 			{
 				placing = false;
 			}
+			Plugin.Log.LogInfo("City ground audit: left the ground markers of the city at " + anchor.ToString("F0") + " - by zone: " + string.Join(", ", left));
 			return(placed);
 		}
 
@@ -393,12 +397,59 @@ namespace VikingVillages
 		/// <returns>How many there are</returns>
 		internal static int MarkersIn(Vector2s zone)
 		{
+			return(MarkersOf(zone).Count);
+		}
+
+		/// <summary>
+		/// Lists the ZDOs of the markers in a zone, whether their objects are loaded or not
+		/// </summary>
+		/// <param name="zone">The zone</param>
+		/// <returns>The markers' ZDOs</returns>
+		private static List<ZDO> MarkersOf(Vector2s zone)
+		{
 			if (ZDOMan.instance == null || ZDOMan.instance.m_objectsBySector == null)
 			{
-				return(0);
+				return(new List<ZDO>());
 			}
 			List<ZDO> inZone = ZDOMan.instance.m_objectsBySector[ZoneSystem.SectorToIndex(zone).Sector];
-			return((inZone != null) ? inZone.FindAll((ZDO zdo) => zdo.GetPrefab() == PrefabHash).Count : 0);
+			return((inZone != null) ? inZone.FindAll((ZDO zdo) => zdo.GetPrefab() == PrefabHash) : new List<ZDO>());
+		}
+
+		/// <summary>
+		/// Checks that each zone a city's ground reaches into holds one of the city's markers, writing to the log each zone
+		/// that has none, with any other cities' markers there, and leaving a new marker in it, so its ground is shaped
+		/// from then on, once its heightmap is built again as the marker loads. Only the server knows every object in the
+		/// world, so only it can tell a marker is missing
+		/// </summary>
+		/// <param name="city">The city's anchor's ZDO, its markers placed</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>How many zones had none</returns>
+		internal static int Repair(ZDO city, CityPlan plan)
+		{
+			Vector3 anchor = city.GetPosition();
+			int seed = city.GetInt(CityAnchor.SeedKey);
+			float level = city.GetFloat(CityAnchor.LevelKey, anchor.y);
+			int missing = 0;
+			foreach (Vector2Int zone in Zones(new Vector2(anchor.x, anchor.z), plan))
+			{
+				List<ZDO> markers = MarkersOf(new Vector2s(zone.x, zone.y));
+				if (markers.Exists((ZDO marker) => marker.GetVec3(AnchorKey, Vector3.zero) == anchor))
+				{
+					continue;
+				}
+				Vector2 middle = ZoneMiddle(zone);
+				ZDO zdo = ZDOMan.instance.CreateNewZDO(new Vector3(middle.x, level, middle.y), PrefabHash);
+				zdo.SetPrefab(PrefabHash);
+				zdo.Persistent = true;
+				zdo.Type = ZDO.ObjectType.Default;
+				zdo.Set(AnchorKey, anchor);
+				zdo.Set(CityAnchor.SeedKey, seed);
+				zdo.Set(CityAnchor.LevelKey, level);
+				missing++;
+				string others = string.Join(", ", markers.ConvertAll((ZDO marker) => "one of the city at " + marker.GetVec3(AnchorKey, Vector3.zero).ToString("F0") + " at " + marker.GetPosition().ToString("F0")));
+				Plugin.Log.LogWarning("City: the zone " + zone.x + "," + zone.y + " of the city at " + anchor.ToString("F0") + " had none of the city's ground markers, so its ground lay as the world made it - left one at " + zdo.GetPosition().ToString("F0") + ((markers.Count > 0) ? ", beside " + others : ""));
+			}
+			return(missing);
 		}
 
 		/// <summary>
