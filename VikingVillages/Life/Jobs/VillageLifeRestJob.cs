@@ -72,17 +72,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Picks where the viking rests - a free bed, its home's first, then a chair in its home, then a spot on its
-			/// home's floor, or by the fire when it has no home standing. A city's guest has a tavern in place of a home
-			/// (see GuestTavern)
+			/// home's floor, or by the fire when it has no home standing. A city's guest, the trader of a merchant's party
+			/// too, has a tavern in place of a home (see GuestTavern), never the house a trader shelters in by day
 			/// </summary>
 			public override void Begin()
 			{
-				hasHouse = life.Home(out house);
 				// A city's guest has the nearest tavern for the night, sitting there when no bed is free
-				if (!hasHouse && life.IsTraveler())
-				{
-					hasHouse = life.GuestTavern(out house);
-				}
+				hasHouse = (life.IsTraveler() ? life.GuestTavern(out house) : life.Home(out house));
 				bed = FindBed();
 				if (bed != null)
 				{
@@ -528,7 +524,7 @@ namespace VikingVillages
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
 			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
 			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
-			/// sleeps in. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
+			/// sleeps in. A traveler has no home, so a city's guest only sleeps in a tavern. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
 			/// only ever theirs, and theirs ahead of any other. A tavern's bed a player has rented for the night (see CityInn)
 			/// is left to them, and a bed the viking couldn't get to less than a game day ago is passed over (see
 			/// UnreachableBeds). Passing over the bed it calls its own is logged, with why
@@ -537,6 +533,7 @@ namespace VikingVillages
 			private Bed FindBed()
 			{
 				life.Home(out VillagePaths.House home);
+				bool traveler = life.IsTraveler();
 				ZDO self = life.nview.GetZDO();
 				bool hasOwn = VillageBeds.BedLink.IsSet(self);
 				List<CityHomes.Place> places = CityHomes.Places(life.village);
@@ -562,7 +559,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					bool inHome = Village.InHouse(home, view.transform.position, 0.5f);
+					bool inHome = (!traveler && Village.InHouse(home, view.transform.position, 0.5f));
 					string design = (city ? CityHomes.DesignAt(places, view.transform.position, 0.5f) : null);
 					if (city && (CityPlayerHouse.HasBed(places, zdo) || !CityHomes.MaySleepIn(design, inHome)))
 					{
@@ -602,7 +599,7 @@ namespace VikingVillages
 					return(null);
 				}
 				// A city's guest only has the bed for the night, never as its own
-				if (!bestShared && !life.IsTraveler())
+				if (!bestShared && !traveler)
 				{
 					VillageBeds.Hold(self, best.GetComponent<ZNetView>());
 				}
