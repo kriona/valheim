@@ -83,7 +83,7 @@ namespace VikingVillages
 				}
 				reference = peer.GetRefPos();
 			}
-			__result = VillageSimulation.Covers(point, reference, uid);
+			__result = VillageSimulation.CoversRun(point, reference, uid);
 		}
 	}
 }

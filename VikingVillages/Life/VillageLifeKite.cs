@@ -504,14 +504,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a monster is after anyone or anything - its AI has a creature or a piece it's after, or it's
-		/// alerted
+		/// alerted. One no game runs (see RunByNobody) is after no one, whatever its AI last held, as it stands frozen
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it is</returns>
 		private static bool AfterSomeone(Character monster)
 		{
 			BaseAI theirs = monster.GetBaseAI();
-			if (theirs == null)
+			if (theirs == null || RunByNobody(monster))
 			{
 				return(false);
 			}

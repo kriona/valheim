@@ -28,6 +28,19 @@ namespace Kriona.Areas
 		}
 
 		/// <summary>
+		/// Checks whether a point is in one of an area's zones and out of the circles left out of it
+		/// </summary>
+		/// <param name="zones">The area's zones</param>
+		/// <param name="excluded">The circles left out of the area, each by its middle and radius</param>
+		/// <param name="zone">The point's zone</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool InZones(HashSet<Vector2s> zones, List<KeyValuePair<Vector3, float>> excluded, Vector2s zone, Vector3 point)
+		{
+			return(zones.Contains(zone) && !InAny(excluded, point));
+		}
+
+		/// <summary>
 		/// Checks whether a zone lies wholly within one of the circles - every corner of its square in the circle
 		/// </summary>
 		/// <param name="circles">Each circle's middle and radius</param>

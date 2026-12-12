@@ -11,7 +11,19 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds the nearest enemy within EnemyRange the viking can hurt - not a zombie still getting up
+		/// Checks whether no game runs a character - it stands frozen out of every player's simulated area, where it can't
+		/// move, attack or be hurt, as a hit on it reaches no game to take it
+		/// </summary>
+		/// <param name="character">The character</param>
+		/// <returns>True when none does</returns>
+		internal static bool RunByNobody(Character character)
+		{
+			return(character != null && character.m_nview != null && character.m_nview.IsValid() && !character.m_nview.GetZDO().HasOwner());
+		}
+
+		/// <summary>
+		/// Finds the nearest enemy within EnemyRange the viking can hurt - not a zombie still getting up, or one no game
+		/// runs (see RunByNobody)
 		/// </summary>
 		/// <param name="fightingBack">True to leave out prey that runs from people, like a deer (see FightsBack)</param>
 		/// <returns>The enemy, or null when there's none</returns>
@@ -23,7 +35,7 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (Character other in enemiesNear)
 			{
-				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other) || ZombieState.IsRising(other) || (fightingBack && !FightsBack(other)))
+				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other) || ZombieState.IsRising(other) || (fightingBack && !FightsBack(other)) || RunByNobody(other))
 				{
 					continue;
 				}
@@ -149,13 +161,28 @@ namespace VikingVillages
 		/// leash, beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that
 		/// throws vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - one out in water
 		/// too deep to fight it in (see OutOfReach), and the village's livestock unless it's the animal the viking is
-		/// slaughtering
+		/// slaughtering - and one no game runs (see RunByNobody), which it could neither hurt nor reach without standing
+		/// frozen beside it
 		/// </summary>
 		public void LeashTarget()
 		{
 			Character target = ai.m_targetCreature;
 			if (target == null || village == null)
 			{
+				return;
+			}
+			if (RunByNobody(target))
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + Utils.DistanceXZ(target.transform.position, transform.position).ToString("F0") + "m off and " + village.DistanceOutside(target.transform.position).ToString("F0") + "m past the village's edge - no game runs it, frozen out of every player's simulated area");
+					TestLog.Count("Enemies left alone as no game runs them", "held as a target");
+				}
+				if (grudge == target)
+				{
+					grudge = null;
+				}
+				ai.m_targetCreature = null;
 				return;
 			}
 			if (FarmSpawns.IsLivestock(target) && !Hunts(humanoid, target))
@@ -202,7 +229,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether an enemy is out of the viking's reach, so it stays on dry land rather than swim after it - out
 		/// in water too deep to fight it in hand to hand (see WaterOutOfReach), or the enemy the viking swam ashore from,
-		/// until it comes within WaterHeldReach, or bowshot for an archer
+		/// until it comes within WaterHeldReach, or bowshot for an archer - or one no game runs (see RunByNobody), which
+		/// stands frozen where a viking going after it would freeze too
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it is</returns>
@@ -211,6 +239,10 @@ namespace VikingVillages
 			if (enemy == null)
 			{
 				return(false);
+			}
+			if (RunByNobody(enemy))
+			{
+				return(true);
 			}
 			bool archer = HasBow(humanoid);
 			float distance = Vector3.Distance(transform.position, enemy.transform.position);
@@ -331,7 +363,7 @@ namespace VikingVillages
 		/// Rushes the viking to help when someone near it is attacked - through a raid, anywhere in its village (see
 		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
 		/// hears its own shouts for help too, and one whose fellows already after the attacker are enough leaves it to
-		/// them (see LeavesToOthers)
+		/// them (see LeavesToOthers). A call about an attacker no game runs (see RunByNobody) goes unanswered
 		/// </summary>
 		/// <param name="where">Where they were attacked</param>
 		/// <param name="attacker">Who attacked them</param>
@@ -339,6 +371,11 @@ namespace VikingVillages
 		{
 			if (!active || nview == null || !nview.IsValid() || !nview.IsOwner() || humanoid.IsDead())
 			{
+				return;
+			}
+			if (RunByNobody(attacker))
+			{
+				TestLog.Count("Enemies left alone as no game runs them", "a call for help");
 				return;
 			}
 			// An NPC viking never comes to help in a fight, and a city's sleeping vikings sleep through it until they're
@@ -595,7 +632,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest enemy of the viking within a distance of its village's edge that it would fight - not an
 		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), a leech that hasn't
-		/// hurt anyone (see QuietMonsters), or one enough of its fellows are already after (see LeavesToOthers)
+		/// hurt anyone (see QuietMonsters), one no game runs (see RunByNobody), or one enough of its fellows are already
+		/// after (see LeavesToOthers)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after (see IsThreat)</param>
@@ -608,7 +646,7 @@ namespace VikingVillages
 			{
 				// Where it is is looked at first, as most of those loaded are far from the village - an alarm has every
 				// viking look at once
-				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character))
+				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character) || RunByNobody(character))
 				{
 					continue;
 				}

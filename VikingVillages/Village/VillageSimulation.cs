@@ -14,7 +14,9 @@ namespace VikingVillages
 	/// The game hands each object to a player's game to run when it's within the area around that player, and takes it
 	/// back when it's not (see ZDOMan.ReleaseNearbyZDOS) - a player's game does that for itself, and the server for each
 	/// player. While the game decides, a point within CoverMargin of a village whose circle a player stands in counts as
-	/// in that player's area, when it's in a zone loaded around them. Every game - the server and each player's - works
+	/// in that player's area, when it's in a zone loaded around them or around the wards and cities they reach (see
+	/// AreaRunner.InZones) - a city reaches past the zones around the player, and the ground just past its circle is
+	/// loaded without being run through its wards (see CoversRun). Every game - the server and each player's - works
 	/// it out the same way, from the village's middle and radius noted on its generator (see Remember), so they agree
 	/// on who runs what. Nothing outside the loaded zones can be run, since the ground and buildings there aren't there
 	/// </remarks>
@@ -160,7 +162,7 @@ namespace VikingVillages
 		/// <returns>True when it counts as in the area</returns>
 		public static bool ExtendsDeciding(Vector3 point, Vector2s centerZone)
 		{
-			return(deciding && centerZone == decidingZone && Covers(point, decidingReference, decidingSession));
+			return(deciding && centerZone == decidingZone && CoversRun(point, decidingReference, decidingSession));
 		}
 
 		/// <summary>
@@ -173,12 +175,39 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public static bool Covers(Vector3 point, Vector3 reference, long session)
 		{
+			return(InCover(point, reference, session) && Loaded(point, reference));
+		}
+
+		/// <summary>
+		/// Checks whether a player's game runs a point since it's in or near the village they're in, and in a zone
+		/// loaded around them or around the wards and cities they reach (see AreaRunner.InZones) - so a city, which
+		/// reaches past the zones around the player, has the ground just past its circle run too, where its wards load
+		/// it without running it and anything there would stand frozen
+		/// </summary>
+		/// <remarks>
+		/// Only who runs what goes by it. The server works out the wards each player reaches from Covers, which leaves the
+		/// wards' zones out, since those zones come from the wards it works out
+		/// </remarks>
+		/// <param name="point">The point</param>
+		/// <param name="reference">The player's reference position</param>
+		/// <param name="session">The player's session, for which village they're in and the wards they reach</param>
+		/// <returns>True when it does</returns>
+		public static bool CoversRun(Vector3 point, Vector3 reference, long session)
+		{
+			return(InCover(point, reference, session) && (Loaded(point, reference) || AreaRunner.InZones(session, point)));
+		}
+
+		/// <summary>
+		/// Checks whether a point is within CoverMargin of the circle of the village a player is in
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reference">The player's reference position</param>
+		/// <param name="session">The player's session, for which village they're in</param>
+		/// <returns>True when it is</returns>
+		private static bool InCover(Vector3 point, Vector3 reference, long session)
+		{
 			Cover cover = CoverFor(reference, session);
-			if (!cover.Found || !InReach(cover.Middle, cover.Radius + CoverMargin, point))
-			{
-				return(false);
-			}
-			return(Loaded(point, reference));
+			return(cover.Found && InReach(cover.Middle, cover.Radius + CoverMargin, point));
 		}
 
 		/// <summary>
@@ -200,7 +229,7 @@ namespace VikingVillages
 				return(true);
 			}
 			AreaRunner.Area area = AreaRunner.Local();
-			return(area.Zones.Contains(ZoneSystem.GetZone(point)) && !AreaCircles.InAny(area.Excluded, point));
+			return(AreaCircles.InZones(area.ZoneSet, area.Excluded, ZoneSystem.GetZone(point), point));
 		}
 
 		/// <summary>

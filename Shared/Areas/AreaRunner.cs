@@ -38,13 +38,14 @@ namespace Kriona.Areas
 		}
 
 		/// <summary>
-		/// The points a player reaches, the zones around them, the circles run whole through them and the circles left
-		/// out of their areas, each by its middle and radius
+		/// The points a player reaches, the zones around them - in a list and a set to look them up in - the circles run
+		/// whole through them and the circles left out of their areas, each by its middle and radius
 		/// </summary>
 		internal class Area
 		{
 			public List<Vector3> Centers = new List<Vector3>();
 			public List<Vector2s> Zones = new List<Vector2s>();
+			public HashSet<Vector2s> ZoneSet = new HashSet<Vector2s>();
 			public List<KeyValuePair<Vector3, float>> Whole = new List<KeyValuePair<Vector3, float>>();
 			public List<KeyValuePair<Vector3, float>> Excluded = new List<KeyValuePair<Vector3, float>>();
 		}
@@ -202,6 +203,7 @@ namespace Kriona.Areas
 					}
 				}
 			}
+			area.ZoneSet.UnionWith(area.Zones);
 			return(area);
 		}
 
@@ -381,6 +383,20 @@ namespace Kriona.Areas
 				return(false);
 			}
 			return(AreaCircles.InAny(area.Whole, point) || InAnyArea(area.Centers, point));
+		}
+
+		/// <summary>
+		/// Checks whether a point is in one of the zones loaded through the points a player reaches and the circles run
+		/// whole through them, and not in a circle left out of their area - wider than InArea, since a zone is loaded
+		/// whole while only the part of it in the area around a point or in a circle is run
+		/// </summary>
+		/// <param name="session">The player's session</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool InZones(long session, Vector3 point)
+		{
+			Area area = AreaOf(session);
+			return(area != null && AreaCircles.InZones(area.ZoneSet, area.Excluded, ZoneSystem.GetZone(point), point));
 		}
 
 		/// <summary>
