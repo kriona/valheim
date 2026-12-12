@@ -684,7 +684,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Removes the wild creatures standing within a distance of a farm's middle as its village is laid - enemies and
 		/// animals the world spawned there before it went up, which would otherwise be inside its pens and fields or
-		/// fighting its vikings from the start. Players, vikings, valkyries and tamed creatures are left alone
+		/// fighting its vikings from the start, zombie vikings among them. Players, living vikings, valkyries and tamed
+		/// creatures are left alone
 		/// </summary>
 		/// <param name="farm">The farm's middle</param>
 		/// <param name="radius">How far from its middle to clear, in meters</param>
@@ -695,8 +696,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Removes the wild creatures standing in an area - enemies and animals the world spawned. Players, vikings,
-		/// valkyries and tamed creatures are left alone
+		/// Removes the wild creatures standing in an area - enemies and animals the world spawned, zombie vikings among
+		/// them. Players, living vikings, valkyries and tamed creatures are left alone
 		/// </summary>
 		/// <param name="inside">Whether a spot is in the area</param>
 		/// <param name="removed">How many of each prefab were removed, added to, or null</param>
@@ -710,7 +711,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.VikingCore.IsZombieViking(character) || Kriona.Vikings.ValkyrieLink.IsValkyrie(character))
+				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.ValkyrieLink.IsValkyrie(character))
 				{
 					continue;
 				}
