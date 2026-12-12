@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The objects of one kind that have woken in the world, noted as each wakes (see LoadedRegistryPatches), so the
 	/// vikings look through these rather than through everything loaded. Only those with their ZNetView on the same game
-	/// object are noted, and those whose ZNetView is gone or no longer valid - destroyed, or the ghost of a piece being
-	/// placed - are dropped as the list is read
+	/// object are noted - or on it or one it's part of, for a kind that sits on a part of its object, like a chair's
+	/// seat - and those whose ZNetView is gone or no longer valid - destroyed, or the ghost of a piece being placed - are
+	/// dropped as the list is read
 	/// </summary>
 	/// <typeparam name="T">The kind of object</typeparam>
 	internal sealed class LoadedRegistry<T> where T : Component
@@ -19,6 +20,28 @@ namespace VikingVillages
 		private readonly List<ZNetView> views = new List<ZNetView>();
 
 		/// <summary>
+		/// Whether an object's ZNetView is looked for on the game objects it's part of too, not only on its own
+		/// </summary>
+		private readonly bool viewAbove;
+
+		/// <summary>
+		/// Makes a registry of objects with their ZNetView on their own game object
+		/// </summary>
+		public LoadedRegistry() : this(false)
+		{
+		}
+
+		/// <summary>
+		/// Makes a registry of objects, saying where their ZNetView is looked for
+		/// </summary>
+		/// <param name="viewAbove">True to look for it on the game objects each is part of too, for a kind that sits on
+		/// a part of its object</param>
+		public LoadedRegistry(bool viewAbove)
+		{
+			this.viewAbove = viewAbove;
+		}
+
+		/// <summary>
 		/// How many objects are noted before those gone are dropped as the next wakes, on top of twice what's left after
 		/// the last time - so the list doesn't grow while nothing reads it, as while the mod is off
 		/// </summary>
@@ -26,12 +49,13 @@ namespace VikingVillages
 		private int nextPrune = PruneMin;
 
 		/// <summary>
-		/// Notes an object that woke, when its game object has a ZNetView, dropping those gone once there are nextPrune
+		/// Notes an object that woke, when it has a ZNetView where the registry looks for one, dropping those gone once
+		/// there are nextPrune
 		/// </summary>
 		/// <param name="item">The object</param>
 		public void Add(T item)
 		{
-			ZNetView view = ((item != null) ? item.GetComponent<ZNetView>() : null);
+			ZNetView view = ((item == null) ? null : (viewAbove ? item.GetComponentInParent<ZNetView>() : item.GetComponent<ZNetView>()));
 			if (view == null)
 			{
 				return;
@@ -51,8 +75,18 @@ namespace VikingVillages
 		/// </summary>
 		public void AddLoaded()
 		{
+			AddLoaded(Object.FindObjectsByType<T>(FindObjectsSortMode.None));
+		}
+
+		/// <summary>
+		/// Notes each of some objects loaded that isn't noted yet, for a kind whose objects that load are found another
+		/// way than looking for every one of the kind (see LoadedObjects.ChairOf)
+		/// </summary>
+		/// <param name="found">The objects loaded</param>
+		public void AddLoaded(IEnumerable<T> found)
+		{
 			HashSet<T> known = new HashSet<T>(items);
-			foreach (T item in Object.FindObjectsByType<T>(FindObjectsSortMode.None))
+			foreach (T item in found)
 			{
 				if (!known.Contains(item))
 				{
@@ -87,6 +121,16 @@ namespace VikingVillages
 				views.RemoveRange(kept, views.Count - kept);
 			}
 			return(items);
+		}
+
+		/// <summary>
+		/// Gets the ZNetView of each object Loaded last gave, at the same index - read right after Loaded, before anything
+		/// of the kind is made
+		/// </summary>
+		/// <returns>The ZNetViews, the registry's own list - not to be changed</returns>
+		public List<ZNetView> Views()
+		{
+			return(views);
 		}
 	}
 
@@ -126,6 +170,12 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Smelter> Smelters = new LoadedRegistry<Smelter>();
 
 		/// <summary>
+		/// The seats of the pieces to sit on - sitting logs, benches, chairs and the rest - the first of each piece's, as
+		/// the game finds a piece's seat, which can be on a part of it
+		/// </summary>
+		public static readonly LoadedRegistry<Chair> Chairs = new LoadedRegistry<Chair>(true);
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -136,6 +186,26 @@ namespace VikingVillages
 			Pickables.AddLoaded();
 			Fires.AddLoaded();
 			Smelters.AddLoaded();
+			List<Chair> seats = new List<Chair>();
+			foreach (Piece piece in Object.FindObjectsByType<Piece>(FindObjectsSortMode.None))
+			{
+				Chair seat = ChairOf(piece);
+				if (seat != null)
+				{
+					seats.Add(seat);
+				}
+			}
+			Chairs.AddLoaded(seats);
+		}
+
+		/// <summary>
+		/// Finds a piece's seat - the first on it or its parts
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>The seat, or null when it has none</returns>
+		public static Chair ChairOf(Piece piece)
+		{
+			return((piece != null) ? piece.GetComponentInChildren<Chair>() : null);
 		}
 	}
 }

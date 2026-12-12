@@ -110,4 +110,26 @@ namespace VikingVillages
 			LoadedObjects.Smelters.Add(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Notes the seat of each piece to sit on as it wakes (see LoadedObjects.Chairs) - also while the mod is turned off,
+	/// since it only notes what loads
+	/// </summary>
+	[HarmonyPatch(typeof(Piece), nameof(Piece.Awake))]
+	[KeepPatched]
+	public static class PieceChairLoadPatch
+	{
+		/// <summary>
+		/// Notes the seat of the piece that woke, when it has one
+		/// </summary>
+		/// <param name="__instance">The piece</param>
+		private static void Postfix(Piece __instance)
+		{
+			Chair seat = LoadedObjects.ChairOf(__instance);
+			if (seat != null)
+			{
+				LoadedObjects.Chairs.Add(seat);
+			}
+		}
+	}
 }

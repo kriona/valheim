@@ -861,7 +861,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Finds the free seat by the fire nearest the viking and claims it - a sitting log, bench or chair outside the
 			/// houses, its seat clear of the flames, no farther from the fire than the ring and GatherClearance from where
-			/// the vikings standing in the ring stand, with no player on it
+			/// the vikings standing in the ring stand, with no player on it - looked for among the loaded seats (see
+			/// LoadedObjects.Chairs)
 			/// </summary>
 			/// <returns>False when there's none</returns>
 			private bool FindSeat()
@@ -872,15 +873,17 @@ namespace VikingVillages
 				Chair best = null;
 				ZNetView bestView = null;
 				float bestDistance = float.MaxValue;
-				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+				List<Chair> seats = LoadedObjects.Chairs.Loaded();
+				List<ZNetView> views = LoadedObjects.Chairs.Views();
+				for (int i = 0; i < seats.Count; i++)
 				{
-					ZNetView view = instance.Value;
-					if (view == null || !view.IsValid() || Utils.DistanceXZ(view.transform.position, middle) > ringMax + GatherSeatSearch)
+					ZNetView view = views[i];
+					if (Utils.DistanceXZ(view.transform.position, middle) > ringMax + GatherSeatSearch)
 					{
 						continue;
 					}
-					Chair candidate = view.GetComponentInChildren<Chair>();
-					if (candidate == null || candidate.m_attachPoint == null || candidate.m_inShip)
+					Chair candidate = seats[i];
+					if (candidate.m_attachPoint == null || candidate.m_inShip)
 					{
 						continue;
 					}
