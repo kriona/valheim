@@ -1812,6 +1812,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's snapshot food line gives its level and meals against the days it wants, as the line
+		/// about its food running low does, with the raw food, livestock, wild prey and time short after
+		/// </summary>
+		[Fact]
+		public void CityFoodLineShowsItsMealsAndDays()
+		{
+			CityFood.Count veryLow = new CityFood.Count { Food = 69, Days = 0.2f, PCs = 46, NPCs = 12 };
+			Assert.Equal("Food: very low - 69 meals, 0.2 days for its 46 PC and 12 NPC Vikings, wanting 3.0 days, 14 raw, 2 livestock, no wild prey that drops food near, short for 10m 21s in all since its last quest for food", VillageLife.DescribeCityFoodFor(true, CityFood.Level.VeryLow, veryLow, true, 14, 2, false, 621f));
+			CityFood.Count enough = new CityFood.Count { Food = 1562, Days = 16.3f, PCs = 11, NPCs = 5 };
+			Assert.Equal("Food: enough - 1562 meals, 16.3 days for its 11 PC and 5 NPC Vikings, wanting 3.0 days, 0 raw, 0 livestock, wild prey that drops food near", VillageLife.DescribeCityFoodFor(true, CityFood.Level.Enough, enough, true, 0, 0, true, 0f));
+		}
+
+		/// <summary>
+		/// Checks that a city's snapshot food line says food low while the city is still loading counts as enough, that
+		/// food enough reads the same either way, and that a city not yet counted says so
+		/// </summary>
+		[Fact]
+		public void CityFoodLineCountsLowFoodAsEnoughWhileLoading()
+		{
+			CityFood.Count low = new CityFood.Count { Food = 300, Days = 2.5f, PCs = 10, NPCs = 4 };
+			Assert.Equal("Food: low - 300 meals, 2.5 days for its 10 PC and 4 NPC Vikings, wanting 3.0 days, counted as enough while the city loads, 0 raw, 1 livestock, no viking loaded to look for wild prey", VillageLife.DescribeCityFoodFor(true, CityFood.Level.Low, low, false, 0, 1, null, 0f));
+			CityFood.Count enough = new CityFood.Count { Food = 500, Days = 4.0f, PCs = 10, NPCs = 4 };
+			Assert.Equal("Food: enough - 500 meals, 4.0 days for its 10 PC and 4 NPC Vikings, wanting 3.0 days, 0 raw, 1 livestock, no viking loaded to look for wild prey", VillageLife.DescribeCityFoodFor(true, CityFood.Level.Enough, enough, false, 0, 1, null, 0f));
+			Assert.Equal("Food: not counted yet, with none of its vikings loaded, 0 raw, 0 livestock, no viking loaded to look for wild prey", VillageLife.DescribeCityFoodFor(false, CityFood.Level.Enough, new CityFood.Count(), true, 0, 0, null, 0f));
+		}
+
+		/// <summary>
 		/// Checks that a village is short of food with fewer than three foods for each viking once it has settled, and
 		/// never while it's still loading, when its chests may not all be there yet
 		/// </summary>
