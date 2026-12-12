@@ -376,8 +376,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a viking being freed down a little above a spot, standing still with its walk and its progress on it
-		/// forgotten
+		/// Puts a viking being freed down a little above a spot, standing still with its walk, its progress on it and its
+		/// AI's path forgotten
 		/// </summary>
 		/// <param name="spot">The spot, on the navmesh</param>
 		/// <returns>Where it was put</returns>
@@ -386,6 +386,11 @@ namespace VikingVillages
 			Vector3 freed = spot + Vector3.up * 0.1f;
 			Place(freed);
 			ai.StopMoving();
+			// The game's AI keeps a path for the same target for up to 5 seconds, which from the new spot would walk the
+			// viking straight at the old path's next corner, through any fire or wall between - so the next walk searches
+			// again from here, where its path is bent around the fires (see FireSafety.BendPath)
+			ai.m_path.Clear();
+			ai.m_lastFindPathTime = float.NegativeInfinity;
 			ResetStuck();
 			return(freed);
 		}
