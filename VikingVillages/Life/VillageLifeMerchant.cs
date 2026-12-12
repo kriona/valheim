@@ -134,12 +134,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come,
-		/// the other of its party lives and it isn't in danger (see InDanger)
+		/// the other of its party lives, it isn't in danger (see InDanger) and it isn't asleep, as it won't talk then
+		/// either (see VikingSpeech.Asleep)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool TradesNow()
 		{
-			if (!IsMerchant())
+			if (!IsMerchant() || VikingSpeech.Asleep(humanoid))
 			{
 				return(false);
 			}
