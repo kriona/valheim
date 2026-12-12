@@ -103,6 +103,7 @@ These are the settings I have changed from the defaults when I play:
 | Items On Ground | false | Marks every item lying on the ground. A stack's name shows how many items are in it, like "Wood x5". Food placed on a table and fish, which follow All Fish, aren't included |
 | Item Group Distance | 15 | How far away, in meters, items on the ground have to be for those of the same kind lying within 3 meters of each other to share one marker at their middle, named with how many there are, like "Wood (x5)" (0 - 500). 0 never groups them |
 | All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag |
+| Hide Portals In Your Wards | false | Leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
 | Hide Dungeons With Campfires | false | Leaves out a dungeon's entrance while a campfire stands within 10 meters of it, lit or not, so building one at each dungeon you've cleared takes its marker away |

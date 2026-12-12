@@ -73,6 +73,7 @@ namespace CreatureMarker
 		private const string ItemsOnGroundKey = "Items On Ground";
 		private const string ItemGroupDistanceKey = "Item Group Distance";
 		private const string AllPortalsKey = "All Portals";
+		private const string HideWardPortalsKey = "Hide Portals In Your Wards";
 		private const string AllTombstonesKey = "All Tombstones";
 		private const string AllDungeonsKey = "All Dungeons";
 		private const string HideCampfireDungeonsKey = "Hide Dungeons With Campfires";
@@ -143,6 +144,7 @@ namespace CreatureMarker
 			"## All Leviathans marks every leviathan",
 			"## All Players marks every other player who is sharing their position on the map and isn't sneaking",
 			"## All Portals marks every portal, with its tag as its name",
+			"## Hide Portals In Your Wards leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
 			"## Hide Dungeons With Campfires leaves out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away",
@@ -234,6 +236,7 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> itemsOnGroundEntry;
 		private static ConfigEntry<float> itemGroupDistanceEntry;
 		private static ConfigEntry<bool> allPortalsEntry;
+		private static ConfigEntry<bool> hideWardPortalsEntry;
 		private static ConfigEntry<bool> allTombstonesEntry;
 		private static ConfigEntry<bool> allDungeonsEntry;
 		private static ConfigEntry<bool> hideCampfireDungeonsEntry;
@@ -388,6 +391,7 @@ namespace CreatureMarker
 		/// </summary>
 		private static float itemGroupDistance = DefaultItemGroupDistance;
 		private static bool allPortals;
+		private static bool hideWardPortals = false;
 		private static bool allTombstones = true;
 		private static bool allDungeons = true;
 		private static bool hideCampfireDungeons = false;
@@ -784,6 +788,7 @@ namespace CreatureMarker
 			itemsOnGroundEntry = BindSetting(CreaturesSection, ItemsOnGroundKey, false, "Mark every item lying on the ground", null, order--);
 			itemGroupDistanceEntry = BindSetting(CreaturesSection, ItemGroupDistanceKey, DefaultItemGroupDistance, itemGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
+			hideWardPortalsEntry = BindSetting(CreaturesSection, HideWardPortalsKey, false, "Leave out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen", null, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
 			hideCampfireDungeonsEntry = BindSetting(CreaturesSection, HideCampfireDungeonsKey, false, "Leave out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away", null, order--);
@@ -854,6 +859,7 @@ namespace CreatureMarker
 				itemsOnGroundEntry.Value = itemsOnGround;
 				itemGroupDistanceEntry.Value = itemGroupDistance;
 				allPortalsEntry.Value = allPortals;
+				hideWardPortalsEntry.Value = hideWardPortals;
 				allTombstonesEntry.Value = allTombstones;
 				allDungeonsEntry.Value = allDungeons;
 				hideCampfireDungeonsEntry.Value = hideCampfireDungeons;
@@ -911,6 +917,7 @@ namespace CreatureMarker
 			itemsOnGround = itemsOnGroundEntry.Value;
 			itemGroupDistance = itemGroupDistanceEntry.Value;
 			allPortals = allPortalsEntry.Value;
+			hideWardPortals = hideWardPortalsEntry.Value;
 			allTombstones = allTombstonesEntry.Value;
 			allDungeons = allDungeonsEntry.Value;
 			hideCampfireDungeons = hideCampfireDungeonsEntry.Value;
@@ -1370,7 +1377,8 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags
+		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags - leaving out those
+		/// in the player's own wards when Hide Portals In Your Wards is on
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
 		/// <param name="maxDistanceSquared">Portal Max Distance squared</param>
@@ -1385,7 +1393,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = source.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || (hideWardPortals && InOwnWard(position)))
 				{
 					continue;
 				}
@@ -1398,6 +1406,23 @@ namespace CreatureMarker
 				target.color = portalColor;
 				marked.Add(target);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a point is inside the area of a ward the local player built while the ward is on
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InOwnWard(Vector3 point)
+		{
+			foreach (PrivateArea ward in PrivateArea.m_allAreas)
+			{
+				if (ward != null && ward.m_piece != null && ward.IsEnabled() && ward.IsInside(point, 0f) && ward.m_piece.IsCreator())
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -1828,6 +1853,7 @@ namespace CreatureMarker
 			itemsOnGround = (ParseState(TakeValue(values, ItemsOnGroundKey)) ?? false);
 			itemGroupDistance = TakeFloat(values, ItemGroupDistanceKey, DefaultItemGroupDistance, 0f, MaxMaxDistance);
 			allPortals = (ParseState(TakeValue(values, AllPortalsKey)) ?? false);
+			hideWardPortals = (ParseState(TakeValue(values, HideWardPortalsKey)) ?? false);
 			allTombstones = (ParseState(TakeValue(values, AllTombstonesKey)) ?? true);
 			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
 			hideCampfireDungeons = (ParseState(TakeValue(values, HideCampfireDungeonsKey)) ?? false);
@@ -2118,6 +2144,7 @@ namespace CreatureMarker
 			AppendLine(builder, AllLeviathansKey, StateEntries.Format(allLeviathans), "");
 			AppendLine(builder, AllPlayersKey, StateEntries.Format(allPlayers), "");
 			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
+			AppendLine(builder, HideWardPortalsKey, StateEntries.Format(hideWardPortals), "");
 			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
 			AppendLine(builder, HideCampfireDungeonsKey, StateEntries.Format(hideCampfireDungeons), "");
