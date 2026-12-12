@@ -809,6 +809,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a way into a pen is logged again only when it went another way, what the viking is after has
+		/// moved more than 5 meters from where it was then, or the spot outside the fence has moved more than half a
+		/// meter - not each half meter an animal walks around its pen
+		/// </summary>
+		[Fact]
+		public void LogsAWayIntoAPenOnlyWhenItChanges()
+		{
+			Vector3 target = new Vector3(2100f, 30f, 1800f);
+			Vector3 spot = new Vector3(2106f, 30f, 1800f);
+			// Nothing logged yet
+			Assert.True(VillageLife.PenWayNews("none found", false, target, target, null, Vector3.positiveInfinity, Vector3.zero));
+			// The animal walking a little, and a few meters, finding none each time
+			Assert.False(VillageLife.PenWayNews("none found", false, target + new Vector3(0.6f, 0f, 0f), target + new Vector3(0.6f, 0f, 0f), "none found", target, target));
+			Assert.False(VillageLife.PenWayNews("none found", false, target + new Vector3(3f, 0.5f, -3f), target + new Vector3(3f, 0.5f, -3f), "none found", target, target));
+			// Across the pen, or into another
+			Assert.True(VillageLife.PenWayNews("none found", false, target + new Vector3(4f, 0f, -4f), target + new Vector3(4f, 0f, -4f), "none found", target, target));
+			// Going another way
+			Assert.True(VillageLife.PenWayNews("found", true, target, spot, "none found", target, target));
+			Assert.True(VillageLife.PenWayNews("gate", false, target, target, "found", target, spot));
+			// The same spot found as the animal walks, and another spot
+			Assert.False(VillageLife.PenWayNews("found", true, target + new Vector3(1f, 0f, 0f), spot + new Vector3(0.3f, 0f, 0.3f), "found", target, spot));
+			Assert.True(VillageLife.PenWayNews("found", true, target + new Vector3(1f, 0f, 0f), spot + new Vector3(0f, 0f, 2f), "found", target, spot));
+		}
+
+		/// <summary>
 		/// Checks the sunken pen's fence, its top at 32.62 - jumped into from the bank outside at 31.6, but too high to
 		/// jump back out of from the pen's floor at 31.3
 		/// </summary>

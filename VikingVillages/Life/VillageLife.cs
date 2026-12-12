@@ -1058,6 +1058,13 @@ namespace VikingVillages
 		private const float PenWayRemember = 10f;
 
 		/// <summary>
+		/// How far what a viking is after in a pen has to move from where it was when its way in was last logged before
+		/// the same way in is logged again (see PenWayNews), in meters, so an animal walking around its pen doesn't log
+		/// it over and over
+		/// </summary>
+		private const float PenWayLogMove = 5f;
+
+		/// <summary>
 		/// How often a viking held up on its way somewhere, unable to jump the way it's going, looks around it for a side
 		/// of the pen it's shut in that leads out (see FindPenWayOut), in seconds
 		/// </summary>
@@ -1843,6 +1850,14 @@ namespace VikingVillages
 		private bool penWayFound;
 		private float penWayUntil;
 		private readonly List<Vector3> penWayTried = new List<Vector3>();
+
+		/// <summary>
+		/// The way into a pen last logged for the viking (see PenWayNews) - how it went, what in the pen it was after
+		/// and the spot outside the fence it found
+		/// </summary>
+		private string penWayLogged;
+		private Vector3 penWayLoggedTarget = Vector3.positiveInfinity;
+		private Vector3 penWayLoggedSpot;
 
 		/// <summary>
 		/// When the viking next looks around it for a side of the pen it's shut in that leads out (see FindPenWayOut)

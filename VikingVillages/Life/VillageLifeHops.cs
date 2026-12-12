@@ -543,8 +543,6 @@ namespace VikingVillages
 			if (Time.time >= penWayUntil)
 			{
 				penWayUntil = Time.time + PenWayRemember;
-				bool wasFound = penWayFound;
-				Vector3 wasSpot = penWaySpot;
 				penWayFound = false;
 				if (!village.Contains(target) || !Village.FencedIn(target) || Pathfinding.instance.HavePath(transform.position, target, Pathfinding.AgentType.Humanoid))
 				{
@@ -554,16 +552,17 @@ namespace VikingVillages
 				// VikingDoors.Steer), rather than jumping the fence
 				if (VikingDoors.GateInto(target))
 				{
-					if (newTarget && (TestLog.On || Player.m_debugMode))
+					if (PenWayNoted("gate", false, target, target) && (TestLog.On || Player.m_debugMode))
 					{
 						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") goes through the gate into the pen to " + target.ToString("F1"));
 					}
 					return(false);
 				}
 				penWayFound = FindPenWayIn(target, out penWaySpot, out bool backOut, out string why);
-				if (newTarget || penWayFound != wasFound || (penWayFound && Utils.DistanceXZ(penWaySpot, wasSpot) > 0.5f))
+				string outcome = (penWayFound ? (backOut ? "found" : "found, too high to jump back out") : "none found");
+				if (PenWayNoted(outcome, penWayFound, target, penWaySpot))
 				{
-					TestLog.Count("Ways into pens", (penWayFound ? (backOut ? "found" : "found, too high to jump back out") : "none found"));
+					TestLog.Count("Ways into pens", outcome);
 					if (TestLog.On || Player.m_debugMode)
 					{
 						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + target.ToString("F1") + " in a pen, so it " + why + " - no gate to go in by: " + VikingDoors.GateNote(target));
@@ -572,6 +571,49 @@ namespace VikingVillages
 			}
 			spot = penWaySpot;
 			return(penWayFound);
+		}
+
+		/// <summary>
+		/// Checks whether a way into a pen the viking found is news for the log (see PenWayNews), and remembers it as
+		/// the last logged when it is
+		/// </summary>
+		/// <param name="outcome">How it went - "gate", "found", "found, too high to jump back out" or "none found"</param>
+		/// <param name="found">Whether it found a spot outside the fence to jump in from</param>
+		/// <param name="target">What it's after, in the pen</param>
+		/// <param name="spot">The spot outside the fence, when it found one</param>
+		/// <returns>True when it's logged</returns>
+		private bool PenWayNoted(string outcome, bool found, Vector3 target, Vector3 spot)
+		{
+			if (!PenWayNews(outcome, found, target, spot, penWayLogged, penWayLoggedTarget, penWayLoggedSpot))
+			{
+				return(false);
+			}
+			penWayLogged = outcome;
+			penWayLoggedTarget = target;
+			penWayLoggedSpot = spot;
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a way into a pen differs from the one last logged - it went another way, what the viking is
+		/// after has moved more than PenWayLogMove from where it was then, or the spot outside the fence it found is
+		/// more than half a meter from the one then - so an animal walking around its pen logs its way in once
+		/// </summary>
+		/// <param name="outcome">How it went</param>
+		/// <param name="found">Whether it found a spot outside the fence to jump in from</param>
+		/// <param name="target">What it's after, in the pen</param>
+		/// <param name="spot">The spot outside the fence, when it found one</param>
+		/// <param name="loggedOutcome">How the one last logged went, or null when none was</param>
+		/// <param name="loggedTarget">What the viking was after in the one last logged</param>
+		/// <param name="loggedSpot">The spot outside the fence of the one last logged</param>
+		/// <returns>True when it differs</returns>
+		internal static bool PenWayNews(string outcome, bool found, Vector3 target, Vector3 spot, string loggedOutcome, Vector3 loggedTarget, Vector3 loggedSpot)
+		{
+			if (outcome != loggedOutcome || new Vector2(target.x - loggedTarget.x, target.z - loggedTarget.z).magnitude > PenWayLogMove)
+			{
+				return(true);
+			}
+			return(found && new Vector2(spot.x - loggedSpot.x, spot.z - loggedSpot.z).magnitude > 0.5f);
 		}
 
 		/// <summary>
