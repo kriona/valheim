@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Unity.Collections;
 using UnityEngine;
 
 namespace VikingVillages
@@ -202,31 +203,65 @@ namespace VikingVillages
 		{
 			Vector3 point = hive.m_coverPoint.position;
 			Cover.GetCoverForPoint(point, out float cover, out bool roof, CoverStart);
+			return(cover.ToString("P0") + " blocked around it within " + CoverReach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + ListHits(CoverHits(point), CoverListed));
+		}
+
+		/// <summary>
+		/// Counts what the game's cover rays hit from a point, cast the way Cover.GetCoverForPoint casts them - a batch of
+		/// raycast commands with its own query parameters, a ray counting when its hit lies past where it starts - so the
+		/// hits add up to the share of rays it finds blocked. Its rays aren't normalized (its Normalize turns copies), so
+		/// they're cast as they are
+		/// </summary>
+		/// <param name="point">The point, like a hive's cover point</param>
+		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
+		private static Dictionary<string, int> CoverHits(Vector3 point)
+		{
 			Dictionary<string, int> hits = new Dictionary<string, int>();
-			Vector3[] rays = Traverse.Create(typeof(Cover)).Field<Vector3[]>("m_coverRays").Value;
-			int mask = Traverse.Create(typeof(Cover)).Field<int>("m_coverRayMask").Value;
-			if (rays != null)
+			Traverse cover = Traverse.Create(typeof(Cover));
+			Vector3[] rays = cover.Field<Vector3[]>("m_coverRays").Value;
+			if (rays == null)
 			{
-				foreach (Vector3 ray in rays)
+				return(hits);
+			}
+			QueryParameters query = cover.Field<QueryParameters>("m_queryParameters").Value;
+			NativeArray<RaycastCommand> commands = new NativeArray<RaycastCommand>(rays.Length, Allocator.TempJob);
+			NativeArray<RaycastHit> results = new NativeArray<RaycastHit>(rays.Length, Allocator.TempJob);
+			try
+			{
+				for (int i = 0; i < rays.Length; i++)
 				{
-					if (Physics.Raycast(point + ray * CoverStart, ray, out RaycastHit hit, CoverReach - CoverStart, mask))
+					commands[i] = new RaycastCommand(point + rays[i] * CoverStart, rays[i], query, CoverReach - CoverStart);
+				}
+				RaycastCommand.ScheduleBatch(commands, results, 1).Complete();
+				for (int i = 0; i < results.Length; i++)
+				{
+					if (results[i].distance > 0f)
 					{
-						string name = HitName(hit.collider);
+						string name = HitName(results[i].collider);
 						hits.TryGetValue(name, out int count);
 						hits[name] = count + 1;
 					}
 				}
 			}
-			return(cover.ToString("P0") + " blocked around it within " + CoverReach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + ListHits(hits, CoverListed));
+			finally
+			{
+				commands.Dispose();
+				results.Dispose();
+			}
+			return(hits);
 		}
 
 		/// <summary>
 		/// Names what a cover ray hit - the prefab of the object it's part of, the ground, or the collider's own name
 		/// </summary>
-		/// <param name="collider">What it hit</param>
+		/// <param name="collider">What it hit, or null when its collider is gone</param>
 		/// <returns>The name</returns>
 		private static string HitName(Collider collider)
 		{
+			if (collider == null)
+			{
+				return("a collider that's gone");
+			}
 			ZNetView view = collider.GetComponentInParent<ZNetView>();
 			if (view != null)
 			{
