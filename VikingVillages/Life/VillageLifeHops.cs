@@ -839,6 +839,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far apart the points past a fence where a viking jumping it could come down are looked at, in meters
+		/// </summary>
+		private const float LandingStep = 0.5f;
+
+		/// <summary>
+		/// Finds how high the lowest ground is where a viking jumping a fence could come down - looked at every
+		/// LandingStep from HopLanding past the fence's face out to HopReach + HopLanding past it - so a wall walkway's
+		/// parapet, with the walkway behind it and the ground far below just past it, is measured by that ground rather
+		/// than by the walkway or the parapet's top
+		/// </summary>
+		/// <param name="fence">Where it found the fence's face</param>
+		/// <param name="direction">The way it jumps, level</param>
+		/// <returns>The lowest ground's height</returns>
+		private static float LowestLanding(Vector3 fence, Vector3 direction)
+		{
+			float lowest = float.MaxValue;
+			foreach (float along in LandingDistances(HopLanding, HopReach + HopLanding, LandingStep))
+			{
+				lowest = Mathf.Min(lowest, ZoneSystem.instance.GetSolidHeight(fence + direction * along));
+			}
+			return(lowest);
+		}
+
+		/// <summary>
+		/// Lists how far past a fence's face the ground a viking jumping it could come down on is looked at - from the
+		/// nearest out to the farthest, a step apart, with the farthest always among them
+		/// </summary>
+		/// <param name="nearest">The nearest, in meters</param>
+		/// <param name="farthest">The farthest, in meters</param>
+		/// <param name="step">How far apart they are, in meters</param>
+		/// <returns>The distances, nearest first</returns>
+		internal static List<float> LandingDistances(float nearest, float farthest, float step)
+		{
+			List<float> distances = new List<float>();
+			for (float along = nearest; along < farthest - 0.01f; along += step)
+			{
+				distances.Add(along);
+			}
+			distances.Add(farthest);
+			return(distances);
+		}
+
+		/// <summary>
 		/// Why a try at a jump wasn't made (see TryHop), for the log and its count - there's a whole path where it's
 		/// going, it's there already, it's off the ground, there's nothing in front of its knees it jumps, what's in front
 		/// of it stands too high, the ground past it lies too far below to land on, the jump would take it into a pen its
@@ -1089,8 +1132,8 @@ namespace VikingVillages
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
 		/// PenWayOutInterval seconds, or PenWayOutRetry from about where it found none (see FindPenWayOut and
 		/// PenWayOutDue), jumping that instead, or climbing it at once when it's too high
-		/// to jump and no more than PenClimbHeight above its feet. It never jumps where the ground it would land on lies
-		/// more than HopDropMax below its feet (see HopDropSafe)
+		/// to jump and no more than PenClimbHeight above its feet. It never jumps where the ground it could come down on
+		/// past the fence lies more than HopDropMax below its feet (see LowestLanding and HopDropSafe)
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
 		/// <param name="fighting">True when it's going over a pen's fence to an enemy, which it jumps into the pen for,
@@ -1173,10 +1216,11 @@ namespace VikingVillages
 			Vector3 landing = feet + direction * (HopReach + HopLanding);
 			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
 			// It never jumps down a drop, like a wall walkway's parapet with the moat or a slope far below it
-			if (!HopDropSafe(feet.y, landing.y))
+			float lowest = LowestLanding(obstacle.point, direction);
+			if (!HopDropSafe(feet.y, lowest))
 			{
 				hopRefused = HopRefusedDrop;
-				hopRefusedDrop = feet.y - landing.y;
+				hopRefusedDrop = feet.y - lowest;
 				return(false);
 			}
 			// It jumps out of a pen it's shut in, but only into one for an enemy or its job - and for its job only into the

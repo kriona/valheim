@@ -598,6 +598,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground past a fence a viking could come down on is looked at a step apart from the nearest out
+		/// to the farthest, with the farthest always among them
+		/// </summary>
+		[Fact]
+		public void LooksForTheLandingAllTheWayPastTheFence()
+		{
+			Assert.Equal(new List<float> { 1f, 1.5f, 2f, 2.5f }, VillageLife.LandingDistances(1f, 2.5f, 0.5f));
+			Assert.Equal(new List<float> { 1f, 1.5f, 2f, 2.2f }, VillageLife.LandingDistances(1f, 2.2f, 0.5f));
+			Assert.Equal(new List<float> { 1f }, VillageLife.LandingDistances(1f, 1f, 0.5f));
+		}
+
+		/// <summary>
 		/// Checks that a viking backing up for a jump or running at a fence moves straight along the line it jumps along
 		/// while on it, is bent back toward the line from either side, and never more than 45 degrees off it
 		/// </summary>
