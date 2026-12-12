@@ -218,6 +218,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets where a run comes up out of a floor its foot is sunk into - the point on its line where its slope reaches
+		/// the floor's height, held to its foot and head
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="floor">The floor's height</param>
+		/// <returns>The point</returns>
+		internal static Vector3 OutOfFloor(Ladder run, float floor)
+		{
+			float rise = run.Head.y - run.Foot.y;
+			float part = ((rise < 0.01f) ? 0f : Mathf.Clamp01((floor - run.Foot.y) / rise));
+			return(Vector3.Lerp(run.Foot, run.Head, part));
+		}
+
+		/// <summary>
+		/// Gets where the way up a run starts when its foot is sunk into a floor - FootClear out from where it comes up
+		/// out of the floor (see OutOfFloor), at the floor's height, so the way starts on the floor in front of the
+		/// steps that stand above it
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="floor">The floor's height</param>
+		/// <returns>The point</returns>
+		internal static Vector3 BelowOutOf(Ladder run, float floor)
+		{
+			Vector3 point = OutOfFloor(run, floor) - Heading(run) * FootClear;
+			point.y = Mathf.Max(floor, run.Foot.y);
+			return(point);
+		}
+
+		/// <summary>
 		/// Checks whether a point is on the steps of a link's ladders, off the floor at their foot - over them, seen from
 		/// above, between where the ladders start, FootClear in from the link's foot, and where they end, HeadClear short
 		/// of its head, and near their slope - leaving out the floors at either end

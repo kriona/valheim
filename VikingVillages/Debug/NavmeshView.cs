@@ -268,8 +268,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the ladder runs within a radius of a spot, for the console (see LadderLinks.Notes) - each run's ends
-		/// and how many ladders make it up, and either where its link's ends were set down and how near the humanoids'
-		/// navmesh is to each, which the link has to meet to join it, or why it was left unlinked
+		/// and how many ladders make it up, and either where its link's ends were set down, how far its foot is sunk under
+		/// the floor it comes up out of, and how near the humanoids' navmesh is to each end, which the link has to meet to
+		/// join it, or why it was left unlinked
 		/// </summary>
 		/// <param name="at">The spot</param>
 		/// <param name="radius">How far out from it to look, in meters</param>
@@ -290,7 +291,8 @@ namespace VikingVillages
 					runs.Add(run + " is unlinked, with " + note.Why + " - looked for at " + note.Below.ToString("F1") + " and " + note.Above.ToString("F1"));
 					continue;
 				}
-				runs.Add(run + " is linked from " + note.Below.ToString("F1") + " to " + note.Above.ToString("F1") + ", " + note.Made + " of " + NavmeshRoofs.VikingAgents.Length + " links taken - its foot " + MeetsNavmesh(note.Below, settings) + ", its head " + MeetsNavmesh(note.Above, settings));
+				string sunk = ((note.Sunk > 0f) ? ", its foot sunk " + note.Sunk.ToString("F1") + "m under the floor at " + note.Below.y.ToString("F1") + ", so it starts where its steps come up out of it" : "");
+				runs.Add(run + " is linked from " + note.Below.ToString("F1") + " to " + note.Above.ToString("F1") + sunk + ", " + note.Made + " of " + NavmeshRoofs.VikingAgents.Length + " links taken - its foot " + MeetsNavmesh(note.Below, settings) + ", its head " + MeetsNavmesh(note.Above, settings));
 			}
 			if (runs.Count == 0)
 			{

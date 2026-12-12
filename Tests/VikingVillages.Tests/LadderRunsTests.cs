@@ -178,5 +178,33 @@ namespace VikingVillages.Tests
 			Assert.False(LadderRuns.Near(ladder, new Vector3(0f, 0f, 2.5f), 1f, 2f));
 			Assert.False(LadderRuns.Near(ladder, new Vector3(0f, 3.5f, 0f), 1f, 2f));
 		}
+
+		/// <summary>
+		/// Checks that a run sunk into a floor, like the Jarl's grausten steep stairs, which climb 6 meters over 6 with
+		/// their foot 1.5 meters under the stone floor, comes up out of it 1.5 meters along - held to its foot for a floor
+		/// at or under the foot and to its head for one above it
+		/// </summary>
+		[Fact]
+		public void FindsWhereARunComesUpOutOfTheFloor()
+		{
+			LadderRuns.Ladder run = new LadderRuns.Ladder { Foot = new Vector3(13f, 0f, 2.5f), Head = new Vector3(7f, 6f, 2.5f) };
+			Near(new Vector3(11.5f, 1.5f, 2.5f), LadderRuns.OutOfFloor(run, 1.5f));
+			Near(run.Foot, LadderRuns.OutOfFloor(run, 0f));
+			Near(run.Foot, LadderRuns.OutOfFloor(run, -1f));
+			Near(run.Head, LadderRuns.OutOfFloor(run, 8f));
+		}
+
+		/// <summary>
+		/// Checks that the way up a run sunk into a floor starts on the floor, FootClear out from where its steps come up
+		/// out of it, and that one standing on the floor starts where it always did
+		/// </summary>
+		[Fact]
+		public void StartsTheWayUpInFrontOfASunkFoot()
+		{
+			LadderRuns.Ladder run = new LadderRuns.Ladder { Foot = new Vector3(13f, 0f, 2.5f), Head = new Vector3(7f, 6f, 2.5f) };
+			Near(new Vector3(11.5f + LadderRuns.FootClear, 1.5f, 2.5f), LadderRuns.BelowOutOf(run, 1.5f));
+			Near(LadderRuns.Below(run), LadderRuns.BelowOutOf(run, 0f));
+			Near(LadderRuns.Below(run), LadderRuns.BelowOutOf(run, -0.5f));
+		}
 	}
 }
