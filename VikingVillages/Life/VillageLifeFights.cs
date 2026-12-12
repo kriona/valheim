@@ -606,11 +606,13 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == humanoid || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character))
+				// Where it is is looked at first, as most of those loaded are far from the village - an alarm has every
+				// viking look at once
+				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character))
 				{
 					continue;
 				}
-				if (village.DistanceOutside(character.transform.position) > reach || (threatsOnly && !IsThreat(character)) || LeavesToOthers(character))
+				if ((threatsOnly && !IsThreat(character)) || LeavesToOthers(character))
 				{
 					continue;
 				}

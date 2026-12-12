@@ -211,16 +211,19 @@ namespace VikingVillages
 			List<Vector3> beds = new List<Vector3>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
+				// The prefab is looked at first, as it's the quickest to tell and leaves out nearly every object
 				ZDO zdo = instance.Key;
-				if (instance.Value == null || zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || !village.InHouse(zdo.GetPosition(), 0.5f))
+				int prefab = zdo.GetPrefab();
+				bool bed = IsBedPrefab(prefab);
+				if ((!bed && !IsPropBed(prefab)) || instance.Value == null || zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || !village.InHouse(zdo.GetPosition(), 0.5f))
 				{
 					continue;
 				}
-				if (IsBedPrefab(zdo.GetPrefab()))
+				if (bed)
 				{
 					beds.Add(zdo.GetPosition());
 				}
-				else if (IsPropBed(zdo.GetPrefab()))
+				else
 				{
 					props.Add(instance.Value);
 				}
