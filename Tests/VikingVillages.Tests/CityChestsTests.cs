@@ -115,6 +115,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an entry ending in "*" names every prefab starting with what comes before it, the bare start
+		/// included, and no prefab shorter than it, differing in case or only starting partway in
+		/// </summary>
+		[Fact]
+		public void NamesPrefabsByTheirStart()
+		{
+			Assert.True(CityChests.IsStart("Trophy*"));
+			Assert.True(CityChests.IsStart("*"));
+			Assert.False(CityChests.IsStart("Trophy"));
+			Assert.False(CityChests.IsStart(""));
+			Assert.True(CityChests.StartsWith("TrophyLox", "Trophy*", 6));
+			Assert.True(CityChests.StartsWith("Trophy", "Trophy*", 6));
+			Assert.True(CityChests.StartsWith("Stone", "*", 0));
+			Assert.False(CityChests.StartsWith("Troph", "Trophy*", 6));
+			Assert.False(CityChests.StartsWith("trophyLox", "Trophy*", 6));
+			Assert.False(CityChests.StartsWith("LoxTrophy", "Trophy*", 6));
+			CityChests.Kept[] trophies = CityChests.RoleFrom("Storage_Hall:6");
+			Assert.NotNull(CityChests.KeptBy(trophies, Item("Trophy")));
+			Assert.Null(CityChests.KeptBy(trophies, Item("Troph")));
+			Assert.True(CityChests.HasNamedHome("MeadBase"));
+			Assert.False(CityChests.HasNamedHome("MeadBas"));
+			Assert.False(CityChests.HasNamedHome("meadBaseFrostResist"));
+		}
+
+		/// <summary>
 		/// Checks the most a chest keeps - a count, slots' worth, a share of the chest, or the whole chest for a group
 		/// </summary>
 		[Fact]

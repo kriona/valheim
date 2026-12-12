@@ -382,7 +382,18 @@ namespace VikingVillages
 		internal static bool HasNamedHome(string prefab)
 		{
 			ListHomes();
-			return(named.Contains(prefab) || namedStarts.Exists((string start) => prefab.StartsWith(start, System.StringComparison.Ordinal)));
+			if (named.Contains(prefab))
+			{
+				return(true);
+			}
+			foreach (string start in namedStarts)
+			{
+				if (StartsWith(prefab, start, start.Length))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -409,11 +420,37 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (kept.Item.EndsWith("*"))
+			if (IsStart(kept.Item))
 			{
-				return(prefab.StartsWith(kept.Item.Substring(0, kept.Item.Length - 1), System.StringComparison.Ordinal));
+				return(StartsWith(prefab, kept.Item, kept.Item.Length - 1));
 			}
 			return(kept.Item == prefab);
+		}
+
+		/// <summary>
+		/// Checks whether a kept entry's item is the start of a prefab followed by "*", naming every prefab starting with it
+		/// </summary>
+		/// <remarks>
+		/// Looks at the last character rather than calling EndsWith, which compares by culture and is slow for something
+		/// asked of every entry of every chest the vikings weigh
+		/// </remarks>
+		/// <param name="item">The entry's item</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsStart(string item)
+		{
+			return(item.Length > 0 && item[item.Length - 1] == '*');
+		}
+
+		/// <summary>
+		/// Checks whether a prefab starts with the first characters of a name, compared character by character
+		/// </summary>
+		/// <param name="prefab">The prefab</param>
+		/// <param name="start">The name</param>
+		/// <param name="length">How many of the name's characters the prefab starts with</param>
+		/// <returns>True when it does</returns>
+		internal static bool StartsWith(string prefab, string start, int length)
+		{
+			return(prefab.Length >= length && string.CompareOrdinal(prefab, 0, start, 0, length) == 0);
 		}
 
 		/// <summary>
