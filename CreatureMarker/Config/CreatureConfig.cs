@@ -619,7 +619,8 @@ namespace CreatureMarker
 				Character character = prefab.GetComponent<Character>();
 				if (character != null && !(character is Player))
 				{
-					names[prefab.name] = GetDisplayName(character.m_name);
+					// Zombie Apocalypse's zombie Vikings are named Viking, as the living ones are, with its word put in front
+					names[prefab.name] = GetDisplayName(ZombieNames.Name(character.m_name, prefab.name == ZombieNames.ZombieVikingPrefab, ZombieNames.Word()));
 					continue;
 				}
 				Trader trader = prefab.GetComponent<Trader>();
@@ -1772,7 +1773,7 @@ namespace CreatureMarker
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when the creature is a zombie</returns>
-		private static bool IsZombie(Character character)
+		internal static bool IsZombie(Character character)
 		{
 			ZNetView nview = character.m_nview;
 			return(nview != null && nview.IsValid() && nview.GetZDO().GetBool(ZombieHash));

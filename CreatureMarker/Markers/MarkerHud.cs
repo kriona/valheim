@@ -376,9 +376,10 @@ namespace CreatureMarker
 		/// <summary>
 		/// Lists the targets to show on screen, with the creatures past Creature Group Distance whose arrows land close
 		/// together - of the same kind, color and level, of the same profession for Viking Villages' city Vikings whose
-		/// profession the player knows (see CityVikings.ShownProfession), and
+		/// profession the player knows (see CityVikings.ShownProfession), zombies only with zombies, and
 		/// either on screen or pinned to its edge - sharing one marker at their middle, named after their kind with the
-		/// stars they share and how many there are, like Viking (x5) (see CreatureGroups). Players, ping
+		/// stars they share and how many there are, like Viking (x5) or Zombie Viking (x3) (see CreatureGroups and
+		/// ZombieNames). Players, ping
 		/// and shout texts, what's seen through a portal, and creatures that have a red !, are talking or have the game's own
 		/// name showing above them keep markers of their own. Each target keeps its place in the list, a group taking its
 		/// first creature's
@@ -423,7 +424,7 @@ namespace CreatureMarker
 				candidateOf[target.source] = groupCandidates.Count;
 				groupCandidates.Add(i);
 				groupPoints.Add(point);
-				groupKinds.Add(CreatureGroups.Kind(prefab, target.color.GetHashCode(), target.level, profession, onScreen));
+				groupKinds.Add(CreatureGroups.Kind(prefab, target.color.GetHashCode(), target.level, profession, CreatureConfig.IsZombie(character), onScreen));
 			}
 			foreach (int i in groupCandidates)
 			{
@@ -454,7 +455,8 @@ namespace CreatureMarker
 				{
 					first.position = position / group.Count;
 					first.top = top / group.Count;
-					first.nameToken = ((Character)first.source).m_name;
+					Character kind = (Character)first.source;
+					first.nameToken = ZombieNames.Name(kind.m_name, CreatureConfig.IsZombie(kind), ZombieNames.Word());
 					first.grouped = group.Count;
 				}
 				groupTargets[first.source] = first;

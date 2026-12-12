@@ -21,16 +21,18 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Works out a marker's kind - only markers of the same kind share a group, so creatures of the same prefab, color,
-		/// level and Viking Villages profession, both on screen or both pinned to its edge
+		/// level and Viking Villages profession, Zombie Apocalypse zombies only with zombies, both on screen or both
+		/// pinned to its edge
 		/// </summary>
 		/// <param name="prefab">The creature's prefab hash</param>
 		/// <param name="color">The marker color's hash</param>
 		/// <param name="level">The creature's level, its star count plus one</param>
 		/// <param name="profession">The profession the player sees on a Viking Villages city Viking, or 0 for none shown or
 		/// any other creature</param>
+		/// <param name="zombie">Whether the creature is a zombie, which keeps the prefab of the creature it rose from</param>
 		/// <param name="onScreen">Whether the arrow is on screen rather than pinned to its edge</param>
 		/// <returns>The kind</returns>
-		internal static int Kind(int prefab, int color, int level, int profession, bool onScreen)
+		internal static int Kind(int prefab, int color, int level, int profession, bool zombie, bool onScreen)
 		{
 			unchecked
 			{
@@ -38,6 +40,7 @@ namespace CreatureMarker
 				kind = (kind * 31) + color;
 				kind = (kind * 31) + level;
 				kind = (kind * 31) + profession;
+				kind = (kind * 2) + (zombie ? 1 : 0);
 				return((kind * 2) + (onScreen ? 1 : 0));
 			}
 		}

@@ -29,12 +29,49 @@ namespace CreatureMarker.Tests
 		[Fact]
 		public void CreaturesOfAnotherLevelOrProfessionAreAnotherKind()
 		{
-			int kind = CreatureGroups.Kind(1234, 99, 2, 0, true);
-			Assert.Equal(kind, CreatureGroups.Kind(1234, 99, 2, 0, true));
-			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 3, 0, true));
-			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 5, true));
-			Assert.NotEqual(CreatureGroups.Kind(1234, 99, 1, 3, true), CreatureGroups.Kind(1234, 99, 1, 4, true));
-			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 0, false));
+			int kind = CreatureGroups.Kind(1234, 99, 2, 0, false, true);
+			Assert.Equal(kind, CreatureGroups.Kind(1234, 99, 2, 0, false, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 3, 0, false, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 5, false, true));
+			Assert.NotEqual(CreatureGroups.Kind(1234, 99, 1, 3, false, true), CreatureGroups.Kind(1234, 99, 1, 4, false, true));
+			Assert.NotEqual(kind, CreatureGroups.Kind(1234, 99, 2, 0, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a zombie is never of a kind with the living creatures of its prefab, on screen or pinned to its
+		/// edge, while zombies of a prefab are of a kind with each other
+		/// </summary>
+		[Fact]
+		public void ZombiesAreAKindOfTheirOwn()
+		{
+			Assert.NotEqual(CreatureGroups.Kind(1234, 99, 2, 0, false, true), CreatureGroups.Kind(1234, 99, 2, 0, true, true));
+			Assert.NotEqual(CreatureGroups.Kind(1234, 99, 2, 0, false, false), CreatureGroups.Kind(1234, 99, 2, 0, true, false));
+			Assert.Equal(CreatureGroups.Kind(1234, 99, 2, 0, true, true), CreatureGroups.Kind(1234, 99, 2, 0, true, true));
+			List<Vector2> points = new List<Vector2> { new Vector2(100f, 100f), new Vector2(110f, 100f), new Vector2(120f, 100f) };
+			List<int> kinds = new List<int> { CreatureGroups.Kind(1234, 99, 1, 0, true, true), CreatureGroups.Kind(1234, 99, 1, 0, false, true), CreatureGroups.Kind(1234, 99, 1, 0, true, true) };
+			List<List<int>> groups = CreatureGroups.Group(points, kinds, NoneBefore(3), CreatureGroups.JoinReach, CreatureGroups.LeaveReach);
+			Assert.Equal(2, groups.Count);
+			Assert.Equal(new List<int> { 0, 2 }, groups[0]);
+			Assert.Equal(new List<int> { 1 }, groups[1]);
+		}
+
+		/// <summary>
+		/// Checks that a zombie's name has the zombie word in front, and that a living creature's, or any name while the
+		/// word is empty, is left as it is
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <param name="zombie">Whether it names a zombie</param>
+		/// <param name="word">The zombie word</param>
+		/// <param name="expected">The name shown</param>
+		[Theory]
+		[InlineData("Viking", true, "Zombie", "Zombie Viking")]
+		[InlineData("$enemy_greyling", true, "Zombie", "Zombie $enemy_greyling")]
+		[InlineData("Viking", true, "Undead", "Undead Viking")]
+		[InlineData("Viking", false, "Zombie", "Viking")]
+		[InlineData("Viking", true, "", "Viking")]
+		public void ZombieNamesHaveTheWordInFront(string name, bool zombie, string word, string expected)
+		{
+			Assert.Equal(expected, ZombieNames.Name(name, zombie, word));
 		}
 
 		[Fact]
