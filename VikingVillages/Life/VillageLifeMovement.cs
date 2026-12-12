@@ -211,7 +211,9 @@ namespace VikingVillages
 		/// past the edge walking in from the wild or out of the village on purpose isn't freed (see WalkingInOrOut). The
 		/// time it tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't
 		/// added to the tries either side of it. One freed on its way to a crafting station for its job leaves the station
-		/// alone, the way a failed walk there does, and drops the job (see GiveUpStationWalk)
+		/// alone, the way a failed walk there does, and drops the job (see GiveUpStationWalk), and a Watch viking freed on
+		/// its way up to its post on the walls drops its job to keep watch on the ground below (see
+		/// KeepWatchBelowWhenFreed)
 		/// </summary>
 		private void FreeIfTrapped()
 		{
@@ -241,6 +243,7 @@ namespace VikingVillages
 			{
 				string dropped = ((job != null) ? job.Describe() : "none");
 				CraftingStation left = GiveUpStationWalk();
+				KeepWatchBelowWhenFreed();
 				Interrupt("going nowhere");
 				ai.StopMoving();
 				ResetStuck();
@@ -269,8 +272,9 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + StationLeftNote(station) + "\n" + report);
 			}
 			// A job that holds on to its station would only walk back to it from where the viking was put, so it's dropped
-			// for another, which finds the station left alone (see FindStation)
-			if (station != null)
+			// for another, which finds the station left alone (see FindStation) - and a Watch viking's on its way up to the
+			// walls, for its watch on the ground below
+			if (KeepWatchBelowWhenFreed() || station != null)
 			{
 				Interrupt("going nowhere");
 			}

@@ -704,10 +704,21 @@ namespace VikingVillages
 		/// <param name="target">The spot</param>
 		private void DropRoute(Vector3 target)
 		{
+			EndRoute(target);
+			TestLog.Count("City road walks given up, by job", LogJobName());
+		}
+
+		/// <summary>
+		/// Has the viking walk straight to a spot from here on, leaving the roads - as once it climbs toward a spot up on
+		/// the walls, whose roads end below it, so a walk after the climb follows its path to the spot rather than turning
+		/// back to the last point along the roads
+		/// </summary>
+		/// <param name="target">The spot</param>
+		private void EndRoute(Vector3 target)
+		{
 			roadTarget = target;
 			roadStep = 0;
 			roadRoute = new List<Vector3>();
-			TestLog.Count("City road walks given up, by job", LogJobName());
 		}
 
 		/// <summary>

@@ -300,6 +300,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a Watch viking that's freed after trying to walk to its spot up top without getting anywhere (see
+		/// FreeIfTrapped) keep watch on the ground below for NoWayUpTime seconds, as one that gave up its walk there does
+		/// (see KeepWatchBelow), rather than walking back to whatever held it - saying so in the log and counting it
+		/// </summary>
+		/// <returns>True when it was on its way to a spot up top, so its job is dropped for FindWatchPost to keep it on the
+		/// ground</returns>
+		private bool KeepWatchBelowWhenFreed()
+		{
+			if (!(job is WatchPostJob watch) || !watch.GoingUp(out CityWatch.Role role, out Vector3 spot))
+			{
+				return(false);
+			}
+			noWayUpUntil = Time.time + NoWayUpTime;
+			TestLog.Count("Watch kept on the ground, by why", "freed on its way up");
+			Plugin.Log.LogInfo("City: " + LogName() + " is freed on its way up to its post at " + role.Kind + " " + role.Index + ", " + spot.ToString("F1") + ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes");
+			return(true);
+		}
+
+		/// <summary>
 		/// Names why a Watch viking keeps watch on the ground below, for its count (see KeepWatchBelow)
 		/// </summary>
 		/// <param name="end">How its walk toward its spot up top ended</param>
@@ -378,9 +397,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking toward a spot that may be up on a city's walls (see Go) - near it seen from above but still
 		/// ClimbHeight or more below it (see ClimbsUp), it climbs up its path (see ClimbToward) rather than stopping under
-		/// it, while no door stands on its way there, which it walks through first (see VikingDoors.Steer). A climb that
-		/// gets nowhere is given up like any walk (see CheckStuck), its height counting toward getting nearer. How a walk
-		/// that's given up ended is kept in upEnd
+		/// it, while no door stands on its way there, which it walks through first (see VikingDoors.Steer). Once it climbs,
+		/// it's done with the city's roads for the spot (see EndRoute), so a walk taking over where its path leads out past
+		/// ClimbKeepNear goes on along the path rather than back to the road below. A climb that gets nowhere is given up
+		/// like any walk (see CheckStuck), its height counting toward getting nearer. How a walk that's given up ended is
+		/// kept in upEnd
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="spot">The spot</param>
@@ -394,6 +415,7 @@ namespace VikingVillages
 				mover = MoverFor("climbing path");
 				walkedThisUpdate = true;
 				climbedAt = Time.time;
+				EndRoute(spot);
 				if (!ClimbToward(spot, run, out Vector3 corner))
 				{
 					TestLog.Count("City", "Found no way up onto the walls, " + LogJobName());
@@ -846,6 +868,20 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				return("Watch, " + role.Kind + " " + role.Index + ((spots.Count > 1) ? ", round point " + next : "") + ((spots == ground && CityWatch.UpTop(role)) ? ", on the ground" : ""));
+			}
+
+			/// <summary>
+			/// Checks whether the viking is on its way to a spot up top - its role keeping watch up on the walls, and not
+			/// kept on the ground
+			/// </summary>
+			/// <param name="watchRole">Set to its role on watch</param>
+			/// <param name="spot">Set to the spot it walks to next</param>
+			/// <returns>True when it is</returns>
+			internal bool GoingUp(out CityWatch.Role watchRole, out Vector3 spot)
+			{
+				watchRole = role;
+				spot = spots[next];
+				return(spots != ground && CityWatch.UpTop(role));
 			}
 
 			/// <summary>
