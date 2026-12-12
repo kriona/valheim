@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// the links the mod makes up ladders (see LadderLinks), which the vikings climb, and pink for the way across the
 	/// edges between the game's navmesh tiles, which it joins only by links laid along them. It follows the player,
 	/// drawing again as they move or every FollowRefresh seconds, each look done a few milliseconds a frame (see
-	/// NavmeshScan), or draws once where they stand
+	/// NavmeshScan), or draws once where they stand. While it's shown, interacting with a beehive draws its cover rays
+	/// (see HiveRays)
 	/// </summary>
 	internal static class NavmeshView
 	{
@@ -83,7 +84,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[once|path|edge] [meters] -draws the navmesh the vikings walk on within that many meters of you (" + DefaultRadius.ToString("F0") + " by default, at most " + MostRadius.ToString("F0") + "), drawn again as you move: green where it joins where you stand, yellow where it doesn't, blue the ladders' links, pink the way across the navmesh tiles' edges - once draws it just where you stand, path draws the way a viking would take to where you look and says why it stops short, edge lists the floors joined along the nearest tile edge, and with nothing given it takes it all away when it's shown", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "[once|path|edge] [meters] -draws the navmesh the vikings walk on within that many meters of you (" + DefaultRadius.ToString("F0") + " by default, at most " + MostRadius.ToString("F0") + "), drawn again as you move: green where it joins where you stand, yellow where it doesn't, blue the ladders' links, pink the way across the navmesh tiles' edges - once draws it just where you stand, path draws the way a viking would take to where you look and says why it stops short, edge lists the floors joined along the nearest tile edge, and with nothing given it takes it all away when it's shown. While it's shown, interacting with a beehive draws the rays that decide whether its bees are happy", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -220,8 +221,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stops following the player, takes the drawing away and forgets the columns searched - when the command is
-		/// given again, the world is left or the mod is turned off
+		/// Checks whether the navmesh is shown - following the player or drawn once where they stood
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal static bool Shown()
+		{
+			return(following || view != null);
+		}
+
+		/// <summary>
+		/// Stops following the player, takes the drawing away, with a beehive's cover rays (see HiveRays), and forgets
+		/// the columns searched - when the command is given again, the world is left or the mod is turned off
 		/// </summary>
 		public static void Stop()
 		{
@@ -230,6 +240,7 @@ namespace VikingVillages
 			NavmeshScan.Forget(true);
 			RemoveDrawing();
 			NavmeshPathCheck.Remove();
+			HiveRays.Remove();
 		}
 
 		/// <summary>

@@ -207,21 +207,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts what the game's cover rays hit from a point, cast the way Cover.GetCoverForPoint casts them - a batch of
-		/// raycast commands with its own query parameters, a ray counting when its hit lies past where it starts - so the
-		/// hits add up to the share of rays it finds blocked. Its rays aren't normalized (its Normalize turns copies), so
-		/// they're cast as they are
+		/// One of the game's cover rays cast from a point - where it starts, the way it goes, and whether it's blocked,
+		/// with where and by what (see CastCoverRays)
+		/// </summary>
+		internal struct CoverRay
+		{
+			public Vector3 Start;
+			public Vector3 Direction;
+			public bool Blocked;
+			public Vector3 HitPoint;
+			public Collider HitCollider;
+		}
+
+		/// <summary>
+		/// Casts the game's cover rays from a point the way Cover.GetCoverForPoint casts them - a batch of raycast
+		/// commands with its own query parameters, a ray blocked when its hit lies past where it starts - so the share
+		/// blocked is the share it finds. Its rays aren't normalized (its Normalize turns copies), so they're cast as
+		/// they are
 		/// </summary>
 		/// <param name="point">The point, like a hive's cover point</param>
-		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
-		private static Dictionary<string, int> CoverHits(Vector3 point)
+		/// <returns>The rays, none when the game hasn't set them up</returns>
+		internal static List<CoverRay> CastCoverRays(Vector3 point)
 		{
-			Dictionary<string, int> hits = new Dictionary<string, int>();
+			List<CoverRay> cast = new List<CoverRay>();
 			Traverse cover = Traverse.Create(typeof(Cover));
 			Vector3[] rays = cover.Field<Vector3[]>("m_coverRays").Value;
 			if (rays == null)
 			{
-				return(hits);
+				return(cast);
 			}
 			QueryParameters query = cover.Field<QueryParameters>("m_queryParameters").Value;
 			NativeArray<RaycastCommand> commands = new NativeArray<RaycastCommand>(rays.Length, Allocator.TempJob);
@@ -235,18 +248,55 @@ namespace VikingVillages
 				RaycastCommand.ScheduleBatch(commands, results, 1).Complete();
 				for (int i = 0; i < results.Length; i++)
 				{
-					if (results[i].distance > 0f)
-					{
-						string name = HitName(results[i].collider);
-						hits.TryGetValue(name, out int count);
-						hits[name] = count + 1;
-					}
+					bool blocked = (results[i].distance > 0f);
+					cast.Add(new CoverRay { Start = point + rays[i] * CoverStart, Direction = rays[i], Blocked = blocked, HitPoint = (blocked ? results[i].point : Vector3.zero), HitCollider = (blocked ? results[i].collider : null) });
 				}
 			}
 			finally
 			{
 				commands.Dispose();
 				results.Dispose();
+			}
+			return(cast);
+		}
+
+		/// <summary>
+		/// Finds where a cover ray that isn't blocked ends, as far out as the game looks (see CoverReach)
+		/// </summary>
+		/// <param name="ray">The ray</param>
+		/// <returns>Where it ends</returns>
+		internal static Vector3 ClearEnd(CoverRay ray)
+		{
+			return(ray.Start + ray.Direction.normalized * (CoverReach - CoverStart));
+		}
+
+		/// <summary>
+		/// Counts what the game's cover rays hit from a point (see CastCoverRays), so the hits add up to the share of rays
+		/// it finds blocked
+		/// </summary>
+		/// <param name="point">The point, like a hive's cover point</param>
+		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
+		internal static Dictionary<string, int> CoverHits(Vector3 point)
+		{
+			return(CountHits(CastCoverRays(point)));
+		}
+
+		/// <summary>
+		/// Counts what cover rays hit
+		/// </summary>
+		/// <param name="rays">The rays (see CastCoverRays)</param>
+		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
+		internal static Dictionary<string, int> CountHits(List<CoverRay> rays)
+		{
+			Dictionary<string, int> hits = new Dictionary<string, int>();
+			foreach (CoverRay ray in rays)
+			{
+				if (ray.Blocked)
+				{
+					string name = HitName(ray.HitCollider);
+					hits.TryGetValue(name, out int count);
+					hits[name] = count + 1;
+				}
 			}
 			return(hits);
 		}
@@ -256,7 +306,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="collider">What it hit, or null when its collider is gone</param>
 		/// <returns>The name</returns>
-		private static string HitName(Collider collider)
+		internal static string HitName(Collider collider)
 		{
 			if (collider == null)
 			{
