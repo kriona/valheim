@@ -56,6 +56,14 @@ namespace VikingVillages
 		private const float GroundSettle = 2f;
 
 		/// <summary>
+		/// How far apart the ground points a leveled heightmap is checked at lie, in points, and how far one can lie from
+		/// the city's ground before it's counted as off, in meters - leaving room for the terrain modifiers of the world's
+		/// that the clearing left (see CheckShaped)
+		/// </summary>
+		private const int ShapeCheckStep = 4;
+		private const float ShapeSlack = 0.5f;
+
+		/// <summary>
 		/// How often the loaded anchors are looked for, in seconds
 		/// </summary>
 		private const float CheckInterval = 1f;
@@ -614,6 +622,7 @@ namespace VikingVillages
 						map.Poke(0, false);
 						work.Saved++;
 					}
+					CheckShaped(work, map, view.GetZDO().GetFloat(CityAnchor.LevelKey, work.Anchor.y));
 					work.Map++;
 					work.Row = 0;
 				}
@@ -713,6 +722,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Warns when a heightmap of a city's ground, once it's leveled and built again, doesn't lie the way the city's
+		/// markers shape it (see CityGround) - checking every ShapeCheckStep-th ground point on the city's site, off its
+		/// moat, against the city's ground worked out from the world's own height there, and noting how many of the
+		/// city's markers stand in its zone, loaded or not, and how many points lie more than ShapeSlack off
+		/// </summary>
+		/// <param name="work">The leveling, done with the heightmap</param>
+		/// <param name="map">The heightmap</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		private static void CheckShaped(Leveling work, Heightmap map, float level)
+		{
+			CityPlan plan = work.Plan;
+			Vector3 anchor = work.Anchor;
+			Vector3 origin = map.transform.position;
+			int size = map.m_width + 1;
+			int half = map.m_width / 2;
+			if (map.m_buildData == null || map.m_buildData.m_baseHeights.Count != size * size || map.m_heights.Count != size * size)
+			{
+				return;
+			}
+			int points = 0;
+			int off = 0;
+			float worst = 0f;
+			Vector3 worstAt = origin;
+			float worstWanted = 0f;
+			for (int i = 0; i < size; i += ShapeCheckStep)
+			{
+				for (int j = 0; j < size; j += ShapeCheckStep)
+				{
+					Vector2 point = new Vector2(origin.x + (j - half) * map.m_scale - anchor.x, origin.z + (i - half) * map.m_scale - anchor.z);
+					if (!plan.InSite(point) || plan.InMoat(point))
+					{
+						continue;
+					}
+					int index = i * size + j;
+					float wanted = CityGround.HeightAt(plan, point, map.m_buildData.m_baseHeights[index] + origin.y, level, false);
+					float height = map.m_heights[index] + origin.y;
+					points++;
+					float gap = Mathf.Abs(height - wanted);
+					if (gap <= ShapeSlack)
+					{
+						continue;
+					}
+					off++;
+					if (gap > worst)
+					{
+						worst = gap;
+						worstAt = new Vector3(anchor.x + point.x, height, anchor.z + point.y);
+						worstWanted = wanted;
+					}
+				}
+			}
+			if (off == 0)
+			{
+				return;
+			}
+			Vector2s zone = ZoneSystem.GetZone(origin);
+			Plugin.Log.LogWarning("City: the ground of the zone " + zone.x + "," + zone.y + " at " + origin.ToString("F0") + " of the city at " + anchor.ToString("F0") + " doesn't lie the way its markers shape it once it's leveled - " + off + " of the " + points + " ground points checked lie more than " + ShapeSlack.ToString("F1") + "m off, the worst at " + worstAt.ToString("F1") + ", " + worst.ToString("F1") + "m from the city's ground at " + worstWanted.ToString("F1") + " - with " + CityGround.MarkersIn(zone) + " ground markers in its zone, " + CityGround.LoadedNear(origin) + " of them loaded");
+		}
+
+		/// <summary>
 		/// Notes a city's ground as leveled, once its last heightmap is done, so its pieces go up once it has settled
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO</param>
@@ -735,7 +804,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Warns of each terrain modifier of the world's, rather than a player's, still shaping a city's ground once it's
-		/// leveled - one the clearing left, which pulls the ground it reaches back to its own height over the city's
+		/// leveled - one the clearing left, which pulls the ground it reaches back to its own height over the city's. One
+		/// that only paints, like the dirt around a Plains rock left past the banks, doesn't move the ground
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
@@ -743,7 +813,7 @@ namespace VikingVillages
 		{
 			foreach (TerrainModifier modifier in TerrainModifier.GetAllInstances())
 			{
-				if (modifier == null || !modifier.enabled || modifier.m_playerModifiction)
+				if (modifier == null || !modifier.enabled || modifier.m_playerModifiction || (!modifier.m_level && !modifier.m_smooth))
 				{
 					continue;
 				}
@@ -752,7 +822,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Plugin.Log.LogWarning("City: a terrain modifier of " + modifier.transform.root.name + " at " + position.ToString("F1") + " still shapes the ground of the city at " + anchor.ToString("F0") + ", reaching " + modifier.GetRadius().ToString("F1") + "m around");
+				Plugin.Log.LogWarning("City: a terrain modifier of " + modifier.transform.root.name + " at " + position.ToString("F1") + " still shapes the ground of the city at " + anchor.ToString("F0") + ", reaching " + Mathf.Max(modifier.m_level ? modifier.m_levelRadius : 0f, modifier.m_smooth ? modifier.m_smoothRadius : 0f).ToString("F1") + "m around");
 			}
 		}
 

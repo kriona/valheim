@@ -387,6 +387,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the markers whose ZDOs are in a zone, whether their objects are loaded or not
+		/// </summary>
+		/// <param name="zone">The zone</param>
+		/// <returns>How many there are</returns>
+		internal static int MarkersIn(Vector2s zone)
+		{
+			if (ZDOMan.instance == null || ZDOMan.instance.m_objectsBySector == null)
+			{
+				return(0);
+			}
+			List<ZDO> inZone = ZDOMan.instance.m_objectsBySector[ZoneSystem.SectorToIndex(zone).Sector];
+			return((inZone != null) ? inZone.FindAll((ZDO zdo) => zdo.GetPrefab() == PrefabHash).Count : 0);
+		}
+
+		/// <summary>
+		/// Counts the markers loaded within half a zone of a point, either way along x and z
+		/// </summary>
+		/// <param name="point">The point, like a zone's middle</param>
+		/// <returns>How many there are</returns>
+		internal static int LoadedNear(Vector3 point)
+		{
+			return(loaded.FindAll((CityGroundMarker marker) => marker != null && Mathf.Abs(marker.transform.position.x - point.x) <= ZoneSystem.c_ZoneSizeHalf && Mathf.Abs(marker.transform.position.z - point.z) <= ZoneSystem.c_ZoneSizeHalf).Count);
+		}
+
+		/// <summary>
 		/// Shapes a heightmap to a city's ground, its moat left undug
 		/// </summary>
 		/// <param name="map">The heightmap, holding the world's own heights</param>
