@@ -26,6 +26,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the watchers match only blueprints and thumbnails, never every file in the search directory, which
+		/// would have the game's polling watcher look at every file under the game's folder on each pass
+		/// </summary>
+		[Fact]
+		public void WatchesOnlyBlueprintsAndThumbnails()
+		{
+			Assert.Equal(new[] { "*.blueprint", "*.vbuild", "*.png" }, PlanBuildReload.WatchedPatterns());
+		}
+
+		/// <summary>
 		/// Checks that only .blueprint and .vbuild files are loaded as blueprints
 		/// </summary>
 		[Fact]

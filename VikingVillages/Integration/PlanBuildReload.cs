@@ -22,7 +22,13 @@ namespace VikingVillages
 	/// doesn't have one of them. A blueprint is loaded and registered the way BlueprintSync.GetLocalBlueprints does it,
 	/// but only for the files not loaded yet - that method reads every file again each time, loading each one's
 	/// thumbnail before finding its ID taken. A blueprint is dropped the way BlueprintSync.RemoveLocalBlueprint does it,
-	/// with its file locations cleared first, since Blueprint.DestroyBlueprint deletes its files
+	/// with its file locations cleared first, since Blueprint.DestroyBlueprint deletes its files.
+	///
+	/// The directory is watched for blueprints and thumbnails only, a watcher for each extension, rather than for every
+	/// file in it. The game's Mono watches files on Windows by polling, on one thread for every watcher in the game,
+	/// looking at the dates of each file a watcher matches on every pass - so a watcher matching everything under
+	/// PlanBuild's default search directory, the game's folder with BepInEx's cache of tens of thousands of files,
+	/// would hold up every mod's config file watcher for a minute or more at a time
 	/// </remarks>
 	internal static class PlanBuildReload
 	{
@@ -86,13 +92,14 @@ namespace VikingVillages
 		private static object localLocation;
 
 		/// <summary>
-		/// The watcher, and the search directory setting's value it watches, or that couldn't be watched
+		/// The watchers, one for each extension (see WatchedPatterns), and the search directory setting's value they
+		/// watch, or that couldn't be watched
 		/// </summary>
-		private static FileSystemWatcher watcher;
+		private static readonly List<FileSystemWatcher> watchers = new List<FileSystemWatcher>();
 		private static string watchedSetting;
 
 		/// <summary>
-		/// Set from the watcher's thread when a blueprint, thumbnail or folder in the directory changes
+		/// Set from a watcher's thread when a blueprint or thumbnail in the directory changes
 		/// </summary>
 		private static volatile bool filesChanged;
 
@@ -149,8 +156,11 @@ namespace VikingVillages
 		/// </summary>
 		public static void Stop()
 		{
-			watcher?.Dispose();
-			watcher = null;
+			foreach (FileSystemWatcher each in watchers)
+			{
+				each.Dispose();
+			}
+			watchers.Clear();
 			watchedSetting = null;
 			filesChanged = false;
 			reloadTime = -1f;
@@ -205,8 +215,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts watching a search directory and its folders, noting the loaded blueprints as they are and reading the
-		/// files once, for those added before it started - logging a warning when it can't be watched
+		/// The file patterns watched, a watcher for each - the blueprints and their thumbnails
+		/// </summary>
+		/// <returns>The patterns, like "*.blueprint"</returns>
+		internal static string[] WatchedPatterns()
+		{
+			return(BlueprintExtensions.Append(ThumbnailExtension).Select((string extension) => "*" + extension).ToArray());
+		}
+
+		/// <summary>
+		/// Starts watching a search directory and its folders for blueprints and thumbnails, a watcher for each extension
+		/// (see WatchedPatterns), noting the loaded blueprints as they are and reading the files once, for those added
+		/// before it started - logging a warning when it can't be watched
 		/// </summary>
 		/// <param name="setting">The search directory setting's value, relative to the game's folder or full</param>
 		private static void Watch(string setting)
@@ -217,24 +237,31 @@ namespace VikingVillages
 			try
 			{
 				directory = Path.GetFullPath(setting);
-				watcher = new FileSystemWatcher(directory);
-				watcher.IncludeSubdirectories = true;
-				watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size;
-				watcher.Changed += (sender, args) => Noticed(args.FullPath);
-				watcher.Created += (sender, args) => Noticed(args.FullPath);
-				watcher.Deleted += (sender, args) => Noticed(args.FullPath);
-				watcher.Renamed += (sender, args) =>
+				foreach (string pattern in WatchedPatterns())
 				{
-					Noticed(args.OldFullPath);
-					Noticed(args.FullPath);
-				};
-				watcher.Error += (sender, args) => filesChanged = true;
-				watcher.EnableRaisingEvents = true;
+					FileSystemWatcher watcher = new FileSystemWatcher(directory, pattern);
+					watchers.Add(watcher);
+					watcher.IncludeSubdirectories = true;
+					watcher.NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size;
+					watcher.Changed += (sender, args) => Noticed(args.FullPath);
+					watcher.Created += (sender, args) => Noticed(args.FullPath);
+					watcher.Deleted += (sender, args) => Noticed(args.FullPath);
+					watcher.Renamed += (sender, args) =>
+					{
+						Noticed(args.OldFullPath);
+						Noticed(args.FullPath);
+					};
+					watcher.Error += (sender, args) => filesChanged = true;
+					watcher.EnableRaisingEvents = true;
+				}
 			}
 			catch (Exception e)
 			{
-				watcher?.Dispose();
-				watcher = null;
+				foreach (FileSystemWatcher each in watchers)
+				{
+					each.Dispose();
+				}
+				watchers.Clear();
 				Plugin.Log.LogWarning("Couldn't watch PlanBuild's search directory " + setting + " for blueprints: " + e.Message);
 				return;
 			}
