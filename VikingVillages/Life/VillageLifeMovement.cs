@@ -1045,6 +1045,77 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near the end of its path the game stops a walking and a running viking (BaseAI.MoveTo), how far past that
+		/// the viking can stand and still step on to the end, how near the end counts as on it, and how far above or
+		/// below the end it can stand, in meters (see StepsOnToPathEnd)
+		/// </summary>
+		private const float GameStopWalk = 0.5f;
+		private const float GameStopRun = 1f;
+		private const float PathEndSlack = 0.25f;
+		private const float PathEndOn = 0.05f;
+		private const float PathEndRise = 1f;
+
+		/// <summary>
+		/// The spot the viking last stepped on toward the navmesh nearest, and when, so each walk is counted once (see
+		/// StepOnToPathEnd)
+		/// </summary>
+		private Vector3 stepOnTarget;
+		private float stepOnAt = -1f;
+
+		/// <summary>
+		/// Checks whether a viking the game has stopped at the end of its path steps on to the navmesh nearest the spot
+		/// it's walking to - when it stands within the game's stop distance of that point, plus PathEndSlack, not on it
+		/// already, at about its height, and the point lies within the walk's reach of the spot, so standing on it counts
+		/// the walk there
+		/// </summary>
+		/// <param name="toEnd">How far the viking stands from the navmesh nearest the spot, seen from above, in
+		/// meters</param>
+		/// <param name="endRise">How far above or below that point it stands, in meters</param>
+		/// <param name="endToTarget">How far that point is from the spot, seen from above, in meters</param>
+		/// <param name="reach">How near the spot the walk has to get, in meters</param>
+		/// <param name="run">Whether it runs, which the game stops farther from its path's end</param>
+		/// <returns>True when it does</returns>
+		internal static bool StepsOnToPathEnd(float toEnd, float endRise, float endToTarget, float reach, bool run)
+		{
+			float stop = (run ? GameStopRun : GameStopWalk);
+			return(toEnd > PathEndOn && toEnd <= stop + PathEndSlack && endRise <= PathEndRise && endToTarget <= Mathf.Max(reach, ArriveReach));
+		}
+
+		/// <summary>
+		/// Steps the viking on toward the navmesh nearest a spot off the navmesh when the game has stopped it at the end
+		/// of a path it found there, short of the spot's reach (see StepsOnToPathEnd), counting each walk it does it on
+		/// for the totals
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <param name="reach">How near the spot the walk has to get, in meters</param>
+		/// <param name="run">Whether it runs</param>
+		/// <returns>True when it stepped on</returns>
+		private bool StepOnToPathEnd(Vector3 target, float reach, bool run)
+		{
+			float near = Mathf.Max(reach, ArriveReach);
+			if ((ai.m_path != null && ai.m_path.Count > 0) || !ai.FoundPath() || Utils.DistanceXZ(transform.position, target) > near + GameStopRun + PathEndSlack)
+			{
+				return(false);
+			}
+			if (!NavmeshPoints.FindValidPoint(out Vector3 end, target, near, Pathfinding.AgentType.Humanoid))
+			{
+				return(false);
+			}
+			if (!StepsOnToPathEnd(Utils.DistanceXZ(transform.position, end), Mathf.Abs(transform.position.y - end.y), Utils.DistanceXZ(end, target), reach, run))
+			{
+				return(false);
+			}
+			ai.MoveTowards(end - transform.position, false);
+			if (Time.time - stepOnAt > 1f || Vector3.Distance(target, stepOnTarget) > 0.5f)
+			{
+				TestLog.Count("Walks stepped on to the navmesh nearest the spot, by job", ((job != null) ? LogJobName() : "no job"));
+			}
+			stepOnTarget = target;
+			stepOnAt = Time.time;
+			return(true);
+		}
+
+		/// <summary>
 		/// Walks the viking straight toward a spot, through the doors in its way - running when it asks to, when it's
 		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope
 		/// </summary>
@@ -1112,6 +1183,15 @@ namespace VikingVillages
 					other.MakeWay(transform.position, standing.transform.position - transform.position);
 				}
 				return(false);
+			}
+			// The game stops a walk short of where its path ends, which beside a spot off the navmesh can leave the viking
+			// out of reach of a spot whose nearest navmesh is within it - so it steps on to that navmesh, while CheckStuck
+			// still gives up on a viking held back from it
+			if (!viaDoor)
+			{
+				long stepStart = PerfLog.Start();
+				StepOnToPathEnd(target, reach, run);
+				PerfLog.End(PerfLog.LifeGroup, "walk straight: step on to path end", stepStart);
 			}
 			long stuckStart = PerfLog.Start();
 			bool stuck = CheckStuck(target);

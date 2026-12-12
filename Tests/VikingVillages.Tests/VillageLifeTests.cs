@@ -2497,5 +2497,43 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.DefendsCityAt(CitySchedule.Activity.Celebrate));
 			Assert.False(VillageLife.DefendsCityAt(null));
 		}
+
+		/// <summary>
+		/// Checks that a viking the game stopped short of the navmesh nearest a spot steps on to it when that point is
+		/// within the walk's reach of the spot - like a Baker stopped 0.4 meters short of the floor 1.77 meters from an
+		/// oven she cooks within 2 meters of - and farther short when running, which the game stops farther off
+		/// </summary>
+		[Fact]
+		public void StepsOnToThePathEndWithinReach()
+		{
+			Assert.True(VillageLife.StepsOnToPathEnd(0.4f, 0.1f, 1.77f, 2f, false));
+			Assert.True(VillageLife.StepsOnToPathEnd(0.7f, 0f, 2f, 2f, false));
+			Assert.True(VillageLife.StepsOnToPathEnd(1.1f, 0f, 1.5f, 2f, true));
+			Assert.True(VillageLife.StepsOnToPathEnd(0.4f, 0f, 0.9f, 0.5f, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking doesn't step on when the navmesh nearest the spot is out of the walk's reach of it, so
+		/// standing there wouldn't count it there
+		/// </summary>
+		[Fact]
+		public void DoesntStepOnToAPathEndOutOfReach()
+		{
+			Assert.False(VillageLife.StepsOnToPathEnd(0.4f, 0f, 2.1f, 2f, false));
+			Assert.False(VillageLife.StepsOnToPathEnd(0.4f, 0f, 1.2f, 0.5f, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking doesn't step on when it's already on the navmesh nearest the spot, farther from it than the
+		/// game stops a walk, or on another floor than it
+		/// </summary>
+		[Fact]
+		public void DoesntStepOnFromOnOrFarFromThePathEnd()
+		{
+			Assert.False(VillageLife.StepsOnToPathEnd(0.02f, 0f, 1.77f, 2f, false));
+			Assert.False(VillageLife.StepsOnToPathEnd(0.9f, 0f, 1.77f, 2f, false));
+			Assert.False(VillageLife.StepsOnToPathEnd(1.4f, 0f, 1.77f, 2f, true));
+			Assert.False(VillageLife.StepsOnToPathEnd(0.4f, 2.5f, 1.77f, 2f, false));
+		}
 	}
 }
