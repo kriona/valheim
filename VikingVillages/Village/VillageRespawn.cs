@@ -402,7 +402,7 @@ namespace VikingVillages
 					}
 					break;
 				case 9:
-					Timed("taking down the Player House's sale signs", village, () => CityPlayerHouse.TakeDownSaleSigns(village));
+					Timed("marking the Player House's sale signs sold", village, () => CityPlayerHouse.MarkSold(village));
 					break;
 				case 10:
 					Timed("leaving the Player House to its owner", village, () => CityPlayerHouse.LeaveToOwner(village));

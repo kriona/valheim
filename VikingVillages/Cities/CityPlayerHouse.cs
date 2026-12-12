@@ -43,10 +43,10 @@ namespace VikingVillages
 		public static readonly int TreasuryKey = "kriona.VikingVillages.cityTreasury".GetStableHashCode();
 
 		/// <summary>
-		/// On a city's generator, that the sale signs of its sold Player House and the post they hang on have been taken
-		/// down (see TakeDownSaleSigns)
+		/// On a city's generator, that the sale signs of its sold Player House and the post they hang on have been
+		/// written over and handed to its owner (see MarkSold)
 		/// </summary>
-		private static readonly int SignsDownKey = "kriona.VikingVillages.playerHouseSignsDown".GetStableHashCode();
+		private static readonly int SignsSoldKey = "kriona.VikingVillages.playerHouseSignsSold".GetStableHashCode();
 
 		/// <summary>
 		/// On a city's generator, that the pieces of its sold Player House have been taken out of the city's noted pieces
@@ -66,6 +66,14 @@ namespace VikingVillages
 		/// </summary>
 		private const string PostPrefix = "wood_pole";
 		private const float PostReach = 1f;
+
+		/// <summary>
+		/// What the sale signs say once the house is sold - the For Sale sign's words, picked out by them, written over as
+		/// sold, and the other's as a welcome to its owner, "{0}" standing for their name
+		/// </summary>
+		internal const string ForSaleWords = "For Sale";
+		internal const string SoldText = "<color=white>Sold!<color=yellow>💰";
+		internal const string WelcomeText = "<color=white>Welcome, {0}";
 
 		/// <summary>
 		/// What a player is told, on the hover text and on using it, about a piece of the house they can't use until it's
@@ -443,11 +451,11 @@ namespace VikingVillages
 			Pay(treasury, Price);
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
-			// The city's noted pieces can only be changed by the client that owns the city, which otherwise takes the
-			// signs down and leaves the house to its owner on its next look at the city (see VillageRespawn.Update)
+			// The city's noted pieces can only be changed by the client that owns the city, which otherwise marks the
+			// signs sold and leaves the house to its owner on its next look at the city (see VillageRespawn.Update)
 			if (village.IsOwner())
 			{
-				TakeDownSaleSigns(village);
+				MarkSold(village);
 				LeaveToOwner(village);
 			}
 			Say(viking, Sold, name, "");
@@ -852,19 +860,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes down the sale signs in front of a sold Player House and the post they hang on - each of the house's wood
-		/// poles with a sign no player built within PostReach of it across the ground, and those signs - and takes them out
-		/// of the city's noted pieces, so its vikings never build them back. Done once, the first time the house is found
-		/// sold
+		/// Marks the sale signs in front of a sold Player House sold - each of the house's wood poles with a sign no player
+		/// built within PostReach of it across the ground, and those signs - writing the For Sale sign over as SoldText and
+		/// the other as WelcomeText to its owner, making the signs and post the owner's, as if they had built them, and
+		/// taking them out of the city's noted pieces, so its vikings never build them back. Done once, the first time the
+		/// house is found sold
 		/// </summary>
 		/// <param name="village">The city, whose generator this client owns</param>
-		/// <returns>How many pieces it took down</returns>
-		internal static int TakeDownSaleSigns(Village village)
+		/// <returns>How many pieces it marked</returns>
+		internal static int MarkSold(Village village)
 		{
-			if (!village.IsCity() || village.Zdo.GetBool(SignsDownKey) || !Find(village, out VillagePaths.House house) || OwnerOf(village, house) == 0L)
+			if (!village.IsCity() || village.Zdo.GetBool(SignsSoldKey) || !Find(village, out VillagePaths.House house))
 			{
 				return(0);
 			}
+			long owner = OwnerOf(village, house);
+			if (owner == 0L)
+			{
+				return(0);
+			}
+			string ownerName = OwnerName(house);
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
 			List<ZDO> signs = zdos.FindAll(IsSaleSign);
@@ -895,11 +910,42 @@ namespace VikingVillages
 				int prefab = zdo.GetPrefab();
 				Vector3 position = zdo.GetPosition();
 				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(record.Position, position));
-				CityClearing.Remove(zdo);
+				ZNetView view = TakeOver(zdo);
+				zdo.Set(ZDOVars.s_creator, owner);
+				Piece piece = ((view != null) ? view.GetComponent<Piece>() : null);
+				if (piece != null)
+				{
+					piece.m_creator = owner;
+				}
+				if (signs.Contains(zdo))
+				{
+					zdo.Set(ZDOVars.s_text, SoldSignText(zdo.GetString(ZDOVars.s_text), ownerName));
+					Sign sign = ((view != null) ? view.GetComponent<Sign>() : null);
+					if (sign != null)
+					{
+						sign.UpdateText();
+					}
+				}
 			}
-			village.Zdo.Set(SignsDownKey, true);
-			Plugin.Log.LogInfo("City: took down " + down.Count + " sale signs and posts of the sold Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village));
+			village.Zdo.Set(SignsSoldKey, true);
+			Plugin.Log.LogInfo("City: marked " + down.Count + " sale signs and posts of the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " sold to " + ownerName + ", leaving them to them");
 			return(down.Count);
+		}
+
+		/// <summary>
+		/// Works out what a sale sign says once its house is sold - the For Sale sign, picked out by its words, says
+		/// SoldText, and any other WelcomeText to the owner
+		/// </summary>
+		/// <param name="text">What it said while the house was for sale</param>
+		/// <param name="ownerName">The name of the player who bought it</param>
+		/// <returns>What it says</returns>
+		internal static string SoldSignText(string text, string ownerName)
+		{
+			if (text.IndexOf(ForSaleWords, System.StringComparison.OrdinalIgnoreCase) >= 0)
+			{
+				return(SoldText);
+			}
+			return(WelcomeText.Replace("{0}", ownerName));
 		}
 
 		/// <summary>

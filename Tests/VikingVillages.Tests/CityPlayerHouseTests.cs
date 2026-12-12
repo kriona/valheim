@@ -19,5 +19,16 @@ namespace VikingVillages.Tests
 			Assert.False(CityPlayerHouse.MetEnough(10, 21));
 			Assert.True(CityPlayerHouse.MetEnough(0, 0));
 		}
+
+		/// <summary>
+		/// Checks that once the house is sold, the For Sale sign says it's sold and the other sign welcomes its owner by
+		/// name
+		/// </summary>
+		[Fact]
+		public void WritesTheSaleSignsOverOnceSold()
+		{
+			Assert.Equal("<color=white>Sold!<color=yellow>💰", CityPlayerHouse.SoldSignText("<color=white>For Sale<color=yellow>💰", "Astrid"));
+			Assert.Equal("<color=white>Welcome, Astrid", CityPlayerHouse.SoldSignText("<color=white>Speak with the Jarl", "Astrid"));
+		}
 	}
 }
