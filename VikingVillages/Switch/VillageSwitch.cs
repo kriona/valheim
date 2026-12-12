@@ -113,6 +113,7 @@ namespace VikingVillages
 			VillageNameHud.Hide();
 			VillageNameTags.RemoveAll();
 			VillageDebugPanel.Hide();
+			NavmeshView.Stop();
 			DebugHoverLayoutPatch.PutBack();
 			SpeechBubbles.Clear();
 			VillageArea.RemoveAll();

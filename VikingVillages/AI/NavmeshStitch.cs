@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The floors the game joins two navmesh tiles at along the edge between them (see Pathfinding.ConnectAlongEdge).
+	/// The game looks straight down at each meter along the edge and keeps each surface it hits that lies a creature's
+	/// height or more from the last one it kept, so it gets one link a floor, but it goes through the hits in the order
+	/// the physics engine gives them, which isn't from the top down - so the ground under a house's raised floor can
+	/// come before the floor and keep it out, leaving the floor joined only where the hits happen to come in order, like
+	/// a barracks' ground floor joined only at one wall. FindGround does the same from the top down
+	/// </summary>
+	internal static class NavmeshStitch
+	{
+		/// <summary>
+		/// How high the game looks down from, and how far, in meters
+		/// </summary>
+		private const float LookFrom = 6000f;
+		private const float LookReach = 10000f;
+
+		/// <summary>
+		/// Sorts hits nearest first
+		/// </summary>
+		private static readonly Comparer<RaycastHit> Nearest = Comparer<RaycastHit>.Create((RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance));
+
+		/// <summary>
+		/// Finds the floors to join two tiles at below a point on the edge between them, the way Pathfinding.FindGround
+		/// does but going through the surfaces hit from the top down
+		/// </summary>
+		/// <param name="pathfinding">The game's pathfinding</param>
+		/// <param name="p">The point on the edge</param>
+		/// <param name="testWater">Whether the water's surface counts, for creatures that swim</param>
+		/// <param name="hits">The floors found, added to</param>
+		/// <param name="settings">The kind of creature the navmesh is for</param>
+		public static void FindGround(Pathfinding pathfinding, Vector3 p, bool testWater, List<Vector3> hits, Pathfinding.AgentSettings settings)
+		{
+			p.y = LookFrom;
+			int water = pathfinding.m_waterLayers.value;
+			int layerMask = (testWater ? (pathfinding.m_layers.value | water) : pathfinding.m_layers.value);
+			float agentHeight = settings.m_build.agentHeight;
+			float last = p.y;
+			RaycastHit[] found = pathfinding.tempHitArray;
+			int count = Physics.RaycastNonAlloc(p, Vector3.down, found, LookReach, layerMask);
+			System.Array.Sort(found, 0, count, Nearest);
+			for (int i = 0; i < count; i++)
+			{
+				Vector3 point = found[i].point;
+				if (!Kept(point.y, last, agentHeight))
+				{
+					continue;
+				}
+				last = point.y;
+				if (((1 << found[i].collider.gameObject.layer) & water) != 0)
+				{
+					point.y -= settings.m_swimDepth;
+				}
+				hits.Add(point);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a surface hit looking down is kept as a floor to join the tiles at - a creature's height or
+		/// more from the last one kept
+		/// </summary>
+		/// <param name="height">The surface's height</param>
+		/// <param name="last">The height of the last floor kept, or where the look started</param>
+		/// <param name="agentHeight">How tall the creature is, in meters</param>
+		/// <returns>True when it's kept</returns>
+		internal static bool Kept(float height, float last, float agentHeight)
+		{
+			return(Mathf.Abs(height - last) >= agentHeight);
+		}
+
+		/// <summary>
+		/// Works out the floors kept from the heights of the surfaces hit looking down, going through them in the order
+		/// given, as the game does, or from the top down
+		/// </summary>
+		/// <param name="heights">The surfaces' heights, in the order the physics engine gave them</param>
+		/// <param name="agentHeight">How tall the creature is, in meters</param>
+		/// <param name="topDown">Whether to go through them from the top down</param>
+		/// <returns>The floors' heights, in the order kept</returns>
+		internal static List<float> Floors(IList<float> heights, float agentHeight, bool topDown)
+		{
+			List<float> order = new List<float>(heights);
+			if (topDown)
+			{
+				order.Sort((float a, float b) => b.CompareTo(a));
+			}
+			List<float> floors = new List<float>();
+			float last = LookFrom;
+			foreach (float height in order)
+			{
+				if (Kept(height, last, agentHeight))
+				{
+					floors.Add(height);
+					last = height;
+				}
+			}
+			return(floors);
+		}
+	}
+}

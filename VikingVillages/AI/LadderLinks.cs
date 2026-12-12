@@ -271,6 +271,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the links made for the ladders in the last look, for kri_vv_navmesh to draw (see NavmeshView)
+		/// </summary>
+		/// <returns>The links, each with its foot at the floor below and its head at the floor above</returns>
+		public static IReadOnlyList<LadderRuns.Ladder> Links()
+		{
+			return(links);
+		}
+
+		/// <summary>
 		/// Checks whether a viking stands on the steps of one of the linked runs, off the floors at its ends (see
 		/// LadderRuns.OnRungs)
 		/// </summary>

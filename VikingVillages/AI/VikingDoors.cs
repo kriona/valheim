@@ -126,6 +126,12 @@ namespace VikingVillages
 		private const float DoorRefresh = 30f;
 
 		/// <summary>
+		/// How far past a barracks' walls a doorway still counts as in it, in meters - a door stands in the wall, and a
+		/// back door in its porch
+		/// </summary>
+		private const float BarracksPadding = 1.5f;
+
+		/// <summary>
 		/// How far the rays that look for walls around a side of a door reach, in meters, how many there are, and the
 		/// height above the floor they're cast from
 		/// </summary>
@@ -216,6 +222,12 @@ namespace VikingVillages
 			/// the scores did (see DoorGeometry.RoomSides)
 			/// </summary>
 			public bool ByOpenGround;
+
+			/// <summary>
+			/// The city whose barracks the door is in, whose doors the vikings leave open while no raid is on it, or null
+			/// for any other door (see KeptOpen)
+			/// </summary>
+			public Village Barracks;
 
 			/// <summary>
 			/// Whether the door is a pen's gate - one side of it inside a pen or a city's field as the farm was laid out,
@@ -2652,7 +2664,8 @@ namespace VikingVillages
 		/// CloseClearance from the door, or for a pen's gate CloseClearance from it on either side with their way no
 		/// longer going through it, so the animals don't walk out behind one that steps in and back out, once the door is
 		/// past its timeout and their way no longer goes through it, or at once when they're dead - and forgets doors that
-		/// are gone or closed already. While they leave doors open, only a dead viking's are closed
+		/// are gone or closed already. While they leave doors open, only a dead viking's are closed, and a city's barracks'
+		/// doors are left open until a raid is on the city (see KeptOpen), kept in the list so they're closed then
 		/// </summary>
 		/// <param name="state">The viking's state</param>
 		/// <param name="position">Where the viking stands</param>
@@ -2682,12 +2695,39 @@ namespace VikingVillages
 				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
 				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
 				bool timedOut = (Time.time >= opened.Until && !ownWay);
-				if ((dead || ((through || timedOut) && !leaveOpen)) && CanSwing(door) && !IsOccupied(info))
+				if (!KeptOpen(info) && (dead || ((through || timedOut) && !leaveOpen)) && CanSwing(door) && !IsOccupied(info))
 				{
 					AskDoor(door, 0);
 					state.Opened.RemoveAt(i);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the vikings leave a door open behind them - one of a city's barracks' doors while no raid is on
+		/// the city, since the Watch go in and out all day
+		/// </summary>
+		/// <param name="info">The door's info</param>
+		/// <returns>True when they do</returns>
+		private static bool KeptOpen(DoorInfo info)
+		{
+			return(info.Barracks != null && !VillageRaids.On(info.Barracks));
+		}
+
+		/// <summary>
+		/// Finds the city whose barracks a doorway is in
+		/// </summary>
+		/// <param name="floor">The floor in the middle of the doorway</param>
+		/// <returns>The city, or null when the doorway isn't in a city's barracks</returns>
+		private static Village BarracksOf(Vector3 floor)
+		{
+			Village city = Village.Find(floor);
+			if (city == null || !city.IsCity())
+			{
+				return(null);
+			}
+			string design = CityHomes.DesignAt(CityHomes.Places(city), floor, BarracksPadding);
+			return((design != null && CityDesigns.Is(design, CityDesigns.BarracksName)) ? city : null);
 		}
 
 		/// <summary>
@@ -3202,6 +3242,7 @@ namespace VikingVillages
 				middle = (middle + partnerMiddle) * 0.5f;
 			}
 			info.Floor = FindFloor(middle);
+			info.Barracks = BarracksOf(info.Floor);
 			Vector3 facing = transform.forward;
 			bool upright = (Mathf.Abs(facing.y) < 0.5f);
 			facing.y = 0f;
