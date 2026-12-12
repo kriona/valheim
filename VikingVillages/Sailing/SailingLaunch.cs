@@ -276,6 +276,9 @@ namespace VikingVillages
 			{
 				return(SailingEvent.Outcome.Failed);
 			}
+			// It comes in already riding the water and under sail, as if it had been sailing all along, with its crew
+			// seated where it rides
+			boat.Afloat();
 			int crew = Mathf.Min(SailingRules.CrewSize(Random.value), boat.SeatCount);
 			List<string> ids = new List<string>();
 			List<ZDOID> zdos = new List<ZDOID>();
@@ -284,7 +287,7 @@ namespace VikingVillages
 				SpawnCrew(vikingPrefab, boat, group, done.Biome, ids, zdos);
 			}
 			boat.SetCrew(ids);
-			boat.StartHomeward();
+			boat.SetUnderWay();
 			ZDO zdo = boat.GetComponent<ZNetView>().GetZDO();
 			float transit = Transit(road, done.Player.transform.position) / TravelTime.BoatSpeed(done.Biome);
 			long now = NetTime.Now();

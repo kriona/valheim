@@ -134,7 +134,22 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			Vector3 forward = __instance.transform.forward;
+			Vector3 target = Push(__instance, boat, sailSize);
+			__instance.m_sailForce = Vector3.SmoothDamp(__instance.m_sailForce, target, ref __instance.m_windChangeVelocity, 1f, 99f);
+			__result = __instance.m_sailForce;
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out the push a vikings' boat's sail settles to in the wind it has now, straight ahead of it
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <param name="boat">Its boat</param>
+		/// <param name="sailSize">How much sail is up, from 0 to 1</param>
+		/// <returns>The push</returns>
+		internal static Vector3 Push(Ship ship, VikingBoat boat, float sailSize)
+		{
+			Vector3 forward = ship.transform.forward;
 			float windDot = -1f;
 			float intensity = NoWeatherWind;
 			if (EnvMan.instance != null)
@@ -146,10 +161,7 @@ namespace VikingVillages
 				}
 			}
 			float factor = BoatRules.SailWind(windDot, intensity);
-			Vector3 target = forward * (factor * __instance.m_sailForceFactor * sailSize);
-			__instance.m_sailForce = Vector3.SmoothDamp(__instance.m_sailForce, target, ref __instance.m_windChangeVelocity, 1f, 99f);
-			__result = __instance.m_sailForce;
-			return(false);
+			return(forward * (factor * ship.m_sailForceFactor * sailSize));
 		}
 	}
 

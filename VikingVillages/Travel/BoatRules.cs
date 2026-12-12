@@ -400,6 +400,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many times a second the game's buoyancy pushes a ship up by its m_force - it scales each fixed step's push by
+		/// the step's length times this (see Ship.CustomFixedUpdate)
+		/// </summary>
+		private const float BuoyancyRate = 50f;
+
+		/// <summary>
+		/// Works out how far below its water line a ship's center of mass rides at rest, where the game's buoyancy holds it
+		/// (see Ship.CustomFixedUpdate) - the push, its m_force for every m_forceDistance down, meeting gravity. A ship
+		/// whose push outweighs gravity at the m_disableLevel the push starts at has no rest, bobbing about that level,
+		/// which is taken for its depth
+		/// </summary>
+		/// <param name="gravity">How strong gravity is, in meters a second each second</param>
+		/// <param name="force">The ship's m_force</param>
+		/// <param name="forceDistance">The ship's m_forceDistance</param>
+		/// <param name="disableLevel">The ship's m_disableLevel, how far above its water line the push stops</param>
+		/// <returns>The depth, in meters</returns>
+		internal static float FloatDepth(float gravity, float force, float forceDistance, float disableLevel)
+		{
+			float held = ((force > 0f) ? gravity / (BuoyancyRate * force) * forceDistance : 0f);
+			return(Mathf.Max(held, -disableLevel));
+		}
+
+		/// <summary>
+		/// Works out how fast a ship sails at rest in the water with a steady push from its sail - where the game's drag
+		/// ahead, which grows with the square of its speed and with how deep it rides, takes off each step what the sail
+		/// gives (see Ship.CustomFixedUpdate)
+		/// </summary>
+		/// <param name="push">The sail's push each step, its m_sailForce</param>
+		/// <param name="dampingForward">The ship's m_dampingForward</param>
+		/// <param name="depth">How far below its water line it rides (see FloatDepth)</param>
+		/// <param name="forceDistance">The ship's m_forceDistance</param>
+		/// <returns>The speed, in meters a second</returns>
+		internal static float CruiseSpeed(float push, float dampingForward, float depth, float forceDistance)
+		{
+			float drag = dampingForward * Mathf.Clamp01((forceDistance > 0f) ? depth / forceDistance : 1f);
+			return((push > 0f && drag > 0f) ? Mathf.Sqrt(push / drag) : 0f);
+		}
+
+		/// <summary>
 		/// Checks whether Moder's power would help a boat - the wind from behind it, as the power turns it, filling its
 		/// sail more than the wind it has
 		/// </summary>

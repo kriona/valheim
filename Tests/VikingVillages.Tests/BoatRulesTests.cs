@@ -361,5 +361,104 @@ namespace VikingVillages.Tests
 			Assert.False(BoatRules.ModerHelps(0f));
 			Assert.False(BoatRules.ModerHelps(-1f));
 		}
+
+		[Fact]
+		public void ShipFloatsWherePushMeetsGravity()
+		{
+			// The longship's m_force, m_forceDistance and m_disableLevel
+			Assert.Equal(9.81f / 50f * 3f, BoatRules.FloatDepth(9.81f, 1f, 3f, -0.5f), 4);
+			// A push strong enough to hold it higher still rides no higher than where the push starts
+			Assert.Equal(0.5f, BoatRules.FloatDepth(9.81f, 4f, 3f, -0.5f), 4);
+			Assert.Equal(0.5f, BoatRules.FloatDepth(9.81f, 0f, 3f, -0.5f), 4);
+		}
+
+		[Theory]
+		[InlineData(1f, 3f, -0.5f, 0.05f)]
+		[InlineData(1f, 3f, -0.5f, 0.02f)]
+		[InlineData(0.5f, 1f, -0.5f, 0.05f)]
+		public void ShipSettlesAtItsFloatDepth(float force, float forceDistance, float disableLevel, float damping)
+		{
+			float depth = BoatRules.FloatDepth(9.81f, force, forceDistance, disableLevel);
+			float level = SettledLevel(9.81f, force, forceDistance, disableLevel, damping);
+			Assert.Equal(-depth, level, 1);
+		}
+
+		[Theory]
+		[InlineData(0.05f, 0.001f)]
+		[InlineData(0.085f, 0.002f)]
+		[InlineData(0.0175f, 0.001f)]
+		public void ShipSailsAtItsCruiseSpeed(float push, float dampingForward)
+		{
+			float depth = BoatRules.FloatDepth(9.81f, 1f, 3f, -0.5f);
+			float cruise = BoatRules.CruiseSpeed(push, dampingForward, depth, 3f);
+			Assert.True(cruise > 0f);
+			Assert.Equal(cruise, SailedSpeed(push, dampingForward, depth, 3f, 0f), 2);
+			Assert.Equal(cruise, SailedSpeed(push, dampingForward, depth, 3f, cruise), 2);
+		}
+
+		[Fact]
+		public void ShipWithNoPushOrDragHasNoCruiseSpeed()
+		{
+			Assert.Equal(0f, BoatRules.CruiseSpeed(0f, 0.001f, 0.5f, 3f));
+			Assert.Equal(0f, BoatRules.CruiseSpeed(0.05f, 0f, 0.5f, 3f));
+		}
+
+		/// <summary>
+		/// Runs a ship's rise and fall the way the game's buoyancy does each fixed step (see Ship.CustomFixedUpdate), from
+		/// its water line, until it settles
+		/// </summary>
+		/// <param name="gravity">How strong gravity is</param>
+		/// <param name="force">The ship's m_force</param>
+		/// <param name="forceDistance">The ship's m_forceDistance</param>
+		/// <param name="disableLevel">The ship's m_disableLevel</param>
+		/// <param name="damping">The ship's m_damping</param>
+		/// <returns>How far above its water line it settles, below 0 for under it</returns>
+		private static float SettledLevel(float gravity, float force, float forceDistance, float disableLevel, float damping)
+		{
+			const float step = 0.02f;
+			float level = 0f;
+			float speed = 0f;
+			float sum = 0f;
+			int counted = 0;
+			for (int i = 0; i < 20000; i++)
+			{
+				speed -= gravity * step;
+				if (level <= disableLevel)
+				{
+					float share = Mathf.Clamp01(Mathf.Abs(level) / forceDistance);
+					speed += force * share * step * 50f;
+					speed -= Mathf.Clamp(speed * speed * Mathf.Sign(speed) * damping * share, -1f, 1f);
+				}
+				level += speed * step;
+				if (i >= 15000)
+				{
+					sum += level;
+					counted++;
+				}
+			}
+			return(sum / counted);
+		}
+
+		/// <summary>
+		/// Runs a ship's speed ahead under a steady sail push the way the game does each fixed step (see
+		/// Ship.CustomFixedUpdate), until it settles
+		/// </summary>
+		/// <param name="push">The sail's push each step</param>
+		/// <param name="dampingForward">The ship's m_dampingForward</param>
+		/// <param name="depth">How far below its water line it rides</param>
+		/// <param name="forceDistance">The ship's m_forceDistance</param>
+		/// <param name="start">Its speed to start with</param>
+		/// <returns>The speed it settles at</returns>
+		private static float SailedSpeed(float push, float dampingForward, float depth, float forceDistance, float start)
+		{
+			float share = Mathf.Clamp01(depth / forceDistance);
+			float speed = start;
+			for (int i = 0; i < 100000; i++)
+			{
+				speed -= Mathf.Clamp(speed * speed * dampingForward * share, -1f, 1f);
+				speed += push;
+			}
+			return(speed);
+		}
 	}
 }

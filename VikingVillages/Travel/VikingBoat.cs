@@ -169,6 +169,14 @@ namespace VikingVillages
 		private const float CrewlessTime = 20f;
 
 		/// <summary>
+		/// Below what height the game's water level means it found no water at a point (see Floating.GetWaterLevel), and
+		/// how many seconds of the game's sail update a Sailing ship's sail is given as it's built, enough to raise it and
+		/// swing it any way round (see SetUnderWay)
+		/// </summary>
+		private const float NoWater = -1000f;
+		private const float SailSnapTime = 10f;
+
+		/// <summary>
 		/// How the seats on deck are laid out on a ship not of the game's, with no plan in BoatSeats - rows along it and
 		/// columns across it, as shares of its length and breadth, and how near the helm a seat can be, in meters
 		/// </summary>
@@ -618,6 +626,65 @@ namespace VikingVillages
 			}
 			SetPhase(Phase.Sailing);
 			settleUntil = Time.time + SettleTime;
+		}
+
+		/// <summary>
+		/// Lifts or lowers a boat just built to where it rides on the water at rest, as the game's buoyancy holds a ship
+		/// (see BoatRules.FloatDepth), so it doesn't drop or bob into place from where it was put
+		/// </summary>
+		public void Afloat()
+		{
+			Rigidbody body = ((Ship != null) ? Ship.m_body : null);
+			if (!Valid() || body == null)
+			{
+				return;
+			}
+			Vector3 center = body.worldCenterOfMass;
+			WaterVolume volume = null;
+			float water = Floating.GetWaterLevel(center, ref volume);
+			if (water < NoWater && ZoneSystem.instance != null)
+			{
+				water = ZoneSystem.instance.m_waterLevel;
+			}
+			float rise = water + Ship.m_waterLevelOffset - FloatDepth() - center.y;
+			transform.position += Vector3.up * rise;
+			body.position = transform.position;
+		}
+
+		/// <summary>
+		/// Sets a Sailing ship just built under way at once - its sail up and turned to the wind, and already at the speed
+		/// that wind holds it at (see BoatRules.CruiseSpeed) - so it comes into sight sailing rather than setting off. Its
+		/// crew are seated as it's built, so it has nobody to hold still for (see StartHomeward)
+		/// </summary>
+		public void SetUnderWay()
+		{
+			Rigidbody body = ((Ship != null) ? Ship.m_body : null);
+			if (!Valid() || body == null)
+			{
+				return;
+			}
+			SetPhase(Phase.Sailing);
+			settleUntil = 0f;
+			Ship.m_speed = Ship.Speed.Full;
+			// The game's own sail update, given long enough to raise the sail all the way and swing it round to the wind
+			if (EnvMan.instance != null)
+			{
+				Ship.UpdateSail(SailSnapTime, false);
+			}
+			Vector3 push = VikingBoatWindPatch.Push(Ship, this, 1f);
+			Ship.m_sailForce = push;
+			Ship.m_windChangeVelocity = Vector3.zero;
+			body.linearVelocity = transform.forward * BoatRules.CruiseSpeed(push.magnitude, Ship.m_dampingForward, FloatDepth(), Ship.m_forceDistance);
+			body.angularVelocity = Vector3.zero;
+		}
+
+		/// <summary>
+		/// Works out how far below its water line the boat rides at rest (see BoatRules.FloatDepth)
+		/// </summary>
+		/// <returns>The depth, in meters</returns>
+		private float FloatDepth()
+		{
+			return(BoatRules.FloatDepth(-Physics.gravity.y, Ship.m_force, Ship.m_forceDistance, Ship.m_disableLevel));
 		}
 
 		/// <summary>
