@@ -1058,6 +1058,13 @@ namespace VikingVillages
 		private const float PenWayRemember = 10f;
 
 		/// <summary>
+		/// How far what a viking is after in a pen can move from where it was when its way in was looked for before it's
+		/// looked for again ahead of PenWayRemember (see PenWayIn), in meters - so an animal walking about its pen
+		/// doesn't have the way in looked for over and over, while one that moved to another side of the pen does
+		/// </summary>
+		private const float PenWayRetarget = 3f;
+
+		/// <summary>
 		/// How far what a viking is after in a pen has to move from where it was when its way in was last logged before
 		/// the same way in is logged again (see PenWayNews), in meters, so an animal walking around its pen doesn't log
 		/// it over and over

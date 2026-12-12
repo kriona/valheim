@@ -520,7 +520,8 @@ namespace VikingVillages
 		/// job takes it into pens - a spot outside the pen's fence it can jump in from (see FindPenWayIn) rather than the nearest it can
 		/// get to, which on a slope can stand at the foot of a bank below the fence, out of reach of its top. A pen with a
 		/// gate it can use it goes in through instead (see VikingDoors.GateInto). The answer is kept for PenWayRemember
-		/// seconds, and looked for again after each spot it walks to
+		/// seconds while what it's after keeps within PenWayRetarget of where it was, and looked for again after each spot
+		/// it walks to
 		/// </summary>
 		/// <param name="target">Where the viking is walking</param>
 		/// <param name="spot">Set to the spot outside the fence, when there's one</param>
@@ -532,7 +533,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool newTarget = (Vector3.Distance(target, penWayTarget) > 0.5f);
+			bool newTarget = (Vector3.Distance(target, penWayTarget) > PenWayRetarget);
 			if (newTarget)
 			{
 				penWayTarget = target;
@@ -544,7 +545,9 @@ namespace VikingVillages
 			{
 				penWayUntil = Time.time + PenWayRemember;
 				penWayFound = false;
-				if (!village.Contains(target) || !Village.FencedIn(target) || Pathfinding.instance.HavePath(transform.position, target, Pathfinding.AgentType.Humanoid))
+				// The path is looked for from what it's after, so with no way to it in its pen only the pen's navmesh is
+				// searched, where from the viking the search would go through the whole village's first
+				if (!village.Contains(target) || !Village.FencedIn(target) || Pathfinding.instance.HavePath(target, transform.position, Pathfinding.AgentType.Humanoid))
 				{
 					return(false);
 				}
