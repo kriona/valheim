@@ -364,17 +364,18 @@ namespace VikingVillages
 				{
 					return(gift);
 				}
-				if (Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f)
+				if (OffStall())
 				{
 					return(new KeepByJob(this, 0f));
 				}
 				return(new IdleJob(this, Random.Range(StallStandMin, StallStandMax)));
 			}
 			Character partner = Merchant.PartnerOf(zdo);
-			// A guard that came through a city's portal hub keeps by the merchant, never off about the city
+			// A guard that came through a city's portal hub stays at its spot beside the merchant's, walking back to it
+			// after a talk, never off about the city
 			if (portal)
 			{
-				if (partner != null && Vector3.Distance(transform.position, partner.transform.position) > GuardBeside + 2f)
+				if (partner != null && OffStall())
 				{
 					return(new KeepByJob(this, 0f));
 				}
@@ -382,7 +383,7 @@ namespace VikingVillages
 			}
 			if (partner != null && Time.time < guardStayUntil)
 			{
-				if (Vector3.Distance(transform.position, partner.transform.position) > GuardBeside + 2f)
+				if (OffStall())
 				{
 					return(new KeepByJob(this, 0f));
 				}
@@ -419,6 +420,16 @@ namespace VikingVillages
 				return(new StrollJob(this));
 			}
 			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), raining));
+		}
+
+		/// <summary>
+		/// Checks whether the merchant or guard is off its spot (see StallSpot) by more than KeepByJob's reach of it outside
+		/// a raid and a meter, so the job it walks back with doesn't end as it starts
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool OffStall()
+		{
+			return(Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f);
 		}
 
 		/// <summary>
