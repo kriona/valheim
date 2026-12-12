@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -109,6 +110,16 @@ namespace FlightOfTheValkyrie
 		private Vector3 facing;
 		private float facingAt = -100f;
 		private const float FacingLife = 0.25f;
+
+		/// <summary>
+		/// The tops of what's under her way ahead while she's flown by code (see RiseAhead) - each top's spot, with its
+		/// height as y, the way they were looked along, and when they're next looked for, by the game's time - and each
+		/// one's distance ahead and height as she flies on
+		/// </summary>
+		private readonly List<Vector3> tops = new List<Vector3>();
+		private Vector3 topsWay;
+		private float nextTops = -100f;
+		private readonly List<Vector2> topsAhead = new List<Vector2>();
 
 		/// <summary>
 		/// What her AI goes by in the air, by the game's time - when she last had a target, when she next thinks about
@@ -471,7 +482,8 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Flies her toward a destination, for code steering her rather than a player or her AI - like Viking Villages'
 		/// traveler riding her (see Link.Pilot). Call it each update on the client that owns her, without anyone in her saddle: she takes off if she's on
-		/// the ground, climbs to CruiseHeight above the ground, climbing over what's in her way ahead, and flies there,
+		/// the ground, climbs to CruiseHeight above the ground, rising over what's under her way ahead in time (see
+		/// RiseAhead), and flies there,
 		/// fast while it's far off - then hovers over it, or with land, comes down and lands on it and stays there. For
 		/// half a second after each call her AI leaves her be, neither landing on its own nor flying off to fight, and
 		/// a rider she caught comes first (see ValkyrieCatch). IsFlying says whether she's in the air
@@ -495,8 +507,8 @@ namespace FlightOfTheValkyrie
 		/// flying her in formation (see Link.FlyAt). Call it each update on the client that owns her, without anyone in
 		/// her saddle: she takes off if she isn't flying - at once without climbing first when she's in the air already -
 		/// faces the way she flies across the ground and flies that way, as near that speed as her fast flying allows,
-		/// never landing. She still climbs over what's in her way and keeps above water (see Steer), and her AI leaves her
-		/// be as it does for Pilot
+		/// never landing - but for rising over what's under her way ahead in time (see RiseAhead). She still climbs over
+		/// what's in her way and keeps above water (see Steer), and her AI leaves her be as it does for Pilot
 		/// </summary>
 		/// <param name="velocity">How fast she flies and which way, in meters a second</param>
 		public void FlyAt(Vector3 velocity)
@@ -574,7 +586,7 @@ namespace FlightOfTheValkyrie
 				character.SetRun(false);
 				return;
 			}
-			Vector3 dir = ValkyrieMotion.SteadyDirection(velocity, character.m_flyFastSpeed);
+			Vector3 dir = RiseAhead(ValkyrieMotion.SteadyDirection(velocity, character.m_flyFastSpeed), ValkyrieMotion.RiseLook);
 			if (new Vector2(dir.x, dir.z).sqrMagnitude < 0.000001f)
 			{
 				dir += transform.forward * 0.001f;
@@ -631,12 +643,71 @@ namespace FlightOfTheValkyrie
 				Land();
 				return;
 			}
+			if (!over)
+			{
+				dir = RiseAhead(dir, Mathf.Min(ValkyrieMotion.RiseLook, across.magnitude));
+			}
 			if (new Vector2(dir.x, dir.z).sqrMagnitude < 0.000001f)
 			{
 				dir += transform.forward * 0.001f;
 			}
 			character.SetMoveDir(dir);
 			character.SetRun(!over && across.magnitude > ValkyrieMotion.FastDistance);
+		}
+
+		/// <summary>
+		/// Turns the way she flies, flown by code, up to rise over what's ahead of her in time (see
+		/// ValkyrieMotion.RiseOver), looking for the tops of what's under her way every RiseRefresh seconds, or at once
+		/// when she's turned RiseTurn since
+		/// </summary>
+		/// <param name="dir">The way she'd fly</param>
+		/// <param name="reach">How far ahead to look, in meters</param>
+		/// <returns>The way she flies</returns>
+		private Vector3 RiseAhead(Vector3 dir, float reach)
+		{
+			Vector3 across = new Vector3(dir.x, 0f, dir.z);
+			if (across.sqrMagnitude < 0.01f || reach <= 0f)
+			{
+				return(dir);
+			}
+			Vector3 way = across.normalized;
+			Vector3 position = transform.position;
+			if (Time.time >= nextTops || Vector3.Angle(way, topsWay) > ValkyrieMotion.RiseTurn)
+			{
+				nextTops = Time.time + ValkyrieMotion.RiseRefresh;
+				topsWay = way;
+				FindTops(position, way, reach);
+			}
+			topsAhead.Clear();
+			foreach (Vector3 top in tops)
+			{
+				Vector3 offset = top - position;
+				offset.y = 0f;
+				topsAhead.Add(new Vector2(Vector3.Dot(offset, way), top.y));
+			}
+			return(ValkyrieMotion.RiseOver(dir, position.y, topsAhead));
+		}
+
+		/// <summary>
+		/// Finds the tops of what's under her way ahead - the highest solid thing within RiseRadius of each spot every
+		/// RiseStep along it, up to AltitudeReach above her
+		/// </summary>
+		/// <param name="position">Where she is</param>
+		/// <param name="way">The way she flies, across the ground, of length 1</param>
+		/// <param name="reach">How far ahead to look, in meters</param>
+		private void FindTops(Vector3 position, Vector3 way, float reach)
+		{
+			tops.Clear();
+			int count = Mathf.CeilToInt(reach / ValkyrieMotion.RiseStep);
+			for (int i = 1; i <= count; i++)
+			{
+				Vector3 spot = position + way * Mathf.Min(i * ValkyrieMotion.RiseStep, reach);
+				Vector3 from = new Vector3(spot.x, position.y + AltitudeReach, spot.z);
+				if (Physics.SphereCast(from, ValkyrieMotion.RiseRadius, Vector3.down, out RaycastHit hit, AltitudeReach * 2f, BaseAI.m_solidRayMask, QueryTriggerInteraction.Ignore))
+				{
+					tops.Add(new Vector3(spot.x, hit.point.y, spot.z));
+				}
+			}
 		}
 
 		/// <summary>

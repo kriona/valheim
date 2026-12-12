@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
@@ -602,6 +603,53 @@ namespace FlightOfTheValkyrie
 				climb += across.normalized * 0.001f;
 			}
 			return(Vector3.ClampMagnitude(climb, 1f));
+		}
+
+		/// <summary>
+		/// When she's flown by code (see ValkyrieFlight.Pilot and ValkyrieFlight.FlyAt) - how far ahead along her way she
+		/// looks for the tops of what's under it, how far apart, how wide around each spot, how far above each top her
+		/// feet keep and how far before it they're that high, in meters, how often she looks again, in seconds, and how
+		/// far she turns, in degrees, before she looks again at once
+		/// </summary>
+		public const float RiseLook = 48f;
+		public const float RiseStep = 6f;
+		public const float RiseRadius = 3f;
+		public const float RiseMargin = 3f;
+		public const float RiseEarly = 4f;
+		public const float RiseRefresh = 0.25f;
+		public const float RiseTurn = 20f;
+
+		/// <summary>
+		/// Turns the way she flies, flown by code, up enough to rise over what's ahead of her in time rather than climbing
+		/// once it's in front of her - steep enough to have her feet RiseMargin above each top RiseEarly before it, keeping
+		/// her way across, and never coming down so steeply she couldn't
+		/// </summary>
+		/// <param name="moveDir">The way she'd fly</param>
+		/// <param name="feet">The height of her feet</param>
+		/// <param name="ahead">Each top ahead, x how far along her way it is, in meters, and y its height</param>
+		/// <returns>The way she flies, no longer than 1</returns>
+		public static Vector3 RiseOver(Vector3 moveDir, float feet, List<Vector2> ahead)
+		{
+			Vector3 across = new Vector3(moveDir.x, 0f, moveDir.z);
+			float speed = across.magnitude;
+			if (speed < 0.1f || ahead == null)
+			{
+				return(moveDir);
+			}
+			float steepest = float.MinValue;
+			foreach (Vector2 top in ahead)
+			{
+				if (top.x > 0f)
+				{
+					steepest = Mathf.Max(steepest, (top.y + RiseMargin - feet) / Mathf.Max(top.x - RiseEarly, 1f));
+				}
+			}
+			float vertical = speed * steepest;
+			if (steepest == float.MinValue || vertical <= moveDir.y)
+			{
+				return(moveDir);
+			}
+			return(Vector3.ClampMagnitude(new Vector3(across.x, vertical, across.z), 1f));
 		}
 
 		/// <summary>

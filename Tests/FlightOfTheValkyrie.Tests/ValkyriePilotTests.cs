@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Xunit;
 
@@ -63,6 +64,51 @@ namespace FlightOfTheValkyrie.Tests
 			Assert.Equal(descending, ValkyrieMotion.Avoid(descending, 2f));
 			Vector3 hovering = new Vector3(0.001f, 0f, 0f);
 			Assert.Equal(hovering, ValkyrieMotion.Avoid(hovering, 2f));
+		}
+
+		/// <summary>
+		/// Checks that flown by code toward a huge standing stone 30 meters higher than her feet, she climbs just steeply
+		/// enough to have her feet RiseMargin over its top RiseEarly before it, keeping her way across
+		/// </summary>
+		[Fact]
+		public void FlownByCodeSheRisesOverAStoneInTime()
+		{
+			List<Vector2> ahead = new List<Vector2> { new Vector2(12f, 0f), new Vector2(40f, 50f), new Vector2(46f, 50f) };
+			Vector3 dir = ValkyrieMotion.RiseOver(new Vector3(0f, 0f, 1f), 20f, ahead);
+			float slope = (50f + ValkyrieMotion.RiseMargin - 20f) / (40f - ValkyrieMotion.RiseEarly);
+			Assert.Equal(slope, dir.y / dir.z, 3);
+			Assert.True(dir.magnitude <= 1.0001f);
+			Assert.Equal(0f, dir.x, 3);
+		}
+
+		/// <summary>
+		/// Checks that with nothing higher ahead than she flies over, she flies as she's told - level, climbing or coming
+		/// down gently - and with nowhere to go across, or nothing found, she's let be
+		/// </summary>
+		[Fact]
+		public void FlownByCodeOverLowGroundSheFliesAsShesTold()
+		{
+			List<Vector2> ahead = new List<Vector2> { new Vector2(6f, 0f), new Vector2(30f, 2f), new Vector2(48f, 0f) };
+			Vector3 level = new Vector3(1f, 0f, 0f);
+			Assert.Equal(level, ValkyrieMotion.RiseOver(level, 15f, ahead));
+			Vector3 gentle = new Vector3(0.9f, -0.1f, 0f);
+			Assert.Equal(gentle, ValkyrieMotion.RiseOver(gentle, 15f, ahead));
+			Vector3 hovering = new Vector3(0.01f, -1f, 0f);
+			Assert.Equal(hovering, ValkyrieMotion.RiseOver(hovering, 15f, ahead));
+			Assert.Equal(level, ValkyrieMotion.RiseOver(level, 15f, new List<Vector2>()));
+		}
+
+		/// <summary>
+		/// Checks that coming down toward a stone ahead, she comes down no more steeply than leaves her over it in time,
+		/// and what's behind her counts for nothing
+		/// </summary>
+		[Fact]
+		public void FlownByCodeSheComesDownNoLowerThanAStoneAhead()
+		{
+			List<Vector2> ahead = new List<Vector2> { new Vector2(-10f, 100f), new Vector2(24f, 40f) };
+			Vector3 dir = ValkyrieMotion.RiseOver(new Vector3(1f, -1f, 0f), 50f, ahead);
+			float slope = (40f + ValkyrieMotion.RiseMargin - 50f) / (24f - ValkyrieMotion.RiseEarly);
+			Assert.Equal(slope, dir.y / dir.x, 3);
 		}
 
 		[Fact]

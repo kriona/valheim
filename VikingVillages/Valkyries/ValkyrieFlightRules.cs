@@ -47,6 +47,12 @@ namespace VikingVillages
 		internal const float ClimbSlope = 0.35f;
 
 		/// <summary>
+		/// How high above the top of anything standing on the ground - a huge standing stone, a tree, a building - the
+		/// flight keeps, at least, in meters
+		/// </summary>
+		internal const float TopClearance = 6f;
+
+		/// <summary>
 		/// How fast the flight flies, as a share of a valkyrie's fast flying speed - as fast as a player flies one holding
 		/// run - how fast each of its valkyries can fly at most against it, so each has some left to catch up to her place,
 		/// and how hard each is drawn back to her place, in meters a second for each meter off it
@@ -146,17 +152,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the height the flight keeps along its line - Clearance above the highest ground or water within
-		/// ProfileHalfWidth to each side, at every ProfileStep along it, climbing ahead of high ground and coming down
-		/// after it no more steeply than ClimbSlope, so they rise before a hill rather than into it
+		/// Works out the height the flight keeps along its line - Clearance above the highest ground or water and
+		/// TopClearance above the highest thing standing on the ground within ProfileHalfWidth to each side, at every
+		/// ProfileStep along it, climbing ahead of anything high and coming down after it no more steeply than ClimbSlope,
+		/// so they rise before a hill or a huge standing stone rather than into it
 		/// </summary>
 		/// <param name="start">Where the line starts</param>
 		/// <param name="direction">Which way it goes, flat and of length 1</param>
 		/// <param name="length">How long it is, in meters</param>
 		/// <param name="ground">The ground's height at a point's x and z</param>
+		/// <param name="top">The height of the top of the highest thing standing on the ground around a point's x and z,
+		/// or float.MinValue when there's none</param>
 		/// <param name="water">The sea's surface</param>
 		/// <returns>The heights, one each ProfileStep from the start</returns>
-		internal static float[] Profile(Vector3 start, Vector3 direction, float length, Func<float, float, float> ground, float water)
+		internal static float[] Profile(Vector3 start, Vector3 direction, float length, Func<float, float, float> ground, Func<float, float, float> top, float water)
 		{
 			int count = Mathf.Max(2, Mathf.CeilToInt(length / ProfileStep) + 1);
 			Vector3 right = new Vector3(direction.z, 0f, -direction.x);
@@ -165,12 +174,14 @@ namespace VikingVillages
 			{
 				Vector3 at = start + direction * (i * ProfileStep);
 				float highest = water;
+				float tallest = float.MinValue;
 				for (int across = -2; across <= 2; across++)
 				{
 					Vector3 point = at + right * (across * ProfileHalfWidth / 2f);
 					highest = Mathf.Max(highest, ground(point.x, point.z));
+					tallest = Mathf.Max(tallest, top(point.x, point.z));
 				}
-				heights[i] = highest + Clearance;
+				heights[i] = ((tallest == float.MinValue) ? highest + Clearance : Mathf.Max(highest + Clearance, tallest + TopClearance));
 			}
 			float drop = ProfileStep * ClimbSlope;
 			// Back from the end, so they climb ahead of high ground, then on from the start, so they come down after it

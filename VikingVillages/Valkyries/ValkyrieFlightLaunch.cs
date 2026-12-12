@@ -45,6 +45,19 @@ namespace VikingVillages
 		private const float FallbackSpeed = 10f;
 
 		/// <summary>
+		/// How far around each point the flight's line is looked at for something standing on the ground - half the
+		/// distance between the points looked at across the line, so nothing between them is missed - and how far above
+		/// the ground, in meters (see Top)
+		/// </summary>
+		private const float TopRadius = ValkyrieFlightRules.ProfileHalfWidth / 4f;
+		private const float TopReach = 150f;
+
+		/// <summary>
+		/// The layers of what stands on the ground, once found
+		/// </summary>
+		private static int standingMask;
+
+		/// <summary>
 		/// Starts sending a flight over this game's player, as the server asks - answering the server with what became of
 		/// it
 		/// </summary>
@@ -199,7 +212,7 @@ namespace VikingVillages
 				}
 				Vector3 from = pass - way * behind;
 				float span = behind + ahead + LineBeyond;
-				float[] profile = ValkyrieFlightRules.Profile(from, way, span, Ground, water);
+				float[] profile = ValkyrieFlightRules.Profile(from, way, span, Ground, Top, water);
 				float score = ValkyrieFlightRules.HeightAt(profile, behind) - here + Vector3.Angle(looking, -way) * TurnCost;
 				if (score < best)
 				{
@@ -248,6 +261,27 @@ namespace VikingVillages
 				return(height);
 			}
 			return(WorldGenerator.instance.GetHeight(x, z));
+		}
+
+		/// <summary>
+		/// Finds the top of the highest thing standing on the ground within TopRadius of a point and TopReach above the
+		/// ground there - a huge standing stone, a tree, a building - where it's loaded
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">Its z</param>
+		/// <returns>The top's height, or float.MinValue when there's nothing</returns>
+		internal static float Top(float x, float z)
+		{
+			if (standingMask == 0)
+			{
+				standingMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+			}
+			Vector3 from = new Vector3(x, Ground(x, z) + TopReach, z);
+			if (Physics.SphereCast(from, TopRadius, Vector3.down, out RaycastHit hit, TopReach, standingMask, QueryTriggerInteraction.Ignore))
+			{
+				return(hit.point.y);
+			}
+			return(float.MinValue);
 		}
 	}
 }

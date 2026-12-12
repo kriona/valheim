@@ -108,12 +108,12 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OverFlatGroundTheyKeepTheirClearance()
 		{
-			float[] land = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 200f, (float x, float z) => 50f, 30f);
+			float[] land = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 200f, (float x, float z) => 50f, Nothing, 30f);
 			foreach (float height in land)
 			{
 				Assert.Equal(50f + ValkyrieFlightRules.Clearance, height, 3);
 			}
-			float[] sea = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 200f, (float x, float z) => 10f, 30f);
+			float[] sea = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 200f, (float x, float z) => 10f, Nothing, 30f);
 			Assert.Equal(30f + ValkyrieFlightRules.Clearance, sea[5], 3);
 		}
 
@@ -125,7 +125,7 @@ namespace VikingVillages.Tests
 		public void TheyClimbAheadOfAHill()
 		{
 			// A hill 40 meters high from 200 to 216 meters along the line
-			float[] heights = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 400f, (float x, float z) => ((z >= 200f && z <= 216f) ? 40f : 0f), -100f);
+			float[] heights = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 400f, (float x, float z) => ((z >= 200f && z <= 216f) ? 40f : 0f), Nothing, -100f);
 			float top = 40f + ValkyrieFlightRules.Clearance;
 			Assert.Equal(top, ValkyrieFlightRules.HeightAt(heights, 208f), 3);
 			float before = ValkyrieFlightRules.HeightAt(heights, 200f - 40f);
@@ -144,8 +144,35 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHillBesideTheLineLiftsThem()
 		{
-			float[] heights = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 100f, (float x, float z) => ((x >= ValkyrieFlightRules.ProfileHalfWidth - 1f) ? 20f : 0f), -100f);
+			float[] heights = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 100f, (float x, float z) => ((x >= ValkyrieFlightRules.ProfileHalfWidth - 1f) ? 20f : 0f), Nothing, -100f);
 			Assert.Equal(20f + ValkyrieFlightRules.Clearance, heights[3], 3);
+		}
+
+		/// <summary>
+		/// Checks that the flight keeps TopClearance over a huge standing stone that reaches higher than Clearance over the
+		/// ground, climbing ahead of it as it does a hill, while something low, like a tree, leaves them at Clearance
+		/// </summary>
+		[Fact]
+		public void TheyClimbAheadOfAStandingStone()
+		{
+			// A stone 44 meters high from 200 to 210 meters along the line, and a tree 15 meters high at 50
+			float[] heights = ValkyrieFlightRules.Profile(Vector3.zero, Vector3.forward, 400f, (float x, float z) => 0f, (float x, float z) => ((z >= 200f && z <= 210f) ? 44f : ((z >= 48f && z <= 56f) ? 15f : float.MinValue)), -100f);
+			float top = 44f + ValkyrieFlightRules.TopClearance;
+			Assert.Equal(top, ValkyrieFlightRules.HeightAt(heights, 208f), 3);
+			Assert.Equal(top - 40f * ValkyrieFlightRules.ClimbSlope, ValkyrieFlightRules.HeightAt(heights, 200f - 40f), 3);
+			Assert.Equal(ValkyrieFlightRules.Clearance, ValkyrieFlightRules.HeightAt(heights, 48f), 3);
+			Assert.Equal(ValkyrieFlightRules.Clearance, ValkyrieFlightRules.HeightAt(heights, 400f), 3);
+		}
+
+		/// <summary>
+		/// Stands for nothing standing on the ground anywhere
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">Its z</param>
+		/// <returns>float.MinValue</returns>
+		private static float Nothing(float x, float z)
+		{
+			return(float.MinValue);
 		}
 
 		/// <summary>
