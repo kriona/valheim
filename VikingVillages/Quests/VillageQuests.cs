@@ -85,6 +85,12 @@ namespace VikingVillages
 		private static readonly Dictionary<(ZDOID, string), long> passedOver = new Dictionary<(ZDOID, string), long>();
 
 		/// <summary>
+		/// When each village last wrote to the log why it didn't pick a quest, by its ZDO and the reason, in ZNet time
+		/// ticks (see NoteNoPick)
+		/// </summary>
+		private static readonly Dictionary<(ZDOID, string), long> notPicked = new Dictionary<(ZDOID, string), long>();
+
+		/// <summary>
 		/// A question this client asked the server about a quest's road - its ID (see TravelPlanner.AskQuestRoute) and when
 		/// it was asked, in Time.time seconds
 		/// </summary>
@@ -466,6 +472,7 @@ namespace VikingVillages
 			exitUnknown.Clear();
 			routesAsked.Clear();
 			passedOver.Clear();
+			notPicked.Clear();
 			VillageLife.ForgetFood();
 		}
 
@@ -705,7 +712,8 @@ namespace VikingVillages
 		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
 		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
 		/// for one without (see GearChoice and PocketsChoice), and going for coins when it can't pay for one of those
-		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning
+		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning, and writing to the log why it picks
+		/// none when an enemy is near or it finds none it can go on (see NoteNoPick)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		private static void Pick(Village village)
@@ -716,13 +724,22 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (village.FindEnemy(EnemyReach) != null)
+			Character enemy = village.FindEnemy(EnemyReach);
+			if (enemy != null)
 			{
+				float past = village.DistanceOutside(enemy.transform.position);
+				NoteNoPick(village, "enemy", 1f / 24f, TestLog.Name(enemy) + ", " + ((past > 0f) ? past.ToString("F0") + "m past its edge" : "inside it"), "held back by an enemy near");
+				return;
+			}
+			if (ResourceBookGame.Get() == null)
+			{
+				NoteNoPick(village, "book", 1f, "the game's recipes and drops aren't loaded yet", "held back with no resource book");
 				return;
 			}
 			Choice choice = Choose(village);
 			if (choice == null)
 			{
+				NoteNoPick(village, "none", 1f, "it found none it could go on", "none it could go on");
 				return;
 			}
 			// The road is known before the quest is picked, so it never waits on the server once it's setting out
@@ -855,6 +872,29 @@ namespace VikingVillages
 			passedOver[key] = now;
 			TestLog.Count("Quests", choice.Kind + " passed over");
 			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " passes over " + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
+		}
+
+		/// <summary>
+		/// Writes to the log why a village looking for a quest didn't pick one - at most once in a share of a game day for
+		/// each reason, since the village looks every LookInterval seconds - counting it each time it's written, so the
+		/// count reads as how many of those spans it was held back for
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="reason">The reason's key, like "enemy"</param>
+		/// <param name="days">How long, in game days, before the same reason is written again</param>
+		/// <param name="why">Why, for the log</param>
+		/// <param name="count">What it's counted as under "Quests" in the test log</param>
+		private static void NoteNoPick(Village village, string reason, float days, string why, string count)
+		{
+			(ZDOID, string) key = (village.Zdo.m_uid, reason);
+			long now = NetTime.Now();
+			if (notPicked.TryGetValue(key, out long last) && now - last < NetTime.Ticks(EnvMan.instance.m_dayLengthSec * days))
+			{
+				return;
+			}
+			notPicked[key] = now;
+			TestLog.Count("Quests", count);
+			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " doesn't pick a quest - " + why);
 		}
 
 		/// <summary>
