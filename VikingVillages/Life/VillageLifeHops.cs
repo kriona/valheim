@@ -566,7 +566,7 @@ namespace VikingVillages
 					TestLog.Count("Ways into pens", (penWayFound ? (backOut ? "found" : "found, too high to jump back out") : "none found"));
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + target.ToString("F1") + " in a pen, so it " + why);
+						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + target.ToString("F1") + " in a pen, so it " + why + " - no gate to go in by: " + VikingDoors.GateNote(target));
 					}
 				}
 			}
@@ -598,6 +598,10 @@ namespace VikingVillages
 			Dictionary<Vector3, bool> backOuts = new Dictionary<Vector3, bool>();
 			int sections = 0;
 			int high = 0;
+			int noNavmesh = 0;
+			int notPast = 0;
+			int triedAlready = 0;
+			Dictionary<string, int> pieces = new Dictionary<string, int>();
 			for (int i = 0; i < PenWayRays; i++)
 			{
 				Vector3 direction = Quaternion.Euler(0f, i * 360f / PenWayRays, 0f) * Vector3.forward;
@@ -606,14 +610,23 @@ namespace VikingVillages
 					continue;
 				}
 				sections++;
+				string piece = ColliderName(fence.collider);
+				pieces[piece] = (pieces.TryGetValue(piece, out int met) ? met : 0) + 1;
 				if (!NavmeshPoints.FindValidPoint(out Vector3 outside, fence.point + direction * PenWayOut, HopLanding, Pathfinding.AgentType.Humanoid))
 				{
+					noNavmesh++;
 					continue;
 				}
 				Vector3 offset = outside - fence.point;
 				offset.y = 0f;
-				if (Vector3.Dot(offset, direction) <= 0f || offset.magnitude > HopReach - 0.1f || penWayTried.Exists((Vector3 tried) => Utils.DistanceXZ(tried, outside) < 0.5f))
+				if (Vector3.Dot(offset, direction) <= 0f || offset.magnitude > HopReach - 0.1f)
 				{
+					notPast++;
+					continue;
+				}
+				if (penWayTried.Exists((Vector3 tried) => Utils.DistanceXZ(tried, outside) < 0.5f))
+				{
+					triedAlready++;
 					continue;
 				}
 				// The fence's top, found from above just inside its face, and its bottom, which has to be at the viking's
@@ -646,8 +659,28 @@ namespace VikingVillages
 				why = "walks to " + spot.ToString("F1") + " to jump into it over the " + fences[spot] + ", " + entry.Key.ToString("F1") + "m from the viking";
 				return(true);
 			}
-			why = "finds no side of its fence to jump in from - " + sections + " fence sections around it, " + high + " too high from outside or not at the knees there, " + noPath + " with no whole path to the spot, " + penWayTried.Count + " spots tried already";
+			TestLog.Count("Pen sides not jumped in over, by why", "no navmesh within " + HopLanding.ToString("F0") + "m past it", noNavmesh);
+			TestLog.Count("Pen sides not jumped in over, by why", "the navmesh past it on its near side or more than " + (HopReach - 0.1f).ToString("F1") + "m from where the ray met it", notPast);
+			TestLog.Count("Pen sides not jumped in over, by why", "its spot tried already", triedAlready);
+			TestLog.Count("Pen sides not jumped in over, by why", "too high from outside or not at the knees there", high);
+			TestLog.Count("Pen sides not jumped in over, by why", "no whole path to its spot", noPath);
+			why = "finds no side of its fence to jump in from - " + sections + " fence sections around it (" + PiecesNote(pieces) + "), " + noNavmesh + " with no navmesh within " + HopLanding.ToString("F0") + "m past them, " + notPast + " with the navmesh found on their near side or more than " + (HopReach - 0.1f).ToString("F1") + "m from where the ray met them, " + triedAlready + " whose spot was tried already, " + high + " too high from outside or not at the knees there, " + noPath + " with no whole path to the spot, " + penWayTried.Count + " spots tried already";
 			return(false);
+		}
+
+		/// <summary>
+		/// Names the pieces the rays looking for a way into a pen met (see FindPenWayIn), for the log
+		/// </summary>
+		/// <param name="pieces">How many rays met each piece, by its prefab name</param>
+		/// <returns>The words, like "stone_wall_4x2 7, wood_gate 1", or "none"</returns>
+		private static string PiecesNote(Dictionary<string, int> pieces)
+		{
+			List<string> parts = new List<string>();
+			foreach (KeyValuePair<string, int> entry in pieces)
+			{
+				parts.Add(entry.Key + " " + entry.Value);
+			}
+			return((parts.Count > 0) ? string.Join(", ", parts) : "none");
 		}
 
 		/// <summary>
@@ -1073,8 +1106,9 @@ namespace VikingVillages
 				return(false);
 			}
 			// It jumps out of a pen it's shut in, but only into one for an enemy or its job - and for its job only into the
-			// field or pen it's going to, not one that stands in the way of somewhere past it
-			if (!fighting && !Village.FencedIn(feet) && Village.FencedIn(landing))
+			// field or pen it's going to, not one that stands in the way of somewhere past it. A landing in a pen or field
+			// as the farm was laid out counts as in one from a narrow gap beside it that looks fenced in too
+			if (!fighting && ((!Village.FencedIn(feet) && Village.FencedIn(landing)) || (!Village.InFarmPlot(feet) && Village.InFarmPlot(landing))))
 			{
 				if (!GoesIntoPens())
 				{
@@ -1208,9 +1242,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the field or pen a jump would land in is the one the viking is going to - the village's field
-		/// or pen the landing stands in holding the target too, within FencedAreaSlack of its fence. A landing in a
-		/// fenced place that's none of the village's fields or pens, like a player's pen, counts as where it's going when
-		/// the target is fenced in too
+		/// or pen, or the city's field, the landing stands in holding the target too, within FencedAreaSlack of its
+		/// fence. A landing in a fenced place that's none of the village's fields or pens, like a player's pen, counts as
+		/// where it's going when the target is fenced in too
 		/// </summary>
 		/// <param name="landing">Where the jump would land, on the ground</param>
 		/// <param name="target">Where the viking is going</param>
@@ -1235,6 +1269,14 @@ namespace VikingVillages
 				if (InFencedArea(pen.Center, pen.Yaw, half, landing, 0f))
 				{
 					return(InFencedArea(pen.Center, pen.Yaw, half, target, FencedAreaSlack));
+				}
+			}
+			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
+			{
+				Vector2 half = CityFields.FenceHalf(field);
+				if (InFencedArea(field.Center, field.Yaw, half, landing, 0f))
+				{
+					return(InFencedArea(field.Center, field.Yaw, half, target, FencedAreaSlack));
 				}
 			}
 			return(Village.FencedIn(target));

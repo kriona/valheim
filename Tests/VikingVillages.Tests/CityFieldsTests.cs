@@ -139,5 +139,50 @@ namespace VikingVillages.Tests
 			Assert.Equal(10, CityFields.CaughtUpPlantedDay(10, 13, 15, false));
 			Assert.Equal(10, CityFields.CaughtUpPlantedDay(10, 13, 17, true));
 		}
+
+		/// <summary>
+		/// Checks that a spot anywhere inside a field's fence - its middle or just inside a corner - gets a reach past
+		/// its diagonal, so its fence stands in the way of every ray across it
+		/// </summary>
+		[Fact]
+		public void FenceReachSpansTheField()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 30f, 50f), Yaw = 0f, Crop = "Onion", Columns = 4, Rows = 8, Spacing = 1f };
+			Vector2 half = CityFields.FenceHalf(field);
+			Assert.Equal(new Vector2(3f, 6f), half);
+			float middle = CityFields.FenceReach(field, field.Center);
+			float corner = CityFields.FenceReach(field, field.Center + new Vector3(half.x - 0.1f, 0f, -half.y + 0.1f));
+			Assert.True(middle > 2f * half.magnitude);
+			Assert.Equal(middle, corner);
+		}
+
+		/// <summary>
+		/// Checks that a spot outside a field's fence, or well above or below its ground, isn't in the field
+		/// </summary>
+		/// <param name="x">How far across the field the spot is from its middle, in meters</param>
+		/// <param name="y">How far above its middle</param>
+		/// <param name="z">How far along it</param>
+		[Theory]
+		[InlineData(3.2f, 0f, 0f)]
+		[InlineData(0f, 0f, -6.2f)]
+		[InlineData(0f, 2.5f, 0f)]
+		[InlineData(0f, -2.5f, 0f)]
+		public void FenceReachLeavesOutSpotsOutOfTheField(float x, float y, float z)
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 30f, 50f), Yaw = 0f, Crop = "Onion", Columns = 4, Rows = 8, Spacing = 1f };
+			Assert.Equal(0f, CityFields.FenceReach(field, field.Center + new Vector3(x, y, z)));
+		}
+
+		/// <summary>
+		/// Checks that a field turned a quarter reaches along the world's x as far as it's long, and only as far across
+		/// the world's z as it's wide
+		/// </summary>
+		[Fact]
+		public void FenceReachFollowsTheFieldsTurn()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 30f, 50f), Yaw = 90f, Crop = "Onion", Columns = 4, Rows = 8, Spacing = 1f };
+			Assert.True(CityFields.FenceReach(field, field.Center + new Vector3(5.9f, 0f, 0f)) > 0f);
+			Assert.Equal(0f, CityFields.FenceReach(field, field.Center + new Vector3(0f, 0f, 5.9f)));
+		}
 	}
 }

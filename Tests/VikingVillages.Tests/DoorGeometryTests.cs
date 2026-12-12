@@ -1031,5 +1031,62 @@ namespace VikingVillages.Tests
 			Assert.False(DoorGeometry.SteeredLately(100f, 100.1f + VikingDoors.WaitGap));
 			Assert.False(DoorGeometry.SteeredLately(100f, 113f));
 		}
+
+		/// <summary>
+		/// Checks that a door with one side inside a laid-out pen or field is a gate into it, on that side, whatever the
+		/// rays say about either side - like a gate opening onto a narrow gap between farm plots, which looks fenced in too
+		/// </summary>
+		/// <param name="plotFront">Whether the side the door faces lies inside a laid-out pen or field</param>
+		/// <param name="fencedFront">Whether the side it faces is fenced in</param>
+		/// <param name="fencedBack">Whether the side behind it is fenced in</param>
+		[Theory]
+		[InlineData(true, true, true)]
+		[InlineData(true, false, false)]
+		[InlineData(true, true, false)]
+		[InlineData(false, true, true)]
+		[InlineData(false, false, false)]
+		[InlineData(false, true, false)]
+		public void PenSidesGoesByTheLaidOutPlot(bool plotFront, bool fencedFront, bool fencedBack)
+		{
+			bool gate = DoorGeometry.PenSides(plotFront, !plotFront, fencedFront, fencedBack, out bool frontPen, out bool backPen);
+			Assert.True(gate);
+			Assert.Equal(plotFront, frontPen);
+			Assert.Equal(!plotFront, backPen);
+		}
+
+		/// <summary>
+		/// Checks that a door between two laid-out plots, or between two spots neither in one, is no gate when both its
+		/// sides are judged alike
+		/// </summary>
+		/// <param name="plots">Whether both sides lie inside a laid-out pen or field, or else neither</param>
+		/// <param name="fenced">Whether both sides are fenced in, or else neither</param>
+		[Theory]
+		[InlineData(true, true)]
+		[InlineData(true, false)]
+		[InlineData(false, true)]
+		[InlineData(false, false)]
+		public void PenSidesFindsNoGateWithBothSidesAlike(bool plots, bool fenced)
+		{
+			bool gate = DoorGeometry.PenSides(plots, plots, fenced, fenced, out bool frontPen, out bool backPen);
+			Assert.False(gate);
+			Assert.False(frontPen);
+			Assert.False(backPen);
+		}
+
+		/// <summary>
+		/// Checks that with neither side in a laid-out plot, as for a pen a player built, the one side fenced in is the
+		/// pen
+		/// </summary>
+		/// <param name="fencedFront">Whether the side the door faces is fenced in, the side behind it being the other way</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void PenSidesFallsBackOnWhichSideIsFencedIn(bool fencedFront)
+		{
+			bool gate = DoorGeometry.PenSides(false, false, fencedFront, !fencedFront, out bool frontPen, out bool backPen);
+			Assert.True(gate);
+			Assert.Equal(fencedFront, frontPen);
+			Assert.Equal(!fencedFront, backPen);
+		}
 	}
 }

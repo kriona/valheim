@@ -114,6 +114,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets half the size a field's fence encloses, across (where its gate is) and along it (see CityFarms.FenceHalf)
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <returns>Half its size inside its fence, in meters</returns>
+		internal static Vector2 FenceHalf(CityFarms.FieldRecord field)
+		{
+			return(CityFarms.FenceHalf(new CityFarms.FieldSize { Crop = field.Crop, Columns = field.Columns, Rows = field.Rows }, field.Spacing));
+		}
+
+		/// <summary>
+		/// How far past a field's diagonal the rays that tell whether a spot in it is fenced in reach, and how far above or
+		/// below its middle a spot can be and still be in it, in meters
+		/// </summary>
+		private const float EnclosureSlack = 1f;
+		private const float EnclosureRise = 2f;
+
+		/// <summary>
+		/// Works out how far the level rays that tell whether a spot is fenced in have to reach for a field's fence to
+		/// stand in the way of every one of them, from a spot inside it - its diagonal, the farthest its fence can be from
+		/// anywhere in it - so a field too big for the usual reach is fenced in all the way across, the way a pen is (see
+		/// FarmPens.EnclosureReach and Village.FencedIn)
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>The reach in meters, or 0 when the spot isn't inside the field's fence</returns>
+		internal static float FenceReach(CityFarms.FieldRecord field, Vector3 ground)
+		{
+			if (Mathf.Abs(ground.y - field.Center.y) > EnclosureRise)
+			{
+				return(0f);
+			}
+			Vector2 half = FenceHalf(field);
+			Vector2 local = CityLayout.Turn(new Vector2(ground.x - field.Center.x, ground.z - field.Center.z), -field.Yaw);
+			if (Mathf.Abs(local.x) > half.x || Mathf.Abs(local.y) > half.y)
+			{
+				return(0f);
+			}
+			return(2f * half.magnitude + EnclosureSlack);
+		}
+
+		/// <summary>
 		/// Checks whether a spot of a city's fields is worked today - in the ready quarter, or for a harvest of the
 		/// low-food crop while the city is low on food, in a quarter beside it
 		/// </summary>
@@ -223,6 +264,25 @@ namespace VikingVillages
 			fields[village.Zdo.m_uid] = known;
 			return(known);
 		}
+
+		/// <summary>
+		/// Gets a village's fields as a city notes them on its anchor - none for a village that isn't a city
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Its fields</returns>
+		internal static List<CityFarms.FieldRecord> Fields(Village village)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(noFields);
+			}
+			return(FieldsOf(village));
+		}
+
+		/// <summary>
+		/// The fields of a village that isn't a city, which callers only read
+		/// </summary>
+		private static readonly List<CityFarms.FieldRecord> noFields = new List<CityFarms.FieldRecord>();
 
 		/// <summary>
 		/// Checks whether a spot of a village's fields is left alone today - one of a city's fields outside the quarter

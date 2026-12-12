@@ -218,8 +218,9 @@ namespace VikingVillages
 			public bool ByOpenGround;
 
 			/// <summary>
-			/// Whether the door is a pen's gate - one side of it fenced in and open to the sky (see Village.FencedIn),
-			/// which counts as a room, so the vikings go through the gate rather than jumping the fence
+			/// Whether the door is a pen's gate - one side of it inside a pen or a city's field as the farm was laid out,
+			/// or else fenced in and open to the sky (see DoorGeometry.PenSides), which counts as a room, so the vikings go
+			/// through the gate rather than jumping the fence
 			/// </summary>
 			public bool Gate;
 
@@ -2038,6 +2039,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log why a point in a pen has no gate to be reached through (see GateInto) - each usable door
+		/// within RoomReach of it, whether it's a gate and how each of its sides was judged (see GateSideNote), then how
+		/// the point stands toward the doors' rooms (see DescribeTargetRooms)
+		/// </summary>
+		/// <param name="target">The point</param>
+		/// <returns>The description, like "the door at (...), 6.2m off, not a gate - side 1 at (...) in no pen or field,
+		/// ...; side -1 ... ; the point against the rooms' doors: ..."</returns>
+		internal static string GateNote(Vector3 target)
+		{
+			FindDoors(target, DoorRange);
+			List<string> parts = new List<string>();
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				float distance = Utils.DistanceXZ(target, info.Floor);
+				if (distance > RoomReach)
+				{
+					continue;
+				}
+				parts.Add(DoorName(door) + ", " + distance.ToString("F1") + "m off, " + (info.Gate ? "a gate" : "not a gate") + " - " + GateSideNote(info, 1) + "; " + GateSideNote(info, -1));
+			}
+			string doorsNote = ((parts.Count > 0) ? string.Join(" | ", parts) : "no usable door within " + RoomReach.ToString("F0") + "m");
+			return(doorsNote + "; the point against the rooms' doors: " + DescribeTargetRooms(target));
+		}
+
+		/// <summary>
+		/// Describes for the log how one side of a door was judged for whether the door is a pen's gate (see
+		/// DoorGeometry.PenSides) - whether the point just past it lies inside a laid-out pen or field, how many of the
+		/// rays that tell whether it's fenced in meet something and how far they reach, whether it's roofed, and whether
+		/// the side is a room
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="side">1 for the side the door faces or -1 for behind it</param>
+		/// <returns>The description, like "side 1 at (...) in no pen or field, 7 of 8 rays meeting something within 8.0m
+		/// (7 needed), open to the sky, no room"</returns>
+		private static string GateSideNote(DoorInfo info, int side)
+		{
+			Vector3 point = DoorGeometry.SidePoint(info, side);
+			int hits = Village.EnclosedHits(point, out float reach);
+			bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
+			return("side " + side + " at " + point.ToString("F1") + (Village.InFarmPlot(point) ? " in a pen or field" : " in no pen or field") + ", " + hits + " of " + Village.EnclosureRays + " rays meeting something within " + reach.ToString("F1") + "m (" + Village.EnclosureHits + " needed), " + (Village.Roofed(point) ? "roofed" : "open to the sky") + ", " + (room ? "a room" : "no room"));
+		}
+
+		/// <summary>
 		/// Checks whether the viking and its target are in one of the same rooms
 		/// </summary>
 		/// <returns>True when they are</returns>
@@ -3176,10 +3225,11 @@ namespace VikingVillages
 				info.FrontScore = SideScore(info, 1);
 				info.BackScore = SideScore(info, -1);
 				FindRoomSides(info);
-				// A pen's fence is too low to score as walls, so the pen inside a gate is told by its being fenced in
-				bool frontPen = Village.FencedIn(DoorGeometry.SidePoint(info, 1));
-				bool backPen = Village.FencedIn(DoorGeometry.SidePoint(info, -1));
-				if (frontPen != backPen)
+				// A pen's fence is too low to score as walls, so the pen inside a gate is told by the pens and fields the farm
+				// was laid out with, or by its being fenced in
+				Vector3 front = DoorGeometry.SidePoint(info, 1);
+				Vector3 back = DoorGeometry.SidePoint(info, -1);
+				if (DoorGeometry.PenSides(Village.InFarmPlot(front), Village.InFarmPlot(back), Village.FencedIn(front), Village.FencedIn(back), out bool frontPen, out bool backPen))
 				{
 					info.Gate = true;
 					info.FrontPen = frontPen;
@@ -3700,6 +3750,32 @@ namespace VikingVillages
 			}
 			frontRoom = IsRoom(frontScore, backScore);
 			backRoom = IsRoom(backScore, frontScore);
+		}
+
+		/// <summary>
+		/// Works out whether a door is a gate into a pen, and which side the pen is on - by the pens and fields the farm
+		/// was laid out with when either side lies inside one, since the ground outside a gate that opens onto a narrow
+		/// gap between them can look fenced in too, or else by which side alone is fenced in, for a pen a player built
+		/// </summary>
+		/// <param name="plotFront">Whether the side the door faces lies inside a laid-out pen or field</param>
+		/// <param name="plotBack">Whether the side behind it does</param>
+		/// <param name="fencedFront">Whether the side it faces is fenced in (see Village.FencedIn)</param>
+		/// <param name="fencedBack">Whether the side behind it is</param>
+		/// <param name="frontPen">Set to whether the pen is on the side it faces</param>
+		/// <param name="backPen">Set to whether the pen is on the side behind it</param>
+		/// <returns>True when it's a gate</returns>
+		internal static bool PenSides(bool plotFront, bool plotBack, bool fencedFront, bool fencedBack, out bool frontPen, out bool backPen)
+		{
+			bool byPlots = (plotFront || plotBack);
+			frontPen = (byPlots ? plotFront : fencedFront);
+			backPen = (byPlots ? plotBack : fencedBack);
+			if (frontPen == backPen)
+			{
+				frontPen = false;
+				backPen = false;
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>

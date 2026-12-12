@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Ground;
 using UnityEngine;
 
@@ -300,7 +301,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts the viking giving up on a piece it was to repair or clear the snow off, and in a test run or debug mode
 		/// logs why - its walk there stuck, its walk kept inside where its profession keeps it, or its time up - where it
-		/// aimed and stood to work, how far it is from each, how near a fire's flames it is and what moved it last
+		/// aimed and stood to work, how far it is from each, its way to that spot (see HammerPathNote), how near a fire's
+		/// flames it is and what moved it last
 		/// </summary>
 		/// <param name="work">The kind of work, like "Repair"</param>
 		/// <param name="piece">The piece</param>
@@ -325,7 +327,7 @@ namespace VikingVillages
 			string spots = "no spot picked to work from";
 			if (hasAim)
 			{
-				spots = "aiming at " + aim.ToString("F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, from " + stand.ToString("F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off";
+				spots = "aiming at " + aim.ToString("F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, from " + stand.ToString("F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
 			}
 			string flames = "no flames within " + GiveUpFlameReach.ToString("F0") + "m";
 			if (FireSafety.FlamesNear(humanoid.GetCenterPoint(), GiveUpFlameReach, out Vector3 middle, out float reach))
@@ -337,6 +339,51 @@ namespace VikingVillages
 				}
 			}
 			Plugin.Log.LogInfo(work + ": " + TestLog.Name(humanoid, "F1") + " gives up on " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") + " as " + why + ", leaving it alone for " + RepairAvoidTime.ToString("F0") + "s - " + spots + ", " + flames + ", moved by " + mover);
+		}
+
+		/// <summary>
+		/// Describes for the log the way from the viking to the spot it walked to for hammer work - whether there's a whole
+		/// path there, where the path found ends when there isn't, and whether the spot has a whole path to the open
+		/// ground a viking shut in a pen gets out to (see PenOpenGround)
+		/// </summary>
+		/// <param name="stand">The spot</param>
+		/// <returns>The words, like "no whole path to it, the path found ending at (...), 40.2m short of it, the spot with
+		/// no whole path to the open ground"</returns>
+		private string HammerPathNote(Vector3 stand)
+		{
+			if (Pathfinding.instance == null)
+			{
+				return("no pathfinding to tell the way there");
+			}
+			Vector3 from = transform.position;
+			string note;
+			if (Pathfinding.instance.HavePath(from, stand, Pathfinding.AgentType.Humanoid))
+			{
+				note = "a whole path to it";
+			}
+			else
+			{
+				List<Vector3> path = new List<Vector3>();
+				if (Pathfinding.instance.GetPath(from, stand, path, Pathfinding.AgentType.Humanoid, false, false) && path.Count > 0)
+				{
+					Vector3 end = path[path.Count - 1];
+					note = "no whole path to it, the path found ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(end, stand).ToString("F1") + "m short of it";
+				}
+				else
+				{
+					note = "no path to it at all";
+				}
+			}
+			if (village == null)
+			{
+				return(note);
+			}
+			Vector3 open = PenOpenGround();
+			if (!NavmeshPoints.FindValidPoint(out Vector3 onMesh, open, FreeStep, Pathfinding.AgentType.Humanoid))
+			{
+				return(note + ", the open ground at " + open.ToString("F1") + " off the navmesh");
+			}
+			return(note + ", the spot with " + (WayToOpenGround(stand, onMesh) ? "a" : "no") + " whole path to the open ground");
 		}
 	}
 }
