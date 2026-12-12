@@ -234,22 +234,45 @@ namespace VikingVillages
 		/// <returns>Its name, in lowercase, or "" when the chests hold none</returns>
 		private string VillageMaterial()
 		{
-			HashSet<string> seen = new HashSet<string>();
-			List<ItemDrop.ItemData> kinds = new List<ItemDrop.ItemData>();
-			if (village != null)
+			if (village == null)
 			{
+				return("");
+			}
+			ZDOID id = village.Zdo.m_uid;
+			if (!materialKinds.TryGetValue(id, out MaterialKinds known) || Time.time >= known.Until)
+			{
+				known = new MaterialKinds { Until = Time.time + MaterialKindsLife };
+				HashSet<string> seen = new HashSet<string>();
 				foreach (Container chest in UsableChests())
 				{
 					foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 					{
 						if (item != null && seen.Add(item.m_shared.m_name) && VikingSpeech.IsMaterial(item))
 						{
-							kinds.Add(item);
+							known.Kinds.Add(item);
 						}
 					}
 				}
+				materialKinds[id] = known;
 			}
-			return((kinds.Count > 0) ? VikingSpeech.MaterialName(kinds[Random.Range(0, kinds.Count)]) : "");
+			return((known.Kinds.Count > 0) ? VikingSpeech.MaterialName(known.Kinds[Random.Range(0, known.Kinds.Count)]) : "");
+		}
+
+		/// <summary>
+		/// The kinds of material each village's chests held when they were last looked through for a talk (see
+		/// VillageMaterial), by its generator's ZDO, and how long that's kept, in seconds - talks come often, and a city's
+		/// chests hold thousands of stacks
+		/// </summary>
+		private static readonly Dictionary<ZDOID, MaterialKinds> materialKinds = new Dictionary<ZDOID, MaterialKinds>();
+		private const float MaterialKindsLife = 30f;
+
+		/// <summary>
+		/// The kinds of material a village's chests held, one item of each, and until when, by Time.time
+		/// </summary>
+		private class MaterialKinds
+		{
+			public readonly List<ItemDrop.ItemData> Kinds = new List<ItemDrop.ItemData>();
+			public float Until;
 		}
 
 		/// <summary>

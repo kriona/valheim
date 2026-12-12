@@ -350,20 +350,40 @@ namespace VikingVillages
 			/// <returns>Its name, or "" when there's none</returns>
 			private static string NamedFellow(VillageLife leader, VillageLife partner)
 			{
-				List<string> names = new List<string>();
+				List<Character> fellows = fellowPicks;
+				fellows.Clear();
 				if (leader.village != null)
 				{
 					foreach (Character fellow in leader.village.Vikings())
 					{
-						string name = ((fellow != leader.humanoid && fellow != partner.humanoid) ? VikingNames.CallName(fellow) : "");
-						if (name.Length > 0)
+						if (fellow != leader.humanoid && fellow != partner.humanoid)
 						{
-							names.Add(name);
+							fellows.Add(fellow);
 						}
 					}
 				}
-				return((names.Count > 0) ? names[Random.Range(0, names.Count)] : "");
+				// Only the one picked is named, since naming one looks through the whole village (see
+				// VikingNames.CallName) - one without a name is dropped and another picked, so each named fellow is as
+				// likely as the others
+				while (fellows.Count > 0)
+				{
+					int pick = Random.Range(0, fellows.Count);
+					string name = VikingNames.CallName(fellows[pick]);
+					if (name.Length > 0)
+					{
+						fellows.Clear();
+						return(name);
+					}
+					fellows[pick] = fellows[fellows.Count - 1];
+					fellows.RemoveAt(fellows.Count - 1);
+				}
+				return("");
 			}
+
+			/// <summary>
+			/// The fellows NamedFellow picks from, kept to fill again for each pick
+			/// </summary>
+			private static readonly List<Character> fellowPicks = new List<Character>();
 
 			/// <summary>
 			/// Finds the other viking of the talk
