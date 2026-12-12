@@ -504,15 +504,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether there's a whole path from a spot to the village's open ground, which there isn't from inside a
-		/// pen, however big
+		/// Checks whether a spot has a way to the village's open ground, which a spot inside a pen never has (see
+		/// PathSearch.WayOrOpen)
 		/// </summary>
 		/// <param name="from">The spot</param>
 		/// <param name="open">The spot on the village's open ground (see Village.RallyPoint)</param>
 		/// <returns>True when there is</returns>
 		private static bool WayToOpenGround(Vector3 from, Vector3 open)
 		{
-			return(Pathfinding.instance.HavePath(from, open, Pathfinding.AgentType.Humanoid));
+			return(PathSearch.WayOrOpen(from, open));
 		}
 
 		/// <summary>

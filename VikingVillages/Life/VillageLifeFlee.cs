@@ -69,11 +69,14 @@ namespace VikingVillages
 				}
 			}
 			bool fighting = (target != null || ai.m_timeSinceHurt < AttackedTime || fleeing);
+			// Each part is timed for the test log, so a slow update says which part it was
+			long part = PerfLog.Start();
 			if (!fighting)
 			{
 				hangingBack = false;
 				badlyHurtLine = BadlyHurtShare;
 				TryJoinFight();
+				PerfLog.End(PerfLog.LifeGroup, "fleeing: joining a fight", part);
 				return(false);
 			}
 			if (Time.time >= nextTactics)
@@ -81,6 +84,7 @@ namespace VikingVillages
 				nextTactics = Time.time + TacticsInterval;
 				WeighFight(home);
 			}
+			part = PerfLog.Next(PerfLog.LifeGroup, "fleeing: weighing the fight", part);
 			// A monster too tough for it to bring down alone has it calling the others in, or out past where they'd come,
 			// running home to them - unless it's charging the monster with enough of them
 			if (!fleeing && target != null && Tough(target))
@@ -94,6 +98,7 @@ namespace VikingVillages
 					ShoutForHelp(target);
 				}
 			}
+			part = PerfLog.Next(PerfLog.LifeGroup, "fleeing: tough monsters", part);
 			if (fleeing)
 			{
 				if (job != null)
@@ -118,6 +123,7 @@ namespace VikingVillages
 					moveFailed = false;
 					StopFleeing();
 				}
+				PerfLog.End(PerfLog.LifeGroup, "fleeing: running home", part);
 				return(fleeing);
 			}
 			if (!hangingBack)
@@ -144,6 +150,7 @@ namespace VikingVillages
 			flanked = null;
 			mover = "hanging back";
 			HangBack(dt);
+			PerfLog.End(PerfLog.LifeGroup, "fleeing: hanging back", part);
 			return(true);
 		}
 

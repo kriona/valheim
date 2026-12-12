@@ -157,8 +157,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking stands in a pen - in its village, open to the sky and on its navmesh (see
-		/// OffItsNavmesh) with no whole path to the open ground (see PenOpenGround), which tells a pen too big to see as
-		/// fenced in from its far side as well as a small one, and out of it, fenced in (see Village.FencedIn). A path
+		/// OffItsNavmesh) with no way to the open ground (see PenOpenGround and WayToOpenGround), which tells a pen too
+		/// big to see as fenced in from its far side as well as a small one, and out of it, fenced in (see
+		/// Village.FencedIn). A path
 		/// says nothing while the ground under the viking or the open ground is being unloaded (see
 		/// VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then
 		/// </summary>

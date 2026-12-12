@@ -400,8 +400,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the spot a viking stands on has a whole way to the village's open ground - on the navmesh
-		/// within FreeStep of it, out of any pen and off the roofs, the way FreeSpot checks the spots around it
+		/// Checks whether the spot a viking stands on has a way to the village's open ground - on the navmesh within
+		/// FreeStep of it, out of any pen and off the roofs, the way FreeSpot checks the spots around it, with a whole
+		/// path there or more navmesh around it than a pen holds (see PathSearch.WayOrOpen)
 		/// </summary>
 		/// <param name="from">Where the viking stands</param>
 		/// <param name="open">The spot on the village's open ground (see Village.RallyPoint)</param>
@@ -425,12 +426,12 @@ namespace VikingVillages
 				state = at + ", on a roof";
 				return(false);
 			}
-			if (!Pathfinding.instance.HavePath(own, open, Pathfinding.AgentType.Humanoid))
+			if (!PathSearch.WayOrOpen(own, open))
 			{
 				state = at + ", with no whole way to the open ground at " + open.ToString("F1");
 				return(false);
 			}
-			state = at + ", with a whole way to the open ground at " + open.ToString("F1");
+			state = at + ", with a way to the open ground at " + open.ToString("F1");
 			return(true);
 		}
 

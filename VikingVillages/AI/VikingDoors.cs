@@ -3289,15 +3289,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point beside a door has a whole navmesh path to its village's open ground (see
-		/// Village.RallyPoint)
+		/// Checks whether a point beside a door has a way to its village's open ground (see Village.RallyPoint) - a whole
+		/// navmesh path there, or more navmesh around it than a house's rooms hold (see PathSearch.WayOrOpen)
 		/// </summary>
 		/// <param name="village">The village the door stands in, or null</param>
 		/// <param name="point">The point</param>
 		/// <returns>True when it has, false outside a village</returns>
 		private static bool ReachesOpenGround(Village village, Vector3 point)
 		{
-			return(village != null && Pathfinding.instance != null && Pathfinding.instance.HavePath(point, village.RallyPoint(), Pathfinding.AgentType.Humanoid));
+			return(village != null && PathSearch.WayOrOpen(point, village.RallyPoint()));
 		}
 
 		/// <summary>

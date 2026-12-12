@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Kriona.Ground;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.AI;
@@ -14,7 +15,8 @@ namespace VikingVillages
 	/// point or running out of navmesh to look through - before NavMesh.CalculatePath is asked for the path itself.
 	/// CalculatePath looks through every polygon it can reach from the first point before giving up on a second it
 	/// can't reach, which across a city's whole navmesh, as from the ground outside to a spot in a house with its doors
-	/// shut, takes a few hundred milliseconds in one frame
+	/// shut, takes a few hundred milliseconds in one frame. It also tells whether a spot has a way to a village's open
+	/// ground without searching the whole navmesh (see WayOrOpen)
 	/// </summary>
 	internal static class PathSearch
 	{
@@ -64,6 +66,51 @@ namespace VikingVillages
 				return(true);
 			}
 		}
+
+		/// <summary>
+		/// How many polygons the search for a way to a village's open ground looks through before the spot it starts
+		/// from is taken to be out in the open (see WayOrOpen) - far more than a pen or a house's rooms hold, while a
+		/// search across a city's whole navmesh is cut short
+		/// </summary>
+		public const int OpenGroundPolygons = 2048;
+
+		/// <summary>
+		/// Checks whether a spot has a way to a village's open ground for a humanoid - a whole path there (see
+		/// Pathfinding.HavePath), or else more navmesh around it than OpenGroundPolygons, which a spot shut in a pen or a
+		/// room never has, so the spot is out in the open even when the path itself isn't whole. The path is only asked
+		/// for once the search has ended within that many polygons, since it looks through every polygon it can reach
+		/// before giving up on a point it can't, which across a city takes a few hundred milliseconds. A spot or open
+		/// ground with no navmesh within a meter is left to the game's path alone
+		/// </summary>
+		/// <param name="from">The spot</param>
+		/// <param name="open">The open ground</param>
+		/// <returns>True when it has</returns>
+		public static bool WayOrOpen(Vector3 from, Vector3 open)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return(false);
+			}
+			Pathfinding.AgentSettings settings = pathfinding.GetSettings(Pathfinding.AgentType.Humanoid);
+			if (settings != null && NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, Pathfinding.AgentType.Humanoid) && NavmeshPoints.FindValidPoint(out Vector3 end, open, SnapReach, Pathfinding.AgentType.Humanoid))
+			{
+				long timed = PerfLog.Start();
+				bool ends = EndsWithin(start, end, settings.m_build.agentTypeID, settings.m_areaMask, OpenGroundPolygons);
+				PerfLog.End(PerfLog.GameGroup, (ends ? "way to the open ground: search" : "way to the open ground: search, out in the open"), timed);
+				if (!ends)
+				{
+					TestLog.Count("Ways to the open ground taken from a long search", "past " + OpenGroundPolygons + " polygons");
+					return(true);
+				}
+			}
+			return(pathfinding.HavePath(from, open, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// How far from a spot the navmesh is looked for before a search starts there (see WayOrOpen), in meters
+		/// </summary>
+		private const float SnapReach = 1f;
 
 		/// <summary>
 		/// Runs the search for EndsWithin with Unity's NavMeshQuery, in a method of its own so a Unity without it fails
