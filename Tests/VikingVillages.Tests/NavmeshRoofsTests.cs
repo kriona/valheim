@@ -205,5 +205,20 @@ namespace VikingVillages.Tests
 			Assert.False(NavmeshRoofs.Reaches(tile, new Vector3(-3130f, 37f, 3170f), 4f));
 			Assert.True(NavmeshRoofs.Reaches(tile, new Vector3(-3100f, 9000f, 3170f), 4f));
 		}
+
+		/// <summary>
+		/// Checks that a fire standing just past a tile's edge, like a bonfire 1.8m north of it, has its area reach into
+		/// the tile when its flames come within FireMargin of the edge, and not when they're smaller
+		/// </summary>
+		[Fact]
+		public void FlamesReachAcrossATileEdge()
+		{
+			Bounds below = Tile(-3104f, 3232f);
+			Vector3 bonfire = new Vector3(-3100.1f, 37.1f, 3249.8f);
+			Assert.True(NavmeshRoofs.FlameBox(1.5f, out float big));
+			Assert.True(NavmeshRoofs.Reaches(below, bonfire, big));
+			Assert.True(NavmeshRoofs.FlameBox(0.6f, out float small));
+			Assert.False(NavmeshRoofs.Reaches(below, bonfire, small));
+		}
 	}
 }

@@ -73,6 +73,13 @@ namespace VikingVillages
 		private const float FireHeight = 4f;
 
 		/// <summary>
+		/// How far from where it stands any fire's area can reach across the ground, in meters - the bonfire's flames
+		/// reach 1.8m and its area FireMargin past them, with room to spare for bigger fires - so the fires too far from a
+		/// navmesh tile to reach into it are passed over before their components are looked up (see MarkFires)
+		/// </summary>
+		private const float MaxFlameReach = 5f;
+
+		/// <summary>
 		/// The area the game builds walkable sources into
 		/// </summary>
 		private const int DefaultArea = 0;
@@ -331,9 +338,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the ground in the flames of each fire in a tile into the fire area, setting the area's cost the first
-		/// time - leaving out the tiles of a creature that can't walk, which have no walkable sources, and the fires
-		/// whose flames burn no one (see FlameBox)
+		/// Puts the ground in the flames of each fire whose area reaches into a tile into the fire area, setting the area's
+		/// cost the first time - leaving out the tiles of a creature that can't walk, which have no walkable sources, and
+		/// the fires whose flames burn no one (see FlameBox). A fire standing past the tile's edge is marked when its area
+		/// reaches across it (see Reaches), and the tile's build keeps only the part of its area inside the tile
 		/// </summary>
 		/// <param name="sources">The tile's sources</param>
 		/// <param name="bounds">The tile's bounds, in the world</param>
@@ -352,7 +360,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZNetView view = instance.Value;
-				if (view == null || !bounds.Contains(instance.Key.GetPosition()))
+				if (view == null || !Reaches(bounds, instance.Key.GetPosition(), MaxFlameReach))
 				{
 					continue;
 				}
@@ -361,7 +369,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!FlameBox(FireSafety.AreaReach(fire, EffectArea.Type.Burning), out float size))
+				if (!FlameBox(FireSafety.AreaReach(fire, EffectArea.Type.Burning), out float size) || !Reaches(bounds, instance.Key.GetPosition(), size))
 				{
 					continue;
 				}
