@@ -359,6 +359,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking held up in what may be a pen looks around for a way out now - once its next look is
+		/// due, or as soon as it has moved PenWayOutMove meters from where it last looked and found none, which makes
+		/// it wait PenWayOutRetry seconds rather than PenWayOutInterval
+		/// </summary>
+		/// <param name="now">The time now</param>
+		/// <param name="next">When its next look is due</param>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="missed">Where it last looked and found none, or positive infinity when it found one</param>
+		/// <returns>True when it looks</returns>
+		internal static bool PenWayOutDue(float now, float next, Vector3 feet, Vector3 missed)
+		{
+			if (now >= next)
+			{
+				return(true);
+			}
+			return(!float.IsInfinity(missed.x) && now >= next - PenWayOutRetry + PenWayOutInterval && Vector3.Distance(feet, missed) > PenWayOutMove);
+		}
+
+		/// <summary>
 		/// Picks the side of a pen's fence a viking shut in it goes over - the lowest of those that lead out
 		/// </summary>
 		/// <param name="tops">How high each side's top stands</param>
@@ -1068,7 +1087,8 @@ namespace VikingVillages
 		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen). One walking through a doorway steps up onto a sill
 		/// there instead of jumping it (see StepOntoSill). One shut in a pen open to the sky that can't
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
-		/// PenWayOutInterval seconds (see FindPenWayOut), jumping that instead, or climbing it at once when it's too high
+		/// PenWayOutInterval seconds, or PenWayOutRetry from about where it found none (see FindPenWayOut and
+		/// PenWayOutDue), jumping that instead, or climbing it at once when it's too high
 		/// to jump and no more than PenClimbHeight above its feet. It never jumps where the ground it would land on lies
 		/// more than HopDropMax below its feet (see HopDropSafe)
 		/// </summary>
@@ -1106,10 +1126,19 @@ namespace VikingVillages
 			bool high = (jumps && TooHigh(feet, direction));
 			// One shut in a pen open to the sky that can't jump the way it's going goes over the lowest side around it
 			// that leads out, climbing it when even that is too high to jump but low enough to climb
-			if (!fighting && (!jumps || high) && Time.time >= nextPenWayOut)
+			if (!fighting && (!jumps || high) && PenWayOutDue(Time.time, nextPenWayOut, feet, penWayOutMissed))
 			{
 				nextPenWayOut = Time.time + PenWayOutInterval;
-				if (NoWayOut(feet) && !Village.Roofed(feet) && FindPenWayOut(feet, out RaycastHit section, out Vector3 outward, out Vector3 outside))
+				RaycastHit section = new RaycastHit();
+				Vector3 outward = Vector3.zero;
+				Vector3 outside = feet;
+				bool found = (NoWayOut(feet) && !Village.Roofed(feet) && FindPenWayOut(feet, out section, out outward, out outside));
+				penWayOutMissed = (found ? Vector3.positiveInfinity : feet);
+				if (!found)
+				{
+					nextPenWayOut = Time.time + PenWayOutRetry;
+				}
+				else
 				{
 					obstacle = section;
 					direction = outward;

@@ -1500,7 +1500,7 @@ namespace VikingVillages
 				stuckSince = Time.time;
 				return(false);
 			}
-			if (Time.time - stuckSince >= HopAfter && hops < HopsMax)
+			if (Time.time - stuckSince >= HopAfter && hops < HopsMax && Time.time >= nextHopTry)
 			{
 				if (TryHop(hopToward, false))
 				{
@@ -1508,6 +1508,7 @@ namespace VikingVillages
 					stuckSince = Time.time;
 					return(false);
 				}
+				nextHopTry = Time.time + HopRetry;
 				// Why it doesn't jump is written once for each walk it's held up on
 				if (!hopRefusedLogged)
 				{
@@ -1553,6 +1554,7 @@ namespace VikingVillages
 			sidestepTried = false;
 			sidestepUntil = -1f;
 			hopRefusedLogged = false;
+			nextHopTry = 0f;
 			walkProgress.Reset();
 		}
 	}

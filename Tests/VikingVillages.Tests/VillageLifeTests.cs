@@ -779,6 +779,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking that found no way out of a pen looks again from the same spot only after the longer
+		/// retry, but from a meter or more away as soon as a look would have been due, and one that found a way looks on
+		/// its usual interval
+		/// </summary>
+		[Fact]
+		public void LooksForAWayOutOfAPenAgainOnceMovedOrRetried()
+		{
+			Vector3 spot = new Vector3(10f, 30f, 10f);
+			// Looked at 100 and found none, so the next look is due at 105, and a meter away at 101
+			Assert.False(VillageLife.PenWayOutDue(101f, 105f, spot, spot));
+			Assert.False(VillageLife.PenWayOutDue(104.9f, 105f, spot + new Vector3(0.5f, 0f, 0f), spot));
+			Assert.True(VillageLife.PenWayOutDue(105f, 105f, spot, spot));
+			Assert.False(VillageLife.PenWayOutDue(100.5f, 105f, spot + new Vector3(2f, 0f, 0f), spot));
+			Assert.True(VillageLife.PenWayOutDue(101f, 105f, spot + new Vector3(2f, 0f, 0f), spot));
+			// Looked at 100 and found one, so the next look is due at 101 wherever it stands
+			Assert.False(VillageLife.PenWayOutDue(100.5f, 101f, spot + new Vector3(5f, 0f, 0f), Vector3.positiveInfinity));
+			Assert.True(VillageLife.PenWayOutDue(101f, 101f, spot, Vector3.positiveInfinity));
+		}
+
+		/// <summary>
 		/// Checks that a viking pacing between the two ends of the patch of navmesh Ragnheid was shut on, 2.5m apart, never
 		/// strays from where its tries at walking started counting, while one 4m or more off, measured level, has -
 		/// however much higher or lower

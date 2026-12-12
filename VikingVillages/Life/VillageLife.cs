@@ -1078,6 +1078,20 @@ namespace VikingVillages
 		private const float PenWayOutInterval = 1f;
 
 		/// <summary>
+		/// How long a viking that looked for a way out of a pen and found none waits to look again from about the same
+		/// spot - within PenWayOutMove meters of where it looked - in seconds and meters, as each look searches the
+		/// navmesh several times
+		/// </summary>
+		private const float PenWayOutRetry = 5f;
+		private const float PenWayOutMove = 1f;
+
+		/// <summary>
+		/// How long a viking held up on its way somewhere waits to try jumping again once it found nothing to jump, in
+		/// seconds, as each try looks for a path to where it's going
+		/// </summary>
+		private const float HopRetry = 0.5f;
+
+		/// <summary>
 		/// The highest a pen's fence's top can stand above the feet of a viking shut in the pen for it to climb over it
 		/// at once when it's too high to jump, in meters - high enough for a sunken pen's fence, posts and all
 		/// </summary>
@@ -1867,9 +1881,13 @@ namespace VikingVillages
 		private Vector3 penWayLoggedSpot;
 
 		/// <summary>
-		/// When the viking next looks around it for a side of the pen it's shut in that leads out (see FindPenWayOut)
+		/// When the viking next looks around it for a side of the pen it's shut in that leads out (see FindPenWayOut),
+		/// where it stood the last time it looked and found none, and when it next tries jumping while held up (see
+		/// HopRetry)
 		/// </summary>
 		private float nextPenWayOut;
+		private Vector3 penWayOutMissed = Vector3.positiveInfinity;
+		private float nextHopTry;
 
 		/// <summary>
 		/// For the log of how the viking's jump over a fence ended (see LogHopEnd) - the piece it jumps, how high its top
