@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// Keeps the night players sleep through from wearing down PC vikings' food, rest and forsaken power cooldown -
 	/// the world's clock skips ahead to morning, which a player's food, rest and cooldown don't count, since they wear
 	/// down with the time that passes for the player rather than with the world's clock - and notes that the night was
-	/// slept through, so no viking goes to bed in the morning after
+	/// slept through, so no village viking goes to bed in the morning after
 	/// </summary>
 	/// <remarks>
 	/// The server runs the world's clock ahead over a few seconds, and each client's follows it, so each client watches

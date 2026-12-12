@@ -200,8 +200,9 @@ namespace VikingVillages
 				{
 					return(WakeUp());
 				}
-				// Once the players have slept through the night, one still on its way to bed stays up (see Bedtime)
-				if (!settled && SleepSkip.SleptThroughNight())
+				// Once the players have slept through the night, a village viking still on its way to bed stays up (see
+				// Bedtime), while a city viking keeps to its schedule, which says when it sleeps and gets up (see SleepTime)
+				if (!settled && SleepSkip.SleptThroughNight() && !life.CityActivity().HasValue)
 				{
 					return(true);
 				}

@@ -36,8 +36,9 @@ namespace VikingVillages
 			{
 				text.Append("Job: none\n");
 			}
-			// Tonight's bedtime is picked the first time it's asked for at night (see Bedtime)
-			if (IsNight() && SleepSkip.SleptThroughNight())
+			// Tonight's bedtime is picked the first time it's asked for at night (see Bedtime), and a city viking's comes from
+			// its schedule
+			if (IsNight() && SleepSkip.SleptThroughNight() && !CityActivity().HasValue)
 			{
 				text.Append("Bedtime: none, the night was slept through\n");
 			}
