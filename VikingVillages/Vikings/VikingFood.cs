@@ -802,8 +802,22 @@ namespace VikingVillages
 		/// <returns>The meals</returns>
 		private static List<Meal> ReadAll(ZDO zdo)
 		{
-			return(Decode(zdo.GetByteArray(MealsKey)));
+			// A ZDO gives the same bytes until its meals are written again, so the bytes last read are only read once -
+			// a viking choosing what to eat reads its meals for every stack of food in a chest
+			byte[] bytes = zdo.GetByteArray(MealsKey);
+			if (bytes == null || bytes != lastBytes)
+			{
+				lastBytes = bytes;
+				lastMeals = Decode(bytes);
+			}
+			return(new List<Meal>(lastMeals));
 		}
+
+		/// <summary>
+		/// The bytes last read by ReadAll and the meals read from them
+		/// </summary>
+		private static byte[] lastBytes;
+		private static List<Meal> lastMeals = new List<Meal>();
 
 		/// <summary>
 		/// Reads meals from the bytes they're noted as - none when there are no bytes or they can't be read, since this

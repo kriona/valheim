@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Kriona.Ground;
 using Unity.Collections;
@@ -130,26 +131,43 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			NavMeshQuery query = new NavMeshQuery(world, Allocator.Persistent, polygons * PoolPerPolygon);
-			try
+			NavMeshQuery query = QueryFor(world, polygons);
+			NavMeshLocation start = query.MapLocation(from, MapExtents, agentTypeID, areaMask);
+			NavMeshLocation end = query.MapLocation(to, MapExtents, agentTypeID, areaMask);
+			if (!query.IsValid(start) || !query.IsValid(end))
 			{
-				NavMeshLocation start = query.MapLocation(from, MapExtents, agentTypeID, areaMask);
-				NavMeshLocation end = query.MapLocation(to, MapExtents, agentTypeID, areaMask);
-				if (!query.IsValid(start) || !query.IsValid(end))
-				{
-					return(true);
-				}
-				PathQueryStatus status = query.BeginFindPath(start, end, areaMask);
-				if ((status & PathQueryStatus.InProgress) != 0)
-				{
-					status = query.UpdateFindPath(polygons, out _);
-				}
-				return(Ended(status));
+				return(true);
 			}
-			finally
+			PathQueryStatus status = query.BeginFindPath(start, end, areaMask);
+			if ((status & PathQueryStatus.InProgress) != 0)
 			{
-				query.Dispose();
+				status = query.UpdateFindPath(polygons, out _);
 			}
+			return(Ended(status));
+		}
+
+		/// <summary>
+		/// The searches kept for each number of polygons searched within, made once and used for every search of that
+		/// size - making one allocates a pool for all its polygons, and the doors and trapped vikings search hundreds of
+		/// times a second in a city
+		/// </summary>
+		private static readonly Dictionary<int, NavMeshQuery> queries = new Dictionary<int, NavMeshQuery>();
+
+		/// <summary>
+		/// Gives the search kept for a number of polygons, making it the first time - each search is begun, run and read
+		/// within one call, so one search serves them all
+		/// </summary>
+		/// <param name="world">The navmesh's world</param>
+		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <returns>The search</returns>
+		private static NavMeshQuery QueryFor(NavMeshWorld world, int polygons)
+		{
+			if (!queries.TryGetValue(polygons, out NavMeshQuery query))
+			{
+				query = new NavMeshQuery(world, Allocator.Persistent, polygons * PoolPerPolygon);
+				queries[polygons] = query;
+			}
+			return(query);
 		}
 
 		/// <summary>
@@ -247,30 +265,23 @@ namespace VikingVillages
 			{
 				return(Way.Unsettled);
 			}
-			NavMeshQuery query = new NavMeshQuery(world, Allocator.Persistent, polygons * PoolPerPolygon);
-			try
+			NavMeshQuery query = QueryFor(world, polygons);
+			NavMeshLocation start = query.MapLocation(from, MapExtents, agentTypeID, areaMask);
+			NavMeshLocation end = query.MapLocation(to, MapExtents, agentTypeID, areaMask);
+			if (!query.IsValid(start) || !query.IsValid(end))
 			{
-				NavMeshLocation start = query.MapLocation(from, MapExtents, agentTypeID, areaMask);
-				NavMeshLocation end = query.MapLocation(to, MapExtents, agentTypeID, areaMask);
-				if (!query.IsValid(start) || !query.IsValid(end))
-				{
-					return(Way.Unsettled);
-				}
-				PathQueryStatus searched = query.BeginFindPath(start, end, areaMask);
-				if ((searched & PathQueryStatus.InProgress) != 0)
-				{
-					searched = query.UpdateFindPath(polygons, out _);
-				}
-				if (!Ended(searched) || (searched & PathQueryStatus.Failure) != 0)
-				{
-					return(Way.Unsettled);
-				}
-				return(WayOf(query.EndFindPath(out _)));
+				return(Way.Unsettled);
 			}
-			finally
+			PathQueryStatus searched = query.BeginFindPath(start, end, areaMask);
+			if ((searched & PathQueryStatus.InProgress) != 0)
 			{
-				query.Dispose();
+				searched = query.UpdateFindPath(polygons, out _);
 			}
+			if (!Ended(searched) || (searched & PathQueryStatus.Failure) != 0)
+			{
+				return(Way.Unsettled);
+			}
+			return(WayOf(query.EndFindPath(out _)));
 		}
 
 		/// <summary>

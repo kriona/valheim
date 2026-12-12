@@ -350,7 +350,12 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			List<PieceRecord> records = new List<PieceRecord>(Read(village.Zdo));
+			List<PieceRecord> noted = Read(village.Zdo);
+			if (!noted.Exists(match))
+			{
+				return(0);
+			}
+			List<PieceRecord> records = new List<PieceRecord>(noted);
 			int removed = records.RemoveAll(match);
 			if (removed > 0)
 			{
@@ -399,8 +404,16 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			List<PieceRecord> records = new List<PieceRecord>(Read(village.Zdo));
-			int removed = records.RemoveAll((PieceRecord record) => unwanted(record.Prefab));
+			System.Predicate<PieceRecord> match = (PieceRecord record) => unwanted(record.Prefab);
+			// The noted pieces are only copied once one is to be taken out, as a city notes thousands and this is checked
+			// every few seconds
+			List<PieceRecord> noted = Read(village.Zdo);
+			if (!noted.Exists(match))
+			{
+				return(0);
+			}
+			List<PieceRecord> records = new List<PieceRecord>(noted);
+			int removed = records.RemoveAll(match);
 			if (removed > 0)
 			{
 				Write(village.Zdo, village.Farm, records);
