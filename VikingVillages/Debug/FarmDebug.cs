@@ -95,6 +95,10 @@ namespace VikingVillages
 			{
 				text.Append(DebugText.Plain(Field(plot)).Replace("\n", " - ") + "\n");
 			}
+			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
+			{
+				text.Append(DebugText.Plain(CityField(village, field)).Replace("\n", " - ") + "\n");
+			}
 			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
 			{
 				text.Append(DebugText.Plain(Pen(pen)).Replace("\n", " - ") + "\n");
@@ -120,6 +124,13 @@ namespace VikingVillages
 				if (OnFence(ToLocal(position, plot.Center, plot.Yaw), FarmPlots.FenceHalf(plot.Beds.Count), FenceBand))
 				{
 					return(Field(plot));
+				}
+			}
+			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
+			{
+				if (OnFence(ToLocal(position, field.Center, field.Yaw), CityFields.FenceHalf(field), FenceBand))
+				{
+					return(CityField(village, field));
 				}
 			}
 			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
@@ -164,6 +175,59 @@ namespace VikingVillages
 			text.Append("Field: " + string.Join(", ", plot.Beds));
 			text.Append("\nAt: " + plot.Center.ToString("F1") + ", turned " + plot.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
 			text.Append("\nSpots: " + spots.Count + " (" + seeds + " for seeds), " + growing + " growing, " + (spots.Count - growing) + " empty, " + untilled + " of them not tilled");
+			return(DebugText.Gray(text.ToString()));
+		}
+
+		/// <summary>
+		/// Describes one of a city's fields - its crop, where it stands, its size, how many of its spots grow something,
+		/// how many stand empty and how many of those aren't tilled, and the same for the quarter ready today (see
+		/// CityFields)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="field">The field</param>
+		/// <returns>The text</returns>
+		private static string CityField(Village village, CityFarms.FieldRecord field)
+		{
+			Vector2 half = CityFields.FenceHalf(field);
+			Crops.Crop crop = Crops.Find(field.Crop);
+			bool grownFromSeeds = (crop != null && crop.SeedSapling != null);
+			int ready = CityFields.ReadyToday(village);
+			int spots = 0;
+			int seeds = 0;
+			int growing = 0;
+			int untilled = 0;
+			int readySpots = 0;
+			int readyGrowing = 0;
+			for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
+			{
+				foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, quarter, grownFromSeeds))
+				{
+					spots++;
+					bool grows = FarmFields.Growing(spot);
+					if (spot.Seed)
+					{
+						seeds++;
+					}
+					if (grows)
+					{
+						growing++;
+					}
+					else if (!FarmFields.Tilled(spot.Position))
+					{
+						untilled++;
+					}
+					if (quarter == ready)
+					{
+						readySpots++;
+						readyGrowing += (grows ? 1 : 0);
+					}
+				}
+			}
+			StringBuilder text = new StringBuilder();
+			text.Append("Field: " + field.Crop + ", the city's");
+			text.Append("\nAt: " + field.Center.ToString("F1") + ", turned " + field.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
+			text.Append("\nSpots: " + spots + " (" + seeds + " for seeds), " + growing + " growing, " + (spots - growing) + " empty, " + untilled + " of them not tilled");
+			text.Append("\nToday: " + ((ready >= 0) ? "quarter " + ready + " ready - " + readySpots + " spots, " + readyGrowing + " growing, " + (readySpots - readyGrowing) + " empty" : "its crops not planted yet"));
 			return(DebugText.Gray(text.ToString()));
 		}
 

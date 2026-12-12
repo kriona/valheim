@@ -187,8 +187,8 @@ namespace VikingVillages
 					return(pickaxe);
 				}
 			}
-			// A village with fields keeps a cultivator to plant them with
-			if (FarmPlots.Of(village.Zdo).Count > 0 && !HasTool(CultivatorPrefab))
+			// A village with fields, or a city with its own (see CityFields), keeps a cultivator to plant them with
+			if ((FarmPlots.Of(village.Zdo).Count > 0 || CityFields.Fields(village).Count > 0) && !HasTool(CultivatorPrefab))
 			{
 				return(CraftWeaponWork(CultivatorPrefab, "Crafting a cultivator for the chests", true));
 			}

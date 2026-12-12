@@ -379,22 +379,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a village grows and keeps - its crops and what its livestock drops
+		/// Lists what a village grows and keeps - its crops, a city's from its own fields (see CityFields), and what its
+		/// livestock drops
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The prefab names</returns>
 		private static HashSet<string> Makes(Village village)
 		{
 			HashSet<string> makes = new HashSet<string>();
+			List<string> crops = new List<string>();
 			foreach (FarmPlots.Plot plot in FarmPlots.Of(village.Zdo))
 			{
-				foreach (string bed in plot.Beds)
+				crops.AddRange(plot.Beds);
+			}
+			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
+			{
+				crops.Add(field.Crop);
+			}
+			foreach (string crop in crops)
+			{
+				Crops.Growth growth = Crops.GrowthOf(Crops.Find(crop));
+				if (growth != null && growth.Yield != null)
 				{
-					Crops.Growth growth = Crops.GrowthOf(Crops.Find(bed));
-					if (growth != null && growth.Yield != null)
-					{
-						makes.Add(growth.Yield);
-					}
+					makes.Add(growth.Yield);
 				}
 			}
 			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
