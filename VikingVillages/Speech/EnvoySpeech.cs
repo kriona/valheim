@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{village}" is the village
 	/// visited, "{player}" the player spoken to, "{other}" one of the village's vikings who isn't in the talk, and
-	/// "{envoy}" one of the envoy's Dvergr vikings - a line with one of them that has nothing to fill it in is left out.
+	/// "{envoy}" one of the envoy's Dvergr vikings, "{jarl}" the first name of the city's Jarl the Ambassador keeps with
+	/// - a line with one of them that has nothing to fill it in is left out.
 	/// "{name}" in a talk is the one spoken to, and is left out, with the comma before or after it, when that's one of
 	/// the Dvergr, who go by no name (see Address). A line starting with "{mistlands}" or "{ashlands}" - a talk's first
 	/// line, for the whole talk - is only said by or about an envoy from that biome, and the mark is left out of it
@@ -26,6 +27,7 @@ namespace VikingVillages
 		internal const string PlayerToken = "{player}";
 		internal const string OtherToken = "{other}";
 		internal const string EnvoyToken = "{envoy}";
+		internal const string JarlToken = "{jarl}";
 		internal const string NameToken = "{name}";
 
 		/// <summary>
@@ -44,7 +46,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The tokens filled in as a line is picked, and the marks of the biome it's said for, left out
 		/// </summary>
-		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy|mistlands|ashlands)\\}");
+		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy|jarl|mistlands|ashlands)\\}");
 
 		/// <summary>
 		/// What a Dvergr viking of the envoy says greeting a player it doesn't know yet, by its background - a former
@@ -200,13 +202,13 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] AmbassadorTalks =
 		{
-			new[] { "Your walls are good stone, Jarl. Well laid, too.", "We built them to last.", "So do we. Some of ours have stood a thousand years. Give yours time." },
-			new[] { "{mistlands}The mist spreads, Jarl, and the seekers with it. We lost a mine to them not long ago.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
-			new[] { "{ashlands}The Charred grow bolder, Jarl. Our tower stands, but it takes work to keep it.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
-			new[] { "Your mead is strong, Jarl. Stronger than I was warned.", "The finest in the land.", "The second finest. But I would gladly drink it again." },
-			new[] { "Trade between us does well, Jarl. More copper would do better.", "We'll send what we can spare.", "Good. Then we will send more of ours in return." },
-			new[] { "Your city has grown since we last came, Jarl.", "And growing, with friends like the Dvergr.", "Friends. Yes. My elders would agree, though they would not say it." },
-			new[] { "The treaty holds, Jarl. My elders send their greetings.", "Send ours back to them, with our thanks.", "I will. They will pretend not to be pleased." }
+			new[] { "Your walls are good stone, Jarl {name}. Well laid, too.", "We built them to last.", "So do we. Some of ours have stood a thousand years. Give yours time." },
+			new[] { "{mistlands}The mist spreads, Jarl {name}, and the seekers with it. We lost a mine to them not long ago.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
+			new[] { "{ashlands}The Charred grow bolder, Jarl {name}. Our tower stands, but it takes work to keep it.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
+			new[] { "Your mead is strong, Jarl {name}. Stronger than I was warned.", "The finest in the land.", "The second finest. But I would gladly drink it again." },
+			new[] { "Trade between us does well, Jarl {name}. More copper would do better.", "We'll send what we can spare.", "Good. Then we will send more of ours in return." },
+			new[] { "Your city has grown since we last came, Jarl {name}.", "And growing, with friends like the Dvergr.", "Friends. Yes. My elders would agree, though they would not say it." },
+			new[] { "The treaty holds, Jarl {name}. My elders send their greetings.", "Send ours back to them, with our thanks.", "I will. They will pretend not to be pleased." }
 		};
 
 		/// <summary>
@@ -215,9 +217,9 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] AmbassadorElsaTalks =
 		{
-			new[] { "I am a fire mage, Jarl, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
-			new[] { "There is frost on your windows, Jarl, and the sun is high. Is that your doing?", "Sometimes it gets away from me.", "Then I will stand nearer the fire." },
-			new[] { "{mistlands}Our mist is damp, Jarl. Your cold is something else again.", "You get used to it.", "The Dvergr do not get used to things. We endure them." },
+			new[] { "I am a fire mage, Jarl {name}, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
+			new[] { "There is frost on your windows, Jarl {name}, and the sun is high. Is that your doing?", "Sometimes it gets away from me.", "Then I will stand nearer the fire." },
+			new[] { "{mistlands}Our mist is damp, Jarl {name}. Your cold is something else again.", "You get used to it.", "The Dvergr do not get used to things. We endure them." },
 			new[] { "{ashlands}After the Ashlands, I thought I would welcome the cold. I was wrong.", "You get used to it.", "The Dvergr do not get used to things. We endure them." }
 		};
 		internal static readonly string[][] ElsaJarlTalks =
@@ -308,11 +310,11 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] VillagerAmbassadorTalks =
 		{
-			new[] { "Welcome to {village}, friend!", "Thank you. Your Jarl has made us very welcome." },
+			new[] { "Welcome to {village}, friend!", "Thank you. Jarl {jarl} has made us very welcome." },
 			new[] { "{mistlands}How are things in the mist?", "Damp, and the seekers are many. But we hold." },
 			new[] { "{ashlands}How are things at your tower?", "Hot, and the Charred are many. But we hold." },
 			new[] { "Is it true you live underground?", "Most of us. Stone keeps out the cold and the noise.", "Fair enough." },
-			new[] { "What brings the Dvergr to {village}?", "Trade, and the treaty with your Jarl. And your mead, I will admit." }
+			new[] { "What brings the Dvergr to {village}?", "Trade, and the treaty with Jarl {jarl}. And your mead, I will admit." }
 		};
 
 		/// <summary>
@@ -352,7 +354,7 @@ namespace VikingVillages
 		internal static readonly string[] AmbassadorFarewells =
 		{
 			"Our business is done. Farewell, {village}.",
-			"Tell your Jarl the Dvergr are pleased. Farewell.",
+			"Tell Jarl {jarl} the Dvergr are pleased. Farewell.",
 			"Until the next visit. Keep the mead waiting for us."
 		};
 
@@ -386,10 +388,10 @@ namespace VikingVillages
 		internal static readonly string[] AmbassadorAnswers =
 		{
 			"Greetings, {player}. I speak for the Dvergr in {village}.",
-			"The Jarl and I have much to discuss, {player}. Another time, perhaps.",
+			"Jarl {jarl} and I have much to discuss, {player}. Another time, perhaps.",
 			"{village} treats us well. I will tell my elders so.",
 			"You want to know what the Dvergr think of you? Ask me again in a hundred years.",
-			"Your Jarl drives a hard bargain. I respect that.",
+			"Jarl {jarl} drives a hard bargain. I respect that.",
 			"Hm. You hold that weapon like you know how to use it. Good.",
 			"{mistlands}The mist grows, {player}. Your people should be ready for it.",
 			"{ashlands}The Charred will not stay in the south forever, {player}. Be ready."
@@ -443,7 +445,7 @@ namespace VikingVillages
 		internal static readonly string[] AmbassadorIdleTalk =
 		{
 			"{village} has grown since our last visit.",
-			"Your Jarl keeps a fine hall. My elders will want to hear of it.",
+			"Jarl {jarl} keeps a fine hall. My elders will want to hear of it.",
 			"Wood burns. I would have built in stone. Still, it is a fine city.",
 			"A long road from home, but a friendly one at the end of it.",
 			"So many Vikings, and all of them talking at once.",

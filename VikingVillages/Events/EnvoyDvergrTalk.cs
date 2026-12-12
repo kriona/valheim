@@ -41,11 +41,12 @@ namespace VikingVillages
 		private List<string> gameGoodbyes;
 
 		/// <summary>
-		/// Whether the envoy's lines are in place, the village name they were filled in with, and when it next looks at
-		/// them, in Time.time seconds
+		/// Whether the envoy's lines are in place, the village name and the Jarl's name they were filled in with, and when
+		/// it next looks at them, in Time.time seconds
 		/// </summary>
 		private bool linesSet;
 		private string linesVillage = "";
+		private string linesJarl = "";
 		private float nextLinesCheck;
 
 		/// <summary>
@@ -96,8 +97,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the envoy's lines in the game's talk in place of its own, filled in with the village it visits and its
-		/// biome - again when the village's name is found or changes
+		/// Puts the envoy's lines in the game's talk in place of its own, filled in with the village it visits, its biome
+		/// and the Ambassador's Jarl - again when the village's or the Jarl's name is found or changes
 		/// </summary>
 		private void SetLines()
 		{
@@ -115,7 +116,9 @@ namespace VikingVillages
 			}
 			Village village = life.Host();
 			string villageName = ((village != null) ? VillageNames.Get(village) ?? "" : "");
-			if (linesSet && villageName == linesVillage)
+			Dictionary<string, string> values = life.WithJarl(EnvoySpeech.Values("", villageName, "", "", life.FromAshlands()));
+			string jarlName = values[EnvoySpeech.JarlToken];
+			if (linesSet && villageName == linesVillage && jarlName == linesJarl)
 			{
 				return;
 			}
@@ -126,7 +129,6 @@ namespace VikingVillages
 				gameGreets = npcTalk.m_randomGreets;
 				gameGoodbyes = npcTalk.m_randomGoodbye;
 			}
-			Dictionary<string, string> values = EnvoySpeech.Values("", villageName, "", "", life.FromAshlands());
 			bool ambassador = life.IsAmbassador();
 			bool city = (village != null && village.IsCity());
 			npcTalk.m_randomTalk = EnvoySpeech.FillAll(CityLines.All((ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), city), values);
@@ -135,6 +137,7 @@ namespace VikingVillages
 			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorGoodbyes : EnvoySpeech.DvergrGoodbyes), values);
 			linesSet = true;
 			linesVillage = villageName;
+			linesJarl = jarlName;
 		}
 
 		/// <summary>

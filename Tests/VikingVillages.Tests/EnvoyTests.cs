@@ -18,7 +18,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The tokens the envoy's lines can hold - those filled in as a line is picked, and "{name}" in talks
 		/// </summary>
-		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{name}", "{mistlands}", "{ashlands}" };
+		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{jarl}", "{name}", "{mistlands}", "{ashlands}" };
 
 		/// <summary>
 		/// Checks that an envoy from the Mistlands is its Dvergr vikings, a mage and two rogues, and one from the Ashlands,
@@ -272,6 +272,35 @@ namespace VikingVillages.Tests
 				}
 			}
 			return(lines);
+		}
+
+		/// <summary>
+		/// Checks that only the Ambassador's lines speak of the Jarl by name, the only ones "{jarl}" is filled in for (see
+		/// EnvoyLife.WithJarl), and that they leave out a line with it while the Jarl isn't loaded
+		/// </summary>
+		[Fact]
+		public void OnlyTheAmbassadorNamesTheJarl()
+		{
+			List<string> ambassador = new List<string>();
+			ambassador.AddRange(EnvoySpeech.AmbassadorAnswers);
+			ambassador.AddRange(EnvoySpeech.AmbassadorIdleTalk);
+			ambassador.AddRange(EnvoySpeech.AmbassadorFarewells);
+			foreach (string[] talk in EnvoySpeech.VillagerAmbassadorTalks)
+			{
+				ambassador.AddRange(talk);
+			}
+			foreach (string line in EveryLine())
+			{
+				if (line.Contains(EnvoySpeech.JarlToken))
+				{
+					Assert.Contains(line, ambassador);
+				}
+			}
+			Dictionary<string, string> values = EnvoySpeech.Values("Ari", "Grenvik", "", "", false);
+			values[EnvoySpeech.JarlToken] = "";
+			Assert.False(EnvoySpeech.Fits("Tell Jarl {jarl} the Dvergr are pleased.", values));
+			values[EnvoySpeech.JarlToken] = "Sigrid";
+			Assert.Equal("Tell Jarl Sigrid the Dvergr are pleased.", EnvoySpeech.Fill("Tell Jarl {jarl} the Dvergr are pleased.", values));
 		}
 
 		/// <summary>

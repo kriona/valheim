@@ -46,6 +46,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the name a city's Jarl is called by, when the Jarl is loaded here, whichever client runs them
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>The Jarl's first name (see VikingNames.CallName), or "" when the Jarl isn't loaded</returns>
+		internal static string CityJarlName(Village city)
+		{
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.village == city && life.nview != null && life.nview.IsValid() && !life.humanoid.IsDead() && CityProfessions.Of(life.nview.GetZDO()) == CityProfessions.Profession.Jarl)
+				{
+					return(VikingNames.CallName(life.humanoid));
+				}
+			}
+			return("");
+		}
+
+		/// <summary>
 		/// Finds a city's Jarl's spouse that this client runs - married or engaged to the Jarl (see EnvoyLife.IsJarlSpouse)
 		/// </summary>
 		/// <param name="city">The city</param>

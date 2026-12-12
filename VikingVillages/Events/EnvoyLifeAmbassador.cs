@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -98,6 +99,19 @@ namespace VikingVillages
 				escortLooked = null;
 			}
 			return(escortLooked);
+		}
+
+		/// <summary>
+		/// Adds the name of its city's Jarl to the values its lines are filled in with, for the Ambassador's lines that
+		/// speak of the Jarl (see EnvoySpeech.JarlToken) - "" for any other of the envoy, or with the Jarl not loaded here,
+		/// which leaves those lines out
+		/// </summary>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The same values</returns>
+		internal Dictionary<string, string> WithJarl(Dictionary<string, string> values)
+		{
+			values[EnvoySpeech.JarlToken] = ((village != null && IsAmbassador()) ? VillageLife.CityJarlName(village) : "");
+			return(values);
 		}
 
 		/// <summary>

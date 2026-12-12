@@ -409,7 +409,7 @@ namespace VikingVillages
 		public EnvoyTalk TalkFrom(Character villager, string other)
 		{
 			Host();
-			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands());
+			Dictionary<string, string> values = WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands()));
 			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(dvergr, values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
@@ -1197,7 +1197,7 @@ namespace VikingVillages
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
 			string[] dvergr = (IsAmbassador() ? EnvoySpeech.AmbassadorFarewells : EnvoySpeech.DvergrFarewells);
 			string[] lines = ((Role() == Envoy.VikingRole) ? (lost ? EnvoySpeech.LostLines : EnvoySpeech.VikingFarewells) : (lost ? null : dvergr));
-			string line = ((lines != null) ? EnvoySpeech.Pick(lines, EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())) : null);
+			string line = ((lines != null) ? EnvoySpeech.Pick(lines, WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()))) : null);
 			if (!string.IsNullOrEmpty(line))
 			{
 				VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

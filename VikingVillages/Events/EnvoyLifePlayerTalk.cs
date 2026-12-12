@@ -42,7 +42,7 @@ namespace VikingVillages
 			{
 				Host();
 				string villageName = ((village != null) ? VillageNames.Get(village) : "");
-				Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), villageName, "", "", FromAshlands());
+				Dictionary<string, string> values = WithJarl(EnvoySpeech.Values(player.GetPlayerName(), villageName, "", "", FromAshlands()));
 				bool ambassador = IsAmbassador();
 				if (ai != null && ai.m_targetCreature != null)
 				{
