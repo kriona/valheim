@@ -206,5 +206,26 @@ namespace VikingVillages.Tests
 			Near(LadderRuns.Below(run), LadderRuns.BelowOutOf(run, 0f));
 			Near(LadderRuns.Below(run), LadderRuns.BelowOutOf(run, -0.5f));
 		}
+
+		/// <summary>
+		/// Checks that the nearest run's end within reach is found - a foot or a head, of whichever run it belongs to - and
+		/// that none is when every end is out of reach
+		/// </summary>
+		[Fact]
+		public void FindsTheNearestRunEnd()
+		{
+			List<LadderRuns.Ladder> runs = new List<LadderRuns.Ladder>
+			{
+				new LadderRuns.Ladder { Foot = new Vector3(0f, 0f, 0f), Head = new Vector3(0f, 3f, 3f) },
+				new LadderRuns.Ladder { Foot = new Vector3(10f, 0f, 0f), Head = new Vector3(10f, 3f, 3f) }
+			};
+			Assert.Equal(1, LadderRuns.NearestEnd(runs, new Vector3(10f, 3f, 4.5f), 2f, out bool head, out float distance));
+			Assert.True(head);
+			Assert.Equal(1.5f, distance, 3);
+			Assert.Equal(0, LadderRuns.NearestEnd(runs, new Vector3(0.5f, 0f, -0.5f), 2f, out head, out distance));
+			Assert.False(head);
+			Assert.Equal(-1, LadderRuns.NearestEnd(runs, new Vector3(5f, 0f, 0f), 2f, out head, out distance));
+			Assert.Equal(-1, LadderRuns.NearestEnd(new List<LadderRuns.Ladder>(), Vector3.zero, 2f, out head, out distance));
+		}
 	}
 }

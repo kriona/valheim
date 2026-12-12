@@ -108,5 +108,29 @@ namespace VikingVillages.Tests
 			Assert.Equal(new Vector2Int(nearX, nearZ), near);
 			Assert.Equal(new Vector2Int(farX, farZ), far);
 		}
+
+		/// <summary>
+		/// Checks that the tile edge nearest a point is found along x or z, whichever is nearer, on either side of the
+		/// point and either side of zero - as the edge at x = -3056 Gellir's way up the Brewery's stairs crossed twice in
+		/// Plains-16
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">The point's z</param>
+		/// <param name="acrossX">Whether the edge is a line of constant x</param>
+		/// <param name="line">The x or z the edge lies along</param>
+		/// <param name="distance">How far the point is from it</param>
+		[Theory]
+		[InlineData(-3057f, 3270f, true, -3056f, 1f)]
+		[InlineData(-3055.5f, 3270f, true, -3056f, 0.5f)]
+		[InlineData(-3070f, 3245f, false, 3248f, 3f)]
+		[InlineData(5135f, 2070f, true, 5136f, 1f)]
+		[InlineData(0f, 15f, false, 16f, 1f)]
+		public void FindsTheNearestTileEdge(float x, float z, bool acrossX, float line, float distance)
+		{
+			float found = NavmeshPoints.NearestTileEdge(new Vector3(x, 45f, z), TileSize, out bool foundAcrossX, out float foundLine);
+			Assert.Equal(acrossX, foundAcrossX);
+			Assert.Equal(line, foundLine, 3);
+			Assert.Equal(distance, found, 3);
+		}
 	}
 }

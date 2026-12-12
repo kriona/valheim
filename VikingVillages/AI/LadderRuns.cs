@@ -298,6 +298,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the run whose foot or head is nearest a point, within a reach of it
+		/// </summary>
+		/// <param name="runs">The runs</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the point an end can be, in meters</param>
+		/// <param name="head">Set to true when the nearest end is the run's head, and false when it's its foot</param>
+		/// <param name="distance">Set to how far the end is from the point, in meters</param>
+		/// <returns>The index of the run in the list, or -1 when no end is within reach</returns>
+		internal static int NearestEnd(IReadOnlyList<Ladder> runs, Vector3 point, float reach, out bool head, out float distance)
+		{
+			int best = -1;
+			head = false;
+			distance = reach;
+			for (int i = 0; i < runs.Count; i++)
+			{
+				float foot = Vector3.Distance(runs[i].Foot, point);
+				if (foot <= distance)
+				{
+					best = i;
+					head = false;
+					distance = foot;
+				}
+				float top = Vector3.Distance(runs[i].Head, point);
+				if (top <= distance)
+				{
+					best = i;
+					head = true;
+					distance = top;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
 		/// Turns the way a viking on a link's ladders moves to straight along them - up when it was moving at all toward
 		/// their head, and down otherwise, which is the safe way off when it was moving sideways - bent back toward their
 		/// middle by how far to the side it is (see CenterPull), so it never steps off a side. Its speed and how it moves

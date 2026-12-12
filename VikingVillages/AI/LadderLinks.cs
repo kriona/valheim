@@ -330,6 +330,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The runs of the last look's notes, for NearestRunEnd to look through
+		/// </summary>
+		private static readonly List<LadderRuns.Ladder> noteRuns = new List<LadderRuns.Ladder>();
+
+		/// <summary>
+		/// Finds the run of the last look, linked or not, whose foot or head is nearest a point within a reach of it (see
+		/// LadderRuns.NearestEnd), for the log
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the point an end can be, in meters</param>
+		/// <param name="head">Set to true when the nearest end is the run's head, and false when it's its foot</param>
+		/// <param name="distance">Set to how far the end is from the point, in meters</param>
+		/// <returns>The run's note, or null when no run's end is within reach</returns>
+		internal static RunNote NearestRunEnd(Vector3 point, float reach, out bool head, out float distance)
+		{
+			noteRuns.Clear();
+			foreach (RunNote note in notes)
+			{
+				noteRuns.Add(note.Run);
+			}
+			int index = LadderRuns.NearestEnd(noteRuns, point, reach, out head, out distance);
+			return(((index < 0) ? null : notes[index]));
+		}
+
+		/// <summary>
 		/// Gets how many ladders the last look found loaded
 		/// </summary>
 		/// <returns>How many</returns>

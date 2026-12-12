@@ -2233,6 +2233,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how the end of a cut-off spot's patch of navmesh is counted - no way found from the spot before
+		/// anything, then by a tile edge, a ladder run's end, both or neither
+		/// </summary>
+		/// <param name="found">Whether a way toward the open ground was found from the spot</param>
+		/// <param name="nearEdge">Whether the patch ends by a tile edge</param>
+		/// <param name="nearLadder">Whether it ends by a ladder run's end</param>
+		/// <param name="expected">What's counted</param>
+		[Theory]
+		[InlineData(false, true, true, "no way found from the spot")]
+		[InlineData(true, true, true, "by a tile edge and a ladder run's end")]
+		[InlineData(true, true, false, "by a tile edge")]
+		[InlineData(true, false, true, "by a ladder run's end")]
+		[InlineData(true, false, false, "away from tile edges and ladders")]
+		public void CountsWhereACutOffSpotsPatchEnds(bool found, bool nearEdge, bool nearLadder, string expected)
+		{
+			Assert.Equal(expected, VillageLife.PatchEndKind(found, nearEdge, nearLadder));
+		}
+
+		/// <summary>
 		/// Checks what's counted as keeping a viking from something to forage - a missing path or no spot to stand at,
 		/// each told apart by whether the navmesh tiles it needed were built
 		/// </summary>

@@ -2092,7 +2092,8 @@ namespace VikingVillages
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
 		/// within the bounds of the house the thing stands in (see Village.HouseAround), whether the viking has a whole
 		/// path to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't,
-		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), how long ago the zones under the
+		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles) and where its own patch of navmesh
+		/// ends toward the open ground (see DescribePatchEnd), how long ago the zones under the
 		/// viking, the spot and the rally point were loaded here (see ZonesLoadedNote), whether the viking stands off its
 		/// navmesh, what moved it last, the door its way goes through, and when it was walking to that door, its way to
 		/// the point before it (see VikingDoors.DescribeApproach) and the game AI's last path search (see
@@ -2115,7 +2116,7 @@ namespace VikingVillages
 			bool spotToOpen = (pathfinding != null && village != null && pathfinding.HavePath(spot, village.RallyPoint(), Pathfinding.AgentType.Humanoid));
 			// A spot cut off from the open ground is either shut in, by a door or a way in that isn't on the navmesh, or
 			// on a tile built before what joins it went up
-			string spotOpen = (spotToOpen ? "a whole path from the spot to the open ground" : "no whole path from the spot to the open ground (" + NavmeshPoints.DescribeTiles(spot, 0f, -1f, Pathfinding.AgentType.Humanoid) + ")");
+			string spotOpen = (spotToOpen ? "a whole path from the spot to the open ground" : "no whole path from the spot to the open ground (" + NavmeshPoints.DescribeTiles(spot, 0f, -1f, Pathfinding.AgentType.Humanoid) + ")" + DescribePatchEnd(spot));
 			bool offMesh = OffItsNavmesh();
 			VillagePaths.House house = new VillagePaths.House();
 			bool hasHouse = (village != null && village.HouseAround(thing, 0f, out house));
@@ -2138,6 +2139,87 @@ namespace VikingVillages
 				TestLog.Count("Spots in a house out of reach, by the way from its outer doors", HouseWayTrouble(outer, wholeFromDoor));
 			}
 			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", " + ZonesLoadedNote(spot, "the spot's", true) + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+		}
+
+		/// <summary>
+		/// How near a tile edge or a ladder run's foot or head the end of a spot's patch of navmesh has to be to be put
+		/// down to it, for DescribePatchEnd, in meters
+		/// </summary>
+		private const float PatchEdgeNear = 2f;
+		private const float PatchLadderNear = 2f;
+
+		/// <summary>
+		/// The corners of the way DescribePatchEnd finds from a spot toward the open ground
+		/// </summary>
+		private static readonly List<Vector3> patchWay = new List<Vector3>();
+
+		/// <summary>
+		/// Describes for the log how far a spot cut off from the village's open ground has a way toward it - where its own
+		/// patch of navmesh reaches nearest the open ground, how far that is from the nearest tile edge (see
+		/// NavmeshPoints.NearestTileEdge), whose navmesh only links join (see SeamLinks), and the ladder run whose foot or
+		/// head is nearest there within PatchLadderNear (see LadderLinks.NearestRunEnd) - and counts which of those the
+		/// patch ends by (see PatchEndKind), telling a seam left unjoined from a ladder left unlinked from a gap in what's
+		/// built
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The description, starting with ", ", or nothing when there's no village or pathfinding</returns>
+		private string DescribePatchEnd(Vector3 spot)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null || village == null)
+			{
+				return("");
+			}
+			Vector3 open = village.RallyPoint();
+			if (!pathfinding.GetPath(spot, open, patchWay, Pathfinding.AgentType.Humanoid, false, false, true) || patchWay.Count == 0)
+			{
+				TestLog.Count("Spots cut off from the open ground, by where their patch ends", PatchEndKind(false, false, false));
+				return(", with no way found from it toward the open ground");
+			}
+			Vector3 end = patchWay[patchWay.Count - 1];
+			float edge = NavmeshPoints.NearestTileEdge(end, pathfinding.m_tileSize, out bool acrossX, out float line);
+			LadderLinks.RunNote run = LadderLinks.NearestRunEnd(end, PatchLadderNear, out bool head, out float ladderDistance);
+			string ladder;
+			if (run == null)
+			{
+				ladder = "no ladder run's foot or head within " + PatchLadderNear.ToString("F0") + "m of it";
+			}
+			else
+			{
+				string linked = ((run.Why != null) ? "left unlinked, " + run.Why : "linked " + run.Made + " times");
+				ladder = "the " + (head ? "head" : "foot") + " of the ladder run from " + run.Run.Foot.ToString("F1") + " to " + run.Run.Head.ToString("F1") + " " + ladderDistance.ToString("F1") + "m from it, " + linked;
+			}
+			TestLog.Count("Spots cut off from the open ground, by where their patch ends", PatchEndKind(true, edge <= PatchEdgeNear, run != null));
+			return(", its own patch reaching toward the open ground as far as " + end.ToString("F1") + ", " + Utils.DistanceXZ(spot, end).ToString("F1") + "m from the spot and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the tile edge at " + (acrossX ? "x" : "z") + " = " + line.ToString("F0") + ", with " + ladder);
+		}
+
+		/// <summary>
+		/// Names, for the totals, where the patch of navmesh of a spot cut off from the open ground ends (see
+		/// DescribePatchEnd)
+		/// </summary>
+		/// <param name="found">Whether a way toward the open ground was found from the spot at all</param>
+		/// <param name="nearEdge">Whether the patch ends within PatchEdgeNear of a tile edge</param>
+		/// <param name="nearLadder">Whether it ends within PatchLadderNear of a ladder run's foot or head</param>
+		/// <returns>What the patch ends by</returns>
+		internal static string PatchEndKind(bool found, bool nearEdge, bool nearLadder)
+		{
+			if (!found)
+			{
+				return("no way found from the spot");
+			}
+			if (nearEdge && nearLadder)
+			{
+				return("by a tile edge and a ladder run's end");
+			}
+			if (nearEdge)
+			{
+				return("by a tile edge");
+			}
+			if (nearLadder)
+			{
+				return("by a ladder run's end");
+			}
+			return("away from tile edges and ladders");
 		}
 
 		/// <summary>

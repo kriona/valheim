@@ -91,6 +91,28 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Finds the navmesh tile edge nearest a point, seen from above, and how far the point is from it - where the game
+		/// joins two tiles' navmesh only by the links laid along the edge (see SeamLinks)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="tileSize">How wide a tile is, in meters</param>
+		/// <param name="acrossX">Set to true when the edge is a line of constant x, and false when it's one of constant z</param>
+		/// <param name="line">Set to the x or z the edge lies along</param>
+		/// <returns>How far the point is from the edge, in meters</returns>
+		internal static float NearestTileEdge(Vector3 point, float tileSize, out bool acrossX, out float line)
+		{
+			float intoX = Mathf.Repeat(point.x + tileSize / 2f, tileSize);
+			float intoZ = Mathf.Repeat(point.z + tileSize / 2f, tileSize);
+			float edgeX = Mathf.Min(intoX, tileSize - intoX);
+			float edgeZ = Mathf.Min(intoZ, tileSize - intoZ);
+			acrossX = (edgeX <= edgeZ);
+			float into = (acrossX ? intoX : intoZ);
+			float coordinate = (acrossX ? point.x : point.z);
+			line = ((into < tileSize / 2f) ? coordinate - into : coordinate - into + tileSize);
+			return(Mathf.Min(edgeX, edgeZ));
+		}
+
+		/// <summary>
 		/// Describes how one navmesh tile stands, for the log - never built, being built now, or how long ago its last
 		/// build started - without poking it, so looking changes nothing
 		/// </summary>
