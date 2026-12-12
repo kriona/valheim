@@ -669,8 +669,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the next point along the city's roads the viking walks to on its way to a spot, working the way out again
-		/// when the spot moves (see CityRoads.Route) - none when the spot is near, or neither it nor the viking is inside
-		/// the walls
+		/// when the spot moves (see CityRoads.Route) - none when the spot is near, neither it nor the viking is inside the
+		/// walls, or both are up on the walls (see AlongWallTops), where the roads below would only take it down and back
+		/// up
 		/// </summary>
 		/// <param name="target">The spot</param>
 		/// <param name="way">The next point</param>
@@ -678,6 +679,11 @@ namespace VikingVillages
 		private bool CityRoadStep(Vector3 target, out Vector3 way)
 		{
 			way = target;
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, village.Zdo.GetPosition().y);
+			if (AlongWallTops(transform.position.y, target.y, level))
+			{
+				return(false);
+			}
 			if (roadRoute == null || Utils.DistanceXZ(roadTarget, target) > RouteKeep)
 			{
 				roadTarget = target;
@@ -696,6 +702,20 @@ namespace VikingVillages
 			}
 			way = roadRoute[roadStep];
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking walks to a spot without the city's roads because both it and the spot are up on the
+		/// walls (see CityWallTops.IsUpTop) - the roads all run on the ground, so they'd take it down the stairs to the road
+		/// under the spot and back up, while its path keeps to the walkway
+		/// </summary>
+		/// <param name="from">The height the viking stands at</param>
+		/// <param name="to">The spot's height</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <returns>True when it walks there without the roads</returns>
+		internal static bool AlongWallTops(float from, float to, float level)
+		{
+			return(CityWallTops.IsUpTop(from, level) && CityWallTops.IsUpTop(to, level));
 		}
 
 		/// <summary>

@@ -258,5 +258,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(5f, VillageLife.StintFor(true));
 			Assert.Equal(60f, VillageLife.StintFor(false));
 		}
+
+		/// <summary>
+		/// Checks that a viking walks to a spot without the city's roads only when both it and the spot are up on the
+		/// walls, 3 meters or more above the city's ground - so one going down off the walls, or up to them from the
+		/// ground, still takes the roads
+		/// </summary>
+		/// <param name="from">How far above the ground the viking stands, in meters</param>
+		/// <param name="to">How far above the ground the spot is, in meters</param>
+		/// <param name="expected">Whether it walks there without the roads</param>
+		[Theory]
+		[InlineData(5.1f, 5.1f, true)]
+		[InlineData(3f, 5.1f, true)]
+		[InlineData(2.9f, 5.1f, false)]
+		[InlineData(5.1f, 0f, false)]
+		[InlineData(0f, 5.1f, false)]
+		[InlineData(0f, 0f, false)]
+		public void SkipsTheRoadsOnlyAlongTheWallTops(float from, float to, bool expected)
+		{
+			const float level = 37.2f;
+			Assert.Equal(expected, VillageLife.AlongWallTops(level + from, level + to, level));
+		}
 	}
 }
