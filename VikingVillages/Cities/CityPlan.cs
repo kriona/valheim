@@ -362,12 +362,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// How far in from the outermost of a design's pieces' spots on a side a piece's own spot can be and still be at
-		/// that edge, how near its design's ground its spot has to be, how far apart the spots looked at out from it for
-		/// a road are, the farthest out that's looked, and how far onto the road its path goes, in meters
+		/// How far in from a design's edge on a side (see EdgeOuters) a piece's own spot can be and still be at that edge,
+		/// how near its design's ground its spot has to be, how high above the ground a wall's spot can be and still bound
+		/// its design's edges, how far apart the spots looked at out from it for a road are, the farthest out that's
+		/// looked, and how far onto the road its path goes, in meters
 		/// </summary>
 		internal const float EdgeReach = 0.6f;
 		internal const float EdgeGround = 0.5f;
+		internal const float EdgeWallHeight = 1.5f;
 		private const float EdgePathStep = 0.25f;
 		internal const float EdgePathFarthest = 4.5f;
 		private const float EdgePathInto = 0.5f;
@@ -866,6 +868,7 @@ namespace VikingVillages
 			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>(design.Parts);
 			parts.AddRange(design.DirtMarkers);
 			parts.AddRange(design.PavedMarkers);
+			float[] outers = EdgeOuters(parts, design.Half);
 			foreach (VillageBlueprints.Part part in parts)
 			{
 				float half = EdgeHalf(part.Prefab);
@@ -875,9 +878,10 @@ namespace VikingVillages
 				}
 				Vector3 placed = Place(part.Position, at, yaw, 0f);
 				Vector2 start = new Vector2(placed.x, placed.z);
-				foreach (Vector2 side in CityLayout.Sides)
+				for (int index = 0; index < CityLayout.Sides.Length; index++)
 				{
-					if (!AtEdge(part.Position, design.Half, side) || !RoadPast(start, CityLayout.Turn(side, yaw), out Vector2 end))
+					Vector2 side = CityLayout.Sides[index];
+					if (!AtEdge(part.Position, outers[index], side) || !RoadPast(start, CityLayout.Turn(side, yaw), out Vector2 end))
 					{
 						continue;
 					}
@@ -900,17 +904,74 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds how far out a design's edge stands on each side - the outermost spot there of the pieces a viking can't
+		/// walk past on its ground: its floors and stairs on the ground, and its walls up to EdgeWallHeight above it. A
+		/// roof, beam or arch overhead, and a pole, sign or lantern standing out in front, don't move the edge, so a stair
+		/// under the eaves or behind a signpost is still at it. A side with none of those pieces goes by the design's
+		/// footprint, VillageBlueprints.FootprintMargin in from its edge
+		/// </summary>
+		/// <param name="parts">The design's pieces, its ground markers included</param>
+		/// <param name="half">Half the design's footprint across (x) and deep (z)</param>
+		/// <returns>How far out the edge stands on each side, in meters from the design's middle, by its index into
+		/// CityLayout.Sides</returns>
+		internal static float[] EdgeOuters(List<VillageBlueprints.Part> parts, Vector2 half)
+		{
+			float[] outers = new float[CityLayout.Sides.Length];
+			bool[] found = new bool[CityLayout.Sides.Length];
+			foreach (VillageBlueprints.Part part in parts)
+			{
+				if (!BoundsEdge(part))
+				{
+					continue;
+				}
+				Vector2 spot = new Vector2(part.Position.x, part.Position.z);
+				for (int index = 0; index < outers.Length; index++)
+				{
+					float reach = Vector2.Dot(spot, CityLayout.Sides[index]);
+					if (!found[index] || reach > outers[index])
+					{
+						outers[index] = reach;
+						found[index] = true;
+					}
+				}
+			}
+			for (int index = 0; index < outers.Length; index++)
+			{
+				if (!found[index])
+				{
+					outers[index] = Mathf.Abs(Vector2.Dot(half, CityLayout.Sides[index])) - VillageBlueprints.FootprintMargin;
+				}
+			}
+			return(outers);
+		}
+
+		/// <summary>
+		/// Checks whether a design's piece bounds its edges (see EdgeOuters) - a floor or stair on its ground, or a wall,
+		/// but for a torch hung on one, up to EdgeWallHeight above it
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it does</returns>
+		internal static bool BoundsEdge(VillageBlueprints.Part part)
+		{
+			string prefab = part.Prefab;
+			if ((BlueprintPlan.IsFloor(prefab) || EdgeHalf(prefab) > 0f) && Mathf.Abs(part.Position.y) <= EdgeGround)
+			{
+				return(true);
+			}
+			bool wall = (prefab.IndexOf("wall", System.StringComparison.OrdinalIgnoreCase) >= 0 && prefab.IndexOf("torch", System.StringComparison.OrdinalIgnoreCase) < 0);
+			return(wall && part.Position.y >= -EdgeGround && part.Position.y <= EdgeWallHeight);
+		}
+
+		/// <summary>
 		/// Checks whether a design's piece stands on its ground at one of its edges - its spot within EdgeGround of the
-		/// design's ground, and within EdgeReach of the outermost of the design's pieces' spots on that side, which its
-		/// footprint reaches VillageBlueprints.FootprintMargin past
+		/// design's ground, and within EdgeReach of how far out the design's edge stands on that side (see EdgeOuters)
 		/// </summary>
 		/// <param name="local">Where the piece stands in the design</param>
-		/// <param name="half">Half the design's footprint across (x) and deep (z)</param>
+		/// <param name="outer">How far out the design's edge stands on that side, in meters from its middle</param>
 		/// <param name="side">The side, as a direction in the design (see CityLayout.Sides)</param>
 		/// <returns>True when it does</returns>
-		internal static bool AtEdge(Vector3 local, Vector2 half, Vector2 side)
+		internal static bool AtEdge(Vector3 local, float outer, Vector2 side)
 		{
-			float outer = Mathf.Abs(Vector2.Dot(half, side)) - VillageBlueprints.FootprintMargin;
 			return(Mathf.Abs(local.y) <= EdgeGround && Vector2.Dot(new Vector2(local.x, local.z), side) >= outer - EdgeReach);
 		}
 

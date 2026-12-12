@@ -1210,20 +1210,60 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TellsAPieceAtTheEdge()
 		{
-			// Pieces spread 10 meters either side across, so the footprint reaches 11
-			Vector2 half = new Vector2(10f + VillageBlueprints.FootprintMargin, 6f + VillageBlueprints.FootprintMargin);
+			// The design's edge stands 10 meters out to the east and 6 to the south
 			Vector2 east = new Vector2(1f, 0f);
 			Vector2 south = new Vector2(0f, -1f);
-			Assert.True(CityPlan.AtEdge(new Vector3(10f, 0f, 2f), half, east));
-			Assert.True(CityPlan.AtEdge(new Vector3(9.5f, 0.11f, 2f), half, east));
-			Assert.False(CityPlan.AtEdge(new Vector3(8.5f, 0f, 2f), half, east));
-			Assert.False(CityPlan.AtEdge(new Vector3(10f, 2f, 2f), half, east));
-			Assert.False(CityPlan.AtEdge(new Vector3(-10f, 0f, 2f), half, east));
-			Assert.True(CityPlan.AtEdge(new Vector3(0f, 0f, -6f), half, south));
+			Assert.True(CityPlan.AtEdge(new Vector3(10f, 0f, 2f), 10f, east));
+			Assert.True(CityPlan.AtEdge(new Vector3(9.5f, 0.11f, 2f), 10f, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(8.5f, 0f, 2f), 10f, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(10f, 2f, 2f), 10f, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(-10f, 0f, 2f), 10f, east));
+			Assert.True(CityPlan.AtEdge(new Vector3(0f, 0f, -6f), 6f, south));
 			Assert.Equal(0.5f, CityPlan.EdgeHalf("wood_floor_1x1"));
 			Assert.Equal(1f, CityPlan.EdgeHalf("stone_stair"));
 			Assert.Equal(1f, CityPlan.EdgeHalf("wood_stair"));
 			Assert.Equal(0f, CityPlan.EdgeHalf("wood_floor"));
+		}
+
+		/// <summary>
+		/// Checks that a design's edges stand at its floors, stairs and low walls - not at a roof, beam or arch overhead,
+		/// or a pole, sign, lantern or torch standing out past them - so the stairs at the front and back of a hall with
+		/// eaves and a signpost are at its edges, while floors behind its side walls aren't
+		/// </summary>
+		[Fact]
+		public void FindsTheEdgesPastWhatsOverhead()
+		{
+			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>
+			{
+				new VillageBlueprints.Part { Prefab = "wood_floor", Position = new Vector3(0f, 0f, 0f) },
+				new VillageBlueprints.Part { Prefab = "stone_stair", Position = new Vector3(0f, 0f, 7f) },
+				new VillageBlueprints.Part { Prefab = "stone_stair", Position = new Vector3(0f, 0f, -7f) },
+				new VillageBlueprints.Part { Prefab = "wood_floor_1x1", Position = new Vector3(-5.5f, 0f, 0f) },
+				new VillageBlueprints.Part { Prefab = "stone_wall_2x1", Position = new Vector3(-7f, 0.75f, 0f) },
+				new VillageBlueprints.Part { Prefab = "stone_wall_2x1", Position = new Vector3(-7f, 2.75f, 0f) },
+				new VillageBlueprints.Part { Prefab = "wood_floor_1x1", Position = new Vector3(6f, 3.3f, 0f) },
+				new VillageBlueprints.Part { Prefab = "wood_beam_45", Position = new Vector3(0f, 5f, 8f) },
+				new VillageBlueprints.Part { Prefab = "wood_beam_45", Position = new Vector3(0f, 5f, -8f) },
+				new VillageBlueprints.Part { Prefab = "stone_arch", Position = new Vector3(0f, 5.75f, 7.5f) },
+				new VillageBlueprints.Part { Prefab = "wood_wall_roof_top", Position = new Vector3(0f, 9.5f, 8f) },
+				new VillageBlueprints.Part { Prefab = "wood_pole2", Position = new Vector3(1f, 1f, 8f) },
+				new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(0.3f, 1.75f, 8f) },
+				new VillageBlueprints.Part { Prefab = "piece_dvergr_lantern_pole", Position = new Vector3(-2f, 3f, 8.2f) },
+				new VillageBlueprints.Part { Prefab = "piece_walltorch", Position = new Vector3(8f, 1f, 0f) }
+			};
+			float[] outers = CityPlan.EdgeOuters(parts, new Vector2(10f, 10f));
+			Assert.Equal(7f, outers[0]);
+			Assert.Equal(7f, outers[2]);
+			Assert.Equal(7f, outers[3]);
+			// The upper floor and the torch don't bound the east, leaving the ground floor's middle
+			Assert.Equal(0f, outers[1]);
+			Assert.True(CityPlan.AtEdge(new Vector3(0f, 0f, 7f), outers[0], new Vector2(0f, 1f)));
+			Assert.True(CityPlan.AtEdge(new Vector3(0f, 0f, -7f), outers[2], new Vector2(0f, -1f)));
+			Assert.False(CityPlan.AtEdge(new Vector3(-5.5f, 0f, 0f), outers[3], new Vector2(-1f, 0f)));
+			// A design with nothing bounding its edges goes by its footprint
+			float[] bare = CityPlan.EdgeOuters(new List<VillageBlueprints.Part> { new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(0f, 1f, 0f) } }, new Vector2(4f, 3f));
+			Assert.Equal(4f - VillageBlueprints.FootprintMargin, bare[1]);
+			Assert.Equal(3f - VillageBlueprints.FootprintMargin, bare[2]);
 		}
 
 		/// <summary>
