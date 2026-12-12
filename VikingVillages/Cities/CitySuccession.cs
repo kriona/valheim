@@ -154,17 +154,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks who a married profession's widow or widower marries - an Adventurer, NPC Forager, Farmer or Maintenance
-		/// Worker not married, at random
+		/// Worker not married, but never a Farmer for the Jarl (see CityMarriage.Matches), at random
 		/// </summary>
+		/// <param name="widowed">The widow's or widower's profession</param>
 		/// <param name="living">The city's living vikings</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The index of the one, or -1 for none</returns>
-		internal static int PickMatch(List<Member> living, System.Func<int, int> pick)
+		internal static int PickMatch(CityProfessions.Profession widowed, List<Member> living, System.Func<int, int> pick)
 		{
 			List<int> matches = new List<int>();
 			for (int i = 0; i < living.Count; i++)
 			{
-				if (Among(living[i], WidowedMatches) && !living[i].Wed)
+				if (Among(living[i], WidowedMatches) && !living[i].Wed && CityMarriage.Matches(widowed, living[i].Profession))
 				{
 					matches.Add(i);
 				}
@@ -224,7 +225,7 @@ namespace VikingVillages
 			// A married profession's spouse died - the widow or widower marries a candidate who moves in with them
 			if (spouse != null && CityMarriage.IsMarried(CityProfessions.Of(spouse)))
 			{
-				int match = PickMatch(members, pick);
+				int match = PickMatch(CityProfessions.Of(spouse), members, pick);
 				if (match < 0)
 				{
 					return;

@@ -332,12 +332,12 @@ namespace VikingVillages.Tests
 			}
 			for (int i = 0; i < city.Count; i++)
 			{
-				List<(bool Married, bool Candidate, bool Wed)> others = new List<(bool, bool, bool)>();
+				List<(Profession Profession, bool NPC, bool Wed)> others = new List<(Profession, bool, bool)>();
 				for (int j = 0; j < i; j++)
 				{
-					others.Add((CityMarriage.IsMarried(city[j].Profession), CityMarriage.IsCandidate(city[j].Profession, city[j].NPC), city[j].Spouse >= 0));
+					others.Add((city[j].Profession, city[j].NPC, city[j].Spouse >= 0));
 				}
-				int spouse = CityMarriage.PickSpouse(CityMarriage.IsMarried(city[i].Profession), CityMarriage.IsCandidate(city[i].Profession, city[i].NPC), others, pick);
+				int spouse = CityMarriage.PickSpouse(city[i].Profession, city[i].NPC, others, pick);
 				if (spouse >= 0)
 				{
 					Assert.True(city[i].Spouse < 0 && city[spouse].Spouse < 0);
@@ -348,7 +348,26 @@ namespace VikingVillages.Tests
 			List<(Profession Profession, bool NPC, int Spouse)> married = city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => CityMarriage.IsMarried(viking.Profession));
 			Assert.Equal(7, married.Count);
 			Assert.All(married, ((Profession Profession, bool NPC, int Spouse) viking) => Assert.True(viking.Spouse >= 0 && CityMarriage.IsCandidate(city[viking.Spouse].Profession, city[viking.Spouse].NPC)));
+			Assert.NotEqual(Profession.Farmer, city[city[0].Spouse].Profession);
 			Assert.Equal(14, city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => viking.Spouse >= 0).Count);
+		}
+
+		/// <summary>
+		/// Checks that the Jarl never marries a Farmer, whichever of the two comes to the city last, while another married
+		/// profession does
+		/// </summary>
+		[Fact]
+		public void JarlNeverMarriesAFarmer()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<(Profession Profession, bool NPC, bool Wed)> farmer = new List<(Profession, bool, bool)> { (Profession.Farmer, true, false) };
+			List<(Profession Profession, bool NPC, bool Wed)> jarl = new List<(Profession, bool, bool)> { (Profession.Jarl, false, false) };
+			List<(Profession Profession, bool NPC, bool Wed)> smith = new List<(Profession, bool, bool)> { (Profession.Smith, true, false) };
+			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Jarl, false, farmer, first));
+			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Farmer, true, jarl, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Smith, true, farmer, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Farmer, true, smith, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Hunter, false, jarl, first));
 		}
 
 		/// <summary>
@@ -370,7 +389,14 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, CitySuccession.PickHeir(Profession.Baker, living, first));
 			Assert.Equal(2, CitySuccession.PickHeir(Profession.Jarl, living, first));
 			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Hunter, living, first));
-			Assert.Equal(3, CitySuccession.PickMatch(living, first));
+			Assert.Equal(3, CitySuccession.PickMatch(Profession.Baker, living, first));
+			List<CitySuccession.Member> farmers = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Farmer, NPC = true },
+				new CitySuccession.Member { Profession = Profession.Adventurer, NPC = false }
+			};
+			Assert.Equal(0, CitySuccession.PickMatch(Profession.Smith, farmers, first));
+			Assert.Equal(1, CitySuccession.PickMatch(Profession.Jarl, farmers, first));
 			List<CitySuccession.Member> few = new List<CitySuccession.Member> { new CitySuccession.Member { Profession = Profession.Hunter, Wed = true } };
 			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Chef, few, first));
 			Assert.Equal(0, CitySuccession.PickHeir(Profession.Jarl, few, first));
@@ -459,6 +485,10 @@ namespace VikingVillages.Tests
 			Assert.True(forBaker(Profession.Adventurer));
 			Assert.False(forBaker(Profession.Forager));
 			Assert.False(forBaker(Profession.Watch));
+			Assert.True(CityMarriage.SpouseSide(Profession.Baker, true, true)(Profession.Farmer));
+			System.Predicate<Profession> forJarl = CityMarriage.SpouseSide(Profession.Jarl, true, true);
+			Assert.False(forJarl(Profession.Farmer));
+			Assert.True(forJarl(Profession.Forager));
 			System.Predicate<Profession> forHunter = CityMarriage.SpouseSide(Profession.Hunter, false, true);
 			Assert.True(forHunter(Profession.Smith));
 			Assert.False(forHunter(Profession.Jarl));

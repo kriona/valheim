@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The marriages of a city's vikings (see CITIES.md's Marriage) - the Jarl, Baker, Brewer, Chef, Merchant, Smith and
 	/// Weaver are married, each to one of the marriage candidates - an Adventurer, NPC Forager, Farmer, Farm Guard,
-	/// Hunter or the Maintenance Worker - who moves into their house. A viking is married as it moves in - to a
+	/// Hunter or the Maintenance Worker, though never the Jarl to a Farmer - who moves into their house. A viking is married as it moves in - to a
 	/// newcomer of the other side arriving with it, when another of the city's dead is waiting to be replaced (see
 	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random
 	/// </summary>
@@ -63,24 +63,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks who a new viking marries among those waiting - a married profession marries a candidate and a candidate a
-		/// married profession, neither married yet
+		/// Checks whether a married profession can be married to a candidate's - any but the Jarl to a Farmer, who works
+		/// the farms all day and can't spend one with a Dvergr envoy as the Jarl's spouse does
 		/// </summary>
-		/// <param name="married">Whether the new viking is of a married profession</param>
-		/// <param name="candidate">Whether the new viking is a marriage candidate</param>
-		/// <param name="others">The others, as whether each is of a married profession, a candidate, and already married</param>
+		/// <param name="married">The married profession</param>
+		/// <param name="candidate">The candidate's profession</param>
+		/// <returns>True when it can</returns>
+		internal static bool Matches(CityProfessions.Profession married, CityProfessions.Profession candidate)
+		{
+			return(married != CityProfessions.Profession.Jarl || candidate != CityProfessions.Profession.Farmer);
+		}
+
+		/// <summary>
+		/// Checks whether two vikings' professions can be married to each other - one of a married profession and the
+		/// other a candidate (see Matches)
+		/// </summary>
+		/// <param name="profession">One's profession</param>
+		/// <param name="npc">Whether that one is an NPC viking</param>
+		/// <param name="other">The other's profession</param>
+		/// <param name="otherNPC">Whether the other is an NPC viking</param>
+		/// <returns>True when they can</returns>
+		internal static bool CanWed(CityProfessions.Profession profession, bool npc, CityProfessions.Profession other, bool otherNPC)
+		{
+			if (IsMarried(profession))
+			{
+				return(IsCandidate(other, otherNPC) && Matches(profession, other));
+			}
+			return(IsCandidate(profession, npc) && IsMarried(other) && Matches(other, profession));
+		}
+
+		/// <summary>
+		/// Picks who a new viking marries among those waiting - a married profession marries a candidate and a candidate a
+		/// married profession, neither married yet (see CanWed)
+		/// </summary>
+		/// <param name="profession">The new viking's profession</param>
+		/// <param name="npc">Whether the new viking is an NPC viking</param>
+		/// <param name="others">The others, as each one's profession, whether it's an NPC viking, and whether it's
+		/// already married</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The index of the one it marries, or -1 for none</returns>
-		internal static int PickSpouse(bool married, bool candidate, List<(bool Married, bool Candidate, bool Wed)> others, System.Func<int, int> pick)
+		internal static int PickSpouse(CityProfessions.Profession profession, bool npc, List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> others, System.Func<int, int> pick)
 		{
-			if (!married && !candidate)
-			{
-				return(-1);
-			}
 			List<int> waiting = new List<int>();
 			for (int i = 0; i < others.Count; i++)
 			{
-				if (!others[i].Wed && (married ? others[i].Candidate : others[i].Married))
+				if (!others[i].Wed && CanWed(profession, npc, others[i].Profession, others[i].NPC))
 				{
 					waiting.Add(i);
 				}
@@ -97,12 +124,9 @@ namespace VikingVillages
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
-			bool married = IsMarried(profession);
-			bool candidate = IsCandidate(profession, IsNPC(zdo));
 			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.Of(other) != CityProfessions.Profession.None);
-			List<(bool Married, bool Candidate, bool Wed)> sides = others.ConvertAll((ZDO other) => (IsMarried(CityProfessions.Of(other)), IsCandidate(CityProfessions.Of(other), IsNPC(other)), other.GetZDOID(SpouseKey) != ZDOID.None));
-			int index = PickSpouse(married, candidate, sides, (int count) => Random.Range(0, count));
+			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.Of(other), IsNPC(other), other.GetZDOID(SpouseKey) != ZDOID.None));
+			int index = PickSpouse(CityProfessions.Of(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
 			if (index < 0)
 			{
 				return;
@@ -133,8 +157,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out which professions a viking's spouse may have - a candidate's for one of a married profession, and a
-		/// married profession's, the Jarl's left out, for a candidate
+		/// Works out which professions a viking's spouse may have - a candidate's for one of a married profession, a
+		/// Farmer's left out for the Jarl (see Matches), and a married profession's, the Jarl's left out, for a candidate
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
@@ -144,7 +168,7 @@ namespace VikingVillages
 		{
 			if (IsMarried(profession))
 			{
-				return((CityProfessions.Profession other) => IsCandidate(other, spouseNPC));
+				return((CityProfessions.Profession other) => IsCandidate(other, spouseNPC) && Matches(profession, other));
 			}
 			if (IsCandidate(profession, npc))
 			{

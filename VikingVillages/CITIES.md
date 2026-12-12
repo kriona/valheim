@@ -660,7 +660,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ## Marriage
 
 - The Jarl, Baker, Brewer, Chef, Merchant, Smith and Weaver are married. Each lives in a house with a second bed, shared with their spouse
-- Marriage candidates are Adventurers, NPC Foragers, Farmers, Farm Guards, Hunters and the Maintenance Worker. Any two Vikings can marry
+- Marriage candidates are Adventurers, NPC Foragers, Farmers, Farm Guards, Hunters and the Maintenance Worker. Any two Vikings can marry, except the Jarl and a Farmer - a Farmer works the farms all day, and the Jarl's spouse spends the whole day with a [Dvergr Envoy](EVENTS.md#dvergr-envoy)
 - A Viking who marries moves in with their spouse. Candidates who don't marry sleep in the barracks or a tavern
 - ✅([Kiss Their Spouse](JOBS.md#kiss-their-spouse) in JOBS.md) When a married couple are both in their house as one or both go to bed, they kiss - the wedding's kiss - just before going to sleep
 - ✅([A Couple's Chat](JOBS.md#a-couples-chat) in JOBS.md, [Couples](DIALOG.md#couples) in DIALOG.md) A married or engaged couple have a couple's chat when they're near each other - in the morning once they're up, at the tavern in the evening and before going to bed - and whenever the two of them talk, the engaged couple about the wedding to come
@@ -673,7 +673,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - At most 5 arrive a day, the most needed first - Hunters, then Farmers, Watch and the Merchant, then the rest. The others come on the following days
 - A newly arrived Viking never becomes Jarl - the Jarl is always someone who already lives in the city - unless every Viking of the city is dead
 - When a Baker, Brewer, Chef, Merchant, Smith or Weaver dies, an NPC Forager, Farmer or Maintenance Worker takes up the profession and moves into the house. The two are engaged rather than married. A new Viking comes in for the job of the one who changed
-- When the spouse of the Jarl or of one of those professions dies, the widow or widower marries a marriage candidate - an Adventurer, NPC Forager, Farmer or Maintenance Worker - who moves in. A new Viking comes in for the job of the one who died
+- When the spouse of the Jarl or of one of those professions dies, the widow or widower marries a marriage candidate - an Adventurer, NPC Forager, Farmer or Maintenance Worker, but never a Farmer for the Jarl - who moves in. A new Viking comes in for the job of the one who died
 - When the Jarl dies, a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker becomes Jarl - or, with none of those alive, any Viking living in the city. A new Viking comes in for the job of the one promoted
 - ✅When both the Jarl and the Jarl's spouse die, one of the Watch becomes Jarl, engaged to another of the Watch, who swaps professions with an Adventurer - the Adventurer joins the Watch, and the spouse-to-be becomes an Adventurer. 2 new Vikings come in for the places left empty: the new Jarl's in the Watch, and whatever profession the dead spouse had
 - When both Vikings of any other marriage die, the 2 who replace them arrive together, married to each other - a new Viking who would marry brings their spouse with them when another Viking is waiting to be replaced, even past the day's 5
