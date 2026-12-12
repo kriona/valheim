@@ -39,6 +39,11 @@ namespace VikingVillages
 		public static readonly ZdoLink CartMerchantLink = new ZdoLink("kriona.VikingVillages.merchantCartMerchant");
 
 		/// <summary>
+		/// On the merchant at a city, its spot in the city's Merchant's shop, which its guard stands beside
+		/// </summary>
+		public static readonly int ShopSpotKey = "kriona.VikingVillages.merchantShopSpot".GetStableHashCode();
+
+		/// <summary>
 		/// On the merchant, what it has in stock (see TraderStock.Write) and the biome its wares go by - the village's, or
 		/// at a city the merchant's own when it came through the city's portal hub, and otherwise the city's
 		/// </summary>

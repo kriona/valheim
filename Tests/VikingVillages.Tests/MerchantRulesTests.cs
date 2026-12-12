@@ -102,5 +102,30 @@ namespace VikingVillages.Tests
 			Assert.True(MerchantEvent.CityArriveUntil <= TravelerEvent.ArriveFrom);
 			Assert.True(MerchantEvent.CityArriveUntil > MerchantEvent.CityArriveFrom);
 		}
+
+		/// <summary>
+		/// Checks that the guard stands GuardBeside from the merchant's spot in a city's shop, level with it, toward the
+		/// shop's middle whatever the middle's height
+		/// </summary>
+		[Fact]
+		public void GuardStandsBesideTheTraderTowardTheShopsMiddle()
+		{
+			Vector3 spot = VillageLife.BesideTrader(new Vector3(10f, 5f, 20f), new Vector3(10f, 9f, 30f));
+			Assert.Equal(10f, spot.x, 3);
+			Assert.Equal(5f, spot.y, 3);
+			Assert.Equal(20f + VillageLife.GuardBeside, spot.z, 3);
+		}
+
+		/// <summary>
+		/// Checks that the guard still stands GuardBeside from the merchant when the merchant's spot is the shop's middle
+		/// </summary>
+		[Fact]
+		public void GuardStandsBesideATraderAtTheShopsMiddle()
+		{
+			Vector3 trader = new Vector3(10f, 5f, 20f);
+			Vector3 spot = VillageLife.BesideTrader(trader, trader);
+			Assert.Equal(VillageLife.GuardBeside, Vector3.Distance(spot, trader), 3);
+			Assert.Equal(5f, spot.y, 3);
+		}
 	}
 }

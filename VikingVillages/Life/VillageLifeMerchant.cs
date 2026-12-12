@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// </summary>
 		private const float StallFromFire = 5f;
 		private const float StallReach = 1.5f;
-		private const float GuardBeside = 2.5f;
+		internal const float GuardBeside = 2.5f;
 
 		/// <summary>
 		/// How near an enemy has to be to the merchant for it to stop trading, in meters
@@ -69,12 +69,20 @@ namespace VikingVillages
 		private float guardStayUntil;
 
 		/// <summary>
-		/// At a city, the party's spot in the Merchant's shop, whether it has looked for it, and whether it found one (see
-		/// CityShopSpot)
+		/// At a city, the party's spot in the Merchant's shop, whether it has looked for it, whether it found one, and the
+		/// shop's middle (see CityShopSpot)
 		/// </summary>
 		private Vector3 partyShopSpot;
 		private bool partyShopLooked;
 		private bool hasPartyShopSpot;
+		private Vector3 shopMiddle;
+
+		/// <summary>
+		/// For the guard at a city, its spot beside the merchant's in the Merchant's shop, and the merchant's spot it was
+		/// worked out from (see GuardShopSpot)
+		/// </summary>
+		private Vector3 guardShopSpot;
+		private Vector3 guardShopFrom;
 
 		/// <summary>
 		/// The travelers and the vikings of merchants' parties this viking of the village has greeted, by ZDO (see
@@ -435,8 +443,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the merchant's spot by the fire - StallFromFire from the village's gathering fire, toward where the cart was
 		/// set down, on ground a viking can stand on - or else the village's middle. For the guard, the spot beside the
-		/// merchant's. At a city, the party's spot in the Merchant's shop, but the one by the plaza's fire while a Dvergr
-		/// envoy's mages keep with the Merchant
+		/// merchant's. At a city, the party's spot in the Merchant's shop (see CityShopSpot and GuardShopSpot), but the one
+		/// by the plaza's fire while a Dvergr envoy's mages keep with the Merchant
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 StallSpot()
@@ -451,7 +459,7 @@ namespace VikingVillages
 				}
 				if (hasPartyShopSpot)
 				{
-					return(partyShopSpot);
+					return((IsMerchant() ? partyShopSpot : GuardShopSpot()));
 				}
 			}
 			if (!hasStall)
@@ -478,8 +486,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a party's spot at a city - in the city's Merchant's shop, on its floor, for the merchant to idle and trade
-		/// in, and the guard to stand beside it
+		/// Finds a party's spot at a city - in the city's Merchant's shop, on its floor (see FloorSpot), for the merchant to
+		/// idle and trade in, noted on its ZDO for its guard to stand beside (see GuardShopSpot), or the one it noted
+		/// already. The guard's own spot on the floor is where it stands while the merchant hasn't noted one. Notes the
+		/// shop's middle too
 		/// </summary>
 		/// <param name="spot">Set to the spot</param>
 		/// <returns>False when the city has no Merchant's shop</returns>
@@ -492,8 +502,60 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			spot = FloorSpot(place.House);
+			shopMiddle = place.House.Center;
+			ZDO zdo = nview.GetZDO();
+			spot = (IsMerchant() ? zdo.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
+			if (spot == Vector3.zero)
+			{
+				spot = FloorSpot(place.House);
+				if (IsMerchant() && nview.IsOwner())
+				{
+					zdo.Set(Merchant.ShopSpotKey, spot);
+				}
+			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Gets the guard's spot in a city's Merchant's shop - GuardBeside from the spot its merchant noted, toward the
+		/// shop's middle (see BesideTrader), on ground a viking can stand on - or its own spot on the floor while the
+		/// merchant hasn't noted one
+		/// </summary>
+		/// <returns>The spot</returns>
+		private Vector3 GuardShopSpot()
+		{
+			ZDO merchant = Merchant.PartnerZdoOf(nview.GetZDO());
+			Vector3 trader = ((merchant != null) ? merchant.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
+			if (trader == Vector3.zero)
+			{
+				return(partyShopSpot);
+			}
+			if (trader != guardShopFrom)
+			{
+				guardShopFrom = trader;
+				guardShopSpot = BesideTrader(trader, shopMiddle);
+				if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, guardShopSpot, 1.5f, Pathfinding.AgentType.Humanoid))
+				{
+					guardShopSpot = valid;
+				}
+			}
+			return(guardShopSpot);
+		}
+
+		/// <summary>
+		/// Works out where the guard stands beside its merchant in a city's Merchant's shop - GuardBeside from the
+		/// merchant's spot, level with it, toward the shop's middle so it's on the shop's floor, or to one side when the
+		/// spot is the middle
+		/// </summary>
+		/// <param name="trader">The merchant's spot</param>
+		/// <param name="middle">The shop's middle</param>
+		/// <returns>The guard's spot</returns>
+		internal static Vector3 BesideTrader(Vector3 trader, Vector3 middle)
+		{
+			Vector3 way = middle - trader;
+			way.y = 0f;
+			way = ((way.sqrMagnitude > 0.01f) ? way.normalized : Vector3.right);
+			return(trader + way * GuardBeside);
 		}
 
 		/// <summary>
