@@ -1546,10 +1546,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Opens a closed door right in front of a viking as it walks into it, and closes each door it opened once it's
-		/// through and clear, unless someone stands in the doorway - called each AI update on the viking's owner
+		/// through and clear, unless someone stands in the doorway or it leaves them open for those walking in behind it -
+		/// called each AI update on the viking's owner
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		public static void Update(Character viking)
+		/// <param name="leaveOpen">Whether it leaves the doors it opened open for now, closing them once it no longer
+		/// does</param>
+		public static void Update(Character viking, bool leaveOpen)
 		{
 			if (viking == null)
 			{
@@ -1561,7 +1564,7 @@ namespace VikingVillages
 				ReleaseCrossing(state.CrossDoor, viking);
 				state.CrossDoor = null;
 				state.RouteDoor = null;
-				CloseBehind(state, viking.transform.position, true);
+				CloseBehind(state, viking.transform.position, true, false);
 				state.Opened.Clear();
 				return;
 			}
@@ -1580,7 +1583,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			CloseBehind(state, position, false);
+			CloseBehind(state, position, false, leaveOpen);
 		}
 
 		/// <summary>
@@ -2600,12 +2603,13 @@ namespace VikingVillages
 		/// CloseClearance from the door, or for a pen's gate CloseClearance from it on either side with their way no
 		/// longer going through it, so the animals don't walk out behind one that steps in and back out, once the door is
 		/// past its timeout and their way no longer goes through it, or at once when they're dead - and forgets doors that
-		/// are gone or closed already
+		/// are gone or closed already. While they leave doors open, only a dead viking's are closed
 		/// </summary>
 		/// <param name="state">The viking's state</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="dead">Whether the viking is dead, so every door they opened that can be closed is closed now</param>
-		private static void CloseBehind(VikingState state, Vector3 position, bool dead)
+		/// <param name="leaveOpen">Whether the viking leaves the doors it opened open for those walking in behind it</param>
+		private static void CloseBehind(VikingState state, Vector3 position, bool dead, bool leaveOpen)
 		{
 			for (int i = state.Opened.Count - 1; i >= 0; i--)
 			{
@@ -2629,7 +2633,7 @@ namespace VikingVillages
 				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
 				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
 				bool timedOut = (Time.time >= opened.Until && !ownWay);
-				if ((dead || through || timedOut) && CanSwing(door) && !IsOccupied(info))
+				if ((dead || ((through || timedOut) && !leaveOpen)) && CanSwing(door) && !IsOccupied(info))
 				{
 					AskDoor(door, 0);
 					state.Opened.RemoveAt(i);

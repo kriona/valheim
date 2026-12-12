@@ -82,6 +82,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is the Jarl or the Jarl's spouse walking an envoy's mages in or out - on its way in
+		/// while either mage keeping with the Jarl is still walking in with its escort, or seeing its mage out to the gate -
+		/// so it leaves the doors it opens for the mages and the others walking in behind it (see VikingDoors.Update)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool EscortsEnvoy()
+		{
+			if (job is SeeOffEnvoyJob)
+			{
+				return(true);
+			}
+			return(job is HostEnvoyJob host && host.Escorting());
+		}
+
+		/// <summary>
 		/// How far behind the mage it escorts gets before the Jarl or the Jarl's spouse walking with it stops to wait, in
 		/// meters, and how near it they keep seeing it off
 		/// </summary>
@@ -245,6 +260,16 @@ namespace VikingVillages
 			public bool Settled()
 			{
 				return(until >= 0f);
+			}
+
+			/// <summary>
+			/// Checks whether it's the Jarl or the Jarl's spouse while either mage keeping with the Jarl is still walking in
+			/// with its escort (see EnvoyLife.EscortedIn)
+			/// </summary>
+			/// <returns>True while one is</returns>
+			public bool Escorting()
+			{
+				return(profession == CityProfessions.Profession.Jarl && (EnvoyLife.EscortedIn(life.village, false) != null || EnvoyLife.EscortedIn(life.village, true) != null));
 			}
 
 			/// <summary>

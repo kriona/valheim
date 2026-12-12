@@ -2352,7 +2352,7 @@ namespace VikingVillages
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "raid", partStart);
 			UpdateTooFewFighting();
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "too few fighting", partStart);
-			VikingDoors.Update(humanoid);
+			VikingDoors.Update(humanoid, EscortsEnvoy());
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "doors", partStart);
 			bool hopping = UpdateHop();
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "hops", partStart);

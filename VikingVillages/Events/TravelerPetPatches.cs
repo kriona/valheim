@@ -270,7 +270,7 @@ namespace VikingVillages
 			}
 			if (pet.UsesDoors())
 			{
-				VikingDoors.Update(__instance.m_character);
+				VikingDoors.Update(__instance.m_character, false);
 			}
 			if (pet.Departing())
 			{
