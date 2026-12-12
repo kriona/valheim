@@ -33,7 +33,8 @@ namespace VikingVillages
 				__instance.m_body.position = bank;
 				__instance.transform.position = bank;
 				__instance.m_body.linearVelocity = Vector3.zero;
-				Plugin.Log.LogInfo("City: lifted " + __instance.GetHoverName() + " out of the moat at " + position.ToString("F0") + " onto its far side at " + bank.ToString("F0"));
+				Plugin.Log.LogInfo("City: lifted " + TestLog.Label(__instance) + " out of the moat at " + position.ToString("F0") + " onto its far side at " + bank.ToString("F0"));
+				TestLog.Count("City", "Lifted out of the moat");
 				return;
 			}
 			__instance.m_body.position = bank;
