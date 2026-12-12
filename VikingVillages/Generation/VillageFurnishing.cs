@@ -1895,7 +1895,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log the navmesh across the floor of the house a crafting station stands in (see
 		/// Layout.DescribeNavmesh), so a station the vikings can't get to shows whether its house's floor has too little
-		/// headroom for the navmesh or has headroom but no navmesh
+		/// headroom for the navmesh or has headroom but no navmesh. A house that can't be measured from its middle, like a
+		/// city building whose middle stands between its rooms, is measured from the floor under the station instead
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="station">The station</param>
@@ -1909,12 +1910,17 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Layout layout = Layout.Measure(house);
+				Layout layout = Layout.Measure(house, out string middleWhy);
+				if (layout != null)
+				{
+					return(layout.DescribeNavmesh(station));
+				}
+				layout = Layout.Measure(house, station.transform.position, "the station", out string stationWhy);
 				if (layout == null)
 				{
-					return("the house at " + house.Center.ToString("F0") + " couldn't be measured");
+					return("the house at " + house.Center.ToString("F0") + " couldn't be measured - from its middle: " + middleWhy + "; nor from the station: " + stationWhy);
 				}
-				return(layout.DescribeNavmesh(station));
+				return("measured from the station's floor, as from its middle it couldn't be: " + middleWhy + " - " + layout.DescribeNavmesh(station));
 			}
 			return("it stands in none of the village's houses");
 		}
@@ -2503,11 +2509,29 @@ namespace VikingVillages
 			/// <returns>The layout, or null when the house has no floor or walls to find</returns>
 			public static Layout Measure(VillagePaths.House house, out string why)
 			{
+				return(Measure(house, house.Center, "its middle", out why));
+			}
+
+			/// <summary>
+			/// Measures a house from the floor under a point in it - its floor there, which way the walls around it run and
+			/// how far they are, and what already stands on each cell of that floor - saying, when it can't, why not, for
+			/// the log. Measured from a point other than its middle, like a crafting station in a city building whose
+			/// middle stands between its rooms, it's the room around that point that's measured
+			/// </summary>
+			/// <param name="house">The house</param>
+			/// <param name="at">The point the floor is looked for under</param>
+			/// <param name="atName">What the point is, for the log, like "its middle"</param>
+			/// <param name="why">Why the house couldn't be measured - no floor under the point, no wall found or walls too
+			/// close together for a grid of 2 by 2 cells, or no cell of its floor free - with its half size and its floor's
+			/// height, or an empty string when it could</param>
+			/// <returns>The layout, or null when the house has no floor or walls to find</returns>
+			public static Layout Measure(VillagePaths.House house, Vector3 at, string atName, out string why)
+			{
 				why = "";
 				string size = "its half size " + house.HalfSize.ToString("F1") + "m";
-				if (!Floor(house.Center, out Vector3 middle))
+				if (!Floor(at, out Vector3 middle))
 				{
-					why = "no floor under its middle at " + house.Center.ToString("F1") + ", looked for from " + FloorSearchUp.ToString("F1") + "m above it down to " + FloorSearchDown.ToString("F1") + "m below that, " + size;
+					why = "no floor under " + atName + " at " + at.ToString("F1") + ", looked for from " + FloorSearchUp.ToString("F1") + "m above it down to " + FloorSearchDown.ToString("F1") + "m below that, " + size;
 					return(null);
 				}
 				Layout layout = new Layout();
