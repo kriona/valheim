@@ -780,6 +780,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Whether the viking has looked since it last got anywhere (see CheckStuck) for a way down off a bed, chair,
+		/// bench or table it's held up on top of (see ClimbOffFurniture), so the search for a way from there to the open
+		/// ground is made once each time it's held up
+		/// </summary>
+		private bool furnitureTried;
+
+		/// <summary>
+		/// Climbs a held-up viking down off the top of a bed, chair, bench or table it stands on (see FurnitureTops) onto
+		/// the navmesh on the floor beside it (see FloorBeside), when the spot it stands on has no way to the village's
+		/// open ground (see WayToOpenGround) - the top stands too little above the floor for ClimbDown to take it for one
+		/// it's stranded on, but too far to step down off, and the jumps that would get it down are kept for fences and
+		/// low walls, so it would turn back and forth up there until its walk is given up
+		/// </summary>
+		/// <returns>True when it climbed down</returns>
+		private bool ClimbOffFurniture()
+		{
+			if (village == null || Pathfinding.instance == null || attachPoint != null || inBed || humanoid.IsAttached() || !humanoid.IsOnGround())
+			{
+				return(false);
+			}
+			Collider under = humanoid.m_lastGroundCollider;
+			WearNTear piece = ((under != null) ? under.GetComponentInParent<WearNTear>() : null);
+			Vector3 feet = transform.position;
+			if (!FurnitureTops.Furniture(piece) || !FurnitureTops.OnTop(feet.y, piece.transform.position.y))
+			{
+				return(false);
+			}
+			if (WayToOpenGround(feet, village.RallyPoint(), out string own))
+			{
+				return(false);
+			}
+			float above = feet.y - piece.transform.position.y;
+			if (!FloorBeside(piece, out Vector3 floor, out int _))
+			{
+				TestLog.Count("Troubles", "stuck on top of furniture with no floor beside it to climb down to");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " is stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", but there's no navmesh on the floor beside it to climb down to");
+				}
+				return(false);
+			}
+			Vector3 down = PutAt(floor);
+			TestLog.Count("Troubles", "climbed down off furniture it was stuck on top of");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", so it climbs down to the floor beside it at " + down.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Counts the times in the last TwitchWindow seconds the viking started moving after standing still, and turned
 		/// back the other way after turning one way (see CountTurnBacks)
 		/// </summary>
@@ -1509,7 +1560,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
-		/// wedged against (see TrySidestep), then jumping whatever low thing is in its way, when it has stood still for
+		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
+		/// then jumping whatever low thing is in its way, when it has stood still for
 		/// HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
 		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
@@ -1573,6 +1625,7 @@ namespace VikingVillages
 				stuckSince = Time.time;
 				doorTried = false;
 				sidestepTried = false;
+				furnitureTried = false;
 				return(false);
 			}
 			// A door beside it, standing open across its way or shut in front of it, is opened or closed once before it
@@ -1588,6 +1641,16 @@ namespace VikingVillages
 			{
 				stuckSince = Time.time;
 				return(false);
+			}
+			// On top of furniture with no way from there to the open ground, it climbs down to the floor beside it, which
+			// starts its walk over from there
+			if (!furnitureTried && Time.time - stuckSince >= HopAfter)
+			{
+				furnitureTried = true;
+				if (ClimbOffFurniture())
+				{
+					return(false);
+				}
 			}
 			if (Time.time - stuckSince >= HopAfter && hops < HopsMax && Time.time >= nextHopTry)
 			{
@@ -1641,6 +1704,7 @@ namespace VikingVillages
 			hops = 0;
 			doorTried = false;
 			sidestepTried = false;
+			furnitureTried = false;
 			sidestepUntil = -1f;
 			hopRefusedLogged = false;
 			nextHopTry = 0f;
