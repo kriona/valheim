@@ -7,7 +7,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// kri_vv_navmesh path - works out the way a viking would take from where the player stands to the spot they look
-	/// at, on the humanoids' navmesh with the game's own query filter for them, draws it, and says why it stops short
+	/// at, on the humanoids' navmesh with the game's own query filter for them and the ladders' links, which the vikings
+	/// take and no other creature does (see LadderLinks), draws it, and says why it stops short
 	/// when it does: where it ends, where the navmesh ends past that toward the spot, how much room is above each, what
 	/// stands in a viking's space there and whether they lie on the edge between two navmesh tiles
 	/// </summary>
@@ -72,7 +73,7 @@ namespace VikingVillages
 				return;
 			}
 			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
-			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask };
 			float radius = settings.m_build.agentRadius;
 			float height = settings.m_build.agentHeight;
 			float tileSize = Pathfinding.instance.m_tileSize;

@@ -49,10 +49,11 @@ namespace VikingVillages
 		private const float MostRise = 1.2f;
 
 		/// <summary>
-		/// How long the way between two neighbors either side of a tile edge can be, through the links the game lays
-		/// along it, for the two to be linked, in meters
+		/// How long the way between two neighbors either side of a tile edge can be, through the links along it, for the
+		/// two to be linked, in meters - a link up stairs starts a little back from the edge and climbs as it crosses,
+		/// so the way through it is longer than the gap
 		/// </summary>
-		private const float SeamDetour = 3f;
+		private const float SeamDetour = 5f;
 
 		/// <summary>
 		/// How many columns on a point looks past empty ones for the next with navmesh - each tile's navmesh stops a
@@ -286,10 +287,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Links a point to each point of a neighboring column within MostRise of its height that the navmesh joins it to -
-		/// straight along it, or for two either side of a tile edge, by a way no longer than SeamDetour through the
-		/// links the game lays along the edge (see Pathfinding.ConnectAlongEdge), since a straight look along the
-		/// navmesh stops at every tile's edge
+		/// Links a point to each point of a neighboring column within MostRise of its height for each column between them
+		/// that the navmesh joins it to - straight along it, or for two either side of a tile edge, by a way no longer
+		/// than SeamDetour through the links the game lays along the edge (see Pathfinding.ConnectAlongEdge), since a
+		/// straight look along the navmesh stops at every tile's edge. The rise allowed grows with the columns crossed,
+		/// so stairs stay joined across the empty columns at a tile edge
 		/// </summary>
 		/// <param name="point">The point's index into the grid's points</param>
 		/// <param name="others">The neighboring column's points</param>
@@ -299,7 +301,8 @@ namespace VikingVillages
 			foreach (int other in others)
 			{
 				Vector3 to = Grid.Points[other];
-				if (Mathf.Abs(to.y - from.y) > MostRise)
+				float columns = Mathf.Max(1f, Mathf.Round(Utils.DistanceXZ(from, to) / Step));
+				if (Mathf.Abs(to.y - from.y) > MostRise * columns)
 				{
 					continue;
 				}

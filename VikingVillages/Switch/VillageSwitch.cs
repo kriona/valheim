@@ -62,7 +62,8 @@ namespace VikingVillages
 		/// dummies and who spars with them, the dvergr outposts
 		/// players were near, how the crops grow and which do the villages good, the Viking wards and which each player
 		/// reaches, the cities' sites, plans and Watch vikings, the fires whose path blockers were written to the log as
-		/// fitted to their flames, and the ladders linked for the vikings to climb - as the world is left, and as the
+		/// fitted to their flames, the ladders linked for the vikings to climb and the links across the navmesh tiles'
+		/// edges - as the world is left, and as the
 		/// mod is turned off, so it starts again from the villages' ZDOs once it's back on
 		/// </summary>
 		public static void ForgetNoted()
@@ -91,6 +92,7 @@ namespace VikingVillages
 			CityGates.Forget();
 			CityWatch.Forget();
 			LadderLinks.RemoveAll();
+			SeamLinks.RemoveAll();
 		}
 
 		/// <summary>
