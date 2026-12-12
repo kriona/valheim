@@ -117,7 +117,7 @@ namespace VikingVillages.Tests
 		[InlineData("Portal_Hub", 16, 55, 0)]
 		[InlineData("Wall_Segment", 6, 0, 0)]
 		[InlineData("Gate", 6, 16, 0)]
-		[InlineData("Tower", 4, 0, 0)]
+		[InlineData("Tower", 2, 0, 20)]
 		[InlineData("Wall_Stairs", 5, 2, 4)]
 		public void TakesGroundMarkers(string name, int markers, int dirt, int paved)
 		{
@@ -134,6 +134,53 @@ namespace VikingVillages.Tests
 			{
 				Assert.All(design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker), (VillageBlueprints.Part part) => Assert.True(part.Position.y > 0.05f));
 			}
+		}
+
+		/// <summary>
+		/// Checks that no city design has a 1x1 grausten floor under one of its ground markers, which would be built below
+		/// the ground rather than paving it - a mistake saved in PlanBuild, named with where it is
+		/// </summary>
+		[Fact]
+		public void PavesNoGroundUnderItsMarkers()
+		{
+			List<string> errors = new List<string>();
+			foreach (string resource in VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder))
+			{
+				errors.AddRange(CityDesigns.PavingErrors(VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(resource))));
+			}
+			Assert.True(errors.Count == 0, string.Join("\n", errors));
+		}
+
+		/// <summary>
+		/// Checks that a 1x1 grausten floor reaching under a ground marker is found, turned or not, and one under a 1x1 wood
+		/// floor marking paving, one only touching a marker's edge, one below a higher floor or too far below are not
+		/// </summary>
+		[Fact]
+		public void FindsGraustenUnderGroundMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.GroundMarker, Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.GroundMarker, Position = new Vector3(10f, 1f, 0f), Rotation = new Quaternion(0f, 0.3826834f, 0f, 0.9238795f) });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.GroundMarker, Position = new Vector3(20f, 4f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(30f, 1f, 0f), Rotation = Quaternion.identity });
+			// Under the first marker, and half under it
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(0.5f, 0.75f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(1f, 0.75f, -0.5f), Rotation = Quaternion.identity });
+			// Only touching its edge, and too far below it
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(-1.5f, 0.75f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(0f, -0.5f, 0f), Rotation = Quaternion.identity });
+			// Under the turned marker's corner, which reaches 1.41m along the x axis turned 45 degrees
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(11.3f, 0.75f, 0f), Rotation = Quaternion.identity });
+			// Under a 2x2 wood floor above the marking layer, and under the 1x1 wood floor marking paving
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(20f, 3.75f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(30f, 0.75f, 0f), Rotation = Quaternion.identity });
+			List<string> errors = CityDesigns.PavingErrors(design);
+			Assert.Equal(3, errors.Count);
+			Assert.Contains("(0.50, 0.75, 0.50)", errors[0]);
+			Assert.Contains("(1.00, 0.75, -0.50)", errors[1]);
+			Assert.Contains("(11.30, 0.75, 0.00)", errors[2]);
+			CityDesigns.TakeGroundMarkers(design);
+			Assert.Empty(CityDesigns.PavingErrors(design));
 		}
 
 		/// <summary>

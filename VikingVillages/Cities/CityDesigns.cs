@@ -57,6 +57,13 @@ namespace VikingVillages
 		private const float PavedBelow = 1f;
 
 		/// <summary>
+		/// How far from a ground marker's spot, along each of its sides, a 1x1 grausten floor's spot can be and still
+		/// reach under it, in meters - the 2x2 floor's half and the 1x1's half, less a little so one only touching its
+		/// edge doesn't count
+		/// </summary>
+		private const float MarkerOverlap = 1.45f;
+
+		/// <summary>
 		/// How far apart in height the floors of the marking layer can lie, in meters
 		/// </summary>
 		private const float MarkerLayer = 0.05f;
@@ -82,6 +89,11 @@ namespace VikingVillages
 		/// What's missing for a city to be built, or null when nothing is
 		/// </summary>
 		public string Missing;
+
+		/// <summary>
+		/// What's wrong in the designs, a line for each mistake found (see PavingErrors)
+		/// </summary>
+		public List<string> Errors = new List<string>();
 
 		private static CityDesigns loaded;
 
@@ -109,6 +121,10 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogWarning("Cities can't be built: " + loaded.Missing);
 			}
+			foreach (string error in loaded.Errors)
+			{
+				Plugin.Log.LogError("City: " + error);
+			}
 			return(loaded);
 		}
 
@@ -126,6 +142,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				designs.Errors.AddRange(PavingErrors(design));
 				TakeGroundMarkers(design);
 				string name = Path.GetFileNameWithoutExtension(design.File);
 				if (Is(name, PlazaName))
@@ -263,6 +280,71 @@ namespace VikingVillages
 			float below = square.Position.y - part.Position.y;
 			Vector2 across = new Vector2(part.Position.x - square.Position.x, part.Position.z - square.Position.z);
 			return(below >= 0f && below <= PavedBelow && across.magnitude <= PavedAcross);
+		}
+
+		/// <summary>
+		/// Describes each 1x1 grausten floor a design has right under one of its ground markers, the lowest layer of its
+		/// 2x2 wood floors - a mistake in the design, since a square of ground to pave is marked with a 1x1 wood floor over
+		/// the grausten (see TakeGroundMarkers), and under a 2x2 one the grausten is built as it is, below the ground.
+		/// Looked for before the ground markers are taken out
+		/// </summary>
+		/// <param name="design">The design, its ground markers still in it</param>
+		/// <returns>A line for each, none for a design without the mistake or with its markers taken out</returns>
+		internal static List<string> PavingErrors(VillageBlueprints.Design design)
+		{
+			List<string> errors = new List<string>();
+			if (design.GroundMarked)
+			{
+				return(errors);
+			}
+			float markers = float.MaxValue;
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				if (part.Prefab == GroundMarker)
+				{
+					markers = Mathf.Min(markers, part.Position.y);
+				}
+			}
+			List<VillageBlueprints.Part> layer = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && part.Position.y - markers <= MarkerLayer);
+			string name = ((design.File != null) ? Path.GetFileNameWithoutExtension(design.File) : design.Name);
+			foreach (VillageBlueprints.Part stone in design.Parts)
+			{
+				if (stone.Prefab != PavedMarker)
+				{
+					continue;
+				}
+				VillageBlueprints.Part marker = layer.Find((VillageBlueprints.Part floor) => UnderMarker(stone, floor));
+				if (marker != null)
+				{
+					errors.Add("the design " + name + " has a 1x1 grausten floor at " + stone.Position.ToString("F2") + " under the 2x2 wood floor at " + marker.Position.ToString("F2") + " that marks its ground - mark ground to pave with a 1x1 wood floor over the grausten");
+				}
+			}
+			return(errors);
+		}
+
+		/// <summary>
+		/// Checks whether a piece lies under a ground marker - below it by at most PavedBelow, and reaching under its
+		/// square seen from above, measured along the marker's own sides (see MarkerOverlap)
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <param name="marker">The ground marker, a 2x2 wood floor</param>
+		/// <returns>True when it does</returns>
+		internal static bool UnderMarker(VillageBlueprints.Part part, VillageBlueprints.Part marker)
+		{
+			float below = marker.Position.y - part.Position.y;
+			if (below < 0f || below > PavedBelow)
+			{
+				return(false);
+			}
+			// The marker's turn undone by its conjugate, which a unit quaternion's inverse is - with no turn read, it has none
+			Quaternion turn = marker.Rotation;
+			if (turn.x == 0f && turn.y == 0f && turn.z == 0f && turn.w == 0f)
+			{
+				turn = Quaternion.identity;
+			}
+			Quaternion undo = new Quaternion(-turn.x, -turn.y, -turn.z, turn.w);
+			Vector3 local = undo * (part.Position - marker.Position);
+			return(Mathf.Abs(local.x) < MarkerOverlap && Mathf.Abs(local.z) < MarkerOverlap);
 		}
 
 		/// <summary>
