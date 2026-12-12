@@ -61,5 +61,25 @@ namespace VikingVillages.Tests
 			}
 			Assert.NotEqual(CityWatch.GatePoint(Line, Gate, 0, CityWatch.GateWorkIn).x, CityWatch.GatePoint(Line, Gate, 1, CityWatch.GateWorkIn).x);
 		}
+
+		/// <summary>
+		/// Checks that a guard held up on its way works the gates from where it stands only near its spot, inside the
+		/// gate and on the city's ground - not in the gateway on the gate's line, outside it, farther off or up on the
+		/// walls
+		/// </summary>
+		[Fact]
+		public void WorksTheGatesFromNearItsSpot()
+		{
+			Vector2 work = CityWatch.GatePoint(Line, Gate, 0, CityWatch.GateWorkIn);
+			Vector3 spot = new Vector3(work.x, 10f, work.y);
+			Vector3 gate = new Vector3(Gate.x, 10f, Gate.y);
+			Vector2 inward = CityWatch.Inward(Line, Gate);
+			Assert.True(VillageLife.WorksGatesFrom(spot, spot, gate, inward));
+			Assert.True(VillageLife.WorksGatesFrom(new Vector3(spot.x - 0.5f, 10.2f, 39f), spot, gate, inward));
+			Assert.False(VillageLife.WorksGatesFrom(new Vector3(spot.x - 0.5f, 10f, 39.7f), spot, gate, inward));
+			Assert.False(VillageLife.WorksGatesFrom(new Vector3(0f, 10f, 41f), spot, gate, inward));
+			Assert.False(VillageLife.WorksGatesFrom(new Vector3(-spot.x, 10f, spot.z), spot, gate, inward));
+			Assert.False(VillageLife.WorksGatesFrom(new Vector3(spot.x, 13f, spot.z), spot, gate, inward));
+		}
 	}
 }

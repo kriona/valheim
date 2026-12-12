@@ -20,6 +20,16 @@ namespace VikingVillages
 		private const float GateWorkTimeout = 60f;
 
 		/// <summary>
+		/// How long a guard held up on its way to its spot inside the gate waits before working the gates from where it
+		/// stands, and how near the spot, how far in past the gate's line and how near the city's ground it has to be to
+		/// reach them from there, in seconds and meters (see WorksGatesFrom)
+		/// </summary>
+		private const float GateWorkHeldFor = 3f;
+		private const float GateWorkNear = 3f;
+		private const float GateWorkInside = 0.5f;
+		private const float GateWorkRise = 1f;
+
+		/// <summary>
 		/// Finds a city's gates waiting for this viking to open or close them - one of the Watch on watch at a gate's
 		/// place, the one on the ground at once and the one on the wall once they've waited a while (see
 		/// CityGates.WorksGates)
@@ -41,7 +51,24 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 at = plan.Walls.Gates[gate];
 			Vector2 spot = CityWatch.GatePoint(plan.Walls.Line, at, role.Index % 2, CityWatch.GateWorkIn);
-			return(new GateWorkJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), open));
+			return(new GateWorkJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), CityWatch.Inward(plan.Walls.Line, at), open));
+		}
+
+		/// <summary>
+		/// Checks whether a guard held up on its way to its spot inside the gate can work the gates from where it stands -
+		/// within GateWorkNear of the spot, at least GateWorkInside in past the gate's line, so it stands inside the
+		/// gate rather than in the gateway outside it, and within GateWorkRise of the city's ground, not up on the walls
+		/// </summary>
+		/// <param name="here">Where the guard stands</param>
+		/// <param name="spot">Its spot inside the gate</param>
+		/// <param name="gate">The gate's opening, at the city's ground</param>
+		/// <param name="inward">The way into the city from the gate</param>
+		/// <returns>True when it can</returns>
+		internal static bool WorksGatesFrom(Vector3 here, Vector3 spot, Vector3 gate, Vector2 inward)
+		{
+			Vector2 fromSpot = new Vector2(here.x - spot.x, here.z - spot.z);
+			Vector2 fromGate = new Vector2(here.x - gate.x, here.z - gate.z);
+			return(fromSpot.magnitude <= GateWorkNear && Vector2.Dot(fromGate, inward) >= GateWorkInside && Mathf.Abs(here.y - gate.y) <= GateWorkRise);
 		}
 
 		/// <summary>
@@ -51,6 +78,7 @@ namespace VikingVillages
 		{
 			private readonly Vector3 spot;
 			private readonly Vector3 gate;
+			private readonly Vector2 inward;
 			private bool open;
 			private float workAt = -1f;
 			private float nextTry;
@@ -63,11 +91,13 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="spot">Where it stands to work the gate, just inside it</param>
 			/// <param name="gate">The gate's opening</param>
+			/// <param name="inward">The way into the city from the gate</param>
 			/// <param name="open">True to open the gates</param>
-			public GateWorkJob(VillageLife owner, Vector3 spot, Vector3 gate, bool open) : base(owner)
+			public GateWorkJob(VillageLife owner, Vector3 spot, Vector3 gate, Vector2 inward, bool open) : base(owner)
 			{
 				this.spot = spot;
 				this.gate = gate;
+				this.inward = inward;
 				this.open = open;
 			}
 
@@ -84,7 +114,8 @@ namespace VikingVillages
 			/// Walks to its spot inside the gate, running from afar, then faces it and reaches out, shouting that the
 			/// gates are opening or closing (see CityGates.WorkLines), the gates moving a moment later - waiting there
 			/// while someone on or under a drawbridge holds them (see CityGates.HeldBy), and reaching out again once
-			/// they're clear
+			/// they're clear. Held up on the way for GateWorkHeldFor near enough the spot to reach the gates, like by a
+			/// crowd at the gate, it works them from where it stands (see WorksGatesFrom)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once the gates are as they should be, its watch is over, it can't get there or it has given
@@ -103,11 +134,23 @@ namespace VikingVillages
 				if (!reached)
 				{
 					bool far = Utils.DistanceXZ(life.transform.position, spot) > GateWorkRunFrom;
-					if (!life.Go(dt, spot, GateWorkReach, far))
+					bool arrived = life.Go(dt, spot, GateWorkReach, far);
+					bool heldUp = (arrived ? life.moveFailed : Time.time - life.stuckSince >= GateWorkHeldFor);
+					if (heldUp && WorksGatesFrom(life.transform.position, spot, gate, inward))
+					{
+						life.ai.StopMoving();
+						life.moveFailed = false;
+						TestLog.Count("City", "Gate guards working the gates from where they're held up");
+						if (TestLog.On || Player.m_debugMode)
+						{
+							Plugin.Log.LogInfo("City: " + TestLog.Name(life.humanoid, "F1") + " is held up on its way to its spot at " + spot.ToString("F1") + " to " + (open ? "open" : "close") + " the gates, " + Utils.DistanceXZ(life.transform.position, spot).ToString("F1") + "m from it, so it works them from where it stands");
+						}
+					}
+					else if (!arrived)
 					{
 						return(false);
 					}
-					if (life.moveFailed)
+					else if (life.moveFailed)
 					{
 						return(true);
 					}
