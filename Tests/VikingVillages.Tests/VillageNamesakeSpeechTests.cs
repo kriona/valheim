@@ -16,6 +16,7 @@ namespace VikingVillages.Tests
 			Assert.True(VillageNamesakeSpeech.IsNamesake("Ragna the Bold", "ragna"));
 			Assert.True(VillageNamesakeSpeech.IsNamesake("Ragna the Bold", "Ragna the Bold"));
 			Assert.True(VillageNamesakeSpeech.IsNamesake("Bjørn", "Bjorn"));
+			Assert.True(VillageNamesakeSpeech.IsNamesake("Björn", "Bjorn"));
 			Assert.True(VillageNamesakeSpeech.IsNamesake(" Ulf ", "Ulf"));
 		}
 

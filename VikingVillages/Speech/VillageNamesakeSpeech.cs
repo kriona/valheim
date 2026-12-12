@@ -80,7 +80,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village goes by a viking's name - its whole name or its first, whatever its case, taking an
-		/// "ø" as an "o"
+		/// "ø" or "ö" as an "o"
 		/// </summary>
 		/// <param name="viking">The viking's name, with any byname after it, like "Ragna the Bold", or ""</param>
 		/// <param name="village">The village's name, or ""</param>
@@ -170,13 +170,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets a name the way it's compared - trimmed, with an "ø" as an "o"
+		/// Gets a name the way it's compared - trimmed, with an "ø" or "ö" as an "o"
 		/// </summary>
 		/// <param name="name">The name, or null</param>
 		/// <returns>The name to compare</returns>
 		private static string Plain(string name)
 		{
-			return((name ?? "").Trim().Replace('ø', 'o').Replace('Ø', 'O'));
+			return((name ?? "").Trim().Replace('ø', 'o').Replace('Ø', 'O').Replace('ö', 'o').Replace('Ö', 'O'));
 		}
 	}
 }

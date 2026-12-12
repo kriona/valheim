@@ -4,37 +4,39 @@ Every name the Vikings and villages of [Viking Villages](README.md) are given. A
 
 ## Male Names
 
-Agnar, Åke, Alf, Alrik, Ari, Arnbjorn, Arne, Arnfinn, Arngrim, Arnkel, Arnljot, Arnor, Arnulf, Asbjorn, Asgeir,
-Asger, Askel, Aslak, Asmund, Asvald, Atli, Audun, Bard, Bersi, Birger, Bjarki, Bjarni, Bjørn, Bo, Bodvar,
-Bolli, Bram, Brand, Brodd, Brynjolf, Bui, Dag, Dagfinn, Egil, Eigil, Eilif, Einar, Eindride, Eldgrim, Erik,
-Erling, Eskil, Eyjolf, Eystein, Eyvind, Finn, Finnbogi, Flosi, Fridleif, Frode, Gamli, Gaut, Geir, Gellir,
-Gest, Gisli, Gizur, Godfred, Gorm, Grettir, Grim, Grimkel, Grimolf, Gudbrand, Gudleif, Gudmund, Gunnar,
-Gunnbjorn, Gunnlaug, Gunnstein, Guthorm, Gyrd, Hafgrim, Haki, Håkon, Halfdan, Hallbjorn, Hallfred, Hallkel,
-Hallvard, Halvar, Hans, Harald, Harek, Hauk, Hedin, Helgi, Hemming, Hergils, Herjolf, Hjalmar, Hjalti, Hjorleif,
-Hogni, Holmstein, Hord, Hoskuld, Hrafn, Hrafnkel, Hrani, Hrapp, Hroald, Hromund, Hrut, Hvitserk, Illugi,
-Ingimar, Ingimund, Ingjald, Ingolf, Ingvar, Isleif, Ivar, Jökull, Jostein, Kalf, Kari, Ketil, Ketilbjorn,
-Kjartan, Kjell, Knud, Kodran, Kristoff, Kol, Kolbein, Kolgrim, Kolskegg, Kormak, Lambi, Leif, Ljot, Magnus, Nils, Njal,
-Oddbjorn, Ofeig, Ogmund, Olaf, Olvir, Onund, Orlyg, Orm, Orvar, Ospak, Otho, Otkel, Ottar, Ove, Ozur, Ragnar,
-Ragnvald, Rolf, Rorik, Runolf, Saemund, Saxi, Sighvat, Sigmund, Sigtrygg, Sigvald, Sindre, Skapti,
-Skarde, Skarphedin, Skeggi, Skjold, Skuli, Snaebjorn, Snorri, Solvi, Sorli, Soti, Starkad, Steinar, Steinthor,
-Sten, Stig, Sturla, Styr, Svart, Svein, Sven, Sverre, Teit, Thjodolf, Thorarin, Thorbjorn, Thorfinn, Thorgeir,
-Thorgils, Thorgrim, Thorkel, Thorleif, Thormod, Thorodd, Thorolf, Thorvard, Thrain, Thrand, Tjorvi, Toke,
-Torsten, Torvald, Tostig, Trygve, Ubbe, Ulf, Ulfar, Ulfkel, Ulfljot, Ulfric, Vagn, Valbrand, Valdemar, Valgard,
-Vandrad, Vebjorn, Vermund, Vestein, Vigfus, Viggo, Vigleik
+Agnar, Åke, Alf, Alrik, Alvar, Ari, Arnbjorn, Arne, Arnfinn, Arngrim, Arnkel, Arnljot, Arnor, Arnulf, Asbjorn,
+Asgeir, Asger, Askel, Aslak, Asmund, Asvald, Atli, Audun, Bard, Bersi, Birger, Bjarki, Bjarni, Björn, Bo,
+Bodvar, Bolli, Botvid, Bram, Brand, Brodd, Brynjolf, Bui, Dag, Dagfinn, Egil, Eigil, Eilif, Einar, Eindride,
+Eldgrim, Erik, Erling, Eskil, Eyjolf, Eystein, Eyvind, Finn, Finnbogi, Fjalar, Fjolnir, Flosi, Folke, Fridleif,
+Frode, Gamli, Gauti, Geir, Gellir, Gest, Gisli, Gizur, Gloin, Godfred, Gorm, Grettir, Grim, Grimkel, Grimolf,
+Gudbrand, Gudleif, Gudmund, Gunnar, Gunnbjorn, Gunnlaug, Gunnstein, Guthorm, Gyrd, Hafgrim, Haki, Hakon,
+Halfdan, Hallbjörn, Hallfred, Hallkel, Hallvard, Halvar, Hans, Harald, Harek, Hauk, Hedin, Helgi, Hemming,
+Hergils, Herjolf, Hjalmar, Hjalti, Hjorleif, Hogni, Holmstein, Hord, Hoskuld, Hrafn, Hrafnkel, Hrani, Hrapp,
+Hroald, Hromund, Hrut, Hvitserk, Illugi, Ingimar, Ingimund, Ingjald, Ingolf, Ingvar, Isleif, Ivar, Jökull,
+Jörgen, Jostein, Kalf, Kari, Karsten, Ketilbjorn, Kjartan, Kjell, Kjettil, Knut, Kodran, Kol, Kolbein, Kolgrim,
+Kolskegg, Kormak, Kristoff, Lambi, Lars, Leif, Ljot, Magnus, Nils, Njal, Oddbjorn, Ofeig, Ogmund, Olaf, Olvir,
+Onund, Orlyg, Orm, Orvar, Ospak, Otho, Otkel, Ottar, Ove, Ozur, Ragnar, Ragnvald, Rolf, Rorik, Rune, Runolf,
+Saemund, Sighvat, Sigmund, Sigtrygg, Sigvald, Sindre, Skapti, Skarde, Skarpe, Skarphedin, Skeggi, Skjold,
+Skuli, Snaebjorn, Snari, Snorri, Solvi, Sorli, Soti, Starkad, Steinar, Steinthor, Sten, Stig, Sturla, Styr,
+Sune, Svart, Sveid, Svein, Sven, Sverre, Teit, Thjodolf, Thorarin, Thorbjörn, Thorfinn, Thorgeir, Thorgils,
+Thorgrim, Thorkel, Thorleif, Thormod, Thorodd, Thorolf, Thorvard, Thrain, Thrand, Tjarve, Tjorvi, Toke,
+Torstein, Torvald, Tostig, Trygve, Ubbe, Udd, Ulf, Ulfar, Ulfkel, Ulfljot, Ulfric, Vagn, Valbrand, Valdemar,
+Valgard, Vandrad, Vebjorn, Vermund, Vestein, Vigfus, Viggo, Vigleik
 
 ## Female Names
 
-Agda, Aldis, Alfdis, Alfhild, Alva, Anna, Arnbjorg, Arndis, Arnfrid, Arnora, Åsa, Asdis, Aslaug, Asleif, Asny, Asta,
-Astrid, Asvor, Aud, Audbjorg, Bera, Bergdis, Bergljot, Bergthora, Birna, Bjorg, Bodil, Borghild, Borgny,
-Brynja, Dagmar, Dagny, Dagrun, Dalla, Eldbjorg, Eldrid, Elsa, Embla, Erna, Estrid, Eydis, Eyja,
-Freydis, Freygerd, Frida, Fridgerd, Geirlaug, Geirrid, Grima, Gro, Gudfinna, Gudlaug, Gudny, Gudrid,
-Gudrun, Gunhild, Gunnbjorg, Gunnvor, Gyda, Gyrid, Halla, Hallbera, Halldis, Hallfrid, Hallgerd, Hallveig,
-Helga, Herborg, Herdis, Hervor, Hilda, Hildigunn, Hjordis, Hlif, Honeymaren, Hrafnhild, Hrefna, Iduna, Inga, Ingibjorg, Ingigerd,
-Ingileif, Ingrid, Ingunn, Jodis, Jofrid, Jorunn, Kara, Kata, Katla, Kolbrun, Kolfinna, Lagertha, Liv, Maeva,
-Maja, Oda, Oddbjorg, Oddny, Ormhild, Osk, Ragna, Ragnfrid, Ragnheid, Ragnhild, Rannveig, Revna, Runa,
-Saeunn, Signe, Sigrid, Siv, Snaefrid, Solbjorg, Solrun, Solveig, Solvor, Steinunn, Steinvor,
-Svala, Svanhild, Svava, Thjodhild, Thorbjorg, Thordis, Thorgerd, Thorhild, Thorkatla, Thorlaug, Thyra, Torunn,
-Tove, Turid, Ulfhild, Ulfrun, Unn, Valborg, Valdis, Valgerd, Vigdis, Vilborg, Ylva, Yngvild, Yrsa
+Agda, Agnhild, Aldis, Alfdis, Alfhild, Alva, Anna, Arnbjorg, Arndis, Arnfrid, Arnora, Asdis, Åse, Aslaug,
+Asleif, Asny, Asta, Astrid, Asvor, Aud, Audbjorg, Bera, Bergdis, Bergljot, Bergthora, Birna, Bjorg, Bodil,
+Borghild, Borgny, Bothild, Brynja, Dagmar, Dagny, Dagrun, Dalla, Disa, Eivor, Eldbjorg, Eldrid, Elsa, Embla,
+Erna, Estrid, Eydis, Eyja, Freydis, Freygerd, Frida, Fridgerd, Geirlaug, Geirrid, Gerda, Gertrud, Gislaug,
+Grima, Gro, Gudfinna, Gudlaug, Gudny, Gudrid, Gudrun, Gunhild, Gunnbjorg, Gunvor, Gyda, Gyrid, Halla, Hallbera,
+Halldis, Hallfrid, Hallgerd, Hallveig, Helga, Herborg, Herdis, Herja, Hervor, Hilda, Hildigunn, Hjördis, Hlif,
+Holmfridur, Honeymaren, Hrafnhild, Hrefna, Hunvor, Iduna, Inga, Ingeborg, Ingibjorg, Ingigerd, Ingileif,
+Ingrid, Ingunn, Jodis, Jofrid, Jorunn, Kara, Kata, Katla, Kolbrun, Kolfinna, Lagertha, Liv, Maeva, Maja, Nefja,
+Oda, Oddbjorg, Oddny, Ormhild, Osk, Ragna, Ragnfrid, Ragnheid, Ragnhild, Rannveig, Revna, Saeunn, Saxa, Signe,
+Sigrid, Siv, Snaefrid, Solbjorg, Solrun, Solveig, Solvor, Steinunn, Steinvor, Svala, Svanhild, Svava,
+Thjodhild, Thora, Thorbjorg, Thordis, Thorgerd, Thorhild, Thorkatla, Thorlaug, Thyra, Torunn, Tove, Turid,
+Ulfhild, Ulfrun, Unna, Valborg, Valdis, Valgerd, Vedis, Verun, Vigdis, Vilborg, Ylva, Yngvild, Yrr, Yrsa
 
 ## Bynames
 

@@ -87,46 +87,51 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] MaleNames =
 		{
-			"Åke", "Alrik", "Arne", "Asger", "Birger", "Bo", "Bram", "Brand", "Knud", "Dag", "Egil", "Einar", "Erik",
-			"Erling", "Eyvind", "Frode", "Gorm", "Gunnar", "Håkon", "Halfdan", "Halvar", "Harald", "Hjalmar",
+			"Åke", "Alrik", "Arne", "Asger", "Birger", "Bo", "Bram", "Brand", "Knut", "Dag", "Egil", "Einar", "Erik",
+			"Erling", "Eyvind", "Frode", "Gorm", "Gunnar", "Hakon", "Halfdan", "Halvar", "Harald", "Hjalmar",
 			"Ivar", "Kari", "Kjell", "Leif", "Magnus", "Nils", "Olaf", "Orm", "Ove", "Ragnar", "Rolf",
-			"Sindre", "Snorri", "Sten", "Stig", "Sven", "Torsten", "Trygve", "Ulf", "Ulfric", "Valdemar", "Viggo",
-			"Grettir", "Njal", "Gisli", "Thorfinn", "Ketil", "Hallvard", "Ragnvald", "Torvald", "Asmund", "Ottar", "Ulfar",
+			"Sindre", "Snorri", "Sten", "Stig", "Sven", "Torstein", "Trygve", "Ulf", "Ulfric", "Valdemar", "Viggo",
+			"Grettir", "Njal", "Gisli", "Thorfinn", "Kjettil", "Hallvard", "Ragnvald", "Torvald", "Asmund", "Ottar", "Ulfar",
 			"Steinar", "Geir", "Grim", "Hauk", "Orvar", "Svein", "Bard", "Toke", "Skarde",
 			"Agnar", "Alf", "Ari", "Arnbjorn", "Arnfinn", "Arngrim", "Arnkel", "Arnljot", "Arnor", "Arnulf", "Asbjorn",
-			"Asgeir", "Askel", "Aslak", "Asvald", "Atli", "Audun", "Bersi", "Bjarki", "Bjarni", "Bjørn", "Bodvar", "Bolli",
+			"Asgeir", "Askel", "Aslak", "Asvald", "Atli", "Audun", "Bersi", "Bjarki", "Bjarni", "Björn", "Bodvar", "Bolli",
 			"Brodd", "Brynjolf", "Bui", "Dagfinn", "Eigil", "Eilif", "Eindride", "Eldgrim", "Eskil", "Eyjolf", "Eystein",
-			"Finn", "Finnbogi", "Flosi", "Fridleif", "Gamli", "Gaut", "Gellir", "Gest", "Gizur", "Godfred", "Grimkel",
+			"Finn", "Finnbogi", "Flosi", "Fridleif", "Gamli", "Gauti", "Gellir", "Gest", "Gizur", "Godfred", "Grimkel",
 			"Grimolf", "Gudbrand", "Gudleif", "Gudmund", "Gunnbjorn", "Gunnlaug", "Gunnstein", "Guthorm", "Gyrd", "Hafgrim",
-			"Haki", "Hallbjorn", "Hallfred", "Hallkel", "Harek", "Hedin", "Helgi", "Hemming", "Hergils", "Herjolf", "Hjalti",
+			"Haki", "Hallbjörn", "Hallfred", "Hallkel", "Harek", "Hedin", "Helgi", "Hemming", "Hergils", "Herjolf", "Hjalti",
 			"Hjorleif", "Hogni", "Holmstein", "Hord", "Hoskuld", "Hrafn", "Hrafnkel", "Hrani", "Hrapp", "Hroald", "Hromund",
 			"Hrut", "Hvitserk", "Illugi", "Ingimar", "Ingimund", "Ingjald", "Ingolf", "Ingvar", "Isleif", "Jökull", "Jostein",
 			"Kalf", "Ketilbjorn", "Kjartan", "Kodran", "Kol", "Kolbein", "Kolgrim", "Kolskegg", "Kormak", "Lambi", "Ljot",
 			"Oddbjorn", "Ofeig", "Ogmund", "Olvir", "Onund", "Orlyg", "Ospak", "Otho", "Otkel", "Ozur", "Rorik", "Runolf",
-			"Saemund", "Saxi", "Sighvat", "Sigmund", "Sigtrygg", "Sigvald", "Skapti", "Skarphedin", "Skeggi", "Skjold",
+			"Saemund", "Rune", "Sighvat", "Sigmund", "Sigtrygg", "Sigvald", "Skapti", "Skarphedin", "Skeggi", "Skjold",
 			"Skuli", "Snaebjorn", "Solvi", "Sorli", "Soti", "Starkad", "Steinthor", "Sturla", "Styr", "Svart", "Sverre",
-			"Teit", "Thjodolf", "Thorarin", "Thorbjorn", "Thorgeir", "Thorgils", "Thorgrim", "Thorkel", "Thorleif",
+			"Teit", "Thjodolf", "Thorarin", "Thorbjörn", "Thorgeir", "Thorgils", "Thorgrim", "Thorkel", "Thorleif",
 			"Thormod", "Thorodd", "Thorolf", "Thorvard", "Thrain", "Thrand", "Tjorvi", "Tostig", "Ubbe", "Ulfkel",
 			"Ulfljot", "Vagn", "Valbrand", "Valgard", "Vandrad", "Vebjorn", "Vermund", "Vestein", "Vigfus", "Vigleik",
+			"Alvar", "Botvid", "Fjalar", "Fjolnir", "Folke", "Gloin", "Jörgen", "Karsten", "Lars", "Skarpe", "Snari",
+			"Sune", "Sveid", "Tjarve", "Udd",
 			"Kristoff", "Hans"
 		};
 		internal static readonly string[] FemaleNames =
 		{
 			"Alva", "Asta", "Astrid", "Bodil", "Borghild", "Dagmar", "Dagny", "Embla", "Estrid",
 			"Frida", "Gro", "Gudrun", "Gunhild", "Helga", "Hilda", "Inga", "Ingrid", "Jorunn", "Kara", "Liv", "Maeva",
-			"Maja", "Oda", "Ragna", "Ragnhild", "Revna", "Runa", "Sigrid", "Signe", "Siv", "Solveig",
-			"Thyra", "Tove", "Turid", "Ulfhild", "Unn", "Valdis", "Vigdis", "Aud", "Freydis", "Gudrid", "Hallgerd", "Aslaug",
+			"Maja", "Oda", "Ragna", "Ragnhild", "Revna", "Saxa", "Sigrid", "Signe", "Siv", "Solveig",
+			"Thyra", "Tove", "Turid", "Ulfhild", "Unna", "Valdis", "Vigdis", "Aud", "Freydis", "Gudrid", "Hallgerd", "Aslaug",
 			"Hervor", "Lagertha", "Thordis", "Gyda", "Ingunn", "Bergljot", "Svanhild", "Alfhild", "Ylva",
 			"Yrsa", "Torunn",
-			"Agda", "Aldis", "Alfdis", "Arnbjorg", "Arndis", "Arnfrid", "Arnora", "Åsa", "Asdis", "Asleif", "Asny", "Asvor",
+			"Agda", "Aldis", "Alfdis", "Arnbjorg", "Arndis", "Arnfrid", "Arnora", "Åse", "Asdis", "Asleif", "Asny", "Asvor",
 			"Audbjorg", "Bera", "Bergdis", "Bergthora", "Birna", "Bjorg", "Borgny", "Brynja", "Dagrun", "Dalla", "Eldbjorg",
 			"Eldrid", "Erna", "Eydis", "Eyja", "Freygerd", "Fridgerd", "Geirlaug", "Geirrid", "Grima", "Gudfinna", "Gudlaug",
-			"Gudny", "Gunnbjorg", "Gunnvor", "Gyrid", "Halla", "Hallbera", "Halldis", "Hallfrid", "Hallveig", "Herborg",
-			"Herdis", "Hildigunn", "Hjordis", "Hlif", "Hrafnhild", "Hrefna", "Ingibjorg", "Ingigerd", "Ingileif", "Jodis",
+			"Gudny", "Gunnbjorg", "Gunvor", "Gyrid", "Halla", "Hallbera", "Halldis", "Hallfrid", "Hallveig", "Herborg",
+			"Herdis", "Hildigunn", "Hjördis", "Hlif", "Hrafnhild", "Hrefna", "Ingibjorg", "Ingigerd", "Ingileif", "Jodis",
 			"Jofrid", "Kata", "Katla", "Kolbrun", "Kolfinna", "Oddbjorg", "Oddny", "Ormhild", "Osk", "Ragnfrid", "Ragnheid",
 			"Rannveig", "Saeunn", "Snaefrid", "Solbjorg", "Solrun", "Solvor", "Steinunn", "Steinvor", "Svala", "Svava",
 			"Thjodhild", "Thorbjorg", "Thorgerd", "Thorhild", "Thorkatla", "Thorlaug", "Ulfrun", "Valborg", "Valgerd",
-			"Vilborg", "Yngvild", "Elsa", "Anna", "Iduna", "Honeymaren"
+			"Vilborg", "Yngvild",
+			"Agnhild", "Bothild", "Disa", "Eivor", "Gerda", "Gertrud", "Gislaug", "Herja", "Holmfridur", "Hunvor",
+			"Ingeborg", "Nefja", "Thora", "Vedis", "Verun", "Yrr",
+			"Elsa", "Anna", "Iduna", "Honeymaren"
 		};
 
 		/// <summary>
@@ -141,7 +146,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The creatures' names a viking takes anyway, in lowercase - the bear's, which is an old Norse name too
 		/// </summary>
-		private static readonly HashSet<string> CreatureNamesAllowed = new HashSet<string> { "bear", "bjorn", "bjørn" };
+		private static readonly HashSet<string> CreatureNamesAllowed = new HashSet<string> { "bear", "bjorn", "bjørn", "björn" };
 
 		/// <summary>
 		/// The bynames of strong leaders, one of which the leader of each village goes by - and the rest, one of which a

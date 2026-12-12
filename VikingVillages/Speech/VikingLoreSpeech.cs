@@ -22,7 +22,7 @@ namespace VikingVillages
 		private const float NamesakeChance = 0.5f;
 
 		/// <summary>
-		/// What a viking named Bjorn or Bjørn says about the runestones of the Bjorns before it - above NamesakeLines,
+		/// What a viking named Bjorn or Björn says about the runestones of the Bjorns before it - above NamesakeLines,
 		/// since static fields are set in the order they're written
 		/// </summary>
 		private static readonly string[] BjornLines =
@@ -64,7 +64,7 @@ namespace VikingVillages
 				"Bjorn", BjornLines
 			},
 			{
-				"Bjørn", BjornLines
+				"Björn", BjornLines
 			},
 			{
 				"Harald", new[]
@@ -332,14 +332,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a line names someone, whatever its case, as a word of its own - "Bjorn's" names Bjorn, while
-		/// "Ulfric" doesn't name Ulf - taking an "ø" in the name as the "o" the lines spell it with
+		/// "Ulfric" doesn't name Ulf - taking an "ø" or "ö" in the name as the "o" the lines spell it with
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="name">The name</param>
 		/// <returns>True when it does</returns>
 		internal static bool Names(string line, string name)
 		{
-			string plain = name.Replace('ø', 'o').Replace('Ø', 'O');
+			string plain = name.Replace('ø', 'o').Replace('Ø', 'O').Replace('ö', 'o').Replace('Ö', 'O');
 			return(Regex.IsMatch(line, "\\b" + Regex.Escape(plain) + "\\b", RegexOptions.IgnoreCase));
 		}
 	}

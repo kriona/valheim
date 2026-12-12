@@ -26,7 +26,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking talking about the runestones of its biome leaves out the lines that name it, Bjørn
+		/// Checks that a viking talking about the runestones of its biome leaves out the lines that name it, Björn
 		/// included as the lines' Bjorn, and only those
 		/// </summary>
 		[Fact]
@@ -37,7 +37,7 @@ namespace VikingVillages.Tests
 			for (int i = 0; i < lines.Length; i++)
 			{
 				int index = i;
-				said.Add(VikingLoreSpeech.For(Heightmap.Biome.Mountain, "Astrid", "Bjørn the Red", (int count) => System.Math.Min(index, count - 1)));
+				said.Add(VikingLoreSpeech.For(Heightmap.Biome.Mountain, "Astrid", "Björn the Red", (int count) => System.Math.Min(index, count - 1)));
 			}
 			Assert.DoesNotContain(said, (string line) => line.Contains("Bjorn"));
 			Assert.Equal(lines.Length - 1, said.Count);
@@ -45,7 +45,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that every name on the runestones vikings talk about having is a name a new viking can be given - but
-		/// Bjorn, the runestones' other spelling of Bjørn - with at least 3 lines
+		/// Bjorn, the runestones' other spelling of Björn - with at least 3 lines
 		/// </summary>
 		[Fact]
 		public void NamesakesAreGivenNames()
@@ -68,7 +68,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData("Ulf", true)]
 		[InlineData("ulf the Red", true)]
-		[InlineData("  Bjørn Bloodaxe ", true)]
+		[InlineData("  Björn Bloodaxe ", true)]
 		[InlineData("Bjorn", true)]
 		[InlineData("Ulfric", false)]
 		[InlineData("Rolf", false)]
@@ -162,8 +162,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a line names someone only as a word of its own, whatever its case, with an "ø" in the name read
-		/// as an "o"
+		/// Checks that a line names someone only as a word of its own, whatever its case, with an "ø" or "ö" in the
+		/// name read as an "o"
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="name">The name</param>
@@ -171,6 +171,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData("A beard like Bjorn's.", "Bjorn", true)]
 		[InlineData("A beard like Bjorn's.", "Bjørn", true)]
+		[InlineData("A beard like Bjorn's.", "Björn", true)]
 		[InlineData("Then ulf left.", "Ulf", true)]
 		[InlineData("Ulfric left.", "Ulf", false)]
 		[InlineData("The Ulfs left.", "Ulf", false)]

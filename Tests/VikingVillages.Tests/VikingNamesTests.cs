@@ -223,12 +223,13 @@ namespace VikingVillages.Tests
 		[InlineData("bear", false)]
 		[InlineData("bjorn", false)]
 		[InlineData("bjørn", false)]
+		[InlineData("björn", false)]
 		[InlineData("zombie", true)]
 		[InlineData("zombie bear", true)]
 		[InlineData("rolf", false)]
 		public void BearNamesAreTaken(string lower, bool expected)
 		{
-			HashSet<string> creatures = new HashSet<string> { "troll", "bear", "bjorn", "bjørn" };
+			HashSet<string> creatures = new HashSet<string> { "troll", "bear", "bjorn", "bjørn", "björn" };
 			Assert.Equal(expected, VikingNames.IsCreatureName(lower, creatures, " Zombie "));
 		}
 
