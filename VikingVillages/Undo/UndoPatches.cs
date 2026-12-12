@@ -3,7 +3,7 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Notes that the local player is placing a piece, for kri_vv_undo's history (see UndoHistory)
+	/// Notes that the local player is placing a piece, for vv_undo's history (see UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.PlacePiece))]
 	public static class UndoPlacePatch
@@ -27,7 +27,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Notes the piece the local player places, as the game gives it its builder, for kri_vv_undo's history (see
+	/// Notes the piece the local player places, as the game gives it its builder, for vv_undo's history (see
 	/// UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(Piece), nameof(Piece.SetCreator))]
@@ -49,7 +49,7 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Notes that the local player is taking a piece down with the hammer, and once it's gone, what it dropped, for
-	/// kri_vv_undo's history (see UndoHistory)
+	/// vv_undo's history (see UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.RemovePiece))]
 	public static class UndoRemovePatch
@@ -74,7 +74,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Notes the piece the local player takes down with the hammer as it starts to go, for kri_vv_undo's history (see
+	/// Notes the piece the local player takes down with the hammer as it starts to go, for vv_undo's history (see
 	/// UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Remove))]
@@ -96,7 +96,7 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Notes the network objects made while a piece the local player takes down goes - the items and loot sacks it
-	/// drops - for kri_vv_undo's history (see UndoHistory)
+	/// drops - for vv_undo's history (see UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetView), nameof(ZNetView.Awake))]
 	public static class UndoMadePatch

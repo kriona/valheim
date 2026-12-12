@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_repairbuild console command, which repairs every damaged building piece loaded around the local
+	/// The vv_repairbuild console command, which repairs every damaged building piece loaded around the local
 	/// player, or those within a given distance
 	/// </summary>
 	/// <remarks>
@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_repairbuild";
+		private const string Command = "vv_repairbuild";
 
 		/// <summary>
 		/// Adds the command to the console

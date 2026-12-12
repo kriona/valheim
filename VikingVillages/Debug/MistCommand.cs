@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_mist console command, for seeing through the weather - hiding the fog and the mist, the Mistlands'
+	/// The vv_mist console command, for seeing through the weather - hiding the fog and the mist, the Mistlands'
 	/// included, on this client until it's given again: the weather's fog density, the Mistlands' mist around the
 	/// player (see ParticleMist), the mist and distant fog the game places around the camera (see MistEmitter and
 	/// DistantFogEmitter), the weathers' own mist (see IsMistSystem) and the mist and ground fog placed in the world (see
@@ -19,7 +19,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name and the words it takes
 		/// </summary>
-		private const string Command = "kri_vv_mist";
+		private const string Command = "vv_mist";
 		private const string OnWord = "on";
 		private const string OffWord = "off";
 

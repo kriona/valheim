@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_dvergrsheathe console command, for trying out the Dvergr's sheathing (see DvergrSheathe) - holding the
+	/// The vv_dvergrsheathe console command, for trying out the Dvergr's sheathing (see DvergrSheathe) - holding the
 	/// weapons of every Dvergr near the player slung on their backs or drawn, whatever the rules say, or handing them
 	/// back to the rules
 	/// </summary>
@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name and its word for going back to the rules
 		/// </summary>
-		private const string Command = "kri_vv_dvergrsheathe";
+		private const string Command = "vv_dvergrsheathe";
 		private const string RulesWord = "rules";
 
 		/// <summary>

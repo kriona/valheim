@@ -5,7 +5,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rules behind the kri_vv_levelground command - reading its words, the square, the stone floors that
+	/// Tests the rules behind the vv_levelground command - reading its words, the square, the stone floors that
 	/// cover it and how far the ground at a spot moves
 	/// </summary>
 	public class LevelGroundRulesTests

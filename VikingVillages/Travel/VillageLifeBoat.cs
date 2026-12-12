@@ -724,7 +724,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sits a viking just spawned on board a boat at once, in its seat's pose, for the kri_vv_spawnboat command - its
+		/// Sits a viking just spawned on board a boat at once, in its seat's pose, for the vv_spawnboat command - its
 		/// ZDO already noting the boat (see VikingBoat.BoatKey)
 		/// </summary>
 		/// <param name="boat">The boat</param>

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawnviking console command - spawns PC or NPC vikings of a biome named, in front of the player, rather
+	/// The vv_spawnviking console command - spawns PC or NPC vikings of a biome named, in front of the player, rather
 	/// than of the village they join or the biome they stand in the way the game's spawn command has them
 	/// </summary>
 	/// <remarks>
@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, the word for NPC vikings, and the most it spawns at once
 		/// </summary>
-		private const string Command = "kri_vv_spawnviking";
+		private const string Command = "vv_spawnviking";
 		private const string NPCWord = "npc";
 		private const int MaxAmount = 20;
 

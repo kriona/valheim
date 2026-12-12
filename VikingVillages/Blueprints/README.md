@@ -17,7 +17,7 @@ Each biome has a folder named for it - `Meadows`, `BlackForest`, `Swamp`, `Mount
 - A folder per station building, like `Workbench` - and `Forge` from the Black Forest on. A village builds one design from each, and gets only the crafting stations these buildings have
 - `Template` - designs to start new ones from, which aren't built into the DLL
 
-A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `kri_vv_blueprints` and not used.
+A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `vv_blueprints` and not used.
 
 A biome with no folder builds the game's own farmhouses, furnished by the mod.
 
@@ -31,7 +31,7 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 ## Seeing What's Made
 
 - PlanBuild's blueprint list (End key) or the Blueprints tab on its Blueprint Rune
-- The `kri_vv_blueprints` console command, which lists the village designs and then the city buildings built into the DLL, each with its biome, folder and tier, pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces, and for a village design, no door, no tier or no biome's folder (not used), no bed, or a station building with no crafting station
+- The `vv_blueprints` console command, which lists the village designs and then the city buildings built into the DLL, each with its biome, folder and tier, pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces, and for a village design, no door, no tier or no biome's folder (not used), no bed, or a station building with no crafting station
 
 ## Making a Design
 
@@ -40,7 +40,7 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - Stand it on floors. Its lowest floor goes on the ground, and the floors within half a meter of it count as on the ground (see below). A design with no floor stands its lowest piece on the ground
 - Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces, wherever its center was
 - Select it with the Blueprint Rune and save it with a short name ending in its tier and number, like `Meadows_House_A_3`
-- Copy it to its folder, rebuild the mod, and run `kri_vv_blueprints` in game to check it
+- Copy it to its folder, rebuild the mod, and run `vv_blueprints` in game to check it
 
 ## Changing a Design
 

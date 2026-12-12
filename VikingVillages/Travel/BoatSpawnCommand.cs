@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawnboat console command, for testing where the vikings sit on their boats - spawning one of the boats
+	/// The vv_spawnboat console command, for testing where the vikings sit on their boats - spawning one of the boats
 	/// they build on the water in front of the player, moored, with PC vikings in its seats, a full crew or as many
 	/// as asked for (see BoatSeats)
 	/// </summary>
@@ -19,7 +19,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the words for a full crew
 		/// </summary>
-		private const string Command = "kri_vv_spawnboat";
+		private const string Command = "vv_spawnboat";
 		private const string FullWord = "full";
 		private const string MaxWord = "max";
 

@@ -844,7 +844,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Fixes up the abandoned houses a farm's village took in that were generated before the farm was there to fix
-		/// them up as they were, like those beside a farm spawned with kri_vv_spawnvillage, the way a house generated near
+		/// them up as they were, like those beside a farm spawned with vv_spawnvillage, the way a house generated near
 		/// a farm is (see OnRandomized and OnPieceAwake) - taking out the wild beehive hanging inside, and in a biome bees
 		/// live in putting a beehive piece up outside the house in its place, clearing the vines it's overgrown with and
 		/// repairing the pieces the game damaged as it placed the house. The pieces the game left out as it rolled the

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The handshake the kri_vv_shake command forces on two vikings or Dvergr (see ShakeCommand), taking both over
+	/// The handshake the vv_shake command forces on two vikings or Dvergr (see ShakeCommand), taking both over
 	/// entirely in place of their AI, village life and everything else they'd do (see ForcedShakePatches): each walks to
 	/// its side of a spot with room around it (see VillageLife.MeetingSpots) and faces the other, then the one who leads
 	/// steps in and shakes the other's hand (see HandshakePose), and both stand facing each other while it lasts. It

@@ -50,7 +50,7 @@ namespace Kriona.Vikings
 		{
 			bool traveler = Traveler.Is(nview.GetZDO());
 			int home = (traveler ? Mathf.Clamp(nview.GetZDO().GetInt(Traveler.OriginKey, 0), 0, VikingGear.Biomes.Length - 1) : VillageCooking.BiomeAt(VillageFarm()));
-			// One spawned with kri_vv_spawnviking is of the biome it was spawned for
+			// One spawned with vv_spawnviking is of the biome it was spawned for
 			int index = VikingSpawnCommand.BiomeFor(nview.GetZDO(), home);
 			VikingData rolled = VikingGear.RollData(index);
 			int model = VikingNames.PresetModel(nview.GetZDO());

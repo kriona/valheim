@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_cart console command, for trying out a village's cart - saying what it's up to, breaking it so its
+	/// The vv_cart console command, for trying out a village's cart - saying what it's up to, breaking it so its
 	/// vikings build another, or moving it out of the village so they fetch it back
 	/// </summary>
 	internal static class CartCommand
@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name and its words, and how far past the village's edge a cart is moved out to, in meters
 		/// </summary>
-		private const string Command = "kri_vv_cart";
+		private const string Command = "vv_cart";
 		private const string BreakWord = "break";
 		private const string AstrayWord = "astray";
 		private const float AstrayDistance = 15f;

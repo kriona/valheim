@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawncity console command, for trying out cities - saving a city's anchor where the player stands,
+	/// The vv_spawncity console command, for trying out cities - saving a city's anchor where the player stands,
 	/// with its plaza there, to be built once its ground loads (see CityBuilder) - or with the layout option, only its
 	/// buildings, never becoming a village. It refuses a spot whose ground a city couldn't be placed on in a world (see
 	/// CitySites.GroundProblem), saying why, unless the confirm option is given - and always one near Hildir's camp or
@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// The command's name, the option that builds only the city's layout, and the one that builds it on ground a
 		/// city wouldn't go on
 		/// </summary>
-		internal const string Command = "kri_vv_spawncity";
+		internal const string Command = "vv_spawncity";
 		internal const string LayoutOption = "layout";
 		internal const string ConfirmOption = "confirm";
 

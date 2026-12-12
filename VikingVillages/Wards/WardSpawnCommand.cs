@@ -3,7 +3,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawnward console command, for trying out Viking wards - spawning one on the ground in front of the
+	/// The vv_spawnward console command, for trying out Viking wards - spawning one on the ground in front of the
 	/// player (see VikingWard)
 	/// </summary>
 	internal static class WardSpawnCommand
@@ -11,7 +11,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_spawnward";
+		private const string Command = "vv_spawnward";
 
 		/// <summary>
 		/// How far in front of the player the ward goes, in meters

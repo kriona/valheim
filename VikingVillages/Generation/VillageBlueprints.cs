@@ -162,7 +162,7 @@ namespace VikingVillages
 			public int Chests;
 
 			/// <summary>
-			/// What's wrong with it, for the kri_vv_blueprints command
+			/// What's wrong with it, for the vv_blueprints command
 			/// </summary>
 			public List<string> Problems = new List<string>();
 
@@ -271,15 +271,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the kri_vv_blueprints command to the console, which lists the village house and city designs
+		/// Adds the vv_blueprints command to the console, which lists the village house and city designs
 		/// </summary>
 		public static void RegisterCommand()
 		{
-			new Terminal.ConsoleCommand("kri_vv_blueprints", "- lists the blueprints Viking Villages builds village houses and city buildings with", RunCommand);
+			new Terminal.ConsoleCommand("vv_blueprints", "- lists the blueprints Viking Villages builds village houses and city buildings with", RunCommand);
 		}
 
 		/// <summary>
-		/// Runs the kri_vv_blueprints command
+		/// Runs the vv_blueprints command
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void RunCommand(Terminal.ConsoleEventArgs args)
@@ -294,7 +294,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a folder's designs to the console for the kri_vv_blueprints command, each with its pieces, size, doors,
+		/// Writes a folder's designs to the console for the vv_blueprints command, each with its pieces, size, doors,
 		/// beds and chests, and anything wrong with it
 		/// </summary>
 		/// <param name="context">The console</param>

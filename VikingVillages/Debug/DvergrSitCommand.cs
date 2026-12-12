@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_dvergrsit console command, for trying out the Dvergr's faked sitting (see DvergrSitPose) - seating the
+	/// The vv_dvergrsit console command, for trying out the Dvergr's faked sitting (see DvergrSitPose) - seating the
 	/// Dvergr nearest the player in the chair nearest them, or standing it up again when it's already sitting
 	/// </summary>
 	internal static class DvergrSitCommand
@@ -13,7 +13,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_dvergrsit";
+		private const string Command = "vv_dvergrsit";
 
 		/// <summary>
 		/// How far from the player the Dvergr and the chair are looked for, in meters

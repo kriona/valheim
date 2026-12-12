@@ -10,7 +10,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Extra logging for a test run spent watching a village get by on its own, started and stopped with the
-	/// kri_vv_testlog command (see TestLogCommand) - the time and the game's day on every line, why each viking died and
+	/// vv_testlog command (see TestLogCommand) - the time and the game's day on every line, why each viking died and
 	/// the hits it took before, a snapshot of every village and viking every SnapshotInterval seconds, raids starting and
 	/// ending, vikings leaving the village, ending up under the ground, in the water, badly hurt, hungry with no food or
 	/// with broken gear, creatures killed around the village, beehives not making honey (see HiveWatch), loot that
@@ -537,7 +537,7 @@ namespace VikingVillages
 		{
 			if (!running)
 			{
-				return("No test run is going - kri_vv_testlog start begins one in the village you're in, or for the next one set up near you");
+				return("No test run is going - vv_testlog start begins one in the village you're in, or for the next one set up near you");
 			}
 			return("Testing " + runVillage + ", in the " + runBiome + ", for " + (DateTime.Now - runStarted).TotalMinutes.ToString("F0") + " minutes, saving to " + runFile);
 		}

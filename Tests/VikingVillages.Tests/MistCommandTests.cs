@@ -3,7 +3,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which of a weather's particle systems kri_vv_mist hides as mist or fog
+	/// Tests which of a weather's particle systems vv_mist hides as mist or fog
 	/// </summary>
 	public class MistCommandTests
 	{

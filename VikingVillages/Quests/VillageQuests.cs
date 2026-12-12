@@ -676,7 +676,7 @@ namespace VikingVillages
 		private const int ResinWanted = 20;
 
 		/// <summary>
-		/// How many of its item a quest started with the kri_vv_quest command is after
+		/// How many of its item a quest started with the vv_quest command is after
 		/// </summary>
 		private const int ForcedAmount = 20;
 
@@ -2479,7 +2479,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes everything behind a village's quests, for the kri_vv_quest command - its goal and the next step
+		/// Describes everything behind a village's quests, for the vv_quest command - its goal and the next step
 		/// toward it, the quest it's on and what each viking does on it, what would set off its other quests, and the
 		/// roads to quests it knows
 		/// </summary>
@@ -2556,7 +2556,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts a quest of a kind for a village at once, for the kri_vv_quest command - whatever the village wants,
+		/// Starts a quest of a kind for a village at once, for the vv_quest command - whatever the village wants,
 		/// however long since its last and whatever the time of day - for the item given, by its prefab name in any case,
 		/// or else the first a quest of that kind brings back that it's allowed to go for
 		/// </summary>
@@ -2575,7 +2575,7 @@ namespace VikingVillages
 			}
 			if (ReadAll(village).Count >= QuestRules.MostAtOnce(village.IsCity()))
 			{
-				return("The village is already on as many quests as it can be - kri_vv_quest due brings them home");
+				return("The village is already on as many quests as it can be - vv_quest due brings them home");
 			}
 			List<string> routeItems = RouteItems(book, kind);
 			if (item.Length > 0)
@@ -2621,7 +2621,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings a village's quests home now, for the kri_vv_quest command - on the server, which keeps its vikings, or
+		/// Brings a village's quests home now, for the vv_quest command - on the server, which keeps its vikings, or
 		/// for an admin of a server, by asking it to (see QuestCommand.AskDue)
 		/// </summary>
 		/// <param name="village">The village</param>

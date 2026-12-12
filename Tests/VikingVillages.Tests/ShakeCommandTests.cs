@@ -1,7 +1,7 @@
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which two the kri_vv_shake command has shake hands, from those near the player
+	/// Tests which two the vv_shake command has shake hands, from those near the player
 	/// </summary>
 	public class ShakeCommandTests
 	{

@@ -80,7 +80,7 @@ namespace VikingVillages
 		internal float Height = PelvisHeight;
 
 		/// <summary>
-		/// Whether the wolf is held lying by the kri_vv_wolflie command (see WolfLieCommand), whatever its ZDO says, and its
+		/// Whether the wolf is held lying by the vv_wolflie command (see WolfLieCommand), whatever its ZDO says, and its
 		/// AI, paused while it's held
 		/// </summary>
 		internal bool Held;
@@ -142,7 +142,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays a wolf down on this client and holds it there, its AI paused, whatever its ZDO says, for the kri_vv_wolflie
+		/// Lays a wolf down on this client and holds it there, its AI paused, whatever its ZDO says, for the vv_wolflie
 		/// command
 		/// </summary>
 		/// <param name="wolf">The wolf</param>
@@ -168,7 +168,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lets go of a wolf held lying by the kri_vv_wolflie command, getting it up unless its ZDO has it lying, and
+		/// Lets go of a wolf held lying by the vv_wolflie command, getting it up unless its ZDO has it lying, and
 		/// letting its AI run again
 		/// </summary>
 		/// <param name="wolf">The wolf</param>

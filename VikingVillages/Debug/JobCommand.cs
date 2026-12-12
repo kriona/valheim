@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_job console command, for testing the vikings' jobs - having the PC or NPC viking the player looks at,
+	/// The vv_job console command, for testing the vikings' jobs - having the PC or NPC viking the player looks at,
 	/// or else the nearest one near them that can, drop what it's doing and take up a job at once (see VillageLife.Force),
 	/// or listing the jobs with what the viking looked at is doing now. Only a viking this client runs can be given a job
 	/// - in single player, always
@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_job";
+		private const string Command = "vv_job";
 
 		/// <summary>
 		/// Adds the command to the console

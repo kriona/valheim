@@ -50,7 +50,7 @@ Let go of everything in the air and she hovers. Jump and attacking never get you
 
 ## Finding Valkyries
 
-- `kri_fv_spawnvalkyrie [color] [amount]` spawns a valkyrie in the color named, and `spawn VikingValkyrie` one in a random color (see [Console Commands](#console-commands))
+- `fv_spawnvalkyrie [color] [amount]` spawns a valkyrie in the color named, and `spawn VikingValkyrie` one in a random color (see [Console Commands](#console-commands))
 - The `tame` command befriends her
 - With Viking Villages, a traveling Viking from the Mistlands sometimes flies in on one (see [With Viking Villages](#with-viking-villages))
 - Each valkyrie is one of eight colors, picked at random as she's first spawned, each as likely: red, white, yellow, sky blue, pink, black, purple or orange, with every red of her body - the markings on her feathers and the rest - painted over in it
@@ -244,7 +244,7 @@ Any version of Flight of the Valkyrie works with any version of Zombie Apocalyps
 
 ## Console Commands
 
-- `kri_fv_spawnvalkyrie [color] [amount]` - needs `devcommands`. Spawns a valkyrie 6 meters in front of you - or as many as given, up to 10, side by side - of the color named: `red`, `white`, `yellow`, `skyblue`, `pink`, `black`, `purple` or `orange`, in any case. With no color, or `random`, each picks her own at random, as with the game's `spawn VikingValkyrie`
+- `fv_spawnvalkyrie [color] [amount]` - needs `devcommands`. Spawns a valkyrie 6 meters in front of you - or as many as given, up to 10, side by side - of the color named: `red`, `white`, `yellow`, `skyblue`, `pink`, `black`, `purple` or `orange`, in any case. With no color, or `random`, each picks her own at random, as with the game's `spawn VikingValkyrie`
 - `spawn VikingValkyrie` spawns a valkyrie in a random color, standing, and `tame` befriends her, so she can be ridden
 
 ## Configuration

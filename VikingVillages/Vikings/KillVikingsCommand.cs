@@ -4,7 +4,7 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_killvikings console command, which kills every living viking loaded in this game of a city
+	/// The vv_killvikings console command, which kills every living viking loaded in this game of a city
 	/// profession, or going by a name - taking them out of the world at once, with no death animation, body, drops or
 	/// zombie, while their deaths count the way any other is (see VikingDeaths)
 	/// </summary>
@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the word that kills vikings by name rather than profession
 		/// </summary>
-		private const string Command = "kri_vv_killvikings";
+		private const string Command = "vv_killvikings";
 		private const string NameWord = "name";
 
 		/// <summary>

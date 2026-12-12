@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_wards console command, for checking that the world runs around Viking wards - listing the wards this
+	/// The vv_wards console command, for checking that the world runs around Viking wards - listing the wards this
 	/// game runs the areas around (see WardSimulation), how much of each area is loaded and run here and the Vikings in
 	/// it (see WardDebug), the villages they leave out, any ward loaded here that isn't among them, and on the server, how
 	/// many wards and villages it knows of and how many wards each player reaches
@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_wards";
+		private const string Command = "vv_wards";
 
 		/// <summary>
 		/// Adds the command to the console

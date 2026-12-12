@@ -70,7 +70,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work at the village's Plains stations for the kri_vv_job console command, without waiting out
+		/// Finds work at the village's Plains stations for the vv_job console command, without waiting out
 		/// MillCheckInterval
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do at them</returns>

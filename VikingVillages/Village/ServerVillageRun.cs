@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// An experiment in keeping a village going with no player near it - a dedicated server runs it, by moving the one
-	/// area of the world it loads and runs itself to the village, started and stopped with the kri_vv_serverrun command
+	/// area of the world it loads and runs itself to the village, started and stopped with the vv_serverrun command
 	/// </summary>
 	/// <remarks>
 	/// A dedicated server builds the zones, loads the objects and runs what's around its reference position the way a
@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_serverrun";
+		private const string Command = "vv_serverrun";
 
 		/// <summary>
 		/// A client's request to the server - start, stop or how it's going - and the server's answer

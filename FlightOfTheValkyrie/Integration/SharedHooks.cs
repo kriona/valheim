@@ -9,7 +9,7 @@ namespace Kriona.Vikings
 	internal static partial class CommandGuard
 	{
 		/// <summary>
-		/// Names its console command, starting "kri_fv_", and the valkyrie and her corpse - it has no raids
+		/// Names its console command, starting "fv_", and the valkyrie and her corpse - it has no raids
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
 		/// <param name="prefabs">Its prefabs and items, added to</param>

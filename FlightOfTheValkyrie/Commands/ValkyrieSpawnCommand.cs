@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// The kri_fv_spawnvalkyrie console command - spawns valkyries in front of the player, of a color named or at random
+	/// The fv_spawnvalkyrie console command - spawns valkyries in front of the player, of a color named or at random
 	/// the way the game's spawn command has them (see ValkyrieColor)
 	/// </summary>
 	internal static class ValkyrieSpawnCommand
@@ -13,7 +13,7 @@ namespace FlightOfTheValkyrie
 		/// The start of the mod's console commands' names, and this command's name, the word for a color picked at
 		/// random, and the most it spawns at once
 		/// </summary>
-		public const string CommandPrefix = "kri_fv_";
+		public const string CommandPrefix = "fv_";
 		private const string Command = CommandPrefix + "spawnvalkyrie";
 		private const string RandomWord = "random";
 		private const int MaxAmount = 10;

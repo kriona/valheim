@@ -158,7 +158,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Where a search looks for a village to go to - the one the party gets to soonest, one picked at random, the
 		/// village started again at the bonfire of the village they left, their home, or one by its name, whatever its
-		/// biome, for the kri_vv_travel command
+		/// biome, for the vv_travel command
 		/// </summary>
 		internal enum Goal
 		{

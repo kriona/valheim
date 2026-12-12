@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_introduce console command, for testing - has every PC, NPC and Dvergr viking within the game's
+	/// The vv_introduce console command, for testing - has every PC, NPC and Dvergr viking within the game's
 	/// simulation distance of the player (see ZNetScene.InActiveArea) get to know them at once, the way one does when it greets them (see VikingSpeech.Meet), so their names and jobs show
 	/// without going round greeting each. A viking another client runs is told to by a routed RPC to its owner
 	/// </summary>
@@ -13,7 +13,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_introduce";
+		private const string Command = "vv_introduce";
 
 		/// <summary>
 		/// The routed RPC that has a viking's owner note it knows a player, with the viking's ZDO and the player's ID

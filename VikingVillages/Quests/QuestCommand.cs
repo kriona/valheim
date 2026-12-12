@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_quest console command, which shows everything behind the quests of the village the player is in,
+	/// The vv_quest console command, which shows everything behind the quests of the village the player is in,
 	/// starts one of a kind at once, or brings the one it's on home now (see VillageQuests)
 	/// </summary>
 	/// <remarks>
@@ -16,7 +16,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the word that brings the village's quest home now
 		/// </summary>
-		private const string Command = "kri_vv_quest";
+		private const string Command = "vv_quest";
 		private const string DueWord = "due";
 
 		/// <summary>

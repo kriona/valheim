@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// kri_vv_navmesh edge - lists, at each meter along the navmesh tile edge nearest the player, the floors the
+	/// vv_navmesh edge - lists, at each meter along the navmesh tile edge nearest the player, the floors the
 	/// humanoids' navmesh tiles are joined at there now, the floors the game would keep going through what it hits in the
 	/// physics engine's order, and those it keeps from the top down (see NavmeshStitch), so a floor left unjoined shows
 	/// </summary>

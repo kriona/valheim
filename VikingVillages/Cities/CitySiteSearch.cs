@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Measures every spot on a grid across the world for a city (see CitySites.Measure), a few milliseconds at a time -
-	/// how the world's cities are picked and what the kri_vv_scancities command reports on (see CitySites and
+	/// how the world's cities are picked and what the vv_scancities command reports on (see CitySites and
 	/// CitySiteScan), so the two always agree
 	/// </summary>
 	internal class CitySiteSearch

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how the kri_vv_repairbuild command reads how far out to repair
+	/// Tests how the vv_repairbuild command reads how far out to repair
 	/// </summary>
 	public class RepairBuildCommandTests
 	{

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules behind the kri_vv_levelground console command (see LevelGroundCommand) - reading its words, the square
+	/// The rules behind the vv_levelground console command (see LevelGroundCommand) - reading its words, the square
 	/// it levels, where the stone floors covering it go and how far the ground at a spot can be moved
 	/// </summary>
 	internal static class LevelGroundRules

@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_navmesh console command - draws the navmesh the vikings walk on around the player as lines, for
+	/// The vv_navmesh console command - draws the navmesh the vikings walk on around the player as lines, for
 	/// seeing where they can go: green where it joins the spot the player stands on, yellow where it doesn't, blue for
 	/// the links the mod makes up ladders (see LadderLinks), which the vikings climb, and pink for the way across the
 	/// edges between the game's navmesh tiles, which it joins only by links laid along them. It follows the player,
@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// the way to where they look (see NavmeshPathCheck), and the word that has it list the floors joined along the
 		/// nearest tile edge (see NavmeshEdgeCheck)
 		/// </summary>
-		private const string Command = "kri_vv_navmesh";
+		private const string Command = "vv_navmesh";
 		private const string OnceWord = "once";
 		private const string PathWord = "path";
 		private const string EdgeWord = "edge";

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_travel console command, for testing the vikings' travels - sending the PC viking the player looks
+	/// The vv_travel console command, for testing the vikings' travels - sending the PC viking the player looks
 	/// at, or a number of the vikings of the village they're in, to a village by name or one picked at random, in the
 	/// world or straight off it
 	/// </summary>
@@ -19,7 +19,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the words that send vikings to a village at random and off the world
 		/// </summary>
-		private const string Command = "kri_vv_travel";
+		private const string Command = "vv_travel";
 		private const string RandomWord = "random";
 		private const string SimWord = "sim";
 

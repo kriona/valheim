@@ -5,7 +5,7 @@ description: Finds suspected bugs in Viking Villages test runs (BepInEx\VikingVi
 
 # Triage a test run
 
-The user leaves the game running overnight with `kri_vv_testlog start`, often several runs at once, and wants each run's file turned into a list of suspected bugs, then the ones they keep looked into and fixed. That's two parts, run on separate requests:
+The user leaves the game running overnight with `vv_testlog start`, often several runs at once, and wants each run's file turned into a list of suspected bugs, then the ones they keep looked into and fixed. That's two parts, run on separate requests:
 
 - **Triage** writes a list per run and stops, so the user can prune them - for a request to look over, triage or parse runs, or this skill with runs' names or nothing
 - **Fix** works through what's left of the lists - for a request to fix the issues or work through the lists, or this skill with `fix` (and `commit` when they want commits)

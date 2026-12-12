@@ -11,7 +11,7 @@ namespace Kriona.Vikings.Tests
 		/// <summary>
 		/// The starts of the mod's commands' names, its prefabs and its raids, for the tests
 		/// </summary>
-		private static readonly List<string> Prefixes = new List<string> { "kri_vv_" };
+		private static readonly List<string> Prefixes = new List<string> { "vv_" };
 		private static readonly List<string> Prefabs = new List<string> { "Viking", "VikingVillage", "ZombiePoisonCloud" };
 		private static readonly List<string> Raids = new List<string> { "army_zombievikings" };
 
@@ -27,9 +27,9 @@ namespace Kriona.Vikings.Tests
 		}
 
 		[Theory]
-		[InlineData("kri_vv_spawnvillage", null)]
-		[InlineData("kri_vv_testlog", "start")]
-		[InlineData("KRI_VV_BLUEPRINTS", "reload")]
+		[InlineData("vv_spawnvillage", null)]
+		[InlineData("vv_testlog", "start")]
+		[InlineData("VV_BLUEPRINTS", "reload")]
 		public void TheModsOwnCommandsAreHeldBack(string command, string argument)
 		{
 			Assert.Equal(CommandGuard.Use.Command, Classify(command, argument));

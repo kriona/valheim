@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the jobs the kri_vv_job command can have a viking take up
+	/// Tests the jobs the vv_job command can have a viking take up
 	/// </summary>
 	public class JobCommandTests
 	{

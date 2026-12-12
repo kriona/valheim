@@ -26,7 +26,7 @@ namespace Kriona.Vikings
 	internal static partial class CommandGuard
 	{
 		/// <summary>
-		/// Names its console commands, all starting "kri_vv_", the anchor of a village a player started, the Viking ward,
+		/// Names its console commands, all starting "vv_", the anchor of a village a player started, the Viking ward,
 		/// and the PC, NPC and dvergr vikings - it has no raids of its own
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
@@ -34,7 +34,7 @@ namespace Kriona.Vikings
 		/// <param name="raids">Its raids, added to</param>
 		static partial void AddOwned(List<string> commandPrefixes, List<string> prefabs, List<string> raids)
 		{
-			commandPrefixes.Add("kri_vv_");
+			commandPrefixes.Add("vv_");
 			if (VikingCore.OwnPrefabName().Length > 0)
 			{
 				prefabs.Add(VikingCore.OwnPrefabName());

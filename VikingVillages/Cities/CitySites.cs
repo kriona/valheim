@@ -9,8 +9,8 @@ namespace VikingVillages
 	/// the moat and both farms, with the ground around the walls and under the farms near the city's height, spread out,
 	/// away from the world's start and the locations a city keeps (see KeptLocations) - and saves a city's anchor at
 	/// each, for the city to be built once its ground loads around a player (see CityBuilder). What a spot's ground has to be is checked in one place (see Measure), the same for
-	/// picking the world's cities, the kri_vv_scancities command (see CitySiteScan) and spawning one with
-	/// kri_vv_spawncity (see GroundProblem)
+	/// picking the world's cities, the vv_scancities command (see CitySiteScan) and spawning one with
+	/// vv_spawncity (see GroundProblem)
 	/// </summary>
 	/// <remarks>
 	/// Every spot on a grid SearchStep apart across the world is measured, a few milliseconds a frame so the server

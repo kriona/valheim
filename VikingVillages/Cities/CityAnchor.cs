@@ -13,7 +13,7 @@ namespace VikingVillages
 	/// that owns it builds the city the first time all of its ground has loaded around them (see CityBuilder), and from
 	/// then on it's a village like any other, set up as one whose paths are laid and houses furnished.
 	///
-	/// A layout's anchor, from kri_vv_spawncity's layout option, is built the same way but is never a village - it gets
+	/// A layout's anchor, from vv_spawncity's layout option, is built the same way but is never a village - it gets
 	/// no vikings, its hub portals lead nowhere and its gates stay as they're built
 	/// </remarks>
 	internal static class CityAnchor

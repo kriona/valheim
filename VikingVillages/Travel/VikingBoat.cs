@@ -185,7 +185,7 @@ namespace VikingVillages
 		private const float HelmClearance = 1.5f;
 
 		/// <summary>
-		/// On a boat, that it's moored for the kri_vv_spawnboat command, so it never sets off and its crew stays on board
+		/// On a boat, that it's moored for the vv_spawnboat command, so it never sets off and its crew stays on board
 		/// until it's broken
 		/// </summary>
 		public static readonly int MooredKey = "kriona.VikingVillages.boatMoored".GetStableHashCode();
@@ -1222,7 +1222,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moors the boat for the kri_vv_spawnboat command, so it never sets off, on its owner
+		/// Moors the boat for the vv_spawnboat command, so it never sets off, on its owner
 		/// </summary>
 		public void Moor()
 		{
@@ -1233,7 +1233,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the boat is moored for the kri_vv_spawnboat command
+		/// Checks whether the boat is moored for the vv_spawnboat command
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool Moored()

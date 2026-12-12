@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules behind the kri_vv_undo and kri_vv_redo console commands (see UndoHistory) - how long their lists are,
+	/// The rules behind the vv_undo and vv_redo console commands (see UndoHistory) - how long their lists are,
 	/// and what they need back of what taking a piece down dropped
 	/// </summary>
 	internal static class UndoRules

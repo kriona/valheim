@@ -7,7 +7,7 @@ using UnityEngine.AI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One look at the navmesh the vikings walk on around a spot, for kri_vv_navmesh to draw (see NavmeshView), done a
+	/// One look at the navmesh the vikings walk on around a spot, for vv_navmesh to draw (see NavmeshView), done a
 	/// few milliseconds at a time so following the player doesn't stall the game. The game keeps a navmesh for each size
 	/// of creature and Unity only gives them all together, so the humanoids' is found point by point on a grid (see
 	/// NavmeshGrid) with the game's own query filter for them, each point linked to its neighbors where the way between

@@ -5,11 +5,11 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_levelground console command, for clearing a building site while testing - leveling the ground in a
+	/// The vv_levelground console command, for clearing a building site while testing - leveling the ground in a
 	/// square around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
 	/// there, taking away the trees, logs, stumps, rocks, bushes and pickables standing in it, and the building pieces
 	/// once that's confirmed, and with FloorWord covering it with stone floors (see LevelGroundRules) - noting what it
-	/// changes as it goes so kri_vv_undo can put it back (see GroundUndo)
+	/// changes as it goes so vv_undo can put it back (see GroundUndo)
 	/// </summary>
 	/// <remarks>
 	/// It changes the world the way a player's game does, so it works on a dedicated server: each zone's ground is
@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the stone floor's prefab
 		/// </summary>
-		private const string Command = "kri_vv_levelground";
+		private const string Command = "vv_levelground";
 		private const string FloorPrefab = "stone_floor_2x2";
 
 		/// <summary>
@@ -121,7 +121,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels the square, says what it did and adds it to kri_vv_undo's history, so it can be undone
+		/// Levels the square, says what it did and adds it to vv_undo's history, so it can be undone
 		/// </summary>
 		/// <remarks>
 		/// It only gets here with building pieces in the square once that's been confirmed
@@ -146,7 +146,7 @@ namespace VikingVillages
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
 		/// <param name="floor">Whether to cover it with stone floors</param>
-		/// <param name="undo">Set to what it changed, for kri_vv_undo</param>
+		/// <param name="undo">Set to what it changed, for vv_undo</param>
 		/// <returns>What it did</returns>
 		internal static string Level(Player player, Vector3 center, int reach, bool floor, out GroundUndo undo)
 		{

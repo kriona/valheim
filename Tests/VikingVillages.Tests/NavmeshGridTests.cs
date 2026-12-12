@@ -4,7 +4,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the grid of navmesh points kri_vv_navmesh draws
+	/// Tests the grid of navmesh points vv_navmesh draws
 	/// </summary>
 	public class NavmeshGridTests
 	{

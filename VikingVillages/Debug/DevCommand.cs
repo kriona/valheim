@@ -1,7 +1,7 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_dev console command, for setting up to test - turns on god mode, ghost mode, debug mode and no build
+	/// The vv_dev console command, for setting up to test - turns on god mode, ghost mode, debug mode and no build
 	/// cost, heals the player, repairs their equipment and holds the weather clear, through the game's own god, ghost,
 	/// debugmode, nocost, heal, repairall and env commands, each saying what it did as it does when typed. Given while
 	/// god mode is on, it turns them off again and lets the weather change, through god, ghost, nocost, debugmode and
@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_dev";
+		private const string Command = "vv_dev";
 
 		/// <summary>
 		/// The game's commands it runs after debugmode, in order, setting up to test and undoing that

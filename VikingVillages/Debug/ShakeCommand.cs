@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_shake console command, for trying out the handshake (see HandshakePose) - taking the two vikings or
+	/// The vv_shake console command, for trying out the handshake (see HandshakePose) - taking the two vikings or
 	/// Dvergr nearest the player over, whatever they're doing, and having them walk to a spot with room around it and
 	/// shake hands (see ForcedShake). The one who leads is a viking when either is, since only vikings have a handshake;
 	/// with two of the game's Dvergr, the nearer is given one on this client
@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_shake";
+		private const string Command = "vv_shake";
 
 		/// <summary>
 		/// How far from the player the two are looked for, in meters

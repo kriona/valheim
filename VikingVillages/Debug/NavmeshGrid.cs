@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The points the kri_vv_navmesh command finds on the navmesh, a grid of columns with a point for each floor of
+	/// The points the vv_navmesh command finds on the navmesh, a grid of columns with a point for each floor of
 	/// navmesh in a column, the links between them, and which of them join a starting point (see NavmeshView)
 	/// </summary>
 	internal class NavmeshGrid

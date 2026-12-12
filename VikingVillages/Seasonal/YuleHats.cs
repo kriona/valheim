@@ -27,7 +27,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The console command, and the words it takes
 		/// </summary>
-		public const string Command = "kri_vv_yule";
+		public const string Command = "vv_yule";
 		private const string OnWord = "on";
 		private const string OffWord = "off";
 		private const string DateWord = "date";

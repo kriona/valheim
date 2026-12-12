@@ -4,7 +4,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rules behind the kri_vv_undo command - how long its history is, and what it needs back of what taking a
+	/// Tests the rules behind the vv_undo command - how long its history is, and what it needs back of what taking a
 	/// piece down dropped
 	/// </summary>
 	public class UndoRulesTests

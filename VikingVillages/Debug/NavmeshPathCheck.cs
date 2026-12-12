@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace VikingVillages
 {
 	/// <summary>
-	/// kri_vv_navmesh path - works out the way a viking would take from where the player stands to the spot they look
+	/// vv_navmesh path - works out the way a viking would take from where the player stands to the spot they look
 	/// at, on the humanoids' navmesh with the game's own query filter for them and the ladders' links, which the vikings
 	/// take and no other creature does (see LadderLinks), draws it, and says why it stops short
 	/// when it does: where it ends, where the navmesh ends past that toward the spot, how much room is above each, what
@@ -202,7 +202,7 @@ namespace VikingVillages
 				Remove();
 				mesh = new Mesh();
 				material = NavmeshView.LineMaterial();
-				view = new GameObject("kri_vv_navmesh path");
+				view = new GameObject("vv_navmesh path");
 				view.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = view.AddComponent<MeshRenderer>();
 				renderer.sharedMaterial = material;

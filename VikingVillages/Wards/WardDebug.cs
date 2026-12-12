@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Describes what a Viking ward runs, for the kri_vv_wards command (see WardListCommand) and its hover text in debug
+	/// Describes what a Viking ward runs, for the vv_wards command (see WardListCommand) and its hover text in debug
 	/// mode, which DebugCopy copies - whether this game runs its area, how much of the area is loaded, run and made here,
 	/// the Vikings in it, and the villages the wards leave out
 	/// </summary>

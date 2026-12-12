@@ -3,7 +3,7 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Writes what kri_vv_navmesh says in the console to the log as well, so it can be copied from there
+	/// Writes what vv_navmesh says in the console to the log as well, so it can be copied from there
 	/// </summary>
 	[HarmonyPatch(typeof(Terminal), nameof(Terminal.AddString), new[] { typeof(string) })]
 	public static class NavmeshConsoleLogPatch

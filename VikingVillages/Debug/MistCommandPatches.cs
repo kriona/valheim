@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Hides the weather's fog once the game has set it, while kri_vv_mist has the fog and mist off (see MistCommand)
+	/// Hides the weather's fog once the game has set it, while vv_mist has the fog and mist off (see MistCommand)
 	/// </summary>
 	[HarmonyPatch(typeof(EnvMan), nameof(EnvMan.SetEnv))]
 	public static class MistFogPatch
@@ -19,7 +19,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps the Mistlands' mist from being put out around the player while kri_vv_mist has it off (see MistCommand)
+	/// Keeps the Mistlands' mist from being put out around the player while vv_mist has it off (see MistCommand)
 	/// </summary>
 	[HarmonyPatch(typeof(ParticleMist), nameof(ParticleMist.Update))]
 	public static class MistParticlePatch
@@ -35,7 +35,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps the game's mist emitters from putting out mist while kri_vv_mist has it off (see MistCommand)
+	/// Keeps the game's mist emitters from putting out mist while vv_mist has it off (see MistCommand)
 	/// </summary>
 	[HarmonyPatch(typeof(MistEmitter), nameof(MistEmitter.Update))]
 	public static class MistEmitterPatch
@@ -51,7 +51,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps the game's distant fog emitters from putting out fog while kri_vv_mist has it off (see MistCommand)
+	/// Keeps the game's distant fog emitters from putting out fog while vv_mist has it off (see MistCommand)
 	/// </summary>
 	[HarmonyPatch(typeof(DistantFogEmitter), nameof(DistantFogEmitter.Update))]
 	public static class MistDistantFogPatch
@@ -67,7 +67,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Stops the mist of a world object as it loads while kri_vv_mist has the mist off (see MistCommand)
+	/// Stops the mist of a world object as it loads while vv_mist has the mist off (see MistCommand)
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.CreateObject))]
 	public static class MistLoadedPatch

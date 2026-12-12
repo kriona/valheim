@@ -242,7 +242,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work in the fields for the kri_vv_job console command, without waiting out FarmCheckInterval
+		/// Finds work in the fields for the vv_job console command, without waiting out FarmCheckInterval
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can do in the fields</returns>
 		private Job ForcedFarm()

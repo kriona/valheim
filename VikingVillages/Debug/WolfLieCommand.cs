@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_wolflie console command, for trying out the wolf's faked lying down (see WolfLiePose) - laying the wolf
+	/// The vv_wolflie console command, for trying out the wolf's faked lying down (see WolfLiePose) - laying the wolf
 	/// nearest the player down and holding it there, its AI paused, or getting it up again when it's held already
 	/// </summary>
 	internal static class WolfLieCommand
@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name, and the wolf's prefab
 		/// </summary>
-		private const string Command = "kri_vv_wolflie";
+		private const string Command = "vv_wolflie";
 		private const string WolfPrefab = "Wolf";
 
 		/// <summary>

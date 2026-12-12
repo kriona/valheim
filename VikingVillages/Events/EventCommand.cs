@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_event console command, for testing villages' events - saying what the village the player is in has
+	/// The vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
 	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing,
 	/// Flight of the Valkyries and Valkyries Drake Raid Assist world events, saying what they have waiting, or sending a
@@ -19,7 +19,7 @@ namespace VikingVillages
 		/// The command's name, the word that sets a village to have no events today, and the word that has a traveler
 		/// always bring its biome's animal
 		/// </summary>
-		private const string Command = "kri_vv_event";
+		private const string Command = "vv_event";
 		private const string NoneWord = "none";
 		private const string PetWord = "pet";
 

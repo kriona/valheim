@@ -51,7 +51,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds hungry hens to feed for the kri_vv_job console command, without waiting out FeedCheckInterval
+		/// Finds hungry hens to feed for the vv_job console command, without waiting out FeedCheckInterval
 		/// </summary>
 		/// <returns>The job, or null when no hen is hungry or there's nothing to feed them</returns>
 		private Job ForcedFeed()

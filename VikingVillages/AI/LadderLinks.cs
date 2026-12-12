@@ -77,7 +77,7 @@ namespace VikingVillages
 		private static readonly List<NavMeshLinkInstance> instances = new List<NavMeshLinkInstance>();
 
 		/// <summary>
-		/// What became of a run in the last look, for kri_vv_navmesh to tell (see NavmeshView) - the run, how many of the
+		/// What became of a run in the last look, for vv_navmesh to tell (see NavmeshView) - the run, how many of the
 		/// ladders found make it up, the floors found out from its foot and past its head, how far its foot is sunk under
 		/// the floor it comes up out of (see FootFloor), how many links the game took for it, one for each agent a viking
 		/// walks as, and why it was left unlinked, or null when it wasn't
@@ -312,7 +312,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the links made for the ladders in the last look, for kri_vv_navmesh to draw (see NavmeshView)
+		/// Gets the links made for the ladders in the last look, for vv_navmesh to draw (see NavmeshView)
 		/// </summary>
 		/// <returns>The links, each with its foot at the floor below and its head at the floor above</returns>
 		public static IReadOnlyList<LadderRuns.Ladder> Links()
@@ -321,7 +321,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what became of each run in the last look, for kri_vv_navmesh to tell (see NavmeshView)
+		/// Gets what became of each run in the last look, for vv_navmesh to tell (see NavmeshView)
 		/// </summary>
 		/// <returns>The runs' notes</returns>
 		internal static IReadOnlyList<RunNote> Notes()

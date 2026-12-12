@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Having a viking take up a job at once, for the kri_vv_job console command (see JobCommand)
+	/// Having a viking take up a job at once, for the vv_job console command (see JobCommand)
 	/// </summary>
 	internal partial class VillageLife
 	{

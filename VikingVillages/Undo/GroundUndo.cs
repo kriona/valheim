@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What one kri_vv_levelground run changed, noted as it goes so kri_vv_undo can put it back (see UndoHistory) - the
+	/// What one vv_levelground run changed, noted as it goes so vv_undo can put it back (see UndoHistory) - the
 	/// ground points it moved and painted, with what they were before, the objects it took away, as their network data
 	/// just before they went, and the stone floors it laid
 	/// </summary>

@@ -3,16 +3,16 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_testlog console command, which starts a test run of the village the player is in (see TestLog) - or
-	/// spawns a village or a city where they stand for the run to take up, with kri_vv_spawnvillage or
-	/// kri_vv_spawncity - stops it and saves its totals, or says how the run is going
+	/// The vv_testlog console command, which starts a test run of the village the player is in (see TestLog) - or
+	/// spawns a village or a city where they stand for the run to take up, with vv_spawnvillage or
+	/// vv_spawncity - stops it and saves its totals, or says how the run is going
 	/// </summary>
 	internal static class TestLogCommand
 	{
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		private const string Command = "kri_vv_testlog";
+		private const string Command = "vv_testlog";
 
 		/// <summary>
 		/// What follows start to spawn a village or a city for the run
@@ -61,7 +61,7 @@ namespace VikingVillages
 			}
 			else
 			{
-				args.Context.AddString("Use " + Command + " start, " + Command + " stop, or " + Command + " on its own to see how the run is going - kri_vv_quest covers the village's quests");
+				args.Context.AddString("Use " + Command + " start, " + Command + " stop, or " + Command + " on its own to see how the run is going - vv_quest covers the village's quests");
 			}
 		}
 

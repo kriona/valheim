@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace VikingVillages
 {
 	/// <summary>
-	/// While kri_vv_navmesh shows the navmesh, a player interacting with a beehive has the game's cover rays from it
+	/// While vv_navmesh shows the navmesh, a player interacting with a beehive has the game's cover rays from it
 	/// drawn - the rays that decide whether its bees are happy (see Beehive.HaveFreeSpace), red up to what blocks one,
 	/// with a cross where it hits, and green out as far as the game looks for one that's clear - and is told in the top
 	/// left how many are blocked against the most its bees allow, and what blocks them, written to the log too. One
@@ -153,7 +153,7 @@ namespace VikingVillages
 				Remove();
 				mesh = new Mesh();
 				material = NavmeshView.LineMaterial();
-				view = new GameObject("kri_vv_hive_rays");
+				view = new GameObject("vv_hive_rays");
 				view.AddComponent<MeshFilter>().sharedMesh = mesh;
 				MeshRenderer renderer = view.AddComponent<MeshRenderer>();
 				renderer.sharedMaterial = material;

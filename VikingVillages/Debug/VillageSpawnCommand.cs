@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawnvillage console command, which spawns an abandoned farm picked at random centered where the player
+	/// The vv_spawnvillage console command, which spawns an abandoned farm picked at random centered where the player
 	/// stands, its village called the name given when one is, for it to be built and set up the way one found in the
 	/// world is - leaving the player where they are as it goes
 	/// up, and moving them to the open ground nearest them only when they're caught in it: inside something built, by
@@ -23,7 +23,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		internal const string Command = "kri_vv_spawnvillage";
+		internal const string Command = "vv_spawnvillage";
 
 		/// <summary>
 		/// The start of the names of the game's farm locations

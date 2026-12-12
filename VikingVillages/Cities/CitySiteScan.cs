@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_scancities console command - measures the whole world on a grid for spots a city's ground fits on the
+	/// The vv_scancities console command - measures the whole world on a grid for spots a city's ground fits on the
 	/// way the world's cities are picked (see CitySiteSearch and CitySites.Measure), a few milliseconds a frame, then
 	/// writes to the console and the log what turned the spots down, how many fit, how many would fit with the ground
 	/// around the walls and past the farms allowed to stand nearer or farther from the city's height, where the world's
@@ -16,7 +16,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The command's name
 		/// </summary>
-		internal const string Command = "kri_vv_scancities";
+		internal const string Command = "vv_scancities";
 
 		/// <summary>
 		/// How far apart the spots looked at are, unless the command says, and the closest it can say, in meters
