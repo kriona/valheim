@@ -61,7 +61,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking off the bed or chair it's on, standing at a spot - moving on with what it sat on when that
-		/// moves, like a ship, and otherwise still - and puts its collider back where it meets the floor and the ground
+		/// moves, like a ship, and otherwise still, measuring any fall from there - and puts its collider back where it
+		/// meets the floor and the ground
 		/// </summary>
 		/// <param name="standing">Where it stands</param>
 		private void DetachTo(Vector3 standing)
@@ -96,6 +97,9 @@ namespace VikingVillages
 				humanoid.m_body.angularVelocity = Vector3.zero;
 				humanoid.m_body.position = standing;
 				transform.position = standing;
+				// Any fall is measured from where it's put down, so a spot lower than the bed or seat isn't taken for a fall
+				// from there (see LivingVikingBody.LandingHeight)
+				humanoid.m_maxAirAltitude = standing.y;
 				// The game keeps an attached character's collider on its character_net layer, which passes through
 				// pieces and the ground, until its next character update (see Character.UpdateLayer) - the viking is put
 				// back on the character layer at once, so it can't fall through the floor before that update runs

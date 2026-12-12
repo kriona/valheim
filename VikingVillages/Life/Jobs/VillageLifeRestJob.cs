@@ -172,6 +172,26 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking stands level with the bed or chair it rests on - its feet within BedEdgeHeight of
+			/// the piece's own height, as beside a bed (see BesideBed) - or rests on the floor or by the fire
+			/// </summary>
+			/// <returns>True when it does</returns>
+			private bool LevelWithSeat()
+			{
+				if (bed != null)
+				{
+					return(Mathf.Abs(life.transform.position.y - bed.transform.position.y) <= BedEdgeHeight);
+				}
+				if (chair == null)
+				{
+					return(true);
+				}
+				ZNetView view = chair.GetComponentInParent<ZNetView>();
+				Transform piece = ((view != null) ? view.transform : chair.transform);
+				return(Mathf.Abs(life.transform.position.y - piece.position.y) <= BedEdgeHeight);
+			}
+
+			/// <summary>
 			/// Walks to where it rests and lies or sits down, keeps its bed claimed through the night, and gets up once
 			/// the night is over, or a city viking once its schedule's sleep is (see SleepTime) - sitting on its home's floor only once it's inside, or by the fire with no house of the
 			/// village standing, and going back to its spot when it's pushed off it
@@ -232,6 +252,12 @@ namespace VikingVillages
 					else if (!life.Go(dt, spot, reach, false))
 					{
 						return(false);
+					}
+					else if (!life.moveFailed && !LevelWithSeat())
+					{
+						// Go measures how near it got from above, so one standing under a bed or chair, on the floor below it, is
+						// held up short of it
+						life.moveFailed = true;
 					}
 					bool failed = life.moveFailed;
 					life.moveFailed = false;
