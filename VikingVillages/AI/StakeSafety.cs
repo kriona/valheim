@@ -28,6 +28,12 @@ namespace VikingVillages
 		private const float Rise = 1f;
 
 		/// <summary>
+		/// How far from a stake the area around the ground its spikes hit can reach across the ground, in meters - its
+		/// spikes reach about 2.5m out from where it stands, Margin included
+		/// </summary>
+		private const float Reach = 4f;
+
+		/// <summary>
 		/// The pieces with spikes that hurt whoever walks into them
 		/// </summary>
 		internal static readonly string[] Prefabs = { "piece_sharpstakes", "piece_dvergr_sharpstakes", "piece_stakewall_blackwood" };
@@ -61,8 +67,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the ground the spikes of each stake in a navmesh tile hit into the stake area, setting the area's cost the
-		/// first time - leaving out the tiles of a creature that can't walk, which have no walkable sources
+		/// Puts the ground the spikes of each stake hit into the stake area in a navmesh tile, setting the area's cost the
+		/// first time - leaving out the tiles of a creature that can't walk, which have no walkable sources. A stake
+		/// standing within Reach of the tile is marked too, since its spikes can reach across the tile's edge, and the
+		/// tile's build keeps only the part of its area inside the tile
 		/// </summary>
 		/// <param name="sources">The tile's sources</param>
 		/// <param name="bounds">The tile's bounds, in the world</param>
@@ -81,7 +89,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZNetView view = instance.Value;
-				if (view == null || !IsStake(instance.Key.GetPrefab()) || !bounds.Contains(instance.Key.GetPosition()))
+				if (view == null || !IsStake(instance.Key.GetPrefab()) || !NavmeshRoofs.Reaches(bounds, instance.Key.GetPosition(), Reach))
 				{
 					continue;
 				}

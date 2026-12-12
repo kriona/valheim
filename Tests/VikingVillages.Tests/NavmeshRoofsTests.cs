@@ -168,5 +168,42 @@ namespace VikingVillages.Tests
 			Assert.True(NavmeshRoofs.FlameBox(0.6f, out float half));
 			Assert.Equal(0.6f + NavmeshRoofs.FireMargin, half, Tolerance);
 		}
+
+		/// <summary>
+		/// Gets the bounds of a 32m navmesh tile like the game's, from its middle
+		/// </summary>
+		/// <param name="x">The middle's x</param>
+		/// <param name="z">The middle's z</param>
+		/// <returns>The tile's bounds</returns>
+		private static Bounds Tile(float x, float z)
+		{
+			return(new Bounds(new Vector3(x, 2500f, z), new Vector3(32f, 6000f, 32f)));
+		}
+
+		/// <summary>
+		/// Checks that something standing just past a tile's edge, like a stake 1.5m north of it, reaches into the tile
+		/// when its reach crosses the edge, and not when it doesn't
+		/// </summary>
+		[Fact]
+		public void ReachesAcrossATileEdge()
+		{
+			Bounds below = Tile(-3104f, 3168f);
+			Vector3 stake = new Vector3(-3105.2f, 37.2f, 3185.5f);
+			Assert.True(NavmeshRoofs.Reaches(below, stake, 4f));
+			Assert.False(NavmeshRoofs.Reaches(below, stake, 1f));
+		}
+
+		/// <summary>
+		/// Checks that something standing in a tile reaches it, and something far outside doesn't, whatever its height
+		/// </summary>
+		[Fact]
+		public void ReachesItsOwnTileOnly()
+		{
+			Bounds tile = Tile(-3104f, 3168f);
+			Assert.True(NavmeshRoofs.Reaches(tile, new Vector3(-3100f, 37f, 3170f), 4f));
+			Assert.False(NavmeshRoofs.Reaches(tile, new Vector3(-3100f, 37f, 3194f), 4f));
+			Assert.False(NavmeshRoofs.Reaches(tile, new Vector3(-3130f, 37f, 3170f), 4f));
+			Assert.True(NavmeshRoofs.Reaches(tile, new Vector3(-3100f, 9000f, 3170f), 4f));
+		}
 	}
 }

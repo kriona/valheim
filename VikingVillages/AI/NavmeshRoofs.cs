@@ -181,6 +181,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether something standing at a point can reach into a navmesh tile across the ground - whether the
+		/// point lies within reach of the tile's bounds, seen from above - so an area it marks is built into a tile past
+		/// the one it stands in when it reaches across the edge between them
+		/// </summary>
+		/// <param name="tile">The tile's bounds, in the world</param>
+		/// <param name="point">Where it stands</param>
+		/// <param name="reach">How far from the point it reaches across the ground, in meters</param>
+		/// <returns>True when it can</returns>
+		internal static bool Reaches(Bounds tile, Vector3 point, float reach)
+		{
+			Vector3 min = tile.min;
+			Vector3 max = tile.max;
+			return(point.x >= min.x - reach && point.x <= max.x + reach && point.z >= min.z - reach && point.z <= max.z + reach);
+		}
+
+		/// <summary>
 		/// Puts the areas back in the humanoids' paths after StartAvoiding
 		/// </summary>
 		public static void StopAvoiding()
