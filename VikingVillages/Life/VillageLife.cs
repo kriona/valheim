@@ -2733,7 +2733,8 @@ namespace VikingVillages
 		/// loads (see LogLoadedOnTop), lifts a viking sunk into a floor back onto it (see
 		/// LiftOutOfPiece), frees a viking that has tried to walk somewhere for a long time without getting anywhere (see
 		/// FreeIfTrapped), writes it getting onto a roof (see LogOnRoof),
-		/// and notes which forsaken powers it's under, for other clients' vikings to tell
+		/// notes which forsaken powers it's under, for other clients' vikings to tell, and has it remark on a Skelett
+		/// named after it (see UpdateSkeletonNamesake)
 		/// </summary>
 		public void AfterAI()
 		{
@@ -2744,6 +2745,7 @@ namespace VikingVillages
 			body.Powers.Update();
 			UpdateJobLabel();
 			UpdateNightFight();
+			UpdateSkeletonNamesake();
 			// The game's AI wanders an idle creature about, which a viking on a seat doesn't do
 			if (attachPoint != null)
 			{
