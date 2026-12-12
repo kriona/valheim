@@ -25,6 +25,31 @@ namespace VikingVillages
 		private static readonly Comparer<RaycastHit> Nearest = Comparer<RaycastHit>.Create((RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance));
 
 		/// <summary>
+		/// The least area a patch of navmesh that joins no other keeps, for the agents the vikings walk as, in square
+		/// meters - its edges are kept a creature's radius back from walls and drops first, so a 2x2 landing between two
+		/// flights of ladders keeps 1.2 meters each way, which Unity's default of 2 throws away, leaving the ladders' links
+		/// nothing to meet there. Tables and other furniture too narrow to keep that much stay without navmesh on top
+		/// </summary>
+		internal const float LeastRegionArea = 1f;
+
+		/// <summary>
+		/// Sets the least area a patch of navmesh keeps (see LeastRegionArea) for the agents the vikings walk as, for the
+		/// tiles built from then on
+		/// </summary>
+		/// <param name="pathfinding">The game's pathfinding</param>
+		public static void SetRegionArea(Pathfinding pathfinding)
+		{
+			foreach (Pathfinding.AgentType agent in NavmeshRoofs.VikingAgents)
+			{
+				Pathfinding.AgentSettings settings = pathfinding.GetSettings(agent);
+				if (settings != null)
+				{
+					settings.m_build.minRegionArea = LeastRegionArea;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Finds the floors to join two tiles at below a point on the edge between them, the way Pathfinding.FindGround
 		/// does but going through the surfaces hit from the top down
 		/// </summary>

@@ -356,6 +356,7 @@ stone_wall_2x1;BuildingStonecutter;21.5;2.75;10;0;0.7071068;0;-0.7071068;"";1;1;
 stone_wall_2x1;BuildingStonecutter;21.5;2.75;12;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;21.5;2.75;14;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;21.5;2.75;16;0;0.7071068;0;-0.7071068;"";1;1;1
+piece_dvergr_lantern_pole;Furniture;9.132053;3.208176;8.154846;0;0;0;1;"";1;1;1
 wood_pole2;BuildingWorkbench;10;3.25;6;0;0.7071068;0;-0.7071068;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;10;3.25;6.5;0;0.7071068;0;-0.7071068;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;10;3.25;7.5;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -700,8 +701,8 @@ wood_beam;BuildingWorkbench;21;9.25;3;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;21;9.25;5;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;21;9.25;7;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;21;9.25;9;0;0.7071068;0;0.7071068;"";1;1;1
-wood_wall_quarter;BuildingWorkbench;21;9.25;10.5;0;0.7071068;0;-0.7071068;"";1;1;1
 wood_beam_1;BuildingWorkbench;21;9.25;10.5;0;0.7071068;0;0.7071068;"";1;1;1
+wood_wall_quarter;BuildingWorkbench;21;9.25;10.5;0;0.7071068;0;-0.7071068;"";1;1;1
 wood_floor_1x1;BuildingWorkbench;21.5;9.25;6.5;0;0;0;1;"";1;1;1
 wood_floor_1x1;BuildingWorkbench;21.5;9.25;7.5;0;0;0;1;"";1;1;1
 wood_beam;BuildingWorkbench;22;9.25;7;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -791,8 +792,8 @@ wood_wall_roof_a;BuildingWorkbench;18.00001;11.25;11;0;1;0;-4.371139E-08;"";1;1;
 darkwood_roof;BuildingWorkbench;18.00001;11.25;8;0;0.7071068;0;0.7071068;"";1;1;1
 darkwood_roof;BuildingWorkbench;18.00002;11.25;1;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam_26;BuildingWorkbench;18.00002;11.25;0;0;1;0;-4.371139E-08;"";1;1;1
-wood_beam;BuildingWorkbench;15.99999;12.25;2;0;0;0;1;"";1;1;1
 wood_wall_roof_top;BuildingWorkbench;15.99999;12.25;2;0;1;0;-4.371139E-08;"";1;1;1
+wood_beam;BuildingWorkbench;15.99999;12.25;2;0;0;0;1;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;15.99999;12.25;3;0;0.7071068;0;0.7071068;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;15.99999;12.25;5;0;0.7071068;0;0.7071068;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;15.99999;12.25;7;0;0.7071068;0;0.7071068;"";1;1;1

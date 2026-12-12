@@ -103,29 +103,32 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// Checks that the lowest layer of a design's 2x2 wood floors is taken out as its ground markers, setting the
 		/// design on the ground at their height, even where its poles and stone walls reach below them, and that its
-		/// higher floors stay, and that the 1x1 wood floors in that layer are taken out as its dirt markers
+		/// higher floors stay, and that the 1x1 wood floors in that layer are taken out as its dirt markers, or with the
+		/// grausten floors under them as its paved markers
 		/// </summary>
 		/// <param name="name">The design's file name</param>
 		/// <param name="markers">How many ground markers it has</param>
 		/// <param name="dirt">How many dirt markers it has</param>
+		/// <param name="paved">How many paved markers it has, each a dirt marker and the grausten floor under it</param>
 		[Theory]
-		[InlineData("Bakery", 14, 0)]
-		[InlineData("Jarl", 15, 0)]
-		[InlineData("Plaza", 41, 260)]
-		[InlineData("Portal_Hub", 16, 55)]
-		[InlineData("Wall_Segment", 6, 0)]
-		[InlineData("Gate", 6, 16)]
-		[InlineData("Tower", 5, 0)]
-		[InlineData("Wall_Stairs", 6, 0)]
-		public void TakesGroundMarkers(string name, int markers, int dirt)
+		[InlineData("Bakery", 14, 0, 0)]
+		[InlineData("Jarl", 15, 0, 0)]
+		[InlineData("Plaza", 41, 260, 0)]
+		[InlineData("Portal_Hub", 16, 55, 0)]
+		[InlineData("Wall_Segment", 6, 0, 0)]
+		[InlineData("Gate", 6, 16, 0)]
+		[InlineData("Tower", 4, 0, 0)]
+		[InlineData("Wall_Stairs", 5, 2, 4)]
+		public void TakesGroundMarkers(string name, int markers, int dirt, int paved)
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);
 			int floors = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count;
 			int smallFloors = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.DirtMarker).Count;
-			Assert.Equal(markers + dirt, CityDesigns.TakeGroundMarkers(design));
+			Assert.Equal(markers + dirt + paved * 2, CityDesigns.TakeGroundMarkers(design));
 			Assert.Equal(dirt, design.DirtMarkers.Count);
+			Assert.Equal(paved, design.PavedMarkers.Count);
 			Assert.Equal(floors - markers, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count);
-			Assert.Equal(smallFloors - dirt, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.DirtMarker).Count);
+			Assert.Equal(smallFloors - dirt - paved, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.DirtMarker).Count);
 			Assert.Equal(0, CityDesigns.TakeGroundMarkers(design));
 			if (markers > 0)
 			{

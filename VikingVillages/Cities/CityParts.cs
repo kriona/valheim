@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The walls are two courses of 4x2 stone walls side by side, a meter apart, so a pair of them along the same line
 	/// marks where a design's wall runs. A wall piece's pairs all lie on one line, a gate's lie on one line either side of
-	/// its opening, between its doors, and a tower's lie on two lines meeting at its corner, one for each wall leaving it.
+	/// its opening, between its doors, and a tower's arms lie on two lines meeting at its corner, one for each wall leaving it,
+	/// reaching out to the design's edges past any double walls of the tower's own.
 	/// The inside of a wall piece is the side its walkway's low floors are on, and the outside of a gate the side its
 	/// drawbridge is on
 	/// </remarks>
@@ -266,8 +267,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how a tower meets the line - its corner where its two lines of pairs meet, each arm the way its line
-		/// runs from there to its pairs, and as long as the farthest of them reaches
+		/// Works out how a tower meets the line - its corner where its two arms' lines of pairs meet, each arm the way its
+		/// line runs from there to its pairs, and as long as the farthest of them reaches. The arms are the walls leaving
+		/// the tower, which run out to the design's edges to meet the wall pieces beside it, so they're the line whose
+		/// stones reach farthest from the design's middle and the farthest reaching line at right angles to it - never a
+		/// double wall of the tower's own, like its outer faces, which stop short of the edges
 		/// </summary>
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="piece">How it meets the line</param>
@@ -276,18 +280,21 @@ namespace VikingVillages
 		{
 			piece = new CityWalls.Piece();
 			List<Line> lines = Lines(Pairs(parts));
+			Vector2 middle = Middle(parts);
 			Line first = null;
 			Line second = null;
 			foreach (Line line in lines)
 			{
-				if (first == null)
+				if (first == null || Outreach(line, middle) > Outreach(first, middle) + Slack)
 				{
 					first = line;
 				}
-				else if (Mathf.Abs(Vector2.Dot(first.Along, line.Along)) < 0.01f)
+			}
+			foreach (Line line in lines)
+			{
+				if (first != null && Mathf.Abs(Vector2.Dot(first.Along, line.Along)) < 0.01f && (second == null || Outreach(line, middle) > Outreach(second, middle) + Slack))
 				{
 					second = line;
-					break;
 				}
 			}
 			if (first == null || second == null)
@@ -323,6 +330,39 @@ namespace VikingVillages
 			}
 			length = -lo;
 			return(-line.Along);
+		}
+
+		/// <summary>
+		/// Works out how far a line's stones reach along it from a point, the farther of their two ends
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="from">The point</param>
+		/// <returns>How far, in meters</returns>
+		internal static float Outreach(Line line, Vector2 from)
+		{
+			Span(line, from, out float lo, out float hi);
+			return(Mathf.Max(Mathf.Abs(lo), Mathf.Abs(hi)));
+		}
+
+		/// <summary>
+		/// Gets the middle of a design seen from above, halfway between its pieces' farthest reaches each way
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <returns>The middle, or the origin for a design with no pieces</returns>
+		internal static Vector2 Middle(List<VillageBlueprints.Part> parts)
+		{
+			if (parts.Count == 0)
+			{
+				return(Vector2.zero);
+			}
+			Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+			Vector2 max = new Vector2(float.MinValue, float.MinValue);
+			foreach (VillageBlueprints.Part part in parts)
+			{
+				min = Vector2.Min(min, Flat(part.Position));
+				max = Vector2.Max(max, Flat(part.Position));
+			}
+			return((min + max) / 2f);
 		}
 
 		/// <summary>

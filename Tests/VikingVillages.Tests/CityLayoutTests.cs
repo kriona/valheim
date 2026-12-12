@@ -415,8 +415,8 @@ namespace VikingVillages.Tests
 			VillageBlueprints.Design design = Marked("Wall_Segment");
 			Assert.True(CityParts.MeasureWall(design.Parts, out CityWalls.Piece piece));
 			Assert.Equal(4f, piece.Pitch, 2);
-			Assert.Equal(0f, Mathf.Abs(piece.Along.x), 2);
-			Assert.Equal(1f, Mathf.Abs(piece.Inside.x), 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Inside.y), 2);
 			Assert.InRange(piece.InsideReach, 3f, 4f);
 		}
 
@@ -430,7 +430,7 @@ namespace VikingVillages.Tests
 			VillageBlueprints.Design design = Marked("Gate");
 			Assert.True(CityParts.MeasureGate(design.Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece piece));
 			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
-			Assert.Equal(1f, piece.Inside.y, 2);
+			Assert.Equal(-1f, piece.Inside.y, 2);
 			Assert.Equal(-6f, piece.SpanMin, 2);
 			Assert.Equal(6f, piece.SpanMax, 2);
 			Assert.Equal(1.25f, piece.BridgeReach, 2);
@@ -495,6 +495,44 @@ namespace VikingVillages.Tests
 			Assert.True(CityParts.MeasureTower(design.Parts, out CityWalls.Piece piece));
 			Assert.Equal(9f, piece.Arm, 2);
 			Assert.Equal(0f, Vector2.Dot(piece.ArmA, piece.ArmB), 2);
+		}
+
+		/// <summary>
+		/// Checks that a tower whose own outer faces are double walls, with more pairs than its arms, still meets the
+		/// line at its arms - the corner where the walls leaving it to the design's edges cross, not the outer faces'
+		/// </summary>
+		[Fact]
+		public void MeasuresTowerByItsArmsPastDoubleFaces()
+		{
+			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>();
+			// Outer faces, 8 meters long on x = 3 and z = 3, and arms 4 meters long on x = 6 and z = 6 out to the edge at 15
+			foreach (float along in new[] { 5f, 9f })
+			{
+				AddPair(parts, new Vector2(along, 3f), true);
+				AddPair(parts, new Vector2(3f, along), false);
+			}
+			AddPair(parts, new Vector2(13f, 6f), true);
+			AddPair(parts, new Vector2(6f, 13f), false);
+			Assert.True(CityParts.MeasureTower(parts, out CityWalls.Piece piece));
+			Assert.Equal(6f, piece.Anchor.x, 2);
+			Assert.Equal(6f, piece.Anchor.y, 2);
+			Assert.Equal(9f, piece.Arm, 2);
+			Assert.True(piece.Inside.x > 0f && piece.Inside.y > 0f);
+		}
+
+		/// <summary>
+		/// Adds a double wall's two stones, a meter apart, around a point
+		/// </summary>
+		/// <param name="parts">The design's pieces, added to</param>
+		/// <param name="middle">The point between the stones, seen from above</param>
+		/// <param name="alongX">True for a wall running along x, false for one along z</param>
+		private static void AddPair(List<VillageBlueprints.Part> parts, Vector2 middle, bool alongX)
+		{
+			Quaternion rotation = (alongX ? Quaternion.identity : new Quaternion(0f, 0.7071068f, 0f, 0.7071068f));
+			Vector3 across = (alongX ? new Vector3(0f, 0f, 0.5f) : new Vector3(0.5f, 0f, 0f));
+			Vector3 at = new Vector3(middle.x, 0f, middle.y);
+			parts.Add(new VillageBlueprints.Part { Prefab = CityParts.WallStone, Position = at - across, Rotation = rotation });
+			parts.Add(new VillageBlueprints.Part { Prefab = CityParts.WallStone, Position = at + across, Rotation = rotation });
 		}
 
 		/// <summary>

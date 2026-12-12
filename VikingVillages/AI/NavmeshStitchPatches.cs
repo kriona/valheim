@@ -26,4 +26,21 @@ namespace VikingVillages
 			return(false);
 		}
 	}
+
+	/// <summary>
+	/// Keeps the small patches of navmesh a viking can stand on, like the landing between two flights of ladders, as the
+	/// game sets up its agents (see NavmeshStitch.LeastRegionArea)
+	/// </summary>
+	[HarmonyPatch(typeof(Pathfinding), nameof(Pathfinding.SetupAgents))]
+	public static class NavmeshRegionPatch
+	{
+		/// <summary>
+		/// Sets the least area a patch keeps for the agents the vikings walk as
+		/// </summary>
+		/// <param name="__instance">The game's pathfinding</param>
+		private static void Postfix(Pathfinding __instance)
+		{
+			NavmeshStitch.SetRegionArea(__instance);
+		}
+	}
 }

@@ -33,6 +33,11 @@ namespace VikingVillages
 		private const float MostRadius = 32f;
 
 		/// <summary>
+		/// How far from a ladder link's end the navmesh is looked for, in meters
+		/// </summary>
+		private const float LadderNavmeshReach = 1.5f;
+
+		/// <summary>
 		/// While following the player, how far they move before it's drawn again, in meters, how long before it's
 		/// drawn again while they don't, in seconds, and how long a frame it looks for, in milliseconds
 		/// </summary>
@@ -82,10 +87,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Runs the command
+		/// Runs the command, writing what it says to the log as well (see NavmeshConsoleLogPatch), since the console's
+		/// text can't be copied
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void Run(Terminal.ConsoleEventArgs args)
+		{
+			Logging = true;
+			try
+			{
+				Answer(args);
+			}
+			finally
+			{
+				Logging = false;
+			}
+		}
+
+		/// <summary>
+		/// Whether the command is running, so what it says goes to the log too
+		/// </summary>
+		internal static bool Logging { get; private set; }
+
+		/// <summary>
+		/// Does what the command line asks
+		/// </summary>
+		/// <param name="args">The command line</param>
+		private static void Answer(Terminal.ConsoleEventArgs args)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null || ZNet.instance == null || Pathfinding.instance == null)
@@ -96,6 +124,7 @@ namespace VikingVillages
 			if (args.Args.Length > 1 && args.Args[1].ToLowerInvariant() == PathWord)
 			{
 				NavmeshPathCheck.Run(args.Context);
+				args.Context.AddString(DescribeLadders(player.transform.position, DefaultRadius));
 				return;
 			}
 			if (args.Args.Length > 1 && args.Args[1].ToLowerInvariant() == EdgeWord)
@@ -130,6 +159,7 @@ namespace VikingVillages
 				followRadius = radius;
 				args.Context.AddString("Following you with the navmesh within " + radius.ToString("F0") + " meters, drawn again as you move " + FollowMove.ToString("F0") + " meter or every " + FollowRefresh.ToString("F0") + " seconds - the first drawing takes a moment, longer the farther it reaches. " + Command + " takes it away");
 				args.Context.AddString(DescribeTiles(player.transform.position, radius, Pathfinding.instance.m_tileSize));
+				args.Context.AddString(DescribeLadders(player.transform.position, radius));
 				return;
 			}
 			NavmeshScan once = new NavmeshScan(player.transform.position, radius);
@@ -146,6 +176,7 @@ namespace VikingVillages
 				args.Context.AddString("Some of its navmesh tiles weren't built yet - run it again in a moment for them");
 			}
 			args.Context.AddString(DescribeTiles(once.At, radius, Pathfinding.instance.m_tileSize));
+			args.Context.AddString(DescribeLadders(once.At, radius));
 		}
 
 		/// <summary>
@@ -222,6 +253,55 @@ namespace VikingVillages
 			view = null;
 			mesh = null;
 			material = null;
+		}
+
+		/// <summary>
+		/// Describes the ladder runs within a radius of a spot, for the console (see LadderLinks.Notes) - each run's ends
+		/// and how many ladders make it up, and either where its link's ends were set down and how near the humanoids'
+		/// navmesh is to each, which the link has to meet to join it, or why it was left unlinked
+		/// </summary>
+		/// <param name="at">The spot</param>
+		/// <param name="radius">How far out from it to look, in meters</param>
+		/// <returns>The description</returns>
+		internal static string DescribeLadders(Vector3 at, float radius)
+		{
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
+			List<string> runs = new List<string>();
+			foreach (LadderLinks.RunNote note in LadderLinks.Notes())
+			{
+				if (Utils.DistanceXZ(note.Run.Foot, at) > radius && Utils.DistanceXZ(note.Run.Head, at) > radius)
+				{
+					continue;
+				}
+				string run = "the run of " + note.Ladders + " from " + note.Run.Foot.ToString("F1") + " up to " + note.Run.Head.ToString("F1");
+				if (note.Why != null)
+				{
+					runs.Add(run + " is unlinked, with " + note.Why + " - looked for at " + note.Below.ToString("F1") + " and " + note.Above.ToString("F1"));
+					continue;
+				}
+				runs.Add(run + " is linked from " + note.Below.ToString("F1") + " to " + note.Above.ToString("F1") + ", " + note.Made + " of " + NavmeshRoofs.VikingAgents.Length + " links taken - its foot " + MeetsNavmesh(note.Below, settings) + ", its head " + MeetsNavmesh(note.Above, settings));
+			}
+			if (runs.Count == 0)
+			{
+				return("Ladders: no runs within " + radius.ToString("F0") + " meters, of the " + LadderLinks.LoadedCount() + " ladders loaded");
+			}
+			return("Ladders, of the " + LadderLinks.LoadedCount() + " loaded: " + string.Join(" | ", runs));
+		}
+
+		/// <summary>
+		/// Says how near the navmesh is to a ladder link's end
+		/// </summary>
+		/// <param name="end">The end</param>
+		/// <param name="settings">The agent whose navmesh it's looked for on</param>
+		/// <returns>The description</returns>
+		private static string MeetsNavmesh(Vector3 end, Pathfinding.AgentSettings settings)
+		{
+			UnityEngine.AI.NavMeshQueryFilter filter = new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = UnityEngine.AI.NavMesh.AllAreas };
+			if (!UnityEngine.AI.NavMesh.SamplePosition(end, out UnityEngine.AI.NavMeshHit hit, LadderNavmeshReach, filter))
+			{
+				return("has no navmesh within " + LadderNavmeshReach.ToString("F1") + "m");
+			}
+			return("has the navmesh " + Utils.DistanceXZ(hit.position, end).ToString("F1") + "m across and " + (hit.position.y - end.y).ToString("+0.0;-0.0") + "m up from it, at " + hit.position.ToString("F1"));
 		}
 
 		/// <summary>
