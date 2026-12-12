@@ -538,14 +538,40 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool Fits(string line, Dictionary<string, string> values)
 		{
-			foreach (Match token in Tokens.Matches(line))
+			foreach (string token in TokensOf(line))
 			{
-				if (!values.TryGetValue(token.Value, out string value) || value.Length == 0)
+				if (!values.TryGetValue(token, out string value) || value.Length == 0)
 				{
 					return(false);
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// The tokens each line holds, found once for each - the lines are the same few written ones every time
+		/// </summary>
+		private static readonly Dictionary<string, string[]> lineTokens = new Dictionary<string, string[]>();
+
+		/// <summary>
+		/// Finds the tokens a line holds, remembering them for the next time it's looked at
+		/// </summary>
+		/// <param name="line">The line, as it's written</param>
+		/// <returns>The tokens, in the order they come in</returns>
+		internal static string[] TokensOf(string line)
+		{
+			if (lineTokens.TryGetValue(line, out string[] known))
+			{
+				return(known);
+			}
+			MatchCollection matches = Tokens.Matches(line);
+			string[] tokens = new string[matches.Count];
+			for (int i = 0; i < matches.Count; i++)
+			{
+				tokens[i] = matches[i].Value;
+			}
+			lineTokens[line] = tokens;
+			return(tokens);
 		}
 
 		/// <summary>
@@ -592,7 +618,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks one of the talks every line of which fits at random, filled in but for "{name}"
+		/// Picks one of the talks every line of which fits at random, by its lines as they're written, and fills in only
+		/// that one, but for "{name}"
 		/// </summary>
 		/// <param name="talks">The talks</param>
 		/// <param name="values">The values, by token</param>
@@ -604,10 +631,15 @@ namespace VikingVillages
 			{
 				if (System.Array.TrueForAll(talk, (string line) => Fits(line, values)))
 				{
-					fitting.Add(System.Array.ConvertAll(talk, (string line) => Fill(line, values)));
+					fitting.Add(talk);
 				}
 			}
-			return((fitting.Count > 0) ? LineMemory.Choose(fitting, VikingSpeech.FirstLine) : null);
+			if (fitting.Count == 0)
+			{
+				return(null);
+			}
+			string[] picked = LineMemory.Choose(fitting, VikingSpeech.FirstLine);
+			return(System.Array.ConvertAll(picked, (string line) => Fill(line, values)));
 		}
 
 		/// <summary>

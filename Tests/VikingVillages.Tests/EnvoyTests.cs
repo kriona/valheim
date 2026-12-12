@@ -360,6 +360,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a line's tokens are found in the order they come in, leaving out "{name}", which is filled in
+		/// later, and found the same when the line is looked at again
+		/// </summary>
+		[Fact]
+		public void LineTokensFoundInOrder()
+		{
+			string line = "{mistlands}{player}, {name}, {village} sends word to {jarl}.";
+			Assert.Equal(new string[] { "{mistlands}", "{player}", "{village}", "{jarl}" }, EnvoySpeech.TokensOf(line));
+			Assert.Same(EnvoySpeech.TokensOf(line), EnvoySpeech.TokensOf(line));
+			Assert.Empty(EnvoySpeech.TokensOf("Hm. Good fire."));
+		}
+
+		/// <summary>
 		/// Checks that a line marked for one biome is only said by or about an envoy from it, without its mark
 		/// </summary>
 		[Fact]

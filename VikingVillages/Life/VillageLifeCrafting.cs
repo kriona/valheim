@@ -228,30 +228,28 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a material the vikings build or craft with that's in the village's chests, at random, for a talk (see
-		/// VikingSpeech.IsMaterial)
+		/// VikingSpeech.IsMaterial) - each kind of item looked at once, and only the one picked put in words, as a
+		/// city's chests hold thousands of stacks
 		/// </summary>
 		/// <returns>Its name, in lowercase, or "" when the chests hold none</returns>
 		private string VillageMaterial()
 		{
-			List<string> names = new List<string>();
+			HashSet<string> seen = new HashSet<string>();
+			List<ItemDrop.ItemData> kinds = new List<ItemDrop.ItemData>();
 			if (village != null)
 			{
 				foreach (Container chest in UsableChests())
 				{
 					foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 					{
-						if (VikingSpeech.IsMaterial(item))
+						if (item != null && seen.Add(item.m_shared.m_name) && VikingSpeech.IsMaterial(item))
 						{
-							string name = VikingSpeech.MaterialName(item);
-							if (!names.Contains(name))
-							{
-								names.Add(name);
-							}
+							kinds.Add(item);
 						}
 					}
 				}
 			}
-			return((names.Count > 0) ? names[Random.Range(0, names.Count)] : "");
+			return((kinds.Count > 0) ? VikingSpeech.MaterialName(kinds[Random.Range(0, kinds.Count)]) : "");
 		}
 
 		/// <summary>
