@@ -49,7 +49,7 @@ namespace VikingVillages
 				AskForAid(Player.m_localPlayer);
 				return(false);
 			}
-			if (IsCityMerchant() && user == Player.m_localPlayer && CanTradeWith(Player.m_localPlayer))
+			if (user == Player.m_localPlayer && CanTradeWith(Player.m_localPlayer))
 			{
 				TraderWindow.AskShop(this);
 				return(false);

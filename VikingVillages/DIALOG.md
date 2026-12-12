@@ -1432,16 +1432,15 @@ A [city's](CITIES.md#schedules) Farmers, and its Weaver on a day the flax is rea
 | The guard, answering about the food stores while the city is low on food | 20 m, 6 s | "Then we'll keep the boars off your crops, {name}."<br>"We'll watch your backs, {name}. Bring in all you can." | PC |
 | The guard, answering about the food stores while the city is very low on food | 20 m, 6 s | "Then don't waste a moment out there, {name}. We'll keep you safe."<br>"The whole city's counting on you, {name}. Go well." | PC |
 
-## Trading With NPC Vikings
+## The City's Merchant's Shop
 
-When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.
+When you talk to a city's Merchant or press T at them to open their shop (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md), they say a word as it opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
-| The trade opens, knowing you | 20 m, 6 s | "Have a look - it's what the village can spare."<br>"We've a few things to trade, and a few we need."<br>"Coins are welcome here. So is a fair trade."<br>"Trade's a fine thing between neighbors. What'll it be?" | NPC |
-| The village has nothing for sale and wants nothing it can pay for | 20 m, 6 s | "We've nothing to spare, and nothing we need just now."<br>"Nothing to trade today, I'm afraid. Come back another time."<br>"The village has all it needs, and nothing more to sell."<br>"Our chests are only just full enough for us. Try again another day." | NPC |
-| There's danger about - a raid on the village, they're alerted, or an enemy within 20 m of them | 20 m, 6 s | "Not now! There's danger about."<br>"Trade can wait until it's safe!" | NPC |
-| They have no village to trade for - on the road, or their village disbanded | 20 m, 6 s | "I've no village to trade for."<br>"Trade? All I have is what I carry, and I need every bit of it." | NPC |
+| The shop opens, knowing you | 20 m, 6 s | "Have a look - it's what the village can spare."<br>"We've a few things to trade, and a few we need."<br>"Coins are welcome here. So is a fair trade."<br>"Trade's a fine thing between neighbors. What'll it be?" | NPC |
+| There's danger about - a raid, they're alerted, or an enemy within 20 m of them | 20 m, 6 s | "Not now! There's danger about."<br>"Trade can wait until it's safe!" | NPC |
+| They have no city to trade for | 20 m, 6 s | "I've no village to trade for."<br>"Trade? All I have is what I carry, and I need every bit of it." | NPC |
 
 ## Haldor, Hildir and the Dvergr
 

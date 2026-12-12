@@ -5,9 +5,8 @@ using UnityEngine.UI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The parts the trade windows are built from, copied from Haldor's store - placing a part in its parent, finding
-	/// one in a hierarchy, and making text and buttons that look like the store's (see TraderWindow and
-	/// VillageTradeWindow)
+	/// The parts the trade window is built from, copied from Haldor's store - placing a part in its parent, finding one
+	/// in a hierarchy, and making text and buttons that look like the store's (see TraderWindow)
 	/// </summary>
 	internal static class TradeWindowParts
 	{

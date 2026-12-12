@@ -1,6 +1,6 @@
 # Viking Villages - Wandering Traders
 
-What a wandering trader trades, and for how much. [EVENTS.md](EVENTS.md#wandering-trader) has the visit itself, and [JOBS.md](JOBS.md) how the village trades with them.
+What a wandering trader trades, and for how much. [EVENTS.md](EVENTS.md#wandering-trader) has the visit itself, and [JOBS.md](JOBS.md) how the village trades with them. A wandering trader and a city's Merchant (see [The City's Merchant](#the-citys-merchant)) are the only Vikings you trade with.
 
 ## How Trading Works
 
@@ -426,7 +426,7 @@ A trader who comes to a city through its portal hub from an easier biome trades 
 
 A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:
 
-- Talk to them (E), or press T at them, and they answer you and open the shop - "Trade" in place of "Talk" when you look at them. They won't trade in a fight, swimming, asleep or with danger about, as any NPC Viking won't (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings) in LOGIC.md), and the shop closes when danger comes
+- Talk to them (E), or press T at them, and they answer you and open the shop - "Trade" in place of "Talk" when you look at them. A stranger greets you in place of their word (see [The City's Merchant's Shop](DIALOG.md#the-citys-merchants-shop) in DIALOG.md). T is the game's emote key too, and opens the shop in place of the emote wheel while you look at them. They won't trade in a fight, swimming, asleep, with danger about - a raid, they're alerted, or an enemy within 20 meters of them - or with no city to trade for, and the shop closes when danger comes. They stand facing you while it's open
 - It trades what a wandering trader coming to a city by the road does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
 - What it sells is the city's excess, straight out of its chests: its treasure, but for the 10 each of rubies, amber, amber pearls and silver necklaces its treasury keeps, and what's past half its chest of wood, stone, feathers and resin, and past 200 tar (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md). The coins you pay go to the city
 - What it buys is what the city needs - what the Merchant would buy from a wandering trader: bread and cooked lox meat while the city is low on food, then what its chests are running very low and running low on, up to half its chest (see [Merchant](CITIES.md#merchant) in CITIES.md) - as far as the city's coins go and the Merchant has inventory slots for it. What it buys comes first, under a "Looking to Purchase" header across the window, and everything else after it, under "Other Goods" - each row of what it buys showing "Buying" and how many in place of what's in stock, and "Has enough" once the city has all it wants. A Sell button stays off for what the city doesn't need

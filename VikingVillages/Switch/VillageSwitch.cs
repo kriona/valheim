@@ -108,7 +108,6 @@ namespace VikingVillages
 			VillageStock.Shut();
 			VikingInventory.Shut();
 			TraderWindow.TurnOff();
-			VillageTradeWindow.TurnOff();
 			CloseTextBox();
 			VillageNameHud.Hide();
 			VillageNameTags.RemoveAll();

@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What an NPC viking offers a player for its village (see VillageLife.PlayerTradeOffer), or a city's Merchant in
-	/// its shop (see VillageLife.ShopOffer) - what it sells and what it wants, each in sets at a price, and the coins it
-	/// has to pay with - written to one string to send between clients
+	/// What a city's Merchant offers a player in their shop (see VillageLife.ShopOffer) - what they sell and what they
+	/// want, each in sets at a price, and the coins they have to pay with - written to one string to send between
+	/// clients
 	/// </summary>
 	/// <remarks>
 	/// The string is the coins on its first line, then what it sells and what it wants on a line each, every item as
@@ -64,26 +64,6 @@ namespace VikingVillages
 		public static Line Find(List<Line> lines, string prefab)
 		{
 			return(lines.Find((Line line) => line.Prefab == prefab));
-		}
-
-		/// <summary>
-		/// Works out how many sets of something it wants the viking offers to buy - as many as it wants, its coins pay for
-		/// and it has room to carry
-		/// </summary>
-		/// <param name="wanted">How many sets it wants</param>
-		/// <param name="coins">The coins it has</param>
-		/// <param name="price">What a set costs</param>
-		/// <param name="room">How many of the item it has room to carry</param>
-		/// <param name="set">How many a set is</param>
-		/// <returns>How many sets</returns>
-		internal static int WantedSets(int wanted, int coins, int price, int room, int set)
-		{
-			int sets = Mathf.Min(wanted, room / Mathf.Max(1, set));
-			if (price > 0)
-			{
-				sets = Mathf.Min(sets, coins / price);
-			}
-			return(Mathf.Max(0, sets));
 		}
 
 		/// <summary>

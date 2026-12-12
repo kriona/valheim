@@ -63,7 +63,7 @@ namespace VikingVillages
 			KeyClaims.Add(VillageNames.NameKey, VillageArea.NameKeyTaken);
 			KeyClaims.Add(VillageStock.StockKey, VillageStock.KeyTaken);
 			KeyClaims.Add(VikingInventory.InventoryKey, VikingInventory.KeyTaken);
-			KeyClaims.Add(VillageTradeWindow.TradeKey, VillageTradeWindow.TakesKey);
+			KeyClaims.Add(ShopKey.TradeKey, ShopKey.TakesKey);
 			KeyClaims.Add(KeyCode.Return, () => TraderWindow.TakesEnter(KeyCode.Return));
 			KeyClaims.Add(KeyCode.KeypadEnter, () => TraderWindow.TakesEnter(KeyCode.KeypadEnter));
 			KeyClaims.Add(LockKey.MainKey, LockKey.KeyTaken);
@@ -185,8 +185,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "PortalArrivals", start);
 			VikingInventory.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VikingInventory", start);
-			VillageTradeWindow.UpdateKey();
-			start = PerfLog.Next(PerfLog.ModGroup, "VillageTradeWindow key", start);
+			ShopKey.UpdateKey();
+			start = PerfLog.Next(PerfLog.ModGroup, "ShopKey", start);
 			CityPlayerHouse.UpdateKey();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityPlayerHouse key", start);
 			VillageLife.UpdateRespawnAid();

@@ -397,11 +397,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the viking's name and the keys to talk to it, name it, trade with it, for an NPC viking (see
-		/// VillageTradeWindow) - a city's Merchant's use key trading in place of talking (see TraderWindow.AskShop), and a
-		/// city's viking that brought the player food after their respawn handing it over (see VillageLife.AidPrompt) - buy
-		/// its city's Player House, for a Jarl while it's for sale (see CityPlayerHouse), and open
-		/// its inventory ahead of the game's hover text, when the local player isn't its
+		/// Puts the viking's name and the keys to talk to it - a city's Merchant's use key trading in place of talking
+		/// (see TraderWindow.AskShop), and a city's viking that brought the player food after their respawn handing it
+		/// over (see VillageLife.AidPrompt) - name it, buy its city's Player House, for a Jarl while it's for sale (see
+		/// CityPlayerHouse), and open its inventory ahead of the game's hover text, when the local player isn't its
 		/// enemy - only the key to talk to a traveler, which can't be named and keeps its pack to itself, and no key to
 		/// name a viking whose village doesn't welcome the player (see VillageFavor). In debug mode, the key to open its inventory shows whatever it thinks of the player
 		/// (see VikingInventory.MayOpen)
@@ -419,17 +418,12 @@ namespace VikingVillages
 			string lines;
 			if (own.CanTalkTo(Player.m_localPlayer))
 			{
-				bool shop = (own.IsCityMerchant() && own.CanTradeWith(Player.m_localPlayer));
+				bool shop = own.CanTradeWith(Player.m_localPlayer);
 				string aid = own.AidPrompt(Player.m_localPlayer);
 				lines = GetHoverName() + "\n" + ((aid.Length > 0) ? aid : Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] " + (shop ? "Trade" : "Talk")));
 				if (!own.IsTraveler() && VikingNames.CanName() && VillageFavor.LikesLocal(VillageFavor.HomeOf(this)))
 				{
 					lines += "\n" + VillageArea.AltUsePrompt("Name");
-				}
-				string trade = (shop ? "" : VillageTradeWindow.Prompt(own));
-				if (trade.Length > 0)
-				{
-					lines += "\n" + trade;
 				}
 				string house = own.HousePrompt(Player.m_localPlayer);
 				if (house.Length > 0)

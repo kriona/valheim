@@ -314,7 +314,7 @@ namespace VikingVillages
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
 		/// <param name="stock">What the merchant has, by prefab, or null to want as much as the village needs, for a player
-		/// to sell it (see PlayerTradeOffer)</param>
+		/// to sell it in a city's Merchant's shop (see ShopOffer)</param>
 		/// <returns>The wants</returns>
 		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{

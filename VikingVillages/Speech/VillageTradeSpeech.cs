@@ -1,8 +1,8 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// What an NPC viking says when a player asks to trade with it for its village (see VillageTradeWindow) - opening
-	/// the trade, or turning it down with nothing to trade, danger about or no village to trade for
+	/// What a city's Merchant says when a player asks to open their shop (see VillageLifeCityShop) - opening it, or
+	/// turning it down with danger about or no city to trade for
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them
@@ -18,17 +18,6 @@ namespace VikingVillages
 			"We've a few things to trade, and a few we need.",
 			"Coins are welcome here. So is a fair trade.",
 			"Trade's a fine thing between neighbors. What'll it be?"
-		};
-
-		/// <summary>
-		/// What the viking says when the village has nothing it sells and wants nothing it can pay for
-		/// </summary>
-		internal static readonly string[] NothingLines =
-		{
-			"We've nothing to spare, and nothing we need just now.",
-			"Nothing to trade today, I'm afraid. Come back another time.",
-			"The village has all it needs, and nothing more to sell.",
-			"Our chests are only just full enough for us. Try again another day."
 		};
 
 		/// <summary>
@@ -56,15 +45,6 @@ namespace VikingVillages
 		public static string Open()
 		{
 			return(VikingSpeech.Pick(OpenLines, ""));
-		}
-
-		/// <summary>
-		/// Picks what the viking says when the village has nothing to trade
-		/// </summary>
-		/// <returns>The line</returns>
-		public static string Nothing()
-		{
-			return(VikingSpeech.Pick(NothingLines, ""));
 		}
 
 		/// <summary>

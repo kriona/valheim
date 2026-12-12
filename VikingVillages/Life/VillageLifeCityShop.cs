@@ -175,7 +175,7 @@ namespace VikingVillages
 			try
 			{
 				Player player = TradingPlayer(playerId);
-				if (!IsCityMerchant() || !CanTradeWith(player) || TradeBlocked(!refresh))
+				if (!CanTradeWith(player) || TradeBlocked(!refresh))
 				{
 					nview.InvokeRPC(sender, ShopOfferRpc, refresh, "");
 					return;

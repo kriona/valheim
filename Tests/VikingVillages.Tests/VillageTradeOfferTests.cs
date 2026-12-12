@@ -3,25 +3,10 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what an NPC viking offers a player for its village - how many sets of what it wants it offers to buy, and
-	/// writing the offer to a string and reading it back
+	/// Tests what a city's Merchant offers a player in their shop - writing the offer to a string and reading it back
 	/// </summary>
 	public class VillageTradeOfferTests
 	{
-		/// <summary>
-		/// Checks that the viking offers to buy as many sets as it wants, its coins pay for and it can carry, whichever is
-		/// fewest
-		/// </summary>
-		[Fact]
-		public void BuysAsFarAsCoinsAndRoomGo()
-		{
-			Assert.Equal(3, VillageTradeOffer.WantedSets(3, 1000, 50, 500, 20));
-			Assert.Equal(2, VillageTradeOffer.WantedSets(3, 100, 50, 500, 20));
-			Assert.Equal(1, VillageTradeOffer.WantedSets(3, 1000, 50, 39, 20));
-			Assert.Equal(0, VillageTradeOffer.WantedSets(3, 49, 50, 500, 20));
-			Assert.Equal(3, VillageTradeOffer.WantedSets(3, 0, 0, 500, 20));
-		}
-
 		/// <summary>
 		/// Checks that an offer reads back from its string as it was written
 		/// </summary>
