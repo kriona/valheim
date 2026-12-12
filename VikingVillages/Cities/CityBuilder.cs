@@ -440,7 +440,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a city's items in the order they're built - lowest first, so what holds a piece up stands before it, and
-		/// in the plan's order among those at the same height
+		/// in the plan's order among those at the same height - with the trees last, once the beehives and what stands
+		/// around them are up, so each tree is grown in a way that leaves the hives' bees happy (see GrowTree)
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The items' indexes, in order</returns>
@@ -453,6 +454,12 @@ namespace VikingVillages
 			}
 			order.Sort((int a, int b) =>
 			{
+				bool treeA = (plan.Items[a].Kind == CityPlan.ItemKind.Tree);
+				bool treeB = (plan.Items[b].Kind == CityPlan.ItemKind.Tree);
+				if (treeA != treeB)
+				{
+					return(treeA ? 1 : -1);
+				}
 				int byHeight = plan.Items[a].Position.y.CompareTo(plan.Items[b].Position.y);
 				return((byHeight != 0) ? byHeight : a.CompareTo(b));
 			});
@@ -1168,8 +1175,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a tree a beehive is checked for, in meters - the 30 the game's cover rays reach (see
+		/// Cover.GetCoverForPoint), with room for the tree's crown
+		/// </summary>
+		private const float TreeHiveReach = 40f;
+
+		/// <summary>
+		/// How many ways a tree is turned to find one that leaves the beehives near it happy, evenly around
+		/// </summary>
+		private const int TreeTurns = 8;
+
+		/// <summary>
 		/// Grows a tree of a kind where a design marks one, the way the game grows a sapling into one (see Plant.Grow) -
-		/// one of its grown trees at random, turned at random and scaled between its sizes
+		/// one of its grown trees at random, turned at random and scaled between its sizes. With beehives near it whose
+		/// bees are happy (see Beehive.HaveFreeSpace), it tries its other grown trees, turns and its smallest size in
+		/// turn until one leaves them all happy, or else grows the one that leaves the fewest too covered and warns of it
 		/// </summary>
 		/// <param name="kind">The tree's kind, one of CityPlan.TreeKinds</param>
 		/// <param name="position">Where it grows, on the ground</param>
@@ -1181,14 +1201,152 @@ namespace VikingVillages
 				Plugin.Log.LogWarning("City: found no sapling for the " + kind + " tree at " + position.ToString("F1"));
 				return;
 			}
-			GameObject grown = sapling.m_grownPrefabs[Random.Range(0, sapling.m_grownPrefabs.Length)];
-			GameObject tree = Object.Instantiate(grown, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-			ZNetView view = tree.GetComponent<ZNetView>();
+			List<Beehive> hives = HappyHivesNear(position);
+			float yaw = Random.Range(0f, 360f);
+			float[] sizes = { Random.Range(sapling.m_minScale, sapling.m_maxScale), sapling.m_minScale };
+			GameObject kept = null;
+			Quaternion keptRotation = Quaternion.Euler(0f, yaw, 0f);
+			float keptSize = sizes[0];
+			int keptUnhappy = int.MaxValue;
+			foreach (GameObject grown in Shuffled(sapling.m_grownPrefabs))
+			{
+				GameObject tree = Object.Instantiate(grown, position, keptRotation);
+				bool better = false;
+				foreach (float size in sizes)
+				{
+					for (int turn = 0; turn < TreeTurns && keptUnhappy > 0; turn++)
+					{
+						Quaternion rotation = Quaternion.Euler(0f, yaw + turn * 360f / TreeTurns, 0f);
+						int unhappy = UnhappyWith(tree, rotation, size, hives);
+						if (unhappy < keptUnhappy)
+						{
+							keptUnhappy = unhappy;
+							keptRotation = rotation;
+							keptSize = size;
+							better = true;
+						}
+					}
+				}
+				if (better)
+				{
+					Discard(kept);
+					kept = tree;
+				}
+				else
+				{
+					Discard(tree);
+				}
+				if (keptUnhappy == 0)
+				{
+					break;
+				}
+			}
+			kept.transform.rotation = keptRotation;
+			ZNetView view = kept.GetComponent<ZNetView>();
 			if (view != null && view.GetZDO() != null)
 			{
-				float scale = Random.Range(sapling.m_minScale, sapling.m_maxScale);
-				view.SetLocalScale(new Vector3(scale, scale, scale));
+				view.GetZDO().SetRotation(keptRotation);
+				view.SetLocalScale(new Vector3(keptSize, keptSize, keptSize));
 			}
+			else
+			{
+				kept.transform.localScale = new Vector3(keptSize, keptSize, keptSize);
+			}
+			if (keptUnhappy > 0)
+			{
+				Plugin.Log.LogWarning("City: the " + kind + " tree at " + position.ToString("F1") + " leaves " + keptUnhappy + " beehive" + ((keptUnhappy == 1) ? "" : "s") + " near it too covered for their bees, whichever way it grows");
+			}
+		}
+
+		/// <summary>
+		/// Finds the loaded beehives within TreeHiveReach of a spot whose bees are happy (see Beehive.HaveFreeSpace) -
+		/// those a tree growing there mustn't cover too much
+		/// </summary>
+		/// <param name="position">The spot</param>
+		/// <returns>The hives</returns>
+		private static List<Beehive> HappyHivesNear(Vector3 position)
+		{
+			List<Beehive> near = new List<Beehive>();
+			bool synced = false;
+			foreach (Beehive hive in LoadedObjects.Hives.Loaded())
+			{
+				if (hive == null || hive.m_coverPoint == null || Vector3.Distance(hive.transform.position, position) > TreeHiveReach)
+				{
+					continue;
+				}
+				// What was built this frame is only in the physics once it's synced
+				if (!synced)
+				{
+					Physics.SyncTransforms();
+					synced = true;
+				}
+				if (hive.HaveFreeSpace())
+				{
+					near.Add(hive);
+				}
+			}
+			return(near);
+		}
+
+		/// <summary>
+		/// Turns and sizes a tree the way it's tried, and counts the beehives it leaves too covered for their bees
+		/// </summary>
+		/// <param name="tree">The tree</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <param name="size">Its size</param>
+		/// <param name="hives">The hives whose bees are happy without it (see HappyHivesNear)</param>
+		/// <returns>How many it leaves too covered</returns>
+		private static int UnhappyWith(GameObject tree, Quaternion rotation, float size, List<Beehive> hives)
+		{
+			if (hives.Count == 0)
+			{
+				return(0);
+			}
+			tree.transform.rotation = rotation;
+			tree.transform.localScale = new Vector3(size, size, size);
+			Physics.SyncTransforms();
+			int unhappy = 0;
+			foreach (Beehive hive in hives)
+			{
+				if (!hive.HaveFreeSpace())
+				{
+					unhappy++;
+				}
+			}
+			return(unhappy);
+		}
+
+		/// <summary>
+		/// Takes away a tree tried and not kept - out of the physics at once, before the next is tried, and out of the
+		/// world with its ZDO
+		/// </summary>
+		/// <param name="tree">The tree, or null</param>
+		private static void Discard(GameObject tree)
+		{
+			if (tree == null)
+			{
+				return;
+			}
+			tree.SetActive(false);
+			ZNetScene.instance.Destroy(tree);
+		}
+
+		/// <summary>
+		/// Lists a sapling's grown trees in a random order
+		/// </summary>
+		/// <param name="grown">The grown trees</param>
+		/// <returns>The list</returns>
+		private static List<GameObject> Shuffled(GameObject[] grown)
+		{
+			List<GameObject> list = new List<GameObject>(grown);
+			for (int i = list.Count - 1; i > 0; i--)
+			{
+				int pick = Random.Range(0, i + 1);
+				GameObject swap = list[i];
+				list[i] = list[pick];
+				list[pick] = swap;
+			}
+			return(list);
 		}
 
 		/// <summary>

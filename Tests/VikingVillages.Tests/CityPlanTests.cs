@@ -924,7 +924,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the build order puts every piece after those lower down
+		/// Checks that the build order puts every piece after those lower down, and the trees after every piece, lowest
+		/// first among them too
 		/// </summary>
 		[Fact]
 		public void BuildsLowestFirst()
@@ -932,9 +933,18 @@ namespace VikingVillages.Tests
 			CityPlan plan = Make(3);
 			List<int> order = CityBuilder.BuildOrder(plan);
 			Assert.Equal(plan.Items.Count, order.Count);
+			Assert.Contains(plan.Items, (CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Tree);
 			for (int i = 1; i < order.Count; i++)
 			{
-				Assert.True(plan.Items[order[i - 1]].Position.y <= plan.Items[order[i]].Position.y);
+				CityPlan.Item before = plan.Items[order[i - 1]];
+				CityPlan.Item after = plan.Items[order[i]];
+				bool treeBefore = (before.Kind == CityPlan.ItemKind.Tree);
+				bool treeAfter = (after.Kind == CityPlan.ItemKind.Tree);
+				Assert.False(treeBefore && !treeAfter);
+				if (treeBefore == treeAfter)
+				{
+					Assert.True(before.Position.y <= after.Position.y);
+				}
 			}
 		}
 
