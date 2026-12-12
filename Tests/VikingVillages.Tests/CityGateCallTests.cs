@@ -116,5 +116,16 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.GateCallHeldOff(east, north, 100f, 160f));
 			Assert.False(VillageLife.GateCallHeldOff(north, Vector3.zero, 100f, -1f));
 		}
+
+		/// <summary>
+		/// Checks that the Watch Viking calling down to the guard by the gate names them by the name they're given, and
+		/// with no name just calls for the gates
+		/// </summary>
+		[Fact]
+		public void CallsDownToTheGuardByName()
+		{
+			Assert.Equal("Astrid, open the gates!", VikingSpeech.Address(CityGates.CallDown, "Astrid", "", "", "", ""));
+			Assert.Equal("Open the gates!", VikingSpeech.Address(CityGates.CallDown, "", "", "", "", ""));
+		}
 	}
 }

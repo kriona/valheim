@@ -50,5 +50,25 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.ReliefMissWhy(true, true, spotOff));
 		}
+
+		/// <summary>
+		/// Checks that each line handing over the watch names the relief by the name it's given, and reads with nothing
+		/// left to fill in for a relief with no name
+		/// </summary>
+		[Fact]
+		public void HandOverNamesTheRelief()
+		{
+			Assert.NotEmpty(VillageLife.HandOverLines);
+			foreach (string line in VillageLife.HandOverLines)
+			{
+				string named = VikingSpeech.Address(line, "Astrid", "", "", "", "");
+				Assert.Contains("Astrid", named);
+				Assert.DoesNotContain("{", named);
+				string unnamed = VikingSpeech.Address(line, "", "", "", "", "");
+				Assert.DoesNotContain("{", unnamed);
+				Assert.DoesNotContain(" ,", unnamed);
+				Assert.True(char.IsUpper(unnamed[0]));
+			}
+		}
 	}
 }

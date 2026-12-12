@@ -135,12 +135,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the guard on the wall shouts to a player coming to the gate at night - to a stranger, then to one it knows
-		/// with "{0}" for their name - and what it calls down to the guard by the gate when the player waves, with "{0}"
-		/// for that guard's name, or with no other guard there, says itself
+		/// with "{0}" for their name - and what it calls down to the guard by the gate when the player waves, with "{name}"
+		/// for that guard's name (see VikingSpeech.Address), or with no other guard there, says itself
 		/// </summary>
 		internal const string GreetStranger = "Greetings, traveler! Wave if you want us to let you enter the city.";
 		internal const string GreetKnown = "Welcome back, {0}! Wave if you want us to let you enter again.";
-		internal const string CallDown = "{0}, open the gates!";
+		internal const string CallDown = "{name}, open the gates!";
 		internal const string OpenAlone = "Hold on, I'll open the gates!";
 
 		/// <summary>
@@ -1161,7 +1161,7 @@ namespace VikingVillages
 			{
 				return(why);
 			}
-			string line = ((guards.Count > 1) ? string.Format(CallDown, guards[1].GetHoverName()) : OpenAlone);
+			string line = ((guards.Count > 1) ? VikingSpeech.Address(CallDown, VikingNames.CallName(guards[1]), "", "", "", "") : OpenAlone);
 			VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gate, position).ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0") + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
 			Open(city);

@@ -142,14 +142,15 @@ namespace VikingVillages
 		private const float ReliefReach = 6f;
 
 		/// <summary>
-		/// What a Watch viking says as its relief takes over, with "{0}" for the relief's name
+		/// What a Watch viking says as its relief takes over, with "{name}" for the relief's name (see
+		/// VikingSpeech.Address)
 		/// </summary>
 		internal static readonly string[] HandOverLines =
 		{
-			"All yours, {0}.",
-			"Quiet so far, {0}. Keep it that way.",
-			"Your post, {0}. I'm off to eat.",
-			"About time, {0}. My feet are killing me."
+			"All yours, {name}.",
+			"Quiet so far, {name}. Keep it that way.",
+			"Your post, {name}. I'm off to eat.",
+			"About time, {name}. My feet are killing me."
 		};
 
 		/// <summary>
@@ -1066,7 +1067,7 @@ namespace VikingVillages
 				Character relief = life.ReliefWithin(role, ReliefReach);
 				if (relief != null)
 				{
-					string line = string.Format(HandOverLines[Random.Range(0, HandOverLines.Length)], relief.GetHoverName());
+					string line = VikingSpeech.Address(HandOverLines[Random.Range(0, HandOverLines.Length)], VikingNames.CallName(relief), "", "", "", "");
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 					Plugin.Log.LogInfo("City: " + life.LogName() + " handed the watch at " + role.Kind + " " + role.Index + " to " + relief.GetHoverName());
 					life.watchEndedAt = -1f;
