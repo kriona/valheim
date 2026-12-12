@@ -312,7 +312,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - While a player or a Viking stands on a lowered drawbridge, the gates neither open nor close when they should - they move once they step off - and the Watch Viking nearest shouts at a player every 15 seconds, half the time with the next one remarking on it
 - A drawbridge coming down crushes whoever stands where its deck lands, so the gates stay shut while a player or a Viking stands there, and open once they're clear
 - At night, coming within 20 meters of a closed gate from outside has the Watch Viking nearest it call out to you, at most every 5 minutes. Waving within 30 meters has them call to the next guard to open the gates, and once a guard has opened them they stay open 20 seconds before closing again. Inside, talking to a Watch Viking posted at a gate while the gates are closed opens them the same way, whether they know you or not
-- No monster spawns inside a city's walls, by the world's spawns or a raid's
+- No monster spawns inside a city's walls, by the world's spawns or a raid's. Its ground is cleared of wild creatures as it's built, and its walls again just before its Vikings move in, removing any that came while it was going up - like a Deathsquito flying in over the walls - so none is waiting inside for them
 
 ### The Watch
 

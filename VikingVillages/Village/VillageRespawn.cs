@@ -449,7 +449,8 @@ namespace VikingVillages
 		/// houses close by its farmhouses aren't known yet. They come at once, in the village, on open ground beside its
 		/// core's houses (see Village.SpawnSpot), whether or not a player can see them, rather than waiting their turn
 		/// like a viking that died - a city's then moving to where their schedule has them (see CityStartSpots). The
-		/// animals its pens spawned are tamed first, so the vikings never see them as wild ones to fight
+		/// animals its pens spawned are tamed first, so the vikings never see them as wild ones to fight, and a city's
+		/// walls are cleared of the wild creatures that came while it was being built (see CityClearing.ClearWalls)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to as they come</param>
@@ -470,6 +471,10 @@ namespace VikingVillages
 			if (vikings.Count < heads)
 			{
 				VillageLivestock.TamePens(village);
+				if (village.IsCity())
+				{
+					CityClearing.ClearWalls(village);
+				}
 			}
 			List<ZDO> newcomers = new List<ZDO>();
 			while (vikings.Count < heads)

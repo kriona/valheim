@@ -691,6 +691,18 @@ namespace VikingVillages
 		/// <returns>How many creatures were removed</returns>
 		internal static int ClearCreatures(Vector3 farm, float radius)
 		{
+			return(ClearCreatures((Vector3 at) => Utils.DistanceXZ(at, farm) <= radius, null));
+		}
+
+		/// <summary>
+		/// Removes the wild creatures standing in an area - enemies and animals the world spawned. Players, vikings,
+		/// valkyries and tamed creatures are left alone
+		/// </summary>
+		/// <param name="inside">Whether a spot is in the area</param>
+		/// <param name="removed">How many of each prefab were removed, added to, or null</param>
+		/// <returns>How many creatures were removed</returns>
+		internal static int ClearCreatures(System.Func<Vector3, bool> inside, Dictionary<string, int> removed)
+		{
 			List<Character> found = new List<Character>();
 			foreach (Character character in Character.GetAllCharacters())
 			{
@@ -702,13 +714,19 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Utils.DistanceXZ(character.transform.position, farm) <= radius)
+				if (inside(character.transform.position))
 				{
 					found.Add(character);
 				}
 			}
 			foreach (Character character in found)
 			{
+				if (removed != null)
+				{
+					string name = Utils.GetPrefabName(character.gameObject);
+					removed.TryGetValue(name, out int count);
+					removed[name] = count + 1;
+				}
 				character.m_nview.ClaimOwnership();
 				ZNetScene.instance.Destroy(character.gameObject);
 			}

@@ -53,6 +53,30 @@ namespace VikingVillages
 		private static readonly Dictionary<int, KeyValuePair<Kind, float>> kinds = new Dictionary<int, KeyValuePair<Kind, float>>();
 
 		/// <summary>
+		/// Removes the wild creatures inside a city's walls just before its vikings move in - those that came while it was
+		/// being built, after its ground was cleared (see Clear), like a Deathsquito flying in over the walls as they
+		/// went up - writing to the log what it removed
+		/// </summary>
+		/// <param name="city">The city, with everything across it loaded</param>
+		/// <returns>How many creatures it removed</returns>
+		internal static int ClearWalls(Village city)
+		{
+			Dictionary<string, int> removed = new Dictionary<string, int>();
+			int count = VillagePaths.ClearCreatures((Vector3 at) => CityBounds.Inside(city, at), removed);
+			if (count > 0)
+			{
+				List<string> names = new List<string>();
+				foreach (KeyValuePair<string, int> each in removed)
+				{
+					names.Add(each.Value + " " + each.Key);
+				}
+				names.Sort(System.StringComparer.Ordinal);
+				Plugin.Log.LogInfo("City: cleared " + count + " creatures from inside the walls of the city at " + city.Farm.ToString("F0") + " before its Vikings moved in: " + string.Join(", ", names));
+			}
+			return(count);
+		}
+
+		/// <summary>
 		/// Clears a city's ground, writing to the log what was cleared
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
