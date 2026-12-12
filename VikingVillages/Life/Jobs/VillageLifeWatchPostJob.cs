@@ -395,11 +395,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks the viking toward a spot that may be up on a city's walls (see Go) - near it seen from above but still
-		/// ClimbHeight or more below it (see ClimbsUp), it climbs up its path (see ClimbToward) rather than stopping under
-		/// it, while no door stands on its way there, which it walks through first (see VikingDoors.Steer). Once it climbs,
-		/// it's done with the city's roads for the spot (see EndRoute), so a walk taking over where its path leads out past
-		/// ClimbKeepNear goes on along the path rather than back to the road below. A climb that gets nowhere is given up
+		/// Walks the viking toward a spot that may be on a floor above it, like up on a city's walls or a barracks' bunk
+		/// (see Go) - near it seen from above but still ClimbHeight or more below it (see ClimbsUp), it climbs up its path
+		/// (see ClimbToward) rather than stopping under it, while no door stands on its way there, which it walks through
+		/// first (see VikingDoors.Steer). Once it climbs, it's done with the city's roads for the spot (see EndRoute), so a
+		/// walk taking over where its path leads out past ClimbKeepNear goes on along the path rather than back to the road
+		/// below. A climb that gets nowhere is given up
 		/// like any walk (see CheckStuck), its height counting toward getting nearer. How a walk that's given up ended is
 		/// kept in upEnd
 		/// </summary>
@@ -418,7 +419,7 @@ namespace VikingVillages
 				EndRoute(spot);
 				if (!ClimbToward(spot, run, out Vector3 corner))
 				{
-					TestLog.Count("City", "Found no way up onto the walls, " + LogJobName());
+					TestLog.Count("Ways up not found, by job", LogJobName());
 					LogNoWayUp(spot);
 					ai.StopMoving();
 					moveFailed = true;

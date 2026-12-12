@@ -249,14 +249,16 @@ namespace VikingVillages
 						life.ResetStuck();
 						life.moveFailed = false;
 					}
-					else if (!life.Go(dt, spot, reach, false))
+					// One standing under its bed or chair on the floor below, like in a barracks' training room under its bunks,
+					// climbs its path to the stairs rather than taking itself as there (see GoUp)
+					else if (!life.GoUp(dt, spot, reach, false))
 					{
 						return(false);
 					}
 					else if (!life.moveFailed && !LevelWithSeat())
 					{
-						// Go measures how near it got from above, so one standing under a bed or chair, on the floor below it, is
-						// held up short of it
+						// The walk measures how near it got from above, so one that stopped on the stairs, or stands on a floor
+						// above the bed or chair, is held up short of it
 						life.moveFailed = true;
 					}
 					bool failed = life.moveFailed;
