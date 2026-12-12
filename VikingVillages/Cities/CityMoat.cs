@@ -12,11 +12,12 @@ namespace VikingVillages
 	/// past its far side (see CityMoatPatches), and a PC or NPC Viking's paths leave the moat out (see Mark)
 	/// </summary>
 	/// <remarks>
-	/// The barrier covers the moat from bank to bank all around the walls, apart from each gate's drawbridge, and
-	/// reaches from FloorClear over the moat's floor to MoatAbove over the city's ground. Its banks are where the
-	/// heightmap's ground starts to drop, so it takes in the slope of each side too. Below it, down to MoatBelow under
-	/// the floor and under the drawbridges too, a creature is lifted out of the moat rather than pinned against its
-	/// sides
+	/// The barrier covers the moat from bank to bank all around the walls, and reaches from FloorClear over the moat's
+	/// floor to MoatAbove over the city's ground - under each gate's drawbridge only up to the city's ground, so the
+	/// lowered deck stays open while no one steps off a bank beneath a raised one, into the box it crushes as it comes
+	/// down (see CityGates.UnderBridge). Its banks are where the heightmap's ground starts to drop, so it takes in the
+	/// slope of each side too. Below it, down to MoatBelow under the floor and under the drawbridges too, a creature is
+	/// lifted out of the moat rather than pinned against its sides
 	/// </remarks>
 	internal static class CityMoat
 	{
@@ -152,7 +153,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!InMoat(plan.Walls.Line, plan.Walls.Gates, site.Near, site.Far, point))
+				if (!InMoat(plan.Walls.Line, plan.Walls.Gates, site.Near, site.Far, point, position.y - site.Origin.y))
 				{
 					continue;
 				}
@@ -222,8 +223,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point in a city's coordinates is over its moat - inside its far bank, outside its near bank,
-		/// and not on a gate's drawbridge
+		/// Checks whether a point in a city's coordinates is over its moat at any height - inside its far bank, outside
+		/// its near bank, and not on a gate's drawbridge
 		/// </summary>
 		/// <param name="line">The walls' line</param>
 		/// <param name="gates">Where each gate stands on the line</param>
@@ -232,6 +233,23 @@ namespace VikingVillages
 		/// <param name="point">The point</param>
 		/// <returns>True when it is</returns>
 		internal static bool InMoat(CityLayout.Box line, Vector2[] gates, CityLayout.Box near, CityLayout.Box far, Vector2 point)
+		{
+			return(InMoat(line, gates, near, far, point, float.PositiveInfinity));
+		}
+
+		/// <summary>
+		/// Checks whether a point in a city's coordinates is over its moat for the barrier - inside its far bank and
+		/// outside its near bank, and under a gate's drawbridge only while it's below the city's ground, which the
+		/// lowered deck stands above and the box the deck crushes as it comes down stands below
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gates">Where each gate stands on the line</param>
+		/// <param name="near">The ground inside the moat's near bank</param>
+		/// <param name="far">The ground inside its far bank</param>
+		/// <param name="point">The point</param>
+		/// <param name="rise">How far above the city's ground the point stands, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool InMoat(CityLayout.Box line, Vector2[] gates, CityLayout.Box near, CityLayout.Box far, Vector2 point, float rise)
 		{
 			if (!far.Contains(point) || near.Contains(point))
 			{
@@ -247,7 +265,7 @@ namespace VikingVillages
 				Vector2 offset = point - gate;
 				if (Mathf.Abs(Vector2.Dot(offset, CityWalls.AxisOf(side))) <= CityPlan.DrawbridgeHalf && Vector2.Dot(offset, CityLayout.Sides[side]) >= 0f)
 				{
-					return(false);
+					return(rise < 0f);
 				}
 			}
 			return(true);

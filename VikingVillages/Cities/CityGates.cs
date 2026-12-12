@@ -103,6 +103,13 @@ namespace VikingVillages
 		internal const float CallPast = 3f;
 
 		/// <summary>
+		/// How far past the side of a gate's drawbridge a city's viking shut out on the stakes' strip between the walls and
+		/// the moat stands to call up to the guards, in meters - clear of where the deck comes down and short of the
+		/// nearest stakes (see CityPlan.StakeGateClear)
+		/// </summary>
+		internal const float StripCallAside = 1f;
+
+		/// <summary>
 		/// What a city's viking shut out at night shouts up to the guards as it waves
 		/// </summary>
 		internal static readonly string[] LetMeIn =
@@ -255,6 +262,33 @@ namespace VikingVillages
 			int side = CityMoat.SideOf(line, gate);
 			Vector2 outward = ((side >= 0) ? CityLayout.Sides[side] : (gate - line.Center).normalized);
 			return(gate + outward * (moatTo + CallPast));
+		}
+
+		/// <summary>
+		/// Works out where a city's viking shut out at night stands to call up to the guards from where it is - on the
+		/// stakes' strip between the walls and the moat, beside the gate's drawbridge on its own side of it, halfway
+		/// across the strip, since the only way past the moat from there runs under the raised drawbridge, and otherwise
+		/// CallPast beyond the moat (see CallPoint)
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="stakesFrom">How far out from the line the stakes' strip starts, at the walls' outer face, in
+		/// meters</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="moatTo">How far out from the line the moat's far bank is, in meters</param>
+		/// <param name="here">Where the viking stands, in the city's coordinates</param>
+		/// <returns>The spot, in the city's coordinates</returns>
+		internal static Vector2 CallPoint(CityLayout.Box line, Vector2 gate, float stakesFrom, float moatFrom, float moatTo, Vector2 here)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			if (side < 0 || line.Contains(here) || !line.Grow(moatFrom).Contains(here))
+			{
+				return(CallPoint(line, gate, moatTo));
+			}
+			Vector2 axis = CityWalls.AxisOf(side);
+			float aside = CityPlan.DrawbridgeHalf + StripCallAside;
+			float along = ((Vector2.Dot(here - gate, axis) < 0f) ? -aside : aside);
+			return(gate + CityLayout.Sides[side] * ((stakesFrom + moatFrom) / 2f) + axis * along);
 		}
 
 		/// <summary>

@@ -39,6 +39,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that under the gate's drawbridge the barrier reaches only up to the city's ground - so one on the
+		/// lowered deck passes and one stepping off a bank beneath a raised one is put back - while elsewhere it reaches
+		/// over the moat at every height
+		/// </summary>
+		[Fact]
+		public void BarsUnderTheBridgeOnlyBelowTheGround()
+		{
+			Vector2 underBridge = new Vector2(1f, 46f);
+			Assert.True(CityMoat.InMoat(Line, Gates, Near, Far, underBridge, -0.1f));
+			Assert.True(CityMoat.InMoat(Line, Gates, Near, Far, underBridge, -3f));
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, underBridge, 0f));
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, underBridge, 0.3f));
+			Vector2 beside = new Vector2(10f, 46f);
+			Assert.True(CityMoat.InMoat(Line, Gates, Near, Far, beside, 0.3f));
+			Assert.True(CityMoat.InMoat(Line, Gates, Near, Far, beside, -3f));
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, new Vector2(1f, 43f), -0.5f));
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, new Vector2(1f, 49f), -0.5f));
+		}
+
+		/// <summary>
 		/// Checks that a creature over the moat goes back to the nearer bank, a little onto it
 		/// </summary>
 		[Fact]

@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// A city's viking passing through the gates at night (see CITIES.md's Gates), whatever job takes it there. Outside
 	/// the walls heading somewhere inside them, while the gates are open and it's near one, it notes it's passing
 	/// through, so they stay open for it (see CityGates.PassingKey), and while the nearest guarded gate is closed, it
-	/// goes to stand outside the gate, past the moat, and shouts and waves until the guards open it (see
+	/// goes to stand outside the gate, past the moat - or beside the drawbridge when it's on the stakes' strip between
+	/// the walls and the moat (see CityGates.CallPoint) - and shouts and waves until the guards open it (see
 	/// CityGates.VikingWaved). A Farmer working late, or the gate guard going out with them, inside heading out notes
 	/// it's passing through near a gate whether it's open or closed, and waits inside a closed one until the guards open
 	/// it
@@ -217,7 +218,7 @@ namespace VikingVillages
 				comingIn = CityGates.NearGate(plan.Walls.Gates, here);
 				return(false);
 			}
-			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.MoatTo);
+			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
 			gateCallSpot = new Vector3(anchor.x + call.x, level, anchor.z + call.y);
 			gateCallAt = at;
 			return(true);

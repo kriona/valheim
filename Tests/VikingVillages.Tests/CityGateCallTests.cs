@@ -61,6 +61,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Viking shut out on the stakes' strip between the walls and the moat calls from beside the gate's
+		/// drawbridge on its own side of it, halfway across the strip - clear of the deck and short of the nearest stakes
+		/// - and one past the moat from past it as before
+		/// </summary>
+		[Fact]
+		public void CallsFromBesideTheBridgeOnTheStrip()
+		{
+			float aside = CityPlan.DrawbridgeHalf + CityGates.StripCallAside;
+			Vector2 west = CityGates.CallPoint(Line, Gates[0], 1f, 4f, 8.5f, new Vector2(-1f, 42f));
+			Assert.Equal(-aside, west.x, 3);
+			Assert.Equal(42.5f, west.y, 3);
+			Vector2 east = CityGates.CallPoint(Line, Gates[0], 1f, 4f, 8.5f, new Vector2(2f, 43.5f));
+			Assert.Equal(aside, east.x, 3);
+			Assert.Equal(42.5f, east.y, 3);
+			Vector2 south = CityGates.CallPoint(Line, Gates[1], 1f, 4f, 8.5f, new Vector2(52f, -1f));
+			Assert.Equal(52.5f, south.x, 3);
+			Assert.Equal(-aside, south.y, 3);
+			Assert.True(aside > CityPlan.DrawbridgeHalf);
+			Assert.True(aside < CityPlan.StakeGateClear - CityPlan.StakeHalfWidth);
+			Assert.True(CityGates.ShutOut(Line, 4f, west, 0f));
+			Assert.False(CityMoat.InMoat(Line, Gates, Line.Grow(4f), Line.Grow(8.5f), west, 0f));
+			Vector2 past = CityGates.CallPoint(Line, Gates[0], 1f, 4f, 8.5f, new Vector2(1f, 52f));
+			Assert.Equal(0f, past.x, 3);
+			Assert.Equal(40f + 8.5f + CityGates.CallPast, past.y, 3);
+		}
+
+		/// <summary>
 		/// Checks that a Viking gives up calling at a gate only when its walk to call there failed out of the guards'
 		/// sight, and calls from where it got to otherwise
 		/// </summary>
