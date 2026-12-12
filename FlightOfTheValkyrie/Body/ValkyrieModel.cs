@@ -222,7 +222,8 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Starts her flying or standing as her ZDO says, and places her saddle
+		/// Starts her flying or standing as her ZDO says, places her saddle, and starts her flapping and gliding clips at a
+		/// point of her own, so valkyries that spawn together don't beat their wings as one
 		/// </summary>
 		private void Start()
 		{
@@ -235,6 +236,9 @@ namespace FlightOfTheValkyrie
 			MeasureSaddleBone();
 			MeasureSpreadWings();
 			PlaceSaddle();
+			// After the measuring, which poses her at the clips' start
+			flyPlayable.SetTime(Random.Range(0f, m_fly.length));
+			glidePlayable.SetTime(Random.Range(0f, m_glide.length));
 			nextStretch = Time.time + Random.Range(ValkyrieMotion.StretchGapMin / 4f, ValkyrieMotion.StretchGapMax);
 		}
 

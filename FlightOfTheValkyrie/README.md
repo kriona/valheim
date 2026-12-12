@@ -98,7 +98,7 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 ## Flying
 
 - She takes off tipping forward from standing into flight with her wings beating, and her landing is the flare and touchdown of the valkyrie's landing at the end of the game
-- She beats her wings as she climbs, hovers and flies slowly, and glides as she comes down or flies fast, leaning into climbs, dives and turns
+- She beats her wings as she climbs, hovers and flies slowly, and glides as she comes down or flies fast, leaning into climbs, dives and turns. Each valkyrie keeps a wingbeat of her own, so valkyries flying together don't beat their wings in step
 - With no rider, she flies only to fight (see [In the Air](#in-the-air)), and otherwise comes straight down and lands - but in a Viking Villages village, onto a roof (see [With Viking Villages](#with-viking-villages))
 - However she's flown - by you or her AI - she climbs over what's in her way. She looks ahead for anything solid her body would fly into, farther the faster she's flying (3 to 12 meters), and rises over it at full climbing speed, keeping a little of her way forward, or none once it's within 1.5 meters. She doesn't while she's coming down, so you can still bring her down onto a slope
 - However she's flown, she keeps out of water and tar: she comes down no nearer than 1.5 meters above the surface, waves and all, and nearer than that she's pushed back up, at full climbing speed once her feet touch it. She can't land on deep water. Should she end up in it while flying, she flies straight up out of it rather than swimming

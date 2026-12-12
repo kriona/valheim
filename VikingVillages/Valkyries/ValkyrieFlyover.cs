@@ -287,6 +287,8 @@ namespace VikingVillages
 					Flight flight = Flight.Read(zdo);
 					if (flight != null)
 					{
+						// Her fast flying is the flight's own speed, so she's given more to catch up to her place with
+						character.m_flyFastSpeed = Mathf.Max(character.m_flyFastSpeed, flight.Speed * ValkyrieFlightRules.CatchUpShare);
 						flyers[character] = new Flyer { Valkyrie = character, Flight = flight, Index = slot - 1, NextCry = Time.time + Random.Range(1f, ValkyrieFlightRules.CryGapMin) };
 					}
 				}

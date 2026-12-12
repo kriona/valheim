@@ -373,7 +373,7 @@ A Sailing ship broken at sea is built again by its own crew.
 - They fly a straight line across the ground loaded around the player, passing 5-30 meters to one side of them. The line is picked out of 12 ways around them - the one that keeps the flight lowest over them, coming toward them from ahead of where they look where it can
 - They come in from 12 meters inside the edge of the ground loaded around the player, at least 60 meters before they reach them, so they come in from out of sight
 - They keep 25 meters above the highest ground or water within 20 meters to each side of their line, climbing ahead of high ground and coming down after it no more steeply than 35 cm a meter, so they rise before a hill rather than into it. Each valkyrie still climbs over anything in her way, like a tree, as she does however she's flown
-- They fly at 70% of a valkyrie's fast flying speed
+- They fly at a valkyrie's fast flying speed, as fast as a player flies one holding run. Each of theirs can fly 25% faster than that, to catch up to her place in the V when she falls behind it
 
 **The flight**
 

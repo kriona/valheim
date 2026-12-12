@@ -47,10 +47,12 @@ namespace VikingVillages
 		internal const float ClimbSlope = 0.35f;
 
 		/// <summary>
-		/// How fast the flight flies, as a share of a valkyrie's fast flying speed, so each has some left to catch up to her
-		/// place, and how hard each is drawn back to her place, in meters a second for each meter off it
+		/// How fast the flight flies, as a share of a valkyrie's fast flying speed - as fast as a player flies one holding
+		/// run - how fast each of its valkyries can fly at most against it, so each has some left to catch up to her place,
+		/// and how hard each is drawn back to her place, in meters a second for each meter off it
 		/// </summary>
-		internal const float SpeedShare = 0.7f;
+		internal const float SpeedShare = 1f;
+		internal const float CatchUpShare = 1.25f;
 		internal const float PlaceGain = 0.8f;
 
 		/// <summary>
