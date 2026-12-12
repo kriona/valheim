@@ -318,6 +318,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists all a village's noted pieces without copying them - the same list each time until the pieces noted
+		/// change, so a caller can tell when they have
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The pieces, a list shared with other callers, which isn't to be changed - or a new empty list before
+		/// the village's pieces are noted</returns>
+		public static List<PieceRecord> All(Village village)
+		{
+			return(Read(village.Zdo));
+		}
+
+		/// <summary>
 		/// Forgets a village's noted pieces, so its vikings no longer build them back - nothing changes when the village's
 		/// pieces haven't been noted
 		/// </summary>

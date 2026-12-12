@@ -109,6 +109,61 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Works out the zones around pieces the plain way, checking each piece against every circle made so far in
+		/// turn, for PieceZones to match
+		/// </summary>
+		/// <param name="pieces">The pieces</param>
+		/// <returns>The zones</returns>
+		private static List<Village.Zone> EveryCircleZones(List<PieceRecord> pieces)
+		{
+			List<Village.Zone> zones = new List<Village.Zone>();
+			foreach (PieceRecord piece in pieces)
+			{
+				int shared = zones.FindIndex((Village.Zone zone) => Village.FlatDistance(zone.Center, piece.Position) <= 3f);
+				if (shared < 0)
+				{
+					zones.Add(new Village.Zone { Center = piece.Position, Radius = 8f });
+					continue;
+				}
+				Village.Zone grown = zones[shared];
+				grown.Radius = Mathf.Max(grown.Radius, Village.FlatDistance(grown.Center, piece.Position) + 8f);
+				zones[shared] = grown;
+			}
+			return(zones);
+		}
+
+		/// <summary>
+		/// Checks that the zones around pieces sorted into squares are the same as checking every circle - for a crowd
+		/// of pieces far from the world's middle on a grid and between, stacked floors over one another and pieces
+		/// exactly 3 meters apart
+		/// </summary>
+		[Fact]
+		public void PieceZonesMatchCheckingEveryCircle()
+		{
+			System.Random rolls = new System.Random(7);
+			List<PieceRecord> pieces = new List<PieceRecord>();
+			for (int i = 0; i < 4000; i++)
+			{
+				float x = 5150f + rolls.Next(0, 60) * ((rolls.Next(2) == 0) ? 2f : 1f) + ((rolls.Next(3) == 0) ? (float)rolls.NextDouble() : 0f);
+				float z = -2100f + rolls.Next(0, 60) * ((rolls.Next(2) == 0) ? 2f : 1f) + ((rolls.Next(3) == 0) ? (float)rolls.NextDouble() : 0f);
+				pieces.Add(new PieceRecord { Position = new Vector3(x, 47f + rolls.Next(0, 3) * 4f, z) });
+			}
+			for (int i = 0; i < 20; i++)
+			{
+				pieces.Add(new PieceRecord { Position = new Vector3(i * 3f, 0f, 400f) });
+				pieces.Add(new PieceRecord { Position = new Vector3(-400f, 0f, i * -3f) });
+			}
+			List<Village.Zone> expected = EveryCircleZones(pieces);
+			List<Village.Zone> zones = Village.PieceZones(pieces);
+			Assert.Equal(expected.Count, zones.Count);
+			for (int i = 0; i < expected.Count; i++)
+			{
+				Assert.Equal(expected[i].Center, zones[i].Center);
+				Assert.Equal(expected[i].Radius, zones[i].Radius);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a path's zones are among the village's zones but not its base zones, which are only around what
 		/// it has built
 		/// </summary>

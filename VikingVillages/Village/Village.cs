@@ -46,6 +46,12 @@ namespace VikingVillages
 		private const float PieceMerge = 3f;
 
 		/// <summary>
+		/// How wide the squares are that PieceZones sorts the circles around pieces into, in meters - a little wider than
+		/// PieceMerge, so rounding never puts a circle within PieceMerge of a piece two squares away from it
+		/// </summary>
+		private const float PieceCell = PieceMerge + 0.5f;
+
+		/// <summary>
 		/// How far around its fire a village a player started reaches before Margin, as though the fire were a house of
 		/// that half size, in meters
 		/// </summary>
@@ -226,6 +232,14 @@ namespace VikingVillages
 		/// they have been
 		/// </summary>
 		private List<Zone> groundPaths;
+
+		/// <summary>
+		/// The zones around the village's noted pieces (see PieceZones), and the list of noted pieces they were worked
+		/// out from - VillageRecords.All hands back the same list until the pieces noted change, so a city's thousands of
+		/// pieces are only gone through again then, whatever else on its generator changes
+		/// </summary>
+		private List<Zone> pieceZones = new List<Zone>();
+		private List<PieceRecord> pieceZonesOf;
 
 		/// <summary>
 		/// The houses of the village's core, where its vikings live and keep to at night - its farmhouses and the houses
@@ -506,7 +520,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reads the village's houses and pens from its generator when they've changed, and works out its zones, and its
-		/// middle and the reach around all of them
+		/// middle and the reach around all of them - each read timed for the test log's PerfLog
 		/// </summary>
 		private void Read()
 		{
@@ -516,6 +530,7 @@ namespace VikingVillages
 				return;
 			}
 			readRevision = Zdo.DataRevision;
+			long start = PerfLog.Start();
 			byte[] farmhouses = Zdo.GetByteArray(VillagePaths.HousesKey);
 			byte[] bytes = Zdo.GetByteArray(AllHousesKey) ?? farmhouses;
 			Houses = VillagePaths.ReadHouses(bytes);
@@ -539,6 +554,7 @@ namespace VikingVillages
 			{
 				Radius = Mathf.Max(Radius, Utils.DistanceXZ(zone.Center, Middle) + zone.Radius);
 			}
+			PerfLog.End(PerfLog.FindGroup, "the village's houses and zones", start);
 		}
 
 		/// <summary>
@@ -556,7 +572,12 @@ namespace VikingVillages
 		{
 			bool founded = IsFounded();
 			float fence = (founded ? 0f : Zdo.GetFloat(VillageFarmhouses.FenceKey, 0f));
-			List<PieceRecord> pieces = VillageRecords.Find(this, (PieceRecord record) => true);
+			List<PieceRecord> pieces = VillageRecords.All(this);
+			if (!ReferenceEquals(pieces, pieceZonesOf))
+			{
+				pieceZones = PieceZones(pieces);
+				pieceZonesOf = pieces;
+			}
 			List<Zone> paths = groundPaths;
 			if (paths == null)
 			{
@@ -566,7 +587,7 @@ namespace VikingVillages
 					paths.AddRange(BandZones(line.Key, line.Value, PathMargin, PathStep));
 				}
 			}
-			List<Zone> zones = MakeZones(Farm, fence, (founded ? fireSpot : (VillagePaths.House?)null), Houses, pieces, paths, out List<Zone> baseZones);
+			List<Zone> zones = MakeZones(Farm, fence, (founded ? fireSpot : (VillagePaths.House?)null), Houses, pieceZones, paths, out List<Zone> baseZones);
 			BaseZones = baseZones;
 			return(zones);
 		}
@@ -587,6 +608,24 @@ namespace VikingVillages
 		/// <returns>The zones, or one Margin around the generator when the village has none</returns>
 		internal static List<Zone> MakeZones(Vector3 farm, float fence, VillagePaths.House? fireSpot, List<VillagePaths.House> houses, List<PieceRecord> pieces, List<Zone> paths, out List<Zone> baseZones)
 		{
+			return(MakeZones(farm, fence, fireSpot, houses, PieceZones(pieces), paths, out baseZones));
+		}
+
+		/// <summary>
+		/// Works out a village's zones from what it has (see the MakeZones above), given the zones around its pieces
+		/// already worked out (see PieceZones)
+		/// </summary>
+		/// <param name="farm">Where its generator stands</param>
+		/// <param name="fence">How far its fence stands from the generator, or 0 when it has none noted</param>
+		/// <param name="fireSpot">The fire of a village a player started, as though it were a house, or null for a
+		/// farm's</param>
+		/// <param name="houses">Its houses</param>
+		/// <param name="pieceZones">The zones around its own building pieces, which aren't changed</param>
+		/// <param name="paths">The zones along its paths</param>
+		/// <param name="baseZones">The zones around what it has built, leaving out its paths</param>
+		/// <returns>The zones, or one Margin around the generator when the village has none</returns>
+		internal static List<Zone> MakeZones(Vector3 farm, float fence, VillagePaths.House? fireSpot, List<VillagePaths.House> houses, List<Zone> pieceZones, List<Zone> paths, out List<Zone> baseZones)
+		{
 			List<Zone> zones = new List<Zone>();
 			if (fence > 0f)
 			{
@@ -600,7 +639,7 @@ namespace VikingVillages
 			{
 				zones.Add(new Zone { Center = house.Center, Radius = house.HalfSize + Margin });
 			}
-			zones.AddRange(PieceZones(pieces));
+			zones.AddRange(pieceZones);
 			baseZones = Outermost(zones);
 			zones.AddRange(paths);
 			zones = Outermost(zones);
@@ -650,18 +689,52 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the zones around a village's pieces - Margin around each, with the pieces within PieceMerge of the
-		/// first of them sharing its circle, made wide enough to reach Margin around every one of them
+		/// first of them sharing its circle, made wide enough to reach Margin around every one of them. A piece shares
+		/// the first circle made whose middle is within PieceMerge of it, found among the circles in the squares of
+		/// PieceCell around it rather than among all of them, as a city has thousands
 		/// </summary>
 		/// <param name="pieces">The pieces</param>
 		/// <returns>The zones</returns>
-		private static List<Zone> PieceZones(List<PieceRecord> pieces)
+		internal static List<Zone> PieceZones(List<PieceRecord> pieces)
 		{
 			List<Zone> zones = new List<Zone>();
+			Dictionary<(int X, int Z), List<int>> cells = new Dictionary<(int X, int Z), List<int>>();
 			foreach (PieceRecord piece in pieces)
 			{
-				int shared = zones.FindIndex((Zone zone) => FlatDistance(zone.Center, piece.Position) <= PieceMerge);
+				int cellX = Mathf.FloorToInt(piece.Position.x / PieceCell);
+				int cellZ = Mathf.FloorToInt(piece.Position.z / PieceCell);
+				int shared = -1;
+				for (int dx = -1; dx <= 1; dx++)
+				{
+					for (int dz = -1; dz <= 1; dz++)
+					{
+						if (!cells.TryGetValue((cellX + dx, cellZ + dz), out List<int> inCell))
+						{
+							continue;
+						}
+						// Each square lists its circles in the order they were made, so its first within reach is its earliest
+						foreach (int index in inCell)
+						{
+							if (shared >= 0 && index > shared)
+							{
+								break;
+							}
+							if (FlatDistance(zones[index].Center, piece.Position) <= PieceMerge)
+							{
+								shared = index;
+								break;
+							}
+						}
+					}
+				}
 				if (shared < 0)
 				{
+					if (!cells.TryGetValue((cellX, cellZ), out List<int> own))
+					{
+						own = new List<int>();
+						cells[(cellX, cellZ)] = own;
+					}
+					own.Add(zones.Count);
 					zones.Add(new Zone { Center = piece.Position, Radius = Margin });
 					continue;
 				}
