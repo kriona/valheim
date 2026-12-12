@@ -1068,7 +1068,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks where a city's viking may sleep - its home, or a tavern when its home is full, but never another's
-		/// house or the Player House, even as its home - and that only the barracks' beds are shared
+		/// house or the Player House, even as its home - and that only the barracks' and the taverns' beds are shared
 		/// </summary>
 		/// <param name="design">The design of the building the bed is in, or null for none</param>
 		/// <param name="inHome">Whether the bed is in the viking's home</param>
@@ -1077,8 +1077,8 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData("Barracks", true, true, true)]
 		[InlineData("Barracks", false, false, true)]
-		[InlineData("Tavern", false, true, false)]
-		[InlineData("Tavern_2", true, true, false)]
+		[InlineData("Tavern", false, true, true)]
+		[InlineData("Tavern_2", true, true, true)]
 		[InlineData("Bakery", true, true, false)]
 		[InlineData("Bakery", false, false, false)]
 		[InlineData("Player_House", false, false, false)]

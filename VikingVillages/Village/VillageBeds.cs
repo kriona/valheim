@@ -524,7 +524,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a free bed can be given to a viking as its own ahead of the night (see AssignBeds) - any in a
 		/// village, and in a city only one in the building the viking calls home that it may sleep in and that isn't
-		/// shared, as the barracks' beds are, since a city's viking never holds a shared bed as its own (see CityHomes)
+		/// shared, as the barracks' and the taverns' beds are, since a city's viking never holds a shared bed as its own
+		/// (see CityHomes)
 		/// </summary>
 		/// <param name="city">Whether the village is a city</param>
 		/// <param name="design">The design of the city's building the bed is in, or null</param>

@@ -193,14 +193,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a bed in a building is shared - the barracks', which no viking calls its own, so the shifts
-		/// sleep in them in turn
+		/// Checks whether a bed in a building is shared - the barracks' and the taverns', which no viking calls its own, so
+		/// the barracks' shifts sleep in them in turn, and a tavern's beds are free again each morning for whoever sleeps
+		/// there next, the city's guests and vikings with no bed free at home alike. A tavern's bed a sign marks for its
+		/// Tavernkeeper is still only theirs (see CityMarks.WorkBeds)
 		/// </summary>
 		/// <param name="bedDesign">The design of the building the bed is in, or null</param>
 		/// <returns>True when it's shared</returns>
 		internal static bool SharedBed(string bedDesign)
 		{
-			return(bedDesign != null && CityDesigns.Is(bedDesign, CityDesigns.BarracksName));
+			return(bedDesign != null && (CityDesigns.Is(bedDesign, CityDesigns.BarracksName) || CityDesigns.Is(bedDesign, CityDesigns.TavernName)));
 		}
 
 		/// <summary>

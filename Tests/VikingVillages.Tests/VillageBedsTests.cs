@@ -35,7 +35,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a village's viking can be given any free bed as its own, and a city's only one in its home that
-		/// isn't the barracks' shared beds or the Player House's
+		/// isn't the barracks' or the taverns' shared beds or the Player House's
 		/// </summary>
 		[Fact]
 		public void CityBedsGivenOnlyAtHome()
@@ -43,7 +43,7 @@ namespace VikingVillages.Tests
 			Assert.True(VillageBeds.Assignable(false, null, false));
 			Assert.True(VillageBeds.Assignable(false, CityDesigns.BarracksName, true));
 			Assert.True(VillageBeds.Assignable(true, "Bakery", true));
-			Assert.True(VillageBeds.Assignable(true, CityDesigns.TavernName + "_2", true));
+			Assert.False(VillageBeds.Assignable(true, CityDesigns.TavernName + "_2", true));
 			Assert.False(VillageBeds.Assignable(true, CityDesigns.BarracksName, true));
 			Assert.False(VillageBeds.Assignable(true, CityDesigns.TavernName, false));
 			Assert.False(VillageBeds.Assignable(true, "Bakery", false));
