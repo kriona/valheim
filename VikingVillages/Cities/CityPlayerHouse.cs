@@ -448,7 +448,7 @@ namespace VikingVillages
 				return(true);
 			}
 			inventory.RemoveItem(item.m_shared.m_name, Price);
-			Pay(treasury, Price);
+			Pay(village, treasury, Price, "the Player House");
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
 			// The city's noted pieces can only be changed by the client that owns the city, which otherwise marks the
@@ -747,12 +747,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts coins into the treasury's chests, taking each over to change what it holds
+		/// Puts coins a player paid into the treasury's chests, taking each over to change what it holds, and notes them
+		/// for the test log's gold ledger (see GoldLedger)
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <param name="chests">Its chests, with room for them</param>
 		/// <param name="coins">How many</param>
-		internal static void Pay(List<Container> chests, int coins)
+		/// <param name="paidFor">What the player paid for, like "the Player House"</param>
+		internal static void Pay(Village village, List<Container> chests, int coins, string paidFor)
 		{
+			GoldLedger.In(village, "paid by players", paidFor, coins);
 			foreach (Container chest in chests)
 			{
 				if (coins <= 0)

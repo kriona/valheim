@@ -91,7 +91,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes items the local player put into a village or took out of it
+		/// Notes items the local player put into a village or took out of it, and coins for the gold ledger too (see
+		/// GoldLedger)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The item's prefab name</param>
@@ -103,6 +104,17 @@ namespace VikingVillages
 				return;
 			}
 			TallyOf(village).PlayerMoved(item, amount);
+			if (GoldLedger.IsCoins(item))
+			{
+				if (amount > 0)
+				{
+					GoldLedger.In(village, "put in by players", "", amount);
+				}
+				else
+				{
+					GoldLedger.Out(village, "taken by players", "", -amount);
+				}
+			}
 		}
 
 		/// <summary>

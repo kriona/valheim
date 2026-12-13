@@ -185,6 +185,7 @@ namespace VikingVillages
 				TestLog.Count("Sold to players", TestLog.ItemName(item), count);
 				FoodLedger.Out(village, "sold to players", item, count);
 			}
+			GoldLedger.In(village, "sold to players", ((item != null) ? TestLog.ItemName(item) : prefab), paid);
 			Plugin.Log.LogInfo(LogName() + " sold " + count + " " + prefab + " from " + VillageNames.Get(village) + "'s chests to a player for " + paid + " coins");
 			return(true);
 		}
@@ -213,6 +214,7 @@ namespace VikingVillages
 			ForgetGoalStep(village);
 			TestLog.Count("Bought from players", TestLog.ItemName(template), count);
 			FoodLedger.In(village, "bought from players", template, count);
+			GoldLedger.Out(village, "bought from players", TestLog.ItemName(template), paid);
 			Plugin.Log.LogInfo(LogName() + " bought " + count + " " + prefab + " for " + VillageNames.Get(village) + " from a player for " + paid + " coins");
 			return(true);
 		}

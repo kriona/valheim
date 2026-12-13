@@ -514,6 +514,7 @@ namespace VikingVillages
 			drop.Load();
 			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
+			Vector3 lay = drop.transform.position;
 			int taken = Carry(item, stack, CarryLoot);
 			if (taken <= 0)
 			{
@@ -529,6 +530,11 @@ namespace VikingVillages
 			}
 			TestLog.Count("Looted", TestLog.ItemName(item), taken);
 			FoodLedger.In(village, "picked up", item, taken);
+			// Coins lying in the village already count as its own, so only those picked up outside it come in
+			if (GoldLedger.IsCoins(item) && village != null && !(village.OwnsPiece(lay) && village.Contains(lay)))
+			{
+				GoldLedger.In(village, "picked up outside the village", "", taken);
+			}
 			TakeUpGear();
 			return(true);
 		}

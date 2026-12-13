@@ -101,6 +101,18 @@ workdayNotMade = ('at work', 'finished', 'stopped', 'other time', 'restocked')
 # 0, own net -4 - drawing down its raw food | food now: ..."
 foodDayPattern = re.compile(r'^Food day: (.+?) on day (\d+) - food made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+); raw made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+) - (.+?) \| food now: (.*)$')
 
+# A village's coins over a game day, like "Gold day: Hvitstad at (5238, 31, 1639) on day 42 - in 1200, out 300, net
+# +900 | coins now 1500, +900 since the last count, not noted 0"
+goldDayPattern = re.compile(r'^Gold day: (.+?) on day (\d+) - in (\d+), out (\d+), net ([+-]?\d+) \| (.*)$')
+
+# The coins a Gold day line says the village holds, like "coins now 1500, +900 since the last count, not noted 0" or
+# "coins now 1500, the first count"
+goldCountPattern = re.compile(r'^coins now (\d+)(?:, ([+-]?\d+) since the last count, not noted ([+-]?\d+))?')
+
+# What a village's coins came in from and went out to over a game day, like "Gold flow on day 42 at Hvitstad at (5238,
+# 31, 1639): in 1200 - sold to traders 800 (Ruby 600, Amber 200); out 300 - bought from traders 300 (Bread 300); net +900"
+goldFlowPattern = re.compile(r'^Gold flow on day (\d+) at (.+?): (in .*)$')
+
 # The vikings' AI in a snapshot's Perf lines, which starts the snapshot's block of them, like "Perf: the vikings' AI
 # took 16.24ms a frame on average and 86.62ms at most, over 305 frames"
 perfAIPattern = re.compile(r'^Perf: the vikings\' AI took ([\d.]+)ms a frame on average and ([\d.]+)ms at most, over (\d+) frames')
@@ -160,7 +172,7 @@ samplesShown = 6
 levelOrder = {'Fatal': 0, 'Error': 1, 'Warning': 2, 'Message': 3, 'Info': 4, 'Debug': 5}
 
 # Kinds whose subjects and places aren't listed - they're summaries, or about the whole village
-unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day', 'Perf', 'Slow')
+unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day', 'Gold day', 'Perf', 'Slow')
 
 # How big a place is when lines are grouped by where they happened, in meters
 placeSize = 4
@@ -1246,6 +1258,41 @@ def printFoodDays(entries):
 		print()
 
 
+def printGoldDays(entries):
+	"""
+	Prints each village's coins each game day - what came in, what went out and the net, the coins it held as the next
+	day began, their change since the count before and the part of it the noted flows don't account for - then the
+	whole run's coins in and out, so a city spending more than it earns shows
+
+	@param entries The entries
+	"""
+	print('# Gold, by village and game day')
+	villages = collections.OrderedDict()
+	for entry in entries:
+		match = goldDayPattern.match(entry.text)
+		if match is not None:
+			villages.setdefault(match.group(1), []).append(match.groups())
+	if not villages:
+		print('None')
+		print()
+		return
+	for label, days in villages.items():
+		print(label)
+		print('day | in | out | net | coins as the next day began | change since the count before | not noted')
+		totalIn = 0
+		totalOut = 0
+		for _, day, coinsIn, coinsOut, net, count in days:
+			totalIn += int(coinsIn)
+			totalOut += int(coinsOut)
+			held = goldCountPattern.match(count)
+			if held is None:
+				print(' | '.join((day, coinsIn, coinsOut, net, count, '-', '-')))
+			else:
+				print(' | '.join((day, coinsIn, coinsOut, net, held.group(1), (held.group(2) or 'first count'), (held.group(3) or '-'))))
+		print('Over the run: in ' + str(totalIn) + ', out ' + str(totalOut) + ', net ' + signed(totalIn - totalOut))
+		print()
+
+
 def printTotalsOverTime(entries):
 	"""
 	Prints each total's count at points spread through the run, so a count that stops growing, or grows faster than it
@@ -1336,6 +1383,7 @@ def main():
 	printVillages(entries)
 	printResources(entries)
 	printFoodDays(entries)
+	printGoldDays(entries)
 	printWorkdays(entries)
 	printGaps(entries)
 	printTotalsOverTime(entries)

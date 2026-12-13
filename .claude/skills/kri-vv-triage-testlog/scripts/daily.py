@@ -320,6 +320,28 @@ def readFoodDays(entries):
 	return(days)
 
 
+def readGoldDays(entries):
+	"""
+	Reads each village's gold days (see GoldLedger.CheckDay in the mod), with the day's flows where they were written
+
+	@param entries The entries
+	@return By game day, each village's gold day - the entry, the matched fields and the day's flows, or None when it
+		moved no coins
+	"""
+	flows = {}
+	for entry in entries:
+		match = overview.goldFlowPattern.match(entry.text)
+		if match is not None:
+			flows[(int(match.group(1)), match.group(2))] = match.group(3)
+	days = collections.defaultdict(list)
+	for entry in entries:
+		match = overview.goldDayPattern.match(entry.text)
+		if match is not None:
+			day = int(match.group(2))
+			days[day].append((entry, match.groups(), flows.get((day, match.group(1)))))
+	return(days)
+
+
 def resourceChanges(villages, day):
 	"""
 	Works out what each village's resources did over a game day - between its count at the start of the day and the
@@ -459,7 +481,19 @@ def writeDayFood(foodDays):
 		print('- **Food, ' + label + ':** ' + verdict + ' - food made ' + foodMade + ', bought ' + foodBought + ', used ' + foodUsed + ', own net ' + foodNet + '; raw made ' + rawMade + ', bought ' + rawBought + ', used ' + rawUsed + ', own net ' + rawNet + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + shown)
 
 
-def writeDays(entries, workdays, foodDays, partialDay):
+def writeDayGold(goldDays):
+	"""
+	Writes what each village's coins came in from and went out to on a game day, and the coins it held as the next day
+	began
+
+	@param goldDays The day's gold days - each the entry, the matched fields and the day's flows, or None
+	"""
+	for entry, groups, flows in goldDays:
+		label, _, coinsIn, coinsOut, net, count = groups
+		print('- **Gold, ' + label + ':** in ' + coinsIn + ', out ' + coinsOut + ', net ' + net + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + count + ((' - ' + flows) if flows else ''))
+
+
+def writeDays(entries, workdays, foodDays, partialDay, goldDays):
 	"""
 	Writes an overview of each game day as a whole - whether each village fed itself, the workdays that started on it by
 	profession, the deaths and newcomers, the warnings, how the game ran, what each village's resources did and what the
@@ -469,6 +503,7 @@ def writeDays(entries, workdays, foodDays, partialDay):
 	@param workdays The workdays
 	@param foodDays The food days by game day
 	@param partialDay The run's first game day when it started partway through, or None
+	@param goldDays The gold days by game day
 	"""
 	print('## Days')
 	print()
@@ -483,6 +518,7 @@ def writeDays(entries, workdays, foodDays, partialDay):
 		onDay = byDay[day]
 		dayWorkdays = [workday for workday in workdays if workday['day'] == day]
 		dayFood = foodDays.get(day, [])
+		dayGold = goldDays.get(day, [])
 		deaths = [(entry, overview.deathPattern.match(entry.text)) for entry in onDay if overview.deathPattern.match(entry.text)]
 		arrivals = [overview.arrivalPattern.match(entry.text).group(1) for entry in onDay if overview.arrivalPattern.match(entry.text)]
 		warnings = collections.Counter(entry.kind for entry in onDay if entry.level in ('Warning', 'Error', 'Fatal'))
@@ -503,6 +539,8 @@ def writeDays(entries, workdays, foodDays, partialDay):
 		short = ([part[len(', '):]] if part else [])
 		for _, groups in dayFood:
 			short.append(groups[0] + ' ' + groups[14])
+		for _, groups, _ in dayGold:
+			short.append(groups[0] + ' gold net ' + groups[4])
 		if dayWorkdays:
 			short.append(workSummary(dayWorkdays))
 		if lagging:
@@ -516,6 +554,7 @@ def writeDays(entries, workdays, foodDays, partialDay):
 		print()
 		print('- **Lines:** ' + str(len(onDay)) + ', from line ' + str(onDay[0].lineNumber) + ' (' + overview.realClock(onDay[0].elapsed) + ', ' + first + ') to line ' + str(onDay[-1].lineNumber) + ' (' + overview.realClock(onDay[-1].elapsed) + ', ' + last + ')' + part)
 		writeDayFood(dayFood)
+		writeDayGold(dayGold)
 		for label, nextWhen, own, falling, rising in resourceChanges(villages, day):
 			print('- **Resources, ' + label + ':** ' + overview.signed(own) + ' on its own to the count on ' + nextWhen + ' - fell most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in falling) if falling else 'nothing') + '; rose most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in rising) if rising else 'nothing'))
 		print('- **Deaths:** ' + (', '.join(match.group(1) + ' (' + (match.group(2) if match.group(2) is not None else 'no hit noted') + ', line ' + str(entry.lineNumber) + ')' for entry, match in deaths) if deaths else 'none'))
@@ -569,12 +608,13 @@ def main():
 	header, entries, ended = overview.readRun(path)
 	workdays = overview.readWorkdays(entries)
 	foodDays = readFoodDays(entries)
+	goldDays = readGoldDays(entries)
 	bounds = dayBounds(entries)
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
 	writeProfessions(workdays, partialDay)
-	writeDays(entries, workdays, foodDays, partialDay)
+	writeDays(entries, workdays, foodDays, partialDay, goldDays)
 
 
 if __name__ == '__main__':

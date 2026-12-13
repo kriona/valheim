@@ -542,6 +542,10 @@ namespace VikingVillages
 					}
 					TestLog.Count("Brought home from quests", entry.Key, stack);
 					FoodLedger.In(village, "brought home from quests", entry.Key, stack);
+					if (GoldLedger.IsCoins(entry.Key))
+					{
+						GoldLedger.In(village, "earned on quests", "in a quest's cart", stack);
+					}
 					left -= stack;
 				}
 			}

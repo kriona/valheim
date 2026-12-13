@@ -70,6 +70,11 @@ namespace VikingVillages
 			}
 			int earned = CityEnvoyTrade.Worth(sold, CityEnvoyTrade.Bought);
 			int stored = PutInCity(chests, CoinsPrefab, earned);
+			foreach (KeyValuePair<string, int> sale in sold)
+			{
+				GoldLedger.In(village, "sold to the Dvergr envoy", sale.Key, CityEnvoyTrade.Worth(new List<KeyValuePair<string, int>> { sale }, CityEnvoyTrade.Bought));
+			}
+			GoldLedger.Out(village, "lost with the chests full", "the Dvergr envoy's coins", earned - stored);
 			int coins = (held.TryGetValue(CoinsPrefab, out int had2) ? had2 : 0) + stored;
 			Dictionary<string, int> stacks = new Dictionary<string, int>();
 			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Sold)
@@ -88,6 +93,10 @@ namespace VikingVillages
 			}
 			int paid = CityEnvoyTrade.Worth(bought, CityEnvoyTrade.Sold);
 			TakeFromCity(chests, CoinsPrefab, paid);
+			foreach (KeyValuePair<string, int> purchase in bought)
+			{
+				GoldLedger.Out(village, "bought from the Dvergr envoy", purchase.Key, CityEnvoyTrade.Worth(new List<KeyValuePair<string, int>> { purchase }, CityEnvoyTrade.Sold));
+			}
 			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins");
 			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
 			Character body = mage.Body();

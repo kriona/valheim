@@ -645,11 +645,13 @@ namespace VikingVillages
 					continue;
 				}
 				TraderTrade.ChangeStock(merchantZdo, prefab, count);
-				earned += count / ware.Set * ware.Price;
+				int price = count / ware.Set * ware.Price;
+				earned += price;
 				sold += count;
 				inventory.RemoveItem(item, count);
 				TestLog.Count("Sold to traders", TestLog.ItemName(item), count);
 				FoodLedger.Out(village, "sold to traders", item, count);
+				GoldLedger.In(village, "sold to traders", TestLog.ItemName(item), price);
 			}
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
 			int purse = earned;
@@ -688,6 +690,7 @@ namespace VikingVillages
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
 					TestLog.Count("Bought from traders", TestLog.ItemName(template), carried);
 					FoodLedger.In(village, "bought from traders", template, carried);
+					GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), sets * ware.Price);
 				}
 			}
 			if (purse > 0 && coin != null)

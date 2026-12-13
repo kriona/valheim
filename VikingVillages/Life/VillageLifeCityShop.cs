@@ -291,6 +291,7 @@ namespace VikingVillages
 					TestLog.Count("Bought back by players", TestLog.ItemName(item), count);
 					FoodLedger.Out(village, "bought back by players", item, count);
 				}
+				GoldLedger.In(village, "bought back by players", ((item != null) ? TestLog.ItemName(item) : prefab), paid);
 				Plugin.Log.LogInfo(LogName() + " sold " + count + " " + prefab + " back to the player who sold them to " + VillageNames.Get(village) + ", for " + paid + " coins");
 				done = true;
 			}
@@ -323,6 +324,7 @@ namespace VikingVillages
 				KeepTraded(template, count);
 				TestLog.Count("Sold back by players", TestLog.ItemName(template), count);
 				FoodLedger.In(village, "sold back by players", template, count);
+				GoldLedger.Out(village, "sold back by players", TestLog.ItemName(template), refund);
 				Plugin.Log.LogInfo(LogName() + " took back " + count + " " + prefab + " from the player who bought them from " + VillageNames.Get(village) + ", for " + refund + " coins");
 				done = true;
 			}

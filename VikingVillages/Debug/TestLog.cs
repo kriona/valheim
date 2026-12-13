@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// with broken gear, creatures killed around the village, beehives not making honey (see HiveWatch), loot that
 	/// despawned before a viking put it away, each kind
 	/// of exception once, and frames that hitch, where the time goes with each snapshot (see PerfLog), the groups of vikings the server keeps on the road with each snapshot,
-	/// every village's resources each game day (see ResourceLedger), what each city viking did over its workday as it
+	/// every village's resources each game day (see ResourceLedger), what each city's coins came in from and went out to
+	/// (see GoldLedger), what each city viking did over its workday as it
 	/// goes to bed (see VillageLife.LogWorkdayTick) - and totals of what the vikings did and what
 	/// happened to them, written with each snapshot and as the run ends
 	/// </summary>
@@ -227,6 +228,7 @@ namespace VikingVillages
 			PenWatch.Clear();
 			HiveWatch.Clear();
 			FoodLedger.Clear();
+			GoldLedger.Clear();
 			ResourceLedger.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
@@ -604,8 +606,8 @@ namespace VikingVillages
 		/// Times the frame, writes the slowest lists and updates kept once their quiet stretch is over (see
 		/// TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
-		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food
-		/// and resource lines (see FoodLedger and ResourceLedger) and the vikings this client runs, and every
+		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food,
+		/// gold and resource lines (see FoodLedger, GoldLedger and ResourceLedger) and the vikings this client runs, and every
 		/// SnapshotInterval writes a snapshot
 		/// </summary>
 		public static void Update()
@@ -636,6 +638,7 @@ namespace VikingVillages
 			HiveWatch.Check();
 			VillageLife.CheckFoodLow();
 			FoodLedger.CheckDay();
+			GoldLedger.CheckDay();
 			ResourceLedger.CheckDay();
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
@@ -1225,7 +1228,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village for the snapshot - its debug summary, its food, its chests, the items lying around it and its
+		/// Describes a village for the snapshot - its debug summary, its food, its food and gold flows, its chests, the items lying around it and its
 		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1233,7 +1236,7 @@ namespace VikingVillages
 		private static string DescribeVillage(Village village)
 		{
 			string farm = FarmDebug.DescribeFarm(village).TrimEnd('\n');
-			string summary = Flatten(VillageDebug.Describe(village) + VillageLife.DescribeFood(village) + FoodLedger.TakeSnapshot(village) + VillageLife.DescribeChests(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
+			string summary = Flatten(VillageDebug.Describe(village) + VillageLife.DescribeFood(village) + FoodLedger.TakeSnapshot(village) + GoldLedger.TakeSnapshot(village) + VillageLife.DescribeChests(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
 			return(summary + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
 		}
 

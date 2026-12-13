@@ -257,7 +257,7 @@ namespace VikingVillages
 			bool paid = (CityPlayerHouse.Room(treasury, coin) >= Rent);
 			if (paid)
 			{
-				CityPlayerHouse.Pay(treasury, Rent);
+				CityPlayerHouse.Pay(village, treasury, Rent, "a night in the tavern's bed");
 			}
 			double now = ZNet.instance.GetTimeSeconds();
 			long until = RentUntil(now, EnvMan.instance.m_dayLengthSec);
