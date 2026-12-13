@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Stepping aside off something built a viking is wedged against on its walk, like a chair whose corner it cut, onto
-	/// floor with a straight way on to its path's next corner (see Sidesteps)
+	/// floor with a straight way on to its path's next corner, or else sliding round it toward its way on (see Sidesteps)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -23,6 +23,12 @@ namespace VikingVillages
 		private Vector3 sidestepTo;
 		private Vector3 sidestepFor;
 		private float sidestepUntil = -1f;
+
+		/// <summary>
+		/// Whether the viking's step aside slides it round what it's pressed against (see SlideSpot), so its path is found
+		/// afresh from where it gets to rather than taking it back to the corner it was pressed toward
+		/// </summary>
+		private bool sidestepSlid;
 
 		/// <summary>
 		/// How far from each spot around the viking the navmesh is looked for, in meters, and how far above or below
@@ -48,8 +54,10 @@ namespace VikingVillages
 		/// Looks for somewhere to step aside to when the viking, held up on its walk along its AI's path, is wedged
 		/// against something (see Sidesteps.Wedged) - the spot around it on its navmesh, on the floor it stands on, that
 		/// it has room to walk straight to and stand at and has a straight way on to the path's next corner over the
-		/// navmesh, nearest that corner (see Sidesteps.Pick) - starting it stepping there (see Sidestepping) and writing to
-		/// the log what it found. It checks once each time it's held up
+		/// navmesh, nearest that corner (see Sidesteps.Pick). With none, it slides round what its body is pressed against
+		/// toward its way on (see SlideSpot), as a corner the navmesh puts right at a piece, like a chair's back, has no
+		/// straight way to it from anywhere. It starts the viking stepping there (see Sidestepping) and writes to the log
+		/// what it found. It checks once each time it's held up
 		/// </summary>
 		/// <param name="target">Where it's walking</param>
 		/// <returns>True when it steps aside</returns>
@@ -68,34 +76,153 @@ namespace VikingVillages
 			}
 			EnsureHopMask();
 			List<Vector3> clear = new List<Vector3>();
+			int offNavmesh = 0;
+			int otherFloor = 0;
+			int noRoom = 0;
+			int noWay = 0;
 			foreach (Vector3 spot in Sidesteps.Ring(from))
 			{
-				if (!NavmeshPoints.FindValidPoint(out Vector3 snapped, spot, SidestepSnap, Pathfinding.AgentType.Humanoid) || Mathf.Abs(snapped.y - from.y) > SidestepRise)
+				if (!NavmeshPoints.FindValidPoint(out Vector3 snapped, spot, SidestepSnap, Pathfinding.AgentType.Humanoid))
 				{
-					continue;
+					offNavmesh++;
 				}
-				if (RoomToStep(from, snapped) && !PathCorners.LeavesNavmesh(ai, snapped, corner, out float _))
+				else if (Mathf.Abs(snapped.y - from.y) > SidestepRise)
+				{
+					otherFloor++;
+				}
+				else if (!RoomToStep(from, snapped))
+				{
+					noRoom++;
+				}
+				else if (PathCorners.LeavesNavmesh(ai, snapped, corner, out float _))
+				{
+					noWay++;
+				}
+				else
 				{
 					clear.Add(snapped);
 				}
 			}
 			bool found = Sidesteps.Pick(from, corner, clear, out Vector3 step);
-			TestLog.Count("Troubles", (found ? "stepped aside off something holding it up" : "held up against something with nowhere to step aside to"));
+			bool slid = false;
+			Collider pressed = null;
+			Vector3 contact = from;
+			if (!found && PressedAgainst(out pressed, out contact))
+			{
+				slid = SlideSpot(from, contact, target, out step);
+			}
+			TestLog.Count("Troubles", (found ? "stepped aside off something holding it up" : (slid ? "slid round something it was pressed against" : "held up against something with nowhere to step aside to")));
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Vector3 way = corner - from;
 				way.y = 0f;
 				string against = ((way.sqrMagnitude > 0.0001f) ? ", against " + FirstInFront(KneeProbeHeight, way.normalized) : "");
-				string outcome = (found ? "steps to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off, first" : "finds nowhere clear to step to among the " + Sidesteps.Reaches.Length * Sidesteps.Sides + " spots around it");
+				string outcome;
+				if (found)
+				{
+					outcome = "steps to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off, first";
+				}
+				else
+				{
+					outcome = "finds nowhere clear to step to among the " + Sidesteps.Reaches.Length * Sidesteps.Sides + " spots around it - " + offNavmesh + " off the navmesh, " + otherFloor + " on another floor, " + noRoom + " without room, " + noWay + " with no straight way to the corner - ";
+					if (pressed == null)
+					{
+						outcome += "and nothing it can tell pressing against it to slide round";
+					}
+					else
+					{
+						string piece = "the " + ColliderName(pressed) + " it's pressed against at " + contact.ToString("F1") + ", the corner " + Utils.DistanceXZ(corner, contact).ToString("F2") + "m from it";
+						outcome += (slid ? "and slides round " + piece + ", to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
+					}
+				}
 				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + target.ToString("F1") + ", its way to its path's corner at " + corner.ToString("F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", " + outcome);
 			}
-			if (!found)
+			if (!found && !slid)
 			{
 				return(false);
 			}
 			sidestepTo = step;
 			sidestepFor = target;
 			sidestepUntil = Time.time + SidestepTime;
+			sidestepSlid = slid;
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds what the viking's body is pressed against - the nearest, seen from above, of the pieces and rocks within
+		/// TouchSlack of its capsule, leaving out what's underfoot - and where it touches it, at its knees' height
+		/// </summary>
+		/// <param name="pressed">Set to the collider it's pressed against, or null when there's none</param>
+		/// <param name="contact">Set to where it touches it, or to where the viking stands when there's none</param>
+		/// <returns>True when it's pressed against something</returns>
+		private bool PressedAgainst(out Collider pressed, out Vector3 contact)
+		{
+			pressed = null;
+			contact = transform.position;
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return(false);
+			}
+			Vector3 center = body.transform.TransformPoint(body.center);
+			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
+			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, hopMask, QueryTriggerInteraction.Ignore);
+			Vector3 knee = transform.position + Vector3.up * KneeProbeHeight;
+			float best = float.MaxValue;
+			for (int i = 0; i < count; i++)
+			{
+				Collider collider = touchHits[i];
+				if (collider == null || collider.transform.IsChildOf(transform))
+				{
+					continue;
+				}
+				// The physics' nearest point works only on convex colliders, so a concave mesh goes by its bounds
+				MeshCollider mesh = collider as MeshCollider;
+				Vector3 nearest = (((mesh != null) && !mesh.convex) ? collider.ClosestPointOnBounds(knee) : collider.ClosestPoint(knee));
+				if (nearest.y <= transform.position.y + TouchSlack)
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(nearest, knee);
+				if (distance < best)
+				{
+					best = distance;
+					pressed = collider;
+					contact = nearest;
+				}
+			}
+			return(pressed != null);
+		}
+
+		/// <summary>
+		/// Finds where the viking slides to round what it's pressed against when there's nowhere clear to step to (see
+		/// Sidesteps.SlideAround), toward its way on along its path (see Sidesteps.WayOn) - on floor at the height it
+		/// stands at, which it has room to walk straight to and stand at. It needs no straight way on to its path's next
+		/// corner over the navmesh, as the corner it's held up short of can lie right at the piece
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="contact">Where it touches what it's pressed against</param>
+		/// <param name="target">Where it's walking</param>
+		/// <param name="spot">Set to the spot, or to where it stands when there's none</param>
+		/// <returns>True when there's a spot it has room to slide to</returns>
+		private bool SlideSpot(Vector3 from, Vector3 contact, Vector3 target, out Vector3 spot)
+		{
+			spot = from;
+			float body = ((humanoid.m_collider != null) ? humanoid.m_collider.radius : SidestepBody);
+			if (!Sidesteps.SlideAround(from, contact, Sidesteps.WayOn(ai.m_path, contact, target), body, out Vector3 slide))
+			{
+				return(false);
+			}
+			if (!NavmeshPoints.FindValidPoint(out Vector3 floor, slide, SidestepSnap, Pathfinding.AgentType.Humanoid) || Mathf.Abs(floor.y - from.y) > SidestepRise)
+			{
+				return(false);
+			}
+			slide.y = floor.y;
+			if (!RoomToStep(from, slide))
+			{
+				return(false);
+			}
+			spot = slide;
 			return(true);
 		}
 
@@ -122,7 +249,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking straight to the spot it's stepping aside to (see TrySidestep), until it's there, its walk goes
-		/// somewhere else or SidestepTime is up, when it walks on along its path
+		/// somewhere else or SidestepTime is up, when it walks on along its path - found afresh from there after sliding
+		/// round what it was pressed against
 		/// </summary>
 		/// <param name="target">Where its walk is going</param>
 		/// <returns>True while it steps aside, so it doesn't walk on yet</returns>
@@ -135,6 +263,13 @@ namespace VikingVillages
 			if (Time.time >= sidestepUntil || Vector3.Distance(target, sidestepFor) > 0.5f || Utils.DistanceXZ(transform.position, sidestepTo) <= SidestepArrive)
 			{
 				sidestepUntil = -1f;
+				if (sidestepSlid && ai != null)
+				{
+					// The game finds a path again no sooner than a second after the last, and to the same spot no sooner
+					// than five, so this clears the wait
+					ai.m_lastFindPathTime = 0f;
+				}
+				sidestepSlid = false;
 				return(false);
 			}
 			mover = MoverFor("stepping aside");
