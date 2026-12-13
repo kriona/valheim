@@ -456,6 +456,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, one of the nearest gate's 2 guards goes out with each of them, guarding them while they work, and comes back in with them - with one Farmer out, the other guard stays on watch at the gate
 - Waiting at the gate for it to open at 6:00, gets Yagluth's power from a gate guard on watch within its reach, so they set out under it. Once it wears off with work in the fields that uses the Farming skill still to do, a Farm Guard beside them uses it again
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
+- ✅Harvests with a scythe from the Farmhouse's chest, each swing harvesting every crop ready around where it lands, the way a player's does, and picks by hand only what a swing misses or when no scythe can be had (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:
   - Crops grow on a rotation: barley, onions and flax take 2.78 days to grow, so each field runs a 4-day cycle - growing days 1-3, harvested day 4
