@@ -543,10 +543,16 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that at every hour of several days the 12 on watch hold the 12 roles - each tower's lookout, 2 at each
-		/// gate and 2 of each patrol - no role twice
+		/// gate, and the patrols the gates leave, one of each with 3 gates and none with 4 - no role twice
 		/// </summary>
-		[Fact]
-		public void FillsWatchRoles()
+		/// <param name="gates">How many gates the city has</param>
+		/// <param name="walls">How many patrol the walls</param>
+		/// <param name="streets">How many patrol the streets</param>
+		[Theory]
+		[InlineData(2, 2, 2)]
+		[InlineData(3, 1, 1)]
+		[InlineData(4, 0, 0)]
+		public void FillsWatchRoles(int gates, int walls, int streets)
 		{
 			for (int day = 0; day < 5; day++)
 			{
@@ -561,15 +567,42 @@ namespace VikingVillages.Tests
 						}
 						for (int index = 0; index < CityProfessions.PerShift; index++)
 						{
-							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, day);
+							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, day, gates);
 							roles.Add(role.Kind + " " + role.Index);
 						}
 					}
 					Assert.Equal(12, roles.Count);
 					Assert.Equal(12, new HashSet<string>(roles).Count);
 					Assert.Equal(4, roles.FindAll((string role) => role.StartsWith("Tower")).Count);
-					Assert.Equal(4, roles.FindAll((string role) => role.StartsWith("Gate")).Count);
+					for (int index = 0; index < gates * 2; index++)
+					{
+						Assert.Contains("Gate " + index, roles);
+					}
+					Assert.Equal(gates * 2, roles.FindAll((string role) => role.StartsWith("Gate")).Count);
+					Assert.Equal(walls, roles.FindAll((string role) => role.StartsWith("Walls")).Count);
+					Assert.Equal(streets, roles.FindAll((string role) => role.StartsWith("Streets")).Count);
 				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that each half of the watch keeps the same place at every gate - the Morning and Afternoon shifts the
+		/// one by it and the Day and Night shifts the one up on it - however many gates the city has
+		/// </summary>
+		/// <param name="gates">How many gates the city has</param>
+		[Theory]
+		[InlineData(2)]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void EachHalfKeepsOnePlaceAtTheGates(int gates)
+		{
+			foreach (bool second in new[] { false, true })
+			{
+				CityWatch.Role[] half = CityWatch.HalfFor(second, gates);
+				Assert.Equal(6, half.Length);
+				List<CityWatch.Role> guards = new List<CityWatch.Role>(half).FindAll((CityWatch.Role role) => role.Kind == CityWatch.Kind.Gate);
+				Assert.Equal(gates, guards.Count);
+				Assert.All(guards, (CityWatch.Role role) => Assert.Equal((second ? 1 : 0), role.Index % 2));
 			}
 		}
 
@@ -577,8 +610,12 @@ namespace VikingVillages.Tests
 		/// Checks that as each shift goes off watch, the shift relieving it comes on, and has one viking for each role
 		/// it held - worked out just after the handover, while the one going off still waits at its post
 		/// </summary>
-		[Fact]
-		public void EachRoleHasARelief()
+		/// <param name="gates">How many gates the city has</param>
+		[Theory]
+		[InlineData(2)]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void EachRoleHasARelief(int gates)
 		{
 			for (int day = 1; day < 4; day++)
 			{
@@ -599,12 +636,12 @@ namespace VikingVillages.Tests
 						HashSet<string> taking = new HashSet<string>();
 						for (int index = 0; index < CityProfessions.PerShift; index++)
 						{
-							CityWatch.Role role = CityWatch.RoleFor(relief, index, CityWatch.ShiftDay(relief, today, after / 24f));
+							CityWatch.Role role = CityWatch.RoleFor(relief, index, CityWatch.ShiftDay(relief, today, after / 24f), gates);
 							taking.Add(role.Kind + " " + role.Index);
 						}
 						for (int index = 0; index < CityProfessions.PerShift; index++)
 						{
-							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, CityWatch.ShiftDay((Shift)shift, today, after / 24f));
+							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, CityWatch.ShiftDay((Shift)shift, today, after / 24f), gates);
 							Assert.Contains(role.Kind + " " + role.Index, taking);
 						}
 					}

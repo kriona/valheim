@@ -105,7 +105,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a Watch viking's role leaves its post to celebrate - both patrols, and the first of each gate's
+		/// Checks whether a Watch viking's role leaves its post to celebrate - the patrols, and the first of each gate's
 		/// two places, while the towers' lookouts and the gates' others keep watch
 		/// </summary>
 		/// <param name="role">Its role</param>

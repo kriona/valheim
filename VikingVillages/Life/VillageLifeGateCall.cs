@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's viking passing through the gates at night (see CITIES.md's Gates), whatever job takes it there. Outside
 	/// the walls heading somewhere inside them, while the gates are open and it's near one, it notes it's passing
-	/// through, so they stay open for it (see CityGates.PassingKey), and while the nearest guarded gate is closed, it
+	/// through, so they stay open for it (see CityGates.PassingKey), and while the nearest gate is closed, it
 	/// goes to stand outside the gate, past the moat - or beside the drawbridge when it's on the stakes' strip between
 	/// the walls and the moat (see CityGates.CallPoint) - and shouts and waves until the guards open it (see
 	/// CityGates.VikingWaved). A Farmer working late, or the gate guard going out with them, inside heading out notes
@@ -180,7 +180,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city's viking is shut out of its city at night, outside a raid - outside the walls, heading for
-		/// a spot inside them, with the nearest gate that has guards closed (see CityLateWork.GuardedGates) - and notes
+		/// a spot inside them, with the nearest gate closed - and notes
 		/// where it calls from (see CityGates.CallPoint)
 		/// </summary>
 		/// <param name="target">The spot it's walking to</param>
@@ -207,7 +207,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int gate = CityGateWait.GateFor(plan.Walls.Gates, Mathf.Min(CityLateWork.GuardedGates, plan.Walls.Gates.Length), here);
+			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
 			if (gate < 0)
 			{
 				return(false);
@@ -295,7 +295,7 @@ namespace VikingVillages
 				return(false);
 			}
 			goingOut = CityGates.NearGate(plan.Walls.Gates, here);
-			int gate = CityGateWait.GateFor(plan.Walls.Gates, Mathf.Min(CityLateWork.GuardedGates, plan.Walls.Gates.Length), here);
+			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
 			if (gate < 0)
 			{
 				return(false);

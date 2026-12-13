@@ -71,7 +71,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ShapesHeights()
 		{
-			CityPlan plan = CityPlanTests.Make(7);
+			CityPlan plan = CityPlanTests.Make(7, CityPlanTests.ThreeGates);
 			const float level = 40f;
 			const float ground = 62f;
 			Assert.Equal(level, CityGround.HeightAt(plan, Vector2.zero, ground, level));

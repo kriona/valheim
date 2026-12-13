@@ -20,11 +20,6 @@ namespace VikingVillages
 		internal const float CheckInterval = 30f;
 
 		/// <summary>
-		/// How many of a city's gates have guards on watch - the first two (see CityWatch)
-		/// </summary>
-		internal const int GuardedGates = 2;
-
-		/// <summary>
 		/// Checks whether a viking starts working late, as its schedule takes it off work - a Farmer whose plots aren't
 		/// done, going to free time, the tavern or sleep
 		/// </summary>

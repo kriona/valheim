@@ -34,11 +34,19 @@ namespace VikingVillages.Tests
 		/// Works out a city from its designs, its plants a meter apart
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
+		/// <param name="gateRatings">Each side's rating for a gate (see CityGateSides), or null to rate them all open, for
+		/// 4 gates</param>
 		/// <returns>The plan</returns>
-		internal static CityPlan Make(int seed)
+		internal static CityPlan Make(int seed, int[] gateRatings = null)
 		{
-			return(CityPlan.Make(Designs(), seed, IsDoor, (string crop) => Spacing));
+			return(CityPlan.Make(Designs(), seed, IsDoor, (string crop) => Spacing, gateRatings));
 		}
+
+		/// <summary>
+		/// Ratings for a city with 3 gates - every side open but the west, which is rough, so its walls have a side with
+		/// no gate, farm or landing, where the bank past the moat runs back to the world's ground
+		/// </summary>
+		internal static readonly int[] ThreeGates = { CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, CityGateSides.Rough };
 
 		/// <summary>
 		/// Reads the city's designs and measures them the way the game does, marking the fires by their prefabs' names
@@ -695,13 +703,10 @@ namespace VikingVillages.Tests
 		[InlineData(4)]
 		public void ExtraGatesKeepTwoFarms(int count)
 		{
-			for (int seed = 1; seed < 200; seed++)
+			foreach (int seed in new[] { 1, 7, 42 })
 			{
-				CityPlan plan = Make(seed);
-				if (plan.Layout.Gates.Count != count)
-				{
-					continue;
-				}
+				CityPlan plan = Make(seed, ((count == 3) ? ThreeGates : null));
+				Assert.Equal(count, plan.Layout.Gates.Count);
 				Assert.Equal(count, plan.Walls.Gates.Length);
 				Assert.Equal(count, plan.Walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate).Count);
 				Assert.False(plan.Walls.Overlapped);
@@ -709,9 +714,7 @@ namespace VikingVillages.Tests
 				Assert.Equal(CityFarms.FarmCount, plan.Farms.Count);
 				Assert.Equal(plan.Layout.Gates[0], plan.Farms[0].Side);
 				Assert.Equal(plan.Layout.Gates[1], plan.Farms[1].Side);
-				return;
 			}
-			Assert.Fail("no city came out with " + count + " gates");
 		}
 
 		/// <summary>
@@ -738,7 +741,7 @@ namespace VikingVillages.Tests
 		[InlineData(12f)]
 		public void BanksGently(float ground)
 		{
-			CityPlan plan = Make(7);
+			CityPlan plan = Make(7, ThreeGates);
 			float last = plan.GroundAt(CityGroundTests.Bank(plan, 0.01f), ground);
 			for (float past = 0.5f; past <= CityPlan.BankMax + 2f; past += 0.5f)
 			{
@@ -756,7 +759,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsGrowthPastTheBanks()
 		{
-			CityPlan plan = Make(7);
+			CityPlan plan = Make(7, ThreeGates);
 			Vector2 strip = CityGroundTests.Bank(plan, CityPlan.Blend + 4f);
 			Assert.True(plan.KeepsGrowth(strip, 0.1f));
 			Assert.False(plan.KeepsGrowth(strip, 10f));
@@ -777,7 +780,7 @@ namespace VikingVillages.Tests
 		[InlineData(-20f, -CityPlan.MoatDepth)]
 		public void BanksFromLowerGround(float ground, float start)
 		{
-			CityPlan plan = Make(7);
+			CityPlan plan = Make(7, ThreeGates);
 			Assert.Equal(start, plan.GroundAt(CityGroundTests.Bank(plan, 0.01f), ground), 0.01f);
 			float width = CityPlan.BankWidth(ground - start, CityPlan.Blend, CityPlan.BankMax);
 			Assert.Equal(ground, plan.GroundAt(CityGroundTests.Bank(plan, width + 1f), ground), 0.01f);

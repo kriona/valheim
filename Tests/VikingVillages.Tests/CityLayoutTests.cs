@@ -105,23 +105,21 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that with every side rated the same, the gates are never on the same side, every pair of sides comes
-		/// up first, and a city has 2, 3 or 4 gates
+		/// up first, and a city has a gate on all 4 sides
 		/// </summary>
 		[Fact]
 		public void GatesOnDifferentSides()
 		{
 			HashSet<int> pairs = new HashSet<int>();
-			HashSet<int> counts = new HashSet<int>();
 			System.Func<int, int> pick = Seeded(3);
 			for (int i = 0; i < 200; i++)
 			{
 				List<int> gates = CityLayout.PickGates(pick, null);
 				Assert.Equal(gates.Count, new HashSet<int>(gates).Count);
-				counts.Add(gates.Count);
+				Assert.Equal(CityLayout.MostGates, gates.Count);
 				pairs.Add(Mathf.Min(gates[0], gates[1]) * 4 + Mathf.Max(gates[0], gates[1]));
 			}
 			Assert.Equal(6, pairs.Count);
-			Assert.Equal(new HashSet<int> { 2, 3, 4 }, counts);
 		}
 
 		/// <summary>
@@ -160,36 +158,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the gates past the first two only go on open sides - none with fewer than 3 open, up to 3 with 3
-		/// open, and up to 4 with all open
+		/// Checks that the gates past the first two go on every open side and only there - none with fewer than 3 open,
+		/// 3 with 3 open, and 4 with all open
 		/// </summary>
 		/// <param name="north">The north side's rating</param>
 		/// <param name="east">The east side's</param>
 		/// <param name="south">The south side's</param>
 		/// <param name="west">The west side's</param>
-		/// <param name="most">The most gates the city can have</param>
+		/// <param name="count">How many gates the city has</param>
 		[Theory]
 		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Rough, CityGateSides.Water, 2)]
 		[InlineData(CityGateSides.Open, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Rough, 2)]
 		[InlineData(CityGateSides.Open, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Open, 3)]
 		[InlineData(CityGateSides.Open, CityGateSides.Open, CityGateSides.Water, CityGateSides.Open, 3)]
 		[InlineData(CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, 4)]
-		public void ExtraGatesOnlyOnOpenSides(int north, int east, int south, int west, int most)
+		public void ExtraGatesOnEveryOpenSide(int north, int east, int south, int west, int count)
 		{
 			int[] ratings = { north, east, south, west };
 			System.Func<int, int> pick = Seeded(5);
-			HashSet<int> counts = new HashSet<int>();
 			for (int i = 0; i < 200; i++)
 			{
 				List<int> gates = CityLayout.PickGates(pick, ratings);
-				counts.Add(gates.Count);
+				Assert.Equal(count, gates.Count);
 				for (int g = CityLayout.GateCount; g < gates.Count; g++)
 				{
 					Assert.Equal(CityGateSides.Open, ratings[gates[g]]);
 				}
 			}
-			Assert.Equal(most, counts.Max());
-			Assert.Equal(CityLayout.GateCount, counts.Min());
 		}
 
 		/// <summary>

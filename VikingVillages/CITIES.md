@@ -63,7 +63,7 @@ What the design takes for granted unless you say otherwise:
 - ✅Vikings on quests are still the city's, as in villages, and come home through the portal they left by
 - ✅A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
 - A bed you build in a city brings no new Viking, since the city's population is fixed - ✅this is correct for now and may change after testing
-- ✅All the gates open and close together, and the gate guards at each of the first two handle their own gate - a third or fourth gate has no guards for now
+- ✅All the gates open and close together, and the gate guards at each gate handle their own gate - a third gate's guards are one of the Vikings patrolling the walls and one patrolling the streets, and a fourth's the other two
 - ✅The gates go on the sides the ground suits best (see [Layout](#layout)), picked at random among sides that suit it as well
 - ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home - but not one inside a Player House (see [Player House](#player-house))
 - ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
@@ -120,7 +120,7 @@ What the design takes for granted unless you say otherwise:
      - By the water: any of it under the water
      - No farm: any of it out of the Plains or under the water, or standing more than 12 meters from the city's ground, the worst - every city has at least two sides with ground for a farm, which the first two gates take
 
-     The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, each next side whose ground is open gets a gate half the time, stopping at the first that doesn't - so a city open all around has 2 gates half the time, 3 a quarter of the time and 4 a quarter. A rough side or one by the water never gets more than the first two.
+     The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, every other side whose ground is open gets a gate too - so a city open all around has 4 gates. A rough side or one by the water never gets more than the first two.
 
      The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
   3. **The buildings** - one tavern by the plaza, then the other tavern on the first gate's road and the barracks on the second's, each as near the plaza as it fits, then the rest, each where it keeps the city smallest - reaching least far from the plaza along the grid lines, then closest to it - so the city fills out to the corners of its walls rather than leaving them empty, and the four quarters between the roads come out of different sizes, the plaza off the middle of the walls. Each building takes the first free spot of these, in order:
@@ -318,7 +318,7 @@ PC. Sleeps in the barracks. Each shift's roles are given out at random as it sta
 | Night | 18:00-6:00 | 6:00-9:30 | 9:30-17:30 | 17:30-18:00 |
 
 - 24 Watch, 6 to a shift, so 12 are on watch at any hour
-- Roles, for the 12 on watch: a lookout in each tower (4), 2 lookouts at each of the first two gates (4), 2 patrolling the walls and 2 patrolling the city's streets
+- Roles, for the 12 on watch: a lookout in each tower (4), 2 lookouts at each gate, and 2 patrolling the walls and 2 patrolling the city's streets - with 3 gates, one of each patrol guards the third gate, and with 4, the other two guard the fourth, leaving no patrols
 - They open the gates at 6:00 and close them at night, keeping them open only while a Viking near the gates is on their way in. A Viking who gets there later waves, and the guards lower the drawbridge for them
 - Those on watch during the tavern gathering don't go to it
 
@@ -782,7 +782,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅They gather in the taverns at 20:00 as on any evening, and stay gathered there
 - ✅At 21:00 everyone goes to the plaza, and the Jarl gives a short speech. Everyone raises their Tankard through it, the Jarl too, and sheathes it after
 - ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire, ending with the finale, its 2 fireworks and the thunderstone or surtling core all at once
-- ✅All 4 Vikings on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00
+- ✅Every Viking on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00
 - ✅They mingle in the plaza before bed, putting their usual headgear back on as they head for bed
 - ✅Nobody but the Watch and the Tavernkeepers does their chores that day - and the Farmers, who harvest and plant the onions and barley until noon, with 2 Adventurers helping each
 - ✅Clean Up Celebration comes the next day
@@ -812,7 +812,7 @@ See [Wedding](EVENTS.md#wedding) in EVENTS.md.
 - ✅In the morning, the Jarl goes to the couple's house and gives them each a Midsummer Crown - from the Jarl's chest, or with too few there, they get one anyway. The couple wear their crowns all day
 - ✅The Jarl gets up 30 minutes before the first of the couple, so they're at the couple's house before the couple leave for work, and hands each of them their crown - leaving it in a chest of the couple's home only when they can't reach them
 - ✅Everyone but the wedding party wears a Tankard sheathed on their belt, and everyone works a normal day
-- ✅At 17:00 they gather in the plaza, and the ceremony starts at 17:30. All 4 Vikings on patrol and 1 from each gate leave their posts to join
+- ✅At 17:00 they gather in the plaza, and the ceremony starts at 17:30. Every Viking on patrol and 1 from each gate leave their posts to join
   - ✅The wedding party wears their crowns, everyone else a Celebratory Cap
   - ✅The Jarl stands in front of the maypole facing the center of plaza, the couple in front of the Jarl, facing each other
   - ✅The Jarl gives a short speech

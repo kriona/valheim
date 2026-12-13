@@ -19,7 +19,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
-		/// its own gate of the gates with guards, one guard to a Farmer, so with one Farmer out the gate's first guard
+		/// its own gate, one guard to a Farmer, so with one Farmer out the gate's first guard
 		/// goes and the other stays on watch at the gate
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
@@ -34,7 +34,7 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			int own = CityLateWork.GateOf(role.Index);
 			List<Vector3> gates = new List<Vector3>();
-			for (int gate = 0; gate < CityLateWork.GuardedGates && gate < plan.Walls.Gates.Length; gate++)
+			for (int gate = 0; gate < plan.Walls.Gates.Length; gate++)
 			{
 				gates.Add(new Vector3(anchor.x + plan.Walls.Gates[gate].x, anchor.y, anchor.z + plan.Walls.Gates[gate].y));
 			}
