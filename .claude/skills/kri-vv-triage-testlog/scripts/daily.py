@@ -1,0 +1,581 @@
+"""
+Writes a daily summary of a Viking Villages test run as a Markdown document, for the kri-vv-triage-testlog skill - an
+overview of each city profession across every game day, from the Workday lines, then an overview of each game day as a
+whole: whether each village fed itself, its workdays by profession, the deaths and newcomers, the warnings, how the game
+ran, what the village's resources did and what the totals grew by
+
+Usage:
+	python -P .claude/skills/kri-vv-triage-testlog/scripts/daily.py [log] > daily.md
+
+The log is found as overview.py finds it - a path, the name of a run's file in BepInEx\\VikingVillagesTestLog like
+Swamp or Swamp-2.log, or with none given, the newest file there
+"""
+
+import argparse
+import collections
+import os
+import re
+import sys
+
+# The overview's parsing is shared, and -P leaves this script's folder off the path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import overview
+
+# The professions whose work makes or brings in something counted, so a workday at work making nothing is behind - the
+# others (Watch, Farm Guard, Merchant, Tavernkeeper, Jarl, Adventurer) show their work as time on their jobs
+makerProfessions = ('Hunter', 'Woodcutter', 'Forager', 'Farmer', 'Chef', 'Baker', 'Brewer', 'Smith', 'Weaver')
+
+# The share of time at work with no work, in percent, that counts as behind
+noWorkBehind = 40
+
+# How many things a cell or a list names at most
+cellListed = 3
+listListed = 6
+
+# The totals shown for each day, by what they grew by that day, in this order
+dayTotals = (
+	'Eaten',
+	'Eaten from own food in a city',
+	'Harvested from the fields',
+	'Planted in the fields',
+	'Gathered',
+	'Cooked',
+	'Made at the cauldron and food preparation table',
+	'Made at the villages\' smelters, mills and wheels',
+	'Crafted',
+	'Put in chests',
+	'Bought from traders',
+	'Food brought back by runs',
+	'Killed by vikings',
+	'Damage taken by vikings',
+	'Viking deaths by cause',
+	'Jobs finished',
+	'Jobs stopped before finishing',
+	'Stuck, by job',
+	'Walks given up, by job',
+	'Couldn\'t reach, by job',
+	'Mead bases not made, by what they lacked',
+	'City crafts not made, by what they lacked',
+	'Game',
+	'Slow updates'
+)
+
+# Where a list of counts breaks between two things - after a count, before something not starting with a digit or
+# before the "27 more" its end lumps together, so positions like "(4237, 44, 5436)" inside a name stay whole
+countsBreak = re.compile(r'(?<=\d), (?=[^\d\s]|\d+ more )')
+
+# The end of a totals line's list, like "27 more 105" for the 27 smallest things counted, whose count changes between
+# blocks so it can't be compared
+moreName = re.compile(r'^\d+ more$')
+
+# A totals line, with its category, total and what it counted
+totalLinePattern = re.compile(r'^Totals - (.+?): (-?[\d.]+)(?: - (.*))?$')
+
+
+def cell(text):
+	"""
+	Makes text safe for a Markdown table's cell
+
+	@param text The text
+	@return The text with its pipes escaped
+	"""
+	return(str(text).replace('|', '\\|'))
+
+
+def amount(number):
+	"""
+	Writes an amount - a whole number as it is, and anything else to one decimal place
+
+	@param number The amount
+	@return Like "18" or "2.5"
+	"""
+	return(overview.amountText(number))
+
+
+def listText(counter, listed):
+	"""
+	Writes the biggest things a counter counted, with their amounts
+
+	@param counter The counter
+	@param listed How many to write at most
+	@return Like "Hunt 6, Idle 2.5, 3 more", or "nothing"
+	"""
+	items = [(name, count) for name, count in counter.most_common() if count > 0]
+	if not items:
+		return('nothing')
+	text = ', '.join(name + ' ' + amount(count) for name, count in items[:listed])
+	return(text + ((', ' + str(len(items) - listed) + ' more') if len(items) > listed else ''))
+
+
+def parseCounts(text):
+	"""
+	Reads a list of counts, like a totals line's "Lox 14, piece_chest at (4237, 44, 5436) 19", leaving out the smallest
+	things lumped together at its end
+
+	@param text The list
+	@return The amount of each thing, by its name
+	"""
+	counts = collections.Counter()
+	if not text:
+		return(counts)
+	for item in countsBreak.split(text):
+		name, _, number = item.rpartition(' ')
+		if moreName.match(name):
+			continue
+		try:
+			counts[name] += float(number)
+		except ValueError:
+			continue
+	return(counts)
+
+
+def sumParts(workdays):
+	"""
+	Adds up the parts of workdays, like their minutes on each job at work and what they made
+
+	@param workdays The workdays (see overview.readWorkdays)
+	@return Each part's amounts by what's counted, by the part's label
+	"""
+	totals = collections.OrderedDict()
+	for workday in workdays:
+		for label, counts in workday['parts'].items():
+			bucket = totals.setdefault(label, collections.Counter())
+			for name, count in counts.items():
+				bucket[name] += count
+	return(totals)
+
+
+def madeText(totals):
+	"""
+	Writes what workdays made or brought in, as each part's sum
+
+	@param totals The workdays' parts added up (see sumParts)
+	@return Like "harvested 40, put in chests 38", or "nothing"
+	"""
+	made = [(label, sum(counts.values())) for label, counts in totals.items() if label not in overview.workdayNotMade and sum(counts.values()) > 0]
+	if not made:
+		return('nothing')
+	return(', '.join(label + ' ' + amount(count) for label, count in sorted(made, key=lambda item: -item[1])))
+
+
+def plural(count, noun):
+	"""
+	Writes a count with its noun, adding an s for any count but one
+
+	@param count The count
+	@param noun The noun for one, like "viking"
+	@return Like "1 viking" or "4 vikings"
+	"""
+	return(str(count) + ' ' + noun + ('' if count == 1 else 's'))
+
+
+def isWhole(workday, partialDay):
+	"""
+	Tells whether a workday ran its whole course in the run - not on a first game day the run started partway through,
+	when the workday may have begun after work was over, and not ended by the run's end
+
+	@param workday The workday
+	@param partialDay The run's first game day when it started partway through, or None
+	@return Whether it's whole
+	"""
+	return(workday['day'] != partialDay and workday['how'] != 'as the run ended')
+
+
+def behind(profession, workdays, partialDay):
+	"""
+	Works out what says a profession fell behind on its work over some workdays - a large share of its time at work with
+	no work, workdays with no time at work, or for a profession that makes something, at work but making nothing on at
+	least half its workdays - from its whole workdays only (see isWhole)
+
+	@param profession The profession
+	@param workdays Its workdays
+	@param partialDay The run's first game day when it started partway through, or None
+	@return What says so, like ["52% of the time at work with no work"], or nothing
+	"""
+	reasons = []
+	workdays = [workday for workday in workdays if isWhole(workday, partialDay)]
+	if not workdays:
+		return(reasons)
+	work = sum(workday['work'] for workday in workdays)
+	noWork = sum(workday['noWork'] for workday in workdays)
+	if work > 0 and 100 * noWork / work >= noWorkBehind:
+		reasons.append(str(round(100 * noWork / work)) + '% of the time at work with no work')
+	idle = [workday for workday in workdays if workday['work'] <= 0]
+	if idle:
+		reasons.append(str(len(idle)) + ' of ' + str(len(workdays)) + ' workdays with no time at work')
+	working = [workday for workday in workdays if workday['work'] > 0]
+	empty = [workday for workday in working if overview.madeCount(workday) == 0]
+	if profession in makerProfessions and working and 2 * len(empty) >= len(working):
+		reasons.append('made or brought in nothing on ' + str(len(empty)) + ' of ' + str(len(working)) + ' workdays at work')
+	return(reasons)
+
+
+def workSummary(workdays):
+	"""
+	Writes workdays' count, vikings and average minutes at work with the share of them with no work
+
+	@param workdays The workdays
+	@return Like "12 workdays by 4 vikings, 18 minutes at work each on average, 9% of it with no work"
+	"""
+	work = sum(workday['work'] for workday in workdays)
+	noWork = sum(workday['noWork'] for workday in workdays)
+	vikings = len(set(workday['viking'] for workday in workdays))
+	share = ((str(round(100 * noWork / work)) + '%') if work > 0 else 'none')
+	return(plural(len(workdays), 'workday') + ' by ' + plural(vikings, 'viking') + ', ' + amount(work / len(workdays)) + ' minutes at work each on average, ' + share + ' of it with no work')
+
+
+def fpsAverage(snapshots):
+	"""
+	Averages the frame rate of snapshots, leaving out those that couldn't give one, like the one written as the run starts
+
+	@param snapshots The snapshots' matches (see overview.snapshotPattern)
+	@return Like "58.2", or None when none gave a frame rate
+	"""
+	rates = []
+	for match in snapshots:
+		try:
+			rates.append(float(match.group(1)))
+		except ValueError:
+			continue
+	return((amount(sum(rates) / len(rates))) if rates else None)
+
+
+def dayBounds(entries):
+	"""
+	Finds the game days the run wrote lines on, with the game time of the first and last line on each
+
+	@param entries The entries
+	@return The first and last game time by game day, in order
+	"""
+	bounds = collections.OrderedDict()
+	for entry in entries:
+		if entry.day is None:
+			continue
+		if entry.day not in bounds:
+			bounds[entry.day] = [entry.clock, entry.clock]
+		bounds[entry.day][1] = entry.clock
+	return(bounds)
+
+
+def readTotalsBlocks(entries):
+	"""
+	Reads each totals block the snapshots wrote, which count from the start of the run
+
+	@param entries The entries
+	@return The blocks in order, each the entry heading it and the total and counts of each category, by its name
+	"""
+	blocks = []
+	for entry in entries:
+		if entry.kind != 'Totals':
+			continue
+		if not entry.text.startswith('Totals - '):
+			blocks.append((entry, {}))
+			continue
+		match = totalLinePattern.match(entry.text)
+		if match is not None and blocks:
+			blocks[-1][1][match.group(1)] = (float(match.group(2)), parseCounts(match.group(3)))
+	return(blocks)
+
+
+def dayGrowth(blocks, day):
+	"""
+	Works out what each total grew by over a game day - from the last totals before the day to the last on it, so the
+	stretch is about a day but follows the snapshots rather than midnight
+
+	@param blocks The totals blocks (see readTotalsBlocks)
+	@param day The game day
+	@return The entries the stretch starts and ends at (the first None when it starts at the run's start), and each
+		category's growth and counts' growth by its name, or None when no totals were written on the day
+	"""
+	before = [block for block in blocks if block[0].day is not None and block[0].day < day]
+	on = [block for block in blocks if block[0].day == day]
+	if not on:
+		return(None)
+	start = (before[-1] if before else (None, {}))
+	end = on[-1]
+	growth = {}
+	for category, (total, counts) in end[1].items():
+		startTotal, startCounts = start[1].get(category, (0.0, collections.Counter()))
+		# A total smaller than before means the totals started over
+		if total < startTotal:
+			startTotal, startCounts = 0.0, collections.Counter()
+		grown = collections.Counter({name: count - startCounts.get(name, 0) for name, count in counts.items() if count - startCounts.get(name, 0) > 0})
+		if total - startTotal > 0:
+			growth[category] = (total - startTotal, grown)
+	return(start[0], end[0], growth)
+
+
+def readFoodDays(entries):
+	"""
+	Reads each village's food days (see FoodLedger.CheckDay in the mod)
+
+	@param entries The entries
+	@return By game day, each village's food day - the entry and the matched fields
+	"""
+	days = collections.defaultdict(list)
+	for entry in entries:
+		match = overview.foodDayPattern.match(entry.text)
+		if match is not None:
+			days[int(match.group(2))].append((entry, match.groups()))
+	return(days)
+
+
+def resourceChanges(villages, day):
+	"""
+	Works out what each village's resources did over a game day - between its count at the start of the day and the
+	next, without what players moved in or out
+
+	@param villages Each village's counts (see overview.readResources)
+	@param day The game day
+	@return Each village's label, the game time of the count it ends at, its whole change on its own, and the items that
+		fell and rose most on their own
+	"""
+	changes = []
+	for label, counts in villages.items():
+		for (entry, _, before, _), (nextEntry, nextWhen, now, moves) in zip(counts, counts[1:]):
+			if entry.day != day:
+				continue
+			own = collections.Counter()
+			for name in set(before) | set(now):
+				change = now.get(name, 0) - before.get(name, 0) - moves.get(name, 0)
+				if change != 0:
+					own[name] = change
+			falling = sorted((item for item in own.items() if item[1] < 0), key=lambda item: item[1])[:listListed]
+			rising = sorted((item for item in own.items() if item[1] > 0), key=lambda item: -item[1])[:listListed]
+			changes.append((label, nextWhen, sum(own.values()), falling, rising))
+			break
+	return(changes)
+
+
+def writeHeader(path, header, entries, ended, workdays, foodDays):
+	"""
+	Writes the document's title, what run it's of and how the run went, and the space for triage's summary
+
+	@param path The run's file
+	@param header The run's header lines
+	@param entries The entries
+	@param ended The Ended line, or None
+	@param workdays The workdays
+	@param foodDays The food days by game day
+	"""
+	print('# Daily summary of ' + os.path.basename(path))
+	print()
+	print('- **Run:** ' + path)
+	if header:
+		print('- **Village:** ' + header[0])
+	if entries:
+		days = [entry.day for entry in entries if entry.day is not None]
+		print('- **Ran:** ' + entries[0].when() + ' to ' + entries[-1].when() + ', ' + str(round((entries[-1].elapsed - entries[0].elapsed) / 60)) + ' minutes' + ((', game days ' + str(days[0]) + ' to ' + str(days[-1])) if days else ''))
+	print('- **Ended:** ' + (ended[len('Ended: '):] if ended is not None else 'no Ended line - the game may have crashed or closed without ending the run, or it is still going'))
+	print('- **Workdays:** ' + str(len(workdays)) + ' by ' + str(len(set(workday['viking'] for workday in workdays))) + ' city vikings, each written as the viking went to bed, after two game days without bed, or as the run ended - a workday counts under the game day it started on')
+	print('- **Food days:** ' + str(sum(len(found) for found in foodDays.values())) + ', each written as the next game day began')
+	print()
+	print('## In short')
+	print()
+	print('Not written yet - triage writes a few lines here on which professions kept at their work and which fell behind, and on which days, whether each village fed itself, and the days that went worst and why, naming the triage file\'s issues')
+	print()
+
+
+def writeProfessions(workdays, partialDay):
+	"""
+	Writes an overview of each profession across every game day - a row per day with its workdays, time at work, jobs and
+	what it made, then the whole run's jobs, output, kills and the workdays that fell behind
+
+	@param workdays The workdays
+	@param partialDay The run's first game day when it started partway through, or None
+	"""
+	print('## Professions')
+	print()
+	if not workdays:
+		print('No workdays - the run wrote no `Workday:` lines, so it had no city, or its build is older than the workday logging')
+		print()
+		return
+	print('Each row is the workdays that started on that game day. Minutes at work are each workday\'s average, and "no work" is the share of them spent with no work to do (Idle, Stroll, Sit, Talk and the like). ' + ', '.join(makerProfessions) + ' make or bring in what\'s counted; the others show their work as time on their jobs. "Behind" leaves out the workdays cut short by the run - on a first day it started partway through, or ended by its end')
+	print()
+	professions = sorted(set(workday['profession'] for workday in workdays))
+	for profession in professions:
+		found = [workday for workday in workdays if workday['profession'] == profession]
+		whole = [workday for workday in found if isWhole(workday, partialDay)]
+		days = sorted(set(workday['day'] for workday in found))
+		reasons = behind(profession, found, partialDay)
+		print('### ' + profession)
+		print()
+		print('In short: ' + workSummary(found) + ', over game days ' + str(days[0]) + ' to ' + str(days[-1]) + ' - ' + ('behind: ' + '; '.join(reasons) if reasons else 'nothing says it fell behind'))
+		print()
+		print('day | workdays | vikings | minutes at work | no work | jobs at work | finished | made or brought in | behind')
+		print('--- | --- | --- | --- | --- | --- | --- | --- | ---')
+		for day in days:
+			onDay = [workday for workday in found if workday['day'] == day]
+			totals = sumParts(onDay)
+			work = sum(workday['work'] for workday in onDay)
+			noWork = sum(workday['noWork'] for workday in onDay)
+			share = ((str(round(100 * noWork / work)) + '%') if work > 0 else '-')
+			dayReasons = behind(profession, onDay, partialDay)
+			row = (str(day), str(len(onDay)), str(len(set(workday['viking'] for workday in onDay))), amount(work / len(onDay)), share, listText(totals.get('at work', collections.Counter()), cellListed), listText(totals.get('finished', collections.Counter()), cellListed), madeText(totals), ('; '.join(dayReasons) if dayReasons else '-'))
+			print(' | '.join(cell(text) for text in row))
+		print()
+		totals = sumParts(found)
+		print('Over the run:')
+		print()
+		for label in ('at work', 'finished', 'stopped'):
+			print('- **' + label[0].upper() + label[1:] + ':** ' + listText(totals.get(label, collections.Counter()), listListed))
+		made = [(label, counts) for label, counts in totals.items() if label not in overview.workdayNotMade and sum(counts.values()) > 0]
+		for label, counts in made:
+			print('- **' + label[0].upper() + label[1:] + ':** ' + listText(counts, listListed))
+		if not made:
+			print('- **Made or brought in:** nothing')
+		if totals.get('restocked'):
+			print('- **Took from home for itself:** ' + listText(totals['restocked'], listListed))
+		print('- **Other time:** ' + listText(totals.get('other time', collections.Counter()), listListed))
+		shifts = collections.Counter(workday['shift'] for workday in found if workday['shift'])
+		if shifts:
+			print('- **Shifts:** ' + listText(shifts, listListed))
+		taken = collections.Counter(workday['taken'] for workday in found if workday['taken'])
+		if taken:
+			print('- **Took up for the day:** ' + listText(taken, listListed))
+		idle = [workday for workday in whole if workday['work'] <= 0]
+		if idle:
+			print('- **No time at work:** ' + ', '.join(workday['viking'] + ' on day ' + str(workday['day']) + ' (' + workday['how'] + ', line ' + str(workday['entry'].lineNumber) + ')' for workday in idle[:listListed]) + ((', ' + str(len(idle) - listListed) + ' more') if len(idle) > listListed else ''))
+		empty = [workday for workday in whole if workday['work'] > 0 and overview.madeCount(workday) == 0]
+		if empty and profession in makerProfessions:
+			print('- **At work but made or brought in nothing:** ' + str(len(empty)) + ' of ' + plural(len(whole), 'whole workday') + ', like ' + ', '.join(workday['viking'] + ' on day ' + str(workday['day']) + ' (line ' + str(workday['entry'].lineNumber) + ')' for workday in empty[:cellListed]))
+		if len(whole) < len(found):
+			print('- **Cut short by the run:** ' + plural(len(found) - len(whole), 'workday'))
+		print()
+
+
+def writeDayFood(foodDays):
+	"""
+	Writes whether each village fed itself on a game day
+
+	@param foodDays The day's food days - each the entry and the matched fields
+	"""
+	if not foodDays:
+		print('- **Food:** no food day written for it')
+		return
+	for entry, groups in foodDays:
+		label, _, foodMade, foodBought, _, foodUsed, _, foodNet, rawMade, rawBought, _, rawUsed, _, rawNet, verdict, now = groups
+		shown = (now if len(now) <= overview.exampleLength else now[:overview.exampleLength] + '...')
+		print('- **Food, ' + label + ':** ' + verdict + ' - food made ' + foodMade + ', bought ' + foodBought + ', used ' + foodUsed + ', own net ' + foodNet + '; raw made ' + rawMade + ', bought ' + rawBought + ', used ' + rawUsed + ', own net ' + rawNet + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + shown)
+
+
+def writeDays(entries, workdays, foodDays, partialDay):
+	"""
+	Writes an overview of each game day as a whole - whether each village fed itself, the workdays that started on it by
+	profession, the deaths and newcomers, the warnings, how the game ran, what each village's resources did and what the
+	totals grew by
+
+	@param entries The entries
+	@param workdays The workdays
+	@param foodDays The food days by game day
+	@param partialDay The run's first game day when it started partway through, or None
+	"""
+	print('## Days')
+	print()
+	bounds = dayBounds(entries)
+	blocks = readTotalsBlocks(entries)
+	villages = overview.readResources(entries)
+	byDay = collections.defaultdict(list)
+	for entry in entries:
+		byDay[entry.day].append(entry)
+	order = list(bounds)
+	for day, (first, last) in bounds.items():
+		onDay = byDay[day]
+		dayWorkdays = [workday for workday in workdays if workday['day'] == day]
+		dayFood = foodDays.get(day, [])
+		deaths = [(entry, overview.deathPattern.match(entry.text)) for entry in onDay if overview.deathPattern.match(entry.text)]
+		arrivals = [overview.arrivalPattern.match(entry.text).group(1) for entry in onDay if overview.arrivalPattern.match(entry.text)]
+		warnings = collections.Counter(entry.kind for entry in onDay if entry.level in ('Warning', 'Error', 'Fatal'))
+		exceptions = sum(1 for entry in onDay if entry.kind == 'Exception')
+		snapshots = [overview.snapshotPattern.match(entry.text) for entry in onDay if overview.snapshotPattern.match(entry.text)]
+		perf = [overview.perfAIPattern.match(entry.text) for entry in onDay if overview.perfAIPattern.match(entry.text)]
+		hitches = sum(1 for entry in onDay if overview.hitchPattern.match(entry.text))
+		professions = sorted(set(workday['profession'] for workday in dayWorkdays))
+		lagging = [(profession, behind(profession, [workday for workday in dayWorkdays if workday['profession'] == profession], partialDay)) for profession in professions]
+		lagging = [(profession, reasons) for profession, reasons in lagging if reasons]
+		part = ''
+		if day == partialDay:
+			part = ', the run starting at ' + first
+		if day == order[-1]:
+			part += ', the run ending at ' + last
+		print('### Day ' + str(day))
+		print()
+		short = ([part[len(', '):]] if part else [])
+		for _, groups in dayFood:
+			short.append(groups[0] + ' ' + groups[14])
+		if dayWorkdays:
+			short.append(workSummary(dayWorkdays))
+		if lagging:
+			short.append('behind: ' + ', '.join(profession for profession, _ in lagging))
+		short.append(plural(len(deaths), 'death'))
+		short.append(plural(sum(warnings.values()), 'warning'))
+		fps = fpsAverage(snapshots)
+		if fps is not None:
+			short.append(fps + ' fps on average')
+		print('In short: ' + '; '.join(short))
+		print()
+		print('- **Lines:** ' + str(len(onDay)) + ', from line ' + str(onDay[0].lineNumber) + ' (' + overview.realClock(onDay[0].elapsed) + ', ' + first + ') to line ' + str(onDay[-1].lineNumber) + ' (' + overview.realClock(onDay[-1].elapsed) + ', ' + last + ')' + part)
+		writeDayFood(dayFood)
+		for label, nextWhen, own, falling, rising in resourceChanges(villages, day):
+			print('- **Resources, ' + label + ':** ' + overview.signed(own) + ' on its own to the count on ' + nextWhen + ' - fell most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in falling) if falling else 'nothing') + '; rose most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in rising) if rising else 'nothing'))
+		print('- **Deaths:** ' + (', '.join(match.group(1) + ' (' + (match.group(2) if match.group(2) is not None else 'no hit noted') + ', line ' + str(entry.lineNumber) + ')' for entry, match in deaths) if deaths else 'none'))
+		print('- **Newcomers:** ' + ((str(len(arrivals)) + ' - ' + ', '.join(arrivals[:listListed]) + ((', ' + str(len(arrivals) - listListed) + ' more') if len(arrivals) > listListed else '')) if arrivals else 'none'))
+		print('- **Warnings and errors:** ' + (str(sum(warnings.values())) + ' - ' + overview.counted(warnings, listListed + 2) if warnings else 'none') + ((', with ' + str(exceptions) + ' exceptions') if exceptions else ''))
+		if snapshots:
+			vikings = [int(match.group(7)) for match in snapshots]
+			game = str(len(snapshots)) + ' snapshots, ' + ((fps + ' fps on average') if fps is not None else 'no frame rate') + ', slowest frame ' + str(max(int(match.group(2)) for match in snapshots)) + 'ms, ' + str(hitches) + ' hitches written, ' + str(min(vikings)) + ' to ' + str(max(vikings)) + ' vikings loaded'
+			if perf:
+				game += ', the vikings\' AI ' + amount(sum(float(match.group(1)) for match in perf) / len(perf)) + 'ms a frame on average and ' + amount(max(float(match.group(2)) for match in perf)) + 'ms at most'
+			print('- **Game:** ' + game)
+		print()
+		if dayWorkdays:
+			print('Workdays that started on the day:')
+			print()
+			print('profession | workdays | minutes at work | no work | made or brought in | behind')
+			print('--- | --- | --- | --- | --- | ---')
+			for profession in professions:
+				found = [workday for workday in dayWorkdays if workday['profession'] == profession]
+				work = sum(workday['work'] for workday in found)
+				noWork = sum(workday['noWork'] for workday in found)
+				share = ((str(round(100 * noWork / work)) + '%') if work > 0 else '-')
+				reasons = dict(lagging).get(profession)
+				row = (profession, str(len(found)), amount(work / len(found)), share, madeText(sumParts(found)), ('; '.join(reasons) if reasons else '-'))
+				print(' | '.join(cell(text) for text in row))
+			print()
+		growth = dayGrowth(blocks, day)
+		if growth is not None:
+			start, end, grown = growth
+			print('What the totals grew by, from ' + (('the totals at ' + start.gameTime()) if start is not None else 'the run\'s start') + ' to those at ' + end.gameTime() + ':')
+			print()
+			shown = [category for category in dayTotals if category in grown]
+			for category in shown:
+				total, counts = grown[category]
+				print('- **' + category + ':** ' + amount(total) + ((' - ' + listText(counts, listListed)) if counts else ''))
+			if not shown:
+				print('- nothing')
+			print()
+
+
+def main():
+	"""
+	Reads the run asked for and writes its daily summary
+	"""
+	parser = argparse.ArgumentParser(description='Writes a daily summary of a Viking Villages test run')
+	parser.add_argument('log', nargs='?', default='', help='The run\'s file, or its name in the test log folder - the newest there when left out')
+	parser.add_argument('--valheim', default=os.environ.get('ValheimPath', overview.defaultValheimPath), help='Valheim install folder')
+	arguments = parser.parse_args()
+	sys.stdout.reconfigure(encoding='utf-8')
+	path = overview.findLog(arguments.log, arguments.valheim)
+	header, entries, ended = overview.readRun(path)
+	workdays = overview.readWorkdays(entries)
+	foodDays = readFoodDays(entries)
+	bounds = dayBounds(entries)
+	firstDay = next(iter(bounds.items()), None)
+	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
+	writeHeader(path, header, entries, ended, workdays, foodDays)
+	writeProfessions(workdays, partialDay)
+	writeDays(entries, workdays, foodDays, partialDay)
+
+
+if __name__ == '__main__':
+	main()

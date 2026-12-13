@@ -2,7 +2,8 @@
 Prints an overview of a Viking Villages test run's file, for the kri-vv-triage-testlog skill to start from - how the run
 went, the build of the mod it ran and the commits since, how many of each kind of line it wrote and where in the file,
 the exceptions, who and where each kind of line was about most, each viking's lives, the snapshots' numbers and hitches,
-the villages and the totals through the run, each village's resources by game day, whether each village kept itself fed
+how the game ran - the costliest sections and those climbing, what allocated the most, the slow updates and the longest
+hitches - the villages and the totals through the run, each village's resources by game day, whether each village kept itself fed
 each game day, each city profession's workdays by game day, the longest quiet stretches and the totals it ended with
 
 Usage:
@@ -91,10 +92,63 @@ workdayRolePattern = re.compile(r'^(.+?)(?: \((\w+) shift\))?(?:, took up (.+?) 
 # How many of a profession's jobs and outputs are named over the run
 workdayListed = 6
 
+# The parts of a workday that aren't what it made or brought in - its time, the jobs it ended, and the food and potions
+# the viking took from home for itself
+workdayNotMade = ('at work', 'finished', 'stopped', 'other time', 'restocked')
+
 # Whether a village kept itself fed over a game day, like "Food day: the village at (5238, 31, 1639) on day 42 - food
 # made 30, bought 0, other in 2, used 28, other out 0, own net +2; raw made 10, bought 0, other in 0, used 14, other out
 # 0, own net -4 - drawing down its raw food | food now: ..."
 foodDayPattern = re.compile(r'^Food day: (.+?) on day (\d+) - food made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+); raw made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+) - (.+?) \| food now: (.*)$')
+
+# The vikings' AI in a snapshot's Perf lines, which starts the snapshot's block of them, like "Perf: the vikings' AI
+# took 16.24ms a frame on average and 86.62ms at most, over 305 frames"
+perfAIPattern = re.compile(r'^Perf: the vikings\' AI took ([\d.]+)ms a frame on average and ([\d.]+)ms at most, over (\d+) frames')
+
+# The garbage collections and the managed heap in a snapshot's Perf lines, like "Perf: 13 garbage collections, one
+# every 2.6s - the managed heap grew by 315MB in all, 9.32MB a second, and stands at 1377MB in use of 2472MB"
+perfCollectionsPattern = re.compile(r'^Perf: (\d+) garbage collections?(?:, one every ([\d.]+)s)? - the managed heap grew by (\d+)MB in all, ([\d.]+)MB a second, and stands at (\d+)MB in use of (\d+)MB')
+
+# A section's time in a snapshot's Perf lines, like "Perf: Job tick: RestJob - 29.30ms a second, 28112 calls, 0.04ms on
+# average, 5.66ms at most, allocating 0.26MB a second"
+perfSectionPattern = re.compile(r'^Perf: (?!allocated by )([A-Z][A-Za-z ]*?): (.+) - ([\d.]+)ms a second, (\d+) calls, ([\d.]+)ms on average, ([\d.]+)ms at most, allocating ([\d.]+)MB a second$')
+
+# A section's allocations in a snapshot's Perf lines, like "Perf: allocated by Viking: walk - 0.32MB a second, 0.68KB a
+# call on average"
+perfAllocationPattern = re.compile(r'^Perf: allocated by ([A-Z][A-Za-z ]*?): (.+) - ([\d.]+)MB a second, ([\d.]+)KB a call on average$')
+
+# The groups of sections the mod times inside the game's own lists and updates (see PerfLog in the mod)
+modGroups = ('Viking', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
+
+# A single object's slow update, like "Slow: the AI update of Gunnlaug at (-4898, 57, -1904) - job: Rest on bed, on the
+# way took 11.1ms, ... - its slowest parts, which nest: Viking: village life 11.10ms, Pick job: RestJob 9.80ms"
+slowUpdatePattern = re.compile(r'^Slow: the (AI update|fixed update) of (.+?) took ([\d.]+)ms(.*)$')
+
+# A part named in a slow update's slowest parts, like "Find work: rolled: something to forage 8.85ms" or "Viking: walk
+# 2.10ms (3 times)" - a part's name can hold commas, like "flames, poison, stings and roots"
+slowPartPattern = re.compile(r'([A-Z][A-Za-z ]*?): (.+?) ([\d.]+)ms(?: \((\d+) times\))?(?:, |$)')
+
+# A slow list of objects the game updates, like "Slow: MonoUpdaters.FixedUpdate.BaseAI took 52ms for 94 objects"
+slowListPattern = re.compile(r'^Slow: (\S+) took (\d+)ms for (\d+) objects(.*)$')
+
+# A garbage collection noted in a slow line or a hitch, like "(a garbage collection in that time)"
+collectionNotePattern = re.compile(r'\((a|\d+) garbage collections? in that time\)')
+
+# How many slow updates a slow line stands for, like "the slowest of 5 slow updates since the last line"
+slowestOfPattern = re.compile(r'the slowest of (\d+) slow')
+
+# A hitch, like "Hitch: a frame took 284ms, with 3 more since the last line - 124 vikings and 57257 objects loaded, 1ms
+# of it updating the pieces' wear and support and 86ms the vikings' AI - the managed heap at 1209MB in use of 1406MB"
+hitchDetailPattern = re.compile(r'^Hitch: a frame took (\d+)ms(?:, with (\d+) more since the last line)? - (\d+) vikings and (\d+) objects loaded, (\d+)ms of it updating the pieces\' wear and support and (\d+)ms the vikings\' AI(?: \((a|\d+) garbage collections? in that time\))? - the managed heap at (\d+)MB in use of (\d+)MB')
+
+# How many of each are listed in the performance section - the costliest sections, those climbing through the run,
+# those allocating the most, the parts named by slow updates, the slowest updates and the longest hitches
+perfSectionsListed = 25
+perfClimbingListed = 10
+perfAllocatingListed = 15
+slowPartsListed = 15
+slowestListed = 8
+hitchesListed = 20
 
 # Parenthesized words right after a line's subject, like "(Loot)"
 leadingAsidePattern = re.compile(r'^\s*(\([^)]*\)\s*)+')
@@ -106,7 +160,7 @@ samplesShown = 6
 levelOrder = {'Fatal': 0, 'Error': 1, 'Warning': 2, 'Message': 3, 'Info': 4, 'Debug': 5}
 
 # Kinds whose subjects and places aren't listed - they're summaries, or about the whole village
-unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day')
+unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day', 'Perf', 'Slow')
 
 # How big a place is when lines are grouped by where they happened, in meters
 placeSize = 4
@@ -532,6 +586,357 @@ def printSnapshots(entries):
 	print()
 
 
+def readPerfBlocks(entries):
+	"""
+	Reads the Perf lines each snapshot writes (see PerfLog.Report in the mod) into a block per snapshot, leaving out a
+	block over no frames, like the one written as the run starts
+
+	@param entries The entries
+	@return The blocks in order, each a dict of the entry its block starts at, the real seconds it covers, the snapshot's
+		numbers (a match of snapshotPattern, or None), the vikings' AI's average and longest milliseconds a frame and its
+		frames, its garbage collections (a match of perfCollectionsPattern, or None), its sections by group and name, each
+		milliseconds a second, calls, average and longest milliseconds a call and megabytes allocated a second, and its
+		allocations by group and name, each megabytes a second and kilobytes a call
+	"""
+	blocks = []
+	snapshot = None
+	previous = (entries[0].elapsed if entries else 0)
+	for entry in entries:
+		match = snapshotPattern.match(entry.text)
+		if match is not None:
+			snapshot = match
+			continue
+		match = perfAIPattern.match(entry.text)
+		if match is not None:
+			blocks.append({
+				'entry': entry,
+				'period': entry.elapsed - previous,
+				'snapshot': snapshot,
+				'aiAverage': float(match.group(1)),
+				'aiMost': float(match.group(2)),
+				'frames': int(match.group(3)),
+				'collections': None,
+				'sections': {},
+				'allocations': {}
+			})
+			previous = entry.elapsed
+			snapshot = None
+			continue
+		if not blocks or not entry.text.startswith('Perf: '):
+			continue
+		block = blocks[-1]
+		match = perfCollectionsPattern.match(entry.text)
+		if match is not None:
+			block['collections'] = match
+			continue
+		match = perfSectionPattern.match(entry.text)
+		if match is not None:
+			group, name, perSecond, calls, average, most, megabytes = match.groups()
+			block['sections'][(group, name)] = (float(perSecond), int(calls), float(average), float(most), float(megabytes))
+			continue
+		match = perfAllocationPattern.match(entry.text)
+		if match is not None:
+			block['allocations'][(match.group(1), match.group(2))] = (float(match.group(3)), float(match.group(4)))
+	return([block for block in blocks if block['frames'] > 0])
+
+
+def sectionName(key):
+	"""
+	Writes a section's name with its group, marking the sections the mod times inside the game's lists
+
+	@param key The section's group and name
+	@return Like "Job tick: RestJob" or "Game list: MonoUpdaters.FixedUpdate.BaseAI (game)"
+	"""
+	return(key[0] + ': ' + key[1] + ('' if key[0] in modGroups else ' (game)'))
+
+
+def printPerfSnapshots(blocks):
+	"""
+	Prints each snapshot's frame rate, hitches, what was loaded, the vikings' AI's milliseconds a frame, the garbage
+	collections and the managed heap, a row each, so a slide or a climb through the run shows
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	print('## By snapshot')
+	print('line | real time | game time | fps | slowest ms | hitches | vikings loaded | objects loaded | vikings\' AI ms a frame, average | at most | garbage collections | one every | heap grew MB a second | heap MB in use of size')
+	for block in blocks:
+		entry = block['entry']
+		snapshot = block['snapshot']
+		collected = block['collections']
+		cells = [str(entry.lineNumber), realClock(entry.elapsed), entry.gameTime()]
+		cells += ([snapshot.group(1), snapshot.group(2), snapshot.group(3), snapshot.group(7), snapshot.group(5)] if snapshot is not None else ['-'] * 5)
+		cells += [amountText(block['aiAverage']), amountText(block['aiMost'])]
+		cells += ([collected.group(1), ((collected.group(2) + 's') if collected.group(2) else '-'), collected.group(4), collected.group(5) + ' of ' + collected.group(6)] if collected is not None else ['-'] * 4)
+		print(' | '.join(cells))
+	print()
+
+
+def printPerfSections(blocks):
+	"""
+	Prints the sections that cost the most through the run, by their milliseconds a second averaged over every snapshot
+	- with their milliseconds a second at points through the run, how many calls a second, how long a call took on
+	average and at most, and what they allocated - so where the time goes, and a section doing its work too often or
+	taking too long at a time, shows
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	keys = set(key for block in blocks for key in block['sections'])
+	ranked = sorted(keys, key=lambda key: -sum(block['sections'].get(key, (0.0,))[0] for block in blocks))
+	picked = spread(list(range(len(blocks))), samplesShown)
+	print('## Costliest sections, ms a second averaged over all ' + str(len(blocks)) + ' snapshots')
+	print('Each snapshot lists only its 30 costliest, so a "-" was below them. Sections nest - a job\'s tick inside the viking\'s village life, inside its AI update, inside the game\'s list - so their times overlap, and the innermost name the cause. (game) marks the game\'s own lists and updates, which hold the vikings\' updates too')
+	print('section | listed in | ms a second at ' + ', '.join(blocks[index]['entry'].gameTime() for index in picked) + ' | average ms a second | calls a second | ms a call | worst ms | MB a second')
+	for key in ranked[:perfSectionsListed]:
+		listed = [block for block in blocks if key in block['sections']]
+		calls = sum(block['sections'][key][1] for block in listed)
+		seconds = sum(block['period'] for block in listed)
+		perCall = ((sum(block['sections'][key][1] * block['sections'][key][2] for block in listed) / calls) if calls > 0 else 0.0)
+		cells = [sectionName(key), str(len(listed))]
+		cells.append(', '.join((amountText(blocks[index]['sections'][key][0]) if key in blocks[index]['sections'] else '-') for index in picked))
+		cells.append(amountText(sum(block['sections'][key][0] for block in listed) / len(blocks)))
+		cells.append(amountText(calls / seconds) if seconds > 0 else '-')
+		cells.append(str(round(perCall, 3)))
+		cells.append(amountText(max(block['sections'][key][3] for block in listed)))
+		cells.append(str(round(sum(block['sections'][key][4] for block in listed) / len(listed), 2)))
+		print(' | '.join(cells))
+	print()
+
+
+def printPerfClimbing(blocks):
+	"""
+	Prints the sections whose cost climbed the most from the first third of the run to the last - their milliseconds a
+	second, milliseconds a call and calls a second in each - so something growing without end, like a list never
+	pruned, shows apart from more vikings or more work
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	print('## Sections climbing, from the first third of the run to the last')
+	third = len(blocks) // 3
+	if third < 2:
+		print('Too few snapshots')
+		print()
+		return
+	first = blocks[:third]
+	last = blocks[-third:]
+
+	def measure(part, key):
+		"""
+		Works out a section's cost over some of the snapshots
+
+		@param part The snapshots' blocks
+		@param key The section's group and name
+		@return Its milliseconds a second averaged over them, 0 where it wasn't listed, its milliseconds a call and
+			its calls a second where it was, or None for those when it never was
+		"""
+		listed = [block for block in part if key in block['sections']]
+		perSecond = sum(block['sections'][key][0] for block in listed) / len(part)
+		calls = sum(block['sections'][key][1] for block in listed)
+		seconds = sum(block['period'] for block in listed)
+		perCall = ((sum(block['sections'][key][1] * block['sections'][key][2] for block in listed) / calls) if calls > 0 else None)
+		return(perSecond, perCall, ((calls / seconds) if seconds > 0 else None))
+
+	def vikings(part):
+		"""
+		Averages the vikings loaded and the vikings' AI's milliseconds a frame over some of the snapshots
+
+		@param part The snapshots' blocks
+		@return The words, like "61 vikings, 9.5ms a frame"
+		"""
+		loaded = [int(block['snapshot'].group(7)) for block in part if block['snapshot'] is not None]
+		return((amountText(sum(loaded) / len(loaded)) if loaded else '?') + ' vikings, ' + amountText(sum(block['aiAverage'] for block in part) / len(part)) + 'ms a frame')
+
+	print('Vikings loaded and their AI, on average: ' + vikings(first) + ' -> ' + vikings(last))
+	climbing = []
+	for key in set(key for block in blocks for key in block['sections']):
+		before = measure(first, key)
+		after = measure(last, key)
+		if after[0] >= 1.0 and after[0] >= 1.5 * before[0]:
+			climbing.append((after[0] - before[0], key, before, after))
+	if not climbing:
+		print('None climbed by half or more')
+	else:
+		print('section | ms a second | ms a call | calls a second')
+
+	def text(number, digits):
+		"""
+		Writes a measure, or "-" when there's none
+
+		@param number The measure, or None
+		@param digits The decimal places
+		@return The words
+		"""
+		return('-' if number is None else str(round(number, digits)))
+
+	for _, key, before, after in sorted(climbing, key=lambda item: -item[0])[:perfClimbingListed]:
+		print(sectionName(key) + ' | ' + text(before[0], 2) + ' -> ' + text(after[0], 2) + ' | ' + text(before[1], 3) + ' -> ' + text(after[1], 3) + ' | ' + text(before[2], 1) + ' -> ' + text(after[2], 1))
+	print()
+
+
+def printPerfAllocations(blocks):
+	"""
+	Prints the sections that allocated the most on the managed heap, averaged over every snapshot, with the most in one
+	and how much a call - what makes the garbage collections
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	print('## Allocating most, MB a second averaged over all ' + str(len(blocks)) + ' snapshots')
+	amounts = collections.defaultdict(list)
+	perCall = collections.defaultdict(list)
+	for block in blocks:
+		for key, (megabytes, kilobytes) in block['allocations'].items():
+			amounts[key].append(megabytes)
+			perCall[key].append(kilobytes)
+		for key, section in block['sections'].items():
+			if key not in block['allocations'] and section[4] > 0:
+				amounts[key].append(section[4])
+	print('section | average MB a second | most MB a second | KB a call on average')
+	for key in sorted(amounts, key=lambda key: -sum(amounts[key]))[:perfAllocatingListed]:
+		print(sectionName(key) + ' | ' + str(round(sum(amounts[key]) / len(blocks), 2)) + ' | ' + str(round(max(amounts[key]), 2)) + ' | ' + ((str(round(sum(perCall[key]) / len(perCall[key]), 2))) if perCall[key] else '-'))
+	print()
+
+
+def collectionCount(text):
+	"""
+	Reads how many garbage collections a slow line or a hitch notes
+
+	@param text The line
+	@return The count, 0 when it notes none
+	"""
+	match = collectionNotePattern.search(text)
+	if match is None:
+		return(0)
+	return(1 if match.group(1) == 'a' else int(match.group(1)))
+
+
+def printSlowUpdates(entries):
+	"""
+	Prints the single updates and the game's lists written as slow (see TestLogSlow in the mod) - the jobs and vikings
+	the slow updates were of, the parts they name and how slow those were, and the slowest of them - so a job or finder
+	that keeps taking too long in one frame shows
+
+	@param entries The entries
+	"""
+	updates = []
+	lists = collections.OrderedDict()
+	for entry in entries:
+		match = slowUpdatePattern.match(entry.text)
+		if match is not None:
+			updates.append((entry, match))
+			continue
+		match = slowListPattern.match(entry.text)
+		if match is not None:
+			lists.setdefault(match.group(1), []).append((entry, match))
+	print('## Slow single updates')
+	if not updates:
+		print('None')
+	else:
+		standing = sum((int(found.group(1)) if found is not None else 1) for found in (slowestOfPattern.search(match.group(4)) for _, match in updates))
+		jobs = collections.Counter()
+		vikings = collections.Counter()
+		partLines = collections.Counter()
+		partWorst = {}
+		withCollections = 0
+		for entry, match in updates:
+			described = match.group(2)
+			job = jobPattern.search(described)
+			subject = subjectPattern.match(described)
+			jobs[(job.group(1) if job is not None else positionPattern.sub('', described))] += 1
+			if subject is not None and job is not None:
+				vikings[subject.group(1)] += 1
+			withCollections += (1 if collectionCount(match.group(4)) > 0 else 0)
+			if 'which nest: ' in match.group(4):
+				for group, name, milliseconds, _ in slowPartPattern.findall(match.group(4).split('which nest: ', 1)[1]):
+					part = group + ': ' + name
+					partLines[part] += 1
+					partWorst[part] = max(partWorst.get(part, 0.0), float(milliseconds))
+		print(str(len(updates)) + ' lines, each the slowest since the line before, standing for ' + str(standing) + ' slow updates - ' + str(withCollections) + ' with a garbage collection in them')
+		print('by job or object: ' + counted(jobs, subjectsListed * 2))
+		if vikings:
+			print('by viking: ' + counted(vikings, subjectsListed))
+		print('parts named, by lines naming them (worst ms): ' + ', '.join(part + ' ' + str(count) + ' (' + amountText(partWorst[part]) + ')' for part, count in partLines.most_common(slowPartsListed)))
+		print('slowest:')
+		for entry, match in sorted(updates, key=lambda item: -float(item[1].group(3)))[:slowestListed]:
+			print('    ' + entry.when() + ': ' + entry.text[:400])
+	print('## Slow game lists')
+	for scope, found in sorted(lists.items(), key=lambda item: -len(item[1])):
+		worst = max(found, key=lambda item: int(item[1].group(2)))
+		print(scope + ': ' + str(len(found)) + ' lines, ' + str(sum(1 for _, match in found if collectionCount(match.group(4)) > 0)) + ' with a garbage collection in them, the slowest ' + worst[1].group(2) + 'ms for ' + worst[1].group(3) + ' objects at ' + worst[0].when())
+	if not lists:
+		print('None')
+	print()
+
+
+def printHitches(entries):
+	"""
+	Prints the longest hitches with what was loaded and how much of the frame went on the vikings' AI and the pieces'
+	wear and support, and a garbage collection in it - so a hitch the mod made shows apart from the game loading or
+	collecting garbage
+
+	@param entries The entries
+	"""
+	hitches = []
+	for entry in entries:
+		match = hitchDetailPattern.match(entry.text)
+		if match is not None:
+			hitches.append((entry, match))
+	print('## Hitches, the longest ' + str(hitchesListed))
+	if not hitches:
+		print('None')
+		print()
+		return
+	more = sum(int(match.group(2) or 0) for _, match in hitches)
+	vikingShare = sum(1 for _, match in hitches if int(match.group(6)) * 2 >= int(match.group(1)))
+	collected = sum(1 for _, match in hitches if match.group(7) is not None)
+	empty = sum(1 for _, match in hitches if match.group(3) == '0')
+	print(str(len(hitches)) + ' written, standing for ' + str(len(hitches) + more) + ' - ' + str(vikingShare) + ' half or more the vikings\' AI, ' + str(collected) + ' with a garbage collection, ' + str(empty) + ' with no vikings loaded')
+	print('line | real time | game time | ms | more since | vikings | objects | wear ms | vikings\' AI ms | garbage collections | heap MB in use of size')
+	for entry, match in sorted(hitches, key=lambda item: -int(item[1].group(1)))[:hitchesListed]:
+		total, since, vikings, objects, wear, ai, noted, used, heap = match.groups()
+		print(' | '.join((str(entry.lineNumber), realClock(entry.elapsed), entry.gameTime(), total, (since or '0'), vikings, objects, wear, ai, ('1' if noted == 'a' else (noted or '0')), used + ' of ' + heap)))
+	print()
+
+
+def printTimings(entries):
+	"""
+	Prints the lines timing something done once, like the stages of a city's build (see StepTimer in the mod)
+
+	@param entries The entries
+	"""
+	print('## Timings of things done once')
+	found = [entry for entry in entries if entry.kind.endswith(' timing')]
+	for entry in found:
+		print(entry.when() + ': ' + entry.text[:300])
+	if not found:
+		print('None')
+	print()
+
+
+def printPerf(entries):
+	"""
+	Prints how the game ran through the run, for the performance pass - each snapshot's frame rate, vikings' AI, garbage
+	collections and heap, the costliest sections and those climbing, what allocated the most, the slow updates, the
+	longest hitches and the timings of things done once
+
+	@param entries The entries
+	"""
+	print('# Performance')
+	for entry in entries:
+		if entry.text.startswith('Perf: the game collects garbage'):
+			print(entry.when() + ': ' + entry.text[len('Perf: '):])
+	blocks = readPerfBlocks(entries)
+	if blocks:
+		printPerfSnapshots(blocks)
+		printPerfSections(blocks)
+		printPerfClimbing(blocks)
+		printPerfAllocations(blocks)
+	else:
+		print('No Perf lines')
+		print()
+	printSlowUpdates(entries)
+	printHitches(entries)
+	printTimings(entries)
+
+
 def printVillages(entries):
 	"""
 	Prints the snapshots of each village at points spread through the run, a field to a line, so how the village fared
@@ -742,13 +1147,12 @@ def amountText(amount):
 
 def madeCount(workday):
 	"""
-	Adds up what a workday made or brought in - every part but the time at work, the jobs ended and the rest of the
-	schedule
+	Adds up what a workday made or brought in - every part but those in workdayNotMade
 
 	@param workday The workday (see readWorkdays)
 	@return The amount
 	"""
-	return(sum(sum(counts.values()) for label, counts in workday['parts'].items() if label not in ('at work', 'finished', 'stopped', 'other time')))
+	return(sum(sum(counts.values()) for label, counts in workday['parts'].items() if label not in workdayNotMade))
 
 
 def printWorkdays(entries):
@@ -794,10 +1198,10 @@ def printWorkdays(entries):
 				for name, amount in counts.items():
 					bucket[name] += amount
 		print(profession + ': ' + str(len(found)) + ' workdays by ' + str(len(set(workday['viking'] for workday in found))) + ' vikings, ' + amountText(work / len(found)) + ' minutes at work each on average, ' + (str(round(100 * noWork / work)) if work > 0 else '0') + '% of it with no work')
-		for label in ('at work', 'finished', 'stopped'):
+		for label in ('at work', 'finished', 'stopped', 'restocked'):
 			if totals.get(label):
 				print('    ' + label + ': ' + ', '.join(name + ' ' + amountText(amount) for name, amount in totals[label].most_common(workdayListed)))
-		made = [(label, counts) for label, counts in totals.items() if counts and label not in ('at work', 'finished', 'stopped', 'other time')]
+		made = [(label, counts) for label, counts in totals.items() if counts and label not in workdayNotMade]
 		for label, counts in made:
 			print('    ' + label + ': ' + ', '.join(name + ' ' + amountText(amount) for name, amount in counts.most_common(workdayListed)))
 		if not made:
@@ -928,6 +1332,7 @@ def main():
 	printSubjects(entries)
 	printVikings(entries)
 	printSnapshots(entries)
+	printPerf(entries)
 	printVillages(entries)
 	printResources(entries)
 	printFoodDays(entries)

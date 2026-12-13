@@ -28,6 +28,12 @@ The section's Suggested fix is the triage's first guess, from a short read of th
 - Whatever the verdict, suggest a fix. For needs logging, give the fix each possible cause would take and which cause looks likeliest, so the next run's logging leads straight to one. For not a bug that still turns out badly - a rule working as written that lets the village die out - give the change that would make it turn out better, for the user to decide on. Say "none" only when nothing about it should change
 - Report other bugs you come across separately, each with its own evidence, rather than folding them into this one
 
+For a performance issue - its title starts with "Performance:" - the evidence is what the run timed: VikingVillages\Debug\PerfLog.cs and TestLogSlow.cs write the `Perf:` lines each snapshot (the costliest sections, which nest, and what they allocated), the `Slow:` lines for an update over 10ms with its slowest parts, and the `Hitch:` lines. Find the code a section times by grepping VikingVillages\ for its name in a PerfLog call, or the job's class for a Job tick, Pick job or Begin job section, and work out what it costs on each call and how often it's called - from the calls a second against the vikings loaded. The verdicts mean:
+  - bug - code doing more work than it needs, which you can point at (file:line), with a change that does the same with less. Say about how much it should save, from the Perf lines
+  - needs logging - the sections are too coarse to say where the time goes; plan finer sections inside it (PerfLog.Next with the group of the sections around it, named like them)
+  - not a bug - the cost is the game's own, or in proportion to the work the vikings do
+A performance fix keeps what the vikings do the same - caching, checking less often, spreading work over frames, bounding a search, reusing lists rather than allocating. Say in the Plan what it could still change, like how soon a viking notices something once it's checked less often
+
 Then stop and report in this layout, without changing anything:
 
 Verdict: bug | needs logging | not a bug
@@ -51,6 +57,7 @@ Go ahead with <your plan for issue N | the other bug you found: <its one line>>,
 
 - Follow CLAUDE.md: the Edit tool for every change, its code style and docblocks, unit tests where they make sense, and VikingVillages\LOGIC.md and JOBS.md when what the vikings do changes - README.md too when it changes a feature it mentions
 - New logging follows the logging around it: gated the same way (usually `if (TestLog.On || Player.m_debugMode)`), a line starting with its kind like "Freed: ", the viking named with TestLog.Name, written when the thing happens rather than every frame, and counted with TestLog.Count when a total helps
+- New timing goes through PerfLog's sections (PerfLog.Start, then PerfLog.Next or End with a group), costing nothing while no run is going, rather than a Stopwatch of its own
 - Build with `dotnet build VikingVillages/VikingVillages.csproj -c Release` and run `dotnet test --project Tests/VikingVillages.Tests/VikingVillages.Tests.csproj -c Release`. If the session guard denies either, don't retry or work around it - say so
 - Don't stage or commit anything
 - Other sessions may be editing this repo at the same time, so a file can hold changes that aren't yours, even one you edit. Leave every change you didn't make as it is - don't undo, tidy or reformat it - and never stash, reset, restore, check out, clean or switch branches. If a file you need to change already holds someone else's changes, or one changes under you while you work, say which
