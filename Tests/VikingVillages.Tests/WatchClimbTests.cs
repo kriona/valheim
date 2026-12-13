@@ -157,6 +157,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking standing under a spot within its walk's reach, more than a meter below it, climbs on
+		/// toward it rather than taking itself as there - as on a tower's landing under its top - keeping on climbing out
+		/// to 10 meters while it has been climbing there lately, but not when it's within a meter of the spot's height or
+		/// out of reach without climbing lately
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="across">How far it is seen from above, in meters</param>
+		/// <param name="reach">How near the spot its walk has to get, in meters</param>
+		/// <param name="lately">Whether it has been climbing toward the spot lately</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(2f, 0.8f, 0.5f, false, true)]
+		[InlineData(1.1f, 1f, 0.5f, false, true)]
+		[InlineData(1.5f, 1.4f, 1.5f, false, true)]
+		[InlineData(1f, 0.5f, 0.5f, false, false)]
+		[InlineData(0.5f, 0.5f, 0.5f, true, false)]
+		[InlineData(1.5f, 1.2f, 0.5f, false, false)]
+		[InlineData(1.5f, 4f, 0.5f, true, true)]
+		[InlineData(1.5f, 10.1f, 0.5f, true, false)]
+		public void ClimbsOnFromUnderASpot(float above, float across, float reach, bool lately, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, across, reach, lately));
+		}
+
+		/// <summary>
 		/// Checks that each way a Watch viking's walk up ends is counted under its own why, a walk given up on a
 		/// ladder's rungs apart from one up on the walls
 		/// </summary>
