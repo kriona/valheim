@@ -315,7 +315,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets what's said in a city in place of each of some lines, leaving out those that aren't said there, for a
-		/// list the game picks from rather than the mod (see EnvoyDvergrTalk)
+		/// list the game picks from rather than the mod (see DvergrTalk)
 		/// </summary>
 		/// <param name="lines">The lines as written for a village</param>
 		/// <param name="city">Whether they're said in a city</param>

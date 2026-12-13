@@ -51,8 +51,9 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Puts "(Envoy)", or "(Ambassador)" for the 2-star mage, after the names of a Dvergr envoy's rogues and mages while
-	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them. Its Dvergr vikings
-	/// get theirs from their own names (see LivingVikingBody.GetHoverName)
+	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them, after the name a
+	/// Dvergr shows to a player it knows (see DvergrNamePatch). Its Dvergr vikings get theirs from their own names (see
+	/// LivingVikingBody.GetHoverName)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverName))]
 	public static class EnvoyNamePatch
@@ -73,34 +74,6 @@ namespace VikingVillages
 			{
 				__result += " " + mark;
 			}
-		}
-	}
-
-	/// <summary>
-	/// Shows the name of one of a Dvergr envoy's Dvergr and the key to talk to it on its hover text, when the local
-	/// player can (see EnvoyDvergrTalk)
-	/// </summary>
-	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverText))]
-	public static class EnvoyDvergrHoverPatch
-	{
-		/// <summary>
-		/// Puts the name and the key ahead of the game's hover text
-		/// </summary>
-		/// <param name="__instance">The creature</param>
-		/// <param name="__result">Its hover text</param>
-		private static void Postfix(Character __instance, ref string __result)
-		{
-			if (__instance is LivingVikingBody || EnvoyLife.All.Count == 0)
-			{
-				return;
-			}
-			EnvoyDvergrTalk talk = __instance.GetComponent<EnvoyDvergrTalk>();
-			if (talk == null || !talk.CanTalkTo(Player.m_localPlayer))
-			{
-				return;
-			}
-			string lines = __instance.GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
-			__result = (string.IsNullOrEmpty(__result) ? lines : lines + "\n" + __result);
 		}
 	}
 

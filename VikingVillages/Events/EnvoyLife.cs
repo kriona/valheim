@@ -177,7 +177,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a life on one of an envoy, when it hasn't one yet, and on one of its Dvergr what lets a player talk to it
-		/// (see EnvoyDvergrTalk)
+		/// (see DvergrTalk)
 		/// </summary>
 		/// <param name="instance">The creature's game object</param>
 		public static void Attach(GameObject instance)
@@ -186,7 +186,7 @@ namespace VikingVillages
 			{
 				instance.AddComponent<EnvoyLife>();
 			}
-			EnvoyDvergrTalk.Attach(instance);
+			DvergrTalk.Attach(instance);
 		}
 
 		/// <summary>
@@ -1292,10 +1292,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Names it for the log
 		/// </summary>
-		/// <returns>Its prefab and name, like "VikingDvergr Ragna of the Dvergr envoy"</returns>
+		/// <returns>Its prefab and name, like "VikingDvergr Ragna of the Dvergr envoy" or "DvergerMageIce Brokkr of the
+		/// Dvergr envoy" once one of the Dvergr has a name</returns>
 		public string LogName()
 		{
-			string name = ((character != null && VikingCore.IsLivingViking(character)) ? VikingNames.Get(character) : "");
+			string name = ((character != null && VikingCore.IsLivingViking(character)) ? VikingNames.Get(character) : DvergrNames.Get(Zdo()));
 			return(((character != null) ? Utils.GetPrefabName(character.gameObject) : "?") + ((name.Length > 0) ? " " + name : "") + " of the Dvergr envoy");
 		}
 

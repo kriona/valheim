@@ -83,7 +83,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | Key | Look at | What it does |
 | --- | --- | --- |
 | E | A PC or NPC Viking | Talk to them |
-| E | A Dvergr Viking, or one of the Dvergr visiting a village or city with an envoy | Talk to them |
+| E | A Dvergr Viking, or any of the game's Dvergr who aren't your enemy | Talk to them - the Dvergr tell you their names (see [The Game's Dvergr](LOGIC.md#the-games-dvergr)) |
 | Shift+E | A PC or NPC Viking | Rename them |
 | I | A PC or NPC Viking | Open their inventory |
 | E or T | A city's Merchant | Open their shop |

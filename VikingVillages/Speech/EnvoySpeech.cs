@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// - a line with one of them that has nothing to fill it in is left out.
 	/// "{name}" in a talk is the one spoken to, and is left out, with the comma before or after it, when that's one of
 	/// the Dvergr, who go by no name (see Address). A line starting with "{mistlands}" or "{ashlands}" - a talk's first
-	/// line, for the whole talk - is only said by or about an envoy from that biome, and the mark is left out of it
+	/// line, for the whole talk - is only said by or about an envoy from that biome, and one starting with "{firemage}",
+	/// "{icemage}" or "{supportmage}" only by a mage of that kind (see WithMage), and the mark is left out of it
 	/// </remarks>
 	internal static class EnvoySpeech
 	{
@@ -37,6 +38,16 @@ namespace VikingVillages
 		internal const string AshlandsMark = "{ashlands}";
 
 		/// <summary>
+		/// The marks of a line only said by a fire, an ice and a support mage, and the prefab of each
+		/// </summary>
+		internal const string FireMageMark = "{firemage}";
+		internal const string IceMageMark = "{icemage}";
+		internal const string SupportMageMark = "{supportmage}";
+		private const string FireMagePrefab = "DvergerMageFire";
+		private const string IceMagePrefab = "DvergerMageIce";
+		private const string SupportMagePrefab = "DvergerMageSupport";
+
+		/// <summary>
 		/// How likely a talk two of the village's vikings have is about the envoy, and what a viking of the village says
 		/// to a player talking to it
 		/// </summary>
@@ -44,9 +55,9 @@ namespace VikingVillages
 		internal const float VillageAnswerChance = 0.3f;
 
 		/// <summary>
-		/// The tokens filled in as a line is picked, and the marks of the biome it's said for, left out
+		/// The tokens filled in as a line is picked, and the marks of the biome and the mage it's said for, left out
 		/// </summary>
-		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy|jarl|mistlands|ashlands)\\}");
+		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy|jarl|mistlands|ashlands|firemage|icemage|supportmage)\\}");
 
 		/// <summary>
 		/// What a Dvergr viking of the envoy says greeting a player it doesn't know yet, by its background - a former
@@ -217,7 +228,9 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] AmbassadorElsaTalks =
 		{
-			new[] { "I am a fire mage, Jarl {name}, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
+			new[] { "{firemage}I am a fire mage, Jarl {name}, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
+			new[] { "{icemage}I work with ice myself, Jarl {name}, and even I find your hall cold.", "The cold never bothered me anyway.", "Then we have that in common. My elders will be surprised." },
+			new[] { "{supportmage}I can mend a wound, Jarl {name}, but not frostbite. Your hall worries me.", "The cold never bothered me anyway.", "Good. Then I will save my craft for your guards." },
 			new[] { "There is frost on your windows, Jarl {name}, and the sun is high. Is that your doing?", "Sometimes it gets away from me.", "Then I will stand nearer the fire." },
 			new[] { "{mistlands}Our mist is damp, Jarl {name}. Your cold is something else again.", "You get used to it.", "The Dvergr do not get used to things. We endure them." },
 			new[] { "{ashlands}After the Ashlands, I thought I would welcome the cold. I was wrong.", "You get used to it.", "The Dvergr do not get used to things. We endure them." }
@@ -405,7 +418,7 @@ namespace VikingVillages
 		/// <summary>
 		/// What one of the envoy's Dvergr says now and then to a player standing near, as it greets one coming close and as
 		/// one walks off - in place of the game's own lines, which are for the Dvergr's mines and the wilds (see
-		/// EnvoyDvergrTalk)
+		/// DvergrTalk)
 		/// </summary>
 		internal static readonly string[] DvergrIdleTalk =
 		{
@@ -531,6 +544,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds the mark of the kind of mage saying the lines to the values they're filled in with, so lines marked for it
+		/// fit and those marked for the other kinds don't
+		/// </summary>
+		/// <param name="values">The values, by token</param>
+		/// <param name="prefab">The prefab of the one saying them</param>
+		/// <returns>The same values</returns>
+		internal static Dictionary<string, string> WithMage(Dictionary<string, string> values, string prefab)
+		{
+			values[FireMageMark] = ((prefab == FireMagePrefab) ? FireMageMark : "");
+			values[IceMageMark] = ((prefab == IceMagePrefab) ? IceMageMark : "");
+			values[SupportMageMark] = ((prefab == SupportMagePrefab) ? SupportMageMark : "");
+			return(values);
+		}
+
+		/// <summary>
+		/// Checks whether a token is the mark of the biome or the kind of mage a line is said for, which is left out of
+		/// it
+		/// </summary>
+		/// <param name="token">The token</param>
+		/// <returns>True when it is</returns>
+		private static bool IsMark(string token)
+		{
+			return(token == MistlandsMark || token == AshlandsMark || token == FireMageMark || token == IceMageMark || token == SupportMageMark);
+		}
+
+		/// <summary>
 		/// Checks whether every token a line holds has something to fill it in
 		/// </summary>
 		/// <param name="line">The line</param>
@@ -576,14 +615,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given, leaving
-		/// "{name}" for Address and leaving out the mark of the biome it's said for
+		/// "{name}" for Address and leaving out the mark of the biome or the mage it's said for
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="values">The values, by token</param>
 		/// <returns>The line</returns>
 		internal static string Fill(string line, Dictionary<string, string> values)
 		{
-			return(Tokens.Replace(line, (Match token) => ((token.Value == MistlandsMark || token.Value == AshlandsMark) ? "" : (values.TryGetValue(token.Value, out string value) ? value : token.Value))));
+			return(Tokens.Replace(line, (Match token) => (IsMark(token.Value) ? "" : (values.TryGetValue(token.Value, out string value) ? value : token.Value))));
 		}
 
 		/// <summary>

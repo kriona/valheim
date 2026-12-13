@@ -76,11 +76,6 @@ namespace VikingVillages
 		internal static readonly string[] MagePrefabs = { "DvergerMage", "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
 
 		/// <summary>
-		/// The prefab of a city's envoy's Ambassador, its 2-star mage - always a fire mage
-		/// </summary>
-		internal const string AmbassadorPrefab = "DvergerMageFire";
-
-		/// <summary>
 		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings
 		/// </summary>
 		internal const int Rogues = 2;
@@ -375,16 +370,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the prefab of one of a city's envoy's mages - a fire mage for the Ambassador (see CityTwoStar), and one of
-		/// MagePrefabs, each as likely, for the rest
+		/// Picks the prefab of one of a city's envoy's mages - the city's own for the Ambassador (see CityTwoStar and
+		/// EnvoyAmbassador.Prefab), and one of MagePrefabs, each as likely, for the rest
 		/// </summary>
 		/// <param name="roles">Each one's role, in the envoy's order</param>
 		/// <param name="index">The mage's place in the envoy</param>
 		/// <param name="roll">A random number from 0 to 1</param>
+		/// <param name="ambassador">The prefab of the city's Ambassador</param>
 		/// <returns>The prefab's name</returns>
-		internal static string CityMagePrefab(List<int> roles, int index, float roll)
+		internal static string CityMagePrefab(List<int> roles, int index, float roll, string ambassador)
 		{
-			return(CityTwoStar(roles, index) ? AmbassadorPrefab : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
+			return(CityTwoStar(roles, index) ? ambassador : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
 		}
 
 		/// <summary>
@@ -519,7 +515,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Tells the rest of an envoy that one of it died, on the clients that own them, so they leave at once (see
-		/// EnvoyLife) - and has the village stop talking about the envoy
+		/// EnvoyLife) - and has the village stop talking about the envoy, and a city forget its Ambassador when it was them
+		/// (see EnvoyAmbassador.Forget)
 		/// </summary>
 		/// <param name="character">The creature that died</param>
 		public static void OnDeath(Character character)
@@ -531,7 +528,12 @@ namespace VikingVillages
 			ZDO zdo = character.m_nview.GetZDO();
 			long visit = zdo.GetLong(LeaveAtKey, 0L);
 			Vector3 farm = HostOf(zdo);
+			if (EnvoyAmbassador.Is(zdo, character.GetLevel()))
+			{
+				EnvoyAmbassador.Forget(farm);
+			}
 			string name = (VikingCore.IsDvergrViking(character) ? VikingNames.Get(zdo) : "");
+			string dvergrName = DvergrNames.Get(zdo);
 			foreach (EnvoyLife other in EnvoyLife.All)
 			{
 				if (other.Body() != character && other.VisitId() == visit && other.HostFarm() == farm)
@@ -539,7 +541,7 @@ namespace VikingVillages
 					other.Told(character.transform.position, name);
 				}
 			}
-			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ") died at " + character.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ((dvergrName.Length > 0) ? " " + dvergrName : "") + ") died at " + character.transform.position.ToString("F0"));
 			Village village = Village.ForFarm(farm);
 			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetLong(VisitKey, 0L) == visit)
 			{

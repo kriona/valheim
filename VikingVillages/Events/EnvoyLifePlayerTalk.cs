@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy's Dvergr answering a player who talks to it (see EnvoyDvergrTalk) - a few gruff words, and
-	/// turning to them a while when it's standing, idling or strolling about
+	/// One of a Dvergr envoy's Dvergr answering a player who talks to it (see DvergrTalk) - telling them its name the
+	/// first time, then a few gruff words, and turning to them a while when it's standing, idling or strolling about
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -24,9 +24,10 @@ namespace VikingVillages
 		private float faceUntil;
 
 		/// <summary>
-		/// Answers a player talking to it, on its owner - busy in a fight, otherwise a few gruff words (see
-		/// EnvoySpeech.DvergrAnswers), or whole sentences from the Ambassador (see EnvoySpeech.AmbassadorAnswers), turning
-		/// to them for PlayerFaceTime seconds
+		/// Answers a player talking to it, on its owner - busy in a fight, telling them its name the first time (see
+		/// DvergrTalk.Introduce), noted on the city when it's the Ambassador (see EnvoyAmbassador.NoteKnown), and
+		/// otherwise a few gruff words (see EnvoySpeech.DvergrAnswers), or whole sentences from the Ambassador (see
+		/// EnvoySpeech.AmbassadorAnswers), turning to them for PlayerFaceTime seconds
 		/// </summary>
 		/// <param name="player">The player</param>
 		public void AnswerPlayer(Player player)
@@ -49,7 +50,20 @@ namespace VikingVillages
 					VikingSpeech.Say(character, EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 					return;
 				}
-				string line = EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values);
+				long id = player.GetPlayerID();
+				string line;
+				if (DvergrNames.Knows(nview.GetZDO(), id))
+				{
+					line = EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values);
+				}
+				else
+				{
+					line = DvergrTalk.Introduce(character, id, ambassador, values);
+					if (ambassador)
+					{
+						EnvoyAmbassador.NoteKnown(village, id);
+					}
+				}
 				if (line == null)
 				{
 					return;

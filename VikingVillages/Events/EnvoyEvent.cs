@@ -58,9 +58,10 @@ namespace VikingVillages
 		/// Ashlands village (see Envoy.HomeIndex), spawned together outside the farm's fence out of every player's sight,
 		/// the way a newcomer comes (see VillageRespawn.ReadyToArrive), each marked as one of the envoy visiting the
 		/// village, leaving in the afternoon (see Envoy.LeaveAt). A city gets Envoy.CityRoles - each mage of a kind picked
-		/// for it, the Jarl's first one at 2 stars and a fire mage (see Envoy.CityMagePrefab) - each marked with what it does there (see Envoy.CityTaskOf), coming
-		/// from the end of the first gate's farm path, in sight or not (see EnvoyRoad), and leaving apart from the
-		/// city's other guests (see Traveler.StaggeredLeave)
+		/// for it, the Jarl's first one at 2 stars and the city's Ambassador, of the kind they were last time, with their
+		/// name and the players who know them (see EnvoyAmbassador) - each marked with what it does there (see
+		/// Envoy.CityTaskOf), coming from the end of the first gate's farm path, in sight or not (see EnvoyRoad), and
+		/// leaving apart from the city's other guests (see Traveler.StaggeredLeave)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
@@ -99,24 +100,29 @@ namespace VikingVillages
 			long leaveAt = Traveler.StaggeredLeave(village, (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond));
 			bool city = village.IsCity();
 			List<int> roles = (city ? Envoy.CityRoles(Envoy.Vikings) : Envoy.Roles(Envoy.Vikings, ashlands));
+			string ambassadorPrefab = (city ? EnvoyAmbassador.Prefab(village, Random.value) : "");
+			string ambassadorName = "";
 			for (int i = 0; i < roles.Count; i++)
 			{
-				// A city's mages are each of a kind picked for them, its Ambassador always a fire mage
-				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value)) : magePrefab);
+				// A city's mages are each of a kind picked for them, its Ambassador of the kind kept on the city
+				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value, ambassadorPrefab)) : magePrefab);
 				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? (mage ?? magePrefab) : roguePrefab));
 				Character member = Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
 				if (city && member != null)
 				{
-					member.m_nview.GetZDO().Set(Envoy.CityTaskKey, Envoy.CityTaskOf(roles, i));
+					ZDO zdo = member.m_nview.GetZDO();
+					zdo.Set(Envoy.CityTaskKey, Envoy.CityTaskOf(roles, i));
 					if (Envoy.CityTwoStar(roles, i))
 					{
 						member.SetLevel(Envoy.TwoStarLevel);
+						EnvoyAmbassador.Dress(village, zdo);
+						ambassadorName = DvergrNames.Get(zdo) + " (" + Utils.GetPrefabName(member.gameObject) + ")";
 					}
 				}
 			}
 			Envoy.NoteVisit(village, leaveAt);
 			TestLog.Count("Events", "Dvergr Envoy");
-			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues) came to " + VillageNames.Get(village) + " at " + spot.ToString("F0"));
+			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues" + ((ambassadorName.Length > 0) ? ", Ambassador " + ambassadorName : "") + ") came to " + VillageNames.Get(village) + " at " + spot.ToString("F0"));
 			return(true);
 		}
 

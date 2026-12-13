@@ -18,7 +18,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The tokens the envoy's lines can hold - those filled in as a line is picked, and "{name}" in talks
 		/// </summary>
-		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{jarl}", "{name}", "{mistlands}", "{ashlands}" };
+		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{jarl}", "{name}", "{mistlands}", "{ashlands}", "{firemage}", "{icemage}", "{supportmage}", "{self}" };
 
 		/// <summary>
 		/// Checks that an envoy from the Mistlands is its Dvergr vikings, a mage and two rogues, and one from the Ashlands,
@@ -62,20 +62,68 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's Ambassador is a fire mage whatever the roll, and its other mages each of the kind the roll
-		/// picks
+		/// Checks that a city's Ambassador is the kind of mage kept on the city whatever the roll, and its other mages each
+		/// of the kind the roll picks
 		/// </summary>
 		[Fact]
-		public void ACitysAmbassadorIsAFireMage()
+		public void ACitysAmbassadorIsTheCitysKindOfMage()
 		{
 			List<int> roles = Envoy.CityRoles(2);
 			foreach (float roll in new[] { 0f, 0.3f, 0.6f, 0.99f })
 			{
-				Assert.Equal("DvergerMageFire", Envoy.CityMagePrefab(roles, 4, roll));
+				Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 4, roll, "DvergerMageIce"));
 			}
-			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f));
-			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f));
-			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f));
+			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f, "DvergerMageIce"));
+			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f, "DvergerMageSupport"));
+			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f, "DvergerMageFire"));
+		}
+
+		/// <summary>
+		/// Checks that a city keeps its Ambassador's kind of mage once it has one, and that one is picked from the fire,
+		/// ice and support mages, never the plain mage, when it has none or what it kept isn't one
+		/// </summary>
+		[Fact]
+		public void TheAmbassadorKeepsTheirKindOfMage()
+		{
+			foreach (string kept in EnvoyAmbassador.Prefabs)
+			{
+				foreach (float roll in new[] { 0f, 0.5f, 0.99f })
+				{
+					Assert.Equal(kept, EnvoyAmbassador.PrefabOf(kept, roll));
+				}
+			}
+			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("", 0f));
+			Assert.Equal("DvergerMageIce", EnvoyAmbassador.PrefabOf("", 0.5f));
+			Assert.Equal("DvergerMageSupport", EnvoyAmbassador.PrefabOf("", 0.99f));
+			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("DvergerMage", 0.1f));
+			Assert.DoesNotContain("DvergerMage", EnvoyAmbassador.Prefabs);
+		}
+
+		/// <summary>
+		/// Checks that the Ambassador's talk with an Elsa about being a fire, ice or support mage is only had by an
+		/// Ambassador of that kind, the mark left out of what's said
+		/// </summary>
+		[Fact]
+		public void TheElsaTalksGoByTheAmbassadorsKindOfMage()
+		{
+			foreach (string prefab in EnvoyAmbassador.Prefabs)
+			{
+				Dictionary<string, string> values = EnvoySpeech.WithMage(EnvoySpeech.Values("", "Ashby", "", "", false), prefab);
+				List<string> firsts = new List<string>();
+				foreach (string[] talk in EnvoySpeech.AmbassadorElsaTalks)
+				{
+					if (System.Array.TrueForAll(talk, (string line) => EnvoySpeech.Fits(line, values)))
+					{
+						firsts.Add(EnvoySpeech.Fill(talk[0], values));
+					}
+				}
+				Assert.Equal(prefab == "DvergerMageFire", firsts.Exists((string line) => line.StartsWith("I am a fire mage")));
+				Assert.Equal(prefab == "DvergerMageIce", firsts.Exists((string line) => line.StartsWith("I work with ice")));
+				Assert.Equal(prefab == "DvergerMageSupport", firsts.Exists((string line) => line.StartsWith("I can mend a wound")));
+				Assert.All(firsts, (string line) => Assert.DoesNotContain("mage}", line));
+			}
+			Dictionary<string, string> plain = EnvoySpeech.Values("", "Ashby", "", "", false);
+			Assert.DoesNotContain(EnvoySpeech.AmbassadorElsaTalks, (string[] talk) => talk[0].Contains("mage}") && EnvoySpeech.Fits(talk[0], plain));
 		}
 
 		/// <summary>
@@ -260,6 +308,9 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
 			lines.AddRange(EnvoySpeech.JarlAwaits);
+			lines.AddRange(GameDvergrSpeech.Introductions);
+			lines.AddRange(GameDvergrSpeech.AmbassadorIntroductions);
+			lines.AddRange(GameDvergrSpeech.Answers);
 			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.JarlTalks, EnvoySpeech.AmbassadorTalks, EnvoySpeech.ElsaJarlTalks, EnvoySpeech.AmbassadorElsaTalks, EnvoySpeech.MerchantTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
