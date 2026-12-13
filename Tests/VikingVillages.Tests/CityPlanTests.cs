@@ -1209,7 +1209,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(red.Banner, CityColors.BannerFor("piece_banner09", red));
 			Assert.Equal("guard_stone", CityColors.BannerFor("guard_stone", red));
 			CityColors.Scheme green = System.Array.Find(CityColors.Schemes, (CityColors.Scheme scheme) => scheme.Name == "green");
-			Assert.Equal("piece_banner09", CityColors.BannerFor("piece_banner09", green));
+			Assert.Equal("piece_banner05", CityColors.BannerFor("piece_banner09", green));
 		}
 
 		/// <summary>

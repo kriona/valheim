@@ -75,6 +75,10 @@ namespace VikingVillages
 			string largest = ((count > 0) ? ", the largest " + village.Zones[0].Radius.ToString("F0") + "m at " + village.Zones[0].Center.ToString("F0") : "");
 			text.Append("Village at " + village.Farm.ToString("F0") + ", " + village.Radius.ToString("F0") + "m around all of it - " + ((count == 1) ? "1 zone" : count + " zones") + largest + "\n");
 			text.Append("Owner: " + (village.IsOwner() ? "this client" : "another client") + "\n");
+			if (village.IsCity())
+			{
+				text.Append(CityColors.Describe(village.Zdo.GetInt(CityAnchor.ColorKey, -1), CityColors.BannerName) + "\n");
+			}
 			int blueprints = village.Houses.FindAll((VillagePaths.House house) => VillageBlueprints.IsBlueprintHouse(village, house)).Count;
 			int outposts = village.Houses.Count - village.CoreHouses.Count;
 			string kinds = Join(Count(village.CoreHouses.Count, "core"), Count(outposts, "outposts"), Count(blueprints, "from blueprints"));

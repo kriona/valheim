@@ -10,8 +10,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Light Color reads the color to show from text kept on the piece (see ColorKey), which the city sets as it's built,
-	/// so it shows once Light Color is installed and needs nothing from it otherwise. The game has no green banner, so a
-	/// green city keeps the banners its designs have.
+	/// so it shows once Light Color is installed and needs nothing from it otherwise. Every banner in the city's designs
+	/// is built as its scheme's, so the designs' own banners only mark where banners go.
 	///
 	/// A city named Arendelle (see GreenCity) is always green, and while one is, no other city is. A city's scheme is
 	/// picked as its anchor is saved, before it's named, so it's settled again as it's named (see Named) - green for
@@ -22,7 +22,7 @@ namespace VikingVillages
 	internal static class CityColors
 	{
 		/// <summary>
-		/// One of the color schemes - its name, the banner its banners are swapped for or null to keep them, the colors
+		/// One of the color schemes - its name, the banner its banners are swapped for, the colors
 		/// its portals and wards glow, as Light Color reads them, or "" to leave them their own, and the styles of linen
 		/// cape its vikings wear, shared out among them (see CapeStyle)
 		/// </summary>
@@ -66,8 +66,8 @@ namespace VikingVillages
 		internal static readonly Scheme[] Schemes =
 		{
 			new Scheme { Name = "red", Banner = "piece_banner04", Portal = "#300", Ward = "#B00", Capes = new[] { CapeRed } },
-			new Scheme { Name = "blue", Banner = "piece_banner07", Portal = "#003", Ward = "#008", Capes = new[] { CapeBlue } },
-			new Scheme { Name = "green", Banner = null, Portal = "#030", Ward = "green", Capes = new[] { CapeGreen } },
+			new Scheme { Name = "blue", Banner = "piece_banner02", Portal = "#003", Ward = "#008", Capes = new[] { CapeBlue } },
+			new Scheme { Name = "green", Banner = "piece_banner05", Portal = "#030", Ward = "green", Capes = new[] { CapeGreen } },
 			new Scheme { Name = "yellow", Banner = "piece_banner08", Portal = "#660", Ward = "#660", Capes = new[] { CapeYellow } },
 			new Scheme { Name = "orange", Banner = "piece_banner10", Portal = "", Ward = "orange", Capes = new[] { CapeYellow } },
 			new Scheme { Name = "purple", Banner = "piece_banner09", Portal = "#306", Ward = "#306", Capes = new[] { CapeRed, CapeBlue } }
@@ -255,14 +255,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes a city's color scheme for its debug info - its name, and the banner its banners are built as and the
+		/// colors its portals and wards glow
+		/// </summary>
+		/// <param name="index">The scheme's index into Schemes as the city's anchor holds it, or -1 when none is picked</param>
+		/// <param name="bannerName">Gets a banner's name from its prefab name (see BannerName)</param>
+		/// <returns>The line, like "Colors: blue - banners Blue Banner, portals glow #003, wards #008"</returns>
+		internal static string Describe(int index, System.Func<string, string> bannerName)
+		{
+			Scheme scheme = Schemes[Mathf.Clamp(index, 0, Schemes.Length - 1)];
+			string picked = ((index < 0 || index >= Schemes.Length) ? " (none picked, so built as " + scheme.Name + ")" : "");
+			string portals = ((scheme.Portal.Length > 0) ? scheme.Portal : "their own color");
+			string wards = ((scheme.Ward.Length > 0) ? scheme.Ward : "their own color");
+			return("Colors: " + scheme.Name + picked + " - banners " + bannerName(scheme.Banner) + ", portals glow " + portals + ", wards " + wards);
+		}
+
+		/// <summary>
+		/// Gets a banner's name as the game shows it, like "Blue Banner"
+		/// </summary>
+		/// <param name="prefab">The banner's prefab name</param>
+		/// <returns>The name, or the prefab name when the game hasn't the banner loaded</returns>
+		internal static string BannerName(string prefab)
+		{
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
+			Piece piece = ((found != null) ? found.GetComponent<Piece>() : null);
+			if (piece == null || Localization.instance == null)
+			{
+				return(prefab);
+			}
+			return(Localization.instance.Localize(piece.m_name));
+		}
+
+		/// <summary>
 		/// Gets the banner a design's banner is built as in a city of a scheme
 		/// </summary>
 		/// <param name="prefab">The design's piece's prefab name</param>
 		/// <param name="scheme">The city's scheme</param>
-		/// <returns>The banner's prefab name, or the piece's own when it isn't a banner or the scheme keeps them</returns>
+		/// <returns>The banner's prefab name, or the piece's own when it isn't a banner</returns>
 		internal static string BannerFor(string prefab, Scheme scheme)
 		{
-			if (scheme.Banner == null || !prefab.StartsWith(BannerStart, System.StringComparison.OrdinalIgnoreCase))
+			if (!prefab.StartsWith(BannerStart, System.StringComparison.OrdinalIgnoreCase))
 			{
 				return(prefab);
 			}
