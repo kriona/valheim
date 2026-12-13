@@ -34,7 +34,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city Farmer's wait at a gate, or the Weaver's on a day the flax is ready to harvest (see
-		/// HarvestsFlaxOnly), once its wake-up jobs are done and it's time to set out to reach the gate by 5:55 (see
+		/// TendsFlaxOnly), once its wake-up jobs are done and it's time to set out to reach the gate by 5:55 (see
 		/// CityGateWait.LeaveHour) - the nearest gate with a farm outside it
 		/// </summary>
 		/// <returns>The job, or null for any other viking, before it's time, or in a city with no plan</returns>

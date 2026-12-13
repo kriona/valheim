@@ -464,7 +464,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - When the city is low on food, they also harvest barley that's ready in the quarters beside the one they're working that day. Once food isn't low, they leave ready barley in other quarters for its own day again
   - Each quarter of onions is planted with enough onions left to seed that the field keeps itself going
   - Harvesting (Farmers) and planting (Farm Guards and Farmers) happen as early in the day as they can
-  - The flax comes last, once their other chores are done - though the [Weaver](#weaver), out at the gate as it opens on a day the flax is ready, usually harvests it at the start of the day, leaving the Farmers only the planting
+  - The flax comes last, once their other chores are done - though the [Weaver](#weaver), out at the gate as it opens on a day the flax is ready, usually harvests and plants it at the start of the day, leaving the Farmers nothing to do there
   - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s day they still harvest and plant the onions and barley in the morning, leaving the flax, with 2 Adventurers helping each, and take the rest of the day off once those are done or at noon
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
@@ -474,7 +474,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 2 chests of onion seeds - starts with 2 stacks
   - 2 chests of barley - starts with 2 stacks
   - 2 chests of flax - starts with 1 stack
-  - 1 chest of tools and things passing through: a butcher knife, a cultivator, a scythe, lox meat, pelts and trophies
+  - 1 chest of tools and things passing through: a butcher knife, 2 cultivators, a scythe, lox meat, pelts and trophies
 
 ### Maintenance Worker
 
@@ -558,7 +558,7 @@ NPC. Stays in the city, sleeps in their tavern.
 NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
-- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
+- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:

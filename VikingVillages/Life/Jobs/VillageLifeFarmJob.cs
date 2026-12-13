@@ -188,23 +188,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The flax a city's Weaver harvests from the fields, and only that
+		/// The flax a city's Weaver harvests and plants in the fields, and only that - it's the crop and what its spots
+		/// are planted with both
 		/// </summary>
 		private const string FlaxPrefab = "Flax";
 
 		/// <summary>
-		/// Checks whether the viking only harvests the flax in the fields, planting nothing - a city's Weaver
+		/// Checks whether the viking only tends the flax in the fields - harvesting it, then planting its spots - a
+		/// city's Weaver
 		/// </summary>
 		/// <returns>True when it does</returns>
-		private bool HarvestsFlaxOnly()
+		private bool TendsFlaxOnly()
 		{
 			return(village != null && village.IsCity() && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Weaver);
 		}
 
 		/// <summary>
+		/// Checks whether the viking leaves a spot of the fields to others to plant - any but a flax spot for a city's
+		/// Weaver (see TendsFlaxOnly)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+		/// <returns>True when it does</returns>
+		private static bool LeavesSpot(FarmPlots.Spot spot, bool flaxOnly)
+		{
+			return(flaxOnly && spot.Crop != FlaxPrefab);
+		}
+
+		/// <summary>
 		/// Checks whether the viking has work in the village's fields - something grown to harvest, or a spot with nothing
 		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with - only
-		/// flax to harvest for a city's Weaver (see HarvestsFlaxOnly)
+		/// the flax for a city's Weaver (see TendsFlaxOnly)
 		/// </summary>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
 		/// <returns>True when it has</returns>
@@ -220,14 +234,15 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (HarvestsFlaxOnly() || look.Empty.Count == 0 || !CultivatorReady(out bool _))
+			if (look.Empty.Count == 0 || !CultivatorReady(out bool _))
 			{
 				return(false);
 			}
+			bool flaxOnly = TendsFlaxOnly();
 			foreach (FarmPlots.Spot spot in look.Empty)
 			{
 				string cost = PlantCost(spot, out int _);
-				if (cost == null || FestivalLeaves(spot.Position))
+				if (cost == null || LeavesSpot(spot, flaxOnly) || FestivalLeaves(spot.Position))
 				{
 					continue;
 				}
@@ -339,7 +354,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool foodLow = (city && FoodLow(village));
-			bool flaxOnly = HarvestsFlaxOnly();
+			bool flaxOnly = TendsFlaxOnly();
 			List<Container> chests = UsableChests();
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -556,10 +571,6 @@ namespace VikingVillages
 					actAt = -1f;
 					return(true);
 				}
-				if (life.HarvestsFlaxOnly())
-				{
-					return(false);
-				}
 				if (!life.CultivatorReady(out bool broken))
 				{
 					if (TestLog.On || Player.m_debugMode)
@@ -576,12 +587,13 @@ namespace VikingVillages
 					return(false);
 				}
 				float nearest = float.MaxValue;
+				bool flaxOnly = life.TendsFlaxOnly();
 				foreach (FarmPlots.Spot spot in look.Empty)
 				{
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
 					{
 						continue;
 					}
@@ -621,10 +633,11 @@ namespace VikingVillages
 				int claimed = 0;
 				Dictionary<string, int> lacking = new Dictionary<string, int>();
 				Dictionary<string, bool> available = new Dictionary<string, bool>();
+				bool flaxOnly = life.TendsFlaxOnly();
 				foreach (FarmPlots.Spot spot in look.Empty)
 				{
 					string cost = PlantCost(spot, out int _);
-					if (cost == null)
+					if (cost == null || LeavesSpot(spot, flaxOnly))
 					{
 						continue;
 					}

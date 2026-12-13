@@ -229,7 +229,7 @@ namespace VikingVillages
 					new[] { S("Barley", 1) },
 					new[] { S("Flax", 1) },
 					new Entry[0],
-					new[] { N("KnifeButcher", 1), N("Cultivator", 1), N("Scythe", 1) }
+					new[] { N("KnifeButcher", 1), N("Cultivator", 2), N("Scythe", 1) }
 				}
 			},
 			{

@@ -237,7 +237,7 @@ namespace VikingVillages
 					All("Barley"),
 					All("Flax"),
 					All("Flax"),
-					new[] { N("KnifeButcher", 2), N("Cultivator", 2), N("Scythe", 2) },
+					new[] { N("KnifeButcher", 2), N("Cultivator", 3), N("Scythe", 2) },
 					new[] { P("LoxMeat"), P("LoxPelt"), P("Trophy*") }
 				}
 			},
