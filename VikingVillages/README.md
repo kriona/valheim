@@ -32,7 +32,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 - Each is a Viking of their village's biome - from the Meadows' rags and flint up to the Deep North's best gear, the harder the biome the likelier a strength belt and Haldor's wider and deeper pockets - and their skills rise as they use them, the way yours do (see [Who They Are](LOGIC.md#who-they-are), [Skills](LOGIC.md#skills), [Gear](LOGIC.md#gear) and [PROGRESSION.md](PROGRESSION.md))
 - They wear the game's adrenaline trinkets, each the one that suits their gear and skills best, filling with adrenaline as they fight the way yours does, shown under their health bar - more of them start with one the harder their biome, and the rest get theirs from their village (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
-- They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
+- They have Norse names of their own, each village has a leader, and you can rename those of a village you started (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
 - They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more - catch the yawn the mod adds, typed as `/yawn`, as they yawn at the fire themselves, shake the hand you hold out with `/shake`, and kiss you back with `/kiss` once they know you well (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
@@ -84,7 +84,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | --- | --- | --- |
 | E | A PC or NPC Viking | Talk to them |
 | E | A Dvergr Viking, or any of the game's Dvergr who aren't your enemy | Talk to them - the Dvergr tell you their names (see [The Game's Dvergr](LOGIC.md#the-games-dvergr)) |
-| Shift+E | A PC or NPC Viking | Rename them |
+| Shift+E | A PC or NPC Viking of a village you or another player started | Rename them |
 | I | A PC or NPC Viking | Open their inventory |
 | E or T | A city's Merchant | Open their shop |
 | E | A city's Viking who brought you food after you respawned in its Player House | Take the food and potions |

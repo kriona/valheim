@@ -12,8 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Has a player talk to the viking, or with the alternate key down name it, when it's a PC viking that isn't
-		/// their enemy - its owner answers. A traveler can't be named, nor a viking whose village doesn't welcome the
-		/// player (see VillageFavor), who's told why, a city's viking that brought the player food after their respawn
+		/// their enemy - its owner answers. Only a viking of a village a player founded can be named (see Nameable), and
+		/// not one whose village doesn't welcome the player (see VillageFavor), who's told why, a city's viking that brought the player food after their respawn
 		/// hands it over in place of talking (see GiveAid), and a city's Merchant opens their shop in place of talking (see
 		/// TraderWindow.AskShop)
 		/// </summary>
@@ -34,7 +34,7 @@ namespace VikingVillages
 				{
 					VillageFavor.Refuse(why);
 				}
-				else if (VikingNames.CanName() && TextInput.instance != null && !IsTraveler())
+				else if (VikingNames.CanName() && TextInput.instance != null && Nameable())
 				{
 					TextInput.instance.RequestText(this, "$hud_rename", VikingNames.MaxLength);
 					naming = this;
@@ -281,6 +281,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether players can name the viking - one living in a village a player founded at a bonfire of theirs
+		/// (see Village.IsFounded), never a farm's village, a city's or a traveler
+		/// </summary>
+		/// <returns>True when they can</returns>
+		internal bool Nameable()
+		{
+			if (IsTraveler())
+			{
+				return(false);
+			}
+			Village home = VillageFavor.HomeOf(humanoid);
+			return(home != null && home.IsFounded());
+		}
+
+		/// <summary>
 		/// Gets the viking's name for the box to rename it
 		/// </summary>
 		/// <returns>The name, or ""</returns>
@@ -304,14 +319,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Names the viking, on its owner, and has it answer to its new name - turning down "Viking" or nothing, which
 		/// would take its name away, and a creature's, a legend's, a player's or a fellow viking's name (see
-		/// VikingNames.Judge). A traveler keeps its own name
+		/// VikingNames.Judge). Only a viking players can name takes one (see Nameable)
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="name">The name</param>
 		/// <param name="author">Who named it</param>
 		private void RPC_Name(long sender, string name, string author)
 		{
-			if (!nview.IsOwner() || !VikingCore.IsPlayerLikeViking(humanoid) || IsTraveler())
+			if (!nview.IsOwner() || !VikingCore.IsPlayerLikeViking(humanoid) || !Nameable())
 			{
 				return;
 			}

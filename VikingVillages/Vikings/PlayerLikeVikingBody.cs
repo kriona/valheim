@@ -401,8 +401,9 @@ namespace VikingVillages
 		/// (see TraderWindow.AskShop), and a city's viking that brought the player food after their respawn handing it
 		/// over (see VillageLife.AidPrompt) - name it, buy its city's Player House, for a Jarl while it's for sale (see
 		/// CityPlayerHouse), and open its inventory ahead of the game's hover text, when the local player isn't its
-		/// enemy - only the key to talk to a traveler, which can't be named and keeps its pack to itself, and no key to
-		/// name a viking whose village doesn't welcome the player (see VillageFavor). In debug mode, the key to open its inventory shows whatever it thinks of the player
+		/// enemy - only the key to talk to a traveler, which keeps its pack to itself, the key to name it only for a viking
+		/// of a village a player founded (see VillageLife.Nameable), and no key to name a viking whose village doesn't
+		/// welcome the player (see VillageFavor). In debug mode, the key to open its inventory shows whatever it thinks of the player
 		/// (see VikingInventory.MayOpen)
 		/// </summary>
 		/// <param name="text">The game's hover text</param>
@@ -421,7 +422,7 @@ namespace VikingVillages
 				bool shop = own.CanTradeWith(Player.m_localPlayer);
 				string aid = own.AidPrompt(Player.m_localPlayer);
 				lines = GetHoverName() + "\n" + ((aid.Length > 0) ? aid : Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] " + (shop ? "Trade" : "Talk")));
-				if (!own.IsTraveler() && VikingNames.CanName() && VillageFavor.LikesLocal(VillageFavor.HomeOf(this)))
+				if (own.Nameable() && VikingNames.CanName() && VillageFavor.LikesLocal(VillageFavor.HomeOf(this)))
 				{
 					lines += "\n" + VillageArea.AltUsePrompt("Name");
 				}
