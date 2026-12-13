@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// One of a Dvergr envoy's Dvergr answering a player who talks to it (see DvergrTalk) - telling them its name the
-	/// first time, then a few gruff words, and turning to them a while when it's standing, idling or strolling about
+	/// first time, then chatting about the visit, and turning to them a while when it's standing, idling or strolling
+	/// about
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -26,7 +27,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Answers a player talking to it, on its owner - busy in a fight, telling them its name the first time (see
 		/// DvergrTalk.Introduce), noted on the city when it's the Ambassador (see EnvoyAmbassador.NoteKnown), and
-		/// otherwise a few gruff words (see EnvoySpeech.DvergrAnswers), or whole sentences from the Ambassador (see
+		/// otherwise a line about the visit (see EnvoySpeech.DvergrAnswers), or a formal one from the Ambassador (see
 		/// EnvoySpeech.AmbassadorAnswers), turning to them for PlayerFaceTime seconds
 		/// </summary>
 		/// <param name="player">The player</param>

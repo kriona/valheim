@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a Dvergr envoy says (see Envoy) - its Dvergr vikings greeting and answering players and talking with the
-	/// village's vikings by their background, its Dvergr in short gruff words, the gift it leaves and its goodbyes - and
+	/// village's vikings by their background, its Dvergr chatting and grumbling as the game's Dvergr do, the gift it
+	/// leaves and its goodbyes - and
 	/// what the village's vikings say about it, to each other and to players, while it's there and for a while after
 	/// </summary>
 	/// <remarks>
@@ -82,7 +83,7 @@ namespace VikingVillages
 				"{mistlands}Hail! Viking faces, at last. Years in the mist, you know.",
 				"{ashlands}Hail! Viking faces, at last. Years at the Dvergr's tower, you know.",
 				"Well met, stranger! Forgive me - I've not seen this many Vikings in an age.",
-				"Hail! The Dvergr brought me along. They're blunt, but they mean well."
+				"Hail! The Dvergr brought me along. They grumble a lot, but they mean well."
 			}
 		};
 
@@ -118,11 +119,11 @@ namespace VikingVillages
 			},
 			new[]
 			{
-				"It's good to be among Vikings again, {player}. The Dvergr don't laugh much.",
+				"It's good to be among Vikings again, {player}. The Dvergr only laugh at their own jokes.",
 				"Ah, I've missed a good mead. Years of mushroom brew, {player}.",
 				"I've heard of {other}. How is {other} doing?",
 				"I'd almost forgotten how loud a village fire is. I like it.",
-				"The Dvergr never use two words where one will do, {player}. I've grown to like it."
+				"The Dvergr can grumble about the damp for an hour, {player}. I've grown to like it."
 			}
 		};
 
@@ -174,8 +175,8 @@ namespace VikingVillages
 			new[]
 			{
 				new[] { "Welcome to {village}, {name}!", "Thank you, {name}. It's good to see Vikings again." },
-				new[] { "{mistlands}What's it like, living with the Dvergr?", "Misty. And they say everything in one word." },
-				new[] { "{ashlands}What's it like, living with the Dvergr?", "Hot. Their forges never cool, and they say everything in one word." }
+				new[] { "{mistlands}What's it like, living with the Dvergr?", "Misty. And they complain about everything." },
+				new[] { "{ashlands}What's it like, living with the Dvergr?", "Hot. Their forges never cool, and they complain about the heat all day." }
 			}
 		};
 
@@ -184,14 +185,15 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] DvergrTalks =
 		{
-			new[] { "Hm. Good fire.", "Thank you! We keep it going all day.", "Good." },
-			new[] { "Mead?", "In the house - help yourself!", "Hm. Later." },
-			new[] { "Wood houses. Burn easy.", "We keep water handy.", "Hm." },
-			new[] { "You. Strong arms.", "Thank you?", "Good for mining." },
-			new[] { "Copper. You have?", "Not to spare, sorry.", "Hmph." },
-			new[] { "Too loud, this village.", "You get used to it.", "No." },
-			new[] { "{mistlands}Mist is better.", "We like seeing where we're going.", "Hm. Strange." },
-			new[] { "{ashlands}Walls too thin.", "They've kept us safe so far.", "Charred come. You see." }
+			new[] { "That's a good fire you keep. Warm as a forge, nearly.", "Thank you! We keep it going all day.", "Good. A cold hearth is a sad thing." },
+			new[] { "Is there any mead about? Asking for the whole envoy.", "In the house - help yourself!", "Ha! Later, maybe. Business first, apparently." },
+			new[] { "Wooden houses... Don't they burn down rather easily?", "We keep water handy.", "Keep a lot of it, if I were you." },
+			new[] { "You've got strong arms. Ever thought about taking up mining?", "Thank you? I think?", "It was a compliment. Mostly." },
+			new[] { "Got any copper to spare? We'd pay you fairly.", "Not to spare, sorry.", "Pity. Ask me again next visit." },
+			new[] { "The forges of Nidavellir never cooled, you know. I miss them some days.", "Is that where the Dvergr come from?", "Long ago. Before the way home was lost." },
+			new[] { "Is it always this loud in your village?", "You get used to it.", "I very much doubt that." },
+			new[] { "{mistlands}I do miss the mist. You can't see a thing in it, but that's half the charm.", "We like seeing where we're going.", "Strange folk, you Vikings." },
+			new[] { "{ashlands}Your walls look a bit thin to me. The Charred would have them down in an afternoon.", "They've kept us safe so far.", "So far. Mark my words." }
 		};
 
 		/// <summary>
@@ -200,16 +202,16 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] JarlTalks =
 		{
-			new[] { "Jarl. Your walls. Good stone.", "We built them to last.", "Hm. Dvergr build longer." },
-			new[] { "The mist grows. Seekers more.", "Then our gates are open to you, if you need them.", "Hm. Good." },
-			new[] { "Your mead. Strong.", "The finest in the land.", "Second finest." },
-			new[] { "Trade. More copper. Less talk.", "We'll send what we can spare.", "Good." },
-			new[] { "Your city. Big now.", "And growing, with friends like the Dvergr.", "Hm. Friends." }
+			new[] { "Your walls are good stone, Jarl. Not bad at all, for Vikings.", "We built them to last.", "Last? Give them a few centuries, then we'll talk." },
+			new[] { "{mistlands}The mist keeps growing, and the seekers with it. We could use a few friends.", "Then our gates are open to you, if you need them.", "Good. I'll tell the others. They'll grumble, but they'll be glad." },
+			new[] { "This mead of yours is strong stuff. My head's spinning already.", "The finest in the land.", "The second finest. But don't tell your Brewer I said so." },
+			new[] { "We could use more copper, Jarl. A great deal more copper.", "We'll send what we can spare.", "Spare a bit more than that, and we'll get along fine." },
+			new[] { "Your city's grown since I was here last. Must be all the shouting.", "And growing, with friends like the Dvergr.", "Friends, is it? Well. I suppose we are." }
 		};
 
 		/// <summary>
-		/// The talks the envoy's Ambassador starts with the Jarl in the Jarl's house - in whole sentences, as the one who
-		/// speaks for the Dvergr, where the other mages keep to a few words
+		/// The talks the envoy's Ambassador starts with the Jarl in the Jarl's house - formally, as the one who speaks for
+		/// the Dvergr, where the other mages chat as the game's Dvergr do
 		/// </summary>
 		internal static readonly string[][] AmbassadorTalks =
 		{
@@ -224,7 +226,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The talks about the cold a city's envoy's mages start with the Jarl when the Jarl is an Elsa, besides the others
-		/// - the Ambassador's in whole sentences, the other mage's in a few words (see JarlTalksFor)
+		/// - the Ambassador's formal, the other mage's chattier (see JarlTalksFor)
 		/// </summary>
 		internal static readonly string[][] AmbassadorElsaTalks =
 		{
@@ -237,9 +239,9 @@ namespace VikingVillages
 		};
 		internal static readonly string[][] ElsaJarlTalks =
 		{
-			new[] { "Cold. In here.", "Is it? I hadn't noticed.", "Hm. We noticed." },
-			new[] { "Snow? Inside?", "Sorry. It happens sometimes.", "Hm. Stop it." },
-			new[] { "Fire. Bigger.", "The cold never bothered me anyway.", "Bothers us." }
+			new[] { "Is it just me, or is it cold in here?", "Is it? I hadn't noticed.", "We noticed. Our beards noticed." },
+			new[] { "Is that snow? Indoors?", "Sorry. It happens sometimes.", "Well, could it happen a bit less, please?" },
+			new[] { "Could someone throw another log on the fire? Or five?", "The cold never bothered me anyway.", "It bothers us. Very much." }
 		};
 
 		/// <summary>
@@ -263,10 +265,10 @@ namespace VikingVillages
 
 		internal static readonly string[][] MerchantTalks =
 		{
-			new[] { "Prices. Too high.", "For the Dvergr, a fair price. Always.", "Hm. Better." },
-			new[] { "Copper. Tin. How much?", "As much as you can carry.", "We carry much." },
-			new[] { "Black metal. You buy?", "Gladly, at a good price.", "Hm. We see." },
-			new[] { "Your scales. Honest?", "Weighed true, every one.", "Hm. We check." }
+			new[] { "Your prices are a bit steep, aren't they?", "For the Dvergr, a fair price. Always.", "Now that's more like it." },
+			new[] { "How much copper and tin could you sell us?", "As much as you can carry.", "Careful. We can carry a great deal." },
+			new[] { "Would you buy black metal, if we brought some?", "Gladly, at a good price.", "We'll see what the elders say." },
+			new[] { "Are those scales honest? Only asking.", "Weighed true, every one.", "We'll check anyway. No offense." }
 		};
 
 		/// <summary>
@@ -276,22 +278,22 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] DealBoth =
 		{
-			new[] { "Your wood. Your food. We buy. You buy ours.", "A trade both ways. I like it.", "Hm. Good deal." },
-			new[] { "We take your goods. You take ours.", "Done. Shake on it?", "Dvergr nod. Same thing." }
+			new[] { "We'll buy your wood and food, and you'll buy ours. Fair?", "A trade both ways. I like it.", "Good. The elders will be pleased." },
+			new[] { "Our goods for yours, then. That's how it's done.", "Done. Shake on it?", "We usually just nod. But go on, then." }
 		};
 		internal static readonly string[][] DealBought =
 		{
-			new[] { "You have much. We buy.", "Then let's weigh it out.", "Hm. Fair." },
-			new[] { "Good goods. Coin for you.", "Pleasure doing business.", "Hm. For us too." }
+			new[] { "You've got plenty here. We'll take it off your hands.", "Then let's weigh it out.", "Fairly, mind. We'll be watching." },
+			new[] { "Good stuff, this. Here's your coin.", "Pleasure doing business.", "The pleasure's ours. Mostly." }
 		};
 		internal static readonly string[][] DealSold =
 		{
-			new[] { "We bring arrows. Food. Marble.", "We'll take all we need.", "Hm. Coin first." },
-			new[] { "Dvergr goods. Best goods.", "And priced like it. Still, I'll take them.", "Hm. Wise." }
+			new[] { "We've brought arrows, food and marble. Interested?", "We'll take all we need.", "Coin first, if you don't mind." },
+			new[] { "Dvergr goods are the best you'll find anywhere.", "And priced like it. Still, I'll take them.", "Wise. Very wise." }
 		};
 		internal static readonly string[][] DealNone =
 		{
-			new[] { "Nothing to trade?", "Not today, I'm afraid.", "Hm. Next time." }
+			new[] { "Nothing to trade this time?", "Not today, I'm afraid.", "Ah, well. Next time, then." }
 		};
 
 		/// <summary>
@@ -309,17 +311,17 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] VillagerDvergrTalks =
 		{
-			new[] { "Welcome to {village}, friend!", "Hm. Thanks." },
-			new[] { "{mistlands}How are things in the mist?", "Foggy." },
-			new[] { "{ashlands}How are things at your tower?", "Hot." },
-			new[] { "Is it true you live underground?", "Some.", "Fair enough." },
-			new[] { "Would you like some bread?", "...Good bread." },
-			new[] { "That's a fine lantern you have.", "Hm. Not for sale." },
-			new[] { "What brings the Dvergr to {village}?", "Talk. Trade. Mead.", "Mostly the mead?", "Hm." }
+			new[] { "Welcome to {village}, friend!", "Thank you kindly. Åtett, as we say." },
+			new[] { "{mistlands}How are things in the mist?", "Damp. And the seekers are worse than ever." },
+			new[] { "{ashlands}How are things at your tower?", "Hot. Always hot. I've forgotten what shivering feels like." },
+			new[] { "Is it true you live underground?", "Most of us. It's cozy down there, once you get used to the dark.", "Fair enough." },
+			new[] { "Would you like some bread?", "I wouldn't say no... Oh, that's good bread." },
+			new[] { "That's a fine lantern you have.", "It is, isn't it? And no, it's not for sale." },
+			new[] { "What brings the Dvergr to {village}?", "Talk, trade, and your mead, if I'm honest.", "Mostly the mead?", "Mostly the mead." }
 		};
 
 		/// <summary>
-		/// The talks one of the village's vikings starts with the envoy's Ambassador, who answers in whole sentences
+		/// The talks one of the village's vikings starts with the envoy's Ambassador, who answers formally
 		/// </summary>
 		internal static readonly string[][] VillagerAmbassadorTalks =
 		{
@@ -341,8 +343,8 @@ namespace VikingVillages
 		};
 		internal static readonly string[][] DvergrGiftTalks =
 		{
-			new[] { "For you. Gift.", "For us? Thank you, friend!", "Hm." },
-			new[] { "Take. From the Dvergr.", "That's very kind!", "Hm. Yes." }
+			new[] { "Here, this is for you. A gift from the Dvergr.", "For us? Thank you, friend!", "Don't make a fuss, now. It's only polite." },
+			new[] { "Take this, with the elders' compliments.", "That's very kind!", "Kind? You'll owe us mead next time." }
 		};
 
 		/// <summary>
@@ -356,9 +358,9 @@ namespace VikingVillages
 		};
 		internal static readonly string[] DvergrFarewells =
 		{
-			"Hm. Going.",
-			"Farewell. Hm.",
-			"Enough talk. Home."
+			"Right, that's us off. Farewell!",
+			"Time to head home. Thanks for the mead!",
+			"Tettå! We'll be back, mark my words."
 		};
 
 		/// <summary>
@@ -376,27 +378,28 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] DvergrAnswers =
 		{
-			"Hm. {player}.",
-			"You. Want something?",
-			"Talk. Then go.",
-			"Good fire here. Hm.",
-			"{village}. Loud. Good mead.",
-			"Mead? You have?",
-			"Copper. Tin. You trade?",
-			"Strong arms. Good for mining.",
-			"Envoy business. Not yours.",
-			"{mistlands}Mist is better. Still. Good place.",
-			"{ashlands}Charred come. Keep blade sharp."
+			"Oh, hello again, {player}.",
+			"What is it, {player}? I'm on envoy business, you know. Very important.",
+			"{village} isn't half bad. Loud, mind you, but not half bad.",
+			"Your fires burn nice and hot here. Good for the knees.",
+			"Is there any mead left? Asking for the whole envoy.",
+			"Got any copper to spare? Tin, maybe? We'd pay fairly. Fairly-ish.",
+			"You lot have strong arms. Ever thought of mining for a living?",
+			"Don't mind me, I'm only admiring your woodwork. Odd stuff, wood.",
+			"We'll be gone by the afternoon. Don't look so relieved.",
+			"Ever heard of Nidavellir, {player}? Finest halls in all the realms. Not that any of us will see them again.",
+			"{mistlands}I do miss the mist. Everything here is so... visible.",
+			"{ashlands}Keep your blade sharp, {player}. The Charred won't stay south forever."
 		};
 		internal static readonly string[] DvergrBusy =
 		{
-			"Later. Fight now!",
-			"Hm! Busy!"
+			"Not now, can't you see we're fighting?",
+			"Later! Fight first, chat after!"
 		};
 
 		/// <summary>
-		/// What the envoy's Ambassador says to a player talking to it, and when it's in a fight - in whole sentences, as
-		/// the one who speaks for the Dvergr
+		/// What the envoy's Ambassador says to a player talking to it, and when it's in a fight - formally, as the one who
+		/// speaks for the Dvergr
 		/// </summary>
 		internal static readonly string[] AmbassadorAnswers =
 		{
@@ -406,6 +409,7 @@ namespace VikingVillages
 			"You want to know what the Dvergr think of you? Ask me again in a hundred years.",
 			"Jarl {jarl} drives a hard bargain. I respect that.",
 			"Hm. You hold that weapon like you know how to use it. Good.",
+			"My elders still keep the old maps of Nidavellir, {player}. Whether they hope to use them, they will not say.",
 			"{mistlands}The mist grows, {player}. Your people should be ready for it.",
 			"{ashlands}The Charred will not stay in the south forever, {player}. Be ready."
 		};
@@ -422,38 +426,39 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] DvergrIdleTalk =
 		{
-			"Hm. Wood walls. Everywhere.",
-			"Long road here. Worth it. Maybe.",
-			"Good smoke. Someone cooks.",
-			"{village}. Busy place.",
-			"Vikings. Always shouting.",
-			"Too much sky here.",
-			"Mead later. Talk first.",
-			"No mines here. Strange.",
-			"Long way from home. Good mead, though.",
-			"Envoy work. Slow work.",
-			"{mistlands}No mist here. Feels bare.",
-			"{mistlands}Clear air. Can see too far.",
-			"{ashlands}Cool air here. Good for beards.",
-			"{ashlands}No ash. No Charred. Strange."
+			"So many wooden walls. Does nobody here worry about fire?",
+			"That was a long walk. I hope the mead is worth it.",
+			"Something smells good. Someone's cooking, and I want to know who.",
+			"{village} is a busy place. Do Vikings ever stop shouting?",
+			"There's too much sky up here. It makes my head spin.",
+			"Envoy work is slow work. Lots of nodding.",
+			"No mines anywhere? How do they live like this?",
+			"I wonder what the elders will make of this place...",
+			"A bit of sun on my face... Don't tell the others I liked it.",
+			"Nidavellir had halls like these. Well, bigger. And stone. And underground. So not much like these at all.",
+			"I wonder if anyone in Nidavellir still remembers us...",
+			"{mistlands}No mist at all here. I feel like everyone can see me.",
+			"{mistlands}The air's so clear you can see for miles. Unsettling, really.",
+			"{ashlands}Ah, cool air! My beard could weep.",
+			"{ashlands}No ash, no Charred, no lava. What do they even do for fun around here?"
 		};
 		internal static readonly string[] DvergrGreets =
 		{
-			"Hm. Viking.",
-			"You. Hello.",
-			"Greetings. From the Dvergr.",
-			"Hm. You live here?"
+			"Åtett! Hello there, Viking.",
+			"Oh, hello. Do you live here?",
+			"Greetings from the Dvergr!",
+			"Who goes there? Oh, it's just a Viking."
 		};
 		internal static readonly string[] DvergrGoodbyes =
 		{
-			"Hm. Go, then.",
-			"Farewell.",
-			"Until next visit.",
-			"Mind the road."
+			"Off you go, then.",
+			"Farewell, Viking.",
+			"Tettå. Until next visit.",
+			"Mind how you go out there."
 		};
 
 		/// <summary>
-		/// The same for the envoy's Ambassador, in whole sentences
+		/// The same for the envoy's Ambassador, said formally
 		/// </summary>
 		internal static readonly string[] AmbassadorIdleTalk =
 		{
@@ -462,6 +467,7 @@ namespace VikingVillages
 			"Wood burns. I would have built in stone. Still, it is a fine city.",
 			"A long road from home, but a friendly one at the end of it.",
 			"So many Vikings, and all of them talking at once.",
+			"In Nidavellir, an envoy was met with horns and banners. Here, with mead. I find I prefer the mead.",
 			"{mistlands}No mist here. I can see every roof in the city. Strange.",
 			"{ashlands}The air is cool here. My beard is grateful."
 		};
@@ -503,7 +509,7 @@ namespace VikingVillages
 		{
 			new[] { "It's quiet without the Dvergr.", "Quiet is how they'd like it." },
 			new[] { "I miss {envoy} already.", "Maybe next time the Dvergr come." },
-			new[] { "Do you think the Dvergr liked {village}?", "They said \"hm\". I think that's good." }
+			new[] { "Do you think the Dvergr liked {village}?", "They only grumbled about the noise twice. I think that's good." }
 		};
 
 		/// <summary>
@@ -513,11 +519,11 @@ namespace VikingVillages
 		{
 			"The Dvergr have sent an envoy, {player}. Mind your manners.",
 			"{envoy} came with the Dvergr, {player}. Go and say hello.",
-			"The Dvergr are visiting, {player}. Blunt folk, but friendly enough."
+			"The Dvergr are visiting, {player}. Grumpy folk, but friendly enough."
 		};
 		internal static readonly string[] VisitedAnswers =
 		{
-			"You missed the Dvergr envoy, {player}. Gruff folk, but good company.",
+			"You missed the Dvergr envoy, {player}. Grumblers, the lot of them, but good company.",
 			"{envoy} was here with the Dvergr, {player}. I hope they come back soon."
 		};
 

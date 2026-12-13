@@ -22,14 +22,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What the envoy's Dvergr rogues and mages say, in their few gruff words, with no name
+		/// What the envoy's Dvergr rogues and mages say, as the game's Dvergr talk, with no name
 		/// </summary>
 		internal static readonly string[] DvergrThanks =
 		{
-			"Hm. Shield. Good.",
-			"Ward. Thank you.",
-			"Hm. Strong magic.",
-			"Shield? For me? Hm. Kind."
+			"A ward? For me? That's kind of you.",
+			"Now that's proper magic. Thank you.",
+			"Ooh, it tingles! I rather like it.",
+			"Ha! Let them try their luck now."
 		};
 	}
 }

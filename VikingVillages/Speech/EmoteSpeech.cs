@@ -500,8 +500,8 @@ namespace VikingVillages
 			{ "pointme", new Lines { Known = new[] { "Me? I'm only the hired sword.", "Who, me? I'm just standing here." } } },
 			{ "thumbsup", new Lines { Known = new[] { "Ha. Good to see a friendly face out here.", "Right back at you, {0}." }, Stranger = new[] { "Hm. Thanks, traveler." } } },
 			{ "nonono", new Lines { Known = new[] { "I'm not doing anything, {0}. Just guarding.", "Don't look at me. I only stand here." } } },
-			{ "laugh", new Lines { Known = new[] { "Laugh it up. The Dvergr don't.", "Ha! Something funny in the mist?" } } },
-			{ "shrug", new Lines { Known = new[] { "Don't look at me. I only work here.", "Ask the Dvergr. Good luck getting an answer." } } },
+			{ "laugh", new Lines { Known = new[] { "Laugh it up. The Dvergr only laugh at their own jokes.", "Ha! Something funny in the mist?" } } },
+			{ "shrug", new Lines { Known = new[] { "Don't look at me. I only work here.", "Ask the Dvergr. Good luck getting a short answer." } } },
 			{ "cheer", new Lines { Known = new[] { "Ha! What are we cheering?", "Quiet, {0}! You'll wake the whole outpost." } } },
 			{ "roar", new Lines { Known = new[] { "Shh! You'll bring the seekers down on us.", "Easy, {0}! The Dvergr hate noise." } } },
 			{ "challenge", new Lines { Known = new[] { "I only fight for coin, {0}.", "Ha! The Dvergr don't pay me to fight you." }, Stranger = new[] { "I only fight for coin, traveler." } } },
@@ -528,7 +528,7 @@ namespace VikingVillages
 		internal static readonly Dictionary<string, Lines> AshlandsDvergr = new Dictionary<string, Lines>
 		{
 			{ "point", new Lines { Known = new[] { "Where? With all this smoke I can't see a thing.", "Hm? I don't see it, {0}." } } },
-			{ "laugh", new Lines { Known = new[] { "Laugh it up. The Dvergr don't.", "Ha! Something funny in the ash?" } } },
+			{ "laugh", new Lines { Known = new[] { "Laugh it up. The Dvergr only laugh at their own jokes.", "Ha! Something funny in the ash?" } } },
 			{ "roar", new Lines { Known = new[] { "Shh! You'll bring the Charred down on us.", "Easy, {0}! The Dvergr hate noise." } } },
 			{ "flex", new Lines { Known = new[] { "Very nice. The Dvergr aren't impressed by muscles.", "Ha! Save it for the Charred, {0}." } } },
 			{ "cry", new Lines { Known = new[] { "Is it the ash? It gets in everyone's eyes.", "Chin up, {0}. It's only smoke." }, Stranger = new[] { "Is it the ash? It gets in everyone's eyes." } } },

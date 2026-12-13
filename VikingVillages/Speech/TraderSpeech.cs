@@ -47,9 +47,10 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] DvergrTalk =
 		{
-			"We hire your Vikings to guard our towers. They eat a lot.",
-			"The Vikings who work for us are loud. But they fight.",
-			"Your Vikings build villages on the old farms. We build in stone."
+			"We hire some of your Vikings to guard our towers, you know. Good fighters. They eat like trolls, though.",
+			"The Vikings who work for us never stop singing. At least they can swing an axe.",
+			"Your Vikings are building villages on the old farms, I hear. In wood! We'd have used stone.",
+			"One of your Vikings asked me about Nidavellir. Took an hour to tell, and they still wanted more."
 		};
 
 		/// <summary>

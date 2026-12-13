@@ -1229,7 +1229,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Says goodbye as the envoy sets off - a Dvergr viking's farewell, or why it leaves at once when another of the
-		/// envoy died, or one of the Dvergr's, the Ambassador's in whole sentences
+		/// envoy died, or one of the Dvergr's, the Ambassador's said formally
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		private void SayGoodbye(ZDO zdo)

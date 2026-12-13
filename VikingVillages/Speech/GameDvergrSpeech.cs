@@ -3,8 +3,9 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What the game's Dvergr say to a player talking to them (see DvergrTalk) - giving their name the first time, in
-	/// their short gruff words, or in whole sentences from a city's Ambassador, and answering out in the world. Those of a
+	/// What the game's Dvergr say to a player talking to them (see DvergrTalk) - giving their name the first time, in the
+	/// chatty, grumbling way of the game's own lines, or formally from a city's Ambassador, and answering out in the
+	/// world. Those of a
 	/// Dvergr envoy answer with the envoy's lines once they know a player (see EnvoySpeech)
 	/// </summary>
 	/// <remarks>
@@ -23,16 +24,16 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] Introductions =
 		{
-			"Hm. {self}. That is me.",
-			"{self}. Remember it.",
-			"Name? {self}. Yours?",
-			"{self}, of the Dvergr. Hm.",
-			"They call me {self}. You?"
+			"Name's {self}, since you're asking. And who might you be?",
+			"I'm {self}. Pleased to meet you, I suppose.",
+			"{self}, at your service. Well, not really at your service, but you know what I mean.",
+			"They call me {self}. Try not to forget it.",
+			"Åtett! I'm {self}. Not many humans bother to ask."
 		};
 
 		/// <summary>
-		/// What a city's Ambassador says the first time a player talks to them, telling them their name - in whole
-		/// sentences, as the one who speaks for the Dvergr
+		/// What a city's Ambassador says the first time a player talks to them, telling them their name - formally, as
+		/// the one who speaks for the Dvergr
 		/// </summary>
 		internal static readonly string[] AmbassadorIntroductions =
 		{
@@ -46,19 +47,23 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] Answers =
 		{
-			"Hm. {player}.",
-			"You again. Want something?",
-			"Talk fast. Work waiting.",
-			"Copper? Tin? You trade?",
-			"Long day. Short rest.",
-			"Strong arms. Good for digging.",
-			"{mistlands}Our mine. Not yours.",
-			"{mistlands}Mist hides much. Careful.",
-			"{mistlands}Black marble. Good stone. Heavy.",
-			"{mistlands}Seekers near. Stay sharp.",
-			"{ashlands}Charred everywhere. Kill some.",
-			"{ashlands}Hot. Beard suffers.",
-			"{ashlands}Tower holds. For now."
+			"Oh, it's you again, {player}. Still alive, I see.",
+			"Back again, {player}? Don't tell me you've lost your way.",
+			"If you're looking for work, there's plenty. The pay's terrible, mind.",
+			"Got any copper to trade? Tin, maybe? No? Pity.",
+			"My feet are killing me. Don't suppose you've got a stool on you?",
+			"You've got strong arms for a human. Ever thought about digging for a living?",
+			"Our kin in Nidavellir must think us long dead by now. Maybe they're right.",
+			"Back in Nidavellir, they'd never believe the things we've seen out here...",
+			"{mistlands}We were digging these mines long before your people came, you know.",
+			"{mistlands}You never know what's lurking in this mist. Keep your wits about you.",
+			"{mistlands}Black marble's heavy work, but there's nothing finer to build with.",
+			"{mistlands}These mines are nothing next to the halls of Nidavellir. Still, they're ours now.",
+			"{mistlands}Watch out for the seekers, {player}. They don't take kindly to visitors.",
+			"{ashlands}The Charred are everywhere. Kill a few for me, would you?",
+			"{ashlands}I've sweated out half my beard today. The other half is thinking about it.",
+			"{ashlands}The tower still stands. The Charred keep trying, though.",
+			"{ashlands}Mind the lava, {player}. It doesn't give anything back."
 		};
 
 		/// <summary>

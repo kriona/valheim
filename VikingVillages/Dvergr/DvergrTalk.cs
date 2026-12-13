@@ -285,7 +285,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Answers a player talking to it out in the world, on its owner - busy in a fight, telling them its name the
-		/// first time (see Introduce), and otherwise a few gruff words (see GameDvergrSpeech.Answer)
+		/// first time (see Introduce), and otherwise a line of their own (see GameDvergrSpeech.Answer)
 		/// </summary>
 		/// <param name="player">The player</param>
 		private void AnswerPlayer(Player player)

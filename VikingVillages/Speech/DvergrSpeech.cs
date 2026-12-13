@@ -95,12 +95,12 @@ namespace VikingVillages
 		private static readonly string[] DayChat =
 		{
 			"The Dvergr pay well, {0}. In coin, mostly. Once in black metal.",
-			"I took this work at the harbor. A Dvergr said 'You. Axe. Coins.' That was the whole contract.",
+			"I took this work at the harbor. A Dvergr talked my ear off for an hour, and somewhere in there was a contract.",
 			"Don't touch their chests, {0}. I've seen what happens to folk who do.",
-			"The Dvergr say one word and mean ten. I've learned to read their beards.",
+			"The Dvergr grumble about everything. I've learned that means they're happy.",
 			"They hired me for my axe arm, {0}. I stay for the stew.",
 			"Every few days a Dvergr hands me a bag of coins and walks off. Best master I've ever had.",
-			"I tried to haggle my wages once. The Dvergr said 'No.' Then 'No' again, louder."
+			"I tried to haggle my wages once. The Dvergr laughed until their beards shook. Then they said no."
 		};
 		private static readonly string[] MistDayChat =
 		{

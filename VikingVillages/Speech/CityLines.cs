@@ -114,10 +114,10 @@ namespace VikingVillages
 			{ "How is {other} doing, {name}?", As("How is {other} doing, {name}?", "Same as ever. Still snores loud enough to wake the street.", "Ha! Some things never change.") },
 			{ "Does {other} still burn the bread, {name}?", As("Does {other} still sing in the tavern, {name}?", "Every night.", "Ha! It's good to be home.") },
 			{ "Ah, I've missed a good mead, {name}.", As("Ah, I've missed a good mead, {name}.", "Then you've come to the right city.", "So I hear.") },
-			{ "Mead?", As("Mead?", "In the tavern - help yourself!", "Hm. Later.") },
-			{ "Too loud, this village.", As("Too loud, this city.", "You get used to it.", "No.") },
+			{ "Is there any mead about? Asking for the whole envoy.", As("Is there any mead about? Asking for the whole envoy.", "In the tavern - help yourself!", "Ha! Later, maybe. Business first, apparently.") },
+			{ "Is it always this loud in your village?", As("Is it always this loud in your city?", "You get used to it.", "I very much doubt that.") },
 			{ "Keep your voice down - the Dvergr don't like noise.", As("Keep your voice down - the Dvergr don't like noise.", "In our own city?") },
-			{ "Hm. Wood walls. Everywhere.", As("Hm. Stone walls. Good.") },
+			{ "So many wooden walls. Does nobody here worry about fire?", As("Stone walls! Now this is a proper place to live.") },
 
 			// News a viking tells a player
 			{ "{player}, you beat the king of the fulings! I hear even his bones were bigger than our longhouse.", As("{player}, you beat the king of the fulings! I hear even his bones were bigger than the Jarl's house.") },

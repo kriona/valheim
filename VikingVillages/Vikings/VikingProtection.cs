@@ -70,8 +70,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a Viking, or one of a Dvergr envoy, just shielded by a player comment on it (see ShieldSpeech) - unless
 		/// another on this client has just commented on a shield from the same player, so one cast draws one comment.
-		/// A Viking, Dvergr Viking or the envoy's Ambassador thanks the player by name, and the envoy's other Dvergr in a
-		/// few gruff words
+		/// A Viking, Dvergr Viking or the envoy's Ambassador thanks the player by name, and the envoy's other Dvergr with
+		/// lines of their own, naming no one
 		/// </summary>
 		/// <param name="target">The creature shielded, owned by this client</param>
 		/// <param name="caster">The player who shielded it</param>
@@ -92,8 +92,8 @@ namespace VikingVillages
 				return;
 			}
 			EnvoyLife envoy = (viking ? null : target.GetComponent<EnvoyLife>());
-			bool gruff = (envoy != null && !envoy.IsAmbassador());
-			string line = LineMemory.ChooseFor(target, (gruff ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks));
+			bool dvergr = (envoy != null && !envoy.IsAmbassador());
+			string line = LineMemory.ChooseFor(target, (dvergr ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks));
 			if (line == null)
 			{
 				return;

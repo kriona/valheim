@@ -118,8 +118,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ListsHaveTheCityVersions()
 		{
-			string[] lines = { "Hm. Wood walls. Everywhere.", "Too much sky here.", "Am I a jarl now?" };
-			Assert.Equal(new[] { "Hm. Stone walls. Good.", "Too much sky here.", "Am I a jarl now?" }, CityLines.All(lines, true));
+			string[] lines = { "So many wooden walls. Does nobody here worry about fire?", "There's too much sky up here. It makes my head spin.", "Am I a jarl now?" };
+			Assert.Equal(new[] { "Stone walls! Now this is a proper place to live.", "There's too much sky up here. It makes my head spin.", "Am I a jarl now?" }, CityLines.All(lines, true));
 			Assert.Same(lines, CityLines.All(lines, false));
 			Assert.Empty(CityLines.All(new[] { "I found {forage} down by the river." }, true));
 		}
