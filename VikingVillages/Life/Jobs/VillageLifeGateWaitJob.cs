@@ -35,7 +35,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city Farmer's wait at a gate, or the Weaver's on a day the flax is ready to harvest (see
 		/// TendsFlaxOnly), once its wake-up jobs are done and it's time to set out to reach the gate by 5:55 (see
-		/// CityGateWait.LeaveHour) - the nearest gate with a farm outside it
+		/// CityGateWait.LeaveHour) - a Farmer at its own gate of those with a farm outside, one to each (see
+		/// CityGateWait.FarmerGate), and the Weaver at the nearest of them
 		/// </summary>
 		/// <returns>The job, or null for any other viking, before it's time, or in a city with no plan</returns>
 		private Job FindGateWaitWork()
@@ -57,7 +58,8 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
-			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Farms.Count, here);
+			int farms = Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length);
+			int gate = ((profession == CityProfessions.Profession.Farmer) ? CityGateWait.FarmerGate(FarmerRank(), farms) : CityGateWait.GateFor(plan.Walls.Gates, farms, here));
 			if (gate < 0)
 			{
 				return(null);
@@ -77,6 +79,18 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new GateWaitJob(this, spot, new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate));
+		}
+
+		/// <summary>
+		/// Finds the viking's place among its city's Farmers loaded here, in the order of their ZDOs, so every client puts
+		/// them in the same order
+		/// </summary>
+		/// <returns>Its place, from 0, or -1 when it isn't among them</returns>
+		private int FarmerRank()
+		{
+			List<Character> farmers = village.Vikings().FindAll((Character other) => other != null && other.m_nview != null && other.m_nview.IsValid() && !other.IsDead() && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Farmer);
+			farmers.Sort(CompareByZDO);
+			return(farmers.IndexOf(humanoid));
 		}
 
 		/// <summary>

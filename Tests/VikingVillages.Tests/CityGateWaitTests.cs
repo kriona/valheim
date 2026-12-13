@@ -32,7 +32,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Farmers wait inside the nearest gate with a farm, spread across its road
+		/// Checks that the Farmers are split between the gates with a farm, one to each, any past the last starting over
+		/// from the first, and none for a viking that isn't a Farmer or a city with no farm
+		/// </summary>
+		[Fact]
+		public void OneFarmerToEachFarmGate()
+		{
+			Assert.Equal(0, CityGateWait.FarmerGate(0, 2));
+			Assert.Equal(1, CityGateWait.FarmerGate(1, 2));
+			Assert.Equal(0, CityGateWait.FarmerGate(2, 2));
+			Assert.Equal(0, CityGateWait.FarmerGate(1, 1));
+			Assert.Equal(-1, CityGateWait.FarmerGate(-1, 2));
+			Assert.Equal(-1, CityGateWait.FarmerGate(0, 0));
+		}
+
+		/// <summary>
+		/// Checks that the Weaver waits inside the nearest gate with a farm, and the Farmers spread across its road
 		/// </summary>
 		[Fact]
 		public void WaitsInsideTheNearestFarmGate()
