@@ -82,7 +82,7 @@ namespace VikingVillages
 			int noWay = 0;
 			foreach (Vector3 spot in Sidesteps.Ring(from))
 			{
-				if (!NavmeshPoints.FindValidPoint(out Vector3 snapped, spot, SidestepSnap, Pathfinding.AgentType.Humanoid))
+				if (!NavmeshPoints.FindValidPoint(out Vector3 snapped, spot, SidestepSnap, ai.m_pathAgentType))
 				{
 					offNavmesh++;
 				}
@@ -213,7 +213,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!NavmeshPoints.FindValidPoint(out Vector3 floor, slide, SidestepSnap, Pathfinding.AgentType.Humanoid) || Mathf.Abs(floor.y - from.y) > SidestepRise)
+			if (!NavmeshPoints.FindValidPoint(out Vector3 floor, slide, SidestepSnap, ai.m_pathAgentType) || Mathf.Abs(floor.y - from.y) > SidestepRise)
 			{
 				return(false);
 			}
