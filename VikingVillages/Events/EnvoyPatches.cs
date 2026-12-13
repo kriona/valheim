@@ -7,22 +7,87 @@ namespace VikingVillages
 	/// <summary>
 	/// Runs the day of one of a Dvergr envoy once the game's AI has had its update, so the game's AI still finds and
 	/// fights its enemies while the envoy's life moves it the rest of the time (see EnvoyLife) - but not while it's
-	/// taken over for a handshake on command (see ForcedShake)
+	/// taken over for a handshake on command (see ForcedShake). In a city, its rogues and mages open the doors in their
+	/// way and close them behind them, as vikings do (see EnvoyLife.UsesDoors)
 	/// </summary>
 	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
 	public static class EnvoyAIPatch
 	{
 		/// <summary>
-		/// Runs the envoy's life after the AI's update
+		/// Opens and closes the doors in its way, then runs the envoy's life after the AI's update
 		/// </summary>
 		/// <param name="__instance">The creature's AI</param>
 		/// <param name="dt">Seconds since the last update</param>
 		private static void Postfix(MonsterAI __instance, float dt)
 		{
 			EnvoyLife life = EnvoyLife.Of(__instance);
-			if (life != null && !ForcedShake.Has(__instance.m_character))
+			if (life == null)
+			{
+				return;
+			}
+			if (life.UsesDoors())
+			{
+				VikingDoors.Update(__instance.m_character, false);
+			}
+			if (!ForcedShake.Has(__instance.m_character))
 			{
 				life.AfterAI(dt);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Walks one of a Dvergr envoy's rogues and mages in a city through doors the way PC vikings walk through them (see
+	/// VikingDoors.Steer) - to the point before a door on its way, then straight through the doorway - wherever its life
+	/// or the game's AI moves it, into the Jarl's house, a shop or out after an enemy
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.MoveTo))]
+	public static class EnvoyDoorPatch
+	{
+		/// <summary>
+		/// Moves one whose way goes through a door toward the door in place of where it's going - straight through the
+		/// doorway once it's lined up, skipping the game's move, or otherwise sending the game's move to the point before
+		/// the door, where it has to get all the way to
+		/// </summary>
+		/// <param name="__instance">The AI moving</param>
+		/// <param name="point">Where it's going, set to the point before the door</param>
+		/// <param name="dist">How near there counts as there, set to the least</param>
+		/// <param name="run">True to run</param>
+		/// <param name="__result">Set to false, as it isn't there yet, when the game's move is skipped</param>
+		/// <param name="__state">Set to whether it was sent toward a door</param>
+		/// <returns>False to skip the game's move</returns>
+		private static bool Prefix(BaseAI __instance, ref Vector3 point, ref float dist, bool run, ref bool __result, out bool __state)
+		{
+			__state = false;
+			EnvoyLife life = EnvoyLife.Of(__instance);
+			if (life == null || !life.UsesDoors() || !VikingDoors.Steer(__instance.m_character, point, out Vector3 waypoint, out bool direct))
+			{
+				return(true);
+			}
+			__state = true;
+			if (direct)
+			{
+				Vector3 way = waypoint - __instance.transform.position;
+				way.y = 0f;
+				__instance.MoveTowards(way, run);
+				__result = false;
+				return(false);
+			}
+			point = waypoint;
+			dist = 0f;
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a move sent toward a door say it isn't where it was going yet, though it may be at the door
+		/// </summary>
+		/// <param name="__state">Whether it was sent toward a door</param>
+		/// <param name="__result">Whether it's there</param>
+		private static void Postfix(bool __state, ref bool __result)
+		{
+			if (__state)
+			{
+				__result = false;
 			}
 		}
 	}

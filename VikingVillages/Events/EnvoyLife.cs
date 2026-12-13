@@ -337,6 +337,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether it opens and walks through doors the way PC vikings do (see VikingDoors), on its owner - one of
+		/// the game's Dvergr of an envoy visiting a city, which goes into the city's buildings: the Jarl's house, the
+		/// Merchant's shop and the others. Its Dvergr vikings walk through them as vikings
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool UsesDoors()
+		{
+			if (character == null || character is LivingVikingBody || character.m_flying || nview == null || !nview.IsValid() || !nview.IsOwner())
+			{
+				return(false);
+			}
+			Village host = Host();
+			return(host != null && host.IsCity());
+		}
+
+		/// <summary>
 		/// Tells it, on every client, that another of the envoy died, and where - its owner notes it so it leaves
 		/// </summary>
 		/// <param name="at">Where it died</param>
