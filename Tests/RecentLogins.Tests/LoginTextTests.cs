@@ -1,0 +1,98 @@
+using System;
+using RecentLogins.Logins;
+using RecentLogins.Menu;
+
+namespace RecentLogins.Tests
+{
+	/// <summary>
+	/// Tests the text on a login's card and how long ago it says a login was played
+	/// </summary>
+	public class LoginTextTests
+	{
+		private static readonly DateTime Now = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+
+		[Fact]
+		public void LocalWorldShowsCharacterThenWorld()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
+			string[] lines = LoginText.Card(login, Now).Split('\n');
+			Assert.Equal(2, lines.Length);
+			Assert.EndsWith("<noparse>Kriona</noparse>", lines[0]);
+			Assert.Contains("<noparse>Midgard</noparse>", lines[1]);
+			Assert.DoesNotContain("(", lines[1]);
+		}
+
+		[Fact]
+		public void EachLineIsLedByItsLabel()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3) };
+			string[] lines = LoginText.Card(login, Now).Split('\n');
+			Assert.Equal(3, lines.Length);
+			Assert.True(lines[0].IndexOf(LoginText.PlayerLabel) >= 0 && lines[0].IndexOf(LoginText.PlayerLabel) < lines[0].IndexOf("Kriona"));
+			Assert.True(lines[1].IndexOf(LoginText.WorldLabel) >= 0 && lines[1].IndexOf(LoginText.WorldLabel) < lines[1].IndexOf("Midgard"));
+			Assert.True(lines[2].IndexOf(LoginText.LastPlayedLabel) >= 0 && lines[2].IndexOf(LoginText.LastPlayedLabel) < lines[2].IndexOf("3 hours ago"));
+		}
+
+		[Fact]
+		public void LocalWorldWithoutANameShowsItsFile()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard" };
+			Assert.Contains("<noparse>midgard</noparse>", LoginText.Card(login, Now));
+		}
+
+		[Fact]
+		public void ServerWorldShowsTheServerInPlaceOfTheWorld()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldName = "Dedicated", ServerKey = "Dedicated/1.2.3.4:2456", ServerName = "<b>Our Server" };
+			string[] lines = LoginText.Card(login, Now).Split('\n');
+			Assert.Contains("<noparse><b>Our Server</noparse>", lines[1]);
+			Assert.True(lines[1].IndexOf(LoginText.ServerLabel) >= 0 && lines[1].IndexOf(LoginText.ServerLabel) < lines[1].IndexOf("Our Server"));
+			Assert.DoesNotContain("Dedicated", string.Join("\n", lines));
+			Assert.DoesNotContain(LoginText.WorldLabel, string.Join("\n", lines));
+		}
+
+		[Fact]
+		public void UnknownLastPlayedLeavesItsLineOut()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
+			Assert.DoesNotContain(LoginText.LastPlayedLabel, LoginText.Card(login, Now));
+		}
+
+		[Theory]
+		[InlineData(0, "just now")]
+		[InlineData(59, "just now")]
+		[InlineData(60, "1 minute ago")]
+		[InlineData(5 * 60 + 30, "5 minutes ago")]
+		[InlineData(60 * 60, "1 hour ago")]
+		[InlineData(23 * 60 * 60 + 59 * 60, "23 hours ago")]
+		[InlineData(24 * 60 * 60, "yesterday")]
+		[InlineData(47 * 60 * 60, "yesterday")]
+		[InlineData(48 * 60 * 60, "2 days ago")]
+		[InlineData(30 * 24 * 60 * 60, "30 days ago")]
+		public void AgoSaysHowLongAgoInWords(int secondsAgo, string expected)
+		{
+			Assert.Equal(expected, LoginText.Ago(Now.AddSeconds(-secondsAgo), Now));
+		}
+
+		[Fact]
+		public void AgoGivesTheDateAfterAMonth()
+		{
+			string text = LoginText.Ago(new DateTime(2026, 3, 4, 12, 0, 0, DateTimeKind.Utc), Now);
+			Assert.Contains("2026", text);
+			Assert.StartsWith("Mar ", text);
+		}
+
+		[Fact]
+		public void AgoCountsATimeAheadOfNowAsJustNow()
+		{
+			Assert.Equal("just now", LoginText.Ago(Now.AddMinutes(5), Now));
+		}
+
+		[Fact]
+		public void EmptyNameStaysEmpty()
+		{
+			Assert.Equal("", LoginText.Plain(null));
+			Assert.Equal("", LoginText.Plain(""));
+		}
+	}
+}

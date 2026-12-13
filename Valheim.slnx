@@ -6,6 +6,7 @@
     <Project Path="Tests/LightColor.Tests/LightColor.Tests.csproj" />
     <Project Path="Tests/Loadstone.Tests/Loadstone.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
+    <Project Path="Tests/RecentLogins.Tests/RecentLogins.Tests.csproj" />
     <Project Path="Tests/SnapPoints.Tests/SnapPoints.Tests.csproj" />
     <Project Path="Tests/TorchChores.Tests/TorchChores.Tests.csproj" />
     <Project Path="Tests/TweakStats.Tests/TweakStats.Tests.csproj" />
@@ -21,6 +22,7 @@
   <Project Path="Loadstone/Loadstone.csproj" />
   <Project Path="LockSigns/LockSigns.csproj" />
   <Project Path="QuickFill/QuickFill.csproj" />
+  <Project Path="RecentLogins/RecentLogins.csproj" />
   <Project Path="SafeSneak/SafeSneak.csproj" />
   <Project Path="SkillProgress/SkillProgress.csproj" />
   <Project Path="SnapPoints/SnapPoints.csproj" />

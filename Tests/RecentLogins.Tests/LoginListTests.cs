@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using RecentLogins.Logins;
+
+namespace RecentLogins.Tests
+{
+	/// <summary>
+	/// Tests adding and removing logins and reading and writing the list
+	/// </summary>
+	public class LoginListTests
+	{
+		/// <summary>
+		/// A login to a world of the player's own
+		/// </summary>
+		/// <param name="character">The character's file and name</param>
+		/// <param name="world">The world's file and name</param>
+		/// <returns>The login</returns>
+		private static Login Local(string character, string world)
+		{
+			return(new Login { CharacterFile = character, CharacterName = character, WorldFile = world, WorldName = world });
+		}
+
+		/// <summary>
+		/// A login to a world on a server
+		/// </summary>
+		/// <param name="character">The character's file and name</param>
+		/// <param name="world">The world's name</param>
+		/// <param name="server">The server's key and name</param>
+		/// <returns>The login</returns>
+		private static Login OnServer(string character, string world, string server)
+		{
+			return(new Login { CharacterFile = character, CharacterName = character, WorldName = world, ServerKey = server, ServerName = server });
+		}
+
+		[Fact]
+		public void AddPutsTheLoginFirst()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			Assert.Equal(new[] { "Asgard", "Midgard" }, logins.ConvertAll(l => l.WorldFile));
+		}
+
+		[Fact]
+		public void AddingTheSameCharacterAndWorldMovesItFirst()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			Assert.True(LoginList.Add(logins, Local("Kriona", "Midgard")));
+			Assert.Equal(new[] { "Midgard", "Asgard" }, logins.ConvertAll(l => l.WorldFile));
+		}
+
+		[Fact]
+		public void TheSameCharacterInOtherWorldsIsKeptForEach()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Dedicated/1.2.3.4:2456"));
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Dedicated/5.6.7.8:2456"));
+			LoginList.Add(logins, OnServer("Kriona", "Vanaheim", "Dedicated/5.6.7.8:2456"));
+			Assert.Equal(4, logins.Count);
+		}
+
+		[Fact]
+		public void AddingTheFirstLoginAgainChangesNothing()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			Assert.False(LoginList.Add(logins, Local("Kriona", "Midgard")));
+		}
+
+		[Fact]
+		public void AddingTheFirstLoginWithANewServerNameUpdatesIt()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Steam/1"));
+			Login renamed = OnServer("Kriona", "Midgard", "Steam/1");
+			renamed.ServerName = "Our Server";
+			Assert.True(LoginList.Add(logins, renamed));
+			Assert.Single(logins);
+			Assert.Equal("Our Server", logins[0].ServerName);
+		}
+
+		[Fact]
+		public void FileNamesMatchIgnoringCase()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("kriona", "MIDGARD"));
+			Assert.Single(logins);
+		}
+
+		[Fact]
+		public void AddKeepsAtMostMaxKept()
+		{
+			List<Login> logins = new List<Login>();
+			for (int i = 0; i < LoginList.MaxKept + 5; i++)
+			{
+				LoginList.Add(logins, Local("Kriona", "World" + i));
+			}
+			Assert.Equal(LoginList.MaxKept, logins.Count);
+			Assert.Equal("World" + (LoginList.MaxKept + 4), logins[0].WorldFile);
+		}
+
+		[Fact]
+		public void RemoveWorldTakesOutOnlyThatLocalWorld()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Hagen", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Steam/1"));
+			Assert.Equal(2, LoginList.RemoveWorld(logins, "midgard"));
+			Assert.Equal(2, logins.Count);
+			Assert.Contains(logins, l => l.WorldFile == "Asgard");
+			Assert.Contains(logins, l => !l.IsLocal && l.WorldName == "Midgard");
+		}
+
+		[Fact]
+		public void RemoveCharacterTakesOutTheirLoginsInEveryWorld()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Steam/1"));
+			LoginList.Add(logins, Local("Hagen", "Midgard"));
+			Assert.Equal(2, LoginList.RemoveCharacter(logins, "Kriona"));
+			Assert.Single(logins);
+			Assert.Equal("Hagen", logins[0].CharacterFile);
+		}
+
+		[Fact]
+		public void WrittenListParsesBack()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, OnServer("Hagen", "Vanaheim", "Dedicated/[::1]:2456"));
+			List<Login> parsed = LoginList.Parse(LoginList.Write(logins));
+			Assert.Equal(2, parsed.Count);
+			for (int i = 0; i < logins.Count; i++)
+			{
+				Assert.True(logins[i].SameShown(parsed[i]));
+			}
+		}
+
+		[Fact]
+		public void TabsAndLineBreaksInNamesBecomeSpaces()
+		{
+			Login login = OnServer("Kriona", "Midgard", "Steam/1");
+			login.ServerName = "Our\tServer\r\nWelcome";
+			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login }));
+			Assert.Single(parsed);
+			Assert.Equal("Our Server  Welcome", parsed[0].ServerName);
+		}
+
+		[Fact]
+		public void ParseSkipsBrokenLinesAndRepeats()
+		{
+			string text = "Kriona\tKriona\tMidgard\tMidgard\t\t\r\n"
+				+ "short\tline\n"
+				+ "\tNo File\tAsgard\tAsgard\t\t\n"
+				+ "\n"
+				+ "Kriona\tKriona Old\tMidgard\tMidgard\t\t\n"
+				+ "Hagen\tHagen\t\tVanaheim\tSteam/1\tOur Server\n";
+			List<Login> logins = LoginList.Parse(text);
+			Assert.Equal(2, logins.Count);
+			Assert.Equal("Kriona", logins[0].CharacterName);
+			Assert.Equal("Our Server", logins[1].ServerName);
+		}
+
+		[Fact]
+		public void LastPlayedParsesBack()
+		{
+			Login login = Local("Kriona", "Midgard");
+			login.LastPlayed = new DateTime(2026, 12, 13, 18, 45, 12, DateTimeKind.Utc);
+			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login }));
+			Assert.Equal(login.LastPlayed, parsed[0].LastPlayed);
+			Assert.Equal(DateTimeKind.Utc, parsed[0].LastPlayed.Kind);
+		}
+
+		[Fact]
+		public void UnknownLastPlayedIsWrittenEmptyAndParsesBack()
+		{
+			Login login = Local("Kriona", "Midgard");
+			string text = LoginList.Write(new List<Login> { login });
+			Assert.EndsWith("\t\n", text);
+			Assert.Equal(DateTime.MinValue, LoginList.Parse(text)[0].LastPlayed);
+		}
+
+		[Fact]
+		public void LineWithoutLastPlayedReadsAsUnknown()
+		{
+			List<Login> logins = LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\n");
+			Assert.Single(logins);
+			Assert.Equal(DateTime.MinValue, logins[0].LastPlayed);
+		}
+
+		[Fact]
+		public void BrokenLastPlayedReadsAsUnknown()
+		{
+			Assert.Equal(DateTime.MinValue, LoginList.ParseTime("yesterday"));
+			Assert.Equal(DateTime.MinValue, LoginList.ParseTime(""));
+		}
+
+		[Fact]
+		public void PlayedSetsTheTimeWithoutMovingTheLogin()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			DateTime time = new DateTime(2026, 12, 13, 20, 0, 0, DateTimeKind.Utc);
+			Assert.True(LoginList.Played(logins, Local("Kriona", "Midgard"), time));
+			Assert.Equal("Midgard", logins[1].WorldFile);
+			Assert.Equal(time, logins[1].LastPlayed);
+			Assert.False(LoginList.Played(logins, Local("Kriona", "Midgard"), time));
+		}
+
+		[Fact]
+		public void PlayedIgnoresALoginNotInTheList()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			Assert.False(LoginList.Played(logins, Local("Kriona", "Asgard"), DateTime.UtcNow));
+		}
+
+		[Fact]
+		public void AddingTheFirstLoginAgainWithANewTimeUpdatesIt()
+		{
+			List<Login> logins = new List<Login>();
+			Login first = Local("Kriona", "Midgard");
+			first.LastPlayed = new DateTime(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc);
+			LoginList.Add(logins, first);
+			Login again = Local("Kriona", "Midgard");
+			again.LastPlayed = new DateTime(2026, 12, 13, 11, 0, 0, DateTimeKind.Utc);
+			Assert.True(LoginList.Add(logins, again));
+			Assert.Single(logins);
+			Assert.Equal(again.LastPlayed, logins[0].LastPlayed);
+		}
+
+		[Fact]
+		public void RenameServerNamesEveryLoginOnThatServerOnly()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, OnServer("Kriona", "Dedicated", "Dedicated/1.2.3.4:2456"));
+			LoginList.Add(logins, OnServer("Hagen", "Dedicated", "Dedicated/1.2.3.4:2456"));
+			LoginList.Add(logins, OnServer("Kriona", "Dedicated", "Dedicated/5.6.7.8:2456"));
+			LoginList.Add(logins, Local("Kriona", "Dedicated/1.2.3.4:2456"));
+			Assert.True(LoginList.RenameServer(logins, "Dedicated/1.2.3.4:2456", "Our Server"));
+			Assert.Equal(2, logins.FindAll(l => l.ServerName == "Our Server").Count);
+			Assert.Equal("Dedicated/5.6.7.8:2456", logins.Find(l => l.ServerKey == "Dedicated/5.6.7.8:2456").ServerName);
+			Assert.False(LoginList.RenameServer(logins, "Dedicated/1.2.3.4:2456", "Our Server"));
+		}
+
+		[Fact]
+		public void ParseHandlesMissingText()
+		{
+			Assert.Empty(LoginList.Parse(null));
+			Assert.Empty(LoginList.Parse(""));
+		}
+	}
+}
