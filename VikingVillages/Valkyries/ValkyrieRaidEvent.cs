@@ -220,6 +220,12 @@ namespace VikingVillages
 			record.Set(MiddleKey, raid.m_pos);
 			askedToken = 0L;
 			nextAsk = 0f;
+			if (AtCity(raid))
+			{
+				record.Set(StateKey, (int)State.None);
+				Plugin.Log.LogInfo(Name + ": the " + raid.m_name + " raid at " + raid.m_pos.ToString("F0") + " reaches a city, so the valkyries don't come");
+				return;
+			}
 			float roll = Random.value;
 			bool happens = ValkyrieRaidRules.Happens(roll);
 			record.Set(StateKey, (int)(happens ? State.Waiting : State.None));
@@ -228,6 +234,23 @@ namespace VikingVillages
 			{
 				TestLog.Count("Events", "Valkyrie raid assists rolled");
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a raid's area reaches over any city (see ValkyrieRaidRules.ReachesCity)
+		/// </summary>
+		/// <param name="raid">The raid</param>
+		/// <returns>True when it does</returns>
+		private static bool AtCity(RandomEvent raid)
+		{
+			foreach (CityMoat.Site site in CityMoat.Sites())
+			{
+				if (ValkyrieRaidRules.ReachesCity(site.Plan.Site, site.Origin, raid.m_pos, raid.m_eventRange))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -347,6 +370,11 @@ namespace VikingVillages
 				ZRoutedRpc.instance.InvokeRoutedRPC(sender, ToldRpc, Name + ": no drake raid is on - start one first, like with the game's event army_moder");
 				return;
 			}
+			if (AtCity(raid))
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(sender, ToldRpc, Name + ": the " + raid.m_name + " raid reaches a city, which the valkyries never come to");
+				return;
+			}
 			if (record == null)
 			{
 				Load();
@@ -404,6 +432,10 @@ namespace VikingVillages
 				return(Name + ": no drake raid is on");
 			}
 			string text = Name + ": the " + raid.m_name + " raid is on at " + raid.m_pos.ToString("F0");
+			if (AtCity(raid))
+			{
+				return(text + ", reaching a city, so the valkyries don't come");
+			}
 			if (!ValkyrieRaidRules.SameRaid(raid.m_name, raid.m_pos, record.GetString(RaidKey, ""), record.GetVec3(MiddleKey, Vector3.zero)))
 			{
 				return(text + ", not rolled for yet");

@@ -391,13 +391,14 @@ A Sailing ship broken at sea is built again by its own crew.
 
 | Chance | Cooldown | Where | Comes |
 | --- | --- | --- | --- |
-| 33% a drake raid | None | The drake raid | As the raid starts |
+| 33% a drake raid, never one on a city | None | The drake raid | As the raid starts |
 
 2 PC Vikings of the Mistlands, each riding a valkyrie, fly in to help fight a drake raid - the game's raid that sends drakes. It's [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s valkyries they ride, so it only happens with that installed and on, on the server and on the player's game.
 
 **How it's rolled**
 
 - Each drake raid rolls once, as the server first sees it on. The raid it rolled for is kept by the server, so a raid that carries on after the world is saved and loaded again isn't rolled for again
+- A raid whose area reaches over a city's ground never brings them, since the city's own Vikings defend it
 - When it comes up, the server asks the game of a player in the raid to send them, asking again 30 seconds later when it can't, taking each player in the raid in turn. A raid with no player in it waits for one
 
 **Coming in**

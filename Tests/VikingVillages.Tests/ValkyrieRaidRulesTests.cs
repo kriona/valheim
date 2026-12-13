@@ -39,6 +39,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a raid reaches a city when its middle is on the city's ground or its area reaches over the edge of
+		/// it, side or corner, and not when its area stops short of it
+		/// </summary>
+		/// <param name="x">The raid's middle along the world's x</param>
+		/// <param name="z">Its middle along the world's z</param>
+		/// <param name="expected">Whether it reaches the city</param>
+		[Theory]
+		[InlineData(1000f, 2000f, true)]
+		[InlineData(1250f, 2000f, true)]
+		[InlineData(1251f, 2000f, false)]
+		[InlineData(1000f, 1750f, true)]
+		[InlineData(1220f, 2220f, true)]
+		[InlineData(1240f, 2240f, false)]
+		public void ReachesACityOverItsEdge(float x, float z, bool expected)
+		{
+			CityLayout.Box site = CityLayout.Box.Of(new Vector2(-150f, -150f), new Vector2(150f, 150f));
+			Vector3 origin = new Vector3(1000f, 40f, 2000f);
+			Assert.Equal(expected, ValkyrieRaidRules.ReachesCity(site, origin, new Vector3(x, 0f, z), 100f));
+		}
+
+		/// <summary>
 		/// Checks that the two valkyries hover on either side of the raid's middle, across from the way they came in,
 		/// HoverHeight over the ground
 		/// </summary>

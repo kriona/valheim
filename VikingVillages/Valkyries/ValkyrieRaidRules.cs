@@ -102,6 +102,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a raid's area reaches over a city's ground - the valkyries never come to a raid on a city, which
+		/// its own Vikings defend
+		/// </summary>
+		/// <param name="site">The city's ground, in its own coordinates</param>
+		/// <param name="origin">Where the city's coordinates start in the world</param>
+		/// <param name="middle">The raid's middle</param>
+		/// <param name="reach">How far the raid's area reaches from its middle, in meters</param>
+		/// <returns>True when it does</returns>
+		public static bool ReachesCity(CityLayout.Box site, Vector3 origin, Vector3 middle, float reach)
+		{
+			Vector2 point = new Vector2(middle.x - origin.x, middle.z - origin.z);
+			Vector2 nearest = Vector2.Max(site.Min, Vector2.Min(site.Max, point));
+			return((point - nearest).sqrMagnitude <= reach * reach);
+		}
+
+		/// <summary>
 		/// Checks whether two raids are the same one, by their name and their middle - the server picks a raid's middle as
 		/// it starts, and it stays put, saved with the world
 		/// </summary>
