@@ -22,6 +22,7 @@
 - With Viking Villages installed, the new City Viking Max Distance setting sets how far away its Vikings inside a city's walls get a marker, so a city's crowd can be marked closer in than Vikings elsewhere. 0, the default, uses Passive or Hostile Max Distance as before
 - With Items On Ground, items of the same kind lying within 3 meters of each other share one marker once they're farther away than the new Item Group Distance setting, default 15 meters, named like "Wood (x5)". 0 never groups them
 - Markers that overlap are drawn nearest on top, with a talking creature's marker over the rest, and the game's own names, health bars and alert icons and the hammer's build menu are drawn over the markers - though the names and health bars go behind the large map and the loading screen while either shows
+- Markers and the game's names and health bars are hidden as you log out, rather than staying on the black screen while the main menu loads
 
 ## 1.11.0
 - Support portals, with the All Portals switch, off by default, and the Portal Color setting, default #B08EFF (lavendar). Still not changing the mod name

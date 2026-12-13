@@ -695,14 +695,21 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Whether the game's black loading screen is shown, as it is while teleporting, sleeping or dead
+		/// Whether the game's black loading screen is shown, as it is while teleporting, sleeping or dead, or the game is
+		/// logging out or quitting
 		/// </summary>
 		/// <remarks>
-		/// The loading screen is part of the HUD canvas, which the markers' canvas sorts above
+		/// The loading screen is part of the HUD canvas, which the markers' canvas sorts above. Logging out turns it on in
+		/// the HUD's LateUpdate, which can run after the markers are placed, and the start scene loads before another
+		/// frame is drawn, so the frame drawn then stays on screen while it loads
 		/// </remarks>
-		/// <returns>True when the loading screen is shown, even while it is fading in or out</returns>
+		/// <returns>True when the loading screen is shown, even while it is fading in or out, or the game is shutting down</returns>
 		private static bool IsLoadingScreenShown()
 		{
+			if (Game.instance != null && Game.instance.IsShuttingDown())
+			{
+				return(true);
+			}
 			Hud hud = Hud.instance;
 			return(hud != null && hud.m_loadingScreen != null && hud.m_loadingScreen.gameObject.activeSelf);
 		}

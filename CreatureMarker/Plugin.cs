@@ -83,7 +83,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Places the markers on screen and on the map, called once the camera has moved for the frame so the markers
-		/// track the creatures' final positions
+		/// track the creatures' final positions - none while the game logs out or quits, whose creatures are being
+		/// destroyed
 		/// </summary>
 		internal static void UpdateMarkers()
 		{
@@ -92,7 +93,14 @@ namespace CreatureMarker
 			{
 				return;
 			}
-			CreatureConfig.GetMarked(player, instance.marked);
+			if (Game.instance != null && Game.instance.IsShuttingDown())
+			{
+				instance.marked.Clear();
+			}
+			else
+			{
+				CreatureConfig.GetMarked(player, instance.marked);
+			}
 			instance.markers.Update(instance.marked, player);
 			instance.mapMarkers.Update(instance.marked, player);
 		}

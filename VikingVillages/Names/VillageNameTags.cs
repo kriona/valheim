@@ -67,8 +67,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Shows each named village's name over its fire while the player is near and it's on screen, and hides the rest
-		/// - call it once the camera has moved for the frame
+		/// Shows each named village's name over its fire while the player is near and it's on screen, and hides the rest,
+		/// hiding them all once the game starts logging out or quitting - call it once the camera has moved for the frame
 		/// </summary>
 		public static void Place()
 		{
@@ -86,7 +86,8 @@ namespace VikingVillages
 				tags.Clear();
 			}
 			shown.Clear();
-			if (camera != null && player != null && ServerCheck.Active)
+			bool shuttingDown = (Game.instance != null && Game.instance.IsShuttingDown());
+			if (camera != null && player != null && ServerCheck.Active && !shuttingDown)
 			{
 				foreach (Village village in Village.Loaded())
 				{

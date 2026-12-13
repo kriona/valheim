@@ -74,11 +74,17 @@ namespace Kriona.Talk
 		}
 
 		/// <summary>
-		/// Checks whether the big map or the black loading screen shows - the loading screen even while it fades in or out
+		/// Checks whether the big map or the black loading screen shows - the loading screen even while it fades in or
+		/// out, and from the moment the game starts logging out or quitting, since the HUD only turns it on in its
+		/// LateUpdate and the frame drawn then stays on screen while the start scene loads
 		/// </summary>
 		/// <returns>True when either does</returns>
 		private static bool Covered()
 		{
+			if (Game.instance != null && Game.instance.IsShuttingDown())
+			{
+				return(true);
+			}
 			Hud hud = Hud.instance;
 			bool loading = (hud != null && hud.m_loadingScreen != null && hud.m_loadingScreen.gameObject.activeSelf);
 			return(loading || Minimap.IsOpen());

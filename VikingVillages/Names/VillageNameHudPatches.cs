@@ -84,6 +84,25 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Hides the name of the village the player is in as the game starts logging out or quitting (see VillageNameHud)
+	/// </summary>
+	/// <remarks>
+	/// The name may already have been placed this frame, and the start scene loads before another frame is drawn, so
+	/// the frame drawn now stays on screen, black from the HUD's loading screen, while it loads
+	/// </remarks>
+	[HarmonyPatch(typeof(Game), nameof(Game.Shutdown))]
+	public static class VillageNameShutdownPatch
+	{
+		/// <summary>
+		/// Hides the name
+		/// </summary>
+		private static void Postfix()
+		{
+			VillageNameHud.Hide();
+		}
+	}
+
+	/// <summary>
 	/// Notes where Clock Mod's clock text sits in its window as it draws it, for the village name to go in its spot
 	/// (see VillageNameHud) - only patched when Clock Mod is installed
 	/// </summary>

@@ -226,8 +226,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks for the village the local player is inside every LookInterval seconds, and shows its name where the
-		/// clock's text starts, or at the top middle of the screen with no clock, while the HUD shows - inside a city's
-		/// walls with the time under it, unless Clock Mod shows the time already
+		/// clock's text starts, or at the top middle of the screen with no clock, while the HUD shows and the game isn't
+		/// logging out or quitting (see VillageNameShutdownPatch) - inside a city's walls with the time under it, unless
+		/// Clock Mod shows the time already
 		/// </summary>
 		public static void Update()
 		{
@@ -238,7 +239,8 @@ namespace VikingVillages
 				showTime = (inCity && !ClockShowsTimeNow());
 			}
 			EnemyHud hud = EnemyHud.instance;
-			if (name.Length == 0 || hud == null || hud.m_hudRoot == null || Hud.instance == null || !Hud.instance.IsVisible())
+			bool shuttingDown = (Game.instance != null && Game.instance.IsShuttingDown());
+			if (name.Length == 0 || shuttingDown || hud == null || hud.m_hudRoot == null || Hud.instance == null || !Hud.instance.IsVisible())
 			{
 				Hide();
 				return;
