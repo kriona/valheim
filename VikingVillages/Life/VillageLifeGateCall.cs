@@ -110,7 +110,7 @@ namespace VikingVillages
 			}
 			if (!atGateCall)
 			{
-				if (!GoStraight(dt, gateCallSpot, GateCallReach, false))
+				if (!GoStraight(dt, gateCallSpot, GateCallReach, OutsideCity()))
 				{
 					mover = MoverFor("walking to call at the gate");
 					return(true);

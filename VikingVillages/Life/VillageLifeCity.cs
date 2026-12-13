@@ -524,6 +524,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city viking is out past its city's walls and the ground up to its moat - in the fields, the
+		/// wilds or on the road - where it runs rather than walks (see Go). A viking up on the walls or among the stakes
+		/// inside the moat counts as in
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool OutsideCity()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			return(!plan.Walls.Line.Grow(plan.MoatFrom).Contains(new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z)));
+		}
+
+		/// <summary>
 		/// Checks whether a city viking's profession keeps its jobs inside the walls, or to the city and its farms (see
 		/// CityRange) - the wider of its own and the one it works at today (see RangeProfession)
 		/// </summary>
@@ -636,7 +657,7 @@ namespace VikingVillages
 			}
 			// Timed apart from the range check around it, which the city return section also holds
 			long walkStart = PerfLog.Start();
-			GoStraight(dt, cityReturnTo, 1f, false);
+			GoStraight(dt, cityReturnTo, 1f, OutsideCity());
 			PerfLog.End(PerfLog.LifeGroup, "city return walk", walkStart);
 			if (!cityReturnNoted && Time.time - cityReturnSince >= CityReturnNoteAfter)
 			{

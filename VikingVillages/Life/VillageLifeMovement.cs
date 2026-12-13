@@ -1043,7 +1043,7 @@ namespace VikingVillages
 		/// Walks the viking toward a spot (see GoStraight) - a city viking at a job keeping to where its profession takes
 		/// it, giving up on a spot outside it (see CityRefuses), calling at the gate when it's shut out at night (see
 		/// CallAtGate), walking along the city's roads (see CityRoadStep), and running when it got up late (see
-		/// CitySchedule.RunsLate)
+		/// CitySchedule.RunsLate) - and a city viking always running while it's outside the city (see OutsideCity)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -1055,7 +1055,7 @@ namespace VikingVillages
 			long start = PerfLog.Start();
 			try
 			{
-				return(Walk(dt, target, reach, run));
+				return(Walk(dt, target, reach, run || OutsideCity()));
 			}
 			finally
 			{
