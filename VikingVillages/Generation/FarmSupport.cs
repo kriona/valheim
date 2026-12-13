@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
 	/// under it, down into the ground, a wall torch the ground around its house comes up over is raised out of it (see
-	/// Raise), and a piece wholly under the ground, which nothing can hold up, is taken away (see Buried) - and a piece
+	/// Raise), a standing torch is moved up or down onto the ground (see VillageLighting.SettleTorches), and a piece
+	/// wholly under the ground, which nothing can hold up, is taken away (see Buried) - and a piece
 	/// of the farm's that burns fuel, like a torch in one of its houses,
 	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
 	/// </summary>
@@ -209,6 +210,9 @@ namespace VikingVillages
 					filled++;
 				}
 			}
+			// A standing torch the ground came up over is raised out of it before it could count as buried, and one left
+			// floating is lowered onto it before the pieces wear again
+			int settled = VillageLighting.SettleTorches(village);
 			foreach (WearNTear piece in pieces)
 			{
 				if (piece == null || !Bounds(piece, out Bounds bounds))
@@ -270,7 +274,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + settled + " standing torches settled onto it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>

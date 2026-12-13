@@ -162,5 +162,36 @@ namespace VikingVillages.Tests
 			Assert.Contains(sides, (Vector3 side) => VillageLighting.PathDistance(side, along) < 1.5f);
 			Assert.Contains(sides, (Vector3 side) => VillageLighting.PathDistance(side, along) >= 1.5f);
 		}
+
+		/// <summary>
+		/// Checks that a standing torch sunk into the ground is raised to it, whatever holds it up
+		/// </summary>
+		[Fact]
+		public void SunkTorchIsRaisedToTheGround()
+		{
+			Assert.Equal(0.4f, VillageLighting.SettleChange(10f, 10.4f, false), 3);
+			Assert.Equal(0.4f, VillageLighting.SettleChange(10f, 10.4f, true), 3);
+		}
+
+		/// <summary>
+		/// Checks that a standing torch floating over the ground is lowered onto it, unless something holds it up there
+		/// </summary>
+		[Fact]
+		public void FloatingTorchIsLoweredUnlessHeld()
+		{
+			Assert.Equal(-0.6f, VillageLighting.SettleChange(10.6f, 10f, false), 3);
+			Assert.Equal(0f, VillageLighting.SettleChange(10.6f, 10f, true));
+		}
+
+		/// <summary>
+		/// Checks that a standing torch within a few centimeters of the ground stays where it is
+		/// </summary>
+		[Fact]
+		public void TorchAtTheGroundStays()
+		{
+			Assert.Equal(0f, VillageLighting.SettleChange(10f, 10f, false));
+			Assert.Equal(0f, VillageLighting.SettleChange(10.04f, 10f, false));
+			Assert.Equal(0f, VillageLighting.SettleChange(10f, 10.04f, false));
+		}
 	}
 }

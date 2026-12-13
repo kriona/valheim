@@ -38,6 +38,19 @@ namespace VikingVillages
 		private static readonly HashSet<int> CandleHashes = Hashes(CandlePrefabs);
 
 		/// <summary>
+		/// The standing torches, kept at the ground's height wherever a village has them (see SettleTorches)
+		/// </summary>
+		private static readonly string[] StandingTorchPrefabs = { WoodTorchPrefab, IronTorchPrefab, VillageWisps.TorchPrefab, "piece_groundtorch_green", "piece_groundtorch_blue" };
+		private static readonly HashSet<int> StandingTorchHashes = Hashes(StandingTorchPrefabs);
+
+		/// <summary>
+		/// How far above or below the ground a standing torch can stand before it's moved onto it, and how far over and
+		/// under its foot something holding it up is looked for, in meters
+		/// </summary>
+		private const float SettleTolerance = 0.05f;
+		private const float RestReach = 0.3f;
+
+		/// <summary>
 		/// How far along a path runs from every light before it gets a torch, and how often along it that's looked at,
 		/// in meters - the same as the wisp torches
 		/// </summary>
@@ -310,8 +323,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a village's torches up where they go, on the ground as it ends up, and notes those within the village among
-		/// its pieces, for its vikings to build back
+		/// Puts a village's torches up where they go, on the ground as it stands, and notes those within the village among
+		/// its pieces, for its vikings to build back - the fields and pens leveled after them can change the ground under
+		/// them, so they're settled onto it once it has settled (see SettleTorches)
 		/// </summary>
 		/// <param name="prefab">The torch</param>
 		/// <param name="spots">Where they go</param>
@@ -331,6 +345,107 @@ namespace VikingVillages
 				VillageRecords.Add(village, placed.FindAll((PieceRecord piece) => village.OwnsPiece(piece.Position)));
 			}
 			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " by the doors and along the paths of the village at " + farm.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Moves each of a village's own standing torches loaded in a settled zone onto the ground - up out of the ground
+		/// when it's sunk into it, or down onto it when it's left floating with nothing under it (see SettleChange) - and
+		/// notes it where it stands now among the village's pieces, so it's built back there. A torch standing on a floor
+		/// or anything else solid stays where it is
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		/// <returns>How many torches were moved</returns>
+		public static int SettleTorches(Village village)
+		{
+			if (ZNetScene.instance == null || ZoneSystem.instance == null)
+			{
+				return(0);
+			}
+			List<ZNetView> torches = new List<ZNetView>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				ZDO zdo = instance.Key;
+				if (StandingTorchHashes.Contains(zdo.GetPrefab()) && instance.Value != null && instance.Value.IsValid() && zdo.GetLong(ZDOVars.s_creator, 0L) == 0L && !CityPlayerHouse.IsPiece(zdo) && village.OwnsPiece(zdo.GetPosition()))
+				{
+					torches.Add(instance.Value);
+				}
+			}
+			List<ZNetView> moved = new List<ZNetView>();
+			foreach (ZNetView view in torches)
+			{
+				Vector3 from = view.transform.position;
+				if (!VillageRespawn.ZoneSettled(from) || !ZoneSystem.instance.GetGroundHeight(from, out float ground))
+				{
+					continue;
+				}
+				float change = SettleChange(from.y, ground, (from.y > ground && RestsOnSomething(view)));
+				if (change == 0f)
+				{
+					continue;
+				}
+				view.ClaimOwnership();
+				Vector3 to = from + new Vector3(0f, change, 0f);
+				view.transform.position = to;
+				view.GetZDO().SetPosition(to);
+				WearNTear wear = view.GetComponent<WearNTear>();
+				if (wear != null)
+				{
+					// It works out what holds it up again from where it stands now
+					wear.m_colliders = null;
+				}
+				int prefab = view.GetZDO().GetPrefab();
+				if (VillageRecords.Find(village, (PieceRecord record) => record.Prefab == prefab && Vector3.Distance(record.Position, from) <= VillageRecords.MatchReach).Count > 0)
+				{
+					VillageRecords.Swap(village, prefab, from, new PieceRecord { Prefab = prefab, Position = to, Rotation = view.transform.rotation, Wood = VillageRecords.WoodCost(prefab) });
+				}
+				moved.Add(view);
+				Plugin.Log.LogInfo("Moved a " + Utils.GetPrefabName(view.gameObject) + " of the village at " + village.Farm.ToString("F0") + " " + ((change > 0f) ? "up out of" : "down onto") + " the ground by " + Mathf.Abs(change).ToString("F2") + "m, to " + to.ToString("F1"));
+			}
+			if (moved.Count > 0)
+			{
+				Physics.SyncTransforms();
+				VillagePaths.SendMoved(moved);
+			}
+			return(moved.Count);
+		}
+
+		/// <summary>
+		/// Works out how far a standing torch moves to sit at the ground - up by however far the ground has come up over
+		/// its foot, or down onto the ground when it stands over it with nothing holding it up, and not at all within
+		/// SettleTolerance of it
+		/// </summary>
+		/// <param name="standing">How high its foot stands</param>
+		/// <param name="ground">How high the ground is under it</param>
+		/// <param name="held">Whether something other than the ground holds it up where it stands, like a floor</param>
+		/// <returns>How far it moves, up when above 0 and down when below, in meters</returns>
+		internal static float SettleChange(float standing, float ground, bool held)
+		{
+			float change = ground - standing;
+			if (Mathf.Abs(change) <= SettleTolerance || (change < 0f && held))
+			{
+				return(0f);
+			}
+			return(change);
+		}
+
+		/// <summary>
+		/// Checks whether something solid other than the ground stands just under a standing torch's foot, holding it up -
+		/// a floor, a rock or the like, within RestReach of its foot
+		/// </summary>
+		/// <param name="view">The torch</param>
+		/// <returns>True when something does</returns>
+		private static bool RestsOnSomething(ZNetView view)
+		{
+			int mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+			Vector3 from = view.transform.position + Vector3.up * RestReach;
+			foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, RestReach * 2f, mask, QueryTriggerInteraction.Ignore))
+			{
+				if (hit.collider != null && hit.collider.GetComponentInParent<ZNetView>() != view)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

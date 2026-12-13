@@ -124,8 +124,16 @@ namespace VikingVillages
 				view.GetZDO().SetPosition(position);
 				moved.Add(view);
 			}
-			// Objects that stand still don't follow their ZDO's position, so the other clients with them loaded are told
-			// where they went
+			SendMoved(moved);
+		}
+
+		/// <summary>
+		/// Tells the other clients with some objects loaded where this client moved them, since objects that stand still
+		/// don't follow their ZDO's position
+		/// </summary>
+		/// <param name="moved">The objects, owned by this client and standing where they went</param>
+		internal static void SendMoved(List<ZNetView> moved)
+		{
 			if (moved.Count == 0 || ZRoutedRpc.instance == null)
 			{
 				return;

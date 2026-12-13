@@ -75,7 +75,7 @@ namespace VikingVillages
 		/// How many steps setting up a settled village takes (see SetUpStep), and how long they may take in one look after
 		/// it before the rest wait for the next frame, in milliseconds
 		/// </summary>
-		private const int SetUpStepCount = 11;
+		private const int SetUpStepCount = 12;
 		private const double SetUpBudget = 15.0;
 
 		/// <summary>
@@ -357,8 +357,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs one step of setting up a settled village (see SetUpSteps). It's furnished first, so the signs, beds,
-		/// furniture, cooking stations and sitting logs are noted among the village's pieces, and its boat is moored after
-		/// they're noted, so it's never one of them
+		/// furniture, cooking stations and sitting logs are noted among the village's pieces, its standing torches are
+		/// settled onto the ground before they're noted, so they're noted where they stand at the ground, and its boat is
+		/// moored after they're noted, so it's never one of them
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="step">The step, from 0 to SetUpStepCount - 1</param>
@@ -389,22 +390,25 @@ namespace VikingVillages
 					Timed("moving sitting logs", village, () => VillageSeats.TryMove(village));
 					break;
 				case 7:
+					Timed("settling torches", village, () => VillageLighting.SettleTorches(village));
+					break;
+				case 8:
 					Timed("noting pieces", village, () => VillageRecords.TrySnapshot(village));
 					if (!noted && VillageRecords.IsNoted(village))
 					{
 						LogSetUp(village, "set up");
 					}
 					break;
-				case 8:
+				case 9:
 					if (VillageRecords.IsNoted(village))
 					{
 						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
 					}
 					break;
-				case 9:
+				case 10:
 					Timed("marking the Player House's sale signs sold", village, () => CityPlayerHouse.MarkSold(village));
 					break;
-				case 10:
+				case 11:
 					Timed("leaving the Player House to its owner", village, () => CityPlayerHouse.LeaveToOwner(village));
 					break;
 			}
