@@ -331,6 +331,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				CityClearing.ClearSite(anchor, plan, "its pieces");
 				building = view;
 				batchTicks = 0L;
 				batchWorst = 0L;
@@ -345,6 +346,7 @@ namespace VikingVillages
 				// The farms and the rest of the finishing go in frames of their own, the farms noted so they're built once
 				if (!zdo.GetBool(CityAnchor.FarmsBuiltKey))
 				{
+					CityClearing.ClearSite(anchor, plan, "its farms");
 					BuildFarms(zdo, anchor, level, plan);
 					zdo.Set(CityAnchor.FarmsBuiltKey, true);
 					timer.Lap("building the farms");

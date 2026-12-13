@@ -61,8 +61,34 @@ namespace VikingVillages
 		/// <returns>How many creatures it removed</returns>
 		internal static int ClearWalls(Village city)
 		{
+			return(ClearCreatures((Vector3 at) => CityBounds.Inside(city, at), "inside the walls of the city at " + city.Farm.ToString("F0") + " before its Vikings moved in"));
+		}
+
+		/// <summary>
+		/// Removes the wild creatures on the ground a city's building reaches just before its pieces or its farms go up -
+		/// those that came while its ground was leveled and settled, after it was cleared (see Clear), which would
+		/// otherwise end up inside its buildings and walls or among its fields and pens - writing to the log what it
+		/// removed
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan, with everything across its ground loaded</param>
+		/// <param name="before">What's about to go up, for the log, like "its pieces"</param>
+		/// <returns>How many creatures it removed</returns>
+		internal static int ClearSite(Vector3 anchor, CityPlan plan, string before)
+		{
+			return(ClearCreatures((Vector3 at) => plan.InSite(new Vector2(at.x - anchor.x, at.z - anchor.z)), "the ground of the city at " + anchor.ToString("F0") + " before " + before + " went up"));
+		}
+
+		/// <summary>
+		/// Removes the wild creatures in an area of a city, writing to the log how many of each it removed
+		/// </summary>
+		/// <param name="inside">Whether a spot is in the area</param>
+		/// <param name="where">Where and when, for the log, like "inside the walls of the city at (...) before ..."</param>
+		/// <returns>How many creatures it removed</returns>
+		private static int ClearCreatures(System.Func<Vector3, bool> inside, string where)
+		{
 			Dictionary<string, int> removed = new Dictionary<string, int>();
-			int count = VillagePaths.ClearCreatures((Vector3 at) => CityBounds.Inside(city, at), removed);
+			int count = VillagePaths.ClearCreatures(inside, removed);
 			if (count > 0)
 			{
 				List<string> names = new List<string>();
@@ -71,7 +97,7 @@ namespace VikingVillages
 					names.Add(each.Value + " " + each.Key);
 				}
 				names.Sort(System.StringComparer.Ordinal);
-				Plugin.Log.LogInfo("City: cleared " + count + " creatures from inside the walls of the city at " + city.Farm.ToString("F0") + " before its Vikings moved in: " + string.Join(", ", names));
+				Plugin.Log.LogInfo("City: cleared " + count + " creatures from " + where + ": " + string.Join(", ", names));
 			}
 			return(count);
 		}
