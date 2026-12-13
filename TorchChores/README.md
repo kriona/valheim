@@ -1,14 +1,18 @@
 # Torch Chores
 
-Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the torches, sconces, braziers, campfires, hearths and other fires around you are topped up with their fuel - resin, wood, coal, guck or whatever else they burn - from the chest. Press U again to stop it being one.
+Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the torches, sconces, braziers, campfires, hearths and other fires around you are topped up with their fuel - resin, wood, coal, or whatever else they burn - from the chest. Can optionally allow you to refuel resin candles.
 
 - Each fire takes its fuel from the nearest fuel chest that has some, and from the next one when that runs out
-- Every kind of fire can be turned on or off on its own, so you can leave campfires or hearths out
-- The hover text shows whether a chest is a fuel chest and the key that changes it, and for a fuel chest how much of each fuel the fires it fills burn in a game day, like "Daily: Wood x10, Resin x3.6" - each fire counted for the fuel chest it takes from
+- Every kind of fire can be turned on or off on its own, so you can leave campfires or hearths out, for example
+- The hover text shows how much of each fuel the fires it fills burn in a game day, like "Daily: Wood x10, Resin x3.6"
 - Works on any chest you can open under the game's ward and privacy rules
 - Only fires near you, which the game has loaded, are filled
-- Each fire filled shows a message in the top left, like "Filled Sconce with Resin x3", and plays the sound and flare of fuel going in, the same as filling it by hand - either can be turned off
+- Each fire filled shows a message in the top left, like "Filled Sconce with Resin x3", and plays the sound and flare of fuel going in (either can be turned off)
 - When a fire takes the last of its fuel from the fuel chests in range of it, a warning in the middle of the screen says they're out of it, like "Fuel chests are out of Resin"
+
+<img src="images/filled-torch.jpg" alt="A torch being filled" width="500">
+
+<img src="images/fuel-chest.jpg" alt="A fuel chest" width="500">
 
 ## Configuration
 
@@ -28,10 +32,8 @@ Every kind of fire that takes fuel also gets its own line at the end of the file
 
 ## Multiplayer
 
-- Fuel chests are marked on the chest itself, so every player with the mod fills fires from the ones you've made, and players without it just see a chest
-- Fuel is taken from a chest only once its owner's game has handed it over, the same way the game does when you open a chest, so two players never take from it at once. A chest someone has open isn't handed over, so fuel is taken from it once they close it
-- Before filling a fire, the mod claims it for a couple of seconds, so every other player with the mod leaves it alone and only one of you adds fuel to it. The fuel goes in through the game whose world runs the fire, as if you'd added it by hand, so fires are filled whether or not that player has the mod
-- No fuel is lost to a fire that's already full, or doubled
+- Fuel chests are marked on the chest itself, so every player with the mod fills fires from the ones you've made
+- Fuel is taken from a chest only once its owner's game has handed it over, the same way the game does when you open a chest, so two players never take from it at once. A chest someone has open isn't used until they close it
 
 ## Installation
 
