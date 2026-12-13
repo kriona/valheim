@@ -502,14 +502,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given
+		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given, with a capital
+		/// where a value starts a sentence (see TravelerSpeech.Capitalized)
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="values">The values, by token</param>
 		/// <returns>The line</returns>
 		internal static string Fill(string line, Dictionary<string, string> values)
 		{
-			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? value : token.Value)));
+			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? TravelerSpeech.Capitalized(value, line, token.Index) : token.Value)));
 		}
 
 		/// <summary>

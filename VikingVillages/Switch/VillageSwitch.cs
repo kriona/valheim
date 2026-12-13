@@ -134,6 +134,7 @@ namespace VikingVillages
 			PlayerPoses.RemoveFromLoaded();
 			PartnerEmotes.Clear();
 			TravelerPet.RemoveAll();
+			DvergrTraderLook.RemoveAll();
 			ValkyrieFlyover.Forget();
 			PortalRemarks.TurnOffAll();
 			VikingBoat.TurnOffAll();
@@ -183,6 +184,7 @@ namespace VikingVillages
 			TravelerPet.AddToLoaded();
 			PlayerPoses.AddToLoaded();
 			DvergrTalk.AddToLoaded();
+			DvergrTraderLook.AddToLoaded();
 			TraderSpeech.AddToLoaded();
 			VikingPvpTip.PutBack();
 			if (Player.m_localPlayer != null)

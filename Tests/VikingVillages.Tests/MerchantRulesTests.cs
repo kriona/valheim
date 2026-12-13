@@ -78,15 +78,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the cart is set down inside the village's edge, on the way the party came in from
+		/// Checks that a spot on the circle around the village lies toward the point, some way in from the circle
 		/// </summary>
 		[Fact]
-		public void TheCartStopsInsideTheEdgeOnTheWayIn()
+		public void ASpotOnTheCircleLiesTowardThePoint()
 		{
 			Vector3 spot = Merchant.EdgeSpot(new Vector3(100f, 5f, 100f), 30f, new Vector3(160f, 0f, 100f), 3f);
 			Assert.Equal(127f, spot.x, 3);
 			Assert.Equal(100f, spot.z, 3);
 			Assert.Equal(5f, spot.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that the cart is set down a little inside where the village's own ground starts on the way in - not out
+		/// on the circle around all of it - and a little in from where the party stands when it's already inside, so it
+		/// never pulls the cart away from the village
+		/// </summary>
+		[Fact]
+		public void TheCartStopsJustInsideTheVillageOnTheWayIn()
+		{
+			Vector3 middle = new Vector3(100f, 0f, 100f);
+			// A village reaching 20 meters out from its middle on every side
+			System.Func<Vector3, bool> contains = (Vector3 point) => Vector2.Distance(new Vector2(point.x, point.z), new Vector2(middle.x, middle.z)) <= 20f;
+			Vector3 outside = Merchant.EdgeIn(middle, new Vector3(140f, 0f, 100f), 3f, contains);
+			Assert.Equal(117f, outside.x, 3);
+			Assert.Equal(100f, outside.z, 3);
+			Vector3 inside = Merchant.EdgeIn(middle, new Vector3(110f, 0f, 100f), 3f, contains);
+			Assert.Equal(107f, inside.x, 3);
+			Vector3 near = Merchant.EdgeIn(middle, new Vector3(101f, 0f, 100f), 3f, contains);
+			Assert.Equal(100f, near.x, 3);
+		}
+
+		/// <summary>
+		/// Checks that a party leaving heads straight out from the village's middle, flat on the ground, and turns aside
+		/// clockwise for a turn to the right
+		/// </summary>
+		[Fact]
+		public void HeadsAwayFromTheVillagesMiddle()
+		{
+			Vector3 middle = new Vector3(100f, 5f, 100f);
+			Vector3 straight = Merchant.AwayWay(middle, new Vector3(140f, 9f, 100f), 0f);
+			Assert.Equal(1f, straight.x, 3);
+			Assert.Equal(0f, straight.y, 3);
+			Assert.Equal(0f, straight.z, 3);
+			Vector3 right = Merchant.AwayWay(middle, new Vector3(100f, 0f, 140f), 90f);
+			Assert.Equal(1f, right.x, 3);
+			Assert.Equal(0f, right.z, 3);
+			Vector3 atMiddle = Merchant.AwayWay(middle, middle, 0f);
+			Assert.Equal(1f, atMiddle.z, 3);
 		}
 
 		/// <summary>

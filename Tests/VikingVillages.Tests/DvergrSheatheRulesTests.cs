@@ -15,6 +15,20 @@ namespace VikingVillages.Tests
 			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, true, false, 100f));
 		}
 
+		/// <summary>
+		/// Checks that empty hands hang at a Dvergr's sides outside a village too, as a trader's do, but not while it
+		/// attacks or the mod is off
+		/// </summary>
+		[Fact]
+		public void EmptyHandsHangAnywhere()
+		{
+			Assert.True(DvergrSheatheRules.HangsArms(false, true, true, false));
+			Assert.True(DvergrSheatheRules.HangsArms(true, false, true, false));
+			Assert.False(DvergrSheatheRules.HangsArms(false, false, true, false));
+			Assert.False(DvergrSheatheRules.HangsArms(false, true, true, true));
+			Assert.False(DvergrSheatheRules.HangsArms(false, true, false, false));
+		}
+
 		[Fact]
 		public void DrawnWhileTheModIsOff()
 		{

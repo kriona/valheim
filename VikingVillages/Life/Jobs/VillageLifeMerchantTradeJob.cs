@@ -44,14 +44,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the merchant trading in the viking's village, run by this client
+		/// Finds the merchant trading in the viking's village, run by this client - a viking or one of the game's Dvergr
 		/// </summary>
-		/// <returns>The merchant's life, or null when there's none</returns>
-		private VillageLife TradingMerchant()
+		/// <returns>The merchant, or null when there's none</returns>
+		private IWares TradingMerchant()
 		{
-			foreach (VillageLife other in All)
+			foreach (IWares other in Wares.TradingIn(village))
 			{
-				if (other.village == village && other.nview != null && other.nview.IsValid() && other.nview.IsOwner() && other.TradesNow())
+				if (other.WaresView().IsOwner())
 				{
 					return(other);
 				}
@@ -74,13 +74,13 @@ namespace VikingVillages
 				return(null);
 			}
 			nextTradeLook = Time.time + TradeLookInterval;
-			VillageLife merchant = TradingMerchant();
+			IWares merchant = TradingMerchant();
 			if (merchant == null || OtherTrading())
 			{
 				return(null);
 			}
 			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
-			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchant.nview.GetZDO()))
+			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchant.WaresView().GetZDO()))
 			{
 				wares[ware.Prefab] = ware;
 			}
@@ -115,13 +115,9 @@ namespace VikingVillages
 		/// <returns>True when one has</returns>
 		internal static bool MerchantStocks(Village village, string prefab)
 		{
-			foreach (VillageLife other in All)
+			foreach (IWares other in Wares.TradingIn(village))
 			{
-				if (other.village != village || !other.TradesNow())
-				{
-					continue;
-				}
-				if (TraderTrade.StockOf(other.nview.GetZDO()).TryGetValue(prefab, out int count) && count > 0)
+				if (TraderTrade.StockOf(other.WaresView().GetZDO()).TryGetValue(prefab, out int count) && count > 0)
 				{
 					return(true);
 				}
@@ -279,7 +275,7 @@ namespace VikingVillages
 		/// <param name="merchant">The merchant</param>
 		/// <param name="price">Set to what it all costs</param>
 		/// <returns>How many sets of each it buys, by prefab</returns>
-		private List<KeyValuePair<string, int>> TradeBuys(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, VillageLife merchant, out int price)
+		private List<KeyValuePair<string, int>> TradeBuys(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, IWares merchant, out int price)
 		{
 			price = 0;
 			int coins = 0;
@@ -292,7 +288,7 @@ namespace VikingVillages
 			{
 				return(new List<KeyValuePair<string, int>>());
 			}
-			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.nview.GetZDO());
+			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.WaresView().GetZDO());
 			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock);
 			// The coins it fetches weigh something too
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight() - ((coin != null) ? coins * coin.m_shared.m_weight : 0f);
@@ -633,9 +629,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="merchant">The merchant</param>
 		/// <param name="buys">How many sets of each thing it buys, by prefab, or null for a trip that only sells</param>
-		private void TradeWith(VillageLife merchant, List<KeyValuePair<string, int>> buys)
+		private void TradeWith(IWares merchant, List<KeyValuePair<string, int>> buys)
 		{
-			ZDO merchantZdo = merchant.nview.GetZDO();
+			ZDO merchantZdo = merchant.WaresView().GetZDO();
 			Inventory inventory = humanoid.GetInventory();
 			int earned = 0;
 			int sold = 0;
@@ -713,7 +709,11 @@ namespace VikingVillages
 			}
 			if ((sold > 0 || bought > 0) && StoreGui.instance != null && Player.GetClosestPlayer(transform.position, VikingSpeech.TalkCull) != null)
 			{
-				(bought > 0 ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.transform.position, Quaternion.identity);
+				(bought > 0 ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.WaresBody().transform.position, Quaternion.identity);
+			}
+			if (sold > 0 || bought > 0)
+			{
+				DvergrTraderLook.Gesture(merchant.WaresBody(), ((bought > 0) ? DvergrTraderLook.SellGesture : DvergrTraderLook.BuyGesture));
 			}
 			Plugin.Log.LogInfo(LogName() + " traded with the trader at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
 		}
@@ -739,7 +739,7 @@ namespace VikingVillages
 		/// </summary>
 		private class MerchantTradeJob : Job
 		{
-			private readonly VillageLife merchant;
+			private readonly IWares merchant;
 			private readonly List<Fetch> fetches;
 			private readonly List<KeyValuePair<string, int>> buys;
 			private int next;
@@ -753,7 +753,7 @@ namespace VikingVillages
 			/// <param name="trader">The merchant</param>
 			/// <param name="fetched">What it fetches</param>
 			/// <param name="bought">What it buys, or null for a trip that only sells</param>
-			public MerchantTradeJob(VillageLife owner, VillageLife trader, List<Fetch> fetched, List<KeyValuePair<string, int>> bought) : base(owner)
+			public MerchantTradeJob(VillageLife owner, IWares trader, List<Fetch> fetched, List<KeyValuePair<string, int>> bought) : base(owner)
 			{
 				merchant = trader;
 				fetches = fetched;
@@ -768,10 +768,11 @@ namespace VikingVillages
 			/// <returns>True once it has traded, or can't</returns>
 			public override bool Tick(float dt)
 			{
-				if (merchant == null || !merchant.TradesNow() || !merchant.nview.IsOwner())
+				if (!Wares.Here(merchant) || !merchant.TradesNow() || !merchant.WaresView().IsOwner())
 				{
 					return(true);
 				}
+				Vector3 at = merchant.WaresBody().transform.position;
 				if (next < fetches.Count)
 				{
 					FetchNext(dt);
@@ -779,9 +780,9 @@ namespace VikingVillages
 				}
 				if (!atMerchant)
 				{
-					if (Vector3.Distance(life.transform.position, merchant.transform.position) > TradeReach + 0.5f)
+					if (Vector3.Distance(life.transform.position, at) > TradeReach + 0.5f)
 					{
-						life.Go(dt, merchant.transform.position, TradeReach, false);
+						life.Go(dt, at, TradeReach, false);
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
@@ -791,7 +792,7 @@ namespace VikingVillages
 					}
 					atMerchant = true;
 					life.ai.StopMoving();
-					life.Face(merchant.transform.position);
+					life.Face(at);
 					VikingPoses.Interact(life.humanoid);
 					actAt = Time.time + ReachTime;
 					return(false);
@@ -804,7 +805,7 @@ namespace VikingVillages
 				// A city's Merchant shakes on it, once this trip's job is over
 				if (life.IsCityMerchant())
 				{
-					Character trader = merchant.humanoid;
+					Character trader = merchant.WaresBody();
 					life.Later(0f, () => life.ShakeHandsWith(trader, "after trading with the wandering trader"));
 				}
 				return(true);

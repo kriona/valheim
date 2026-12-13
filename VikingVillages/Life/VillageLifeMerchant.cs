@@ -12,48 +12,66 @@ namespace VikingVillages
 	/// merchant hiding and the guard keeping by it through a raid, either mourning the other, and both leaving in the
 	/// afternoon, the guard pulling the cart away
 	/// </summary>
-	internal partial class VillageLife
+	internal partial class VillageLife : IWares
 	{
+		/// <summary>
+		/// Gets the merchant's body, for its wares (see IWares)
+		/// </summary>
+		/// <returns>The body</returns>
+		Character IWares.WaresBody()
+		{
+			return(humanoid);
+		}
+
+		/// <summary>
+		/// Gets the merchant's network view, its wares on its ZDO
+		/// </summary>
+		/// <returns>The view</returns>
+		ZNetView IWares.WaresView()
+		{
+			return(nview);
+		}
+
 		/// <summary>
 		/// How far from the fire the merchant trades, how near its spot it has to be, and how far beside it the guard
 		/// stands, in meters
 		/// </summary>
-		private const float StallFromFire = 5f;
-		private const float StallReach = 1.5f;
+		internal const float StallFromFire = 5f;
+		internal const float StallReach = 1.5f;
 		internal const float GuardBeside = 2.5f;
 
 		/// <summary>
 		/// How near an enemy has to be to the merchant for it to stop trading, in meters
 		/// </summary>
-		private const float DangerReach = 20f;
+		internal const float DangerReach = 20f;
 
 		/// <summary>
 		/// How far inside the village's edge the guard sets the cart down, and how far within the middle the party
 		/// introduces itself to players, in meters
 		/// </summary>
-		private const float CartInside = 3f;
-		private const float IntroduceReach = 20f;
+		internal const float CartInside = 3f;
+		internal const float IntroduceReach = 20f;
 
 		/// <summary>
 		/// How likely the guard is to go back to the merchant when it picks what to do by day, and how long it stands by
 		/// it once it's there, in seconds
 		/// </summary>
-		private const float GuardReturnWeight = 50f;
-		private const float GuardStayMin = 30f;
-		private const float GuardStayMax = 60f;
+		internal const float GuardReturnWeight = 50f;
+		internal const float GuardStayMin = 30f;
+		internal const float GuardStayMax = 60f;
 
 		/// <summary>
 		/// How long the merchant stands at its spot before looking again, in seconds
 		/// </summary>
-		private const float StallStandMin = 20f;
-		private const float StallStandMax = 40f;
+		internal const float StallStandMin = 20f;
+		internal const float StallStandMax = 40f;
 
 		/// <summary>
 		/// How far past the village's edge a leaving guard pulls the cart before heading off out of sight, and how near the
 		/// merchant keeps to the guard as they leave, in meters
 		/// </summary>
-		private const float CartLeaveReach = 25f;
-		private const float FollowReach = 3f;
+		internal const float CartLeaveReach = 25f;
+		internal const float FollowReach = 3f;
 
 		/// <summary>
 		/// How likely a viking of the village is to go and greet a merchant's party or a Dvergr envoy when it picks what
@@ -122,9 +140,10 @@ namespace VikingVillages
 		internal static bool MerchantIn(Village village)
 		{
 			long now = NetTime.Now();
-			foreach (VillageLife life in All)
+			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (life.village == village && life.IsMerchant() && now < life.nview.GetZDO().GetLong(Traveler.LeaveAtKey, 0L))
+				ZDO zdo = ((character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
+				if (zdo != null && !character.IsDead() && Merchant.IsMerchant(zdo) && Village.ForFarm(Traveler.HostOf(zdo)) == village && now < zdo.GetLong(Traveler.LeaveAtKey, 0L))
 				{
 					return(true);
 				}
@@ -183,15 +202,15 @@ namespace VikingVillages
 		/// <summary>
 		/// The RPCs a merchant's stock is changed by, on its owner, and a buyer is told whether its buy went through by
 		/// </summary>
-		private const string TradeRpc = "vv_MerchantTrade";
-		private const string TradedRpc = "vv_MerchantTraded";
+		internal const string TradeRpc = "vv_MerchantTrade";
+		internal const string TradedRpc = "vv_MerchantTraded";
 
 		/// <summary>
 		/// The RPC a player with the merchant's wares open tells its owner they're still trading by, every half second
 		/// or so (see TraderWindow), and how long the merchant holds still for each, in seconds
 		/// </summary>
-		private const string BrowseRpc = "vv_MerchantBrowse";
-		private const float BrowseHold = 1.5f;
+		internal const string BrowseRpc = "vv_MerchantBrowse";
+		internal const float BrowseHold = 1.5f;
 
 		/// <summary>
 		/// Tells the merchant's owner the local player has its wares open, so it holds still facing them (see
@@ -497,23 +516,40 @@ namespace VikingVillages
 		private bool CityShopSpot(out Vector3 spot)
 		{
 			spot = Vector3.zero;
+			if (!CityShop(village, out VillagePaths.House house))
+			{
+				return(false);
+			}
+			shopMiddle = house.Center;
+			ZDO zdo = nview.GetZDO();
+			spot = (IsMerchant() ? zdo.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
+			if (spot == Vector3.zero)
+			{
+				spot = FloorSpot(house);
+				if (IsMerchant() && nview.IsOwner())
+				{
+					zdo.Set(Merchant.ShopSpotKey, spot);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds a city's Merchant's shop
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">Set to the shop's house</param>
+		/// <returns>False when the city has none</returns>
+		internal static bool CityShop(Village village, out VillagePaths.House house)
+		{
+			house = default(VillagePaths.House);
 			string shop = CityHomes.DesignFor(CityProfessions.Profession.Merchant, true);
 			CityHomes.Place place = CityHomes.Places(village).Find((CityHomes.Place candidate) => CityDesigns.Is(candidate.Design, shop));
 			if (place.Design == null)
 			{
 				return(false);
 			}
-			shopMiddle = place.House.Center;
-			ZDO zdo = nview.GetZDO();
-			spot = (IsMerchant() ? zdo.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
-			if (spot == Vector3.zero)
-			{
-				spot = FloorSpot(place.House);
-				if (IsMerchant() && nview.IsOwner())
-				{
-					zdo.Set(Merchant.ShopSpotKey, spot);
-				}
-			}
+			house = place.House;
 			return(true);
 		}
 
@@ -563,10 +599,11 @@ namespace VikingVillages
 		/// Finds where a party's guard sets its cart down at a city - the middle of the city's farm nearest where they came
 		/// in from, on the navmesh
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <param name="from">Where they came in from</param>
 		/// <param name="spot">Set to the spot</param>
 		/// <returns>False when the city's plan has no farm</returns>
-		private bool CityCartSpot(Vector3 from, out Vector3 spot)
+		internal static bool CityCartSpot(Village village, Vector3 from, out Vector3 spot)
 		{
 			spot = Vector3.zero;
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
@@ -712,7 +749,7 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			ZDO partner = Merchant.PartnerZdoOf(zdo);
 			string own = VikingNames.Get(humanoid);
-			string other = ((partner != null) ? VikingNames.Get(partner) : partnerName);
+			string other = ((partner != null) ? Traveler.NameOf(partner) : partnerName);
 			bool merchant = IsMerchant();
 			return(MerchantSpeech.Values(player, VillageNames.Get(village), (merchant ? own : other), (merchant ? other : own), other, Traveler.HomeName(zdo.GetInt(Traveler.OriginKey, -1))));
 		}
@@ -910,9 +947,9 @@ namespace VikingVillages
 				if (!hasEdge)
 				{
 					// A city's cart is left on its farm nearest the way they came, outside the walls
-					if (!life.village.IsCity() || !life.CityCartSpot(life.transform.position, out edge))
+					if (!life.village.IsCity() || !CityCartSpot(life.village, life.transform.position, out edge))
 					{
-						edge = Merchant.EdgeSpot(life.village.Middle, life.village.Radius, life.transform.position, CartInside);
+						edge = Merchant.EdgeIn(life.village.Middle, life.transform.position, CartInside, life.village.Contains);
 						if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, edge, 4f, Pathfinding.AgentType.Humanoid))
 						{
 							edge = valid;
@@ -1259,7 +1296,7 @@ namespace VikingVillages
 					return(false);
 				}
 				life.mover = "pulling the trader's cart away";
-				life.ai.MoveAwayAndDespawn(dt, false);
+				Merchant.HeadAway(life.ai, life.village.Middle, dt);
 				return(false);
 			}
 
@@ -1306,7 +1343,7 @@ namespace VikingVillages
 					return(false);
 				}
 				life.mover = "leaving the village it visited";
-				life.ai.MoveAwayAndDespawn(dt, false);
+				Merchant.HeadAway(life.ai, life.village.Middle, dt);
 				return(false);
 			}
 

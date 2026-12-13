@@ -42,6 +42,7 @@ namespace VikingVillages
 			DvergrSitCommand.Register();
 			DvergrRideCommand.Register();
 			DvergrSheatheCommand.Register();
+			TraderLookCommand.Register();
 			ShakeCommand.Register();
 			WolfLieCommand.Register();
 			IntroduceCommand.Register();

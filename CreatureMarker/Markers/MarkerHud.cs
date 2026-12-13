@@ -380,8 +380,9 @@ namespace CreatureMarker
 		/// either on screen or pinned to its edge - sharing one marker at their middle, named after their kind with the
 		/// stars they share and how many there are, like Viking (x5) or Zombie Viking (x3) (see CreatureGroups and
 		/// ZombieNames). Players, ping
-		/// and shout texts, what's seen through a portal, and creatures that have a red !, are talking or have the game's own
-		/// name showing above them keep markers of their own. Each target keeps its place in the list, a group taking its
+		/// and shout texts, what's seen through a portal, creatures that have a red !, are talking or have the game's own
+		/// name showing above them, and Viking Villages' wandering traders and their guards (see TraderParties) keep markers
+		/// of their own. Each target keeps its place in the list, a group taking its
 		/// first creature's
 		/// </summary>
 		/// <param name="marked">The marked targets</param>
@@ -408,7 +409,7 @@ namespace CreatureMarker
 			{
 				Target target = marked[i];
 				Character character = target.source as Character;
-				if (character == null || character is Player || target.provoked || target.alerted || target.throughPortal || target.chatText || Vector3.SqrMagnitude(target.position - playerPosition) <= beyondSquared)
+				if (character == null || character is Player || target.provoked || target.alerted || target.throughPortal || target.chatText || Vector3.SqrMagnitude(target.position - playerPosition) <= beyondSquared || TraderParties.InParty(character))
 				{
 					continue;
 				}

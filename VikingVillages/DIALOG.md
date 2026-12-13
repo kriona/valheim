@@ -10,7 +10,7 @@ Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when 
 - [Emotes](#emotes), with [Dvergr Vikings and Emotes](#dvergr-vikings-and-emotes)
 - [Trips and Neighbors](#trips-and-neighbors), with [Where They Trade](#where-they-trade)
 - [Travelers](#travelers), with [Travelers in a City](#travelers-in-a-city) and [Dvergr Travelers](#dvergr-travelers)
-- [Wandering Traders](#wandering-traders), with [Wandering Traders in a City](#wandering-traders-in-a-city)
+- [Wandering Traders](#wandering-traders), with [Wandering Traders in a City](#wandering-traders-in-a-city) and [Dvergr Traders](#dvergr-traders)
 - [Dvergr Envoys](#dvergr-envoys), with [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)
 - [Sailing](#sailing)
 - [Valkyries Drake Raid Assist](#valkyries-drake-raid-assist)
@@ -1279,6 +1279,38 @@ In their place, besides the rest of the lines above:
 | Who starts it | Talks, in turn | Who |
 |---|---|---|
 | One of the city's Vikings, with the guard | "Through the portal from {home}, {name}?"<br>"The only way to travel. No road, no wolves." | PC, NPC, with the guard answering |
+
+### Dvergr Traders
+
+A [Dvergr trader or guard](EVENTS.md#dvergr-traders) - one of the game's Dvergr in a wandering trader's party - has lines of their own in place of a Viking trader's or guard's, chatting and grumbling the way the game's own Dvergr do (see [The Game's Own Lines](#the-games-own-lines)). The tokens are a trader's party's (see [Wandering Traders](#wandering-traders)), and {name} is left out when the one spoken to is one of the Dvergr, who go by no name to each other. They tell you their name the first time you talk to them, as any of the game's Dvergr do (see [The Game's Dvergr](#the-games-dvergr)), and greet you in the game's own talk rather than with a trader's greetings. The village talks about them with the lines it has for any trader's party, and a city's Jarl welcomes a Dvergr trader with the lines they have for a Viking one. A party that came to a city through its portal hub leaves out the lines marked as about the cart or the road, and any talk holding one.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| You talk to the trader, once they know you - which opens their wares | 20 m, 6 s | "All the way from {home} with that cart, {player}. My knees have opinions about it." (the cart)<br>"Fair prices, {player}. I pay what I ask. The Dvergr don't haggle."<br>"Treasure? Bring it here. Shiny things deserve someone who appreciates them."<br>"{guard} keeps the wolves off the cart. And the hagglers. Mostly the hagglers." (the cart)<br>"Wood walls, wood roofs, wood everything. And you wonder why I sell you stone."<br>"I trade with Vikings because you buy anything. And you pay. Eventually."<br>"Ale's the one thing I don't sell, {player}. I drink the stock." | The Dvergr trader |
+| You talk to the trader wearing Haldor's model, besides the lines above | 20 m, 6 s | "Haldor? Everyone says that. A cousin on my mother's side. Same nose."<br>"No, I don't live in a forest, {player}. That's Haldor." | The Dvergr trader |
+| You talk to the trader wearing Hildir's model, besides the lines above | 20 m, 6 s | "Hildir? Everyone says that. Second cousin. I keep better track of my chests."<br>"No, {player}, I haven't lost any chests. That's Hildir." | The Dvergr trader |
+| You talk to the trader while they're in danger and won't trade, in place of any other line | 20 m, 6 s | "Not now, {player}! Wares are shut while things are biting."<br>"Later, {player}! I'm not counting coins with danger about." | The Dvergr trader |
+| You talk to the guard, once they know you | 20 m, 6 s | "I pulled that cart all the way from {home}, {player}. Me. With these knees." (the cart)<br>"{trader} pays me in coins and ale. More ale than coins."<br>"Keep your hands off the cart, {player}. The crates are counted. I counted them twice." (the cart)<br>"Wolves, trolls, Vikings who haggle - I've seen them all off."<br>"Back home, nobody shouts this much. Even the Gjall are quieter." | The Dvergr guard |
+| The trader mourns their guard where they fell, once | 20 m, 6 s | "Rest well, {partner}. I'll take the cart home myself." (the cart)<br>"{partner} kept me safe the whole road. Not this time. Tettå, old friend." | The Dvergr trader |
+| The guard mourns their trader where they fell, once | 20 m, 6 s | "I was meant to keep you safe, {partner}. Tettå."<br>"No more trading for you, {partner}. I'll tell your kin." | The Dvergr guard |
+| The trader sets off | 20 m, 6 s | "That's all for today! Tettå, {village}!"<br>"Pack it up. Count it twice. Off we go."<br>"The road calls, and so does the next market. Farewell!" | The Dvergr trader |
+| The guard sets off | 20 m, 6 s | "Cart's hooked up. Off we go, knees and all." (the cart)<br>"Tettå, {village}. Try to shout less while we're gone." | The Dvergr guard |
+| Now and then as you stand near the trader, in their own speech bubbles | 20 m, 5 s | "Wares! Fine wares from {home}! Come and look!"<br>"Count the coins, count the crates, count the coins again..."<br>"Nobody's buying. Maybe I should shout like a Viking."<br>"{village} is a busy place. Busy means buyers, I hope."<br>"Too much sky up here. Good for business, bad for my head." | The Dvergr trader |
+| Now and then as you stand near the guard, in their own speech bubbles | 20 m, 5 s | "My knees want a word with whoever loaded that cart." (the cart)<br>"Nothing's biting. Good. My arms are tired."<br>"{village} is a busy place. Do Vikings ever stop shouting?"<br>"I could do with an ale. Or three."<br>"No mines anywhere. How do they live like this?" | The Dvergr guard |
+| The trader greets you as you come near, in their own speech bubbles | 20 m, 5 s | "Åtett! Come and look, come and buy!"<br>"Ah, a customer! You look like one with coins." | The Dvergr trader |
+| The guard greets you as you come near, in their own speech bubbles | 20 m, 5 s | "Åtett. The wares are that way."<br>"Hello there. Mind the trader, mind the cart." (the cart) | The Dvergr guard |
+| As you walk off from either, in their own speech bubbles | 20 m, 5 s | "Tettå. Come back with more coins."<br>"Off you go, then."<br>"Mind how you go out there." | The Dvergr trader or guard |
+
+Their talks, under the health bar for 6 s a line, each speaking in turn:
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| The trader, with one of the village's Vikings | "Need anything, {name}? I have it. Probably."<br>"What have you got?"<br>"Come and look. Touch nothing you can't afford."<br><br>"Same price both ways, {name}. That's fair trade."<br>"That's fair."<br>"Fair keeps the customers coming back."<br><br>"Ever been to {home}, {name}?"<br>"Never."<br>"Then you haven't seen half of what I sell." | The Dvergr trader, with PC and NPC Vikings answering |
+| The guard, with one of the village's Vikings | "Your village is loud, {name}."<br>"Is it?"<br>"WHAT? Exactly."<br><br>"That cart weighs more than a troll, {name}." (the cart)<br>"What's in it?"<br>"Ask {trader}. I only pull it."<br><br>"Any ale in this village, {name}?"<br>"We've mead."<br>"Mead! Even better." | The Dvergr guard, with PC and NPC Vikings answering |
+| The trader, with their guard when both are Dvergr | "Keep an eye on the cart." (the cart)<br>"Always do."<br><br>"These Vikings like a bargain."<br>"These Vikings like everything. Loudly."<br><br>"Åtett, a good day's trade."<br>"Tettå. Now where's the ale?" | The Dvergr trader, with the Dvergr guard answering |
+| The guard, with their trader when both are Dvergr | "Selling much?"<br>"Enough to pay you."<br>"That's all I ask. And ale."<br><br>"My knees still ache from that cart." (the cart)<br>"You'll have the whole road back to stretch them."<br><br>"Where to after {village}?"<br>"Wherever the coin is."<br>"So, somewhere far." | The Dvergr guard, with the Dvergr trader answering |
+| One of the village's Vikings, with the trader - and to greet them, once they've come to the village's middle | "Welcome to {village}, {name}!"<br>"Åtett! Mind the cart." (the cart)<br><br>"What do you sell, {name}?"<br>"A bit of everything. Come and look."<br><br>"Do you buy treasure, {name}?"<br>"At its worth, and gladly. Shiny things are a weakness."<br><br>"I've never met a Dvergr trader before, {name}."<br>"We get about. Just not where you're looking." | PC, NPC, with the Dvergr trader answering |
+| One of the village's Vikings, with the guard - and to greet them, as above | "Welcome to {village}, {name}."<br>"Åtett. Keep an eye out, would you? My eyes are tired."<br><br>"Long road, {name}?"<br>"Long enough. The cart doesn't pull itself." (the cart) | PC, NPC, with the Dvergr guard answering |
 
 ## Dvergr Envoys
 

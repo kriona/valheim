@@ -148,6 +148,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a value starting a sentence gets a capital, and one inside a sentence is left as given
+		/// </summary>
+		[Fact]
+		public void FillCapitalizesAtSentenceStart()
+		{
+			Dictionary<string, string> values = TravelerSpeech.Values("Asa", "", "", "", "", "", "the Mistlands", "");
+			Assert.Equal("The Mistlands is home, Asa.", TravelerSpeech.Fill("{home} is home, {player}.", values));
+			Assert.Equal("Far off. The Mistlands, Asa.", TravelerSpeech.Fill("Far off. {home}, {player}.", values));
+			Assert.Equal("A long road from the Mistlands.", TravelerSpeech.Fill("A long road from {home}.", values));
+		}
+
+		/// <summary>
 		/// Checks that picking leaves out the lines and talks that don't fit, and gives null when none does
 		/// </summary>
 		[Fact]

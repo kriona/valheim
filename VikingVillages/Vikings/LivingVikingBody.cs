@@ -14,12 +14,12 @@ namespace VikingVillages
 		/// The color the viking's job shows in under its name in debug mode, so it stands apart from the name - in the
 		/// hover text, over the health bar and on other mods' markers, which all show the name as rich text
 		/// </summary>
-		protected const string JobColor = "#C0C0C0";
+		internal const string JobColor = "#C0C0C0";
 
 		/// <summary>
 		/// What shows after the name of a viking that doesn't know the local player, in JobColor
 		/// </summary>
-		private const string StrangerMark = "(?)";
+		internal const string StrangerMark = "(?)";
 
 		/// <summary>
 		/// What shows after an NPC viking's name that isn't a city's (see CityFolk.NameMark), and its color
@@ -38,10 +38,10 @@ namespace VikingVillages
 		/// mode, and their color, and what a merchant that doesn't know the local player yet is called in place of plain
 		/// Viking
 		/// </summary>
-		private const string MerchantMark = "(Trader)";
-		private const string GuardMark = "(Guard)";
-		private const string MerchantColor = "#FFD700";
-		private const string MerchantStranger = "Trader";
+		internal const string MerchantMark = "(Trader)";
+		internal const string GuardMark = "(Guard)";
+		internal const string MerchantColor = "#FFD700";
+		internal const string MerchantStranger = "Trader";
 
 		/// <summary>
 		/// How near the local player a viking has to be, in meters, for its name to show what it's doing - the short name,

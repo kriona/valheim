@@ -20,6 +20,12 @@ namespace VikingVillages
 		internal static GameObject Attaching;
 
 		/// <summary>
+		/// How high above its feet one of the game's Dvergr holds a cart's handle, in meters - lower than a player or a
+		/// viking, the game's own height (see Vagon.m_attachOffset), since it's shorter
+		/// </summary>
+		internal const float DvergrHitchHeight = 0.6f;
+
+		/// <summary>
 		/// How far above the ground a cart set down is lifted, so its wheels don't start under it, in meters
 		/// </summary>
 		private const float SetDownLift = 0.2f;

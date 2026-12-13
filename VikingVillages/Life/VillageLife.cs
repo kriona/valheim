@@ -1363,14 +1363,14 @@ namespace VikingVillages
 		/// </summary>
 		private const float MournRange = 25f;
 		private const float MournClear = 20f;
-		private const float MournDistance = 1.8f;
+		internal const float MournDistance = 1.8f;
 		private const int MournersMax = 5;
-		private const float MournTimeMin = 15f;
-		private const float MournTimeMax = 25f;
+		internal const float MournTimeMin = 15f;
+		internal const float MournTimeMax = 25f;
 		private const float GrieveIntervalMin = 5f;
 		private const float GrieveIntervalMax = 9f;
-		private const float MournSpeakDelayMin = 1.5f;
-		private const float MournSpeakDelayMax = 5f;
+		internal const float MournSpeakDelayMin = 1.5f;
+		internal const float MournSpeakDelayMax = 5f;
 		private const float MournSpeakChance = 0.5f;
 
 		/// <summary>

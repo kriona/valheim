@@ -207,8 +207,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Makes a traveler just spawned as one of the game's Dvergr live a Dvergr envoy's life - marked as one of an envoy
 		/// of one, from its biome, leaving when it leaves, keeping to the village's middle while the game's AI has it
-		/// wander - which runs its traveler's day (see EnvoyLife), and gives it its name at once, for the village to talk of
-		/// it by (see DvergrNames)
+		/// wander - which runs its traveler's or wandering trader's day (see EnvoyLife), and gives it its name at once, for
+		/// the village to talk of it by (see DvergrNames)
 		/// </summary>
 		/// <param name="instance">The Dvergr's game object</param>
 		/// <param name="zdo">Its ZDO, owned by this client</param>
@@ -216,7 +216,7 @@ namespace VikingVillages
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
 		/// <param name="leaveAt">When it leaves, in ZNet time ticks</param>
 		/// <param name="spot">Where it came in from</param>
-		private static void SpawnDvergr(GameObject instance, ZDO zdo, Village village, int origin, long leaveAt, Vector3 spot)
+		internal static void SpawnDvergr(GameObject instance, ZDO zdo, Village village, int origin, long leaveAt, Vector3 spot)
 		{
 			zdo.Set(Envoy.HostKey, village.Farm);
 			zdo.Set(Envoy.RoleKey, DvergrNames.IsMagePrefab(Utils.GetPrefabName(instance)) ? Envoy.MageRole : Envoy.RogueRole);

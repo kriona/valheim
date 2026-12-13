@@ -154,14 +154,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it's a traveler to a city still to be welcomed by its Jarl - come to the city, not welcomed yet
-		/// and run by this client
+		/// and run by this client, and of a wandering trader's party only the trader
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <returns>True when it is</returns>
 		public bool AwaitsWelcome(Village city)
 		{
 			ZDO zdo = Zdo();
-			return(zdo != null && city != null && city.IsCity() && IsTraveler() && Visits(city) && !Gone() && nview.IsOwner() && zdo.GetBool(Envoy.ArrivedKey) && !zdo.GetBool(Traveler.GreetedKey));
+			return(zdo != null && city != null && city.IsCity() && IsTraveler() && (!InMerchantParty() || IsPartyTrader()) && Visits(city) && !Gone() && nview.IsOwner() && zdo.GetBool(Envoy.ArrivedKey) && !zdo.GetBool(Traveler.GreetedKey));
 		}
 
 		/// <summary>

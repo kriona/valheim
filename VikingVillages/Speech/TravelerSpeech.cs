@@ -501,14 +501,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given
+		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given, with a capital
+		/// where a value starts a sentence, as "the Mistlands" does in "{home} is home"
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="values">The values, by token</param>
 		/// <returns>The line</returns>
 		internal static string Fill(string line, Dictionary<string, string> values)
 		{
-			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? value : token.Value)));
+			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? Capitalized(value, line, token.Index) : token.Value)));
+		}
+
+		/// <summary>
+		/// Gives a token's value with a capital when it starts a sentence in its line
+		/// </summary>
+		/// <param name="value">The value</param>
+		/// <param name="line">The line, before it's filled in</param>
+		/// <param name="at">Where the token starts in the line</param>
+		/// <returns>The value</returns>
+		internal static string Capitalized(string value, string line, int at)
+		{
+			return((value.Length > 0 && VikingSpeech.StartsSentence(line, at)) ? char.ToUpperInvariant(value[0]) + value.Substring(1) : value);
 		}
 
 		/// <summary>

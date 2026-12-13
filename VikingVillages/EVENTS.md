@@ -113,7 +113,7 @@ A [city](CITIES.md#traveling-viking) has its own edition of the event:
 | --- | --- | --- | --- | --- |
 | 10% | 6 days | Every biome | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
 
-An NPC Viking trader comes to trade, with a PC Viking who guards them and pulls their cart of wares. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does. What they trade, and for how much, is in [TRADER.md](TRADER.md).
+An NPC Viking trader comes to trade, with a PC Viking who guards them and pulls their cart of wares - or now and then one or both of them is one of the game's Dvergr (see [Dvergr Traders](#dvergr-traders)). They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does. What they trade, and for how much, is in [TRADER.md](TRADER.md).
 
 **Who they are**
 
@@ -130,12 +130,34 @@ An NPC Viking trader comes to trade, with a PC Viking who guards them and pulls 
 - The trader stays at their spot to trade, talking with any of the village's Vikings who come up to them. Talk to them and they open their wares (see [TRADER.md](TRADER.md)), standing still facing you for as long as you have them open, even past their time to leave - but not while they're in danger, with a raid on, alerted or an enemy within 20 meters of them, when they put you off and close their wares. The village's Vikings trade with them too, one at a time - selling their treasure, what they have too much of and what lies on their dump pile, and buying what they need (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The guard strolls about, stands about, talks with the village's Vikings and pets the village's animals, and every so often goes back to stand by the trader for 30-60 seconds
 - Through a raid, the trader hides in the standing house of the village's core nearest them, the way the village's NPC Vikings do, and the guard keeps by them, fighting off anything that comes near. They go back to their day once it's over, and leave only once it's over
 - When one of them dies, the other walks to where they fell, mourns them and leaves at once, pulling the cart away - the trader pulls it when the guard died. When both die, the cart stays where it is, an empty cart of the Vikings' that you can open like their own
-- In the afternoon they say goodbye. The guard walks to the cart, hooks it up and pulls it out past the village's edge, 25 meters out on the side they came in from, then heads off out of your sight, and the trader keeps by them. They're gone, cart and all, once no player is within 40 meters of them
+- In the afternoon they say goodbye. The guard walks to the cart, hooks it up and pulls it out past the village's edge, 25 meters out on the side they came in from, then heads on away from the village out of your sight, turning aside where the ground ahead can't be walked, and the trader keeps by them. They're gone, cart and all, once no player is within 40 meters of them
 - The village talks about them while they're there and for 2 game days after they were due to leave, but stops once the trader dies (see [Wandering Traders](DIALOG.md#wandering-traders))
 
 **When you leave**
 
 They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone with their cart, a few seconds after the village loads.
+
+#### Dvergr Traders
+
+Either of the party can be one of the game's own Dvergr rather than a Viking, by the biome they come from:
+
+| From | Trader | Guard |
+| --- | --- | --- |
+| The Meadows to the Plains | Both are Dvergr 20% of the time, and Vikings otherwise | |
+| The Mistlands | Dvergr half the time | Dvergr half the time, each rolled on its own |
+| The Ashlands | Dvergr half the time | Dvergr half the time, each rolled on its own |
+| The Deep North | Always a Viking | Always a Viking |
+
+- A Dvergr trader is a rogue - the Ashlands' rogue from the Ashlands - who wears Haldor's or Hildir's model, each as likely, and walks with the Dvergr's own walk, the model's bones following a hidden Dvergr's as they move. Haldor's stands about as Haldor does, with his own greeting, talking, buying and selling moves. Hildir's stands up straight as Hildir does, turning her head to look at you, but with her arms hanging at her sides rather than her hands on her hips, even as she greets you and trades. Haldor's sits only where the trader sits, like a tavern chair in a city, with Haldor's own sitting down and getting up, and Hildir's sits there as the Dvergr do. A trader wearing Hildir's has a woman's Dvergr name, and half of them wear Hildir's red dress with its green and maroon beads, while the rest each wear one of five other colors, each as likely, with beads to match: blue with amber and white, green with amber and maroon, purple with gold and teal, ochre with blue and maroon, or charcoal with red and silver. The bodice stays white, and every player sees the same dress on the same trader
+- A Dvergr guard is a rogue or a mage from the Mistlands at even odds, each kind of mage as likely, and from the Ashlands always their rogue, as for a [Dvergr traveler](#dvergr-travelers). One from an easier biome is one of the Mistlands
+- They visit the way a party of Vikings does - pulling the cart in and setting it down, walking to the middle, introducing themselves, trading from the same spot, hiding and keeping by the trader through a raid, mourning each other and pulling the cart away in the afternoon - with these differences:
+  - They have a Dvergr's name, which they tell you the first time you talk to them (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md). A trader in Haldor's or Hildir's model shows as Trader (?) until then - or Dvergr (Trader) with `debugmode` on - and after with their name alone, and a Dvergr guard with "(Rogue)" or "(Mage)" after theirs, and both with "(Trader)" or "(Guard)" in yellow after that - with `debugmode` on, always
+  - The Dvergr guard pulls the cart with its handle lowered to their height, 0.6 meters off the ground. A Dvergr trader pulls it once the guard has died
+  - The trader carries no weapons and never fights: they run from anything that comes at them. A Dvergr guard fights what comes near the trader, and they're as hard to hurt as an envoy's Dvergr (see [Dvergr Envoy](#dvergr-envoy))
+  - When both are Dvergr, they talk with each other now and then - the guard as one of the things they do by day, and the trader as they go back to standing at their spot
+  - They speak as the game's Dvergr do, chatty and grumbling about the cart, their knees and the noise, and a trader in Haldor's or Hildir's model hears about the likeness now and then (see [Dvergr Traders](DIALOG.md#dvergr-traders) in DIALOG.md)
+- In a city they trade from the Merchant's shop the same way. They spend the evening and night in a free tavern chair, standing in the tavern when there's none, as a Dvergr traveler does. Through a raid a Dvergr trader hides in the nearest of the city's buildings and a Dvergr guard takes a place on the walls or at the gate as an envoy's Dvergr do, and a party that came through a portal leaves through it
+- `vv_event trader dvergr` sends a party of two Dvergr at once, and `dvergrtrader` or `dvergrguard` only the one (see [COMMANDS.md](COMMANDS.md#vv_event))
 
 #### In a City
 

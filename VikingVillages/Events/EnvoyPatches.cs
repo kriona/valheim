@@ -118,7 +118,8 @@ namespace VikingVillages
 	/// Puts "(Envoy)", or "(Ambassador)" for the 2-star mage, after the names of a Dvergr envoy's rogues and mages while
 	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them, after the name a
 	/// Dvergr shows to a player it knows (see DvergrNamePatch) - and "(Traveler)" after a Dvergr traveler's, as after a
-	/// viking traveler's, once it knows the local player, or always in debug mode. Its Dvergr vikings get theirs from
+	/// viking traveler's, and "(Trader)" or "(Guard)" after a wandering trader's Dvergr's, as after a viking merchant's
+	/// party's, once it knows the local player, or always in debug mode. Its Dvergr vikings get theirs from
 	/// their own names (see LivingVikingBody.GetHoverName)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverName))]
@@ -143,9 +144,17 @@ namespace VikingVillages
 			if (Envoy.Is(__instance) && Traveler.Is(__instance))
 			{
 				Player local = Player.m_localPlayer;
-				if (Player.m_debugMode || (local != null && DvergrNames.Knows(__instance.m_nview.GetZDO(), local.GetPlayerID())))
+				ZDO zdo = __instance.m_nview.GetZDO();
+				if (Player.m_debugMode || (local != null && DvergrNames.Knows(zdo, local.GetPlayerID())))
 				{
-					__result += " <color=" + LivingVikingBody.TravelerColor + ">" + LivingVikingBody.TravelerMark + "</color>";
+					if (Merchant.InParty(zdo))
+					{
+						__result += " <color=" + LivingVikingBody.MerchantColor + ">" + (Merchant.IsMerchant(zdo) ? LivingVikingBody.MerchantMark : LivingVikingBody.GuardMark) + "</color>";
+					}
+					else
+					{
+						__result += " <color=" + LivingVikingBody.TravelerColor + ">" + LivingVikingBody.TravelerMark + "</color>";
+					}
 				}
 			}
 		}
@@ -222,6 +231,64 @@ namespace VikingVillages
 			if (VikingCore.IsLivingViking(other) || other.IsTamed())
 			{
 				__result = false;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps the game's talk from turning one of the Dvergr whose day an envoy's life runs - an envoy, a traveler or a
+	/// wandering trader's party - toward the nearest player. The game turns a Dvergr standing still toward the player it
+	/// talks to every frame, while its life turns it the way it faces at each update of its AI, and the two pulling it
+	/// back and forth makes it twitch. Its life turns it to a player it answers (see EnvoyLife.UpdateFacing)
+	/// </summary>
+	[HarmonyPatch(typeof(NpcTalk), nameof(NpcTalk.Update))]
+	public static class EnvoyTalkFacingPatch
+	{
+		/// <summary>
+		/// The way a Dvergr looked before its talk's update
+		/// </summary>
+		public struct Look
+		{
+			/// <summary>
+			/// Whether it was noted - only for one whose life runs it
+			/// </summary>
+			public bool Kept;
+
+			/// <summary>
+			/// The way it looked, and the way across the ground it turned to
+			/// </summary>
+			public Vector3 Direction;
+			public Quaternion Yaw;
+		}
+
+		/// <summary>
+		/// Notes the way the Dvergr looks before the talk's update
+		/// </summary>
+		/// <param name="__instance">The Dvergr's talk</param>
+		/// <param name="__state">Set to the way it looks, kept only for one whose life runs it</param>
+		private static void Prefix(NpcTalk __instance, out Look __state)
+		{
+			__state = default(Look);
+			Character character = __instance.m_character;
+			if (character != null && EnvoyLife.Of(__instance.m_monsterAI) != null)
+			{
+				__state.Kept = true;
+				__state.Direction = character.m_lookDir;
+				__state.Yaw = character.m_lookYaw;
+			}
+		}
+
+		/// <summary>
+		/// Puts back the way the Dvergr looks, undoing the talk's turn toward the player
+		/// </summary>
+		/// <param name="__instance">The Dvergr's talk</param>
+		/// <param name="__state">The way it looked</param>
+		private static void Postfix(NpcTalk __instance, Look __state)
+		{
+			if (__state.Kept && __instance.m_character != null)
+			{
+				__instance.m_character.m_lookDir = __state.Direction;
+				__instance.m_character.m_lookYaw = __state.Yaw;
 			}
 		}
 	}

@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// and not fighting, or while it sits (see DvergrSitPose) or shakes hands (see HandshakePose), and drawn again the
 	/// moment it's alerted or attacks, unless it sits or shakes hands. The Dvergr's animations have no sheathing, so what
 	/// hangs on its right hand is moved onto its upper spine, and while it stands its arms are bent to hang at its sides,
-	/// swinging as it walks, over what the animator gave them
+	/// swinging as it walks, over what the animator gave them - as they are anywhere while it holds nothing, like a
+	/// trader, whose walk would otherwise grip a crossbow
 	/// </summary>
 	/// <remarks>
 	/// Every client works it out for itself from what every client sees - where the Dvergr stands, whether it's alerted
@@ -96,11 +97,12 @@ namespace VikingVillages
 		internal bool Seated;
 
 		/// <summary>
-		/// The Dvergr, its AI and animator
+		/// The Dvergr, its AI and animator, and what it's seen holding
 		/// </summary>
 		private Humanoid humanoid;
 		private BaseAI ai;
 		private Animator animator;
+		private VisEquipment gear;
 
 		/// <summary>
 		/// The bones it bends - each arm's upper arm, forearm and hand, left then right - and the upper spine the weapon
@@ -168,6 +170,11 @@ namespace VikingVillages
 		internal bool Slung => (slung != null);
 
 		/// <summary>
+		/// Whether its arms hang at its sides this frame (see DvergrSheatheRules.HangsArms)
+		/// </summary>
+		internal bool Hanging => sheathed;
+
+		/// <summary>
 		/// Checks whether a character is a Dvergr whose weapon is slung on its back by these rules - a Dvergr of the
 		/// game's, rather than a Dvergr Viking
 		/// </summary>
@@ -201,11 +208,49 @@ namespace VikingVillages
 			humanoid = GetComponent<Humanoid>();
 			ai = GetComponent<BaseAI>();
 			animator = GetComponentInChildren<Animator>();
-			Transform hip = ((animator != null) ? Utils.FindChild(animator.transform, "hip") : null);
-			Transform spine = ((hip != null) ? Utils.FindChild(hip, "spine3") : null);
+			gear = GetComponent<VisEquipment>();
+			Transform spine = ((animator != null) ? FindArms(animator.transform, arms, foreArms, hands, fingers) : null);
 			if (spine == null)
 			{
 				return;
+			}
+			chest = spine;
+			List<Transform> bent = new List<Transform>();
+			for (int i = 0; i < 2; i++)
+			{
+				bent.Add(arms[i]);
+				bent.Add(foreArms[i]);
+				bent.Add(hands[i]);
+				for (int k = 0; k < fingers[i].Length; k++)
+				{
+					// The last joint has no bone past it to point, so it keeps its bend from the one before
+					if (fingers[i][k] != null && k % Joints < Joints - 1)
+					{
+						bent.Add(fingers[i][k]);
+					}
+				}
+			}
+			touched = bent.ToArray();
+			savedRotations = new Quaternion[touched.Length];
+		}
+
+		/// <summary>
+		/// Finds a Dvergr's arms, hands and fingers under its body, left then right, each finger's joints from the hand
+		/// out
+		/// </summary>
+		/// <param name="visual">The Dvergr's body, holding its animator</param>
+		/// <param name="arms">Filled with the upper arms</param>
+		/// <param name="foreArms">Filled with the forearms</param>
+		/// <param name="hands">Filled with the hands</param>
+		/// <param name="fingers">Filled with each hand's finger joints, null where one is missing</param>
+		/// <returns>The upper spine the arms hang from, or null when the skeleton isn't a Dvergr's</returns>
+		internal static Transform FindArms(Transform visual, Transform[] arms, Transform[] foreArms, Transform[] hands, Transform[][] fingers)
+		{
+			Transform hip = Utils.FindChild(visual, "hip");
+			Transform spine = ((hip != null) ? Utils.FindChild(hip, "spine3") : null);
+			if (spine == null)
+			{
+				return(null);
 			}
 			string[] sides = { "l", "r" };
 			for (int i = 0; i < 2; i++)
@@ -216,16 +261,11 @@ namespace VikingVillages
 				hands[i] = ((foreArms[i] != null) ? foreArms[i].Find(sides[i] + ".hand") : null);
 				if (hands[i] == null)
 				{
-					return;
+					return(null);
 				}
 			}
-			chest = spine;
-			List<Transform> bent = new List<Transform>();
 			for (int i = 0; i < 2; i++)
 			{
-				bent.Add(arms[i]);
-				bent.Add(foreArms[i]);
-				bent.Add(hands[i]);
 				fingers[i] = new Transform[FingerNames.Length * Joints];
 				for (int f = 0; f < FingerNames.Length; f++)
 				{
@@ -234,16 +274,30 @@ namespace VikingVillages
 					{
 						joint = ((joint != null) ? joint.Find(sides[i] + "." + FingerNames[f] + (j + 1)) : null);
 						fingers[i][f * Joints + j] = joint;
-						// The last joint has no bone past it to point, so it keeps its bend from the one before
-						if (joint != null && j < Joints - 1)
-						{
-							bent.Add(joint);
-						}
 					}
 				}
 			}
-			touched = bent.ToArray();
-			savedRotations = new Quaternion[touched.Length];
+			return(spine);
+		}
+
+		/// <summary>
+		/// Hangs a Dvergr's empty arms at its sides on a body found by FindArms, standing still
+		/// </summary>
+		/// <param name="root">The Dvergr, whose up, right and forward they hang by</param>
+		/// <param name="visual">The Dvergr's body, holding its animator</param>
+		/// <returns>False when the skeleton isn't a Dvergr's</returns>
+		internal static bool HangStill(Transform root, Transform visual)
+		{
+			Transform[] arms = new Transform[2];
+			Transform[] foreArms = new Transform[2];
+			Transform[] hands = new Transform[2];
+			Transform[][] fingers = new Transform[2][];
+			if (FindArms(visual, arms, foreArms, hands, fingers) == null)
+			{
+				return(false);
+			}
+			Hang(root, arms, foreArms, hands, fingers, 0f);
+			return(true);
 		}
 
 		/// <summary>
@@ -284,7 +338,9 @@ namespace VikingVillages
 			}
 			bool shaking = (HandshakePose.Involves(humanoid) || ForcedShake.Has(humanoid));
 			bool sling = DvergrSheatheRules.Slings(Held, Seated, shaking, ModSwitch.IsOn, inPlace, Time.time - lastFight);
-			sheathed = sling;
+			// Every client sees what it holds through its gear, which only its owner's inventory has
+			bool emptyHanded = (gear != null && gear.m_currentRightItemHash == 0 && gear.m_currentLeftItemHash == 0);
+			sheathed = DvergrSheatheRules.HangsArms(sling, emptyHanded, ModSwitch.IsOn, humanoid.InAttack());
 			// A weapon swapped on the hand leaves the slung one destroyed, and the new one is slung in its turn
 			if (sling && slung == null)
 			{
@@ -364,6 +420,20 @@ namespace VikingVillages
 			float speed = Mathf.Max(0f, animator.GetFloat(ForwardSpeedHash));
 			swing += speed * Time.deltaTime * SwingsPerMeter;
 			float reach = SwingMost * Mathf.Clamp01(speed / Mathf.Max(humanoid.m_runSpeed, 0.1f)) * Mathf.Sin(swing * Mathf.PI * 2f);
+			Hang(root, arms, foreArms, hands, fingers, reach);
+		}
+
+		/// <summary>
+		/// Hangs both arms at the Dvergr's sides, each swung forward against the other by a reach
+		/// </summary>
+		/// <param name="root">The Dvergr, whose up, right and forward they hang by</param>
+		/// <param name="arms">The upper arms, left then right</param>
+		/// <param name="foreArms">The forearms</param>
+		/// <param name="hands">The hands</param>
+		/// <param name="fingers">Each hand's finger joints (see FindArms)</param>
+		/// <param name="reach">How far the left arm swings forward and the right back, as a share of straight down</param>
+		internal static void Hang(Transform root, Transform[] arms, Transform[] foreArms, Transform[] hands, Transform[][] fingers, float reach)
+		{
 			for (int i = 0; i < 2; i++)
 			{
 				float side = ((i == 0) ? -1f : 1f);
@@ -371,7 +441,7 @@ namespace VikingVillages
 				float forward = ArmForward + reach * side;
 				Turn(arms[i], foreArms[i], (-root.up + root.right * (side * ArmOut) + root.forward * forward).normalized);
 				Turn(foreArms[i], hands[i], (-root.up + root.forward * (ForeArmForward + forward)).normalized);
-				HangHand(i, side, root);
+				HangHand(hands[i], foreArms[i], fingers[i], side, root);
 			}
 		}
 
@@ -379,12 +449,13 @@ namespace VikingVillages
 		/// Hangs a hand on from its forearm, its palm toward the thigh and its thumb forward, its fingers loosely curled
 		/// rather than gripping a weapon
 		/// </summary>
-		/// <param name="i">The side, 0 for the left and 1 for the right</param>
+		/// <param name="hand">The hand</param>
+		/// <param name="foreArm">Its forearm</param>
+		/// <param name="joints">Its finger joints (see FindArms)</param>
 		/// <param name="side">-1 for the left, 1 for the right</param>
 		/// <param name="root">The Dvergr</param>
-		private void HangHand(int i, float side, Transform root)
+		private static void HangHand(Transform hand, Transform foreArm, Transform[] joints, float side, Transform root)
 		{
-			Transform[] joints = fingers[i];
 			Transform index = joints[0];
 			Transform middle = joints[Joints];
 			Transform little = joints[3 * Joints];
@@ -392,15 +463,15 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Vector3 along = (hands[i].position - foreArms[i].position).normalized;
+			Vector3 along = (hand.position - foreArm.position).normalized;
 			Vector3 palm = Vector3.ProjectOnPlane(root.right * -side, along).normalized;
-			Turn(hands[i], middle, along);
+			Turn(hand, middle, along);
 			// The little finger lies behind the index finger, which turns the palm in toward the thigh
 			Vector3 across = Vector3.ProjectOnPlane(little.position - index.position, along);
 			Vector3 back = Vector3.ProjectOnPlane(-root.forward, along);
 			if (across.sqrMagnitude > 0.000001f && back.sqrMagnitude > 0.000001f)
 			{
-				hands[i].rotation = Quaternion.AngleAxis(Vector3.SignedAngle(across, back, along), along) * hands[i].rotation;
+				hand.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(across, back, along), along) * hand.rotation;
 			}
 			Vector3 ahead = Vector3.ProjectOnPlane(root.forward, along).normalized;
 			for (int f = 0; f < FingerNames.Length; f++)
@@ -602,6 +673,21 @@ namespace VikingVillages
 				return(false);
 			}
 			return(on && inVillage && sinceFight >= SheatheDelay);
+		}
+
+		/// <summary>
+		/// Works out whether a Dvergr's arms hang at its sides - while its weapon is slung, and while the mod is on and it
+		/// holds nothing, as a trader does, whose walk would otherwise grip a crossbow it doesn't have, unless it's
+		/// attacking
+		/// </summary>
+		/// <param name="slings">Whether its weapon is slung (see Slings)</param>
+		/// <param name="emptyHanded">Whether it holds nothing in either hand</param>
+		/// <param name="on">Whether the mod is on</param>
+		/// <param name="attacking">Whether it's attacking</param>
+		/// <returns>True when they hang</returns>
+		internal static bool HangsArms(bool slings, bool emptyHanded, bool on, bool attacking)
+		{
+			return(slings || (on && emptyHanded && !attacking));
 		}
 	}
 }

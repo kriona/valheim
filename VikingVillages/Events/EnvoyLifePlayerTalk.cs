@@ -25,11 +25,13 @@ namespace VikingVillages
 		private float faceUntil;
 
 		/// <summary>
-		/// Answers a player talking to it, on its owner - busy in a fight, telling them its name the first time (see
+		/// Answers a player talking to it, on its owner - busy in a fight, or a wandering trader putting them off while it's
+		/// in danger (see InDanger), telling them its name the first time (see
 		/// DvergrTalk.Introduce), noted on the city when it's the Ambassador (see EnvoyAmbassador.NoteKnown), and
 		/// otherwise a line about the visit (see EnvoySpeech.DvergrAnswers), a formal one from the Ambassador (see
-		/// EnvoySpeech.AmbassadorAnswers) or a Dvergr traveler's about its travels (see TravelerAnswer), turning to them
-		/// for PlayerFaceTime seconds
+		/// EnvoySpeech.AmbassadorAnswers), a Dvergr traveler's about its travels (see TravelerAnswer) or a wandering
+		/// trader's Dvergr's (see PartyAnswer), its model talking along when it wears one, turning to them for
+		/// PlayerFaceTime seconds
 		/// </summary>
 		/// <param name="player">The player</param>
 		public void AnswerPlayer(Player player)
@@ -47,7 +49,17 @@ namespace VikingVillages
 				string villageName = ((village != null) ? VillageNames.Get(village) : "");
 				Dictionary<string, string> values = WithJarl(EnvoySpeech.Values(player.GetPlayerName(), villageName, "", "", FromAshlands()));
 				bool ambassador = IsAmbassador();
-				if (ai != null && ai.m_targetCreature != null)
+				// The trader runs from a fight rather than take it up, and a target its AI still holds may be one it lost
+				// sight of or one far off, so it puts players off only while it's in danger
+				if (InMerchantParty() && IsPartyTrader())
+				{
+					if (InDanger())
+					{
+						VikingSpeech.Say(character, MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantDangerAnswers, PartyValues(player.GetPlayerName())), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+						return;
+					}
+				}
+				else if (ai != null && ai.m_targetCreature != null)
 				{
 					VikingSpeech.Say(character, EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 					return;
@@ -56,7 +68,15 @@ namespace VikingVillages
 				string line;
 				if (DvergrNames.Knows(nview.GetZDO(), id))
 				{
-					line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values));
+					if (InMerchantParty())
+					{
+						line = PartyAnswer(player);
+						DvergrTraderLook.Gesture(character, DvergrTraderLook.TalkGesture);
+					}
+					else
+					{
+						line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values));
+					}
 				}
 				else
 				{

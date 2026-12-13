@@ -206,10 +206,11 @@ namespace VikingVillages
 		private TraderAmountPicker picker;
 
 		/// <summary>
-		/// The merchant it trades with, the village's biome its wares go by, the village's middle, its rows, and what its
-		/// maps mark for the player once the server has answered
+		/// The merchant it trades with - a wandering trader, viking or Dvergr, or a city's Merchant (see ShopLife) - the
+		/// village's biome its wares go by, the village's middle, its rows, and what its maps mark for the player once the
+		/// server has answered
 		/// </summary>
-		private VillageLife merchant;
+		private IWares merchant;
 		private ZDO merchantZdo;
 		private int biome;
 		private Vector3 middle;
@@ -277,15 +278,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Opens a merchant's wares for the local player
+		/// Opens a wandering trader's wares for the local player
 		/// </summary>
-		/// <param name="life">The merchant's life</param>
-		public static void Open(VillageLife life)
+		/// <param name="wares">The trader</param>
+		public static void Open(IWares wares)
 		{
-			if (MakeWindow() && life != null)
+			if (MakeWindow() && Wares.Here(wares))
 			{
-				instance.Show(life, null);
+				instance.Show(wares, null);
 			}
+		}
+
+		/// <summary>
+		/// Gets the city's Merchant whose shop is open, when it's a shop
+		/// </summary>
+		/// <returns>The Merchant's life, or null when it's a wandering trader's wares or nothing is open</returns>
+		private VillageLife ShopLife()
+		{
+			VillageLife life = merchant as VillageLife;
+			return((shop && life != null) ? life : null);
+		}
+
+		/// <summary>
+		/// Checks whether the merchant the window is open on is still there
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool HasMerchant()
+		{
+			return(Wares.Here(merchant));
 		}
 
 		/// <summary>
@@ -337,7 +357,7 @@ namespace VikingVillages
 		{
 			if (refresh)
 			{
-				if (IsOpen() && instance.shop && instance.merchant == life)
+				if (IsOpen() && instance.shop && ReferenceEquals(instance.merchant, life))
 				{
 					instance.SetShopOffer(life, text);
 				}
@@ -599,12 +619,12 @@ namespace VikingVillages
 		/// Opens the window on a merchant's wares, with the places its maps lead to - at once when they were asked for ahead
 		/// (see Prefetch), or else saying it's loading until the server has answered, for up to OpenWait seconds
 		/// </summary>
-		/// <param name="life">The merchant's life</param>
+		/// <param name="life">The merchant</param>
 		/// <param name="offer">What a city's Merchant's shop offers, or null for a wandering merchant</param>
-		private void Show(VillageLife life, VillageTradeOffer offer)
+		private void Show(IWares life, VillageTradeOffer offer)
 		{
 			merchant = life;
-			merchantZdo = life.GetComponent<ZNetView>().GetZDO();
+			merchantZdo = life.WaresView().GetZDO();
 			shop = (offer != null);
 			shopOffer = offer;
 			ForgetSales();
@@ -612,12 +632,12 @@ namespace VikingVillages
 			biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
 			home = HomeOf(life);
 			Village village = Village.ForFarm(home);
-			middle = ((village != null) ? village.Middle : life.transform.position);
+			middle = ((village != null) ? village.Middle : life.WaresBody().transform.position);
 			if (treasure != null)
 			{
 				treasure.gameObject.SetActive(!shop);
 			}
-			string name = VikingNames.Get(merchantZdo);
+			string name = Traveler.NameOf(merchantZdo);
 			titleText = ((name.Length > 0) ? name + " - " : "") + (shop ? "Merchant" : "Trader");
 			noticeUntil = 0f;
 			if (title != null)
@@ -669,8 +689,8 @@ namespace VikingVillages
 		/// rows again when they've changed - the world's cities can be added after the places were asked for, as when a
 		/// world with too few has more picked as it loads (see CitySites.Update)
 		/// </summary>
-		/// <param name="life">The Merchant's life</param>
-		private void Recheck(VillageLife life)
+		/// <param name="life">The Merchant</param>
+		private void Recheck(IWares life)
 		{
 			int ask = ++mapAsk;
 			AskPlaces(life, (Dictionary<string, List<Vector3>> places) =>
@@ -755,31 +775,42 @@ namespace VikingVillages
 		/// Gets where a merchant's village stands - the village a wandering merchant came to, or a city's Merchant's own
 		/// city, by its anchor
 		/// </summary>
-		/// <param name="life">The merchant's life</param>
+		/// <param name="life">The merchant</param>
 		/// <returns>Where its farm or anchor stands</returns>
-		private static Vector3 HomeOf(VillageLife life)
+		private static Vector3 HomeOf(IWares life)
 		{
-			ZDO zdo = life.GetComponent<ZNetView>().GetZDO();
-			return(life.IsCityMerchant() ? zdo.GetVec3(Village.VillageKey, Vector3.zero) : Traveler.HostOf(zdo));
+			ZDO zdo = life.WaresView().GetZDO();
+			return(IsCityMerchant(life) ? zdo.GetVec3(Village.VillageKey, Vector3.zero) : Traveler.HostOf(zdo));
+		}
+
+		/// <summary>
+		/// Checks whether a merchant is a city's Merchant, with a shop, rather than a wandering trader
+		/// </summary>
+		/// <param name="life">The merchant</param>
+		/// <returns>True when it is</returns>
+		private static bool IsCityMerchant(IWares life)
+		{
+			VillageLife viking = life as VillageLife;
+			return(viking != null && viking.IsCityMerchant());
 		}
 
 		/// <summary>
 		/// Asks the server for the places of a merchant's maps for its village (see TraderMapSearch.Ask) - a city's
 		/// Merchant's, of the world's cities - keeping the answer for PlacesKeep seconds, once at a time for each merchant
 		/// </summary>
-		/// <param name="life">The merchant's life</param>
+		/// <param name="life">The merchant</param>
 		/// <param name="answered">What's done with the places once they're in, or null</param>
-		private static void AskPlaces(VillageLife life, System.Action<Dictionary<string, List<Vector3>>> answered)
+		private static void AskPlaces(IWares life, System.Action<Dictionary<string, List<Vector3>>> answered)
 		{
-			ZDO zdo = life.GetComponent<ZNetView>().GetZDO();
+			ZDO zdo = life.WaresView().GetZDO();
 			ZDOID id = zdo.m_uid;
 			if (!placesWaiting.TryGetValue(id, out List<System.Action<Dictionary<string, List<Vector3>>>> waiting))
 			{
 				waiting = new List<System.Action<Dictionary<string, List<Vector3>>>>();
 				placesWaiting[id] = waiting;
 				Village village = Village.ForFarm(HomeOf(life));
-				Vector3 middle = ((village != null) ? village.Middle : life.transform.position);
-				List<TraderMaps.Offer> maps = (life.IsCityMerchant() ? TraderMaps.ShopMaps() : TraderMaps.For(zdo.GetInt(Merchant.WaresBiomeKey, 0)));
+				Vector3 middle = ((village != null) ? village.Middle : life.WaresBody().transform.position);
+				List<TraderMaps.Offer> maps = (IsCityMerchant(life) ? TraderMaps.ShopMaps() : TraderMaps.For(zdo.GetInt(Merchant.WaresBiomeKey, 0)));
 				TraderMapSearch.Ask(middle, maps, (Dictionary<string, List<Vector3>> places) =>
 				{
 					placesCache[id] = new KeyValuePair<float, Dictionary<string, List<Vector3>>>(Time.time, places);
@@ -821,8 +852,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				VillageLife life = character.GetComponent<VillageLife>();
-				if (life == null || !(life.TradesNow() || life.IsCityMerchant()))
+				VillageLife viking = character.GetComponent<VillageLife>();
+				IWares life = ((viking != null && viking.IsCityMerchant()) ? viking : Wares.Of(character));
+				if (life == null || !(IsCityMerchant(life) || life.TradesNow()))
 				{
 					continue;
 				}
@@ -884,9 +916,9 @@ namespace VikingVillages
 			{
 				picker.Close();
 			}
-			if (shop && merchant != null)
+			if (shop && ShopLife() != null)
 			{
-				merchant.TellShopClosed();
+				ShopLife().TellShopClosed();
 			}
 			ForgetSales();
 			panel.SetActive(false);
@@ -1362,7 +1394,7 @@ namespace VikingVillages
 		private void Buy(Row row)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null || !row.Buy.interactable)
+			if (player == null || !HasMerchant() || !row.Buy.interactable)
 			{
 				return;
 			}
@@ -1479,7 +1511,7 @@ namespace VikingVillages
 		private void BuyBackCount(Row row, int count)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null || count <= 0 || count > MostBoughtBack(row.Ware))
+			if (player == null || !HasMerchant() || count <= 0 || count > MostBoughtBack(row.Ware))
 			{
 				return;
 			}
@@ -1492,7 +1524,7 @@ namespace VikingVillages
 			buyBacks.Take(prefab, count);
 			int request = nextRequest++;
 			pending[request] = new Pending { Prefab = prefab, Count = count, Price = cost, BuyBack = true, Visit = visit };
-			merchant.AskShopBuyBack(request, prefab, count, cost);
+			ShopLife().AskShopBuyBack(request, prefab, count, cost);
 			Refresh();
 		}
 
@@ -1524,7 +1556,7 @@ namespace VikingVillages
 		private void BuyCount(Row row, int count)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null || count <= 0 || count > MostBought(row.Ware))
+			if (player == null || !HasMerchant() || count <= 0 || count > MostBought(row.Ware))
 			{
 				return;
 			}
@@ -1539,7 +1571,7 @@ namespace VikingVillages
 			if (shop)
 			{
 				tradedWares[ware.Prefab] = ware;
-				merchant.AskShopBuy(request, ware.Prefab, count, cost);
+				ShopLife().AskShopBuy(request, ware.Prefab, count, cost);
 			}
 			else
 			{
@@ -1755,7 +1787,7 @@ namespace VikingVillages
 		public static void ShopTraded(VillageLife life, int request, bool done, string text)
 		{
 			Traded(request, done);
-			if (IsOpen() && instance.shop && instance.merchant == life)
+			if (IsOpen() && instance.shop && ReferenceEquals(instance.merchant, life))
 			{
 				instance.SetShopOffer(life, text);
 			}
@@ -1815,7 +1847,7 @@ namespace VikingVillages
 		private void Sell(Row row)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null || row.Ware == null || !row.Sell.interactable)
+			if (player == null || !HasMerchant() || row.Ware == null || !row.Sell.interactable)
 			{
 				return;
 			}
@@ -1907,7 +1939,7 @@ namespace VikingVillages
 		private void SellBackCount(Row row, int count)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null || count <= 0 || count > MostSoldBack(row.Ware))
+			if (player == null || !HasMerchant() || count <= 0 || count > MostSoldBack(row.Ware))
 			{
 				return;
 			}
@@ -1920,7 +1952,7 @@ namespace VikingVillages
 			sellBacks.TakeRefund(prefab, count);
 			int request = nextRequest++;
 			pending[request] = new Pending { Prefab = prefab, Count = count, Price = refund, Selling = true, SellBack = true, Visit = visit };
-			merchant.AskShopSellBack(request, prefab, count, refund);
+			ShopLife().AskShopSellBack(request, prefab, count, refund);
 			Refresh();
 		}
 
@@ -1947,7 +1979,7 @@ namespace VikingVillages
 		private void SellCount(Row row, int count)
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null)
+			if (player == null || !HasMerchant())
 			{
 				return;
 			}
@@ -1963,7 +1995,7 @@ namespace VikingVillages
 				int request = nextRequest++;
 				pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = paid, Selling = true, Visit = visit };
 				tradedWares[ware.Prefab] = ware;
-				merchant.AskShopSell(request, ware.Prefab, count, paid);
+				ShopLife().AskShopSell(request, ware.Prefab, count, paid);
 				Refresh();
 				return;
 			}
@@ -1982,7 +2014,7 @@ namespace VikingVillages
 		private void SellTreasure()
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || merchant == null)
+			if (player == null || !HasMerchant())
 			{
 				return;
 			}
@@ -2091,7 +2123,7 @@ namespace VikingVillages
 				Reveal(null);
 			}
 			Player player = Player.m_localPlayer;
-			if (player == null || player.IsDead() || player.InCutscene() || merchant == null || merchant.GetComponent<Character>().IsDead() || Vector3.Distance(merchant.transform.position, player.transform.position) > HideDistance || InventoryGui.IsVisible() || Minimap.IsOpen())
+			if (player == null || player.IsDead() || player.InCutscene() || !HasMerchant() || merchant.WaresBody().IsDead() || Vector3.Distance(merchant.WaresBody().transform.position, player.transform.position) > HideDistance || InventoryGui.IsVisible() || Minimap.IsOpen())
 			{
 				Hide();
 				return;
@@ -2134,11 +2166,11 @@ namespace VikingVillages
 				}
 				if (shop)
 				{
-					merchant.HoldForTrade();
+					ShopLife().HoldForTrade();
 					if (Time.time >= nextShopAsk)
 					{
 						nextShopAsk = Time.time + ShopOfferInterval;
-						merchant.AskShop(true);
+						ShopLife().AskShop(true);
 					}
 				}
 				else

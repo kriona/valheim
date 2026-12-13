@@ -1117,11 +1117,20 @@ A wandering trader and their guard (see [EVENTS.md](EVENTS.md#wandering-trader))
 
 1. **Shelter or keep by the trader**, through a raid - the trader standing inside the standing house of the village's core nearest them, clear of its doors, and the guard keeping within 2.5 meters of them, fighting off what comes
 2. **Mourn the other**, once one of them has died - walking to where they fell and grieving there for 15-25 seconds, with a word of farewell
-3. **Leave**, once it's the afternoon or the other has died: they say goodbye, the guard hooks up the cart and pulls it 25 meters past the village's edge before heading off out of your sight, and the trader keeps within 3 meters of them, or pulls the cart out the same way themselves once the guard has died. They're gone once no player is within 40 meters, and the cart with them. When both have died, the cart stays where it is
+3. **Leave**, once it's the afternoon or the other has died: they say goodbye, the guard hooks up the cart and pulls it 25 meters past the village's edge before heading on away from the village's middle, 10 meters a step, out of your sight - turning 45 or 90 degrees aside where the ground ahead can't be walked, and walking away from you only where none of it can - and the trader keeps within 3 meters of them, or pulls the cart out the same way themselves once the guard has died. They're gone once no player is within 40 meters, and the cart with them. When both have died, the cart stays where it is
 4. **Arrive**, until they've come to the village's middle: the guard pulls the cart in to 3 meters inside the village's edge and sets it down, the trader keeping within 3 meters of them, then both walk to the trader's spot 5 meters from the gathering fire and introduce themselves
 5. By day, otherwise - the trader stands at their spot, walking back to it when they've left it, and talks with any of the village's Vikings who come up to them. The guard picks one of these at random, by weight: **talking**, 100, as a traveler does, **going back to the trader** to stand by them for 30-60 seconds, 50, **strolling**, 40, **standing about**, 25, and **petting** the village's animals, 10
 
 The village's Vikings come up to greet them, one at a time, once they've reached the middle - each while they're in the village, so one out foraging greets them once they're back - talking with whichever of the two is standing or strolling about - far more likely than any other talk, once for each Viking - and shaking their hand as the talk starts (see [Shake Hands](#shake-hands)).
+
+A [Dvergr trader or guard](EVENTS.md#dvergr-traders) has the same day, run the way a Dvergr envoy's is, with these differences:
+
+- Through a raid on a village the trader shelters in the nearest standing house of the village's core, and in a city in the nearest of its buildings, while the guard keeps within 2.5 meters of them - or in a city takes a place on the walls or at the gate as an envoy's Dvergr do (see [Defend the City](#defend-the-city)). A party that came through a city's portal hub leaves through it at once
+- The Dvergr guard pulls the cart with its handle lowered to 0.6 meters, and a Dvergr trader pulls it once the guard has died
+- The trader never fights, running from whatever comes at them instead
+- By day the trader stands at their spot for 20-40 seconds at a time, and when the guard is one of the Dvergr too, 15% of the times they go back to it they start a talk with the guard first. A Dvergr guard picks by weight: **going back to the trader** for 30-60 seconds, 50, **talking with a Dvergr trader**, 15, **talking** with one of the village's Vikings, 100, **petting**, 10, **strolling**, 40, and **standing about**, 25
+- In a city they spend the evening and night in a free tavern chair from 20:00, standing in the tavern when there's none, until 6:00, as a Dvergr traveler does
+- The village's Vikings come to greet them once they've reached the middle, as they greet an envoy's Dvergr (see [Dvergr Envoys](#dvergr-envoys))
 
 ## Dvergr Envoys
 

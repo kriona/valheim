@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -72,6 +73,113 @@ namespace VikingVillages
 		public static readonly int VisitGuardKey = "kriona.VikingVillages.merchantVisitGuard".GetStableHashCode();
 		public static readonly int VisitOriginKey = "kriona.VikingVillages.merchantVisitOrigin".GetStableHashCode();
 		public static readonly int VisitUntilKey = "kriona.VikingVillages.merchantVisitUntil".GetStableHashCode();
+
+		/// <summary>
+		/// On a merchant who's one of the game's Dvergr, the model it wears in place of the Dvergr's own (see
+		/// DvergrTraderLook) - HaldorModel or HildirModel, or NoModel on any other
+		/// </summary>
+		public static readonly int ModelKey = "kriona.VikingVillages.merchantModel".GetStableHashCode();
+		internal const int NoModel = 0;
+		internal const int HaldorModel = 1;
+		internal const int HildirModel = 2;
+
+		/// <summary>
+		/// How likely a party from the Meadows to the Plains is to be two of the game's Dvergr, and how likely the merchant
+		/// and the guard of a party from the Mistlands or the Ashlands each are to be one
+		/// </summary>
+		internal const float DvergrPartyChance = 0.2f;
+		internal const float DvergrEachChance = 0.5f;
+
+		/// <summary>
+		/// Which of a merchant's party are the game's Dvergr rather than vikings
+		/// </summary>
+		internal struct DvergrParty
+		{
+			public bool Merchant;
+			public bool Guard;
+		}
+
+		/// <summary>
+		/// Works out which of a party from a biome are the game's Dvergr - from the Meadows to the Plains both of them
+		/// DvergrPartyChance of the time and neither otherwise, from the Mistlands or the Ashlands each of them
+		/// DvergrEachChance of the time, and from the Deep North neither
+		/// </summary>
+		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
+		/// <param name="partyRoll">A random number from 0 to 1, for a party from the Meadows to the Plains</param>
+		/// <param name="merchantRoll">A random number from 0 to 1, for the merchant of a party from the Mistlands or the
+		/// Ashlands</param>
+		/// <param name="guardRoll">A random number from 0 to 1, for its guard</param>
+		/// <returns>Which are Dvergr</returns>
+		internal static DvergrParty PickDvergr(int origin, float partyRoll, float merchantRoll, float guardRoll)
+		{
+			DvergrParty party = new DvergrParty();
+			if (Traveler.DvergrHome(origin))
+			{
+				party.Merchant = (merchantRoll < DvergrEachChance);
+				party.Guard = (guardRoll < DvergrEachChance);
+			}
+			else if (origin >= 0 && origin <= VikingGear.IndexOf(Heightmap.Biome.Plains))
+			{
+				party.Merchant = (partyRoll < DvergrPartyChance);
+				party.Guard = party.Merchant;
+			}
+			return(party);
+		}
+
+		/// <summary>
+		/// Picks the prefab of a party's Dvergr guard - as for a Dvergr traveler of its biome (see Traveler.DvergrPrefab),
+		/// and for a party from the Meadows to the Plains, of the Mistlands, the nearest the Dvergr live
+		/// </summary>
+		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
+		/// <param name="mageRoll">A random number from 0 to 1, for whether it's a mage</param>
+		/// <param name="kindRoll">A random number from 0 to 1, for the kind of mage</param>
+		/// <returns>The prefab's name</returns>
+		internal static string DvergrGuardPrefab(int origin, float mageRoll, float kindRoll)
+		{
+			return(Traveler.DvergrPrefab(DvergrHomeOf(origin), mageRoll, kindRoll));
+		}
+
+		/// <summary>
+		/// Picks the prefab a party's Dvergr merchant's body is made from, under the model it wears (see ModelKey) - a
+		/// rogue, the Ashlands' own from the Ashlands
+		/// </summary>
+		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
+		/// <returns>The prefab's name</returns>
+		internal static string DvergrMerchantPrefab(int origin)
+		{
+			return((origin == VikingGear.IndexOf(Heightmap.Biome.AshLands)) ? Envoy.AshlandsRoguePrefab : Envoy.RoguePrefab);
+		}
+
+		/// <summary>
+		/// Picks the model a party's Dvergr merchant wears - Haldor's or Hildir's, each as likely
+		/// </summary>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>HaldorModel or HildirModel</returns>
+		internal static int PickModel(float roll)
+		{
+			return((roll < 0.5f) ? HaldorModel : HildirModel);
+		}
+
+		/// <summary>
+		/// Gets the biome a party's Dvergr are from - the party's own from the Mistlands or the Ashlands, and the Mistlands
+		/// for a party from anywhere else
+		/// </summary>
+		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
+		/// <returns>The Dvergr's biome</returns>
+		internal static int DvergrHomeOf(int origin)
+		{
+			return(Traveler.DvergrHome(origin) ? origin : VikingGear.IndexOf(Heightmap.Biome.Mistlands));
+		}
+
+		/// <summary>
+		/// Checks whether one of a merchant's party is one of the game's Dvergr
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsDvergr(ZDO zdo)
+		{
+			return(InParty(zdo) && Envoy.Is(zdo));
+		}
 
 		/// <summary>
 		/// How likely a merchant is to be from the village's own biome, one harder or two harder - none harder than the
@@ -210,13 +318,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where the guard sets the cart down - at the village's edge, on the way it came in, a little inside the
-		/// fence
+		/// Works out a spot on a circle around the village's middle, toward a point and some way in from the circle - where a
+		/// party or a traveler leaving the village heads, past all of it
 		/// </summary>
 		/// <param name="middle">The village's middle</param>
-		/// <param name="radius">The village's radius</param>
-		/// <param name="from">Where the party came from</param>
-		/// <param name="inside">How far inside the edge, in meters</param>
+		/// <param name="radius">The circle's radius</param>
+		/// <param name="from">The point it lies toward</param>
+		/// <param name="inside">How far in from the circle, in meters</param>
 		/// <returns>The spot, at the middle's height</returns>
 		internal static Vector3 EdgeSpot(Vector3 middle, float radius, Vector3 from, float inside)
 		{
@@ -224,6 +332,91 @@ namespace VikingVillages
 			way.y = 0f;
 			way = ((way.sqrMagnitude > 0.01f) ? way.normalized : Vector3.forward);
 			return(middle + way * Mathf.Max(0f, radius - inside));
+		}
+
+		/// <summary>
+		/// How far apart the points looked at along the way in are, finding where the village starts (see EdgeIn), in
+		/// meters
+		/// </summary>
+		internal const float EdgeStep = 1f;
+
+		/// <summary>
+		/// Works out where the guard sets the cart down coming in - where the way in from where the party stands to the
+		/// village's middle first reaches the village, a little further in, or a little in from where it stands when it's
+		/// already inside. Unlike EdgeSpot, it goes by the village's own ground rather than the circle around all of it,
+		/// which reaches out along its paths and so lies past the fence on most sides
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="from">Where the party stands</param>
+		/// <param name="inside">How far in from the edge, in meters</param>
+		/// <param name="contains">Whether a point is in the village (see Village.Contains)</param>
+		/// <returns>The spot, at the height along the way from where it stands to the middle</returns>
+		internal static Vector3 EdgeIn(Vector3 middle, Vector3 from, float inside, System.Func<Vector3, bool> contains)
+		{
+			Vector3 way = middle - from;
+			float length = Mathf.Sqrt(way.x * way.x + way.z * way.z);
+			if (length < 0.01f)
+			{
+				return(from);
+			}
+			for (float along = 0f; along < length; along += EdgeStep)
+			{
+				Vector3 point = from + way * (along / length);
+				if (contains(point))
+				{
+					return(from + way * (Mathf.Min(length, along + inside) / length));
+				}
+			}
+			return(middle);
+		}
+
+		/// <summary>
+		/// How far ahead a party leaving past the village's edge aims each step, in meters, and the turns from straight out
+		/// it tries in order when the ground straight out can't be walked, in degrees
+		/// </summary>
+		internal const float AwayStep = 10f;
+		internal static readonly float[] AwayTurns = { 0f, 45f, -45f, 90f, -90f };
+
+		/// <summary>
+		/// Heads a trader or its guard on out once past the village's edge, away from its middle, for the caller to be gone
+		/// once no player is near - the way out turned aside when the ground straight out can't be walked, and away from
+		/// the nearest player when none can (see BaseAI.MoveAwayAndDespawn)
+		/// </summary>
+		/// <param name="ai">The trader's or guard's AI</param>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		internal static void HeadAway(BaseAI ai, Vector3 middle, float dt)
+		{
+			Vector3 position = ai.transform.position;
+			foreach (float turn in AwayTurns)
+			{
+				Vector3 aim = position + AwayWay(middle, position, turn) * AwayStep;
+				if (NavmeshPoints.FindValidPoint(out Vector3 point, aim, 3f, ai.m_pathAgentType) && Utils.DistanceXZ(point, position) > AwayStep * 0.5f)
+				{
+					ai.MoveTo(dt, point, 0f, false);
+					return;
+				}
+			}
+			ai.MoveAwayAndDespawn(dt, false);
+		}
+
+		/// <summary>
+		/// Works out the way out of a village from where something stands - straight away from the middle, turned aside by
+		/// some degrees, flat on the ground
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="position">Where it stands</param>
+		/// <param name="turn">How far to turn from straight out, in degrees, clockwise seen from above</param>
+		/// <returns>The way, one meter long - north from the middle when it stands at the middle</returns>
+		internal static Vector3 AwayWay(Vector3 middle, Vector3 position, float turn)
+		{
+			Vector3 way = position - middle;
+			way.y = 0f;
+			way = ((way.sqrMagnitude > 0.01f) ? way.normalized : Vector3.forward);
+			float radians = turn * Mathf.Deg2Rad;
+			float sin = Mathf.Sin(radians);
+			float cos = Mathf.Cos(radians);
+			return(new Vector3(way.x * cos + way.z * sin, 0f, way.z * cos - way.x * sin));
 		}
 
 		/// <summary>
@@ -466,8 +659,8 @@ namespace VikingVillages
 			}
 			ZDO guard = PartnerZdoOf(merchant);
 			VisitLink.Set(village.Zdo, merchant);
-			village.Zdo.Set(VisitNameKey, VikingNames.Get(merchant));
-			village.Zdo.Set(VisitGuardKey, ((guard != null) ? VikingNames.Get(guard) : ""));
+			village.Zdo.Set(VisitNameKey, Traveler.NameOf(merchant));
+			village.Zdo.Set(VisitGuardKey, ((guard != null) ? Traveler.NameOf(guard) : ""));
 			village.Zdo.Set(VisitOriginKey, merchant.GetInt(Traveler.OriginKey, -1));
 			village.Zdo.Set(VisitUntilKey, merchant.GetLong(Traveler.LeaveAtKey, 0L) + NetTime.Ticks(TalkDays * EnvMan.instance.m_dayLengthSec));
 		}
@@ -536,7 +729,7 @@ namespace VikingVillages
 				Character loaded = PartnerOf(zdo);
 				if (loaded != null && loaded.m_nview != null && loaded.m_nview.IsValid())
 				{
-					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo));
+					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, Traveler.NameOf(zdo));
 				}
 			}
 			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + character.transform.position.ToString("F0"));

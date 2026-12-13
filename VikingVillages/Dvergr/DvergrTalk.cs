@@ -194,6 +194,17 @@ namespace VikingVillages
 			linesSet = true;
 			linesVillage = villageName;
 			linesJarl = jarlName;
+			if (life.InMerchantParty())
+			{
+				Dictionary<string, string> party = life.PartyLineValues();
+				bool trader = life.IsPartyTrader();
+				bool portal = life.PartyByPortal();
+				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(CityLines.All(DvergrMerchantSpeech.Keep((trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk), portal), city), party);
+				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
+				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep((trader ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), portal), party);
+				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Goodbyes, party);
+				return;
+			}
 			if (life.IsTraveler())
 			{
 				Dictionary<string, string> travel = life.TravelerValues("");
@@ -226,7 +237,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a player talk to it when they can (see CanTalkTo) - its owner answers
+		/// Has a player talk to it when they can (see CanTalkTo) - its owner answers, and a wandering trader opens its
+		/// wares as it answers while it trades (see EnvoyLife.TradesNow)
 		/// </summary>
 		/// <param name="user">Who's talking to it</param>
 		/// <param name="hold">Whether the key is held</param>
@@ -239,6 +251,10 @@ namespace VikingVillages
 				return(false);
 			}
 			nview.InvokeRPC(TalkRpc, user.GetZDOID());
+			if (user == Player.m_localPlayer && Life() != null && life.IsPartyTrader() && life.TradesNow())
+			{
+				TraderWindow.Open(life);
+			}
 			return(false);
 		}
 

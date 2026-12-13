@@ -59,6 +59,18 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The names of the Dvergr women who wear Hildir's model as a wandering trader (see DvergrTraderLook), since the
+		/// old poems name no dwarf women - women's names of the old sagas and the settlers' book, in their old spellings,
+		/// leaving out the names vikings are given and those of the legends
+		/// </summary>
+		internal static readonly string[] WomenNames =
+		{
+			"Álfgerðr", "Arngunnr", "Ásgerðr", "Bjartey", "Dýrfinna", "Geirhildr", "Gjaflaug", "Gullbrá", "Hróðný",
+			"Ingveldr", "Járngerðr", "Ketilbjǫrg", "Ljótunn", "Málmfríðr", "Óttkatla", "Rúna", "Þorgríma", "Þórelfr",
+			"Úlfeiðr", "Vélaug"
+		};
+
+		/// <summary>
 		/// Checks whether a creature is one of the game's Dvergr - a rogue or a mage, and not a Dvergr viking
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
@@ -148,7 +160,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives a Dvergr a name when it has none, on the client that owns it - one no other Dvergr loaded here goes by,
-		/// while there are any left
+		/// while there are any left, and a woman's for a trader wearing Hildir's model (see WomenNames)
 		/// </summary>
 		/// <param name="dvergr">The Dvergr, owned by this client</param>
 		public static void GiveName(Character dvergr)
@@ -158,7 +170,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			zdo.Set(NameKey, Pick(Names, TakenNames(), Random.value));
+			zdo.Set(NameKey, Pick((zdo.GetInt(Merchant.ModelKey, Merchant.NoModel) == Merchant.HildirModel) ? WomenNames : Names, TakenNames(), Random.value));
 		}
 
 		/// <summary>

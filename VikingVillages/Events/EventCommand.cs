@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// The vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
 	/// random, always bringing its biome's animal, or always one of the game's Dvergr from the Mistlands or the Ashlands,
-	/// when asked, a traveler, trader's party or envoy coming at once with "now", or setting it to have none today - and
+	/// when asked, a trader's party with either or both of them Dvergr when asked, a traveler, trader's party or envoy
+	/// coming at once with "now", or setting it to have none today - and
 	/// for the Sailing,
 	/// Flight of the Valkyries and Valkyries Drake Raid Assist world events, saying what they have waiting, or sending a
 	/// ship past the player, a flight over them or the valkyries to the drake raid they're in (see SailingEvent,
@@ -26,6 +27,13 @@ namespace VikingVillages
 		private const string NoneWord = "none";
 		private const string PetWord = "pet";
 		private const string DvergrWord = "dvergr";
+
+		/// <summary>
+		/// The words that have a trader's party's trader, or its guard, always be one of the game's Dvergr - "dvergr" has
+		/// both be
+		/// </summary>
+		private const string DvergrTraderWord = "dvergrtrader";
+		private const string DvergrGuardWord = "dvergrguard";
 
 		/// <summary>
 		/// The word that has a traveler, trader's party or envoy come at once, from outside the fence nearest the player,
@@ -49,7 +57,7 @@ namespace VikingVillages
 			options.Add(SailingEvent.Id);
 			options.Add(ValkyrieFlightEvent.Id);
 			options.Add(ValkyrieRaidEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [" + DvergrWord + "] [pet] [" + NowWord + "] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet, and always one of the game's Dvergr with " + DvergrWord + ", from the Mistlands or the Ashlands. With " + NowWord + ", a traveler, trader's party or envoy comes at once from outside the fence nearest you, without waiting to be out of sight or for enemies to clear. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [" + DvergrWord + "|" + DvergrTraderWord + "|" + DvergrGuardWord + "] [pet] [" + NowWord + "] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet, and always one of the game's Dvergr with " + DvergrWord + ", from the Mistlands or the Ashlands - or for a trader's party, both of them Dvergr with " + DvergrWord + ", or only the trader or the guard with " + DvergrTraderWord + " or " + DvergrGuardWord + ", from any biome. With " + NowWord + ", a traveler, trader's party or envoy comes at once from outside the fence nearest you, without waiting to be out of sight or for enemies to clear. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
@@ -269,17 +277,37 @@ namespace VikingVillages
 					from += ((origin >= 0) ? " with their animal" : " with their biome's animal, if it has one");
 				}
 			}
-			if (happening == MerchantEvent.Event && args.Length >= 3)
+			if (happening == MerchantEvent.Event)
 			{
-				string typed = string.Join(" ", args.Args, 2, args.Args.Length - 2);
-				int origin = BiomeNamed(typed);
-				if (origin < 0)
+				// "dvergr" has both of the party be the game's Dvergr, "dvergrtrader" or "dvergrguard" only the one
+				Merchant.DvergrParty? dvergr = null;
+				bool both = TakeWord(args, DvergrWord);
+				bool trader = TakeWord(args, DvergrTraderWord);
+				bool guard = TakeWord(args, DvergrGuardWord);
+				if (both || trader || guard)
 				{
-					args.Context.AddString("No biome called " + typed + " - try Meadows, BlackForest, Swamp, Mountains, Plains, Mistlands, Ashlands or DeepNorth");
-					return;
+					Merchant.DvergrParty kinds = new Merchant.DvergrParty();
+					kinds.Merchant = (both || trader);
+					kinds.Guard = (both || guard);
+					dvergr = kinds;
+					from = ((kinds.Merchant && kinds.Guard) ? ", both of them Dvergr," : (kinds.Merchant ? " with a Dvergr trader" : " with a Dvergr guard"));
 				}
-				from = " from " + Traveler.HomeName(origin);
-				starter = (Village at) => MerchantEvent.Send(at, origin, now);
+				int origin = -1;
+				if (args.Length >= 3)
+				{
+					string typed = string.Join(" ", args.Args, 2, args.Args.Length - 2);
+					origin = BiomeNamed(typed);
+					if (origin < 0)
+					{
+						args.Context.AddString("No biome called " + typed + " - try Meadows, BlackForest, Swamp, Mountains, Plains, Mistlands, Ashlands or DeepNorth");
+						return;
+					}
+					from = " from " + Traveler.HomeName(origin) + from;
+				}
+				if (origin >= 0 || dvergr != null)
+				{
+					starter = (Village at) => MerchantEvent.Send(at, origin, now, dvergr);
+				}
 			}
 			if (now)
 			{

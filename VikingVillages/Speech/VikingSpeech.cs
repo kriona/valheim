@@ -1875,7 +1875,7 @@ namespace VikingVillages
 		/// <param name="line">The line</param>
 		/// <param name="at">The place</param>
 		/// <returns>True when one does</returns>
-		private static bool StartsSentence(string line, int at)
+		internal static bool StartsSentence(string line, int at)
 		{
 			string before = line.Substring(0, at).TrimEnd();
 			return(before.Length == 0 || before.EndsWith(".") || before.EndsWith("!") || before.EndsWith("?"));

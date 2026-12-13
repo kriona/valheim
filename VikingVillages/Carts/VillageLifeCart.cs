@@ -9,8 +9,49 @@ namespace VikingVillages
 	/// the village, and taking down an old cart of the village's that turned up again after it built another (see
 	/// VillageCarts) - and pulling a cart, which every job that takes one along does the same way (see CartPull)
 	/// </summary>
-	internal partial class VillageLife
+	internal partial class VillageLife : ICartPuller
 	{
+		/// <summary>
+		/// Gets the viking's body, as it pulls a cart (see CartPull)
+		/// </summary>
+		/// <returns>The body</returns>
+		Humanoid ICartPuller.PullerBody()
+		{
+			return(humanoid);
+		}
+
+		/// <summary>
+		/// Walks the viking toward a spot as it pulls a cart (see Go)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The spot</param>
+		/// <param name="reach">How near it has to get</param>
+		/// <param name="failed">Set to whether it can't get there</param>
+		/// <returns>True once it's there</returns>
+		bool ICartPuller.PullerGo(float dt, Vector3 target, float reach, out bool failed)
+		{
+			bool there = Go(dt, target, reach, false);
+			failed = moveFailed;
+			return(there);
+		}
+
+		/// <summary>
+		/// Forgets that the viking couldn't get somewhere
+		/// </summary>
+		void ICartPuller.PullerClearFailed()
+		{
+			moveFailed = false;
+		}
+
+		/// <summary>
+		/// Stops the viking and has it reach out, as it hooks a cart up
+		/// </summary>
+		void ICartPuller.PullerReach()
+		{
+			ai.StopMoving();
+			VikingPoses.Interact(humanoid);
+		}
+
 		/// <summary>
 		/// Seconds between a viking's looks for cart work
 		/// </summary>
@@ -152,11 +193,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Pulling a cart - walking to its handle and hooking it up the way a player does, then walking somewhere with it
 		/// in tow. When it snags on something - its handle left more than SnagGap behind - or comes loose for SnagTime
-		/// seconds, it's set down on the viking's way behind it and hooked up again, so it never holds the viking up
+		/// seconds, it's set down on the viking's way behind it and hooked up again, so it never holds the viking up. One of
+		/// the game's Dvergr guarding a wandering trader pulls a cart the same way (see ICartPuller)
 		/// </summary>
-		private class CartPull
+		internal class CartPull
 		{
-			private readonly VillageLife life;
+			private readonly ICartPuller life;
 			private readonly Vagon cart;
 			private readonly List<Vector3> trail = new List<Vector3>();
 			private bool wasHitched;
@@ -179,9 +221,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Starts pulling a cart
 			/// </summary>
-			/// <param name="owner">The viking's life</param>
+			/// <param name="owner">The puller</param>
 			/// <param name="pulled">The cart</param>
-			public CartPull(VillageLife owner, Vagon pulled)
+			public CartPull(ICartPuller owner, Vagon pulled)
 			{
 				life = owner;
 				cart = pulled;
@@ -203,7 +245,7 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			public bool Hitched()
 			{
-				return(CartHitch.IsHitched(cart, life.humanoid));
+				return(CartHitch.IsHitched(cart, life.PullerBody()));
 			}
 
 			/// <summary>
@@ -226,7 +268,8 @@ namespace VikingVillages
 				}
 				wasHitched = true;
 				NoteTrail();
-				Vector3 at = life.transform.position;
+				Transform body = life.PullerBody().transform;
+				Vector3 at = body.position;
 				if (hasLastAt)
 				{
 					pulledMeters += Utils.DistanceXZ(at, lastAt);
@@ -234,13 +277,13 @@ namespace VikingVillages
 				}
 				lastAt = at;
 				hasLastAt = true;
-				bool there = life.Go(dt, target, reach, false);
-				if (life.moveFailed)
+				bool there = life.PullerGo(dt, target, reach, out bool failed);
+				if (failed)
 				{
 					Failed = true;
 					return(true);
 				}
-				float gap = Vector3.Distance(life.transform.position + cart.m_attachOffset, cart.m_attachPoint.position);
+				float gap = Vector3.Distance(body.position + cart.m_attachOffset, cart.m_attachPoint.position);
 				if (gap > SnagGap || cart.transform.up.y < 0.5f)
 				{
 					if (troubleSince < 0f)
@@ -280,21 +323,21 @@ namespace VikingVillages
 					}
 				}
 				Vector3 handle = cart.m_attachPoint.position;
-				if (Utils.DistanceXZ(handle, life.transform.position) > HitchReach)
+				Humanoid puller = life.PullerBody();
+				if (Utils.DistanceXZ(handle, puller.transform.position) > HitchReach)
 				{
-					life.Go(dt, handle, HitchReach * 0.8f, false);
-					if (life.moveFailed)
+					life.PullerGo(dt, handle, HitchReach * 0.8f, out bool failed);
+					if (failed)
 					{
-						life.moveFailed = false;
+						life.PullerClearFailed();
 						Failed = true;
 						return(true);
 					}
 					return(false);
 				}
-				life.ai.StopMoving();
-				VikingPoses.Interact(life.humanoid);
-				Vector3 behind = cart.transform.position - life.transform.position;
-				if (!CartHitch.Hitch(cart, life.humanoid, behind))
+				life.PullerReach();
+				Vector3 behind = cart.transform.position - puller.transform.position;
+				if (!CartHitch.Hitch(cart, puller, behind))
 				{
 					Failed = true;
 					return(true);
@@ -309,7 +352,7 @@ namespace VikingVillages
 			/// </summary>
 			private void NoteTrail()
 			{
-				Vector3 at = life.transform.position;
+				Vector3 at = life.PullerBody().transform.position;
 				if (trail.Count == 0 || Utils.DistanceXZ(trail[trail.Count - 1], at) >= TrailStep)
 				{
 					trail.Add(at);
@@ -325,8 +368,9 @@ namespace VikingVillages
 			/// </summary>
 			private void SetDownBehind()
 			{
-				Vector3 at = life.transform.position;
-				Vector3 behind = -life.transform.forward;
+				Humanoid puller = life.PullerBody();
+				Vector3 at = puller.transform.position;
+				Vector3 behind = -puller.transform.forward;
 				for (int i = trail.Count - 1; i >= 0; i--)
 				{
 					if (Utils.DistanceXZ(trail[i], at) >= 1f)
@@ -340,8 +384,8 @@ namespace VikingVillages
 				{
 					cart.m_nview.ClaimOwnership();
 				}
-				CartHitch.SetDown(cart, life.humanoid, behind);
-				CartHitch.Hitch(cart, life.humanoid, behind);
+				CartHitch.SetDown(cart, puller, behind);
+				CartHitch.Hitch(cart, puller, behind);
 				troubleSince = -1f;
 				TestLog.Count("Carts", "set down again after snagging");
 			}
@@ -374,7 +418,7 @@ namespace VikingVillages
 					return;
 				}
 				float load = ((cart.m_container != null && cart.m_container.GetInventory() != null) ? cart.m_container.GetInventory().GetTotalWeight() : 0f);
-				Plugin.Log.LogInfo("Cart pull: " + TestLog.Name(life.humanoid, "F0") + " pulled a cart holding " + load.ToString("F0") + " weight " + pulledMeters.ToString("F0") + "m in " + pulledSeconds.ToString("F0") + "s, " + (pulledMeters / pulledSeconds).ToString("F2") + " m/s");
+				Plugin.Log.LogInfo("Cart pull: " + TestLog.Name(life.PullerBody(), "F0") + " pulled a cart holding " + load.ToString("F0") + " weight " + pulledMeters.ToString("F0") + "m in " + pulledSeconds.ToString("F0") + "s, " + (pulledMeters / pulledSeconds).ToString("F2") + " m/s");
 				pulledMeters = 0f;
 				pulledSeconds = 0f;
 			}
