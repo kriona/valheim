@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The walls run along a rectangle, their line, which goes around the city's buildings and roads with room inside
 	/// for the ring road and the walls' own depth. Each side is rounded up to the next size where it fills with whole wall
-	/// pieces between its towers and gate, leaving a little extra open ground inside. When gates on opposite sides can't
+	/// pieces between its towers and gate, leaving a little extra open ground inside, which the buildings facing the ring
+	/// road move out across (see BuildingsUpToRing). When gates on opposite sides can't
 	/// both fill with whole pieces, the pieces on the second side are spread out to cover it, overlapping a little
 	/// </remarks>
 	internal static class CityWalls
@@ -185,6 +186,54 @@ namespace VikingVillages
 		internal static float GateRoadReach(CityLayout.Box line, int side, float bridgeReach)
 		{
 			return(CityLayout.Reach(line, side) + bridgeReach);
+		}
+
+		/// <summary>
+		/// How much farther than CityLayout.Gap from the ring road a building facing it may stand before it's moved up to
+		/// it, in meters (see BuildingsUpToRing)
+		/// </summary>
+		private const float RingSlack = 0.01f;
+
+		/// <summary>
+		/// Moves each building facing the ring road with nothing between them, no road and no other building, out to
+		/// CityLayout.Gap from it, as a building facing any other road stands - a side of the walls rounded out to whole
+		/// pieces leaves the ring road up to a piece's length past the buildings along it. The layout's Inside stays the
+		/// ground the walls were laid around
+		/// </summary>
+		/// <param name="layout">The city's layout, whose buildings are moved</param>
+		/// <param name="walls">The walls laid around it, with their roads</param>
+		internal static void BuildingsUpToRing(CityLayout.Plan layout, Plan walls)
+		{
+			foreach (CityLayout.Placed placed in layout.Buildings)
+			{
+				float shift = CityLayout.Reach(walls.RingInner, placed.Facing) - CityLayout.Gap - CityLayout.Reach(placed.Box, placed.Facing);
+				if (shift <= RingSlack)
+				{
+					continue;
+				}
+				// The ground from the building out to the ring road, and a gap's width round it
+				CityLayout.Box ahead = Stretched(placed.Box, placed.Facing, shift + CityLayout.Gap).Grow(CityLayout.Gap - RingSlack);
+				if (walls.Roads.Exists((CityLayout.Road road) => road.Box.Overlaps(ahead)) || layout.Buildings.Exists((CityLayout.Placed other) => other != placed && other.Box.Overlaps(ahead)))
+				{
+					continue;
+				}
+				Vector2 offset = CityLayout.Sides[placed.Facing] * shift;
+				placed.Center += offset;
+				placed.Box = new CityLayout.Box { Min = placed.Box.Min + offset, Max = placed.Box.Max + offset };
+			}
+		}
+
+		/// <summary>
+		/// Gets a box stretched out on one side
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="by">How far, in meters</param>
+		/// <returns>The stretched box</returns>
+		internal static CityLayout.Box Stretched(CityLayout.Box box, int side, float by)
+		{
+			Vector2 outward = CityLayout.Sides[side] * by;
+			return(new CityLayout.Box { Min = Vector2.Min(box.Min, box.Min + outward), Max = Vector2.Max(box.Max, box.Max + outward) });
 		}
 
 		/// <summary>

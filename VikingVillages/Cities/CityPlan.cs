@@ -407,8 +407,7 @@ namespace VikingVillages
 		private const float EdgePathInto = 0.5f;
 
 		/// <summary>
-		/// The farthest past a building's front its door paths look for a road, in meters - as far as the walls' ring road
-		/// can stand from the city's buildings, with the walls' line rounded out to whole pieces
+		/// The farthest past a building's front its door paths look for a road, in meters
 		/// </summary>
 		private const float DoorPathFarthest = 8f;
 
@@ -504,6 +503,7 @@ namespace VikingVillages
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
 			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, gateRatings);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece, designs.StairsPiece, stairsHigh);
+			CityWalls.BuildingsUpToRing(plan.Layout, plan.Walls);
 			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
