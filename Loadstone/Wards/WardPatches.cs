@@ -4,8 +4,8 @@ using Kriona.Shared;
 namespace Loadstone.Wards
 {
 	/// <summary>
-	/// Shows what a ward keeps loaded in its hover text, with the key that changes it for the player who built it (see
-	/// WardKey.HoverLine)
+	/// Shows what a ward keeps loaded in its hover text, with the key that changes it for its builder and the players it
+	/// lets in (see WardKey.HoverLine)
 	/// </summary>
 	[HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.GetHoverText))]
 	public static class WardHoverTextPatch

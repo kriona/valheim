@@ -5,7 +5,7 @@ namespace Loadstone.Wards
 {
 	/// <summary>
 	/// Cycles what the ward the local player looks at keeps loaded - Off, then loaded when a player is near, then always
-	/// loaded - for the player who built it, and shows it in the ward's hover text
+	/// loaded - for its builder and the players it lets in, and shows it in the ward's hover text
 	/// </summary>
 	internal static class WardKey
 	{
@@ -50,8 +50,8 @@ namespace Loadstone.Wards
 		}
 
 		/// <summary>
-		/// Moves a ward on to the next mode (see LoadModes.Next), when the player built it, telling them what it keeps
-		/// loaded now and the server that it changed
+		/// Moves a ward on to the next mode (see LoadModes.Next), when the player built it or it lets them in, telling
+		/// them what it keeps loaded now and the server that it changed
 		/// </summary>
 		/// <param name="ward">The ward</param>
 		/// <param name="player">The local player</param>
@@ -62,9 +62,9 @@ namespace Loadstone.Wards
 			{
 				return;
 			}
-			if (ward.m_piece == null || !ward.m_piece.IsCreator())
+			if (ward.m_piece == null || !ward.HaveLocalAccess())
 			{
-				player.Message(MessageHud.MessageType.Center, "Only the ward's builder can change what it keeps loaded");
+				player.Message(MessageHud.MessageType.Center, "Only the ward's builder and the players it lets in can change what it keeps loaded");
 				return;
 			}
 			ZDO zdo = view.GetZDO();
@@ -90,7 +90,7 @@ namespace Loadstone.Wards
 
 		/// <summary>
 		/// Builds the ward's hover line - what it keeps loaded, and that it keeps nothing loaded until it's on (see
-		/// LoadModes.Describe), behind the key for the player who built it, who can change it
+		/// LoadModes.Describe), behind the key for the players who can change it - its builder and the players it lets in
 		/// </summary>
 		/// <param name="ward">The ward</param>
 		/// <returns>The line, starting with a line break, or an empty string for a ward that isn't the players'</returns>
@@ -102,7 +102,7 @@ namespace Loadstone.Wards
 				return("");
 			}
 			string name = LoadModes.Describe(LoadstoneWards.ModeOf(view.GetZDO()), ward.IsEnabled());
-			if (ward.m_piece == null || !ward.m_piece.IsCreator() || Plugin.CycleKey.Value.MainKey == KeyCode.None)
+			if (ward.m_piece == null || !ward.HaveLocalAccess() || Plugin.CycleKey.Value.MainKey == KeyCode.None)
 			{
 				return("\n" + name);
 			}
