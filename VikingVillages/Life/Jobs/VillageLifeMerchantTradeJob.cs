@@ -639,6 +639,9 @@ namespace VikingVillages
 			Inventory inventory = humanoid.GetInventory();
 			int earned = 0;
 			int sold = 0;
+			List<string> soldParts = new List<string>();
+			List<string> boughtParts = new List<string>();
+			List<string> missed = new List<string>();
 			foreach (ItemDrop.ItemData item in inventory.GetAllItems().FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryTrade) && carried.m_dropPrefab != null && carried.m_dropPrefab.name != TraderTrade.CoinPrefab))
 			{
 				string prefab = item.m_dropPrefab.name;
@@ -646,6 +649,7 @@ namespace VikingVillages
 				int count = ((ware != null) ? (item.m_stack / ware.Set) * ware.Set : 0);
 				if (count <= 0)
 				{
+					missed.Add("selling " + item.m_stack + " " + prefab + ((ware == null) ? ", which the trader doesn't buy" : ", short of a set of " + ware.Set));
 					continue;
 				}
 				TraderTrade.ChangeStock(merchantZdo, prefab, count);
@@ -656,6 +660,7 @@ namespace VikingVillages
 				TestLog.Count("Sold to traders", TestLog.ItemName(item), count);
 				FoodLedger.Out(village, "sold to traders", item, count);
 				GoldLedger.In(village, "sold to traders", TestLog.ItemName(item), price);
+				soldParts.Add(count + " " + prefab + " for " + price);
 			}
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
 			int purse = earned;
@@ -664,6 +669,7 @@ namespace VikingVillages
 				purse += item.m_stack;
 				inventory.RemoveItem(item);
 			}
+			int coinsBrought = purse - earned;
 			bool trinkets = false;
 			int bought = 0;
 			if (buys != null)
@@ -673,23 +679,36 @@ namespace VikingVillages
 					TraderTrade.Ware ware = TraderTrade.WareOf(merchantZdo, buy.Key);
 					if (ware == null)
 					{
+						missed.Add("buying " + buy.Value + " sets of " + buy.Key + ", which the trader no longer sells");
 						continue;
 					}
 					// The game's own copy of an item has no prefab set, which carrying it needs (see ItemOf)
 					ItemDrop.ItemData template = ItemOf(buy.Key);
 					if (template == null)
 					{
+						missed.Add("buying " + buy.Value + " sets of " + buy.Key + ", which the game has no item for");
 						continue;
 					}
-					int sets = Mathf.Min(buy.Value, purse / Mathf.Max(1, ware.Price));
-					int room = CarryRoom(template, CarryLoot);
-					sets = Mathf.Min(sets, room / ware.Set);
-					if (sets <= 0 || !TraderTrade.ChangeStock(merchantZdo, buy.Key, -sets * ware.Set))
+					int afford = purse / Mathf.Max(1, ware.Price);
+					int room = CarryRoom(template, CarryLoot) / ware.Set;
+					int sets = Mathf.Min(buy.Value, Mathf.Min(afford, room));
+					if (sets <= 0)
 					{
+						missed.Add("buying " + buy.Value + " sets of " + buy.Key + ((afford <= 0) ? ", with " + purse + " coins left for a set at " + ware.Price : ", with no room to carry a set"));
 						continue;
+					}
+					if (!TraderTrade.ChangeStock(merchantZdo, buy.Key, -sets * ware.Set))
+					{
+						missed.Add("buying " + sets + " sets of " + buy.Key + ", as the trader had too few");
+						continue;
+					}
+					if (sets < buy.Value)
+					{
+						missed.Add((buy.Value - sets) + " of the " + buy.Value + " sets of " + buy.Key + ((afford < buy.Value) ? ", short of coins" : ", short of room to carry them"));
 					}
 					purse -= sets * ware.Price;
 					int carried = Carry(template, sets * ware.Set, CarryLoot);
+					boughtParts.Add(carried + " " + buy.Key + " for " + (sets * ware.Price));
 					bought += carried;
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
 					TestLog.Count("Bought from traders", TestLog.ItemName(template), carried);
@@ -697,12 +716,14 @@ namespace VikingVillages
 					GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), sets * ware.Price);
 				}
 			}
+			int dropped = 0;
 			if (purse > 0 && coin != null)
 			{
 				int kept = Carry(coin, purse, CarryLoot);
 				if (kept < purse)
 				{
-					ItemDrop.DropItem(coin.Clone(), purse - kept, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
+					dropped = purse - kept;
+					ItemDrop.DropItem(coin.Clone(), dropped, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
 				}
 			}
 			FinishTrade();
@@ -715,7 +736,9 @@ namespace VikingVillages
 				ForgetGoalStep(village);
 			}
 			ShowTradeEffects(merchant, sold > 0, bought > 0);
-			Plugin.Log.LogInfo(LogName() + " traded with the trader at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
+			string extra = ((missed.Count > 0) ? "; missed " + string.Join(", ", missed) : "") + ((dropped > 0) ? "; " + dropped + " coins dropped at the trader with no room to carry them" : "");
+			Plugin.Log.LogInfo(LogName() + " traded with the trader at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins" + ((soldParts.Count > 0) ? " (" + string.Join(", ", soldParts) + ")" : "") + ", bought " + bought + ((boughtParts.Count > 0) ? " (" + string.Join(", ", boughtParts) + ")" : "") + " with " + coinsBrought + " coins brought along, taking " + (purse - dropped) + " coins home" + extra);
+			TestLog.Count("Trades with traders", (sold > 0 || bought > 0) ? "traded" : "came to nothing");
 		}
 
 		/// <summary>
@@ -750,6 +773,27 @@ namespace VikingVillages
 					item.m_customData[VikingItems.CarryKey] = CarryLoot;
 				}
 			}
+		}
+
+		/// <summary>
+		/// Writes to the log that the viking gave up on a trip to trade with the trader, and why, and counts it by why
+		/// </summary>
+		/// <param name="why">Why it ended, like "the trader stopped trading", the same each time for the totals</param>
+		/// <param name="detail">More on it for the log, like where they were, or ""</param>
+		private void LogTripDropped(string why, string detail)
+		{
+			Plugin.Log.LogInfo(LogName() + " gave up on a trip to trade with the trader at " + VillageNames.Get(village) + " - " + why + detail);
+			TestLog.Count("Trades with traders given up", why);
+		}
+
+		/// <summary>
+		/// Writes to the log that the viking couldn't fetch something to take to the trader, and why, going on to the next
+		/// </summary>
+		/// <param name="fetch">What it was to fetch</param>
+		/// <param name="why">Why it couldn't</param>
+		private void LogFetchMissed(Fetch fetch, string why)
+		{
+			Plugin.Log.LogInfo(LogName() + " couldn't fetch " + fetch.Count + " " + fetch.Prefab + " to take to the trader at " + VillageNames.Get(village) + " - " + why);
 		}
 
 		/// <summary>

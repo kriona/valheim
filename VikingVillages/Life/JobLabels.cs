@@ -69,6 +69,7 @@ namespace VikingVillages
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with trader" },
+			{ "CityTraderDealJob", "deal with trader" },
 			{ "MindShopJob", "mind shop" },
 			{ "SortChestsJob", "sort chests" },
 			{ "RestockJob", "restock" },
