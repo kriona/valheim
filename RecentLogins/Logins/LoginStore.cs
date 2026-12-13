@@ -97,17 +97,20 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Puts a login first in the list, played now, and saves it, noting it as the login being played
+		/// Puts a login first in the list, played now, and saves it, noting it as the login being played - with the
+		/// latest boss the character has killed in any login, and that boss on every other login of theirs
 		/// </summary>
-		/// <param name="login">The login</param>
+		/// <param name="login">The login, with the latest boss the character has killed</param>
 		public static void Record(Login login)
 		{
 			lock (sync)
 			{
 				Load();
 				login.LastPlayed = DateTime.UtcNow;
+				login.Boss = Bosses.Strongest(login.Boss, LoginList.CharacterBoss(logins, login.CharacterFile));
 				playing = login;
-				if (LoginList.Add(logins, login))
+				bool added = LoginList.Add(logins, login);
+				if (LoginList.RaiseBoss(logins, login.CharacterFile, login.Boss) || added)
 				{
 					Save();
 				}
@@ -115,10 +118,12 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Marks the login being played as played now and saves the list
+		/// Marks the login being played as played now, raises its character's boss to the latest they've killed, and
+		/// saves the list
 		/// </summary>
 		/// <param name="ended">Whether the game is shutting down, so no login is being played after this</param>
-		public static void StillPlaying(bool ended)
+		/// <param name="boss">The latest boss the character has killed, or empty for none</param>
+		public static void StillPlaying(bool ended, string boss)
 		{
 			lock (sync)
 			{
@@ -127,7 +132,8 @@ namespace RecentLogins.Logins
 					return;
 				}
 				Load();
-				if (LoginList.Played(logins, playing, DateTime.UtcNow))
+				bool raised = LoginList.RaiseBoss(logins, playing.CharacterFile, boss);
+				if (LoginList.Played(logins, playing, DateTime.UtcNow) || raised)
 				{
 					Save();
 				}

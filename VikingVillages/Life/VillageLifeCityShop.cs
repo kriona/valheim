@@ -238,15 +238,39 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool done = false;
-			if (count > 0 && IsCityMerchant() && !TradeBlocked(false))
+			string why = ShopCanTrade(count);
+			if (why == null)
 			{
 				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Sells, prefab);
-				done = (line != null && count <= line.Total && paid == TraderAmounts.BuyCost(line.Set, line.Price, count) && ShopRoom(TraderTrade.CoinPrefab, paid) && SellCountToPlayer(prefab, count, paid));
+				if (line == null)
+				{
+					why = "the shop doesn't sell it now";
+				}
+				else if (count > line.Total)
+				{
+					why = "the shop has only " + line.Total;
+				}
+				else if (paid != TraderAmounts.BuyCost(line.Set, line.Price, count))
+				{
+					why = "they paid " + paid + " coins rather than " + TraderAmounts.BuyCost(line.Set, line.Price, count);
+				}
+				else if (!ShopRoom(TraderTrade.CoinPrefab, paid))
+				{
+					why = "the Merchant has no slot for the coins";
+				}
+				else if (!SellCountToPlayer(prefab, count, paid))
+				{
+					why = "the chests no longer hold them";
+				}
 			}
+			bool done = (why == null);
 			if (done)
 			{
 				ReturnsOf(shopBuys, sender).Add(prefab, count, paid);
+			}
+			else
+			{
+				LogShopRefusal("buy of " + count + " " + prefab + " for " + paid + " coins", why);
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
 		}
@@ -267,15 +291,35 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool done = false;
-			if (count > 0 && IsCityMerchant() && !TradeBlocked(false))
+			string why = ShopCanTrade(count);
+			if (why == null)
 			{
 				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Wants, prefab);
-				done = (line != null && count <= line.Total && paid == TraderAmounts.SalePay(line.Set, line.Price, count) && BuyCountFromPlayer(prefab, count, paid));
+				if (line == null)
+				{
+					why = "the shop doesn't buy it now";
+				}
+				else if (count > line.Total)
+				{
+					why = "the shop buys only " + line.Total;
+				}
+				else if (paid != TraderAmounts.SalePay(line.Set, line.Price, count))
+				{
+					why = "they asked " + paid + " coins rather than " + TraderAmounts.SalePay(line.Set, line.Price, count);
+				}
+				else if (!BuyCountFromPlayer(prefab, count, paid))
+				{
+					why = "the city doesn't have the coins";
+				}
 			}
+			bool done = (why == null);
 			if (done)
 			{
 				ReturnsOf(shopSales, sender).Add(prefab, count, paid);
+			}
+			else
+			{
+				LogShopRefusal("sale of " + count + " " + prefab + " for " + paid + " coins", why);
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
 		}
@@ -298,7 +342,24 @@ namespace VikingVillages
 			}
 			bool done = false;
 			ShopReturns sales = ReturnsOf(shopSales, sender);
-			if (count > 0 && IsCityMerchant() && !TradeBlocked(false) && sales.Cost(prefab, count) == paid && ShopRoom(TraderTrade.CoinPrefab, paid) && TakeBack(prefab, count))
+			string why = ShopCanTrade(count);
+			if (why == null && sales.Cost(prefab, count) != paid)
+			{
+				why = "they paid " + paid + " coins rather than the " + sales.Cost(prefab, count) + " the shop paid them";
+			}
+			else if (why == null && !ShopRoom(TraderTrade.CoinPrefab, paid))
+			{
+				why = "the Merchant has no slot for the coins";
+			}
+			else if (why == null && !TakeBack(prefab, count))
+			{
+				why = "neither the Merchant nor the chests hold them now";
+			}
+			if (why != null)
+			{
+				LogShopRefusal("buy back of " + count + " " + prefab + " for " + paid + " coins", why);
+			}
+			else
 			{
 				sales.Take(prefab, count);
 				KeepCoins(paid);
@@ -335,7 +396,24 @@ namespace VikingVillages
 			bool done = false;
 			ShopReturns buys = ReturnsOf(shopBuys, sender);
 			ItemDrop.ItemData template = ItemOf(prefab);
-			if (count > 0 && template != null && IsCityMerchant() && !TradeBlocked(false) && buys.Refund(prefab, count) == refund && ShopRoom(prefab, count) && TakeCoins(UsableChests(), refund))
+			string why = ((template == null) ? "the game has no such item" : ShopCanTrade(count));
+			if (why == null && buys.Refund(prefab, count) != refund)
+			{
+				why = "they asked " + refund + " coins rather than the " + buys.Refund(prefab, count) + " they paid";
+			}
+			else if (why == null && !ShopRoom(prefab, count))
+			{
+				why = "the Merchant has no slot for them";
+			}
+			else if (why == null && !TakeCoins(UsableChests(), refund))
+			{
+				why = "the city doesn't have the coins";
+			}
+			if (why != null)
+			{
+				LogShopRefusal("sell back of " + count + " " + prefab + " for " + refund + " coins", why);
+			}
+			else
 			{
 				buys.TakeRefund(prefab, count);
 				KeepTraded(template, count);
@@ -346,6 +424,39 @@ namespace VikingVillages
 				done = true;
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
+		}
+
+		/// <summary>
+		/// Checks whether the Merchant can take up a player's trade of a number of something at all, before what's traded
+		/// is looked at - a city's Merchant, who can trade now (see TradeBlocked), asked for some
+		/// </summary>
+		/// <param name="count">How many the player asked to trade</param>
+		/// <returns>Why they can't, or null when they can</returns>
+		private string ShopCanTrade(int count)
+		{
+			if (count <= 0)
+			{
+				return("they asked for none");
+			}
+			if (!IsCityMerchant())
+			{
+				return("the viking isn't the city's Merchant");
+			}
+			if (TradeBlocked(false))
+			{
+				return("the Merchant can't trade now - fighting, swimming, asleep, in danger or without a city");
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Writes to the log that the Merchant turned down a player's trade with the shop, and why
+		/// </summary>
+		/// <param name="trade">The trade, like "buy of 5 Wood for 10 coins"</param>
+		/// <param name="why">Why it was turned down</param>
+		private void LogShopRefusal(string trade, string why)
+		{
+			Plugin.Log.LogInfo("City: " + LogName() + " turned down a player's " + trade + " at " + VillageNames.Get(village) + "'s shop - " + why);
 		}
 
 		/// <summary>
@@ -365,6 +476,7 @@ namespace VikingVillages
 			TraderMaps.Offer map = TraderMaps.ShopMaps().Find((TraderMaps.Offer offer) => offer.Id == mapId);
 			if (map == null || map.Price <= 0)
 			{
+				Plugin.Log.LogWarning("City: " + LogName() + " was paid for " + title + " from " + VillageNames.Get(village) + "'s shop, but the shop sells no map " + mapId + " with a price, so the coins went nowhere");
 				return;
 			}
 			KeepCoins(map.Price);

@@ -11,7 +11,7 @@ namespace RecentLogins
 	{
 		public const string PluginGuid = "kriona.RecentLogins";
 		public const string PluginName = "Recent Logins";
-		public const string PluginVersion = "1.0.0";
+		public const string PluginVersion = "1.1.0";
 
 		internal static ManualLogSource Log;
 
@@ -24,6 +24,7 @@ namespace RecentLogins
 		private ConfigEntry<Corner> corner;
 		private ConfigEntry<int> fontSize;
 		private ConfigEntry<int> margin;
+		private BossBorders borders;
 		private readonly LoginMenu menu = new LoginMenu();
 		private ConfigWatcher watcher;
 
@@ -39,6 +40,7 @@ namespace RecentLogins
 			corner = Config.Bind("Display", "Position", Corner.TopRight, "Corner of the main menu the list sits in - it runs down from a top corner and up from a bottom one, most recent first");
 			fontSize = Config.Bind("Display", "FontSize", 20, new ConfigDescription("Size of the text on each login's card - the title takes the size of the main menu's buttons", new AcceptableValueRange<int>(8, 60)));
 			margin = Config.Bind("Display", "Margin", 20, new ConfigDescription("Gap between the list and the edges of the screen", new AcceptableValueRange<int>(0, 500)));
+			borders = new BossBorders(Config);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
@@ -73,7 +75,7 @@ namespace RecentLogins
 			{
 				return;
 			}
-			menu.Update(count.Value, corner.Value, fontSize.Value, margin.Value);
+			menu.Update(count.Value, corner.Value, fontSize.Value, margin.Value, borders);
 		}
 
 		/// <summary>

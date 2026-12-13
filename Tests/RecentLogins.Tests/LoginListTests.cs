@@ -257,5 +257,35 @@ namespace RecentLogins.Tests
 			Assert.Empty(LoginList.Parse(null));
 			Assert.Empty(LoginList.Parse(""));
 		}
+
+		/// <summary>
+		/// Checks that a login's boss is written and read back, and that a line without one reads as none
+		/// </summary>
+		[Fact]
+		public void BossParsesBack()
+		{
+			Login login = Local("Kriona", "Midgard");
+			login.Boss = Bosses.Moder;
+			Assert.Equal(Bosses.Moder, LoginList.Parse(LoginList.Write(new List<Login> { login }))[0].Boss);
+			Assert.Equal("", LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\t\n")[0].Boss);
+		}
+
+		/// <summary>
+		/// Checks that raising a character's boss raises every login of theirs and no one else's, and never lowers one
+		/// </summary>
+		[Fact]
+		public void RaiseBossRaisesEveryLoginOfTheCharacterOnly()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			LoginList.Add(logins, Local("Hagen", "Midgard"));
+			Assert.True(LoginList.RaiseBoss(logins, "kriona", Bosses.Bonemass));
+			Assert.Equal(2, logins.FindAll(l => l.Boss == Bosses.Bonemass).Count);
+			Assert.Equal("", logins.Find(l => l.CharacterFile == "Hagen").Boss);
+			Assert.False(LoginList.RaiseBoss(logins, "Kriona", Bosses.Eikthyr));
+			Assert.Equal(Bosses.Bonemass, LoginList.CharacterBoss(logins, "Kriona"));
+			Assert.Equal("", LoginList.CharacterBoss(logins, "Hagen"));
+		}
 	}
 }

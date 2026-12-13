@@ -6,6 +6,7 @@ Lists your most recent logins in the top-right corner of the main menu, each on 
 - Each card says when you last played it - when you logged off, quit or lost the connection, e.g. "3 hours ago", "yesterday" or the date once it's more than a month ago
 - A character shows once for each world they've played, so the same character can be listed several times
 - Clicking a card picks its character, then starts the world
+- A border around each card shows how far through the biomes the character has come, by the latest boss they've killed
 
 The list is kept in `RecentLogins.txt` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 
@@ -25,6 +26,14 @@ Optional: turn on `QuickStart` to skip the logos and the intro cinematic when Va
 | Position | TopRight | Corner of the main menu the list sits in - `TopRight`, `TopLeft`, `BottomRight` or `BottomLeft`. It runs down from a top corner and up from a bottom one |
 | FontSize | 20 | Size of the text on each card (8-60). The "Recent Logins" title takes the size of the main menu's buttons |
 | Margin | 20 | Gap between the list and the edges of the screen (0-500) |
+| ShowBossBorder | true | Put a border around each card in a color showing the latest boss the character has killed |
+| NoneOrEikthyrColor | 90EE90FF | Border color, as `RRGGBBAA` in hex, for a character who has killed no boss, or only Eikthyr (light green) |
+| ElderColor | 8B5A2BFF | Border color when the latest boss killed is The Elder, in the Black Forest (brown) |
+| BonemassColor | 2E9E3EFF | Border color when the latest boss killed is Bonemass, in the Swamp (green) |
+| ModerColor | FFFFFFFF | Border color when the latest boss killed is Moder, in the Mountains (white) |
+| YagluthColor | D9C09AFF | Border color when the latest boss killed is Yagluth, in the Plains (light tan) |
+| QueenColor | 9B59D0FF | Border color when the latest boss killed is The Queen, in the Mistlands (purple) |
+| FaderColor | D33A2CFF | Border color for a character who has killed Fader, in the Ashlands (red) |
 
 ## Installation
 

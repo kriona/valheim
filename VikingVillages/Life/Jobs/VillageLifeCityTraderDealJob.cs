@@ -115,11 +115,16 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			int earned = 0;
 			int sold = 0;
+			List<string> soldParts = new List<string>();
+			List<string> boughtParts = new List<string>();
+			List<string> missed = new List<string>();
+			int carriedOff = 0;
 			foreach (KeyValuePair<string, int> sale in CitySales(chests, wares, out int _))
 			{
 				TraderTrade.Ware ware = wares[sale.Key];
 				if (!TakeFromChests(chests, sale.Key, sale.Value))
 				{
+					missed.Add("selling " + sale.Value + " " + sale.Key + ", which the chests no longer held");
 					continue;
 				}
 				TraderTrade.ChangeStock(traderZdo, sale.Key, sale.Value);
@@ -129,10 +134,13 @@ namespace VikingVillages
 				TestLog.Count("Sold to traders", TestLog.ItemName(ware.Item), sale.Value);
 				FoodLedger.Out(village, "sold to traders", ware.Item, sale.Value);
 				GoldLedger.In(village, "sold to traders", TestLog.ItemName(ware.Item), price);
+				soldParts.Add(sale.Value + " " + sale.Key + " for " + price);
 			}
+			int coinsCarried = 0;
 			if (earned > 0)
 			{
-				KeepCoins(earned - PutInCity(chests, TraderTrade.CoinPrefab, earned));
+				coinsCarried = earned - PutInCity(chests, TraderTrade.CoinPrefab, earned);
+				KeepCoins(coinsCarried);
 			}
 			int paid = 0;
 			int bought = 0;
@@ -142,18 +150,28 @@ namespace VikingVillages
 				ItemDrop.ItemData template = ItemOf(buy.Key);
 				int count = buy.Value * ware.Set;
 				int price = buy.Value * ware.Price;
-				if (template == null || !TraderTrade.ChangeStock(traderZdo, buy.Key, -count))
+				if (template == null)
 				{
+					missed.Add("buying " + count + " " + buy.Key + ", which the game has no item for");
+					continue;
+				}
+				if (!TraderTrade.ChangeStock(traderZdo, buy.Key, -count))
+				{
+					missed.Add("buying " + count + " " + buy.Key + ", as the trader had too few");
 					continue;
 				}
 				if (!TakeCoins(chests, price))
 				{
 					TraderTrade.ChangeStock(traderZdo, buy.Key, count);
+					missed.Add("buying " + count + " " + buy.Key + " for " + price + ", as the city was short of coins");
 					continue;
 				}
-				KeepTraded(template, count - PutInCity(chests, buy.Key, count));
+				int left = count - PutInCity(chests, buy.Key, count);
+				KeepTraded(template, left);
+				carriedOff += left;
 				paid += price;
 				bought += count;
+				boughtParts.Add(count + " " + buy.Key + " for " + price);
 				TestLog.Count("Bought from traders", TestLog.ItemName(template), count);
 				FoodLedger.In(village, "bought from traders", template, count);
 				GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), price);
@@ -163,8 +181,43 @@ namespace VikingVillages
 				ForgetGoalStep(village);
 			}
 			ShowTradeEffects(merchant, sold > 0, bought > 0);
-			Plugin.Log.LogInfo("City: " + LogName() + " struck a deal with the trader in their shop at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought + " for " + paid + " coins");
+			string extra = ((coinsCarried > 0) ? "; " + coinsCarried + " coins didn't fit in the chests, carried off to put away" : "") + ((carriedOff > 0) ? "; " + carriedOff + " of what was bought didn't fit in the chests, carried off to put away" : "") + ((missed.Count > 0) ? "; missed " + string.Join(", ", missed) : "");
+			Plugin.Log.LogInfo("City: " + LogName() + " struck a deal with the trader in their shop at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins" + ((soldParts.Count > 0) ? " (" + string.Join(", ", soldParts) + ")" : "") + ", bought " + bought + " for " + paid + " coins" + ((boughtParts.Count > 0) ? " (" + string.Join(", ", boughtParts) + ")" : "") + extra + ", leaving the city " + PurseCoins(chests) + " coins");
+			TestLog.Count("City", (sold > 0 || bought > 0) ? "Merchant struck a deal with the trader" : "Merchant's deal with the trader came to nothing");
 			return(sold > 0 || bought > 0);
+		}
+
+		/// <summary>
+		/// Describes the deal the Merchant would strike with the trader now, for the log as they call the trader over -
+		/// what the city would sell and buy, and the coins it has
+		/// </summary>
+		/// <param name="merchant">The trader</param>
+		/// <returns>Like "selling 5 Ruby for 100 coins, buying 2 sets of Bread, with 300 coins"</returns>
+		private string DescribeDealPlan(IWares merchant)
+		{
+			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
+			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchant.WaresView().GetZDO()))
+			{
+				wares[ware.Prefab] = ware;
+			}
+			List<Container> chests = UsableChests();
+			List<KeyValuePair<string, int>> sales = CitySales(chests, wares, out int earned);
+			List<KeyValuePair<string, int>> buys = CityBuys(chests, wares, merchant, earned);
+			string selling = ((sales.Count > 0) ? "selling " + string.Join(", ", sales.ConvertAll((KeyValuePair<string, int> sale) => sale.Value + " " + sale.Key)) + " for " + earned + " coins" : "selling nothing");
+			string buying = ((buys.Count > 0) ? "buying " + string.Join(", ", buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " sets of " + buy.Key)) : "buying nothing");
+			return(selling + ", " + buying + ", with " + PurseCoins(chests) + " coins");
+		}
+
+		/// <summary>
+		/// Writes to the log that the Merchant's deal with the trader ended without one being struck, and why, and counts
+		/// it by why
+		/// </summary>
+		/// <param name="why">Why it ended, like "the trader stopped trading", the same each time for the totals</param>
+		/// <param name="detail">More on it for the log, like where they were, or ""</param>
+		private void LogDealDropped(string why, string detail)
+		{
+			Plugin.Log.LogInfo("City: " + LogName() + " gave up on a deal with the trader at " + VillageNames.Get(village) + " - " + why + detail);
+			TestLog.Count("City", "Merchant gave up on a deal with the trader: " + why);
 		}
 
 		/// <summary>
@@ -200,8 +253,19 @@ namespace VikingVillages
 			/// <returns>True once the deal is settled, or can't be</returns>
 			public override bool Tick(float dt)
 			{
-				if (!Wares.Here(merchant) || !merchant.TradesNow() || !merchant.WaresView().IsOwner())
+				if (!Wares.Here(merchant))
 				{
+					life.LogDealDropped("the trader is gone", "");
+					return(true);
+				}
+				if (!merchant.TradesNow())
+				{
+					life.LogDealDropped("the trader stopped trading", "");
+					return(true);
+				}
+				if (!merchant.WaresView().IsOwner())
+				{
+					life.LogDealDropped("another client runs the trader now", "");
 					return(true);
 				}
 				if (!called)
@@ -212,6 +276,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
+							life.LogDealDropped("they couldn't find a way back into their shop", " from " + life.transform.position.ToString("F0"));
 							return(true);
 						}
 						return(false);
@@ -221,6 +286,7 @@ namespace VikingVillages
 					merchant.Called();
 					called = true;
 					giveUpAt = Time.time + TraderCallTime;
+					Plugin.Log.LogInfo("City: " + life.LogName() + " calls the trader over to their shop at " + VillageNames.Get(life.village) + ", " + Vector3.Distance(life.transform.position, merchant.WaresBody().transform.position).ToString("F0") + "m away - " + life.DescribeDealPlan(merchant));
 					return(false);
 				}
 				Vector3 at = merchant.WaresBody().transform.position;
@@ -230,8 +296,14 @@ namespace VikingVillages
 				{
 					if (Vector3.Distance(life.transform.position, at) > TradeReach + 0.5f)
 					{
-						return(Time.time >= giveUpAt);
+						if (Time.time >= giveUpAt)
+						{
+							life.LogDealDropped("the trader didn't come when called", " within " + TraderCallTime.ToString("F0") + " seconds, still " + Vector3.Distance(life.transform.position, at).ToString("F1") + "m away at " + at.ToString("F0"));
+							return(true);
+						}
+						return(false);
 					}
+					Plugin.Log.LogInfo("City: the trader came over to " + life.LogName() + " in " + (TraderCallTime - (giveUpAt - Time.time)).ToString("F0") + " seconds");
 					VikingPoses.Interact(life.humanoid);
 					actAt = Time.time + ReachTime;
 					return(false);

@@ -10,8 +10,9 @@ namespace RecentLogins.Logins
 	/// </summary>
 	/// <remarks>
 	/// The text has a line per login with its fields separated by tabs: character file, character name, world file,
-	/// world name, server key, server name and when it was last played, in UTC as an ISO 8601 round-trip time or
-	/// empty when it isn't known. A line without the last field reads as not known
+	/// world name, server key, server name, when it was last played, in UTC as an ISO 8601 round-trip time or empty
+	/// when it isn't known, and the latest boss the character has killed, or empty for none. A line without the last
+	/// two fields reads as not known and no boss
 	/// </remarks>
 	internal static class LoginList
 	{
@@ -68,6 +69,52 @@ namespace RecentLogins.Logins
 			}
 			listed.LastPlayed = time;
 			return(true);
+		}
+
+		/// <summary>
+		/// The latest boss any login of a character has
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="characterFile">The character's save file name</param>
+		/// <returns>The boss, or empty for none</returns>
+		public static string CharacterBoss(List<Login> logins, string characterFile)
+		{
+			string latest = "";
+			foreach (Login login in logins)
+			{
+				if (Login.SameName(login.CharacterFile, characterFile))
+				{
+					latest = Bosses.Strongest(latest, login.Boss);
+				}
+			}
+			return(latest);
+		}
+
+		/// <summary>
+		/// Gives every login of a character the later of the boss it has and the latest boss the character has killed
+		/// now (see Bosses.Strongest)
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="characterFile">The character's save file name</param>
+		/// <param name="boss">The latest boss the character has killed, or empty for none</param>
+		/// <returns>True when a login's boss changed</returns>
+		public static bool RaiseBoss(List<Login> logins, string characterFile, string boss)
+		{
+			bool changed = false;
+			foreach (Login login in logins)
+			{
+				if (!Login.SameName(login.CharacterFile, characterFile))
+				{
+					continue;
+				}
+				string latest = Bosses.Strongest(login.Boss, boss);
+				if (login.Boss != latest)
+				{
+					login.Boss = latest;
+					changed = true;
+				}
+			}
+			return(changed);
 		}
 
 		/// <summary>
@@ -141,7 +188,8 @@ namespace RecentLogins.Logins
 					WorldName = fields[3],
 					ServerKey = fields[4],
 					ServerName = fields[5],
-					LastPlayed = (fields.Length > FieldCount ? ParseTime(fields[FieldCount]) : DateTime.MinValue)
+					LastPlayed = (fields.Length > FieldCount ? ParseTime(fields[FieldCount]) : DateTime.MinValue),
+					Boss = (fields.Length > FieldCount + 1 ? fields[FieldCount + 1] : "")
 				};
 				// A line repeating an earlier one is older, and the earlier one is kept
 				if (logins.Count < MaxKept && !logins.Exists(l => l.SameAs(login)))
@@ -168,7 +216,8 @@ namespace RecentLogins.Logins
 				text.Append(Clean(login.WorldName)).Append('\t');
 				text.Append(Clean(login.ServerKey)).Append('\t');
 				text.Append(Clean(login.ServerName)).Append('\t');
-				text.Append(WriteTime(login.LastPlayed)).Append('\n');
+				text.Append(WriteTime(login.LastPlayed)).Append('\t');
+				text.Append(Clean(login.Boss)).Append('\n');
 			}
 			return(text.ToString());
 		}

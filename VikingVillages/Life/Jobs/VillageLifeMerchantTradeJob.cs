@@ -764,6 +764,7 @@ namespace VikingVillages
 			private int next;
 			private float actAt = -1f;
 			private bool atMerchant;
+			private bool started;
 
 			/// <summary>
 			/// Makes the job
@@ -787,11 +788,29 @@ namespace VikingVillages
 			/// <returns>True once it has traded, or can't</returns>
 			public override bool Tick(float dt)
 			{
-				if (!Wares.Here(merchant) || !merchant.TradesNow() || !merchant.WaresView().IsOwner())
+				if (!Wares.Here(merchant))
 				{
+					life.LogTripDropped("the trader is gone", "");
+					return(true);
+				}
+				if (!merchant.TradesNow())
+				{
+					life.LogTripDropped("the trader stopped trading", "");
+					return(true);
+				}
+				if (!merchant.WaresView().IsOwner())
+				{
+					life.LogTripDropped("another client runs the trader now", "");
 					return(true);
 				}
 				Vector3 at = merchant.WaresBody().transform.position;
+				if (!started)
+				{
+					started = true;
+					string fetching = string.Join(", ", fetches.ConvertAll((Fetch fetch) => fetch.Count + " " + fetch.Prefab + ((fetch.Drop != null || fetch.Chest == null) ? " off the dump pile" : "")));
+					string buying = ((buys != null) ? string.Join(", ", buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " sets of " + buy.Key)) : "");
+					Plugin.Log.LogInfo(life.LogName() + " sets off to trade with the trader at " + VillageNames.Get(life.village) + ", " + Vector3.Distance(life.transform.position, at).ToString("F0") + "m away - fetching " + ((fetching.Length > 0) ? fetching : "nothing") + ((buying.Length > 0) ? ", to buy " + buying : ", to sell"));
+				}
 				if (next < fetches.Count)
 				{
 					FetchNext(dt);
@@ -805,6 +824,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
+							life.LogTripDropped("they couldn't find a way to the trader", " at " + at.ToString("F0") + " from " + life.transform.position.ToString("F0"));
 							return(true);
 						}
 						return(false);
@@ -837,6 +857,7 @@ namespace VikingVillages
 					ItemDrop drop = fetch.Drop;
 					if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid())
 					{
+						life.LogFetchMissed(fetch, "it was gone from the dump pile");
 						next++;
 						return;
 					}
@@ -846,6 +867,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
+							life.LogFetchMissed(fetch, "they couldn't find a way to it at " + drop.transform.position.ToString("F0"));
 							next++;
 						}
 						return;
@@ -869,6 +891,7 @@ namespace VikingVillages
 				}
 				if (!life.Usable(fetch.Chest))
 				{
+					life.LogFetchMissed(fetch, "the chest at " + fetch.Chest.transform.position.ToString("F0") + " couldn't be used");
 					next++;
 					actAt = -1f;
 					return;
@@ -881,6 +904,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
+							life.LogFetchMissed(fetch, "they couldn't find a way to the chest at " + fetch.Chest.transform.position.ToString("F0"));
 							next++;
 						}
 						return;

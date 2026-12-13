@@ -44,6 +44,12 @@ namespace RecentLogins.Logins
 		public DateTime LastPlayed = DateTime.MinValue;
 
 		/// <summary>
+		/// The latest boss the character has killed, by the name the game records the kill under (see Bosses), or empty
+		/// for none - kept the same on every login of the character, since their kills go with them from world to world
+		/// </summary>
+		public string Boss = "";
+
+		/// <summary>
 		/// Whether the world is the player's own rather than on a server
 		/// </summary>
 		public bool IsLocal => string.IsNullOrEmpty(ServerKey);

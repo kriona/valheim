@@ -32,6 +32,11 @@ namespace RecentLogins.Menu
 		private static readonly Color CardPressedColor = new Color(0.12f, 0.12f, 0.12f, 0.75f);
 
 		/// <summary>
+		/// Thickness of the border showing the latest boss a card's character has killed (see BossBorders)
+		/// </summary>
+		private const float BorderWidth = 2f;
+
+		/// <summary>
 		/// Top and bottom of the gold to orange gradient of the main menu's "Merch Store" lettering, which is drawn in
 		/// its image rather than as text
 		/// </summary>
@@ -71,6 +76,18 @@ namespace RecentLogins.Menu
 		private readonly List<Login> cardLogins = new List<Login>();
 
 		/// <summary>
+		/// Each card's border, its top, bottom, left and right edges, in the cards' order
+		/// </summary>
+		private readonly List<Image[]> cardBorders = new List<Image[]>();
+
+		/// <summary>
+		/// The border settings' version the borders were last colored for, and the main menu's list of characters,
+		/// whose stats show the bosses each has killed, they were colored from
+		/// </summary>
+		private int shownBorderVersion = -1;
+		private List<PlayerProfile> shownProfiles;
+
+		/// <summary>
 		/// When the cards' text is next written again, so how long ago each was played stays up to date
 		/// </summary>
 		private float nextTextRefresh;
@@ -81,13 +98,15 @@ namespace RecentLogins.Menu
 
 		/// <summary>
 		/// Makes the list once the main menu exists, shows it while the menu's buttons show and there are logins to
-		/// list, and makes the cards again when the list or the settings change
+		/// list, makes the cards again when the list or the settings change, and colors their borders again when the
+		/// border settings or the menu's characters change
 		/// </summary>
 		/// <param name="count">The most logins to show</param>
 		/// <param name="corner">The corner the list sits in</param>
 		/// <param name="fontSize">Size of the cards' text</param>
 		/// <param name="margin">Gap between the list and the edges of the screen</param>
-		public void Update(int count, Corner corner, int fontSize, int margin)
+		/// <param name="borders">The boss border settings</param>
+		public void Update(int count, Corner corner, int fontSize, int margin, BossBorders borders)
 		{
 			FejdStartup menu = FejdStartup.instance;
 			if (menu == null)
@@ -104,6 +123,13 @@ namespace RecentLogins.Menu
 				shownVersion = version;
 				shownCount = count;
 				MakeCards(menu, LoginStore.Recent(count));
+				shownBorderVersion = -1;
+			}
+			if (borders.Version != shownBorderVersion || menu.m_profiles != shownProfiles)
+			{
+				shownBorderVersion = borders.Version;
+				shownProfiles = menu.m_profiles;
+				ColorBorders(borders, shownProfiles);
 			}
 			bool show = cards.Count > 0 && menu.m_menuList.activeInHierarchy && !UnifiedPopup.IsVisible();
 			if (root.gameObject.activeSelf != show)
@@ -151,6 +177,31 @@ namespace RecentLogins.Menu
 			cards.Clear();
 			cardTexts.Clear();
 			cardLogins.Clear();
+			cardBorders.Clear();
+		}
+
+		/// <summary>
+		/// Colors each card's border for the latest boss its character has killed - the one its login noted, or a later
+		/// one the character's profile counts as killed - or hides it when the border is turned off
+		/// </summary>
+		/// <param name="borders">The boss border settings</param>
+		/// <param name="profiles">The main menu's characters, or null before it has listed them</param>
+		private void ColorBorders(BossBorders borders, List<PlayerProfile> profiles)
+		{
+			for (int i = 0; i < cardBorders.Count; i++)
+			{
+				Login login = cardLogins[i];
+				PlayerProfile profile = profiles?.Find(p => p != null && Login.SameName(p.GetFilename(), login.CharacterFile));
+				Color? color = borders.ColorFor(Bosses.Strongest(login.Boss, BossReader.Killed(profile)));
+				foreach (Image edge in cardBorders[i])
+				{
+					edge.gameObject.SetActive(color.HasValue);
+					if (color.HasValue)
+					{
+						edge.color = color.Value;
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -372,6 +423,39 @@ namespace RecentLogins.Menu
 			cards.Add(card);
 			cardTexts.Add(text);
 			cardLogins.Add(login);
+			cardBorders.Add(new[]
+			{
+				MakeEdge(card, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, BorderWidth)),
+				MakeEdge(card, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, BorderWidth)),
+				MakeEdge(card, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(BorderWidth, 0f)),
+				MakeEdge(card, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(BorderWidth, 0f))
+			});
+		}
+
+		/// <summary>
+		/// Makes one edge of a card's border, inside the card along one of its sides, left out of the card's layout and
+		/// letting clicks through to the card
+		/// </summary>
+		/// <param name="card">The card</param>
+		/// <param name="anchorMin">The edge's lower left anchor on the card</param>
+		/// <param name="anchorMax">The edge's upper right anchor on the card</param>
+		/// <param name="size">Its thickness, across the side it runs along</param>
+		/// <returns>The edge's image, colored later (see ColorBorders)</returns>
+		private static Image MakeEdge(GameObject card, Vector2 anchorMin, Vector2 anchorMax, Vector2 size)
+		{
+			GameObject go = new GameObject("Border", typeof(RectTransform));
+			go.transform.SetParent(card.transform, false);
+			RectTransform rect = (RectTransform)go.transform;
+			rect.anchorMin = anchorMin;
+			rect.anchorMax = anchorMax;
+			rect.pivot = new Vector2((anchorMin.x + anchorMax.x) / 2f, (anchorMin.y + anchorMax.y) / 2f);
+			rect.sizeDelta = size;
+			rect.anchoredPosition = Vector2.zero;
+			go.AddComponent<LayoutElement>().ignoreLayout = true;
+			Image image = go.AddComponent<Image>();
+			image.raycastTarget = false;
+			go.SetActive(false);
+			return(image);
 		}
 
 		/// <summary>

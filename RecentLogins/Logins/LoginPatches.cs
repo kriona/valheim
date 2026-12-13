@@ -41,7 +41,8 @@ namespace RecentLogins.Logins
 			Login login = new Login
 			{
 				CharacterFile = profile.GetFilename(),
-				CharacterName = profile.GetName()
+				CharacterName = profile.GetName(),
+				Boss = BossReader.Killed(profile)
 			};
 			if (net.IsServer())
 			{
@@ -64,17 +65,18 @@ namespace RecentLogins.Logins
 
 	/// <summary>
 	/// Marks the login being played as played now each time the game saves the character, so a game that crashes
-	/// still shows about when it was last played
+	/// still shows about when it was last played, and notes a later boss they've killed since
 	/// </summary>
 	[HarmonyPatch(typeof(Game), nameof(Game.SavePlayerProfile))]
 	internal static class SavePlayerProfilePatch
 	{
 		/// <summary>
-		/// Marks the login played now
+		/// Marks the login played now, with the latest boss the character has killed
 		/// </summary>
-		private static void Postfix()
+		/// <param name="__instance">The game</param>
+		private static void Postfix(Game __instance)
 		{
-			LoginStore.StillPlaying(false);
+			LoginStore.StillPlaying(false, BossReader.Killed(__instance.GetPlayerProfile()));
 		}
 	}
 
@@ -86,14 +88,15 @@ namespace RecentLogins.Logins
 	internal static class ShutdownPatch
 	{
 		/// <summary>
-		/// Marks the login played now and ends it, the first time the game shuts down
+		/// Marks the login played now, with the latest boss the character has killed, and ends it, the first time the
+		/// game shuts down
 		/// </summary>
 		/// <param name="__instance">The game</param>
 		private static void Prefix(Game __instance)
 		{
 			if (!__instance.m_shuttingDown)
 			{
-				LoginStore.StillPlaying(true);
+				LoginStore.StillPlaying(true, BossReader.Killed(__instance.GetPlayerProfile()));
 			}
 		}
 	}
