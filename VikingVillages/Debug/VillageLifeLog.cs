@@ -271,6 +271,8 @@ namespace VikingVillages
 			logJob = null;
 			logPositioned = false;
 			logRunner = Runner.Unknown;
+			workday.Clear();
+			workdayTickAt = 0f;
 		}
 
 		/// <summary>
@@ -414,7 +416,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts a job ending, as finished or as given up or interrupted before it was, and the time spent on it
+		/// Counts a job ending, as finished or as given up or interrupted before it was, and the time spent on it, and adds
+		/// it to a city viking's workday (see LogWorkdayEnded)
 		/// </summary>
 		/// <param name="ending">The job</param>
 		/// <param name="done">Whether it finished</param>
@@ -427,6 +430,7 @@ namespace VikingVillages
 			string name = JobName(ending);
 			TestLog.Count(done ? "Jobs finished" : "Jobs stopped before finishing", name);
 			TestLog.Count("Minutes spent on jobs", name, (Time.time - ending.StartedAt) / 60f);
+			LogWorkdayEnded(ending, done);
 		}
 
 		/// <summary>
@@ -1090,8 +1094,8 @@ namespace VikingVillages
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
 		/// coming to it from outside (see LogArriving), being under the ground, its feet sunk into a piece (see SunkPieces),
 		/// when it's held on no bed or seat, swimming, being badly hurt, its gear left
-		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - on the client that runs
-		/// its life
+		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - and adds to a city
+		/// viking's workday (see LogWorkdayTick), on the client that runs its life
 		/// </summary>
 		public void LogCheck()
 		{
@@ -1099,6 +1103,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			LogWorkdayTick();
 			Vector3 position = transform.position;
 			if (logPositioned)
 			{
@@ -1444,7 +1449,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the viking for the snapshot - its debug summary and its gear
+		/// Describes the viking for the snapshot - a city viking's profession (see LogWorkdayRole), its debug summary and
+		/// its gear
 		/// </summary>
 		/// <returns>The line</returns>
 		public string LogSnapshot()
@@ -1462,7 +1468,7 @@ namespace VikingVillages
 				string area = TestLog.DescribeSimulatedArea(transform.position);
 				return((nview.GetZDO().HasOwner() ? "run by another client" : "run by nobody, frozen out of every player's simulated area") + " - " + area);
 			}
-			return(TestLog.Flatten(viking.DebugSummary()) + " | Gear: " + LogGear());
+			return(LogWorkdayRole() + TestLog.Flatten(viking.DebugSummary()) + " | Gear: " + LogGear());
 		}
 
 		/// <summary>

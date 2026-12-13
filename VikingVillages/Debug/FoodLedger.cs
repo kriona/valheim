@@ -158,7 +158,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what each village's food came in from and went out to over the day just ended, once a new game day
-		/// begins, and counts each village's net food for it
+		/// begins, then whether it kept itself fed (see FoodLedgerBook.DescribeSustain) with the food it has now (see
+		/// VillageLife.DescribeFood), and counts each village's net food and verdict for it
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -175,6 +176,11 @@ namespace VikingVillages
 			{
 				return;
 			}
+			Dictionary<Books, Village> loaded = new Dictionary<Books, Village>();
+			foreach (Village village in Village.Loaded())
+			{
+				loaded[BooksOf(village)] = village;
+			}
 			foreach (Books found in books.Values)
 			{
 				if (found.Day.Empty())
@@ -182,7 +188,10 @@ namespace VikingVillages
 					continue;
 				}
 				Plugin.Log.LogInfo("Food flow on day " + day + " at " + found.Label + ": " + found.Day.Describe());
+				string stock = (loaded.TryGetValue(found, out Village village) ? TestLog.Flatten(VillageLife.DescribeFood(village)) : "not loaded");
+				Plugin.Log.LogInfo("Food day: " + found.Label + " on day " + day + " - " + found.Day.DescribeSustain() + " | food now: " + stock);
 				TestLog.Count("Food, net by village and day", found.Label + ", day " + day, found.Day.Net(true));
+				TestLog.Count("Food days, by village and verdict", found.Label + ", " + found.Day.Verdict());
 				found.Day.Clear();
 			}
 			day = today;

@@ -62,5 +62,50 @@ namespace VikingVillages.Tests
 			book.Add(true, true, "bought", 2);
 			Assert.Equal("food +4 (bought 2, harvested 2), -0, net +4; raw nothing in or out", book.Describe());
 		}
+
+		/// <summary>
+		/// Checks that a village whose own work brings in at least what it uses up is self-sustaining, with what it
+		/// bought, what else came in and what else went out set apart
+		/// </summary>
+		[Fact]
+		public void OwnWorkCoveringUseIsSelfSustaining()
+		{
+			FoodLedgerBook book = new FoodLedgerBook();
+			book.Add(true, true, "cooked", 20);
+			book.Add(true, true, "made into meals", 10);
+			book.Add(true, true, "put in by players", 2);
+			book.Add(true, false, "eaten", 25);
+			book.Add(true, false, "packed for quests", 3);
+			book.Add(true, false, "sold to players", 4);
+			book.Add(false, true, "picked up from kills", 12);
+			book.Add(false, false, "put on to cook", 12);
+			Assert.Equal("self-sustaining", book.Verdict());
+			Assert.Equal("food made 30, bought 0, other in 2, used 28, other out 4, own net +2; raw made 12, bought 0, other in 0, used 12, other out 0, own net 0 - self-sustaining", book.DescribeSustain());
+		}
+
+		/// <summary>
+		/// Checks that a village whose own work falls short is kept up by buying when what it bought makes up the rest,
+		/// and drawing down its stores of whichever kind it doesn't
+		/// </summary>
+		[Fact]
+		public void ShortfallIsBoughtOrDrawnDown()
+		{
+			FoodLedgerBook bought = new FoodLedgerBook();
+			bought.Add(true, true, "cooked", 10);
+			bought.Add(true, true, "bought from the Dvergr envoy", 6);
+			bought.Add(true, false, "eaten", 15);
+			Assert.Equal("kept up by buying", bought.Verdict());
+			FoodLedgerBook drawn = new FoodLedgerBook();
+			drawn.Add(true, true, "cooked", 10);
+			drawn.Add(true, false, "eaten", 15);
+			drawn.Add(false, false, "put on to cook", 10);
+			Assert.Equal("drawing down its food and raw food", drawn.Verdict());
+			FoodLedgerBook raw = new FoodLedgerBook();
+			raw.Add(true, true, "cooked", 10);
+			raw.Add(true, false, "eaten", 10);
+			raw.Add(false, true, "harvested", 4);
+			raw.Add(false, false, "put on to cook", 10);
+			Assert.Equal("drawing down its raw food", raw.Verdict());
+		}
 	}
 }

@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// with broken gear, creatures killed around the village, beehives not making honey (see HiveWatch), loot that
 	/// despawned before a viking put it away, each kind
 	/// of exception once, and frames that hitch, where the time goes with each snapshot (see PerfLog), the groups of vikings the server keeps on the road with each snapshot,
-	/// every village's resources each game day (see ResourceLedger) - and totals of what the vikings did and what
+	/// every village's resources each game day (see ResourceLedger), what each city viking did over its workday as it
+	/// goes to bed (see VillageLife.LogWorkdayTick) - and totals of what the vikings did and what
 	/// happened to them, written with each snapshot and as the run ends
 	/// </summary>
 	/// <remarks>
@@ -121,6 +122,13 @@ namespace VikingVillages
 		/// What the vikings did and what happened to them, counted since the run started
 		/// </summary>
 		private static TestTotals totals = new TestTotals();
+
+		/// <summary>
+		/// The viking whose village life is running, set by VillageLife.Idle while it runs, so what's counted meanwhile
+		/// is added to what it made or brought in during its workday too (see VillageLife.LogWorkdayCount) - null while
+		/// none is
+		/// </summary>
+		internal static VillageLife Working;
 
 		/// <summary>
 		/// The raids on, by the farm of the village they're on
@@ -245,6 +253,13 @@ namespace VikingVillages
 			if (running)
 			{
 				TestLogSlow.WriteKept(true);
+				foreach (VillageLife life in VillageLife.All)
+				{
+					if (life != null)
+					{
+						life.LogWorkdayEnd();
+					}
+				}
 				PerfLog.Report();
 				WriteTotals("as the run ended " + how);
 				Plugin.Log.LogInfo("Test run ended " + how + ", saved to " + runFile);
@@ -638,7 +653,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds to a total, while the test log is on
+		/// Adds to a total, while the test log is on, and to the workday of the viking whose village life is running,
+		/// when there is one (see Working)
 		/// </summary>
 		/// <param name="category">The category, like "Jobs started"</param>
 		/// <param name="key">What's counted, like the kind of job</param>
@@ -650,6 +666,10 @@ namespace VikingVillages
 				return;
 			}
 			totals.Add(category, key, amount);
+			if (Working != null)
+			{
+				Working.LogWorkdayCount(category, key, amount);
+			}
 		}
 
 		/// <summary>
@@ -892,6 +912,11 @@ namespace VikingVillages
 			Character killer = hit?.GetAttacker();
 			bool byViking = (killer != null && VikingCore.IsPlayerLikeViking(killer));
 			Count(byViking ? "Killed by vikings" : "Killed near villages by others", Utils.GetPrefabName(character.gameObject));
+			VillageLife killerLife = (byViking ? killer.GetComponent<VillageLife>() : null);
+			if (killerLife != null)
+			{
+				killerLife.LogWorkdayKill(Utils.GetPrefabName(character.gameObject));
+			}
 			if (raids.TryGetValue(village.Farm, out RaidWatch watch))
 			{
 				watch.Kills++;

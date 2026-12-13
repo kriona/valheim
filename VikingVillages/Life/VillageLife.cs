@@ -2849,19 +2849,23 @@ namespace VikingVillages
 		/// YieldsToLoot), and at dusk getting up from the gathering to teach a forsaken power (see FindTeachWork) - and
 		/// uses a forsaken power for its job or for being hurt (see UpdateJobPower), and with Torch Chores installed fills
 		/// the village's fires from its chests (see UpdateAutoFill). A traveler leaves out all of that work,
-		/// picking its own jobs (see ChooseTravelerJob)
+		/// picking its own jobs (see ChooseTravelerJob). What the test log counts meanwhile is credited to the viking
+		/// (see TestLog.Working)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True when its life handled it, so the wandering is skipped</returns>
 		public bool Idle(float dt)
 		{
 			long start = PerfLog.Start();
+			VillageLife working = TestLog.Working;
+			TestLog.Working = this;
 			try
 			{
 				return(Live(dt));
 			}
 			finally
 			{
+				TestLog.Working = working;
 				PerfLog.End(PerfLog.LifeGroup, "village life", start);
 			}
 		}

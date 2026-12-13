@@ -54,6 +54,94 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What brings food and raw food in from the vikings' own work - cooking, the cauldron, the fields, gathering,
+		/// hunting and slaughtering, and quests
+		/// </summary>
+		internal static readonly string[] MadeFlows = { "cooked", "made into meals", "harvested", "gathered", "picked up from kills", "brought home from quests" };
+
+		/// <summary>
+		/// What brings food and raw food in by buying it
+		/// </summary>
+		internal static readonly string[] BoughtFlows = { "bought from traders", "bought from players", "bought from the Dvergr envoy" };
+
+		/// <summary>
+		/// What takes food and raw food out by the vikings using it up - eating, cooking, the cauldron, the hens and the
+		/// food packed for quests
+		/// </summary>
+		internal static readonly string[] UsedFlows = { "eaten", "put on to cook", "used in meals", "fed to the hens", "packed for quests" };
+
+		/// <summary>
+		/// Describes whether the village kept itself fed - what its own work brought in, what was bought, what else came
+		/// in, what it used up and what else went out, for food and then raw food, then each one's own net, what its
+		/// own work brought in less what it used up, and the verdict (see Verdict)
+		/// </summary>
+		/// <returns>Like "food made 30, bought 0, other in 2, used 28, other out 0, own net +2; raw made 10, bought 0,
+		/// other in 0, used 14, other out 0, own net -4 - drawing down its raw food"</returns>
+		public string DescribeSustain()
+		{
+			return(DescribeSustainKind("food", foodIn, foodOut) + "; " + DescribeSustainKind("raw", rawIn, rawOut) + " - " + Verdict());
+		}
+
+		/// <summary>
+		/// Judges whether the village kept itself fed - self-sustaining when its own work brought in at least as much
+		/// food and raw food as it used up, kept up by buying when what it bought made up the rest, and otherwise drawing
+		/// down its stores of whichever fell short
+		/// </summary>
+		/// <returns>"self-sustaining", "kept up by buying", or like "drawing down its food"</returns>
+		public string Verdict()
+		{
+			int food = Sum(foodIn, MadeFlows) - Sum(foodOut, UsedFlows);
+			int raw = Sum(rawIn, MadeFlows) - Sum(rawOut, UsedFlows);
+			if (food >= 0 && raw >= 0)
+			{
+				return("self-sustaining");
+			}
+			int foodBought = food + Sum(foodIn, BoughtFlows);
+			int rawBought = raw + Sum(rawIn, BoughtFlows);
+			if (foodBought >= 0 && rawBought >= 0)
+			{
+				return("kept up by buying");
+			}
+			if (foodBought < 0 && rawBought < 0)
+			{
+				return("drawing down its food and raw food");
+			}
+			return((foodBought < 0) ? "drawing down its food" : "drawing down its raw food");
+		}
+
+		/// <summary>
+		/// Describes whether the village kept itself fed with one kind (see DescribeSustain)
+		/// </summary>
+		/// <param name="kind">The kind's name</param>
+		/// <param name="into">What came in, by what moved it</param>
+		/// <param name="outOf">What went out, by what moved it</param>
+		/// <returns>Like "food made 30, bought 0, other in 2, used 28, other out 0, own net +2"</returns>
+		private static string DescribeSustainKind(string kind, Dictionary<string, int> into, Dictionary<string, int> outOf)
+		{
+			int made = Sum(into, MadeFlows);
+			int bought = Sum(into, BoughtFlows);
+			int used = Sum(outOf, UsedFlows);
+			int own = made - used;
+			return(kind + " made " + made + ", bought " + bought + ", other in " + (Total(into) - made - bought) + ", used " + used + ", other out " + (Total(outOf) - used) + ", own net " + ((own > 0) ? "+" : "") + own);
+		}
+
+		/// <summary>
+		/// Adds up what some flows moved
+		/// </summary>
+		/// <param name="flows">How much each flow moved</param>
+		/// <param name="names">The flows to add up</param>
+		/// <returns>The total</returns>
+		private static int Sum(Dictionary<string, int> flows, string[] names)
+		{
+			int total = 0;
+			foreach (string name in names)
+			{
+				total += (flows.TryGetValue(name, out int amount) ? amount : 0);
+			}
+			return(total);
+		}
+
+		/// <summary>
 		/// Describes what came in and went out, like "food +12 (cooked 8, gathered 4), -9 (eaten 9), net +3; raw +10
 		/// (looted 10), -6 (put on to cook 6), net +4"
 		/// </summary>

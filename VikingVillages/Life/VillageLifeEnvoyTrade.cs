@@ -65,6 +65,7 @@ namespace VikingVillages
 				if (taken > 0)
 				{
 					sold.Add(new KeyValuePair<string, int>(sale.Key, taken));
+					FoodLedger.Out(village, "sold to the Dvergr envoy", sale.Key, taken);
 				}
 			}
 			int earned = CityEnvoyTrade.Worth(sold, CityEnvoyTrade.Bought);
@@ -82,6 +83,7 @@ namespace VikingVillages
 				if (put > 0)
 				{
 					bought.Add(new KeyValuePair<string, int>(purchase.Key, put));
+					FoodLedger.In(village, "bought from the Dvergr envoy", purchase.Key, put);
 				}
 			}
 			int paid = CityEnvoyTrade.Worth(bought, CityEnvoyTrade.Sold);
