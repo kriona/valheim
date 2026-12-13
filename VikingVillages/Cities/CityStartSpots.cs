@@ -336,7 +336,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the spot a viking starts at in its place - a spot on the floor of its home, its own shop or tavern, or a
-		/// tavern for the evening, or the ground of its watch post or the first corner of its round
+		/// tavern for the evening, or where it keeps watch (see PostSpot)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="plan">The city's plan</param>
@@ -374,8 +374,7 @@ namespace VikingVillages
 						return(FloorSpot(taverns[tavern].House, taken, open, out spot, out from));
 					}
 				case Place.Post:
-					from = "the navmesh by the ground of its post";
-					return(PostSpot(village, plan, zdo, out spot));
+					return(PostSpot(village, plan, zdo, out spot, out from));
 				default:
 					return(false);
 			}
@@ -461,17 +460,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the ground of a Watch viking's post, or the first corner of its round (see CityWatch.PointsFor), on the
-		/// navmesh - below the walls for one that keeps watch up on them, which it climbs from there
+		/// Finds where a Watch viking keeps watch, the spot its watch job takes it to (see VillageLife.FindWatchPost) - one
+		/// of the spots its tower or gate marks for its role to stand idle at, picked at random, which it keeps (see
+		/// VillageLife.WatchIdleSpot), or else for a role that keeps watch up on the walls its post up there, or the first
+		/// corner of its round along the walkway (see CityWatch.TopPointsFor), and otherwise the ground of its post or
+		/// the first corner of its round (see CityWatch.PointsFor) on the navmesh - below the walls when no spot up there
+		/// is found, as while the walkway's navmesh isn't built yet, which it climbs from there
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <param name="spot">The spot</param>
+		/// <param name="from">Given where the spot came from, for the log</param>
 		/// <returns>False when the city has no plan, or the post's ground isn't on the navmesh</returns>
-		private static bool PostSpot(Village village, CityPlan plan, ZDO zdo, out Vector3 spot)
+		private static bool PostSpot(Village village, CityPlan plan, ZDO zdo, out Vector3 spot, out string from)
 		{
 			spot = Vector3.zero;
+			from = "";
 			if (plan == null || !CityWatch.RoleOf(village, zdo, out CityWatch.Role role))
 			{
 				return(false);
@@ -481,8 +486,22 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			List<CityMarks.Spot> idle = CityMarks.IdleFor(village, plan, role);
+			if (idle.Count > 0)
+			{
+				spot = idle[Random.Range(0, idle.Count)].Position;
+				from = "one of the " + idle.Count + " spots its post marks to stand idle at" + (CityWatch.UpTop(role) ? ", up on the walls" : "");
+				return(true);
+			}
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			List<Vector2> top = CityWatch.TopPointsFor(plan, role);
+			if (top.Count > 0 && CityWallTops.Find(new Vector3(anchor.x + top[0].x, level, anchor.z + top[0].y), level, Pathfinding.AgentType.Humanoid, out spot))
+			{
+				from = "the walkway at its post up on the walls";
+				return(true);
+			}
+			from = "the navmesh by the ground of its post" + ((top.Count > 0) ? ", with no spot found for it up on the walls" : "");
 			Vector3 ground = new Vector3(anchor.x + points[0].x, level, anchor.z + points[0].y);
 			return(NavmeshPoints.FindValidPoint(out spot, ground, PostReach, Pathfinding.AgentType.Humanoid));
 		}

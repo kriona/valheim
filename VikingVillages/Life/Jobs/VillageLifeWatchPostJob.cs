@@ -173,6 +173,12 @@ namespace VikingVillages
 		private Vector3 watchIdleSpot;
 
 		/// <summary>
+		/// How near a spot a sign marks a lookout with none picked yet has to stand to take it, seen from above and up or
+		/// down, in meters - as one does that starts there when its city is new or caught up (see CityStartSpots.PostSpot)
+		/// </summary>
+		private const float IdleSpotStandReach = 1f;
+
+		/// <summary>
 		/// Finds the Watch viking of the next shift with the same role, come within a distance of the viking
 		/// </summary>
 		/// <param name="role">The viking's role</param>
@@ -337,7 +343,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the spot a lookout stands at among those its tower or gate marks for its role to stand idle at (see
 		/// CityMarks.IdleFor) - the one it picked last while it's still among them, so it keeps one spot all shift, or
-		/// else one at random
+		/// else one it stands at (see IdleSpotStandReach), or else one at random
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">Its role on watch</param>
@@ -350,6 +356,11 @@ namespace VikingVillages
 				return(null);
 			}
 			int kept = CityMarks.IndexOf(idle, watchIdleSpot);
+			if (kept < 0)
+			{
+				Vector3 here = transform.position;
+				kept = idle.FindIndex((CityMarks.Spot spot) => Utils.DistanceXZ(spot.Position, here) <= IdleSpotStandReach && Mathf.Abs(spot.Position.y - here.y) <= IdleSpotStandReach);
+			}
 			int pick = ((kept >= 0) ? kept : Random.Range(0, idle.Count));
 			watchIdleSpot = idle[pick].Position;
 			return(idle[pick]);
