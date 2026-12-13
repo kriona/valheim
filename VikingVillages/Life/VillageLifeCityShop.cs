@@ -21,7 +21,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// The RPCs a player asks a city's Merchant's owner what their shop offers by, and is answered by, buys, sells,
-		/// buys back and sells back by, is told whether a trade went through by, and tells it the shop's window closed by
+		/// buys back and sells back by, is told whether a trade went through by, tells it the shop's window closed by, and
+		/// pays it for a map by
 		/// </summary>
 		private const string ShopAskRpc = "vv_CityShopAsk";
 		private const string ShopOfferRpc = "vv_CityShopOffer";
@@ -31,6 +32,7 @@ namespace VikingVillages
 		private const string ShopSellBackRpc = "vv_CityShopSellBack";
 		private const string ShopDoneRpc = "vv_CityShopDone";
 		private const string ShopClosedRpc = "vv_CityShopClosed";
+		private const string ShopMapRpc = "vv_CityShopMap";
 
 		/// <summary>
 		/// What each player with the shop's window open sold it and bought from it, by their client, on the Merchant's
@@ -54,6 +56,7 @@ namespace VikingVillages
 			nview.Register<int, string, int, int>(ShopSellBackRpc, RPC_ShopSellBack);
 			nview.Register<int, bool, string>(ShopDoneRpc, RPC_ShopDone);
 			nview.Register(ShopClosedRpc, RPC_ShopClosed);
+			nview.Register<string, string>(ShopMapRpc, RPC_ShopMap);
 		}
 
 		/// <summary>
@@ -93,6 +96,20 @@ namespace VikingVillages
 			if (nview != null && nview.IsValid())
 			{
 				nview.InvokeRPC(ShopBuyRpc, request, prefab, count, paid);
+			}
+		}
+
+		/// <summary>
+		/// Pays the Merchant's owner for a map the local player bought from the shop, so its coins go into the city's
+		/// chests - the map's own price, which the owner looks up from the maps the shop sells (see RPC_ShopMap)
+		/// </summary>
+		/// <param name="mapId">The map's ID (see TraderMaps.Offer)</param>
+		/// <param name="title">What the map is called, for the log</param>
+		public void PayShopMap(string mapId, string title)
+		{
+			if (nview != null && nview.IsValid())
+			{
+				nview.InvokeRPC(ShopMapRpc, mapId, title);
 			}
 		}
 
@@ -329,6 +346,31 @@ namespace VikingVillages
 				done = true;
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
+		}
+
+		/// <summary>
+		/// Takes the coins a player paid for a map from the shop, on the Merchant's owner - the price of the map the shop
+		/// sells by that ID (see TraderMaps.ShopMaps), carried as loot for the Merchant to put away in the city's chests
+		/// (see KeepCoins)
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="mapId">The map's ID</param>
+		/// <param name="title">What the map is called, for the log</param>
+		private void RPC_ShopMap(long sender, string mapId, string title)
+		{
+			if (!nview.IsOwner() || !IsCityMerchant())
+			{
+				return;
+			}
+			TraderMaps.Offer map = TraderMaps.ShopMaps().Find((TraderMaps.Offer offer) => offer.Id == mapId);
+			if (map == null || map.Price <= 0)
+			{
+				return;
+			}
+			KeepCoins(map.Price);
+			TestLog.Count("Sold to players", title);
+			GoldLedger.In(village, "sold to players", title, map.Price);
+			Plugin.Log.LogInfo(LogName() + " sold " + title + " from " + VillageNames.Get(village) + "'s shop to a player for " + map.Price + " coins");
 		}
 
 		/// <summary>

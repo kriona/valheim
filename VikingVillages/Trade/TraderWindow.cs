@@ -1420,12 +1420,13 @@ namespace VikingVillages
 				{
 					TraderMaps.Offer map = row.Map;
 					List<Vector3> places = row.Places;
+					VillageLife paidTo = ShopLife();
 					settling.Add(map.Id);
-					TraderMapSearch.PlaceCamp(map.Locations[0], places[0], (bool placed) => CampSettled(map, places, placed));
+					TraderMapSearch.PlaceCamp(map.Locations[0], places[0], (bool placed) => CampSettled(map, places, placed, paidTo));
 					Refresh();
 					return;
 				}
-				BoughtMap(row.Map, row.Places);
+				BoughtMap(row.Map, row.Places, ShopLife());
 				return;
 			}
 			if (BuysBack(row))
@@ -1581,19 +1582,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a bought map's places on the player's map, tells them and takes it off sale for them - and for a city's
-		/// map, has the city built in the background before they get there (see CitySetupQueue)
+		/// Marks a bought map's places on the player's map, tells them and takes it off sale for them - for a city's map,
+		/// has the city built in the background before they get there (see CitySetupQueue), and for one a city's shop
+		/// sold, pays its coins into the city's chests (see VillageLife.PayShopMap)
 		/// </summary>
 		/// <param name="map">The map</param>
 		/// <param name="places">The places it marks</param>
-		private static void BoughtMap(TraderMaps.Offer map, List<Vector3> places)
+		/// <param name="paidTo">The city's Merchant whose shop sold it, or null for a wandering trader</param>
+		private static void BoughtMap(TraderMaps.Offer map, List<Vector3> places, VillageLife paidTo)
 		{
 			TraderMapSearch.Pin(map, places);
 			if (map.Kind == TraderMaps.Kind.City)
 			{
 				CitySetupQueue.Want(places);
 			}
-			Notice("Bought " + TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places)));
+			string title = TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places));
+			if (paidTo != null)
+			{
+				paidTo.PayShopMap(map.Id, title);
+			}
+			Notice("Bought " + title);
 			if (IsOpen())
 			{
 				instance.PlayBuy();
@@ -1653,12 +1661,13 @@ namespace VikingVillages
 		/// <param name="map">The trader's map</param>
 		/// <param name="places">The camp it marks</param>
 		/// <param name="placed">Whether the camp is there for good</param>
-		private static void CampSettled(TraderMaps.Offer map, List<Vector3> places, bool placed)
+		/// <param name="paidTo">The city's Merchant whose shop sold it, or null for a wandering trader</param>
+		private static void CampSettled(TraderMaps.Offer map, List<Vector3> places, bool placed, VillageLife paidTo)
 		{
 			settling.Remove(map.Id);
 			if (placed)
 			{
-				BoughtMap(map, places);
+				BoughtMap(map, places, paidTo);
 				return;
 			}
 			Player player = Player.m_localPlayer;
@@ -1685,7 +1694,7 @@ namespace VikingVillages
 			settling.Remove(map.Id);
 			if (done)
 			{
-				BoughtMap(map, places);
+				BoughtMap(map, places, null);
 				return;
 			}
 			Player player = Player.m_localPlayer;

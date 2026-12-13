@@ -437,6 +437,7 @@ A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the 
 - It has no Sell Treasure button, since the city sells treasure rather than buying it
 - It sells a map of each of the world's other cities you haven't found, for 100 coins each, by the city's name, with no limit to how many players buy them - pinned as a wandering trader's city maps are, and having the city built in the background, so it's ready when you get there (see [Maps](#maps))
 - It sells Map: Yagluth too, for 200 coins, as a Plains village's wandering trader does - marking the nearest of his altars with the boss pin while it has none - since a city may be built over ruins in the Plains whose vegvisir shows the way to it (see [Where Cities Go](CITIES.md#where-cities-go))
+- What you pay for a map goes to the city, as for anything else it sells you: the Merchant carries the coins and puts them away in its chests
 
 ## Dvergr Envoys in a City
 
