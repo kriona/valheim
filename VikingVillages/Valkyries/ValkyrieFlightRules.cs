@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The rules the Flight of the Valkyries event goes by, worked out apart from the game so they can be tested - its
-	/// daily chance, cooldown and window, how many fly, their places in the V, the height they fly at over the ground
+	/// daily chance, cooldown and window, how many fly and how many of them are Dvergr, their places in the V, the height they fly at over the ground
 	/// along their line, and where each is at a time (see ValkyrieFlightEvent and ValkyrieFlyover)
 	/// </summary>
 	internal static class ValkyrieFlightRules
@@ -28,6 +29,12 @@ namespace VikingVillages
 		/// </summary>
 		internal const int RidersMin = 3;
 		internal const int RidersMax = 5;
+
+		/// <summary>
+		/// The most of the riders who are the game's Dvergr of the Mistlands rather than Vikings, as a share of them - one
+		/// always is, however few fly
+		/// </summary>
+		internal const float DvergrShareMax = 0.25f;
 
 		/// <summary>
 		/// How far apart the valkyries fly in the V - out to the side and back from the one ahead of them on their side,
@@ -118,6 +125,48 @@ namespace VikingVillages
 		{
 			int picked = RidersMin + Mathf.FloorToInt(Mathf.Clamp01(roll) * (RidersMax - RidersMin + 1));
 			return(Mathf.Min(picked, RidersMax));
+		}
+
+		/// <summary>
+		/// Picks how many of the riders are the game's Dvergr - at least 1 and at most DvergrShareMax of them, each number
+		/// between as likely, never the lead
+		/// </summary>
+		/// <param name="riders">How many fly</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>How many are Dvergr</returns>
+		internal static int DvergrCount(int riders, float roll)
+		{
+			if (riders < 2)
+			{
+				return(0);
+			}
+			int most = Mathf.Clamp(Mathf.FloorToInt(riders * DvergrShareMax), 1, riders - 1);
+			return(Mathf.Min(1 + Mathf.FloorToInt(Mathf.Clamp01(roll) * most), most));
+		}
+
+		/// <summary>
+		/// Picks the places in the V the Dvergr ride in - any but the lead's, each as likely
+		/// </summary>
+		/// <param name="riders">How many fly</param>
+		/// <param name="dvergr">How many are Dvergr (see DvergrCount)</param>
+		/// <param name="rolls">A random number from 0 to 1 for each Dvergr</param>
+		/// <returns>Whether each place, the lead's being 0, is a Dvergr's</returns>
+		internal static bool[] DvergrPlaces(int riders, int dvergr, float[] rolls)
+		{
+			bool[] places = new bool[Mathf.Max(0, riders)];
+			List<int> free = new List<int>();
+			for (int index = 1; index < riders; index++)
+			{
+				free.Add(index);
+			}
+			for (int i = 0; i < dvergr && free.Count > 0; i++)
+			{
+				float roll = ((rolls != null && i < rolls.Length) ? Mathf.Clamp01(rolls[i]) : 0f);
+				int pick = Mathf.Min(Mathf.FloorToInt(roll * free.Count), free.Count - 1);
+				places[free[pick]] = true;
+				free.RemoveAt(pick);
+			}
+			return(places);
 		}
 
 		/// <summary>

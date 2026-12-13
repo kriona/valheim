@@ -397,7 +397,7 @@ A Sailing ship broken at sea is built again by its own crew.
 | --- | --- | --- | --- |
 | 10% | 5 days | Over a player out in the world, in the daytime and out of the rain | At a time picked between about 7 in the morning (0.3) and 5 in the afternoon (0.7) |
 
-3-5 PC Vikings of the Mistlands, each riding a valkyrie, fly over a player in a V. It's [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s valkyries they ride, so it only happens with that installed and on, on the server and on the player's game.
+3-5 riders of the Mistlands, each riding a valkyrie, fly over a player in a V - PC Vikings, with at least 1 and at most a quarter of them the game's Dvergr. It's [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s valkyries they ride, so it only happens with that installed and on, on the server and on the player's game.
 
 **How it's rolled**
 
@@ -416,6 +416,7 @@ A Sailing ship broken at sea is built again by its own crew.
 **The flight**
 
 - The Vikings are PC Vikings rolled up like any of the Mistlands, with its gear, but they belong to no village, and each sits in the saddle of a tamed valkyrie the whole way
+- At least 1 of the riders, and at most a quarter of them, is one of the game's Dvergr of the Mistlands rather than a Viking - a rogue or a mage at even odds, each kind of mage as likely, as a [Dvergr traveler](#dvergr-travelers) is. Each number between is as likely, so with 3-5 riders it's always 1. A Dvergr never leads, and rides in any other place in the V, each as likely. They sit the saddle as a Dvergr traveler does, straddling it with their legs bent around it, their weapon slung on their back, and do nothing else the whole way
 - They fly in a V: the lead at its point, and the rest taking turns to her left and right, each 7 meters farther out to the side and 6 meters farther back than the last on that side. Each keeps to her place as the V moves along the line, flying faster to catch up to it when she's behind
 - The lead valkyrie cries out every 6-11 seconds, the Fallen Valkyrie's call at its full loudness, and the rest fly in silence, making not even their own idle calls
 - They pay no mind to anything below. Nothing takes them for an enemy and nothing can hurt them or their riders, and you can't get on one of their valkyries

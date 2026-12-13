@@ -113,16 +113,26 @@ namespace VikingVillages
 				Speed = fastest * ValkyrieFlightRules.SpeedShare,
 				SetOut = NetTime.Now()
 			};
+			int dvergr = ValkyrieFlightRules.DvergrCount(count, Random.value);
+			float[] placeRolls = new float[dvergr];
+			for (int i = 0; i < dvergr; i++)
+			{
+				placeRolls[i] = Random.value;
+			}
+			bool[] dvergrPlaces = ValkyrieFlightRules.DvergrPlaces(count, dvergr, placeRolls);
+			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 			Quaternion facing = Quaternion.LookRotation(flight.Direction, Vector3.up);
 			for (int index = 0; index < count; index++)
 			{
 				Vector3 place = ValkyrieFlightRules.Place(flight.Start, flight.Direction, flight.Heights, flight.LeadStart, index);
-				if (SpawnPair(valkyriePrefab, vikingPrefab, place, facing, out ZDO mount, out _))
+				GameObject dvergrPrefab = (dvergrPlaces[index] ? ZNetScene.instance.GetPrefab(Traveler.DvergrPrefab(mistlands, Random.value, Random.value)) : null);
+				bool spawned = ((dvergrPrefab != null) ? SpawnDvergrPair(valkyriePrefab, dvergrPrefab, place, facing, out ZDO mount) : SpawnPair(valkyriePrefab, vikingPrefab, place, facing, out mount, out _));
+				if (spawned)
 				{
 					flight.Write(mount, index);
 				}
 			}
-			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + count + " Vikings of the Mistlands on valkyries set out from " + start.ToString("F0") + " heading " + direction.ToString("F2") + " over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
+			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + (count - dvergr) + " Vikings and " + dvergr + " Dvergr of the Mistlands on valkyries set out from " + start.ToString("F0") + " heading " + direction.ToString("F2") + " over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
 			TestLog.Count("Events", "Valkyrie flights flown");
 			return(true);
 		}
@@ -141,22 +151,11 @@ namespace VikingVillages
 		/// <returns>False when she couldn't be put there</returns>
 		internal static bool SpawnPair(GameObject valkyriePrefab, GameObject vikingPrefab, Vector3 place, Quaternion facing, out ZDO mount, out ZDO rider)
 		{
-			mount = null;
 			rider = null;
-			GameObject valkyrie = Object.Instantiate(valkyriePrefab, place, facing);
-			Character body = valkyrie.GetComponent<Character>();
-			ZNetView mountView = valkyrie.GetComponent<ZNetView>();
-			if (body == null || mountView == null || !mountView.IsValid())
+			if (SpawnValkyrie(valkyriePrefab, place, facing, out mount) == null)
 			{
 				return(false);
 			}
-			mount = mountView.GetZDO();
-			// She and her rider are gone from the world once the game unloads them on the client that owns them, and never
-			// saved with it
-			mount.Persistent = false;
-			body.SetTamed(true);
-			mount.Set(ZDOVars.s_haveSaddleHash, true);
-			mountView.InvokeRPC(ZNetView.Everybody, "SetSaddle", true);
 			GameObject viking = Object.Instantiate(vikingPrefab, place + Vector3.up, facing);
 			ZNetView riderView = viking.GetComponent<ZNetView>();
 			if (riderView == null || VikingIdentity.Ensure(riderView).Length == 0)
@@ -170,6 +169,69 @@ namespace VikingVillages
 			ValkyrieFlyover.MountLink.Set(rider, mount);
 			ValkyrieFlyover.RiderLink.Set(mount, rider);
 			return(true);
+		}
+
+		/// <summary>
+		/// Puts a valkyrie in the air, tamed and saddled, with one of the game's Dvergr of the Mistlands sitting in her
+		/// saddle (see DvergrSitPose), its AI paused while it rides - for a Flight of the Valkyries, which writes what she
+		/// does to her ZDO
+		/// </summary>
+		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
+		/// <param name="dvergrPrefab">The Dvergr's prefab</param>
+		/// <param name="place">Where she's put</param>
+		/// <param name="facing">Which way she faces</param>
+		/// <param name="mount">Set to her ZDO, or null</param>
+		/// <returns>False when she couldn't be put there</returns>
+		private static bool SpawnDvergrPair(GameObject valkyriePrefab, GameObject dvergrPrefab, Vector3 place, Quaternion facing, out ZDO mount)
+		{
+			Character valkyrie = SpawnValkyrie(valkyriePrefab, place, facing, out mount);
+			if (valkyrie == null)
+			{
+				return(false);
+			}
+			GameObject dvergr = Object.Instantiate(dvergrPrefab, place + Vector3.up, facing);
+			Character body = dvergr.GetComponent<Character>();
+			ZNetView riderView = dvergr.GetComponent<ZNetView>();
+			if (body == null || riderView == null || !riderView.IsValid())
+			{
+				return(true);
+			}
+			ZDO rider = riderView.GetZDO();
+			rider.Persistent = false;
+			ValkyrieFlyover.MountLink.Set(rider, mount);
+			ValkyrieFlyover.RiderLink.Set(mount, rider);
+			if (DvergrSitPose.SetMount(body, valkyrie))
+			{
+				DvergrSitPose.SitFromZDO(body, mount.m_uid);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Puts a valkyrie in the air, tamed and saddled, gone from the world once the game unloads her on the client that
+		/// owns her and never saved with it
+		/// </summary>
+		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
+		/// <param name="place">Where she's put</param>
+		/// <param name="facing">Which way she faces</param>
+		/// <param name="mount">Set to her ZDO, or null</param>
+		/// <returns>The valkyrie, or null when she couldn't be put there</returns>
+		private static Character SpawnValkyrie(GameObject valkyriePrefab, Vector3 place, Quaternion facing, out ZDO mount)
+		{
+			mount = null;
+			GameObject valkyrie = Object.Instantiate(valkyriePrefab, place, facing);
+			Character body = valkyrie.GetComponent<Character>();
+			ZNetView mountView = valkyrie.GetComponent<ZNetView>();
+			if (body == null || mountView == null || !mountView.IsValid())
+			{
+				return(null);
+			}
+			mount = mountView.GetZDO();
+			mount.Persistent = false;
+			body.SetTamed(true);
+			mount.Set(ZDOVars.s_haveSaddleHash, true);
+			mountView.InvokeRPC(ZNetView.Everybody, "SetSaddle", true);
+			return(body);
 		}
 
 		/// <summary>

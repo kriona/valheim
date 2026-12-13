@@ -147,6 +147,13 @@ namespace VikingVillages
 		private static float nextScan;
 
 		/// <summary>
+		/// How long a Dvergr rider whose valkyrie isn't loaded waits for her before it's taken away, in seconds, and since
+		/// when each one's valkyrie hasn't been found, in Time.time seconds
+		/// </summary>
+		private const float DvergrMountWait = 5f;
+		private static readonly Dictionary<Character, float> dvergrLostSince = new Dictionary<Character, float>();
+
+		/// <summary>
 		/// The lead's cry, once found
 		/// </summary>
 		private static EffectList cry;
@@ -293,6 +300,50 @@ namespace VikingVillages
 					}
 				}
 			}
+			KeepDvergrRiders();
+		}
+
+		/// <summary>
+		/// Takes away each of the flights' Dvergr riders this client owns whose valkyrie hasn't been loaded for
+		/// DvergrMountWait, as when she's gone - a Viking rider's life does the same for it (see
+		/// VillageLife.UpdateValkyrieRider)
+		/// </summary>
+		private static void KeepDvergrRiders()
+		{
+			HashSet<Character> seen = new HashSet<Character>();
+			foreach (Character member in new List<Character>(members))
+			{
+				if (member == null || member.GetComponent<VikingCore>() != null || !member.m_nview.IsOwner() || !IsRider(member.m_nview.GetZDO()))
+				{
+					continue;
+				}
+				seen.Add(member);
+				Character mount = MountOf(member.m_nview.GetZDO());
+				if (mount != null && !mount.IsDead())
+				{
+					dvergrLostSince.Remove(member);
+					continue;
+				}
+				if (!dvergrLostSince.TryGetValue(member, out float since))
+				{
+					dvergrLostSince[member] = Time.time;
+				}
+				else if (Time.time - since > DvergrMountWait)
+				{
+					Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": a Dvergr rider lost their valkyrie at " + member.transform.position.ToString("F0") + ", and was taken away");
+					dvergrLostSince.Remove(member);
+					members.Remove(member);
+					seen.Remove(member);
+					member.m_nview.Destroy();
+				}
+			}
+			foreach (Character rider in new List<Character>(dvergrLostSince.Keys))
+			{
+				if (!seen.Contains(rider))
+				{
+					dvergrLostSince.Remove(rider);
+				}
+			}
 		}
 
 		/// <summary>
@@ -424,6 +475,7 @@ namespace VikingVillages
 			flyers.Clear();
 			members.Clear();
 			fighters.Clear();
+			dvergrLostSince.Clear();
 			ValkyrieRaidWing.Forget();
 		}
 	}

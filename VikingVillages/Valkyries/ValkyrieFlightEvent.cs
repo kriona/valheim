@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The Flight of the Valkyries event, a world event run by the server - once a day the world rolls for it, and once
-	/// it comes up, at a time picked in its window, 3-5 PC Vikings of the Mistlands fly over a player on valkyries in a V
-	/// (see ValkyrieFlightLaunch and EVENTS.md). It only happens with Flight of the Valkyrie installed and on, on the
+	/// it comes up, at a time picked in its window, 3-5 riders of the Mistlands fly over a player on valkyries in a V -
+	/// PC Vikings, with at least 1 and at most a quarter of them the game's Dvergr (see ValkyrieFlightLaunch and
+	/// EVENTS.md). It only happens with Flight of the Valkyrie installed and on, on the
 	/// server and on the player's game
 	/// </summary>
 	/// <remarks>

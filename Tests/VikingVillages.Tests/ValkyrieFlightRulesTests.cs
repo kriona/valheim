@@ -77,6 +77,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that at least 1 rider is a Dvergr and at most a quarter of them, never the lead
+		/// </summary>
+		/// <param name="riders">How many fly</param>
+		/// <param name="roll">The roll</param>
+		/// <param name="expected">How many are Dvergr</param>
+		[Theory]
+		[InlineData(1, 0.5f, 0)]
+		[InlineData(2, 1f, 1)]
+		[InlineData(3, 0f, 1)]
+		[InlineData(5, 1f, 1)]
+		[InlineData(8, 0f, 1)]
+		[InlineData(8, 0.49f, 1)]
+		[InlineData(8, 0.5f, 2)]
+		[InlineData(8, 1f, 2)]
+		[InlineData(12, 0.99f, 3)]
+		public void AQuarterAtMostAreDvergr(int riders, float roll, int expected)
+		{
+			Assert.Equal(expected, ValkyrieFlightRules.DvergrCount(riders, roll));
+		}
+
+		/// <summary>
+		/// Checks that the Dvergr ride in distinct places, never the lead's, picked by their rolls
+		/// </summary>
+		[Fact]
+		public void DvergrNeverLead()
+		{
+			Assert.Equal(new[] { false, true, false, false, false }, ValkyrieFlightRules.DvergrPlaces(5, 1, new[] { 0f }));
+			Assert.Equal(new[] { false, false, false, false, true }, ValkyrieFlightRules.DvergrPlaces(5, 1, new[] { 1f }));
+			Assert.Equal(new[] { false, true, true, false }, ValkyrieFlightRules.DvergrPlaces(4, 2, new[] { 0f, 0f }));
+			Assert.Equal(new[] { false, true }, ValkyrieFlightRules.DvergrPlaces(2, 3, new[] { 0.5f, 0.5f, 0.5f }));
+		}
+
+		/// <summary>
 		/// Checks that the lead flies at the point of the V and the rest take turns left and right, each farther out and
 		/// back than the last on her side
 		/// </summary>
