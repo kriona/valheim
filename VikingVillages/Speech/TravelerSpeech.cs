@@ -438,6 +438,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the lines a traveler says and is talked about with - a viking's (see Lines), or a Dvergr's (see
+		/// DvergrTravelerSpeech), which comes by the road whatever it visits
+		/// </summary>
+		/// <param name="city">Whether it's visiting a city</param>
+		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <param name="dvergr">Whether it's one of the game's Dvergr</param>
+		/// <returns>The lines</returns>
+		internal static LineSet Lines(bool city, bool portal, bool dvergr)
+		{
+			return(dvergr ? DvergrTravelerSpeech.Lines(city) : Lines(city, portal));
+		}
+
+		/// <summary>
 		/// The tokens a line can have, for finding those it holds
 		/// </summary>
 		private static readonly Regex Tokens = new Regex("\\{(?:from|to|fromfolk|tofolk|home|traveler|village|player)\\}");

@@ -56,11 +56,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it stays in its chair through what it's doing - keeping with the Jarl, at its spot, talking or
-		/// picking what to do next, or sitting in a tavern or talking from its chair there
+		/// picking what to do next, or sitting in a tavern or talking from its chair there, or a traveler sitting by the
+		/// fire or in a tavern for the night (see EnvoyLifeTraveler) or talking from its seat there
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool KeepsSeat()
 		{
+			if (doing == Doing.Fireside || doing == Doing.TavernNight || ((fireSeat != null || inTavernChair) && doing == Doing.Talk))
+			{
+				return(true);
+			}
 			return((CityTask() == Envoy.CityJarl && (doing == Doing.Spot || doing == Doing.Talk || doing == Doing.Choose)) || doing == Doing.TavernSit || (inTavernChair && doing == Doing.Talk));
 		}
 
@@ -86,10 +91,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets up out of its chair, when it's sitting, and lets go of a tavern chair it claimed
+		/// Gets up out of its chair, when it's sitting, and lets go of a tavern chair or seat by the fire it claimed
 		/// </summary>
 		private void LeaveSeat()
 		{
+			if (fireSeat != null || fireSeatView != null)
+			{
+				ReleaseFireSeat();
+			}
 			if (DvergrSitPose.SeatOf(character) != ZDOID.None)
 			{
 				DvergrSitPose.SetSeat(character, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);

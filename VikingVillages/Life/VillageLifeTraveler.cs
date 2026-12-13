@@ -455,7 +455,7 @@ namespace VikingVillages
 		/// <param name="wanted">How many to take</param>
 		/// <param name="village">The village the chest is in, for the test log's food ledger (see FoodLedger)</param>
 		/// <returns>The prefab names of the foods taken</returns>
-		private static List<string> TakeFood(Inventory store, Inventory own, int wanted, Village village)
+		internal static List<string> TakeFood(Inventory store, Inventory own, int wanted, Village village)
 		{
 			Dictionary<string, int> counts = new Dictionary<string, int>();
 			Dictionary<string, ItemDrop.ItemData> samples = new Dictionary<string, ItemDrop.ItemData>();
@@ -581,7 +581,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values(player.GetPlayerName(), VillageNames.Get(village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(village.IsCity(), visit.ByPortal);
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(village.IsCity(), visit.ByPortal, visit.Dvergr);
 			return(TravelerSpeech.Pick(visit.Here ? lines.VisitingAnswers : lines.VisitedAnswers, values));
 		}
 
@@ -635,7 +635,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values("", VillageNames.Get(leader.village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(leader.village.IsCity(), visit.ByPortal);
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(leader.village.IsCity(), visit.ByPortal, visit.Dvergr);
 			return(TravelerSpeech.PickTalk(visit.Here ? lines.VisitingTalks : lines.VisitedTalks, values));
 		}
 

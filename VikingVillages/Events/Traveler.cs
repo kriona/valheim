@@ -12,7 +12,9 @@ namespace VikingVillages
 	/// <remarks>
 	/// A traveler is marked with the farm of the village it visits, and never noted as one of the village's own, so it
 	/// takes no bed, keeps no watch, goes on no quests and isn't counted, mourned or brought back. It never learns,
-	/// uses or teaches a forsaken power, and players can't name it or open its inventory
+	/// uses or teaches a forsaken power, and players can't name it or open its inventory. One from the Mistlands or the
+	/// Ashlands is now and then one of the game's Dvergr instead (see DvergrComes), marked as one of a Dvergr envoy too,
+	/// whose life it lives with a traveler's day of its own (see EnvoyLife)
 	/// </remarks>
 	internal static class Traveler
 	{
@@ -53,9 +55,18 @@ namespace VikingVillages
 		public static readonly int VisitorUntilKey = "kriona.VikingVillages.visitorUntil".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator or a city's anchor, whether the last traveler to visit came through a city's portal hub
+		/// On a farm's generator or a city's anchor, whether the last traveler to visit came through a city's portal hub,
+		/// and whether it was one of the game's Dvergr
 		/// </summary>
 		public static readonly int VisitorPortalKey = "kriona.VikingVillages.visitorPortal".GetStableHashCode();
+		public static readonly int VisitorDvergrKey = "kriona.VikingVillages.visitorDvergr".GetStableHashCode();
+
+		/// <summary>
+		/// How likely a traveler from the Mistlands or the Ashlands is to be one of the game's Dvergr of that biome rather
+		/// than a viking, and how likely one from the Mistlands is to be a mage rather than a rogue
+		/// </summary>
+		internal const float DvergrChance = 0.2f;
+		internal const float DvergrMageChance = 0.5f;
 
 		/// <summary>
 		/// On a traveler that came to a city through its portal hub, the spot in front of the portal it came out of and
@@ -259,6 +270,70 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a traveler is one of the game's Dvergr rather than a viking - marked as one of a Dvergr envoy too
+		/// </summary>
+		/// <param name="zdo">The creature's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsDvergr(ZDO zdo)
+		{
+			return(Is(zdo) && Envoy.Is(zdo));
+		}
+
+		/// <summary>
+		/// Checks whether a traveler from a biome can be one of the game's Dvergr - from the Mistlands or the Ashlands,
+		/// where they live
+		/// </summary>
+		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
+		/// <returns>True when it can</returns>
+		internal static bool DvergrHome(int origin)
+		{
+			return(origin >= 0 && (origin == VikingGear.IndexOf(Heightmap.Biome.Mistlands) || origin == VikingGear.IndexOf(Heightmap.Biome.AshLands)));
+		}
+
+		/// <summary>
+		/// Works out whether a traveler from a biome comes as one of the game's Dvergr - DvergrChance of the time from the
+		/// Mistlands or the Ashlands, and never from anywhere else
+		/// </summary>
+		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>True when it does</returns>
+		internal static bool DvergrComes(int origin, float roll)
+		{
+			return(DvergrHome(origin) && roll < DvergrChance);
+		}
+
+		/// <summary>
+		/// Picks the prefab of a Dvergr traveler - from the Ashlands, their rogue, the only Dvergr they have, and from the
+		/// Mistlands a rogue or, DvergrMageChance of the time, a mage of a kind picked from Envoy.MagePrefabs, each as likely
+		/// </summary>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
+		/// <param name="mageRoll">A random number from 0 to 1, for whether it's a mage</param>
+		/// <param name="kindRoll">A random number from 0 to 1, for the kind of mage</param>
+		/// <returns>The prefab's name</returns>
+		internal static string DvergrPrefab(int origin, float mageRoll, float kindRoll)
+		{
+			if (origin == VikingGear.IndexOf(Heightmap.Biome.AshLands))
+			{
+				return(Envoy.AshlandsRoguePrefab);
+			}
+			if (mageRoll < DvergrMageChance)
+			{
+				return(Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, kindRoll)]);
+			}
+			return(Envoy.RoguePrefab);
+		}
+
+		/// <summary>
+		/// Gets a traveler's name - a viking's, or a Dvergr's (see DvergrNames)
+		/// </summary>
+		/// <param name="zdo">The traveler's ZDO</param>
+		/// <returns>The name, or "" while it has none</returns>
+		public static string NameOf(ZDO zdo)
+		{
+			return(IsDvergr(zdo) ? DvergrNames.Get(zdo) : VikingNames.Get(zdo));
+		}
+
+		/// <summary>
 		/// Lists the biomes a traveler to a village can come from - every biome at least BiomeGap harder than the
 		/// village's, up to the hardest
 		/// </summary>
@@ -347,7 +422,8 @@ namespace VikingVillages
 				return;
 			}
 			VisitorLink.Set(village.Zdo, zdo);
-			village.Zdo.Set(VisitorNameKey, VikingNames.Get(zdo));
+			village.Zdo.Set(VisitorNameKey, NameOf(zdo));
+			village.Zdo.Set(VisitorDvergrKey, IsDvergr(zdo));
 			village.Zdo.Set(VisitorOriginKey, zdo.GetInt(OriginKey, -1));
 			village.Zdo.Set(VisitorFromKey, zdo.GetString(FromKey));
 			village.Zdo.Set(VisitorToKey, zdo.GetString(ToKey));
@@ -366,6 +442,7 @@ namespace VikingVillages
 			public string To;
 			public bool Here;
 			public bool ByPortal;
+			public bool Dvergr;
 		}
 
 		/// <summary>
@@ -391,6 +468,7 @@ namespace VikingVillages
 			visit.From = village.Zdo.GetString(VisitorFromKey);
 			visit.To = village.Zdo.GetString(VisitorToKey);
 			visit.ByPortal = village.Zdo.GetBool(VisitorPortalKey);
+			visit.Dvergr = village.Zdo.GetBool(VisitorDvergrKey);
 			ZDO visitor = VisitorLink.Find(village.Zdo, ZdoLink.LoadedCharacters());
 			GameObject found = ((ZNetScene.instance != null && visitor != null) ? ZNetScene.instance.FindInstance(visitor.m_uid) : null);
 			Character here = ((found != null) ? found.GetComponent<Character>() : null);

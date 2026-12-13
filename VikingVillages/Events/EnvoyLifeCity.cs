@@ -156,13 +156,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an envoy is on its way into a city - some of it there, not yet come to its spots
+		/// Checks whether an envoy is on its way into a city - some of it there, not yet come to its spots. A Dvergr
+		/// traveler isn't one of an envoy
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <returns>True when it is</returns>
 		public static bool Arriving(Village city)
 		{
-			return(All.Exists((EnvoyLife envoy) => envoy.Visits(city) && !envoy.Gone() && !envoy.Zdo().GetBool(Envoy.ArrivedKey)));
+			return(All.Exists((EnvoyLife envoy) => envoy.Visits(city) && !envoy.Gone() && !envoy.IsTraveler() && !envoy.Zdo().GetBool(Envoy.ArrivedKey)));
 		}
 
 		/// <summary>

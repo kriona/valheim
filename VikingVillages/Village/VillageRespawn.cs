@@ -1644,6 +1644,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds where a visitor sent from the console with "now" comes from at once (see vv_event) - of HiddenTries spots
+		/// outside the fence (see Village.ArrivalSpot), the nearest the local player, in sight or not and whatever enemies
+		/// are near, or with none outside the fence, a spot in the village (see Village.SpawnSpot)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">Where it comes from</param>
+		/// <param name="outside">Whether that's outside the fence</param>
+		/// <returns>False when there's nowhere to come from</returns>
+		internal static bool ArriveNow(Village village, out Vector3 spot, out bool outside)
+		{
+			Vector3 toward = ((Player.m_localPlayer != null) ? Player.m_localPlayer.transform.position : village.Middle);
+			outside = true;
+			bool found = false;
+			Vector3 best = Vector3.zero;
+			for (int i = 0; i < HiddenTries; i++)
+			{
+				if (!village.ArrivalSpot(out Vector3 candidate))
+				{
+					break;
+				}
+				if (!found || Utils.DistanceXZ(candidate, toward) < Utils.DistanceXZ(best, toward))
+				{
+					best = candidate;
+					found = true;
+				}
+			}
+			if (found)
+			{
+				spot = best;
+				return(true);
+			}
+			outside = false;
+			return(village.SpawnSpot(out spot));
+		}
+
+		/// <summary>
 		/// Checks whether a viking can come to a village now, from the side nearest a point when it can (see
 		/// FindArrivalSpot)
 		/// </summary>

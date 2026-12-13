@@ -100,6 +100,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 60% wider pockets, and 20% deeper pockets as well
 - With Zombie Apocalypse, 75% silver-lined weapons
 - Adds hares to their prey, hunting as a party
+- A traveler from the Mistlands is one of the game's Dvergr in their place 20% of the time - a rogue or a mage at even odds - leaving 3-4 of the Mistlands' foods when they trade (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - NPC Vikings wear the Plains' clothes, since the Mistlands have none of their own, with a feather cape in place of the linen one, and a wisp light like every Viking of the Mistlands, carrying the Plains' black metal knife
 
 ### Ashlands Viking
@@ -114,6 +115,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 80% wider pockets, and 40% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds Asksvin and voltures (archers only) to their prey, hunting as a party
+- A traveler from the Ashlands is one of the game's Dvergr in their place 20% of the time - always the Ashlands' rogue, since the Ashlands have no Dvergr mages - leaving 3-4 of the Ashlands' foods when they trade (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - NPC Vikings wear the Plains' clothes and linen cape and carry its black metal knife, since the Ashlands have none of their own
 
 ### Deep North Viking
@@ -755,6 +757,14 @@ Half the travelers from a biome with an animal bring one, with 0-2 stars (see [T
 | Mistlands | Saddled valkyrie, with Flight of the Valkyrie |
 | Ashlands | Saddled asksvin |
 | Deep North | Saddled moose |
+
+A traveler from the Mistlands or the Ashlands, to a village or by the road to a city, is one of the game's Dvergr 20% of the time, riding or flying in on the same animal (see [Dvergr Travelers](EVENTS.md#dvergr-travelers)):
+
+| Traveler's biome | Dvergr traveler |
+| --- | --- |
+| Meadows to the Plains, Deep North | None |
+| Mistlands | 20% - a rogue 50%, a mage 50%: a plain, fire, ice or support mage, each as likely |
+| Ashlands | 20% - always the Ashlands' rogue |
 
 ## Quests by Biome
 

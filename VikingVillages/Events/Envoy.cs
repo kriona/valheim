@@ -240,13 +240,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the mark shown after the name of one of an envoy while it's in a city (see CityNameMark by whether it's
-		/// the ambassador) - the ambassador being its 2-star mage, who keeps with the Jarl
+		/// the ambassador) - the ambassador being its 2-star mage, who keeps with the Jarl. A Dvergr traveler, which lives
+		/// an envoy's life, is marked as a traveler instead (see EnvoyNamePatch)
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
 		/// <returns>The mark, as rich text, or "" for one that isn't of an envoy visiting a city</returns>
 		public static string CityNameMark(Character character)
 		{
-			if (!Is(character))
+			if (!Is(character) || Traveler.Is(character))
 			{
 				return("");
 			}
@@ -516,12 +517,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Tells the rest of an envoy that one of it died, on the clients that own them, so they leave at once (see
 		/// EnvoyLife) - and has the village stop talking about the envoy, and a city forget its Ambassador when it was them
-		/// (see EnvoyAmbassador.Forget)
+		/// (see EnvoyAmbassador.Forget). A Dvergr traveler, which lives an envoy's life, is a traveler's death (see
+		/// Traveler.OnDeath)
 		/// </summary>
 		/// <param name="character">The creature that died</param>
 		public static void OnDeath(Character character)
 		{
-			if (!Is(character))
+			if (!Is(character) || Traveler.Is(character))
 			{
 				return;
 			}

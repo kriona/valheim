@@ -76,6 +76,20 @@ The valkyries are [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s, 
 
 A traveler waits where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they've traded their food at a chest and gone, a few seconds after the village loads.
 
+#### Dvergr Travelers
+
+A traveler from the Mistlands or the Ashlands is one of the game's own Dvergr from there 20% of the time, rather than a PC Viking - from the Mistlands a rogue or a mage at even odds, each kind of mage as likely, and from the Ashlands always their rogue, since the Ashlands have no Dvergr mages. They visit the way a Viking traveler does, with these differences:
+
+- They come from one village and go on to another, and bring their biome's animal half the time, the same as a Viking traveler - an Ashlands asksvin or, with Flight of the Valkyrie, a Mistlands valkyrie, which they ride and fly in and out on, sitting in its saddle with their legs bent around it, and getting off where a Viking would. On the ground they walk in to a spot by the village's fire, as a [Dvergr envoy](#dvergr-envoy) does
+- They have a Dvergr's name, which they tell you the first time you talk to them (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md), and once they know you, "(Traveler)" after it in pink - with `debugmode` on, always
+- They're as hard to hurt as an envoy's Dvergr: you can't without PVP turned on, the village's Vikings and tamed animals never fight them, and they open and close a city's doors (see [Dvergr Envoy](#dvergr-envoy))
+- By day they mostly talk with the village's Vikings, sit by the fire a while, pet the village's animals and stroll about. The village's Vikings come to greet them once they've reached the fire, shaking their hand, as they do an envoy
+- From dusk they sit by the fire all night, on a free seat by it - a sitting log, bench or chair outside the houses, clear of the flames and no farther out than the ring the Vikings gather in - posed sitting by bending their bones, as an envoy's Dvergr sit; with none free, they stand at their spot by the fire, facing it, looking again every 10 seconds
+- They carry no food, since the game keeps none for its creatures. In the morning they still go to the nearest village chest with food in it, take 3-4 of the food it holds most of and leave 3-4 of their own biome's foods - those they didn't take first (see [Starting Food](PROGRESSION.md#starting-food))
+- They fight anything that threatens the village, and take up whatever their animal fights, the way a Viking traveler does
+- They speak as the game's Dvergr do, chatty and grumbling about their knees, the noise and the Vikings' wooden walls, and the village talks about them while they're there and after they've gone (see [Dvergr Travelers](DIALOG.md#dvergr-travelers) in DIALOG.md)
+- `vv_event traveler <biome> dvergr` sends one at once (see [COMMANDS.md](COMMANDS.md#vv_event))
+
 #### In a City
 
 A [city](CITIES.md#traveling-viking) has its own edition of the event:
@@ -86,7 +100,7 @@ A [city](CITIES.md#traveling-viking) has its own edition of the event:
 
 - A city has up to 2 travelers at once, each from a different biome - any but the Plains, each as likely
 - One from the Meadows, Black Forest, Swamp or Mountains comes out of the portal hub's portal to their biome, from the village on its other side, and only while that portal is joined. Rather than waiting on an enemy that holds back the city's newcomers, they wait only until no raid is on and no hostile creature is within 20 meters of the portal, wherever else around the city one is - as Vikings coming home out of it do (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md). They talk about that village and about visiting the city (see [Travelers in a City](DIALOG.md#travelers-in-a-city)), and go home through the same portal, walking into it once they've traded their food
-- One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village
+- One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village - and one from the Mistlands or the Ashlands is one of the game's Dvergr 20% of the time (see [Dvergr Travelers](#dvergr-travelers)), who strolls the city, goes into its shops and sits a while in its taverns by day, as an envoy's Dvergr do, and spends the night in a free tavern chair from 20:00, standing in the tavern when there's none, until they're up at 6:00
 - The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
 - They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:15 - after a [trader's party](#in-a-city-1), which claims its beds first - in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 - The Jarl comes to find each of them and welcome them, shaking their hand (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)

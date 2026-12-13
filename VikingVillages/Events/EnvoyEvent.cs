@@ -67,13 +67,35 @@ namespace VikingVillages
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
 		internal static bool Send(Village village)
 		{
+			return(Send(village, false));
+		}
+
+		/// <summary>
+		/// Sends an envoy to a village (see Send) - at once when sent from the console with "now", from the end of a city's
+		/// farm path or outside the fence nearest the player, in sight or not and whatever enemies are near (see
+		/// VillageRespawn.ArriveNow)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="now">Whether it comes at once</param>
+		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
+		internal static bool Send(Village village, bool now)
+		{
 			if (ZNetScene.instance == null || ZNet.instance == null || EnvMan.instance == null)
 			{
 				return(false);
 			}
 			Vector3 spot;
-			string why;
-			bool ready = (EnvoyRoad.Find(village, out spot, out Vector3 _) ?VillageRespawn.ReadyToArriveAt(village, spot, out why) : VillageRespawn.ReadyToArrive(village, out spot, out bool _, out why));
+			string why = "there's no open ground in or around it to come from";
+			bool road = EnvoyRoad.Find(village, out spot, out Vector3 _);
+			bool ready;
+			if (now)
+			{
+				ready = (road || VillageRespawn.ArriveNow(village, out spot, out bool _));
+			}
+			else
+			{
+				ready = (road ? VillageRespawn.ReadyToArriveAt(village, spot, out why) : VillageRespawn.ReadyToArrive(village, out spot, out bool _, out why));
+			}
 			if (!ready)
 			{
 				if (TestLog.On)

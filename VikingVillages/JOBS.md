@@ -468,7 +468,7 @@ As the envoy leaves, the Jarl gets up and sees the Ambassador out, and the spous
 
 ### Welcome a Traveler
 
-A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city once they're inside the walls or on one of its farms, where the Jarl's work takes them - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)) - stepping in for up to 2 seconds, once the two have met, until they're 0.75 meters apart - or 0.85 with one of the Dvergr - and shaking the traveler's hand as the welcome starts (see [Shake Hands](#shake-hands)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. Of a [wandering trader's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the trader, once they've come to the Merchant's shop (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city)).
+A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city once they're inside the walls or on one of its farms, where the Jarl's work takes them - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)) - stepping in for up to 2 seconds, once the two have met, until they're 0.75 meters apart - or 0.85 with one of the Dvergr - and shaking the traveler's hand as the welcome starts (see [Shake Hands](#shake-hands)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. A [Dvergr traveler](EVENTS.md#dvergr-travelers) is welcomed the same way once they've come to their spot by the plaza's fire and are free to talk - standing, strolling or sitting in a tavern chair - after the Viking travelers waiting for it, and the Jarl doesn't step in to shake hands with one sitting (see [Dvergr Travelers](DIALOG.md#dvergr-travelers)). Of a [wandering trader's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the trader, once they've come to the Merchant's shop (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city)).
 
 ### Mind the Shop
 
@@ -1094,6 +1094,22 @@ The first time a traveler and one of the village's Vikings talk, whoever starts 
 A traveler who came on a lox, asksvin or moose arrives riding it, sitting in its saddle while it carries them in, and gets off once it's inside the village - or to fight, with an enemy within 15 meters. One who came with a valkyrie arrives on her back as she flies them in from farther out, and gets off once she's landed with them just outside the village's edge - or, with an enemy within 15 meters, once she's landed where she is, to fight. While they ride, they do nothing else.
 
 Whatever their job, with nothing to fight they take up whatever their animal is fighting, however far off.
+
+### Dvergr Travelers
+
+A [Dvergr traveler](EVENTS.md#dvergr-travelers) is one of the game's Dvergr, who fights with the game's own AI and eats nothing, and lives a Dvergr envoy's day (see [Dvergr Envoys](#dvergr-envoys)) with a traveler's in place of its own - with nothing to fight, the first of these that fits:
+
+1. **Ride their animal** while they're on it, doing nothing else - getting on their asksvin or valkyrie as they come in from outside the village, within 4 meters of it, and off once it's inside the village, or a valkyrie has landed with them, or to fight once they have an enemy or one comes within 15 meters - once she's landed, for a valkyrie
+2. **Trade their food**, once it's time to leave in the morning and no raid is on, at the nearest village chest with food in it that no one has open - or else one with room - walking to within 1.5 meters, reaching in for 0.8 seconds, taking 3-4 of the food it holds most of and leaving 3-4 of their own biome's foods, those they didn't take first. A chest they can't get to is passed over for the next. With no chest, or none reached within a game hour of when they were to leave, they go without trading
+3. **Leave**, once they've traded: they say goodbye and set off as a traveler does - walking out to their asksvin, getting on and riding off, or calling their valkyrie by name 3 seconds after their goodbye and waiting up to a minute for her to land near them - or, without their animal, walking out past the village's edge on the side they came in and away out of your sight. They're gone once no player is within 40 meters, or 80 flying
+4. **Walk in** to their spot by the village's fire, until they've come to it
+5. **Keep to their spot** through a raid, going after the raiders as an envoy's Dvergr do - in a city taking a place at the walls, the gate or a house (see [Defend the City](#defend-the-city))
+6. **The night in a city**: a free tavern chair from 20:00 until 6:00, sitting in it all night and keeping it claimed, or with none free, a spot on a tavern's floor, looking again every 10 seconds
+7. **The night by the fire in a village**: from dusk, a free seat by the fire - a sitting log, bench or chair outside the houses, clear of the flames and no farther out than the ring the Vikings gather in - sitting there all night, and with none free, standing at their spot by the fire facing it, looking again every 10 seconds
+8. In a city by day, an envoy's city day - going into a shop, strolling, talking with whoever's near, sitting a while in a tavern or standing about (see [Dvergr Envoys](#dvergr-envoys))
+9. In a village by day, one of these at random, by weight: **talking** with one of the village's Vikings, 100, **sitting by the fire** for 1-2.5 minutes, 60, **petting** the village's animals, 10, **strolling**, 40, and **standing about**, 25
+
+The village's Vikings come up to greet them once they've reached the fire, shaking their hand, and talk with them as they do with an envoy's Dvergr (see [Dvergr Envoys](#dvergr-envoys)).
 
 ## Wandering Traders
 

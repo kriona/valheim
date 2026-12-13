@@ -8,13 +8,16 @@ namespace VikingVillages
 	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
 	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a weapon in hand - a rogue's
 	/// crossbow or a mage's staff - slings it on its back while it sits (see DvergrSheathe), and rests its hands on its
-	/// thighs
+	/// thighs. A Dvergr riding a saddled animal - a Dvergr traveler on its asksvin or valkyrie - sits its saddle the same
+	/// way, straddling it with its knees spread wide and its legs hanging down the animal's sides, the animal's colliders
+	/// left out of its own while it rides
 	/// </summary>
 	/// <remarks>
 	/// The bones are turned toward directions worked out from the Dvergr's own up and forward, so the pose doesn't
-	/// depend on how the Dvergr's skeleton lays out each bone's axes. Where it sits is kept in its ZDO (see SetSeat), and
-	/// every client seats it from there (see DvergrSheathe), so all of them see it sitting. One of a Dvergr envoy keeps
-	/// its AI running while it sits, so it still sees its enemies and its life gets it up for them (see EnvoyLife)
+	/// depend on how the Dvergr's skeleton lays out each bone's axes. Where it sits is kept in its ZDO (see SetSeat and
+	/// SetMount), and every client seats it from there (see DvergrSheathe), so all of them see it sitting. One of a Dvergr
+	/// envoy keeps its AI running while it sits, so it still sees its enemies and its life gets it up for them (see
+	/// EnvoyLife)
 	/// </remarks>
 	internal class DvergrSitPose : MonoBehaviour
 	{
@@ -33,13 +36,25 @@ namespace VikingVillages
 		private static readonly int BackKey = "kriona.VikingVillages.dvergrSeatBack".GetStableHashCode();
 
 		/// <summary>
+		/// The Dvergr's ZDO key for the saddled animal it rides, ZDOID.None while it doesn't
+		/// </summary>
+		internal const string MountKey = "kriona.VikingVillages.dvergrMount";
+
+		/// <summary>
 		/// How far the thighs point down from level, the shins forward from straight down and the feet down from level,
-		/// and how far the knees spread apart, each as a share of the way along
+		/// and how far the knees spread apart, each as a share of the way along - sitting in a chair
 		/// </summary>
 		private const float ThighDrop = 0.12f;
 		private const float ShinReach = 0.12f;
 		private const float FootDrop = 0.25f;
 		private const float KneeSpread = 0.12f;
+
+		/// <summary>
+		/// How far from a ridden animal's middle the Dvergr stands as it gets off, at least, and how far past the animal's
+		/// side for one wider than that, in meters
+		/// </summary>
+		private const float DismountSide = 1.5f;
+		private const float DismountGap = 0.5f;
 
 		/// <summary>
 		/// Where a wrist rests on its thigh - how far along it from the hip to the knee, as a share of its length, and how
@@ -71,6 +86,20 @@ namespace VikingVillages
 		private Transform seat;
 		private float lift = DefaultLift;
 		private float back = DefaultBack;
+
+		/// <summary>
+		/// How its legs bend (see ThighDrop and DvergrRideShape) - a chair's way or a saddle's
+		/// </summary>
+		private float thighDrop = ThighDrop;
+		private float shinReach = ShinReach;
+		private float footDrop = FootDrop;
+		private float kneeSpread = KneeSpread;
+
+		/// <summary>
+		/// The animal it rides and the colliders of it left out of the Dvergr's own while it does, or null in a chair
+		/// </summary>
+		private Character mount;
+		private Collider[] mountColliders;
 
 		/// <summary>
 		/// The Dvergr, its AI, paused while it sits unless it's one of an envoy, and its body, held still
@@ -167,21 +196,87 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Seats a Dvergr in the chair its ZDO says, or moves it there (see SetSeat)
+		/// Sets the saddled animal a Dvergr rides, in its ZDO, for every client to seat it in the saddle - or gets it off -
+		/// writing only a change. Only the Dvergr's owner writes it
 		/// </summary>
 		/// <param name="character">The Dvergr</param>
-		/// <param name="seat">The chair's ZDO</param>
-		/// <returns>False when the chair isn't loaded or the Dvergr's skeleton isn't a Dvergr's</returns>
+		/// <param name="animal">The animal, or null to get it off</param>
+		/// <returns>False when the Dvergr or the animal has no ZDO, or this client doesn't own the Dvergr</returns>
+		internal static bool SetMount(Character character, Character animal)
+		{
+			ZNetView view = ((character != null) ? character.m_nview : null);
+			if (view == null || !view.IsValid() || !view.IsOwner())
+			{
+				return(false);
+			}
+			ZDOID ridden = ZDOID.None;
+			if (animal != null)
+			{
+				if (animal.m_nview == null || !animal.m_nview.IsValid())
+				{
+					return(false);
+				}
+				ridden = animal.m_nview.GetZDO().m_uid;
+			}
+			ZDO zdo = view.GetZDO();
+			if (zdo.GetZDOID(MountKey) != ridden)
+			{
+				zdo.Set(MountKey, ridden);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the saddled animal a Dvergr rides, from its ZDO
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>The animal's ZDO, or ZDOID.None while it doesn't ride one</returns>
+		internal static ZDOID MountOf(Character character)
+		{
+			ZNetView view = ((character != null) ? character.m_nview : null);
+			return((view != null && view.IsValid()) ? view.GetZDO().GetZDOID(MountKey) : ZDOID.None);
+		}
+
+		/// <summary>
+		/// Gets the saddle of an animal a Dvergr can ride - on, with somewhere to sit
+		/// </summary>
+		/// <param name="animal">The animal's game object, or null</param>
+		/// <returns>The saddle, or null when it has none on</returns>
+		internal static Sadle SaddleOf(GameObject animal)
+		{
+			Sadle saddle = ((animal != null) ? animal.GetComponentInChildren<Sadle>() : null);
+			return((saddle != null && saddle.m_attachPoint != null && saddle.gameObject.activeInHierarchy) ? saddle : null);
+		}
+
+		/// <summary>
+		/// Seats a Dvergr in the chair or saddle its ZDO says, or moves it there (see SetSeat and SetMount)
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <param name="seat">The chair's or the ridden animal's ZDO</param>
+		/// <returns>False when the chair or animal isn't loaded, the animal has no saddle on, or the Dvergr's skeleton
+		/// isn't a Dvergr's</returns>
 		internal static bool SitFromZDO(Character character, ZDOID seat)
 		{
 			GameObject found = ((ZNetScene.instance != null && seat != ZDOID.None) ? ZNetScene.instance.FindInstance(seat) : null);
 			Chair chair = ((found != null) ? found.GetComponentInChildren<Chair>() : null);
 			if (chair == null)
 			{
-				return(false);
+				Sadle saddle = SaddleOf(found);
+				return(saddle != null && Ride(character, saddle, found.GetComponent<Character>()));
 			}
 			ZDO zdo = character.m_nview.GetZDO();
 			return(Sit(character, chair, zdo.GetFloat(LiftKey, DefaultLift), zdo.GetFloat(BackKey, DefaultBack)));
+		}
+
+		/// <summary>
+		/// Checks whether a Dvergr is posed riding on this client
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>True when it is</returns>
+		internal static bool Riding(Character character)
+		{
+			DvergrSitPose pose = ((character != null) ? character.GetComponent<DvergrSitPose>() : null);
+			return(pose != null && pose.mount != null);
 		}
 
 		/// <summary>
@@ -204,6 +299,72 @@ namespace VikingVillages
 		/// <returns>False when its skeleton isn't a Dvergr's</returns>
 		private static bool Sit(Character character, Chair chair, float lift, float back)
 		{
+			DvergrSitPose pose = PoseOf(character);
+			if (pose == null)
+			{
+				return(false);
+			}
+			pose.LetGoOfMount();
+			pose.thighDrop = ThighDrop;
+			pose.shinReach = ShinReach;
+			pose.footDrop = FootDrop;
+			pose.kneeSpread = KneeSpread;
+			pose.Seat((chair.m_attachPoint != null) ? chair.m_attachPoint : chair.transform, lift, back);
+			return(true);
+		}
+
+		/// <summary>
+		/// Poses a Dvergr riding a saddled animal, straddling its saddle, with the animal's colliders left out of its own
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <param name="saddle">The animal's saddle</param>
+		/// <param name="animal">The animal</param>
+		/// <returns>False when the Dvergr's skeleton isn't a Dvergr's</returns>
+		private static bool Ride(Character character, Sadle saddle, Character animal)
+		{
+			DvergrSitPose pose = PoseOf(character);
+			if (pose == null)
+			{
+				return(false);
+			}
+			if (pose.mount != animal)
+			{
+				pose.LetGoOfMount();
+				pose.mount = animal;
+				pose.mountColliders = ((animal != null) ? animal.GetComponentsInChildren<Collider>() : null);
+				pose.IgnoreMount(true);
+			}
+			float[] shape = DvergrRideShape.For((animal != null) ? Utils.GetPrefabName(animal.gameObject) : "");
+			pose.thighDrop = shape[2];
+			pose.shinReach = shape[3];
+			pose.footDrop = shape[4];
+			pose.kneeSpread = shape[5];
+			pose.Seat(saddle.m_attachPoint, shape[DvergrRideShape.LiftIndex], shape[1]);
+			return(true);
+		}
+
+		/// <summary>
+		/// Poses every Dvergr riding now on this client again in the shape for its animal, after vv_dvergrride pose has
+		/// changed it (see DvergrRideShape)
+		/// </summary>
+		internal static void PoseRidersAgain()
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (Riding(character))
+				{
+					SitFromZDO(character, MountOf(character));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets a Dvergr's pose, adding it when it has none
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>The pose, or null when its skeleton isn't a Dvergr's</returns>
+		private static DvergrSitPose PoseOf(Character character)
+		{
 			DvergrSitPose pose = character.GetComponent<DvergrSitPose>();
 			if (pose == null)
 			{
@@ -211,19 +372,58 @@ namespace VikingVillages
 				if (!pose.FindBones(character))
 				{
 					Object.Destroy(pose);
-					return(false);
+					return(null);
 				}
 			}
-			pose.seat = ((chair.m_attachPoint != null) ? chair.m_attachPoint : chair.transform);
-			pose.lift = lift;
-			pose.back = back;
-			pose.Hold();
-			pose.sheathe = DvergrSheathe.Of(character);
-			if (pose.sheathe != null)
+			return(pose);
+		}
+
+		/// <summary>
+		/// Holds the Dvergr on a seat, its hips lift above it and back behind it, slinging its weapon on its back
+		/// </summary>
+		/// <param name="point">The seat</param>
+		/// <param name="hipLift">How high above the seat its hips sit, in meters at its own size</param>
+		/// <param name="hipBack">How far back from the seat its hips sit, in meters at its own size</param>
+		private void Seat(Transform point, float hipLift, float hipBack)
+		{
+			seat = point;
+			lift = hipLift;
+			back = hipBack;
+			Hold();
+			sheathe = DvergrSheathe.Of(character);
+			if (sheathe != null)
 			{
-				pose.sheathe.Seated = true;
+				sheathe.Seated = true;
 			}
-			return(true);
+		}
+
+		/// <summary>
+		/// Leaves the ridden animal's colliders out of the Dvergr's own, or lets them meet again
+		/// </summary>
+		/// <param name="ignore">True to leave them out</param>
+		private void IgnoreMount(bool ignore)
+		{
+			if (mountColliders == null || character == null || character.m_collider == null)
+			{
+				return;
+			}
+			foreach (Collider collider in mountColliders)
+			{
+				if (collider != null)
+				{
+					Physics.IgnoreCollision(character.m_collider, collider, ignore);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lets go of the animal it rides, its colliders meeting the Dvergr's again
+		/// </summary>
+		private void LetGoOfMount()
+		{
+			IgnoreMount(false);
+			mount = null;
+			mountColliders = null;
 		}
 
 		/// <summary>
@@ -363,9 +563,9 @@ namespace VikingVillages
 			for (int i = 0; i < 2; i++)
 			{
 				float side = ((i == 0) ? -1f : 1f);
-				DvergrSheathe.Turn(thighs[i], shins[i], (forward - up * ThighDrop + right * (side * KneeSpread)).normalized);
-				DvergrSheathe.Turn(shins[i], feet[i], (-up + forward * ShinReach).normalized);
-				DvergrSheathe.Turn(feet[i], fronts[i], (forward - up * FootDrop).normalized);
+				DvergrSheathe.Turn(thighs[i], shins[i], (forward - up * thighDrop + right * (side * kneeSpread)).normalized);
+				DvergrSheathe.Turn(shins[i], feet[i], (-up + forward * shinReach).normalized);
+				DvergrSheathe.Turn(feet[i], fronts[i], (forward - up * footDrop).normalized);
 				// With nothing in hand, the hands rest on the thighs, now they're bent
 				if (sheathe != null && sheathe.Slung)
 				{
@@ -466,13 +666,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the bones back, stands the Dvergr beside its chair when there's room (see ChairStand), lets its sheathing
-		/// go by its rules again, and lets it move and think again
+		/// Puts the bones back, stands the Dvergr beside the animal it rode, or beside its chair when there's room (see
+		/// ChairStand), lets the animal's colliders meet its own again, lets its sheathing go by its rules again, and lets
+		/// it move and think again
 		/// </summary>
 		private void OnDestroy()
 		{
 			PutBonesBack();
-			if (seat != null && character != null && !character.IsDead() && ChairStand.FindSpot(seat, character.GetComponent<CapsuleCollider>(), out Vector3 beside))
+			if (mount != null && character != null && !character.IsDead())
+			{
+				Vector3 off = mount.transform.position + mount.transform.right * Mathf.Max(DismountSide, mount.GetRadius() + DismountGap) + Vector3.up * 0.5f;
+				character.transform.position = off;
+				if (body != null)
+				{
+					body.position = off;
+				}
+			}
+			else if (seat != null && character != null && !character.IsDead() && ChairStand.FindSpot(seat, character.GetComponent<CapsuleCollider>(), out Vector3 beside))
 			{
 				character.transform.position = beside;
 				if (body != null)
@@ -480,6 +690,7 @@ namespace VikingVillages
 					body.position = beside;
 				}
 			}
+			LetGoOfMount();
 			if (sheathe != null)
 			{
 				sheathe.Seated = false;

@@ -37,6 +37,7 @@ namespace VikingVillages
 			{ "GuardJob", "guard" },
 			{ "CityRaidJob", "defend the city" },
 			{ "GreetGuestJob", "welcome a traveler" },
+			{ "GreetDvergrGuestJob", "welcome a Dvergr traveler" },
 			{ "GateWaitJob", "wait at the gate" },
 			{ "SpouseKissJob", "kiss their spouse" },
 			{ "ShakeHandsJob", "shake hands" },

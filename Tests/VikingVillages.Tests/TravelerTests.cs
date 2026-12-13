@@ -134,5 +134,41 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, Traveler.TradeMin);
 			Assert.Equal(4, Traveler.TradeMax);
 		}
+
+		/// <summary>
+		/// Checks that only a traveler from the Mistlands or the Ashlands can be one of the game's Dvergr, a fifth of the
+		/// time
+		/// </summary>
+		[Fact]
+		public void DvergrComeFromTheMistlandsAndAshlands()
+		{
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			int plains = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Plains);
+			Assert.True(Traveler.DvergrHome(mistlands));
+			Assert.True(Traveler.DvergrHome(ashlands));
+			Assert.False(Traveler.DvergrHome(plains));
+			Assert.False(Traveler.DvergrHome(-1));
+			Assert.True(Traveler.DvergrComes(mistlands, 0.19f));
+			Assert.False(Traveler.DvergrComes(mistlands, 0.2f));
+			Assert.True(Traveler.DvergrComes(ashlands, 0f));
+			Assert.False(Traveler.DvergrComes(plains, 0f));
+		}
+
+		/// <summary>
+		/// Checks that a Dvergr traveler from the Ashlands is always their rogue, and one from the Mistlands a rogue or a
+		/// mage at even odds, of each kind as likely
+		/// </summary>
+		[Fact]
+		public void DvergrTravelerIsARogueOrMage()
+		{
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			Assert.Equal("DvergerAshlands", Traveler.DvergrPrefab(ashlands, 0f, 0f));
+			Assert.Equal("DvergerAshlands", Traveler.DvergrPrefab(ashlands, 0.9f, 0.9f));
+			Assert.Equal("Dverger", Traveler.DvergrPrefab(mistlands, 0.5f, 0f));
+			Assert.Equal("DvergerMage", Traveler.DvergrPrefab(mistlands, 0.49f, 0f));
+			Assert.Equal("DvergerMageSupport", Traveler.DvergrPrefab(mistlands, 0f, 0.99f));
+		}
 	}
 }

@@ -73,7 +73,7 @@ namespace VikingVillages
 		/// <returns>False when none could come yet</returns>
 		private static bool Start(Village village)
 		{
-			return(Send(village, -1));
+			return(Send(village, -1, false));
 		}
 
 		/// <summary>
@@ -88,9 +88,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
+		/// <param name="now">Whether they come at once, sent from the console - from outside the fence nearest the player,
+		/// in sight or not and whatever enemies are near (see VillageRespawn.ArriveNow), or out of a city's hub portal
+		/// whatever is in front of it</param>
 		/// <returns>False when none could come yet - with an enemy near, no spot to come from, or for a party from an
 		/// easier biome than a city's, no joined portal to it</returns>
-		internal static bool Send(Village village, int origin)
+		internal static bool Send(Village village, int origin, bool now)
 		{
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			if (origin < 0)
@@ -116,12 +119,20 @@ namespace VikingVillages
 					return(false);
 				}
 				// Only a raid or an enemy in front of the portal keeps them from coming out of it, as for a quest coming home
-				if (!VillageRespawn.ClearToComeInside(village, spot, out string blocked))
+				if (!now && !VillageRespawn.ClearToComeInside(village, spot, out string blocked))
 				{
 					if (TestLog.On)
 					{
 						Plugin.Log.LogInfo("A trader can't come through the portal to " + VillageNames.Get(village) + " yet - " + blocked);
 					}
+					return(false);
+				}
+			}
+			else if (now)
+			{
+				if (!VillageRespawn.ArriveNow(village, out spot, out bool _))
+				{
+					Plugin.Log.LogInfo("A trader can't come to " + VillageNames.Get(village) + " at once - there's no open ground in or around it to come from");
 					return(false);
 				}
 			}

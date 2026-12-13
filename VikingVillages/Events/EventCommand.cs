@@ -5,7 +5,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
-	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing,
+	/// random, always bringing its biome's animal, or always one of the game's Dvergr from the Mistlands or the Ashlands,
+	/// when asked, a traveler, trader's party or envoy coming at once with "now", or setting it to have none today - and
+	/// for the Sailing,
 	/// Flight of the Valkyries and Valkyries Drake Raid Assist world events, saying what they have waiting, or sending a
 	/// ship past the player, a flight over them or the valkyries to the drake raid they're in (see SailingEvent,
 	/// ValkyrieFlightEvent and ValkyrieRaidEvent)
@@ -16,12 +18,20 @@ namespace VikingVillages
 	internal static class EventCommand
 	{
 		/// <summary>
-		/// The command's name, the word that sets a village to have no events today, and the word that has a traveler
-		/// always bring its biome's animal
+		/// The command's name, the word that sets a village to have no events today, the word that has a traveler always
+		/// bring its biome's animal, and the word that has a traveler from the Mistlands or the Ashlands always be one of
+		/// the game's Dvergr
 		/// </summary>
 		private const string Command = "vv_event";
 		private const string NoneWord = "none";
 		private const string PetWord = "pet";
+		private const string DvergrWord = "dvergr";
+
+		/// <summary>
+		/// The word that has a traveler, trader's party or envoy come at once, from outside the fence nearest the player,
+		/// in sight or not and whatever enemies are near (see VillageRespawn.ArriveNow)
+		/// </summary>
+		private const string NowWord = "now";
 
 		/// <summary>
 		/// The word that starts a city preparing for a wedding
@@ -39,7 +49,7 @@ namespace VikingVillages
 			options.Add(SailingEvent.Id);
 			options.Add(ValkyrieFlightEvent.Id);
 			options.Add(ValkyrieRaidEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [" + DvergrWord + "] [pet] [" + NowWord + "] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet, and always one of the game's Dvergr with " + DvergrWord + ", from the Mistlands or the Ashlands. With " + NowWord + ", a traveler, trader's party or envoy comes at once from outside the fence nearest you, without waiting to be out of sight or for enemies to clear. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
@@ -135,6 +145,7 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
+			bool now = TakeWord(args, NowWord);
 			if (args.Length >= 2 && string.Equals(args[1], SailingEvent.Id, System.StringComparison.OrdinalIgnoreCase))
 			{
 				RunSailing(args);
@@ -207,10 +218,16 @@ namespace VikingVillages
 			string from = "";
 			if (happening == TravelerEvent.Event && args.Length >= 3)
 			{
-				// A last word of "pet" has the traveler always bring its biome's animal
+				// A last word of "pet" has the traveler always bring its biome's animal, and "dvergr" before it, or last,
+				// has one from the Mistlands or the Ashlands always be one of the game's Dvergr
 				int words = args.Args.Length - 2;
 				bool pet = string.Equals(args.Args[args.Args.Length - 1], PetWord, System.StringComparison.OrdinalIgnoreCase);
 				if (pet)
+				{
+					words--;
+				}
+				bool dvergr = (words > 0 && string.Equals(args.Args[1 + words], DvergrWord, System.StringComparison.OrdinalIgnoreCase));
+				if (dvergr)
 				{
 					words--;
 				}
@@ -231,7 +248,22 @@ namespace VikingVillages
 					}
 					from = " from " + Traveler.HomeName(origin);
 				}
-				starter = (Village at) => TravelerEvent.Send(at, origin, pet);
+				if (dvergr)
+				{
+					if (origin >= 0 && !Traveler.DvergrHome(origin))
+					{
+						args.Context.AddString("Only travelers from the Mistlands or the Ashlands can be Dvergr");
+						return;
+					}
+					// With no biome given, a Dvergr comes from the Mistlands or the Ashlands, each as likely
+					if (origin < 0)
+					{
+						origin = Kriona.Vikings.VikingGear.IndexOf((UnityEngine.Random.value < 0.5f) ? Heightmap.Biome.Mistlands : Heightmap.Biome.AshLands);
+						from = " from " + Traveler.HomeName(origin);
+					}
+					from += " as one of the Dvergr";
+				}
+				starter = (Village at) => TravelerEvent.Send(at, origin, pet, dvergr, now);
 				if (pet)
 				{
 					from += ((origin >= 0) ? " with their animal" : " with their biome's animal, if it has one");
@@ -247,7 +279,27 @@ namespace VikingVillages
 					return;
 				}
 				from = " from " + Traveler.HomeName(origin);
-				starter = (Village at) => MerchantEvent.Send(at, origin);
+				starter = (Village at) => MerchantEvent.Send(at, origin, now);
+			}
+			if (now)
+			{
+				if (happening == TravelerEvent.Event && starter == null)
+				{
+					starter = (Village at) => TravelerEvent.Send(at, -1, false, false, true);
+				}
+				else if (happening == MerchantEvent.Event && starter == null)
+				{
+					starter = (Village at) => MerchantEvent.Send(at, -1, true);
+				}
+				else if (happening == EnvoyEvent.Event)
+				{
+					starter = (Village at) => EnvoyEvent.Send(at, true);
+				}
+				else if (starter == null)
+				{
+					args.Context.AddString(NowWord + " is only for the traveler, trader and envoy, whose visitors wait for a spot out of sight");
+					return;
+				}
 			}
 			// A city's celebration starts at once, whatever the wait, food and coins its roll would want
 			if (happening == HarvestEvent.Event)
@@ -263,7 +315,35 @@ namespace VikingVillages
 				return;
 			}
 			VillageEvents.Force(village, happening, starter);
-			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + " as soon as it can");
+			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + (now ? " at once, from outside the fence nearest you - unless a raid is on" : " as soon as it can"));
+		}
+
+		/// <summary>
+		/// Takes a word out of the command line wherever it comes after the command's first word, in any case
+		/// </summary>
+		/// <param name="args">The command line</param>
+		/// <param name="word">The word</param>
+		/// <returns>True when it was there</returns>
+		private static bool TakeWord(Terminal.ConsoleEventArgs args, string word)
+		{
+			List<string> kept = new List<string>();
+			bool found = false;
+			for (int i = 0; i < args.Args.Length; i++)
+			{
+				if (i >= 2 && string.Equals(args.Args[i], word, System.StringComparison.OrdinalIgnoreCase))
+				{
+					found = true;
+				}
+				else
+				{
+					kept.Add(args.Args[i]);
+				}
+			}
+			if (found)
+			{
+				args.Args = kept.ToArray();
+			}
+			return(found);
 		}
 	}
 }

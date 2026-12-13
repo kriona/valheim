@@ -30,8 +30,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What shows after a traveler's name once it knows the local player, or always in debug mode, and its color
 		/// </summary>
-		private const string TravelerMark = "(Traveler)";
-		private const string TravelerColor = "#FF66CC";
+		internal const string TravelerMark = "(Traveler)";
+		internal const string TravelerColor = "#FF66CC";
 
 		/// <summary>
 		/// What shows after the name of a merchant, or of its guard, once it knows the local player, or always in debug

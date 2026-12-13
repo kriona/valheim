@@ -40,6 +40,7 @@ namespace VikingVillages
 			JobCommand.Register();
 			NavmeshView.Register();
 			DvergrSitCommand.Register();
+			DvergrRideCommand.Register();
 			DvergrSheatheCommand.Register();
 			ShakeCommand.Register();
 			WolfLieCommand.Register();

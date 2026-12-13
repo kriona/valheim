@@ -117,8 +117,9 @@ namespace VikingVillages
 	/// <summary>
 	/// Puts "(Envoy)", or "(Ambassador)" for the 2-star mage, after the names of a Dvergr envoy's rogues and mages while
 	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them, after the name a
-	/// Dvergr shows to a player it knows (see DvergrNamePatch). Its Dvergr vikings get theirs from their own names (see
-	/// LivingVikingBody.GetHoverName)
+	/// Dvergr shows to a player it knows (see DvergrNamePatch) - and "(Traveler)" after a Dvergr traveler's, as after a
+	/// viking traveler's, once it knows the local player, or always in debug mode. Its Dvergr vikings get theirs from
+	/// their own names (see LivingVikingBody.GetHoverName)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverName))]
 	public static class EnvoyNamePatch
@@ -138,6 +139,14 @@ namespace VikingVillages
 			if (mark.Length > 0)
 			{
 				__result += " " + mark;
+			}
+			if (Envoy.Is(__instance) && Traveler.Is(__instance))
+			{
+				Player local = Player.m_localPlayer;
+				if (Player.m_debugMode || (local != null && DvergrNames.Knows(__instance.m_nview.GetZDO(), local.GetPlayerID())))
+				{
+					__result += " <color=" + LivingVikingBody.TravelerColor + ">" + LivingVikingBody.TravelerMark + "</color>";
+				}
 			}
 		}
 	}

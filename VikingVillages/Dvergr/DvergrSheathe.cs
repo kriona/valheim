@@ -143,8 +143,8 @@ namespace VikingVillages
 		private float nextPlaceCheck;
 
 		/// <summary>
-		/// The chair it's seated in on this client, ZDOID.None while it stands, and when to look again for a chair its ZDO
-		/// names that isn't loaded, in Time.time seconds (see FollowSeat)
+		/// The chair or ridden animal it's seated on on this client, ZDOID.None while it stands, and when to look again for
+		/// one its ZDO names that isn't loaded, in Time.time seconds (see FollowSeat)
 		/// </summary>
 		private ZDOID seatShown = ZDOID.None;
 		private float nextSeatLook;
@@ -297,12 +297,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Seats the Dvergr in the chair its ZDO says, or stands it up when the ZDO has it standing or the mod is off
-		/// (see DvergrSitPose.SetSeat) - looking for a chair that isn't loaded yet once every PlaceCheck seconds
+		/// Seats the Dvergr in the chair or saddle its ZDO says, or stands it up when the ZDO has it standing or the mod is
+		/// off (see DvergrSitPose.SetSeat and SetMount) - looking for a chair or animal that isn't loaded yet once every
+		/// PlaceCheck seconds
 		/// </summary>
 		private void FollowSeat()
 		{
 			ZDOID seat = (ModSwitch.IsOn ? DvergrSitPose.SeatOf(humanoid) : ZDOID.None);
+			if (seat == ZDOID.None && ModSwitch.IsOn)
+			{
+				seat = DvergrSitPose.MountOf(humanoid);
+			}
 			if (seat == ZDOID.None)
 			{
 				if (seatShown != ZDOID.None)

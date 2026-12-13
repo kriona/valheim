@@ -42,13 +42,14 @@ namespace VikingVillages
 		private bool inTavernChair;
 
 		/// <summary>
-		/// Checks whether it goes and sits in the city's taverns now and then - a Dvergr viking or a Dvergr rogue
+		/// Checks whether it goes and sits in the city's taverns now and then - a Dvergr viking or a Dvergr rogue, or a
+		/// Dvergr traveler, mage or rogue
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool SitsInTaverns()
 		{
 			int role = Role();
-			return(role == Envoy.VikingRole || role == Envoy.RogueRole);
+			return(role == Envoy.VikingRole || role == Envoy.RogueRole || IsTraveler());
 		}
 
 		/// <summary>

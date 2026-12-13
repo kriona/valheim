@@ -61,7 +61,7 @@ namespace VikingVillages
 		/// <returns>False when none could come yet</returns>
 		private static bool Start(Village village)
 		{
-			return(Send(village, -1, false));
+			return(Send(village, -1, false, false, false));
 		}
 
 		/// <summary>
@@ -73,13 +73,18 @@ namespace VikingVillages
 		/// arrives, a while after the vikings wake (see Traveler.LeaveAt). A traveler to a city comes from any biome but
 		/// the city's that none of its travelers there comes from (see Traveler.CityOriginBiomes) - one from an easier
 		/// biome out of the hub's portal to it, coming from the village on its other side and going home there - and
-		/// leaves at least EventRules.ArrivalGap apart from them
+		/// leaves at least EventRules.ArrivalGap apart from them. One from the Mistlands or the Ashlands is now and then one
+		/// of the game's Dvergr of that biome instead (see Traveler.DvergrComes and SpawnDvergr)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1 to pick one</param>
 		/// <param name="pet">Whether it always brings its biome's animal, when its biome has one (see TravelerPets.Pick)</param>
+		/// <param name="dvergr">Whether it's always one of the game's Dvergr, when its biome has them</param>
+		/// <param name="now">Whether it comes at once, sent from the console - from outside the fence nearest the player,
+		/// in sight or not and whatever enemies are near (see VillageRespawn.ArriveNow), or out of a city's hub portal
+		/// whatever is in front of it</param>
 		/// <returns>False when none could come yet - with an enemy near, no spot to come from, or no biome hard enough</returns>
-		internal static bool Send(Village village, int origin, bool pet)
+		internal static bool Send(Village village, int origin, bool pet, bool dvergr, bool now)
 		{
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			List<ZDO> visiting = (village.IsCity() ? Traveler.VisitingNow(village) : new List<ZDO>());
@@ -116,12 +121,20 @@ namespace VikingVillages
 					return(false);
 				}
 				// Only a raid or an enemy in front of the portal keeps them from coming out of it, as for a quest coming home
-				if (!VillageRespawn.ClearToComeInside(village, spot, out string blocked))
+				if (!now && !VillageRespawn.ClearToComeInside(village, spot, out string blocked))
 				{
 					if (TestLog.On)
 					{
 						Plugin.Log.LogInfo("A traveler can't come through the portal to " + VillageNames.Get(village) + " yet - " + blocked);
 					}
+					return(false);
+				}
+			}
+			else if (now)
+			{
+				if (!VillageRespawn.ArriveNow(village, out spot, out outside))
+				{
+					Plugin.Log.LogInfo("A traveler can't come to " + VillageNames.Get(village) + " at once - there's no open ground in or around it to come from");
 					return(false);
 				}
 			}
@@ -133,7 +146,9 @@ namespace VikingVillages
 				}
 				return(false);
 			}
-			GameObject prefab = ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash);
+			// One by the road from the Mistlands or the Ashlands is now and then one of the game's Dvergr of that biome
+			bool asDvergr = (!byPortal && Traveler.DvergrHome(origin) && (dvergr || Traveler.DvergrComes(origin, Random.value)));
+			GameObject prefab = (asDvergr ? ZNetScene.instance.GetPrefab(Traveler.DvergrPrefab(origin, Random.value, Random.value)) : ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash));
 			if (prefab == null)
 			{
 				return(false);
@@ -174,12 +189,48 @@ namespace VikingVillages
 			zdo.Set(Traveler.LeaveAtKey, leaveTicks);
 			zdo.Set(Traveler.FromKey, fromName);
 			zdo.Set(Traveler.ToKey, toName);
-			zdo.Set(VillageLife.ArrivingKey, outside);
+			if (asDvergr)
+			{
+				SpawnDvergr(instance, zdo, village, origin, leaveTicks, spot);
+			}
+			else
+			{
+				zdo.Set(VillageLife.ArrivingKey, outside);
+			}
 			TravelerPlaces.AskFolk(zdo);
 			TravelerPets.Bring(zdo, animal, from, petSpot, village);
-			TestLog.Count("Events", "Traveling Viking");
-			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + from.ToString("F0") + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
+			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");
+			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (" + Utils.GetPrefabName(instance) + " " + DvergrNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + from.ToString("F0") + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
 			return(true);
+		}
+
+		/// <summary>
+		/// Makes a traveler just spawned as one of the game's Dvergr live a Dvergr envoy's life - marked as one of an envoy
+		/// of one, from its biome, leaving when it leaves, keeping to the village's middle while the game's AI has it
+		/// wander - which runs its traveler's day (see EnvoyLife), and gives it its name at once, for the village to talk of
+		/// it by (see DvergrNames)
+		/// </summary>
+		/// <param name="instance">The Dvergr's game object</param>
+		/// <param name="zdo">Its ZDO, owned by this client</param>
+		/// <param name="village">The village it visits</param>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
+		/// <param name="leaveAt">When it leaves, in ZNet time ticks</param>
+		/// <param name="spot">Where it came in from</param>
+		private static void SpawnDvergr(GameObject instance, ZDO zdo, Village village, int origin, long leaveAt, Vector3 spot)
+		{
+			zdo.Set(Envoy.HostKey, village.Farm);
+			zdo.Set(Envoy.RoleKey, DvergrNames.IsMagePrefab(Utils.GetPrefabName(instance)) ? Envoy.MageRole : Envoy.RogueRole);
+			zdo.Set(Envoy.IndexKey, 0);
+			zdo.Set(Envoy.LeaveAtKey, leaveAt);
+			zdo.Set(Envoy.FromKey, spot);
+			zdo.Set(Envoy.BiomeKey, origin);
+			BaseAI ai = instance.GetComponent<BaseAI>();
+			if (ai != null)
+			{
+				ai.SetPatrolPoint(village.Middle);
+			}
+			DvergrNames.GiveName(instance.GetComponent<Character>());
+			EnvoyLife.Attach(instance);
 		}
 	}
 }
