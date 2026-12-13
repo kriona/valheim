@@ -1,12 +1,12 @@
 # Lock Signs
 
-Press K while looking at a sign to lock it, so pressing the use key (E) on it no longer opens its text for editing. Press K again to unlock it. Pressed at a sign, the key doesn't also do what the game does with it - with cheats on in debug mode, K doesn't kill the enemies around.
+Press K while looking at a sign to lock it, so pressing the use key (E) on it no longer opens its text for editing. Handy if you hang signs near chests and want to open the chest, not the sign.
 
-- Handy for signs on chests, doors and stations, where E on the wrong spot opens the sign instead
-- The hover text shows the lock key, and a locked sign's hover text leaves out the use key
-- Locks are your own - other players can still edit a sign you've locked, and don't see the lock
+- Locks are yours - other players can still edit a sign you've locked, and don't see the lock
 - Locks are saved with your character, for each world separately
 - Works on any sign you can edit under the game's ward rules
+
+<img src="images/locked-sign.jpg" alt="A locked sign" width="500">
 
 ## Configuration
 
