@@ -44,6 +44,9 @@ namespace VikingVillages.Tests
 			entry.Journey = TravelJourney.Along(road, 6f, true);
 			entry.Foraged = true;
 			entry.Events = TravelEntry.ReroutedEvent | TravelEntry.TurnedHomeEvent;
+			entry.QuestPaceThere = 0.8f;
+			entry.QuestPaceBack = 0.9f;
+			entry.QuestStart = new Vector3(400f, 25f, -60f);
 			return(entry);
 		}
 
@@ -77,6 +80,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected.QuestActive, actual.QuestActive);
 			Assert.Equal(expected.Foraged, actual.Foraged);
 			Assert.Equal(expected.Events, actual.Events);
+			Assert.Equal(expected.QuestPaceThere, actual.QuestPaceThere);
+			Assert.Equal(expected.QuestPaceBack, actual.QuestPaceBack);
+			Assert.Equal(expected.QuestStart, actual.QuestStart);
 			Assert.Equal(expected.Journey == null, actual.Journey == null);
 			if (expected.Journey != null)
 			{
@@ -175,6 +181,32 @@ namespace VikingVillages.Tests
 			// Written before the boat's biome was told apart, it sails by the biome it keeps to
 			Assert.Equal(3, read.BoatBiome);
 			Assert.False(read.Unteleportable);
+		}
+
+		[Fact]
+		public void AQuestsRoadStartsWhereItLeftFromPastTheSea()
+		{
+			TravelEntry entry = new TravelEntry { From = new Vector3(1f, 2f, 3f) };
+			Assert.Equal(entry.From, entry.QuestRoadStart);
+			entry.QuestStart = new Vector3(400f, 25f, -60f);
+			Assert.Equal(entry.QuestStart, entry.QuestRoadStart);
+			// It still comes home to where it set out from
+			Assert.Equal(new Vector3(1f, 2f, 3f), entry.From);
+		}
+
+		[Fact]
+		public void EntryWrittenBeforeQuestStartsStartsWhereItComesHome()
+		{
+			TravelEntry full = Full();
+			byte[] bytes = full.Encode();
+			// The same entry as version 8 wrote it - its version first, and without the start written last
+			byte[] trimmed = new byte[bytes.Length - 12];
+			System.Array.Copy(bytes, trimmed, trimmed.Length);
+			trimmed[0] = 8;
+			TravelEntry read = TravelEntry.Decode(trimmed);
+			Assert.NotNull(read);
+			Assert.Equal(Vector3.zero, read.QuestStart);
+			Assert.Equal(full.From, read.QuestRoadStart);
 		}
 
 		[Fact]

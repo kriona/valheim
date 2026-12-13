@@ -1467,7 +1467,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the trip of a group out on a quest, on the server, as its first viking leaves - the road from where they
-		/// left the village to whichever place the quest could go they get to soonest (see QuestTargets), the work there,
+		/// left (see TravelEntry.QuestRoadStart), the village's edge or the far shore of a sea they sailed across with a
+		/// player riding along, so the sea they already crossed isn't counted again, to whichever place the quest could go they get to soonest (see QuestTargets), the work there,
 		/// for a quest that goes on to a second place (see QuestTargets.SecondStops) the road on to whichever of those they
 		/// get to soonest and the work split between the two, and the road home, without the portals that won't take what
 		/// they bring back - due back once it's done, rather than when the village guessed as it sent them, which it's told
@@ -1484,10 +1485,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string label = "the quest " + kind + " from the village at " + home.ToString("F0");
+			string label = "the quest " + kind + " from the village at " + home.ToString("F0") + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + entry.QuestStart.ToString("F0") : "");
 			TravelParty outward = PartyOf(entry);
 			outward.Unteleportable = false;
-			TravelPlanner.PlanTo(entry.From, outward, targets, label, (TravelPlanner.Answer there) =>
+			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, targets, label, (TravelPlanner.Answer there) =>
 			{
 				if (!there.Found)
 				{

@@ -98,6 +98,13 @@ namespace VikingVillages
 		public float QuestPaceBack = 1f;
 
 		/// <summary>
+		/// For a group out on a quest that left from somewhere other than where it comes home to - ashore past the sea,
+		/// having sailed there with a player riding along (see VillageLife.UpdateQuestWalkOff) - where its road there
+		/// starts, or zero when it starts at From
+		/// </summary>
+		public Vector3 QuestStart;
+
+		/// <summary>
 		/// The rest of the trip as it was when Unloaded, or null when it isn't known - an entry kept before trips were, or
 		/// one whose road couldn't be planned - which tells where the group is and when it's due (see VillageTravel)
 		/// </summary>
@@ -125,7 +132,7 @@ namespace VikingVillages
 		/// The version of how an entry is written, which a reader skips entries written another way by, and the earliest
 		/// version it still reads, which has no quest
 		/// </summary>
-		private const int FormatVersion = 8;
+		private const int FormatVersion = 9;
 		private const int OldestVersion = 2;
 
 		/// <summary>
@@ -152,6 +159,18 @@ namespace VikingVillages
 			get
 			{
 				return(QuestId.Length > 0);
+			}
+		}
+
+		/// <summary>
+		/// Gets where a group out on a quest starts its road there from - where it left from, ashore past the sea when it
+		/// sailed there in the world, or else where it comes home to
+		/// </summary>
+		public Vector3 QuestRoadStart
+		{
+			get
+			{
+				return((QuestStart != Vector3.zero) ? QuestStart : From);
 			}
 		}
 
@@ -261,6 +280,7 @@ namespace VikingVillages
 			pkg.Write(Events);
 			pkg.Write(QuestPaceThere);
 			pkg.Write(QuestPaceBack);
+			pkg.Write(QuestStart);
 		}
 
 		/// <summary>
@@ -328,6 +348,10 @@ namespace VikingVillages
 			{
 				entry.QuestPaceThere = pkg.ReadSingle();
 				entry.QuestPaceBack = pkg.ReadSingle();
+			}
+			if (version >= 9)
+			{
+				entry.QuestStart = pkg.ReadVector3();
 			}
 			return(entry);
 		}

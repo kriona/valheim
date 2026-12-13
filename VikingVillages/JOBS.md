@@ -527,7 +527,7 @@ A quest of their village setting out with them on it - between 0.24 and 0.6 of t
 
 1. Take the quest's tool from the nearest chest that has it, or go without
 2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and what the quest spends, like treasure to sell. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
-3. The first of them says when they'll be back
+3. The first of them says where they're going and when they'll be back
 4. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
 5. Run out of the village to a spot outside it, and are gone
 

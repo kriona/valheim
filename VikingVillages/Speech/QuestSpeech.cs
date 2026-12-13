@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What the vikings say about their village's quests (see VillageQuests) - while one waits to set out in the
-	/// morning, as it sets out, while it's out, about it for a day once they're back, and coming home to a village whose
+	/// morning, as it sets out, to a player riding along on its boat, while it's out, about it for a day once they're back, and coming home to a village whose
 	/// vikings all died while they were gone. Hunting,
 	/// foraging and chopping trees are too ordinary to talk about (see QuestRules.WorthTalkingAbout). The lines are in
 	/// DIALOG.md too
@@ -403,7 +403,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What one of the vikings setting out on a quest says as they go - with roughly when they'll be back
+		/// What one of the vikings setting out on a quest with no lines of its own says as they go - with roughly when
+		/// they'll be back
 		/// </summary>
 		internal static readonly string[] DepartureLines =
 		{
@@ -412,6 +413,87 @@ namespace VikingVillages
 			"Don't wait up. We should be home {when}.",
 			"Right, we're away. Back {when}, if the gods allow.",
 			"Off we go. Look for us {when}."
+		};
+
+		/// <summary>
+		/// What one of the vikings setting out on a quest says as they go, by the quest, naming where they're going - with
+		/// roughly when they'll be back
+		/// </summary>
+		internal static readonly Dictionary<QuestKind, string[]> QuestDepartures = new Dictionary<QuestKind, string[]>
+		{
+			{ QuestKind.Hunt, new[] { "We're off hunting. Back {when}, with meat if the gods allow." } },
+			{ QuestKind.Forage, new[] { "We're off foraging. Look for us {when}." } },
+			{ QuestKind.ChopTrees, new[] { "We're off to fell some trees. Back {when}, with wood." } },
+			{ QuestKind.MineStone, new[] { "We're off to fetch stone. Back {when}." } },
+			{ QuestKind.MineCopper, new[] { "We're off after copper! Expect us back {when}." } },
+			{ QuestKind.MineTin, new[] { "Down to the shore for tin. Back {when}." } },
+			{ QuestKind.MineSilver, new[] { "Up the mountain for silver! Look for us {when}." } },
+			{ QuestKind.RaidCrypts, new[] { "Into the sunken crypts for iron. Back {when}, if the draugr allow." } },
+			{ QuestKind.RaidBurialChambers, new[] { "We're off to raid a burial chamber. Back {when}." } },
+			{ QuestKind.HuntTrolls, new[] { "Troll hunting! We'll be back {when}." } },
+			{ QuestKind.HuntGoblins, new[] { "We're off to raid the fulings. Back {when}, with black metal." } },
+			{ QuestKind.SellTreasure, new[] { "We're taking our treasure to {trader}. Back {when}." } },
+			{ QuestKind.BuyCirclet, new[] { "Off to Haldor for a circlet. Back {when}." } },
+			{ QuestKind.BuyBelt, new[] { "Off to Haldor for a strength belt. Back {when}." } },
+			{ QuestKind.BuyWiderPockets, new[] { "Off to Haldor for wider pockets. Back {when}." } },
+			{ QuestKind.BuyDeeperPockets, new[] { "Back to Haldor for deeper pockets. Home {when}." } },
+			{ QuestKind.BuyBarrelHoops, new[] { "Off to Haldor for barrel hoops. Back {when}." } },
+			{ QuestKind.BuyFireworks, new[] { "Off to Hildir for fireworks! Back {when}." } },
+			{ QuestKind.TradeFood, new[] { "We're off to {trader} to trade for food. Back {when}." } },
+			{ QuestKind.SellExcess, new[] { "We're off to sell what we can spare. Back {when}." } },
+			{ QuestKind.KillEikthyr, new[] { "We go to face Eikthyr! Expect us back {when}." } },
+			{ QuestKind.FindBees, new[] { "We're off to find wild bees. Back {when}, stung or not." } },
+			{ QuestKind.HuntGhosts, new[] { "We're off to hunt ghosts. Back {when}, if they let us." } },
+			{ QuestKind.RaidFrostCaves, new[] { "Up to the frost caves! Look for us {when}." } },
+			{ QuestKind.HuntGreylings, new[] { "We're off after greylings for resin. Back {when}." } },
+			{ QuestKind.HuntGreydwarfs, new[] { "Into the forest after greydwarfs. Back {when}." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "We're off to break greydwarf nests. Back {when}." } },
+			{ QuestKind.HuntFenrings, new[] { "Up the mountain after fenrings. Look for us {when}." } },
+			{ QuestKind.HuntGolems, new[] { "We're off after a stone golem. Back {when}." } },
+			{ QuestKind.HuntSeekers, new[] { "Into the mist after seekers. Back {when}." } },
+			{ QuestKind.RaidPutridHoles, new[] { "We're off down a putrid hole. Back {when}, smelling of it." } },
+			{ QuestKind.HuntLavaBlobs, new[] { "We're off after lava blobs for sulfur. Back {when}." } },
+			{ QuestKind.HuntJotnar, new[] { "We're off after the jotnar! Back {when}, if the gods allow." } },
+			{ QuestKind.HuntMoles, new[] { "We're off after the eyeless ones. Back {when}." } },
+			{ QuestKind.RaidInfestedMines, new[] { "Down an infested mine we go. Back {when}." } },
+			{ QuestKind.RaidCharredFortresses, new[] { "We're off to storm a charred fortress! Look for us {when}." } },
+			{ QuestKind.RaidMorkhalla, new[] { "Into Mörkhalla! Expect us back {when}." } },
+			{ QuestKind.HuntBears, new[] { "We're off bear hunting. Back {when}." } },
+			{ QuestKind.HuntViles, new[] { "We're off after the viles. Back {when}." } },
+			{ QuestKind.HuntAbominations, new[] { "Into the swamp after an abomination. Back {when}." } },
+			{ QuestKind.HuntWrithans, new[] { "Into the swamp after writhans. Back {when}." } },
+			{ QuestKind.HuntGjall, new[] { "We're off after a gjall. Back {when}." } },
+			{ QuestKind.HuntElaking, new[] { "We're off after the Elaking. Back {when}." } },
+			{ QuestKind.HuntBarka, new[] { "We're off after a Barka. Back {when}." } },
+			{ QuestKind.MineSoftTissue, new[] { "Into the mist for soft tissue. Back {when}." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "Off to Haldor for Ymir flesh. Back {when}." } },
+			{ QuestKind.HuntSerpents, new[] { "We sail after a bonemaw! Look for us {when}." } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { "We're off to dig in the old ruins. Back {when}." } },
+			{ QuestKind.BlastGold, new[] { "We're off to blast a gammeltroll. Back {when}, if we don't bury ourselves." } },
+			{ QuestKind.KillElder, new[] { "We go to face the Elder! Expect us back {when}." } },
+			{ QuestKind.KillBonemass, new[] { "We go to face Bonemass! Back {when}, if the gods allow." } },
+			{ QuestKind.KillModer, new[] { "We go to face Moder! Look for us {when}." } },
+			{ QuestKind.KillYagluth, new[] { "We go to face Yagluth! Expect us back {when}." } },
+			{ QuestKind.KillQueen, new[] { "We go down to face the Queen! Back {when}." } },
+			{ QuestKind.KillFader, new[] { "We go to face Fader! Back {when}, if the gods allow." } },
+			{ QuestKind.GatherTar, new[] { "We're off to the tar pits. Back {when}, black from head to toe." } }
+		};
+
+		/// <summary>
+		/// What the one at the helm of a quest's boat setting out says to a player who comes aboard, who rides along to the
+		/// far shore, and as it comes ashore there with the player near, before the quest's vikings walk off on it
+		/// </summary>
+		internal static readonly string[] RideAlongLines =
+		{
+			"Coming with us, {player}? We'll put you ashore on the far side.",
+			"Along for the crossing, {player}? We land on the far shore.",
+			"A passenger! Sit tight, {player} - we're bound for the far shore."
+		};
+		internal static readonly string[] RideFarewellLines =
+		{
+			"This is where we leave you, {player}. Safe travels!",
+			"Thanks for the company, {player}. We go on from here.",
+			"Our quest goes on from here, {player}. Farewell!"
 		};
 
 		/// <summary>
@@ -688,13 +770,46 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Picks what one of the vikings setting out on a quest says as they go
+		/// Picks what one of the vikings setting out on a quest says as they go, naming where they're going
 		/// </summary>
+		/// <param name="kind">The quest</param>
 		/// <param name="when">Roughly when they're due back, like "tomorrow", or "now"</param>
-		/// <returns>The line</returns>
-		public static string Departure(string when)
+		/// <returns>The line, filled in but for the trader (see NameTrader)</returns>
+		public static string Departure(QuestKind kind, string when)
 		{
-			return(Fill(Pick(DepartureLines), ((when == "now") ? "soon" : when), "", "", ""));
+			return(Fill(Pick(DepartureLinesOf(kind)), ((when == "now") ? "soon" : when), "", "", ""));
+		}
+
+		/// <summary>
+		/// Gets the lines one of the vikings setting out on a quest picks from as they go - the quest's own, or for a
+		/// quest with none, the lines for any quest
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>The lines</returns>
+		internal static string[] DepartureLinesOf(QuestKind kind)
+		{
+			return(QuestDepartures.TryGetValue(kind, out string[] own) ? own : DepartureLines);
+		}
+
+		/// <summary>
+		/// Picks what the one at the helm of a quest's boat setting out says to a player who comes aboard
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string RideAlong(string player)
+		{
+			return(Fill(Pick(RideAlongLines), "", "", "", player));
+		}
+
+		/// <summary>
+		/// Picks what the one at the helm of a quest's boat says to a player who rode along, as it comes ashore past the
+		/// sea
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string RideFarewell(string player)
+		{
+			return(Fill(Pick(RideFarewellLines), "", "", "", player));
 		}
 
 		/// <summary>

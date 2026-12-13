@@ -507,8 +507,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the values a viking is kept without - that it's leaving or turned back and the bonfire it's kept at, its
-		/// village, home and bed, whether it was one its village started with, and where it patrolled - made the first time
-		/// they're wanted
+		/// village, home and bed, whether it was one its village started with, its road and boat, what it sailed out on a
+		/// quest with (see VillageLife.QuestRideKey), and where it patrolled - made the first time they're wanted
 		/// </summary>
 		/// <returns>Their hashes</returns>
 		private static HashSet<int> Skipped()
@@ -543,6 +543,8 @@ namespace VikingVillages
 				VillageTravel.PortalKey,
 				VikingBoat.BoatKey,
 				VikingBoat.BoardKey,
+				VillageLife.QuestRideKey,
+				VillageLife.QuestAshoreKey,
 				ZDOVars.s_patrol,
 				ZDOVars.s_patrolPoint,
 				ZDOVars.s_spawnPoint

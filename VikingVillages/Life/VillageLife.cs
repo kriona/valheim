@@ -2367,6 +2367,12 @@ namespace VikingVillages
 			}
 			if (!UpdateActive())
 			{
+				// Sailing out on its village's quest, or ashore past the sea walking off on it, it goes on far from its
+				// village (see QuestRideRuns)
+				if (QuestRideRuns() && UpdateBoat(dt))
+				{
+					return(true);
+				}
 				return(UpdateRoad(dt));
 			}
 			if (road != Road.None)
@@ -3354,7 +3360,8 @@ namespace VikingVillages
 					zdo.Set(AwaySinceKey, now);
 					return(own);
 				}
-				if (here == null || now - since < NetTime.Ticks(SwitchAwayTime) || !here.NearestCoreHouse(transform.position, out VillagePaths.House newHome))
+				// One sailing out on its quest, or walking off on it past the sea, stays its own village's
+				if (here == null || now - since < NetTime.Ticks(SwitchAwayTime) || RidingOutOnQuest(zdo) || !here.NearestCoreHouse(transform.position, out VillagePaths.House newHome))
 				{
 					return(own);
 				}

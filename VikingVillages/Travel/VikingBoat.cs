@@ -1143,6 +1143,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the boat has passed the last waypoint of its road, making for the spot it lets its crew off at
+		/// </summary>
+		/// <returns>True when it has</returns>
+		public bool OnLastLeg()
+		{
+			return(Valid() && Leg >= TravelRoad.Decode(nview.GetZDO().GetByteArray(RouteKey)).Count);
+		}
+
+		/// <summary>
+		/// Checks whether the boat's road ends out at sea, with no shore past it to let its crew off on - like a quest's
+		/// road that ends on the water, by the world's plan
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool EndsAtSea()
+		{
+			if (WorldGenerator.instance == null || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			Vector3 land = Land;
+			return(WorldGenerator.instance.GetHeight(land.x, land.z) <= ZoneSystem.instance.m_waterLevel);
+		}
+
+		/// <summary>
 		/// Makes the key a viking notes the boat it's crossing in by
 		/// </summary>
 		/// <param name="group">The boat's group of vikings</param>
@@ -1365,6 +1389,7 @@ namespace VikingVillages
 			{
 				case Phase.Boarding:
 					Hold();
+					WelcomeRiders();
 					// A quest's boat waits for its crew to pack, and sets off without asking a player along, since its crew
 					// is soon gone from the world (see UpdateQuestOutbound)
 					if (CrewAboard() >= Crew.Count || PhaseSeconds > (OnQuest() ? QuestBoardTime : BoardTime + 10f))
@@ -1520,6 +1545,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			WelcomeRiders();
 			// A Sailing ship can steer itself in place of its way (see SailingShip.Steer)
 			if (Sailing != null && Sailing.Steer(dt))
 			{
@@ -1788,10 +1814,45 @@ namespace VikingVillages
 		private const float QuestGoneWait = 3f;
 
 		/// <summary>
+		/// The players the one at the helm of a quest's boat setting out has welcomed aboard (see WelcomeRiders)
+		/// </summary>
+		private readonly HashSet<ZDOID> welcomed = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// Has the one at the helm of a quest's boat setting out welcome each player who comes aboard, once, telling them
+		/// they'll be put ashore on the far side - with a player on board, its crew rides the boat there rather than being
+		/// gone at sea (see VillageLife.SailedAway). A boat whose road ends at sea puts nobody ashore, so it says nothing
+		/// </summary>
+		private void WelcomeRiders()
+		{
+			if (!OnQuest() || Homeward() || Ship.m_players.Count == 0 || EndsAtSea())
+			{
+				return;
+			}
+			Character helm = SpeakerAboard();
+			if (helm == null)
+			{
+				return;
+			}
+			foreach (Player player in Ship.m_players)
+			{
+				if (player != null && welcomed.Add(player.GetZDOID()))
+				{
+					VikingSpeech.Say(helm, QuestSpeech.RideAlong(player.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " came aboard " + Key + ", setting out on a quest, and rides along to the far shore");
+					TestLog.Count("Boats", "players riding along on a quest");
+					return;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Looks after a quest's boat setting out once nobody of its crew is on it - out at sea, QuestGoneOut from the shore
 		/// or farther, its crew gone from the world with the quest (see VillageLife.SailOffOnQuest), it's gone too, or left
-		/// as a ship like any other when a player is still on it, and at the shore, its crew never having got on, the
-		/// village's own is left as it was and a new one broken up, after CrewlessTime seconds
+		/// as a ship like any other when a player is still on it, as when its road ends at sea, and at the shore, its crew
+		/// never having got on, the village's own is left as it was and a new one broken up, after CrewlessTime seconds.
+		/// With a player riding along, its crew stays on board to the far shore, lets itself off and breaks it up there as
+		/// vikings on the road do (see UpdateLanding)
 		/// </summary>
 		/// <returns>True when it's crewless, so it holds still</returns>
 		private bool UpdateQuestOutbound()

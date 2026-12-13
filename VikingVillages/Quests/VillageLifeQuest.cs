@@ -871,21 +871,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the viking out of the world as it leaves on a quest - noting the quest, how it goes for the viking (see
-		/// QuestGame.OutcomeFor), the foods it comes home having eaten, the village it left and the house it calls home on it, writing its inventory to its ZDO
-		/// and handing it to the server to keep until the quest is due back (see VillageTravel)
+		/// Gets what the viking needs to leave on a quest of its village, which it's in (see QuestRide)
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <returns>The ride</returns>
+		private QuestRide QuestRideOf(QuestRecord record)
+		{
+			return(new QuestRide { Record = record, Village = VillageNames.Get(village), Farm = village.Farm, Biome = VillageCooking.VillageBiome(village) });
+		}
+
+		/// <summary>
+		/// Takes the viking out of the world as it leaves its village on a quest, from the spot its road sets out from
+		/// (see LeaveOnQuest)
 		/// </summary>
 		/// <param name="record">The quest</param>
 		private void LeaveOnQuest(QuestRecord record)
 		{
+			LeaveOnQuest(QuestRideOf(record), Vector3.zero);
+		}
+
+		/// <summary>
+		/// Takes the viking out of the world as it leaves on a quest - noting the quest, how it goes for the viking (see
+		/// QuestGame.OutcomeFor), the foods it comes home having eaten, the village it left and the house it calls home on it, writing its inventory to its ZDO
+		/// and handing it to the server to keep until the quest is due back (see VillageTravel). It needs nothing of its
+		/// village but what the ride holds, so one that sailed to the far shore with a player riding along leaves from
+		/// there, its village no longer loaded
+		/// </summary>
+		/// <param name="ride">The quest, and the village it left</param>
+		/// <param name="start">Where its road there starts, ashore past the sea it sailed across, or zero for the spot the
+		/// quest sets out from (see TravelEntry.QuestStart)</param>
+		private void LeaveOnQuest(QuestRide ride, Vector3 start)
+		{
+			QuestRecord record = ride.Record;
 			ZDO zdo = nview.GetZDO();
 			string me = VikingIdentity.Get(zdo);
 			List<ItemDrop.ItemData> carried = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest) && item.m_dropPrefab != null);
-			QuestOutcome outcome = QuestGame.OutcomeFor(humanoid, viking, record, me, carried, VillageNames.Get(village), out List<QuestMeal> lasting);
+			QuestOutcome outcome = QuestGame.OutcomeFor(humanoid, viking, record, me, carried, ride.Village, out List<QuestMeal> lasting);
 			// The village's cart goes along with the one pulling it, bringing home what it holds - and when it didn't come
 			// along, what it would have held is left behind
 			List<KeyValuePair<string, int>> cartLoot = record.PlanOf(me).CartLoot;
-			if (questCart != null && CartHitch.IsHitched(questCart, humanoid))
+			if (questCart != null && village != null && CartHitch.IsHitched(questCart, humanoid))
 			{
 				outcome.CartLoot = cartLoot;
 				VillageCarts.LeaveWithQuest(village, questCart, record.Due);
@@ -903,22 +928,23 @@ namespace VikingVillages
 			zdo.Set(VillageQuests.QuestIdKey, record.Id);
 			zdo.Set(VillageQuests.QuestGoneKey, true);
 			zdo.Set(VillageQuests.QuestPortalKey, record.ByPortal);
-			zdo.Set(VillageQuests.QuestVillageKey, village.Farm);
+			zdo.Set(VillageQuests.QuestVillageKey, ride.Farm);
 			zdo.Set(VillageQuests.QuestHomeKey, zdo.GetVec3(Village.HomeKey, Vector3.zero));
-			TripStory.Begin(zdo, VillageNames.Get(village), village.Farm, "");
+			TripStory.Begin(zdo, ride.Village, ride.Farm, "");
 			VikingItems.RemoveProps(humanoid.GetInventory());
 			ZPackage inventory = new ZPackage();
 			humanoid.GetInventory().Save(inventory);
 			zdo.Set(VikingCore.InventoryKey, inventory.GetArray());
 			long now = NetTime.Now();
 			TravelEntry entry = new TravelEntry();
-			entry.Destination = village.Farm;
-			entry.Name = VillageNames.Get(village);
+			entry.Destination = ride.Farm;
+			entry.Name = ride.Village;
 			entry.Due = record.Due;
 			entry.From = record.Exit;
+			entry.QuestStart = start;
 			entry.Unloaded = now;
 			entry.Remaining = Mathf.Max(0f, (record.Due - now) / (float)NetTime.Ticks(1f));
-			entry.Biome = VillageCooking.VillageBiome(village);
+			entry.Biome = ride.Biome;
 			entry.BoatBiome = entry.Biome;
 			entry.Unteleportable = !TravelPlanner.Teleportable(record.Item);
 			entry.QuestId = record.Id;
@@ -932,7 +958,7 @@ namespace VikingVillages
 			entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
 			VillageTravel.Queue(entry);
 			TestLog.Count("Vikings", "left on a quest");
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + " left the village at " + village.Farm.ToString("F0") + " on a quest, " + record.Kind);
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + " left the village at " + ride.Farm.ToString("F0") + " on a quest, " + record.Kind + ((start != Vector3.zero) ? ", from " + start.ToString("F0") + " past the sea" : ""));
 			nview.Destroy();
 		}
 
@@ -1187,6 +1213,13 @@ namespace VikingVillages
 		private class QuestLeaveJob : Job
 		{
 			private readonly string questId;
+
+			/// <summary>
+			/// The quest the viking is leaving on, for the debug hover text - its kind, like "RaidCrypts", and what it's for
+			/// when it's for something
+			/// </summary>
+			private readonly string questName;
+
 			private readonly string tool;
 			private readonly bool leader;
 			private readonly Vector3 exit;
@@ -1273,6 +1306,7 @@ namespace VikingVillages
 			public QuestLeaveJob(VillageLife owner, QuestRecord record, string member) : base(owner)
 			{
 				questId = record.Id;
+				questName = record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "");
 				self = member;
 				tool = record.ToolOf(member);
 				leader = (record.Members.Count > 0 && record.Members[0] == member);
@@ -1334,7 +1368,7 @@ namespace VikingVillages
 			/// <returns>Its name</returns>
 			public override string Describe()
 			{
-				return("Leaving on a quest" + (!toolDone ? ", getting a " + tool : (!suppliesDone ? ", packing food" : (!torchDone ? ", crafting a torch" : ""))));
+				return("Leaving on a quest (" + questName + ")" + (!toolDone ? ", getting a " + tool : (!suppliesDone ? ", packing food" : (!torchDone ? ", crafting a torch" : ""))));
 			}
 
 			/// <summary>
@@ -1380,7 +1414,8 @@ namespace VikingVillages
 				if (leader && !announced)
 				{
 					announced = true;
-					VikingSpeech.Say(life.humanoid, QuestSpeech.Departure(VillageQuests.DuePhrase(record)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					string line = QuestSpeech.NameTrader(QuestSpeech.Departure(record.Kind, VillageQuests.DuePhrase(record)), VillageQuests.TraderOf(life.village, record.Kind));
+					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
 				if (record.BySea && SailOff(dt, record))
 				{
@@ -1564,7 +1599,7 @@ namespace VikingVillages
 				VikingBoat mine = VikingBoat.FindFor(group, self, out int seat);
 				if (mine != null && !(leader && unbuilt && !boatsBuilt))
 				{
-					life.StartQuestBoarding(mine, seat);
+					life.StartQuestBoarding(mine, seat, record);
 					return(true);
 				}
 				if (!hasSeaEdge)

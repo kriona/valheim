@@ -73,6 +73,42 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void EveryQuestSaysWhereItsGoingAsItSetsOut()
+		{
+			foreach (QuestKind kind in System.Enum.GetValues(typeof(QuestKind)))
+			{
+				if (kind == QuestKind.None)
+				{
+					continue;
+				}
+				Assert.True(QuestSpeech.QuestDepartures.ContainsKey(kind), kind + " has no lines as it sets out");
+				Assert.NotEmpty(QuestSpeech.QuestDepartures[kind]);
+			}
+			Assert.Same(QuestSpeech.DepartureLines, QuestSpeech.DepartureLinesOf(QuestKind.None));
+			Assert.Same(QuestSpeech.QuestDepartures[QuestKind.RaidCrypts], QuestSpeech.DepartureLinesOf(QuestKind.RaidCrypts));
+		}
+
+		[Fact]
+		public void RidingAlongNamesThePlayer()
+		{
+			foreach (string line in QuestSpeech.RideAlongLines)
+			{
+				Assert.Contains(QuestSpeech.PlayerToken, line);
+			}
+			foreach (string line in QuestSpeech.RideFarewellLines)
+			{
+				Assert.Contains(QuestSpeech.PlayerToken, line);
+			}
+		}
+
+		[Fact]
+		public void DepartureNamesTheTrader()
+		{
+			string line = QuestSpeech.Fill(QuestSpeech.QuestDepartures[QuestKind.SellTreasure][0], "tomorrow", "", "", "");
+			Assert.Equal("We're taking our treasure to Hildir. Back tomorrow.", QuestSpeech.NameTrader(line, "Hildir"));
+		}
+
+		[Fact]
 		public void TalksBeforeSettingOutFitWhoIsGoing()
 		{
 			List<string> none = new List<string>();
@@ -172,6 +208,12 @@ namespace VikingVillages.Tests
 		public void LinesOnlyUseTokensThatAreFilledIn()
 		{
 			List<string> lines = new List<string>(QuestSpeech.DepartureLines);
+			foreach (string[] own in QuestSpeech.QuestDepartures.Values)
+			{
+				lines.AddRange(own);
+			}
+			lines.AddRange(QuestSpeech.RideAlongLines);
+			lines.AddRange(QuestSpeech.RideFarewellLines);
 			lines.AddRange(QuestSpeech.AloneLines);
 			lines.AddRange(QuestSpeech.MournLines);
 			lines.AddRange(QuestSpeech.CompanionMournLines);

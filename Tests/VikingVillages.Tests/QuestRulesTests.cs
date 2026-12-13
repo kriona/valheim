@@ -459,7 +459,12 @@ namespace VikingVillages.Tests
 		public void DepartureSaysWhenTheyreBack()
 		{
 			Assert.Equal("Back tomorrow.", QuestSpeech.Fill("Back {when}.", "tomorrow", "", "", ""));
-			foreach (string line in QuestSpeech.DepartureLines)
+			List<string> lines = new List<string>(QuestSpeech.DepartureLines);
+			foreach (string[] own in QuestSpeech.QuestDepartures.Values)
+			{
+				lines.AddRange(own);
+			}
+			foreach (string line in lines)
 			{
 				Assert.Contains(QuestSpeech.WhenToken, line);
 			}
