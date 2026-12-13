@@ -106,13 +106,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a city's PC viking fighting, outside a raid, call the city up once too few of its PC vikings are awake and
-		/// fighting while others sleep (see CityAlarm), waking them all - slaughtering livestock isn't fighting (see
-		/// AfterFoe), and one out past where its fellows would come (see BeyondCall), like outside the walls at night,
-		/// calls nobody
+		/// fighting while others sleep - fewer than the enemies they're after take, by the viking's own weighing of each
+		/// (see CityAlarm and HelpWanted) - waking them all. Slaughtering livestock isn't fighting (see AfterFoe), and one
+		/// out past where its fellows would come (see BeyondCall), like outside the walls at night, calls nobody
 		/// </summary>
 		private void UpdateTooFewFighting()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
+			if (village == null || viking == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
 			{
 				return;
 			}
@@ -123,6 +123,7 @@ namespace VikingVillages
 			}
 			int fighting = 0;
 			int asleep = 0;
+			HashSet<Character> foes = new HashSet<Character>();
 			foreach (VillageLife other in All)
 			{
 				if (other.village != village || !other.active || other.Peaceful())
@@ -136,15 +137,26 @@ namespace VikingVillages
 				else if (other.AfterFoe())
 				{
 					fighting++;
+					foes.Add(other.ai.m_targetCreature);
 				}
 			}
-			if (!CityAlarm.Calls(fighting, asleep))
+			// Weighing the enemies up is the costly part, and a fight that wouldn't call even short-handed needs none
+			if (!CityAlarm.Calls(fighting, int.MaxValue, asleep))
+			{
+				return;
+			}
+			int needed = 0;
+			foreach (Character foe in foes)
+			{
+				needed += HelpWanted(viking.FightersNeeded(foe));
+			}
+			if (!CityAlarm.Calls(fighting, needed, asleep))
 			{
 				return;
 			}
 			lastTooFewCall[village.Zdo.m_uid] = Time.time;
 			lastAlarm = Time.time;
-			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting and " + asleep + " asleep");
+			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting where " + foes.Count + " enemies take " + needed + ", and " + asleep + " asleep");
 			VikingSpeech.SayFirst(humanoid, CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 			VillageSignals.SendAlarm(village);
 		}

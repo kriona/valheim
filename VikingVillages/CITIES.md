@@ -638,10 +638,10 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Combat
 
-- ✅When the city is attacked outside a raid, each enemy draws only as many PC Vikings as it takes to fight it, while the rest carry on. The gate guards on watch are the first to take on an enemy outside the walls - the tower guards and everyone else leave it to them, joining only when there are too few gate guards near it (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md). Those on the walls prefer to stay on them, Adventurers go to the gate guards, and only when 5 or fewer are left fighting is the whole city called up
+- ✅When the city is attacked outside a raid, each enemy draws only as many PC Vikings as it takes to fight it, while the rest carry on. The gate guards on watch are the first to take on an enemy outside the walls - the tower guards and everyone else leave it to them, joining only when there are too few gate guards near it (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md). Those on the walls prefer to stay on them, Adventurers go to the gate guards, and only when 5 or fewer are left fighting, too few for the enemies they're up against, is the whole city called up
 - ✅At night, outside a raid, the Vikings don't fight outside the walls: those inside leave the monsters out there to the Vikings up on the walls, who shoot them, and one caught outside runs in through the gates, which close behind them (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
 - ✅NPC Vikings on the farms run into the city. Inside, they're alert but carry on with their work, and only run and hide once an enemy is inside the walls. A Farmer with work left in the fields waits inside the nearest gate until no enemy is near, then goes back out (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
-- ✅Sleeping Vikings stay asleep through a fight - once 5 or fewer PC Vikings are awake and in the fight, they shout and wake everyone, and each Viking woken shouts to wake others
+- ✅Sleeping Vikings stay asleep through a fight - once 5 or fewer PC Vikings are awake and in the fight, and that's fewer than the enemies they're fighting take, they shout and wake everyone, and each Viking woken shouts to wake others. A lone fuling, which draws 2, never wakes the city
 - ✅Vikings with bows shoot monsters outside the city wall - never through the walls, never hitting the walls' pieces, and picking off monsters trapped in the moat
 
 ### Hazards

@@ -2,8 +2,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's "too few fighting" call (see CITIES.md's Combat) - its sleeping vikings sleep through a fight until 5
-	/// or fewer of its PC vikings are awake and in it, when one of those shouts and wakes everyone, and the woken shout
-	/// to wake the others
+	/// or fewer of its PC vikings are awake and in it, fewer than the enemies they're after take, when one of those
+	/// shouts and wakes everyone, and the woken shout to wake the others
 	/// </summary>
 	internal static class CityAlarm
 	{
@@ -37,15 +37,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether a city's PC vikings call the rest up - some are fighting, no more than TooFew, and some are
-		/// asleep
+		/// Checks whether a city's PC vikings call the rest up - some are fighting, no more than TooFew and fewer than the
+		/// enemies they're after take, and some are asleep
 		/// </summary>
 		/// <param name="fighting">How many of its PC vikings are awake and fighting</param>
+		/// <param name="needed">How many vikings the enemies they're after take together, each as many as go after it
+		/// (see VillageLife.HelpWanted)</param>
 		/// <param name="asleep">How many of its PC vikings are asleep</param>
 		/// <returns>True when they do</returns>
-		internal static bool Calls(int fighting, int asleep)
+		internal static bool Calls(int fighting, int needed, int asleep)
 		{
-			return(fighting > 0 && fighting <= TooFew && asleep > 0);
+			return(fighting > 0 && fighting <= TooFew && fighting < needed && asleep > 0);
 		}
 	}
 }
