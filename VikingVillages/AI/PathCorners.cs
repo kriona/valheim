@@ -74,7 +74,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log whether the straight way from a viking to the point it walks at stays on the navmesh -
-		/// a way that leaves it runs across something the navmesh goes around, like a table's corner
+		/// a way that leaves it runs across something the navmesh goes around, like a table's corner - and the navmesh
+		/// the way starts from when that's away from the viking (see StartNote)
 		/// </summary>
 		/// <param name="ai">The viking's AI</param>
 		/// <param name="from">Where the viking stands</param>
@@ -87,11 +88,52 @@ namespace VikingVillages
 			{
 				return("");
 			}
+			string start = StartNote(ai.m_pathAgentType, from);
 			if (LeavesNavmesh(ai, from, to, out float along))
 			{
-				return(", its way there leaving the navmesh " + along.ToString("F1") + "m on");
+				return(", its way there leaving the navmesh " + along.ToString("F1") + "m on" + start);
 			}
-			return(", its way there on the navmesh");
+			return(", its way there on the navmesh" + start);
+		}
+
+		/// <summary>
+		/// How far the navmesh a viking's path or way starts from can be from the viking before the log names it, in
+		/// meters (see StartNote)
+		/// </summary>
+		internal const float StartNoteReach = 0.5f;
+
+		/// <summary>
+		/// How far from a point the game looks for the navmesh to start a path from, one after another until it finds
+		/// some, in meters (see Pathfinding.SnapToNavMesh)
+		/// </summary>
+		private static readonly float[] SnapRanges = { 1.5f, 3f, 6f, 12f };
+
+		/// <summary>
+		/// Names for the log the navmesh a path or way from a viking starts from, when it's more than StartNoteReach from
+		/// the viking - the nearest within the first of SnapRanges that has any, as the game starts a path - so a whole
+		/// path or a way on the navmesh that starts across a rail or a wall from the viking shows
+		/// </summary>
+		/// <param name="agent">The agent the viking walks as</param>
+		/// <param name="from">Where the viking stands</param>
+		/// <returns>The words, like ", starting at the navmesh at (...), 1.3m from the viking", or nothing when it starts
+		/// within StartNoteReach or there's no navmesh near</returns>
+		internal static string StartNote(Pathfinding.AgentType agent, Vector3 from)
+		{
+			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(agent) : null);
+			if (settings == null)
+			{
+				return("");
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			foreach (float range in SnapRanges)
+			{
+				if (NavMesh.SamplePosition(from, out NavMeshHit hit, range, filter))
+				{
+					float distance = Vector3.Distance(from, hit.position);
+					return((distance > StartNoteReach) ? ", starting at the navmesh at " + hit.position.ToString("F1") + ", " + distance.ToString("F1") + "m from the viking" : "");
+				}
+			}
+			return("");
 		}
 	}
 }

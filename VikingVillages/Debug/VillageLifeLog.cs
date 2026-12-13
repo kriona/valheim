@@ -2181,7 +2181,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
 		/// within the bounds of the house the thing stands in (see Village.HouseAround), whether the viking has a whole
-		/// path to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't,
+		/// path to it, with the navmesh the path starts from when that's away from the viking (see PathCorners.StartNote),
+		/// and to the village's open ground, whether the spot has one to the open ground and, when it hasn't,
 		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles) and where its own patch of navmesh
 		/// ends toward the open ground (see DescribePatchEnd), how long ago the zones under the
 		/// viking, the spot and the rally point were loaded here (see ZonesLoadedNote), whether the viking stands off its
@@ -2228,7 +2229,7 @@ namespace VikingVillages
 				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int outer, out bool wholeFromDoor);
 				TestLog.Count("Spots in a house out of reach, by the way from its outer doors", HouseWayTrouble(outer, wholeFromDoor));
 			}
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", " + ZonesLoadedNote(spot, "the spot's", true) + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it" + PathCorners.StartNote(Pathfinding.AgentType.Humanoid, position) + " and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", " + ZonesLoadedNote(spot, "the spot's", true) + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
 		}
 
 		/// <summary>
