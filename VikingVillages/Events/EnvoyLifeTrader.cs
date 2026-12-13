@@ -166,6 +166,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has the trader, on its owner, pick again what it does when it's only standing at its stall, so it goes over to
+		/// a city's Merchant calling it at once, or back to its stall once the call has ended (see CityTraderCall)
+		/// </summary>
+		public void Called()
+		{
+			if (nview != null && nview.IsValid() && nview.IsOwner() && IsPartyTrader() && doing == Doing.PartyStall)
+			{
+				SetDoing(Doing.Choose);
+			}
+		}
+
+		/// <summary>
 		/// Asks the trader's owner to change its stock - taking a set out for a buy, which it answers, or putting one in
 		/// for a sale
 		/// </summary>
@@ -667,11 +679,16 @@ namespace VikingVillages
 		/// Gets its spot at the stall, as a party of vikings picks theirs - for the trader VillageLife.StallFromFire from
 		/// the village's gathering fire, toward where the cart was set down, and for the guard VillageLife.GuardBeside to
 		/// the side of it - or at a city, in the Merchant's shop, the trader on its floor and the guard beside the trader,
-		/// noted on the trader for a guard of either kind to stand beside (see VillageLife.BesideTrader)
+		/// noted on the trader for a guard of either kind to stand beside (see VillageLife.BesideTrader) - and for the
+		/// trader, beside the city's Merchant while they call it over to trade (see CityTraderCall)
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 PartyStallSpot()
 		{
+			if (IsPartyTrader() && village.IsCity() && CityTraderCall.Spot(nview.GetZDO(), transform.position, out Vector3 called))
+			{
+				return(called);
+			}
 			if (hasPartyStall)
 			{
 				return(partyStall);

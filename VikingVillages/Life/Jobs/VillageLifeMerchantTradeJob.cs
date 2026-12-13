@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// carries - in this order, one kind a trip: selling the village's treasure, selling what the chests hold past what
 		/// the village keeps (see TraderVillage.Kept), selling what lies on the village's dump pile, and buying what it
 		/// needs (see TradeWants) with the coins in its chests. Only what the merchant trades, and never gear, a circlet
-		/// or belt, or coins
+		/// or belt, or coins. A city's Merchant strikes a deal in their shop instead (see FindCityTraderDeal)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to trade</returns>
 		private Job FindMerchantTradeWork()
@@ -85,6 +85,11 @@ namespace VikingVillages
 				wares[ware.Prefab] = ware;
 			}
 			List<Container> chests = UsableChests();
+			// A city's Merchant stays in their shop and calls the trader over, the deal settled through the city's chests
+			if (village.IsCity())
+			{
+				return(FindCityTraderDeal(merchant, wares, chests));
+			}
 			List<Fetch> fetches = TreasureFetches(chests, wares);
 			if (fetches.Count == 0)
 			{
@@ -177,7 +182,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry - or for a city, only its excess (see CityExcess)
+		/// as much as it can carry
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -193,9 +198,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city sells only its excess (see CityExcess)
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
-				int kept = (village.IsCity() ? CityExcess.Kept(pair.Key, ware.Item.m_shared.m_maxStackSize) : TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize));
+				int kept = TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize);
 				int sets = TraderVillage.SurplusSets(pair.Value, kept, ware.Set);
 				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
 				if (setWeight > 0f)
@@ -710,15 +714,28 @@ namespace VikingVillages
 			{
 				ForgetGoalStep(village);
 			}
-			if ((sold > 0 || bought > 0) && StoreGui.instance != null && Player.GetClosestPlayer(transform.position, VikingSpeech.TalkCull) != null)
-			{
-				(bought > 0 ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.WaresBody().transform.position, Quaternion.identity);
-			}
-			if (sold > 0 || bought > 0)
-			{
-				DvergrTraderLook.Gesture(merchant.WaresBody(), ((bought > 0) ? DvergrTraderLook.SellGesture : DvergrTraderLook.BuyGesture));
-			}
+			ShowTradeEffects(merchant, sold > 0, bought > 0);
 			Plugin.Log.LogInfo(LogName() + " traded with the trader at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
+		}
+
+		/// <summary>
+		/// Plays the game's buy or sell sound at the merchant for a trade, when a player is near, and has one of the game's
+		/// Dvergr gesture for it
+		/// </summary>
+		/// <param name="merchant">The merchant</param>
+		/// <param name="sold">Whether the village sold anything</param>
+		/// <param name="bought">Whether the village bought anything</param>
+		private void ShowTradeEffects(IWares merchant, bool sold, bool bought)
+		{
+			if (!sold && !bought)
+			{
+				return;
+			}
+			if (StoreGui.instance != null && Player.GetClosestPlayer(transform.position, VikingSpeech.TalkCull) != null)
+			{
+				(bought ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.WaresBody().transform.position, Quaternion.identity);
+			}
+			DvergrTraderLook.Gesture(merchant.WaresBody(), (bought ? DvergrTraderLook.SellGesture : DvergrTraderLook.BuyGesture));
 		}
 
 		/// <summary>
@@ -737,8 +754,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A trip to the merchant - fetching what to sell or pay with from the village's chests or its dump pile, walking up
-		/// to the merchant and trading (see TradeWith), and for a city's Merchant, shaking their hand after (see
-		/// ShakeHandsWith)
+		/// to the merchant and trading (see TradeWith)
 		/// </summary>
 		private class MerchantTradeJob : Job
 		{
@@ -805,12 +821,6 @@ namespace VikingVillages
 					return(false);
 				}
 				life.TradeWith(merchant, buys);
-				// A city's Merchant shakes on it, once this trip's job is over
-				if (life.IsCityMerchant())
-				{
-					Character trader = merchant.WaresBody();
-					life.Later(0f, () => life.ShakeHandsWith(trader, "after trading with the wandering trader"));
-				}
 				return(true);
 			}
 

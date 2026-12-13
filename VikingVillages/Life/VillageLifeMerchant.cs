@@ -226,6 +226,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has the merchant, on its owner, pick again what it does when it's only standing at its spot, so it goes over to
+		/// a city's Merchant calling it at once, or back to its spot once the call has ended (see CityTraderCall)
+		/// </summary>
+		public void Called()
+		{
+			if (nview.IsValid() && nview.IsOwner() && IsMerchant() && job is IdleJob)
+			{
+				Interrupt("the city's Merchant calling it over");
+			}
+		}
+
+		/// <summary>
 		/// Has the merchant stand still facing a player who has its wares open, on its owner, for BrowseHold seconds -
 		/// held the way it faces a player who talks to it, so it doesn't walk off, even once its time to leave has come,
 		/// until they close them. Not in danger (see InDanger), nor once the other of its party has died
@@ -464,11 +476,16 @@ namespace VikingVillages
 		/// Gets the merchant's spot by the fire - StallFromFire from the village's gathering fire, toward where the cart was
 		/// set down, on ground a viking can stand on - or else the village's middle. For the guard, the spot beside the
 		/// merchant's. At a city, the party's spot in the Merchant's shop (see CityShopSpot and GuardShopSpot), but the one
-		/// by the plaza's fire while a Dvergr envoy's mages keep with the Merchant
+		/// by the plaza's fire while a Dvergr envoy's mages keep with the Merchant - and for the merchant, beside the city's
+		/// Merchant while they call it over to trade (see CityTraderCall)
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 StallSpot()
 		{
+			if (IsMerchant() && village.IsCity() && CityTraderCall.Spot(nview.GetZDO(), transform.position, out Vector3 called))
+			{
+				return(called);
+			}
 			// At a city, the party keeps to the Merchant's shop, but to the plaza while the Dvergr envoy's mages are there
 			if (village.IsCity() && !EnvoyLife.Keeping(village, Envoy.CityMerchant))
 			{

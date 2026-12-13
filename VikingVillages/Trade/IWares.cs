@@ -41,6 +41,12 @@ namespace VikingVillages
 		void Browse();
 
 		/// <summary>
+		/// Has the trader, on its owner, pick again what it does when it's only standing at its spot, so it goes over to
+		/// a city's Merchant calling it at once, or back to its spot once the call has ended (see CityTraderCall)
+		/// </summary>
+		void Called();
+
+		/// <summary>
 		/// Asks the trader's owner to change its stock - taking a set out for a buy, which it answers (see
 		/// TraderWindow.Traded), or putting one in for a sale
 		/// </summary>
