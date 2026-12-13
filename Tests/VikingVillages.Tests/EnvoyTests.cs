@@ -100,33 +100,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Ambassador's talk with an Elsa about being a fire, ice or support mage is only had by an
-		/// Ambassador of that kind, the mark left out of what's said
-		/// </summary>
-		[Fact]
-		public void TheElsaTalksGoByTheAmbassadorsKindOfMage()
-		{
-			foreach (string prefab in EnvoyAmbassador.Prefabs)
-			{
-				Dictionary<string, string> values = EnvoySpeech.WithMage(EnvoySpeech.Values("", "Ashby", "", "", false), prefab);
-				List<string> firsts = new List<string>();
-				foreach (string[] talk in EnvoySpeech.AmbassadorElsaTalks)
-				{
-					if (System.Array.TrueForAll(talk, (string line) => EnvoySpeech.Fits(line, values)))
-					{
-						firsts.Add(EnvoySpeech.Fill(talk[0], values));
-					}
-				}
-				Assert.Equal(prefab == "DvergerMageFire", firsts.Exists((string line) => line.StartsWith("I am a fire mage")));
-				Assert.Equal(prefab == "DvergerMageIce", firsts.Exists((string line) => line.StartsWith("I work with ice")));
-				Assert.Equal(prefab == "DvergerMageSupport", firsts.Exists((string line) => line.StartsWith("I can mend a wound")));
-				Assert.All(firsts, (string line) => Assert.DoesNotContain("mage}", line));
-			}
-			Dictionary<string, string> plain = EnvoySpeech.Values("", "Ashby", "", "", false);
-			Assert.DoesNotContain(EnvoySpeech.AmbassadorElsaTalks, (string[] talk) => talk[0].Contains("mage}") && EnvoySpeech.Fits(talk[0], plain));
-		}
-
-		/// <summary>
 		/// Checks that a point counts as near the envoy's road by its distance from the nearest point along it, ends
 		/// included, rather than from the line running on past them
 		/// </summary>
@@ -311,7 +284,7 @@ namespace VikingVillages.Tests
 			lines.AddRange(GameDvergrSpeech.Introductions);
 			lines.AddRange(GameDvergrSpeech.AmbassadorIntroductions);
 			lines.AddRange(GameDvergrSpeech.Answers);
-			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.JarlTalks, EnvoySpeech.AmbassadorTalks, EnvoySpeech.ElsaJarlTalks, EnvoySpeech.AmbassadorElsaTalks, EnvoySpeech.MerchantTalks };
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.MerchantTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
 			foreach (string[][] list in talks)
@@ -451,24 +424,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Ambassador and the other mage keeping with the Jarl each have their own talks with the Jarl,
-		/// and talk of the cold besides only when the Jarl is an Elsa
-		/// </summary>
-		[Fact]
-		public void JarlTalksGoByMageAndJarl()
-		{
-			Assert.Same(EnvoySpeech.AmbassadorTalks, EnvoySpeech.JarlTalksFor(true, false));
-			Assert.Same(EnvoySpeech.JarlTalks, EnvoySpeech.JarlTalksFor(false, false));
-			string[][] ambassadorElsa = EnvoySpeech.JarlTalksFor(true, true);
-			Assert.Equal(EnvoySpeech.AmbassadorTalks.Length + EnvoySpeech.AmbassadorElsaTalks.Length, ambassadorElsa.Length);
-			Assert.Contains(EnvoySpeech.AmbassadorElsaTalks[0], ambassadorElsa);
-			Assert.DoesNotContain(EnvoySpeech.ElsaJarlTalks[0], ambassadorElsa);
-			string[][] mageElsa = EnvoySpeech.JarlTalksFor(false, true);
-			Assert.Contains(EnvoySpeech.ElsaJarlTalks[0], mageElsa);
-			Assert.Contains(EnvoySpeech.JarlTalks[0], mageElsa);
-		}
-
-		/// <summary>
 		/// Checks that the envoy's Dvergr, visiting, never tell a player they're far from home
 		/// </summary>
 		[Fact]
@@ -494,7 +449,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EachBiomeHasItsLines()
 		{
-			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.AmbassadorTalks, EnvoySpeech.AmbassadorElsaTalks, EnvoySpeech.ElsaJarlTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
 			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.AmbassadorFarewells, EnvoySpeech.AmbassadorAnswers, EnvoySpeech.AmbassadorBusy, EnvoySpeech.AmbassadorIdleTalk, EnvoySpeech.AmbassadorGreets, EnvoySpeech.AmbassadorGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };

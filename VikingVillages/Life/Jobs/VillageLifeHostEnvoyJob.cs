@@ -52,9 +52,20 @@ namespace VikingVillages
 		/// <returns>The Jarl's first name (see VikingNames.CallName), or "" when the Jarl isn't loaded</returns>
 		internal static string CityJarlName(Village city)
 		{
+			return(CityProfessionName(city, CityProfessions.Profession.Jarl));
+		}
+
+		/// <summary>
+		/// Finds the first name of a city's Viking of a profession, loaded on this client, whichever client runs them
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="profession">The profession</param>
+		/// <returns>Their first name (see VikingNames.CallName), or "" when none is loaded</returns>
+		internal static string CityProfessionName(Village city, CityProfessions.Profession profession)
+		{
 			foreach (VillageLife life in All)
 			{
-				if (life != null && life.village == city && life.nview != null && life.nview.IsValid() && !life.humanoid.IsDead() && CityProfessions.Of(life.nview.GetZDO()) == CityProfessions.Profession.Jarl)
+				if (life != null && life.village == city && life.nview != null && life.nview.IsValid() && !life.humanoid.IsDead() && CityProfessions.Of(life.nview.GetZDO()) == profession)
 				{
 					return(VikingNames.CallName(life.humanoid));
 				}
@@ -290,12 +301,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the mage it's talking with
+			/// Finds who it looks at in its talk - whoever spoke last (see EnvoyTalk.LookAt)
 			/// </summary>
-			/// <returns>The mage, or null</returns>
+			/// <returns>Who it looks at, or null with no talk</returns>
 			public override Character Focus()
 			{
-				return((talk != null) ? talk.Envoy : null);
+				return((talk != null) ? talk.LookAt(life.humanoid) : null);
 			}
 
 			/// <summary>
@@ -456,7 +467,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Ends its talk for both, when it's having one
+			/// Leaves its talk, when it's having one - ending it for the mage it's with, or going on without it when it only
+			/// joined in (see EnvoyTalk.Leave)
 			/// </summary>
 			private void EndTalk()
 			{
@@ -464,7 +476,7 @@ namespace VikingVillages
 				{
 					return;
 				}
-				talk.End();
+				talk.Leave(life.humanoid);
 				talk = null;
 				SetMode(VikingPoses.TalkMode.None);
 			}

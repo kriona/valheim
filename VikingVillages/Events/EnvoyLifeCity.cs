@@ -13,8 +13,8 @@ namespace VikingVillages
 	internal partial class EnvoyLife
 	{
 		/// <summary>
-		/// How likely a mage keeping with the Merchant or the Jarl is to talk with them, or to stand at its spot, when it
-		/// picks what to do
+		/// How likely a mage keeping with the Merchant is to talk with them, or to stand at its spot, when it picks what to
+		/// do
 		/// </summary>
 		private const float HostTalkWeight = 50f;
 		private const float HostSpotWeight = 50f;
@@ -231,10 +231,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what it does by day in a city - one keeping with the Merchant or the Jarl talking with them, once they've
-		/// come to their place in their house, or standing at its spot there, and one strolling the city going into a shop, talking with the shopkeeper once it's
-		/// in one, strolling, talking with whoever's near or standing about - and a Dvergr viking or rogue sitting a while
-		/// in a tavern too, when one has a free chair (see PickTavernSeat)
+		/// Picks what it does by day in a city - one keeping with the Merchant talking with them, once they've come to
+		/// their place in their shop, or standing at its spot there, the Ambassador holding its talks with the Jarl and
+		/// the other mage sitting with them (see ChooseWithJarl), and one strolling the city going into a shop, talking
+		/// with the shopkeeper once it's in one, strolling, talking with whoever's near or standing about - and a Dvergr
+		/// viking or rogue sitting a while in a tavern too, when one has a free chair (see PickTavernSeat)
 		/// </summary>
 		private void ChooseInCity()
 		{
@@ -243,12 +244,14 @@ namespace VikingVillages
 			{
 				VillageLife host = VillageLife.CityHost(village, (task == Envoy.CityMerchant) ? CityProfessions.Profession.Merchant : CityProfessions.Profession.Jarl);
 				bool free = (host != null && host.HostsEnvoySettled() && Utils.DistanceXZ(host.transform.position, transform.position) <= ShopTalkReach);
+				if (task == Envoy.CityJarl)
+				{
+					ChooseWithJarl(host, free);
+					return;
+				}
 				if (free && Random.value * (HostTalkWeight + HostSpotWeight) < HostTalkWeight)
 				{
-					// The Jarl is an Elsa whatever their byname, and the Dvergr talk of the cold with her among the rest
-					bool elsa = (task == Envoy.CityJarl && VikingNames.IsElsa(VikingNames.Get(host.Body())));
-					string[][] talks = ((task == Envoy.CityMerchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.JarlTalksFor(IsAmbassador(), elsa));
-					string[] lines = EnvoySpeech.PickTalk(talks, EnvoySpeech.WithMage(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()), Utils.GetPrefabName(gameObject)));
+					string[] lines = EnvoySpeech.PickTalk(EnvoySpeech.MerchantTalks, EnvoySpeech.WithMage(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()), Utils.GetPrefabName(gameObject)));
 					if (lines != null)
 					{
 						EnvoyTalk session = new EnvoyTalk(character, host.Body(), true, lines);

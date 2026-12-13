@@ -74,6 +74,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has the viking join in a talk from its chair while it hosts the envoy's mages - the Jarl's spouse in the
+		/// Ambassador's talks with the Jarl - turning to whoever speaks, and leaving its job as it is when it isn't sitting
+		/// </summary>
+		/// <param name="session">The talk</param>
+		/// <returns>True when it joined in</returns>
+		public bool JoinFromSeat(EnvoyTalk session)
+		{
+			return(job is HostEnvoyJob host && host.TakeTalk(session));
+		}
+
+		/// <summary>
 		/// Takes the envoy's gift, carried for the village's chests
 		/// </summary>
 		/// <param name="template">The item</param>

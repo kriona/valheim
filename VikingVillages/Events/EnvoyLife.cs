@@ -1152,7 +1152,8 @@ namespace VikingVillages
 				{
 					return;
 				}
-				until = Time.time + Random.Range(SpotTimeMin, SpotTimeMax);
+				until = Time.time + ((spotFor >= 0f) ? spotFor : Random.Range(SpotTimeMin, SpotTimeMax));
+				spotFor = -1f;
 			}
 			ai.StopMoving();
 			if (Time.time >= until)
@@ -1262,7 +1263,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			Face(other.transform.position);
+			Face(talk.LookAt(character).transform.position);
 			SetTalkMode((talk.Speaker() == character) ? VikingPoses.TalkMode.Speaking : VikingPoses.TalkMode.Listening);
 			talk.Tick();
 		}
@@ -1421,13 +1422,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends its talk, for the village's viking too
+		/// Leaves its talk - ending it for the village's viking too, or going on without it when it only joined in (see
+		/// EnvoyTalk.Leave)
 		/// </summary>
 		private void EndTalk()
 		{
 			if (talk != null)
 			{
-				talk.End();
+				talk.Leave(character);
 				talk = null;
 			}
 			SetTalkMode(VikingPoses.TalkMode.None);

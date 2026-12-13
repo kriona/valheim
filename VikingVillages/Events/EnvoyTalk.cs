@@ -6,10 +6,13 @@ namespace VikingVillages
 	/// <summary>
 	/// A talk between one of a Dvergr envoy and one of the village's vikings, which the envoy's life (see EnvoyLife) and
 	/// the village viking's job (see VillageLife.EnvoyTalkJob) share - the one who started it walks up to the other, then
-	/// they take turns to speak a line each, the one who started it first
+	/// they take turns to speak a line each, the one who started it first. A talk can be given who says each line instead,
+	/// for one more than two have, like the Ambassador's in the Jarl's house (see EnvoyLife.StartCouncilTalk) - the two it's
+	/// between and others joining in, each of whom can leave it without ending it for the rest
 	/// </summary>
 	/// <remarks>
-	/// The envoy's side runs the turns, so a talk only goes on while both are run by the same client
+	/// The envoy's side runs the turns, so a talk only goes on while both are run by the same client. The others' lines
+	/// are said whichever client runs them, and left out once they've gone
 	/// </remarks>
 	internal class EnvoyTalk
 	{
@@ -58,6 +61,24 @@ namespace VikingVillages
 		public readonly System.Action Done;
 
 		/// <summary>
+		/// Who says each line, for a talk given them, or null for one the two take turns in - and who said the last line
+		/// </summary>
+		private readonly Character[] speakers;
+		private Character lastSpeaker;
+
+		/// <summary>
+		/// Starts a talk given who says each line, the envoy's one starting it
+		/// </summary>
+		/// <param name="envoy">The envoy's one, who runs the talk</param>
+		/// <param name="villager">The village's viking it's with</param>
+		/// <param name="lines">What they say</param>
+		/// <param name="lineSpeakers">Who says each line - the two, or others joining in</param>
+		public EnvoyTalk(Character envoy, Character villager, string[] lines, Character[] lineSpeakers) : this(envoy, villager, true, lines)
+		{
+			speakers = lineSpeakers;
+		}
+
+		/// <summary>
 		/// Starts a talk
 		/// </summary>
 		/// <param name="envoy">The envoy's one</param>
@@ -81,7 +102,26 @@ namespace VikingVillages
 		/// <returns>The speaker</returns>
 		public Character Speaker()
 		{
+			if (speakers != null)
+			{
+				return((Said < speakers.Length) ? speakers[Said] : lastSpeaker);
+			}
 			return(((Said % 2 == 0) == EnvoyLeads) ? Envoy : Villager);
+		}
+
+		/// <summary>
+		/// Finds who one in the talk looks at - whoever said the last line, or the other of the two when that was itself
+		/// or no one has spoken yet
+		/// </summary>
+		/// <param name="self">The one looking</param>
+		/// <returns>Who it looks at</returns>
+		public Character LookAt(Character self)
+		{
+			if (lastSpeaker != null && lastSpeaker != self && CanSpeak(lastSpeaker))
+			{
+				return(lastSpeaker);
+			}
+			return((self == Envoy) ? Villager : Envoy);
 		}
 
 		/// <summary>
@@ -113,6 +153,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether one given a line is still there to say it, whichever client runs it
+		/// </summary>
+		/// <param name="character">The one</param>
+		/// <returns>True when it's alive and loaded</returns>
+		private static bool CanSpeak(Character character)
+		{
+			return(character != null && !character.IsDead() && character.m_nview != null && character.m_nview.IsValid());
+		}
+
+		/// <summary>
 		/// Notes that the one who started it has reached the other, starting the turns with its first line
 		/// </summary>
 		public void Meet()
@@ -129,13 +179,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the one whose turn it is say the next line once its turn comes, calling the other by its first name when
 		/// it has one (see VikingNames.CallName), and ends the talk once every line has had its turn, running what
-		/// happens then
+		/// happens then. A line given to one who has gone is left out
 		/// </summary>
 		public void Tick()
 		{
 			if (Over || !Met || Time.time < NextTurn)
 			{
 				return;
+			}
+			while (speakers != null && Said < Lines.Length && !CanSpeak(Speaker()))
+			{
+				Said++;
 			}
 			if (Said >= Lines.Length)
 			{
@@ -155,6 +209,7 @@ namespace VikingVillages
 			{
 				VikingPoses.Gesture(speaker);
 			}
+			lastSpeaker = speaker;
 			Said++;
 			NextTurn = Time.time + Random.Range(TurnTimeMin, TurnTimeMax);
 		}
@@ -165,6 +220,19 @@ namespace VikingVillages
 		public void End()
 		{
 			Over = true;
+		}
+
+		/// <summary>
+		/// Leaves the talk - ending it when it's one of the two it's between, and otherwise going on without the one who
+		/// left, whose lines are said anyway while it's there
+		/// </summary>
+		/// <param name="who">The one leaving</param>
+		public void Leave(Character who)
+		{
+			if (who == Envoy || who == Villager)
+			{
+				End();
+			}
 		}
 	}
 }

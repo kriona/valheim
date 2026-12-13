@@ -197,72 +197,9 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The talks a city's envoy's mages start with the Jarl in the Jarl's house, and with the Merchant in their shop, a
-		/// line each in turn
+		/// The talks a city's envoy's mages start with the Merchant in their shop, a line each in turn - those keeping with
+		/// the Jarl follow the Ambassador's talks instead (see EnvoyCouncilSpeech)
 		/// </summary>
-		internal static readonly string[][] JarlTalks =
-		{
-			new[] { "Your walls are good stone, Jarl. Not bad at all, for Vikings.", "We built them to last.", "Last? Give them a few centuries, then we'll talk." },
-			new[] { "{mistlands}The mist keeps growing, and the seekers with it. We could use a few friends.", "Then our gates are open to you, if you need them.", "Good. I'll tell the others. They'll grumble, but they'll be glad." },
-			new[] { "This mead of yours is strong stuff. My head's spinning already.", "The finest in the land.", "The second finest. But don't tell your Brewer I said so." },
-			new[] { "We could use more copper, Jarl. A great deal more copper.", "We'll send what we can spare.", "Spare a bit more than that, and we'll get along fine." },
-			new[] { "Your city's grown since I was here last. Must be all the shouting.", "And growing, with friends like the Dvergr.", "Friends, is it? Well. I suppose we are." }
-		};
-
-		/// <summary>
-		/// The talks the envoy's Ambassador starts with the Jarl in the Jarl's house - formally, as the one who speaks for
-		/// the Dvergr, where the other mages chat as the game's Dvergr do
-		/// </summary>
-		internal static readonly string[][] AmbassadorTalks =
-		{
-			new[] { "Your walls are good stone, Jarl {name}. Well laid, too.", "We built them to last.", "So do we. Some of ours have stood a thousand years. Give yours time." },
-			new[] { "{mistlands}The mist spreads, Jarl {name}, and the seekers with it. We lost a mine to them not long ago.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
-			new[] { "{ashlands}The Charred grow bolder, Jarl {name}. Our tower stands, but it takes work to keep it.", "Then our gates are open to you, if you need them.", "The Dvergr will remember that." },
-			new[] { "Your mead is strong, Jarl {name}. Stronger than I was warned.", "The finest in the land.", "The second finest. But I would gladly drink it again." },
-			new[] { "Trade between us does well, Jarl {name}. More copper would do better.", "We'll send what we can spare.", "Good. Then we will send more of ours in return." },
-			new[] { "Your city has grown since we last came, Jarl {name}.", "And growing, with friends like the Dvergr.", "Friends. Yes. My elders would agree, though they would not say it." },
-			new[] { "The treaty holds, Jarl {name}. My elders send their greetings.", "Send ours back to them, with our thanks.", "I will. They will pretend not to be pleased." }
-		};
-
-		/// <summary>
-		/// The talks about the cold a city's envoy's mages start with the Jarl when the Jarl is an Elsa, besides the others
-		/// - the Ambassador's formal, the other mage's chattier (see JarlTalksFor)
-		/// </summary>
-		internal static readonly string[][] AmbassadorElsaTalks =
-		{
-			new[] { "{firemage}I am a fire mage, Jarl {name}, and still my hands are cold in your hall.", "The cold never bothered me anyway.", "It bothers me. I will wear my furs next time." },
-			new[] { "{icemage}I work with ice myself, Jarl {name}, and even I find your hall cold.", "The cold never bothered me anyway.", "Then we have that in common. My elders will be surprised." },
-			new[] { "{supportmage}I can mend a wound, Jarl {name}, but not frostbite. Your hall worries me.", "The cold never bothered me anyway.", "Good. Then I will save my craft for your guards." },
-			new[] { "There is frost on your windows, Jarl {name}, and the sun is high. Is that your doing?", "Sometimes it gets away from me.", "Then I will stand nearer the fire." },
-			new[] { "{mistlands}Our mist is damp, Jarl {name}. Your cold is something else again.", "You get used to it.", "The Dvergr do not get used to things. We endure them." },
-			new[] { "{ashlands}After the Ashlands, I thought I would welcome the cold. I was wrong.", "You get used to it.", "The Dvergr do not get used to things. We endure them." }
-		};
-		internal static readonly string[][] ElsaJarlTalks =
-		{
-			new[] { "Is it just me, or is it cold in here?", "Is it? I hadn't noticed.", "We noticed. Our beards noticed." },
-			new[] { "Is that snow? Indoors?", "Sorry. It happens sometimes.", "Well, could it happen a bit less, please?" },
-			new[] { "Could someone throw another log on the fire? Or five?", "The cold never bothered me anyway.", "It bothers us. Very much." }
-		};
-
-		/// <summary>
-		/// Gets the talks a city's envoy's mage starts with the Jarl - the Ambassador's own or the other mage's, with
-		/// those about the cold among them when the Jarl is an Elsa
-		/// </summary>
-		/// <param name="ambassador">Whether it's the Ambassador</param>
-		/// <param name="elsa">Whether the Jarl is an Elsa (see VikingNames.IsElsa)</param>
-		/// <returns>The talks</returns>
-		internal static string[][] JarlTalksFor(bool ambassador, bool elsa)
-		{
-			string[][] talks = (ambassador ? AmbassadorTalks : JarlTalks);
-			if (!elsa)
-			{
-				return(talks);
-			}
-			List<string[]> all = new List<string[]>(talks);
-			all.AddRange(ambassador ? AmbassadorElsaTalks : ElsaJarlTalks);
-			return(all.ToArray());
-		}
-
 		internal static readonly string[][] MerchantTalks =
 		{
 			new[] { "Your prices are a bit steep, aren't they?", "For the Dvergr, a fair price. Always.", "Now that's more like it." },

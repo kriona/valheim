@@ -24,6 +24,12 @@ namespace VikingVillages
 		public static readonly int KnownKey = "kriona.VikingVillages.ambassadorKnown".GetStableHashCode();
 
 		/// <summary>
+		/// On a city's farm's generator, the script the last visit's talks in the Jarl's house followed (see
+		/// EnvoyCouncilSpeech.Scripts), kept whoever the Ambassador is
+		/// </summary>
+		public static readonly int ScriptKey = "kriona.VikingVillages.ambassadorScript".GetStableHashCode();
+
+		/// <summary>
 		/// The prefabs an Ambassador can be - a fire, ice or support mage, one picked for a city's first Ambassador and
 		/// each after one dies
 		/// </summary>
@@ -88,7 +94,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Gives a city's Ambassador, just sent, the name kept on the city and the players who know them, on the client
 		/// that owns the city and the Ambassador - or a name picked and kept on the city for the visits after, when it has
-		/// none
+		/// none - and the script its talks with the Jarl follow, a different one from the last visit's, kept on the city
+		/// for the next (see EnvoyCouncilSpeech.PickScript)
 		/// </summary>
 		/// <param name="city">The city, owned by this client</param>
 		/// <param name="ambassador">The Ambassador's ZDO, owned by this client</param>
@@ -108,6 +115,12 @@ namespace VikingVillages
 			if (known != null)
 			{
 				ambassador.Set(DvergrNames.KnownKey, known);
+			}
+			int script = EnvoyCouncilSpeech.PickScript(city.Zdo.GetInt(ScriptKey, -1), Random.value);
+			ambassador.Set(EnvoyLife.CouncilScriptKey, script);
+			if (city.IsOwner())
+			{
+				city.Zdo.Set(ScriptKey, script);
 			}
 		}
 
