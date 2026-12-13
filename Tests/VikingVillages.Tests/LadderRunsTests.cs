@@ -227,5 +227,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(-1, LadderRuns.NearestEnd(runs, new Vector3(5f, 0f, 0f), 2f, out head, out distance));
 			Assert.Equal(-1, LadderRuns.NearestEnd(new List<LadderRuns.Ladder>(), Vector3.zero, 2f, out head, out distance));
 		}
+
+		/// <summary>
+		/// Checks that a viking near a link's head, with the link's foot among its path's next few corners, is held at
+		/// the head going down - and not one whose path goes up the link, leads elsewhere, reaches the foot only past the
+		/// corners looked through, or that stands too far from the head across or in height
+		/// </summary>
+		[Fact]
+		public void FindsAVikingHeldAtAHeadGoingDown()
+		{
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = new Vector3(0f, 0f, 4f), Head = new Vector3(0f, 2f, 0f) };
+			Vector3 feet = new Vector3(0.8f, 2.2f, -0.6f);
+			List<Vector3> down = new List<Vector3> { new Vector3(0.2f, 2.1f, -0.2f), link.Head, link.Foot, new Vector3(0f, 0f, 9f) };
+			Assert.True(LadderRuns.HeldAtHeadGoingDown(link, feet, down));
+			Assert.True(LadderRuns.HeldAtHeadGoingDown(link, feet, new List<Vector3> { link.Foot + new Vector3(0.3f, 0f, 0f) }));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, feet, new List<Vector3> { new Vector3(3f, 2f, -2f), new Vector3(6f, 2f, -2f) }));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, feet, new List<Vector3> { new Vector3(1f, 2f, 0f), new Vector3(2f, 2f, 0f), new Vector3(3f, 2f, 0f), new Vector3(4f, 2f, 0f), link.Foot }));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, new Vector3(0f, 2f, -2f), down));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, new Vector3(0f, 3.5f, 0f), down));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, link.Foot, new List<Vector3> { link.Foot, link.Head }));
+			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, feet, null));
+		}
 	}
 }

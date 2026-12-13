@@ -831,6 +831,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Whether the viking has looked since it last got anywhere (see CheckStuck) for a ladder it's held up at the head
+		/// of on its way down (see ClimbDownLadder), so it's looked for once each time it's held up
+		/// </summary>
+		private bool ladderDownTried;
+
+		/// <summary>
+		/// Climbs a held-up viking down a linked ladder run it stands at the head of, with its path going down it (see
+		/// LadderLinks.HeldAtHeadGoingDown), to the floor at the run's foot - it walks down a ladder by stepping off its
+		/// head, which a piece beside or over the head can keep it from, like on a city tower's landing between its two
+		/// flights of stepladders, and with a whole path down it never jumps, so it would turn back and forth up there
+		/// until its walk is given up
+		/// </summary>
+		/// <returns>True when it climbed down</returns>
+		private bool ClimbDownLadder()
+		{
+			if (ai == null || attachPoint != null || inBed || humanoid.IsAttached() || !humanoid.IsOnGround())
+			{
+				return(false);
+			}
+			Vector3 feet = transform.position;
+			if (!LadderLinks.HeldAtHeadGoingDown(feet, ai.m_path, out LadderRuns.Ladder link))
+			{
+				return(false);
+			}
+			float held = Time.time - stuckSince;
+			Vector3 down = PutAt(link.Foot);
+			TestLog.Count("Troubles", "climbed down a ladder it was held up at the head of");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " was held up for " + held.ToString("F0") + "s at the head of the ladder run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + ", its path going down it, so it climbs down to its foot at " + down.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Counts the times in the last TwitchWindow seconds the viking started moving after standing still, and turned
 		/// back the other way after turning one way (see CountTurnBacks)
 		/// </summary>
@@ -1560,8 +1595,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
-		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
-		/// then jumping whatever low thing is in its way, when it has stood still for
+		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture) or
+		/// down a ladder it's held up at the head of (see ClimbDownLadder), then jumping whatever low thing is in its way,
+		/// writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood still for
 		/// HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
 		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
@@ -1626,8 +1662,11 @@ namespace VikingVillages
 				doorTried = false;
 				sidestepTried = false;
 				furnitureTried = false;
+				ladderDownTried = false;
 				return(false);
 			}
+			// Held up by a ladder, on its way up it or down, what holds it there is written to the log once a hold-up
+			LogLadderStuck(target, climbing);
 			// A door beside it, standing open across its way or shut in front of it, is opened or closed once before it
 			// tries jumping anything
 			if (!doorTried && Time.time - stuckSince >= HopAfter && VikingDoors.Unstick(humanoid))
@@ -1648,6 +1687,16 @@ namespace VikingVillages
 			{
 				furnitureTried = true;
 				if (ClimbOffFurniture())
+				{
+					return(false);
+				}
+			}
+			// At the head of a ladder its path goes down, it climbs down to the ladder's foot, which starts its walk over
+			// from there
+			if (!ladderDownTried && !climbing && Time.time - stuckSince >= HopAfter)
+			{
+				ladderDownTried = true;
+				if (ClimbDownLadder())
 				{
 					return(false);
 				}
@@ -1705,6 +1754,7 @@ namespace VikingVillages
 			doorTried = false;
 			sidestepTried = false;
 			furnitureTried = false;
+			ladderDownTried = false;
 			sidestepUntil = -1f;
 			hopRefusedLogged = false;
 			nextHopTry = 0f;

@@ -360,6 +360,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near a link's head, seen from above and in height, a held-up viking has to stand to count as held up at
+		/// it, in meters, and how many of its path's next corners are looked through for the link's foot (see
+		/// HeldAtHeadGoingDown)
+		/// </summary>
+		internal const float HeadHeldReach = 1.5f;
+		internal const float HeadHeldRise = 1f;
+		internal const int DownLook = 4;
+
+		/// <summary>
+		/// Checks whether a viking stands at the head of a link with its path going down it - within HeadHeldReach of
+		/// the link's head seen from above and HeadHeldRise of its height, with the link's foot among its path's next
+		/// DownLook corners
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="path">The corners of the path it's following</param>
+		/// <returns>True when it does</returns>
+		internal static bool HeldAtHeadGoingDown(Ladder link, Vector3 feet, List<Vector3> path)
+		{
+			Vector3 flat = feet - link.Head;
+			flat.y = 0f;
+			if (path == null || flat.magnitude > HeadHeldReach || Mathf.Abs(feet.y - link.Head.y) > HeadHeldRise)
+			{
+				return(false);
+			}
+			int look = Mathf.Min(path.Count, DownLook);
+			for (int i = 0; i < look; i++)
+			{
+				if (Vector3.Distance(path[i], link.Foot) <= LinkEndReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether two corners of a path, one after the other, are the two ends of a link, either way
 		/// </summary>
 		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>

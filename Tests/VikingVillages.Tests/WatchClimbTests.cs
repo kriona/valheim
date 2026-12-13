@@ -114,7 +114,7 @@ namespace VikingVillages.Tests
 		[InlineData(2.1f, 1f, true)]
 		public void ClimbsNearBelowASpot(float above, float across, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, false));
+			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, false, false));
 		}
 
 		/// <summary>
@@ -132,19 +132,42 @@ namespace VikingVillages.Tests
 		[InlineData(1.5f, 3f, false)]
 		public void KeepsClimbingPastTheEdgeWhileClimbingLately(float above, float across, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, true));
+			Assert.Equal(expected, VillageLife.ClimbsToward(above, across, true, false));
 		}
 
 		/// <summary>
-		/// Checks that each way a Watch viking's walk up ends is counted under its own why
+		/// Checks that a viking climbing toward a spot lately keeps on climbing while it's on a ladder's rungs, however
+		/// near below the spot it is, as on a tower's stepladders that rise to within 2 meters of its top before they
+		/// end, but walks once it's off them, and that being on the rungs without climbing there lately doesn't start a
+		/// climb
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="lately">Whether it has been climbing toward the spot lately</param>
+		/// <param name="onRungs">Whether it stands on a ladder's rungs</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(1.5f, true, true, true)]
+		[InlineData(0.5f, true, true, true)]
+		[InlineData(1.5f, true, false, false)]
+		[InlineData(1.5f, false, true, false)]
+		[InlineData(2.5f, false, true, true)]
+		public void KeepsClimbingOnALaddersRungs(float above, bool lately, bool onRungs, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsToward(above, 1.5f, lately, onRungs));
+		}
+
+		/// <summary>
+		/// Checks that each way a Watch viking's walk up ends is counted under its own why, a walk given up on a
+		/// ladder's rungs apart from one up on the walls
 		/// </summary>
 		[Fact]
 		public void NamesWhyTheWatchKeepsBelow()
 		{
-			Assert.Equal("no way up found", VillageLife.UpEndName(VillageLife.UpEnd.NoPath, false));
-			Assert.Equal("climb got stuck", VillageLife.UpEndName(VillageLife.UpEnd.ClimbStuck, false));
-			Assert.Equal("walk given up up on the walls", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true));
-			Assert.Equal("walk given up on the way", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false));
+			Assert.Equal("no way up found", VillageLife.UpEndName(VillageLife.UpEnd.NoPath, false, false));
+			Assert.Equal("climb got stuck", VillageLife.UpEndName(VillageLife.UpEnd.ClimbStuck, false, false));
+			Assert.Equal("walk given up up on the walls", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true, false));
+			Assert.Equal("walk given up on a ladder up", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, true));
+			Assert.Equal("walk given up on the way", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, false));
 		}
 
 		/// <summary>

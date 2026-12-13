@@ -385,6 +385,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the linked run a viking stands at the head of with its path going down it (see
+		/// LadderRuns.HeldAtHeadGoingDown)
+		/// </summary>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="path">The corners of the path it's following</param>
+		/// <param name="link">Set to the run's link, its foot at the floor below and its head at the floor above</param>
+		/// <returns>True when there's one</returns>
+		public static bool HeldAtHeadGoingDown(Vector3 feet, List<Vector3> path, out LadderRuns.Ladder link)
+		{
+			foreach (LadderRuns.Ladder each in links)
+			{
+				if (LadderRuns.HeldAtHeadGoingDown(each, feet, path))
+				{
+					link = each;
+					return(true);
+				}
+			}
+			link = default(LadderRuns.Ladder);
+			return(false);
+		}
+
+		/// <summary>
 		/// Finds the linked run nearest a point among those it's near (see LadderRuns.Near), for the log
 		/// </summary>
 		/// <param name="point">The point</param>
