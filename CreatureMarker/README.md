@@ -15,6 +15,7 @@ Note: this mod can help a lot if you have anxiety while playing the game, as mon
 - Can mark every portal, labeled with its tag, so you can find your way back to the one you came through
 - Marks tombstones, labeled with whose they are, so you can find your way back to your things after dying
 - Marks dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, labeled with the dungeon's name, and the way out while you're inside - and can leave out the ones with a campfire by the entrance, so building one at each dungeon you've cleared takes its marker away
+- Inside a dungeon, marks only what's in that dungeon, so the monsters, exits and treasure of a dungeon next to it don't show through the walls
 - Can mark everything you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with a switch for each kind
 - Marks map pings in the game's ping color, and shouts like a player's "I have arrived!" when they join in yellow, while the game shows them, however far away they are. When one is off-screen, the game's text moves behind its arrow at the screen edge
 - Optional name, level and distance label on each marker, leaving out the name and level while the game shows its own above the creature, and the name while the creature's speech bubble names it, like a trader's or a talking Viking Villages Viking's

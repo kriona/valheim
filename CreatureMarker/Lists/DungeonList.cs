@@ -129,6 +129,24 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Checks whether a point is in the same place as the player - both outside, or both inside the same dungeon. Each
+		/// dungeon's inside lies high above its entrance, in the same zone, so a monster or exit inside one in a zone next
+		/// to the player's can be near enough to mark although no way leads there from inside the player's
+		/// </summary>
+		/// <param name="point">The point, like where a creature stands</param>
+		/// <param name="player">Where the player stands</param>
+		/// <returns>True when it is</returns>
+		internal static bool SamePlace(Vector3 point, Vector3 player)
+		{
+			bool inside = Character.InInterior(point);
+			if (inside != Character.InInterior(player))
+			{
+				return(false);
+			}
+			return(!inside || ZoneSystem.GetZone(point) == ZoneSystem.GetZone(player));
+		}
+
+		/// <summary>
 		/// Empties the list, for when the mod is turned off
 		/// </summary>
 		public static void Clear()

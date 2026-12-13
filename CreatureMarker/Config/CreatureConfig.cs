@@ -962,7 +962,9 @@ namespace CreatureMarker
 		/// portals when All Portals is on, the tombstones when All Tombstones is on, the dungeon entrances and exits when
 		/// All Dungeons is on and the marked pickables that can be picked, each within its switch's Max Distance of the
 		/// player - or a Viking Villages Viking inside a city's walls within City Viking Max Distance, when it isn't 0 -
-		/// and the map pings and shouts the game shows in the world
+		/// and the map pings and shouts the game shows in the world, leaving out every one of them that isn't in the same
+		/// place as the player, inside a dungeon in another zone or on the other side of a dungeon's door (see
+		/// DungeonList.SamePlace)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -1168,6 +1170,7 @@ namespace CreatureMarker
 			}
 			GetMarkedPickables(playerPosition, pickableDistance.GetSquared(), marked);
 			GetMarkedChatTexts(marked);
+			marked.RemoveAll((Target target) => !DungeonList.SamePlace(target.position, playerPosition));
 		}
 
 		/// <summary>
@@ -1341,8 +1344,8 @@ namespace CreatureMarker
 		/// Dungeons With Campfires is on
 		/// </summary>
 		/// <remarks>
-		/// A dungeon's exit sits in its interior, thousands of meters above its entrance, so only a player inside is ever
-		/// close enough to have it marked
+		/// A dungeon's exit sits in its interior, thousands of meters above its entrance, so only a player inside a dungeon
+		/// is ever close enough to have one marked
 		/// </remarks>
 		/// <param name="playerPosition">The local player's position</param>
 		/// <param name="maxDistanceSquared">Dungeon Max Distance squared</param>
