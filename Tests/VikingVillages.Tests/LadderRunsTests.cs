@@ -248,5 +248,55 @@ namespace VikingVillages.Tests
 			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, link.Foot, new List<Vector3> { link.Foot, link.Head }));
 			Assert.False(LadderRuns.HeldAtHeadGoingDown(link, feet, null));
 		}
+
+		/// <summary>
+		/// Checks that a path's corner counts as heading for a link's end at either end and just inside the reach of one,
+		/// and not past it or off to the run's side, like the floor beside a city house's stepladders across their rail
+		/// </summary>
+		[Fact]
+		public void FindsCornersThatHeadForALinksEnd()
+		{
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = new Vector3(0f, 0f, 4f), Head = new Vector3(0f, 2f, 0f) };
+			Assert.True(LadderRuns.HeadsForEnd(link, link.Head));
+			Assert.True(LadderRuns.HeadsForEnd(link, link.Foot));
+			Assert.True(LadderRuns.HeadsForEnd(link, link.Head + new Vector3(0.3f, 0.1f, 0.3f)));
+			Assert.True(LadderRuns.HeadsForEnd(link, link.Foot + new Vector3(0f, 0f, 0.45f)));
+			Assert.False(LadderRuns.HeadsForEnd(link, link.Head + new Vector3(0f, 0f, 0.6f)));
+			Assert.False(LadderRuns.HeadsForEnd(link, new Vector3(1.3f, 2f, 0.6f)));
+			Assert.False(LadderRuns.HeadsForEnd(link, new Vector3(0f, 1f, 2f)));
+		}
+
+		/// <summary>
+		/// Checks that a viking on a link's ladders sets off for its head to get to a spot higher than the ladders' middle,
+		/// at it or above it, and for its foot to get to one lower
+		/// </summary>
+		[Fact]
+		public void SetsOffForTheEndTowardASpot()
+		{
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = new Vector3(0f, 1f, 4f), Head = new Vector3(0f, 5f, 0f) };
+			Assert.Equal(link.Head, LadderRuns.EndToward(link, new Vector3(-5f, 5.1f, 3f)));
+			Assert.Equal(link.Head, LadderRuns.EndToward(link, new Vector3(0f, 3f, 9f)));
+			Assert.Equal(link.Head, LadderRuns.EndToward(link, new Vector3(2f, 12f, 0f)));
+			Assert.Equal(link.Foot, LadderRuns.EndToward(link, new Vector3(0f, 2.9f, 0f)));
+			Assert.Equal(link.Foot, LadderRuns.EndToward(link, new Vector3(8f, -3f, -8f)));
+		}
+
+		/// <summary>
+		/// Checks that a move counts as pointing at a corner when it heads straight at it or nearly, seen from above
+		/// whatever its height, and not when it's turned well off it, has no way across the ground or the corner is
+		/// right under the mover
+		/// </summary>
+		[Fact]
+		public void FindsMovesAtACorner()
+		{
+			Vector3 point = new Vector3(1f, 2f, 1f);
+			Vector3 corner = new Vector3(1f, 2.5f, 4f);
+			Assert.True(LadderRuns.MovesAt(point, new Vector3(0f, 0f, 1f), corner));
+			Assert.True(LadderRuns.MovesAt(point, new Vector3(0.2f, 0.5f, 1f), corner));
+			Assert.False(LadderRuns.MovesAt(point, new Vector3(0.5f, 0f, 1f), corner));
+			Assert.False(LadderRuns.MovesAt(point, new Vector3(0f, 0f, -1f), corner));
+			Assert.False(LadderRuns.MovesAt(point, new Vector3(0f, 1f, 0f), corner));
+			Assert.False(LadderRuns.MovesAt(point, new Vector3(0f, 0f, 1f), new Vector3(1f, 0f, 1f)));
+		}
 	}
 }

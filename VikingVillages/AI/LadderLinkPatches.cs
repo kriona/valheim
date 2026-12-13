@@ -31,26 +31,46 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a viking climbing a ladder on the path it's following until it's off the ladder, rather than finding it
-	/// again from part way up - which the game starts from the nearest navmesh, often the floor at the ladder's foot,
-	/// turning the viking back down
+	/// Keeps a viking climbing a ladder on the path it's following until it's off the ladder, while the path leads to
+	/// one of the ladder's ends, and otherwise finds it again from the end toward where it's going (see
+	/// LadderLinks.PathFromRunEnd) - never from part way up, which the game starts from the nearest navmesh, often the
+	/// floor at the ladder's foot, turning the viking back down, or a floor beside the ladder across a rail
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.FindPath))]
 	public static class LadderClimbPathPatch
 	{
 		/// <summary>
-		/// Keeps the path a viking on a ladder found last, when it found one
+		/// How long a viking on a ladder that found no way waits before looking again, in seconds - as long as the game's
+		/// own search waits
+		/// </summary>
+		private const float SearchWait = 1f;
+
+		/// <summary>
+		/// Keeps the path a viking on a ladder found last, when its next corner is one of the ladder's ends, or finds it
+		/// again from the end toward the spot - at most every SearchWait seconds for the same spot while it finds none
 		/// </summary>
 		/// <param name="__instance">The AI finding a path</param>
-		/// <param name="__result">Set to true, as it has a path, when it's kept</param>
-		/// <returns>False to keep the path it has</returns>
-		private static bool Prefix(BaseAI __instance, ref bool __result)
+		/// <param name="target">Where it's going</param>
+		/// <param name="__result">Set to whether it has a path, when the game's search is skipped</param>
+		/// <returns>False to skip the game's search</returns>
+		private static bool Prefix(BaseAI __instance, Vector3 target, ref bool __result)
 		{
-			if (__instance.m_path.Count == 0 || !__instance.m_lastFindPathResult || !VikingCore.IsLivingViking(__instance.m_character) || !LadderLinks.OnLadder(__instance.transform.position, out _))
+			if (!VikingCore.IsLivingViking(__instance.m_character) || !LadderLinks.OnLadder(__instance.transform.position, out LadderRuns.Ladder link))
 			{
 				return(true);
 			}
-			__result = true;
+			List<Vector3> path = __instance.m_path;
+			if (path.Count > 0 && __instance.m_lastFindPathResult && LadderRuns.HeadsForEnd(link, path[0]))
+			{
+				__result = true;
+				return(false);
+			}
+			if (path.Count == 0 && Time.time - __instance.m_lastFindPathTime < SearchWait && Vector3.Distance(target, __instance.m_lastFindPathTarget) < 1f)
+			{
+				__result = __instance.m_lastFindPathResult;
+				return(false);
+			}
+			__result = LadderLinks.PathFromRunEnd(__instance, link, target);
 			return(false);
 		}
 	}
@@ -58,13 +78,16 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps a viking on a ladder's steps moving straight up or down it, never off a side (see LadderRuns.SteerAlong) -
 	/// after the rest of the mod has bent its move around others and away from ledges, so nothing turns it off the
-	/// ladder after
+	/// ladder after. A move straight at its path's next corner is left alone when that corner isn't one of the ladder's
+	/// ends, since a corner off to the side would turn it up and down by turns, as it passed the corner's height,
+	/// without ever getting off
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.MoveTowards))]
 	public static class LadderSteerPatch
 	{
 		/// <summary>
-		/// Turns the move of a viking on a ladder's steps to along the ladder
+		/// Turns the move of a viking on a ladder's steps to along the ladder, unless it moves straight at its path's next
+		/// corner and that corner isn't one of the ladder's ends
 		/// </summary>
 		/// <param name="__instance">The AI moving</param>
 		/// <param name="dir">The way it's moving, turned here</param>
@@ -75,7 +98,13 @@ namespace VikingVillages
 			{
 				return;
 			}
-			dir = LadderRuns.SteerAlong(link, __instance.transform.position, dir);
+			Vector3 position = __instance.transform.position;
+			List<Vector3> path = __instance.m_path;
+			if (path.Count > 0 && !LadderRuns.HeadsForEnd(link, path[0]) && LadderRuns.MovesAt(position, dir, path[0]))
+			{
+				return;
+			}
+			dir = LadderRuns.SteerAlong(link, position, dir);
 		}
 	}
 }

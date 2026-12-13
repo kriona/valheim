@@ -360,6 +360,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How nearly a move has to point at a corner, seen from above, to be a move toward it, as the cosine of the angle
+		/// between them (see MovesAt)
+		/// </summary>
+		internal const float AimCos = 0.95f;
+
+		/// <summary>
+		/// Checks whether a corner of a path is one of a link's ends (see LinkEndReach) - the way a viking on its ladders
+		/// keeps to, up or down
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="corner">The corner</param>
+		/// <returns>True when it is</returns>
+		internal static bool HeadsForEnd(Ladder link, Vector3 corner)
+		{
+			return(Vector3.Distance(corner, link.Head) <= LinkEndReach || Vector3.Distance(corner, link.Foot) <= LinkEndReach);
+		}
+
+		/// <summary>
+		/// Gets the end of a link a viking on its ladders sets off for to get to a spot - its head for a spot higher than
+		/// the ladders' middle, its foot for one lower
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="target">The spot</param>
+		/// <returns>The end</returns>
+		internal static Vector3 EndToward(Ladder link, Vector3 target)
+		{
+			return((target.y >= (link.Foot.y + link.Head.y) * 0.5f) ? link.Head : link.Foot);
+		}
+
+		/// <summary>
+		/// Checks whether a move points at a corner, seen from above, within AimCos
+		/// </summary>
+		/// <param name="point">Where the mover stands</param>
+		/// <param name="dir">The way it moves</param>
+		/// <param name="corner">The corner</param>
+		/// <returns>True when it does</returns>
+		internal static bool MovesAt(Vector3 point, Vector3 dir, Vector3 corner)
+		{
+			Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+			Vector3 way = new Vector3(corner.x - point.x, 0f, corner.z - point.z);
+			if (flat.sqrMagnitude < 0.0001f || way.sqrMagnitude < 0.0001f)
+			{
+				return(false);
+			}
+			return(Vector3.Dot(flat.normalized, way.normalized) >= AimCos);
+		}
+
+		/// <summary>
 		/// How near a link's head, seen from above and in height, a held-up viking has to stand to count as held up at
 		/// it, in meters, and how many of its path's next corners are looked through for the link's foot (see
 		/// HeldAtHeadGoingDown)

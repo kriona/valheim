@@ -407,6 +407,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from where it stands the game looks for the navmesh to start a creature's path from, one after another
+		/// until it finds some, in meters (see Pathfinding.SnapToNavMesh)
+		/// </summary>
+		private static readonly float[] SnapRanges = { 1.5f, 3f, 6f, 12f };
+
+		/// <summary>
+		/// Finds the way for a viking on a run's rungs to a spot from the run's end toward it (see LadderRuns.EndToward)
+		/// rather than from where it stands - which the game would start from the nearest navmesh, often the floor at the
+		/// run's foot or one beside the run, across a rail it can't step over - with that end first, so the viking climbs
+		/// there along the run before walking on. Sets the AI's search the way the game's own does, and writes to the log
+		/// where the game would have started it
+		/// </summary>
+		/// <param name="ai">The viking's AI</param>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="target">The spot</param>
+		/// <returns>True when it found a way</returns>
+		public static bool PathFromRunEnd(BaseAI ai, LadderRuns.Ladder link, Vector3 target)
+		{
+			Vector3 end = LadderRuns.EndToward(link, target);
+			ai.m_lastFindPathTarget = target;
+			ai.m_lastFindPathTime = Time.time;
+			bool found = (Pathfinding.instance != null && Pathfinding.instance.GetPath(end, target, ai.m_path, ai.m_pathAgentType));
+			if (found && (ai.m_path.Count == 0 || Vector3.Distance(ai.m_path[0], end) > LadderRuns.LinkEndReach))
+			{
+				ai.m_path.Insert(0, end);
+			}
+			ai.m_lastFindPathResult = found;
+			TestLog.Count("Ladder paths", (found ? "found from the end of the run a viking was on" : "not found from the end of the run a viking was on"));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Vector3 feet = ai.transform.position;
+				string head = ((end == link.Head) ? "head" : "foot");
+				Plugin.Log.LogInfo("Ladder path: " + TestLog.Name(ai.m_character, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + " finds its way to " + target.ToString("F1") + " from the run's " + head + " at " + end.ToString("F1") + (found ? ", " + ai.m_path.Count + " corners" : ", finding none") + " - " + GameStartNote(ai, link, feet));
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Describes for the log where the game would have started a viking's path from where it stands - the nearest
+		/// navmesh within the first of SnapRanges that has any, and how far along the run and to its side that lies
+		/// </summary>
+		/// <param name="ai">The viking's AI</param>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="feet">Where the viking stands</param>
+		/// <returns>The words, like "the game would have started it at (...), 1.3m to the run's side"</returns>
+		private static string GameStartNote(BaseAI ai, LadderRuns.Ladder link, Vector3 feet)
+		{
+			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(ai.m_pathAgentType) : null);
+			if (settings == null)
+			{
+				return("no navmesh to tell where the game would have started it");
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			foreach (float range in SnapRanges)
+			{
+				if (NavMesh.SamplePosition(feet, out NavMeshHit hit, range, filter))
+				{
+					float along = LadderRuns.Along(link, hit.position, out float side);
+					return("the game would have started it at " + hit.position.ToString("F1") + ", " + Vector3.Distance(feet, hit.position).ToString("F1") + "m from its feet, " + along.ToString("F1") + "m along the run's " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side");
+				}
+			}
+			return("the game would have found no navmesh within " + SnapRanges[SnapRanges.Length - 1].ToString("F0") + "m to start it from");
+		}
+
+		/// <summary>
 		/// Finds the linked run nearest a point among those it's near (see LadderRuns.Near), for the log
 		/// </summary>
 		/// <param name="point">The point</param>
