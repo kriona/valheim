@@ -13,6 +13,7 @@
     <Project Path="Tests/TweakStats.Tests/TweakStats.Tests.csproj" />
     <Project Path="Tests/Vikings.Tests/Vikings.Tests.csproj" />
     <Project Path="Tests/VikingVillages.Tests/VikingVillages.Tests.csproj" />
+    <Project Path="Tests/WhosOnline.Tests/WhosOnline.Tests.csproj" />
     <Project Path="Tests/ZombieApocalypse.Tests/ZombieApocalypse.Tests.csproj" />
   </Folder>
   <Project Path="ChestPeek/ChestPeek.csproj" />

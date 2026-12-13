@@ -11,6 +11,11 @@ namespace WhosOnline
 		public static bool Shown;
 
 		/// <summary>
+		/// The popup waiting in the game's queue, which is given its hold once it's on screen (see PopupHold)
+		/// </summary>
+		public static MessageHud.UnlockMsg PendingPopup;
+
+		/// <summary>
 		/// Names of everyone in the server's player list except the local player
 		/// </summary>
 		/// <remarks>
@@ -58,7 +63,9 @@ namespace WhosOnline
 				description = string.Join(", ", names);
 				Chat.instance.AddString("<color=yellow>" + topic + ": </color>" + description);
 			}
-			Chat.instance.m_hideTimer = 0f;
+			// The chat window hides once its timer passes the game's delay, so starting the timer that much short of the
+			// delay keeps it open for ChatSeconds
+			Chat.instance.m_hideTimer = Chat.instance.m_hideDelay - Plugin.ChatSeconds.Value;
 			QueuePopup(topic, description);
 		}
 
@@ -82,6 +89,29 @@ namespace WhosOnline
 			message.m_topic = topic;
 			message.m_description = description;
 			MessageHud.instance.m_unlockMsgQueue.Enqueue(message);
+			PendingPopup = message;
+		}
+	}
+
+	/// <summary>
+	/// Gives the popup its hold once the game has put it on screen (see PopupHold)
+	/// </summary>
+	[HarmonyPatch(typeof(MessageHud), nameof(MessageHud.UpdateUnlockMsg))]
+	public static class UnlockMsgPatch
+	{
+		/// <summary>
+		/// Finds the popup on screen after it leaves the game's queue, and adds its hold
+		/// </summary>
+		/// <param name="__instance">The message HUD</param>
+		private static void Postfix(MessageHud __instance)
+		{
+			MessageHud.UnlockMsg pending = Online.PendingPopup;
+			if (pending == null || __instance.m_unlockMsgQueue.Contains(pending))
+			{
+				return;
+			}
+			Online.PendingPopup = null;
+			PopupHold.Attach(__instance.m_unlockMessages, pending.m_topic);
 		}
 	}
 

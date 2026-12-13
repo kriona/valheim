@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The city's watch (see CITIES.md's Watch) - the 12 roles of those on watch at any hour, a lookout by each of the 4
-	/// towers, 2 at each gate, 2 patrolling the walls and 2 the streets - and where each stands or walks. Two shifts are
+	/// towers, 2 at each gate, and with 2 gates 2 patrolling the walls and 2 the streets, each gate past the second
+	/// taking one of each for its guards - and where each stands or walks. Two shifts are
 	/// on watch at any hour, the Morning or Afternoon shift with the Day or Night shift, so each pair takes half of the
 	/// roles, given out at random each day and kept all shift
 	/// </summary>
@@ -47,11 +48,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The roles of the Morning and Afternoon shifts, and of the Day and Night shifts - each tower's lookout, each
-		/// gate's 2 places (2 for each of 2 gates, by Index - gate times 2 plus place), and one of each patrol
+		/// The roles of the Morning and Afternoon shifts, and of the Day and Night shifts, in a city with 2 gates - two
+		/// towers' lookouts, the same place at each gate (by Index - gate times 2 plus place), and one of each patrol
 		/// </summary>
 		private static readonly Role[] FirstHalf = { new Role(Kind.Tower, 0), new Role(Kind.Tower, 1), new Role(Kind.Gate, 0), new Role(Kind.Gate, 2), new Role(Kind.Walls, 0), new Role(Kind.Streets, 0) };
 		private static readonly Role[] SecondHalf = { new Role(Kind.Tower, 2), new Role(Kind.Tower, 3), new Role(Kind.Gate, 1), new Role(Kind.Gate, 3), new Role(Kind.Walls, 1), new Role(Kind.Streets, 1) };
+
+		/// <summary>
+		/// The patrols each gate past the first two takes the guards of, by the gate past the second and the half - the
+		/// third gate the first half's patrol of the walls and the second half's of the streets, the fourth the other two,
+		/// so a city with 4 gates has no patrols
+		/// </summary>
+		private static readonly Role[,] GuardsFrom =
+		{
+			{ new Role(Kind.Walls, 0), new Role(Kind.Streets, 1) },
+			{ new Role(Kind.Streets, 0), new Role(Kind.Walls, 1) }
+		};
+
+		/// <summary>
+		/// Lists the roles of one half of the watch in a city with a number of gates - those of a city with 2 (see
+		/// FirstHalf and SecondHalf), with a patrol of each half turned into a guard of each gate past the second (see
+		/// GuardsFrom), in the place at the gate that half keeps
+		/// </summary>
+		/// <param name="second">True for the Day and Night shifts' half, false for the Morning and Afternoon's</param>
+		/// <param name="gates">How many gates the city has</param>
+		/// <returns>The roles, 6 of them</returns>
+		internal static Role[] HalfFor(bool second, int gates)
+		{
+			Role[] half = (Role[])(second ? SecondHalf : FirstHalf).Clone();
+			int place = (second ? 1 : 0);
+			for (int gate = CityLayout.GateCount; gate < Mathf.Min(gates, CityLayout.MostGates); gate++)
+			{
+				Role patrol = GuardsFrom[gate - CityLayout.GateCount, place];
+				int at = System.Array.FindIndex(half, (Role role) => role.Kind == patrol.Kind && role.Index == patrol.Index);
+				half[at] = new Role(Kind.Gate, gate * 2 + place);
+			}
+			return(half);
+		}
 
 		/// <summary>
 		/// How far in from a tower's corner or a gate a lookout stands, and how far apart a gate's two stand, in meters
@@ -73,10 +106,11 @@ namespace VikingVillages
 		/// <param name="shift">The shift</param>
 		/// <param name="index">The viking's place among its shift's, in order of their ZDOIDs</param>
 		/// <param name="day">The game's day the shift started</param>
+		/// <param name="gates">How many gates the city has</param>
 		/// <returns>The role</returns>
-		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day)
+		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day, int gates)
 		{
-			Role[] half = ((shift == CityProfessions.Shift.Morning || shift == CityProfessions.Shift.Afternoon) ? FirstHalf : SecondHalf);
+			Role[] half = HalfFor(shift != CityProfessions.Shift.Morning && shift != CityProfessions.Shift.Afternoon, gates);
 			List<int> order = new List<int>();
 			for (int i = 0; i < half.Length; i++)
 			{
@@ -321,7 +355,9 @@ namespace VikingVillages
 			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
 			List<ZDOID> mates = MatesOf(village, shift);
 			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
-			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()));
+			CityPlan plan = ((village.Zdo != null) ? CityBuilder.PlanOf(village.Zdo) : null);
+			int gates = ((plan != null) ? plan.Walls.Gates.Length : CityLayout.GateCount);
+			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates);
 			return(true);
 		}
 

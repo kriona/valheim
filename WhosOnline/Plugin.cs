@@ -1,4 +1,5 @@
 using BepInEx;
+using BepInEx.Configuration;
 using Kriona.Shared;
 
 namespace WhosOnline
@@ -8,16 +9,28 @@ namespace WhosOnline
 	{
 		public const string PluginGuid = "kriona.WhosOnline";
 		public const string PluginName = "Who's Online";
-		public const string PluginVersion = "1.0.1";
+		public const string PluginVersion = "1.1.0";
+
+		/// <summary>
+		/// How long the popup stays on screen, in seconds
+		/// </summary>
+		public static ConfigEntry<float> PopupSeconds;
+
+		/// <summary>
+		/// How long the chat window stays open with the list, in seconds
+		/// </summary>
+		public static ConfigEntry<float> ChatSeconds;
 
 		private ConfigWatcher watcher;
 
 		/// <summary>
-		/// Binds the Enabled setting, watches the config file for changes and applies the patches
+		/// Binds the settings, watches the config file for changes and applies the patches
 		/// </summary>
 		private void Awake()
 		{
 			ModSwitch.Bind(Config);
+			PopupSeconds = Config.Bind("Display", "PopupSeconds", 10f, new ConfigDescription("How long the popup listing who's online stays on screen, in seconds - the game's own popups for new recipes stay about 5", new AcceptableValueRange<float>(1f, 120f)));
+			ChatSeconds = Config.Bind("Display", "ChatSeconds", 10f, new ConfigDescription("How long the chat window stays open with the list, in seconds, unless a newer message or opening the chat changes it", new AcceptableValueRange<float>(1f, 120f)));
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");

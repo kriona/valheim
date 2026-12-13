@@ -20,6 +20,8 @@ Lists the other players on the server when you join in a popup and in chat.
 `BepInEx\config\kriona.WhosOnline.cfg` is created on first run, and is read again as soon as it's saved.
 
 - `Enabled` - `false` disables this mod (default `true`)
+- `PopupSeconds` - how long the popup stays on screen, in seconds, from 1 to 120 (default `10`)
+- `ChatSeconds` - how long the chat window stays open with the list, in seconds, from 1 to 120, unless a newer message or opening the chat changes it (default `10`)
 
 ## Installation
 
