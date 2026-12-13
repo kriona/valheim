@@ -133,7 +133,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Fills a fire or light with as much of its fuel as fits in whole pieces from the chests, the nearest to it
 		/// first, and taking from the next when one runs out - the fuel going in through the game that runs it, as when a
-		/// player adds it by hand (see AddAutoFuel)
+		/// player adds it by hand (see AddAutoFuel) - and switches a light that was put out back on (see
+		/// VillageLighting.SwitchOn)
 		/// </summary>
 		/// <param name="fire">The fire</param>
 		/// <param name="chests">The village's chests the viking may use</param>
@@ -175,6 +176,10 @@ namespace VikingVillages
 			{
 				AddAutoFuel(fire, added, effects);
 				TestLog.Count("Work done", "fuel filled from the chests", added);
+				if (VillageLighting.SwitchOn(fire))
+				{
+					TestLog.Count("Work done", "lights switched back on");
+				}
 			}
 		}
 

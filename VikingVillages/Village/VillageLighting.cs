@@ -411,6 +411,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Switches a light that can be put out, like a resin candle, back on after fuel is put on it - through the game's
+		/// own toggle, as a player's E does - leaving one that's wet off, since the game would only put it out again. The
+		/// fuel's RPC_AddFuel goes to the light's owner ahead of the toggle, so the light already has it when it comes on,
+		/// even while this peer's copy of its fuel hasn't caught up
+		/// </summary>
+		/// <param name="light">The light</param>
+		/// <returns>True when it switched it on</returns>
+		public static bool SwitchOn(Fireplace light)
+		{
+			if (light == null || !light.m_canTurnOff || light.m_wet || light.m_nview == null || !light.m_nview.IsValid())
+			{
+				return(false);
+			}
+			if (light.m_nview.GetZDO().GetInt(ZDOVars.s_state, 1) == 1)
+			{
+				return(false);
+			}
+			light.m_nview.InvokeRPC("RPC_ToggleOn");
+			return(true);
+		}
+
+		/// <summary>
 		/// Lists the lights in a village's core that have burnt down far enough to be fueled (see Low)
 		/// </summary>
 		/// <param name="village">The village</param>

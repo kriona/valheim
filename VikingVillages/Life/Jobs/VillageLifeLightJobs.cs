@@ -255,7 +255,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Fueling the village's lights - taking their fuel from the village's chests, enough for those that have burnt
 		/// down, then walking to each, nearest first, and adding it a piece at a time until it's full, while the fuel
-		/// lasts. One viking fuels the lights at a time, and what it carries back is put away
+		/// lasts, switching one that was put out, like a resin candle, back on (see VillageLighting.SwitchOn). One viking
+		/// fuels the lights at a time, and what it carries back is put away
 		/// </summary>
 		private class LightFuelJob : Job
 		{
@@ -344,6 +345,10 @@ namespace VikingVillages
 						for (int i = 0; i < adding; i++)
 						{
 							light.m_nview.InvokeRPC("RPC_AddFuel");
+						}
+						if (VillageLighting.SwitchOn(light))
+						{
+							TestLog.Count("Work done", "lights switched back on");
 						}
 						added += adding;
 						Worked();
