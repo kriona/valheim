@@ -55,4 +55,25 @@ namespace VikingVillages
 			__instance.m_body.linearVelocity = velocity;
 		}
 	}
+
+	/// <summary>
+	/// Leaves an item lying down in a city's moat out of every player base, the village's own included, so it despawns
+	/// on the game's hour as it would outside one - no Viking goes into the moat to fetch it (see CityMoat.DownInMoat)
+	/// </summary>
+	[HarmonyPatch(typeof(ItemDrop), nameof(ItemDrop.IsInsideBase))]
+	public static class CityMoatDespawnPatch
+	{
+		/// <summary>
+		/// Turns the item's answer to false when it lies down in a city's moat
+		/// </summary>
+		/// <param name="__instance">The item</param>
+		/// <param name="__result">Whether it's inside a player base</param>
+		private static void Postfix(ItemDrop __instance, ref bool __result)
+		{
+			if (__result && CityMoat.Sites().Count > 0 && CityMoat.DownInMoat(__instance.transform.position))
+			{
+				__result = false;
+			}
+		}
+	}
 }

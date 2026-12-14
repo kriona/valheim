@@ -140,6 +140,7 @@ What the design takes for granted unless you say otherwise:
 - A strip of ground between the foot of the walls and the moat, set with sharp stakes pointing outward
 - ✅An invisible barrier keeps out the Vikings, the Dvergr and the traveling Vikings' animals - they can't walk in or be pushed in, under a raised drawbridge too, where it would crush them as it comes down. Players and monsters pass it
 - ✅One of them that ends up down in the moat anyway is lifted out onto the ground past its outer side
+- ✅Loot that falls into the moat is left there and despawns after an hour, as outside a base, since no Viking goes in after it (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
 
 ### The Farms
 
@@ -185,7 +186,7 @@ What the design takes for granted unless you say otherwise:
 
 ### Kept From Villages
 
-- The city's rings: a player base - no random spawns inside, nothing despawns, base value for raids - and the V key to show them. No monster spawns inside the walls
+- The city's rings: a player base - no random spawns inside, nothing despawns but what lies down in the moat, base value for raids - and the V key to show them. No monster spawns inside the walls
 - The carts: 2 on each farm, looked after by the Farm Guards
 - Signs: 1 signpost on each farm
 - ✅Boats: a city by the sea has a boat moored at a dock, as a village by the sea does, and its quests set out by boat from it the way a village's do, the road reaching the sea within 120 meters of the moat (see [Boats](LOGIC.md#boats) in LOGIC.md and [Sailing From the Village](QUESTS.md#sailing-from-the-village) in QUESTS.md), going out through a gate to reach the shore

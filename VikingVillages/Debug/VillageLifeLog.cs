@@ -1802,6 +1802,11 @@ namespace VikingVillages
 				reason = "no viking of the village here";
 				return("none of the village's vikings run on this client");
 			}
+			if (CityMoat.DownInMoat(position))
+			{
+				reason = "in the moat";
+				return("it lies down in the city's moat, where no viking goes");
+			}
 			ItemDrop.ItemData item = drop.m_itemData;
 			List<Container> chests = lives[0].UsableChests();
 			if (chests.Count == 0)

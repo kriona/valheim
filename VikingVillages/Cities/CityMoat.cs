@@ -38,6 +38,12 @@ namespace VikingVillages
 		private const float FloorClear = 1f;
 
 		/// <summary>
+		/// How far below the city's ground something has to lie between the moat's banks to count as down in the moat,
+		/// in meters - leaving out what lies on a lowered drawbridge's deck or on the lip of a bank
+		/// </summary>
+		internal const float DownBelow = 1f;
+
+		/// <summary>
 		/// How far onto the bank a creature is put back, in meters
 		/// </summary>
 		internal const float BankSlack = 0.05f;
@@ -220,6 +226,38 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point lies down in a city's moat, where no Viking goes - between its banks, under the
+		/// drawbridges too, and more than DownBelow below the city's ground
+		/// </summary>
+		/// <param name="position">The point</param>
+		/// <returns>True when it does</returns>
+		internal static bool DownInMoat(Vector3 position)
+		{
+			foreach (Site site in Sites())
+			{
+				if (DownIn(site.Near, site.Far, new Vector2(position.x - site.Origin.x, position.z - site.Origin.z), position.y - site.Origin.y))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point in a city's coordinates lies down in its moat - inside its far bank, outside its near
+		/// bank, drawbridges and all, and more than DownBelow below the city's ground
+		/// </summary>
+		/// <param name="near">The ground inside the moat's near bank</param>
+		/// <param name="far">The ground inside its far bank</param>
+		/// <param name="point">The point</param>
+		/// <param name="rise">How far above the city's ground the point lies, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool DownIn(CityLayout.Box near, CityLayout.Box far, Vector2 point, float rise)
+		{
+			return(rise < -DownBelow && far.Contains(point) && !near.Contains(point));
 		}
 
 		/// <summary>

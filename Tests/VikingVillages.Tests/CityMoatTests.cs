@@ -59,6 +59,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what lies down in the moat, under the drawbridge too, counts as down in it, while what lies on a
+		/// bank, past the far bank, on the lowered deck at the city's height or on a bank's lip doesn't
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 46f, -3f, true)]
+		[InlineData(10f, 46f, -8f, true)]
+		[InlineData(1f, 46f, -7.5f, true)]
+		[InlineData(-55f, 0f, -8f, true)]
+		[InlineData(10f, 43f, -8f, false)]
+		[InlineData(10f, 49f, -8f, false)]
+		[InlineData(1f, 46f, 0f, false)]
+		[InlineData(1f, 46f, 0.3f, false)]
+		[InlineData(10f, 46f, -0.5f, false)]
+		[InlineData(0f, 0f, -8f, false)]
+		public void FindsWhatLiesDownInTheMoat(float x, float z, float rise, bool down)
+		{
+			Assert.Equal(down, CityMoat.DownIn(Near, Far, new Vector2(x, z), rise));
+		}
+
+		/// <summary>
 		/// Checks that a creature over the moat goes back to the nearer bank, a little onto it
 		/// </summary>
 		[Fact]
