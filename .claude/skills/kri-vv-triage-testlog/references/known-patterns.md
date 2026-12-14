@@ -70,6 +70,6 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 
 ## Monsters breaking a city's windmills
 
-- **Looks like:** a city farm's windmills lost within hours of the city being built, with `Piece hit:` lines naming Plains monsters (goblins, deathsquitos) hitting a windmill as "its target"
-- **Why it's fine:** the game's windmill prefab is built with `m_primaryTarget` and `m_targetNonPlayerBuilt`, so monsters go for it as they do a player's windmill. Whether village windmills should be left out of their targets is the user's call, not yet made
-- **An issue when:** the `Piece hit:` lines name a living viking (their hits on village pieces are dropped), a windmill falls with no hit logged (support), or the Builders never rebuild the lost windmills
+- **Looks like:** now and then a `Piece hit:` line naming a Plains monster (goblin, deathsquito) hitting a village's windmill, followed by a `Defend:` line sending a Farm Guard or another defender after it, and the windmill repaired or rebuilt within the day
+- **Why it's fine:** a village's windmills aren't priority targets (`VillageMillTargetPatch`), but stay random targets as the game has them, so a monster chasing a player it can't reach still hits one within 10m of it
+- **An issue when:** monsters walk to the windmills from afar (the `Piece hit:` line calls it "its target" with no player near), several windmills fall in a night, a `Piece hit:` line names a living viking (their hits on village pieces are dropped), a windmill falls with no hit logged (support), or a lost windmill isn't rebuilt within a game day or two
