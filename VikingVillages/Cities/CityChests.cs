@@ -132,6 +132,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Keeps up to a count of an item only on its way to the chest it belongs in, like a farm tool the Smith has made
+		/// that no Farmhouse has room for yet
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="count">The most kept</param>
+		/// <returns>What's kept</returns>
+		private static Kept PN(string item, int count)
+		{
+			return(new Kept { Item = item, Count = count, Passing = true });
+		}
+
+		/// <summary>
 		/// Keeps a group of items with no home of their own
 		/// </summary>
 		/// <param name="group">The group</param>
@@ -237,7 +249,7 @@ namespace VikingVillages
 					All("Barley"),
 					All("Flax"),
 					All("Flax"),
-					new[] { N("KnifeButcher", 2), N("Cultivator", 3), N("Scythe", 2) },
+					new[] { N(VillageLife.ButcherKnifePrefab, CityTools.KnivesPerFarm), N(VillageLife.CultivatorPrefab, CityTools.CultivatorsPerFarm), N(VillageLife.ScythePrefab, CityTools.ScythesPerFarm) },
 					new[] { P("LoxMeat"), P("LoxPelt"), P("Trophy*") }
 				}
 			},
@@ -282,7 +294,7 @@ namespace VikingVillages
 					All("Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal"),
 					new[] { N("Wood", 400), N("FineWood", 100), N("RoundLog", 100) },
 					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4), S("Needle", 4) },
-					Misc(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N("KnifeButcher", 1), N("Cultivator", 1), N("Scythe", 1))
+					Misc(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), PN(VillageLife.ButcherKnifePrefab, 1), PN(VillageLife.CultivatorPrefab, 1), PN(VillageLife.ScythePrefab, 1))
 				}
 			},
 			{

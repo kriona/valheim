@@ -147,6 +147,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the job is taking a farm tool to a Farmhouse's chest (see CityTools) - as a city's Smith does
+			/// with one it made - which takes the viking out to the farm, wherever its profession keeps it
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool DeliversFarmTool()
+			{
+				ItemDrop.ItemData carried = life.CarriedLoot();
+				string role = ((chest != null) ? CityChests.RoleNameOf(chest) : null);
+				return(carried != null && carried.m_dropPrefab != null && CityTools.PerFarm(carried.m_dropPrefab.name) > 0 && role != null && role.StartsWith(CityDesigns.FarmhouseName + ":"));
+			}
+
+			/// <summary>
 			/// Checks whether the job is going for loot - walking to it, pulling it in or picking it up - rather than
 			/// carrying what the viking picked up to the chests or out of the village
 			/// </summary>

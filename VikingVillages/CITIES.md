@@ -68,7 +68,7 @@ What the design takes for granted unless you say otherwise:
 - ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home - but not one inside a Player House (see [Player House](#player-house))
 - ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
 - ✅In a fight, PC Vikings go upstairs after a monster that's up there, since leaving it there would leave the couple to it
-- ✅The city's goal works like a village's (the weakest PC Viking's gear first, then trinkets, the butcher knife ahead of both), but through the Smith: the goal picks who asks the Smith next and for what, the Smith crafts or upgrades it, and when the Smith is short of something, the goal's quests (ore, coins and the rest) go out for it
+- ✅The city's goal works like a village's (the weakest PC Viking's gear first, then trinkets, the butcher knife and the Farmhouses' scythes, cultivators and butcher knives ahead of both), but through the Smith: the goal picks who asks the Smith next and for what, the Smith crafts or upgrades it, and when the Smith is short of something, the goal's quests (ore, coins and the rest) go out for it
 - ✅Rocks inside the walls are cleared along with the trees and pickables, so the flattened ground is open
 - ✅Tar, and buildings no player built, like a fuling village, are cleared from the city's ground, and a location reaching into it is taken away whole (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
 - ✅Buying a city's map from a Wandering Trader has the city built in the background, a few milliseconds a frame, so it's ready when you get there (see [Where Cities Stand](LOGIC.md#where-cities-stand) in LOGIC.md)
@@ -478,7 +478,8 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 2 chests of onion seeds - starts with 2 stacks
   - 2 chests of barley - starts with 2 stacks
   - 2 chests of flax - starts with 1 stack
-  - 1 chest of tools and things passing through: a butcher knife, 2 cultivators, a scythe, lox meat, pelts and trophies
+  - 1 chest of tools and things passing through: a butcher knife, 2 cultivators, a scythe, lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
+- ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
 
 ### Maintenance Worker
 
@@ -528,6 +529,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
 - Work:
   - Craft arrows
   - Stock tools
+  - ✅Make the farm tools the Farmhouses are short of - a scythe, 2 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
@@ -537,7 +539,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
   - 1 black metal chest (32 slots) of metal - starts with 1 stack each of copper, tin, bronze, iron, silver and black metal
   - 1 chest with up to 400 wood, 100 fine wood and 100 core wood - starts with 100 wood
   - 1 chest of pelts and needles: deer hides, leather scraps (from boars), troll hides, wolf pelts, lox pelts and needles, 4 slots of each - starts with 2 stacks of needles
-  - 1 chest of tools and misc: 2 hammers, 2 hoes, 2 black metal axes, 4 iron pickaxes, 2 Celebratory Caps, 2 Tankards, delivered food
+  - 1 chest of tools and misc: 2 hammers, 2 hoes, 2 black metal axes, 4 iron pickaxes, 2 Celebratory Caps, 2 Tankards, delivered food, and a farm tool no Farmhouse has room for, until the Maintenance Worker takes it out to one that has
 
 ### Tavernkeeper
 
@@ -884,7 +886,8 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Ore, black metal scrap, iron scrap | Smithy | Adventurers |
 | Metal | Smithy | Smith (smelting) |
 | Coal | Smithy | Smith |
-| Tools (hammers, hoes, axes, pickaxes, cultivator, scythe, butcher knife) | Smithy, Farmhouse | Smith |
+| Tools (hammers, hoes, axes, pickaxes) | Smithy | Smith |
+| Farm tools (scythe, cultivators, butcher knife) | Farmhouse | Smith, through the city's goal |
 | Wood | Storage Hall, shops | Woodcutters; the Maintenance Worker stocks the shops |
 | Fine wood, core wood | Storage Hall, Smithy (up to 100 each) | Woodcutters |
 | Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Smithy, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |

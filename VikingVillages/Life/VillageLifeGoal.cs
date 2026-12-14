@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The one thing a village is working toward at a time - what a missing piece takes to build back when it isn't at
-	/// hand, a butcher knife when it's short of the one it keeps, or else the next step up for the PC viking with the
+	/// hand, a butcher knife when it's short of the one it keeps, a farm tool for a city's Farmhouses when it's short of
+	/// one (see CityTools), or else the next step up for the PC viking with the
 	/// weakest gear - and the next thing the village does toward it (see ResourcePlanner), which is what sends its
 	/// vikings to smelt and on quests
 	/// </summary>
@@ -36,6 +37,12 @@ namespace VikingVillages
 		/// (see RebuildStep)
 		/// </summary>
 		internal const string BuildGoalPrefix = "build:";
+
+		/// <summary>
+		/// Put in front of a farm tool's prefab name for a city's goal of making one more for its Farmhouses (see
+		/// CityToolStep)
+		/// </summary>
+		internal const string ToolGoalPrefix = "tool:";
 
 		/// <summary>
 		/// Seconds between the looks at each village's goal this client runs
@@ -285,7 +292,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works toward what a missing piece takes to build back ahead of everything else, while it isn't at hand and the
 		/// village can get it (see RebuildStep), then toward a butcher knife ahead of any gear while the village is short
-		/// of the one it keeps and can get one (see ButcherKnifeStep), and otherwise keeps a village's goal while some
+		/// of the one it keeps and can get one (see ButcherKnifeStep), then for a city toward a farm tool its Farmhouses
+		/// are short of (see CityToolStep), and otherwise keeps a village's goal while some
 		/// viking would still take it up and it can still be got, or else picks another, noting it and its next step on
 		/// the village's ZDO
 		/// </summary>
@@ -310,9 +318,14 @@ namespace VikingVillages
 				prefab = ButcherKnifePrefab;
 				quality = 1;
 			}
+			else if ((step = CityToolStep(village, book, holdings, out string tool)) != null)
+			{
+				prefab = ToolGoalPrefix + tool;
+				quality = 1;
+			}
 			else
 			{
-				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && StillWanted(vikings, prefab, quality))
+				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && !prefab.StartsWith(ToolGoalPrefix) && StillWanted(vikings, prefab, quality))
 				{
 					GoalCandidate kept = GoalNeeds(prefab, quality);
 					step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
@@ -350,6 +363,44 @@ namespace VikingVillages
 			GoalCandidate knife = GoalNeeds(ButcherKnifePrefab, 1);
 			PlanStep step = ((knife != null) ? ResourcePlanner.Next(book, holdings, knife.Needs) : null);
 			return((step != null && step.Kind != StepKind.Impossible) ? step : null);
+		}
+
+		/// <summary>
+		/// Works out the next step toward one more farm tool for a city with fewer than its Farmhouses keep between them
+		/// (see CityTools) - the first in CityTools' order it can get, crafting it at its station, or before that
+		/// smelting, gathering or going on a quest for what it takes. The Smith puts it away in the Farmhouse short of it,
+		/// the only chest with room for it (see CityChests)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="tool">Set to the tool's prefab name, or null</param>
+		/// <returns>The step, or null for a village that isn't a city, or a city that has its tools or can't get the ones
+		/// it's short of</returns>
+		private static PlanStep CityToolStep(Village village, ResourceBook book, VillageHoldings holdings, out string tool)
+		{
+			tool = null;
+			CityPlan plan = (village.IsCity() ? CityBuilder.PlanOf(village.Zdo) : null);
+			if (plan == null)
+			{
+				return(null);
+			}
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			foreach (string kept in CityTools.Tools)
+			{
+				held[kept] = holdings.Count(kept);
+			}
+			foreach (string shortOf in CityTools.Short(held, plan.Farms.Count))
+			{
+				GoalCandidate candidate = GoalNeeds(ToolGoalPrefix + shortOf, 1);
+				PlanStep step = ((candidate != null) ? ResourcePlanner.Next(book, holdings, candidate.Needs) : null);
+				if (step != null && step.Kind != StepKind.Impossible)
+				{
+					tool = shortOf;
+					return(step);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>
@@ -554,12 +605,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a piece at a quality takes, from the game's recipe for it - what crafting it new or upgrading it
 		/// to that quality takes (see CraftAmount), and its station, at the level that quality needs, which the planner
-		/// counts as one more thing the village needs. The village's butcher knife needs only itself, so the planner
-		/// works back through its recipe to a craft of it, which a viking puts away in a chest (see FindGoalWork)
+		/// counts as one more thing the village needs. The village's butcher knife, and a farm tool for a city's
+		/// Farmhouses, needs only itself, so the planner works back through its recipe to a craft of it, which a viking
+		/// puts away in a chest (see FindGoalWork)
 		/// </summary>
 		/// <param name="prefab">The piece's prefab name, LiningGoalPrefix and a weapon's for lining it with silver (see
-		/// LiningNeeds), or BuildGoalPrefix and a building piece's for what building it back takes besides its wood (see
-		/// BuildNeeds)</param>
+		/// LiningNeeds), BuildGoalPrefix and a building piece's for what building it back takes besides its wood (see
+		/// BuildNeeds), or ToolGoalPrefix and a farm tool's for one more of it (see CityToolStep)</param>
 		/// <param name="quality">The quality - 1 for a new piece</param>
 		/// <returns>The candidate, or null when the game has no recipe for it</returns>
 		private static GoalCandidate GoalNeeds(string prefab, int quality)
@@ -579,6 +631,12 @@ namespace VikingVillages
 				GoalCandidate knife = new GoalCandidate { Prefab = prefab, Quality = 1 };
 				knife.Needs.Add(new KeyValuePair<string, int>(prefab, 1));
 				return(knife);
+			}
+			if (prefab.StartsWith(ToolGoalPrefix))
+			{
+				GoalCandidate tool = new GoalCandidate { Prefab = prefab, Quality = 1 };
+				tool.Needs.Add(new KeyValuePair<string, int>(prefab.Substring(ToolGoalPrefix.Length), 1));
+				return(tool);
 			}
 			Recipe recipe = CraftRecipe(prefab);
 			if (recipe == null)

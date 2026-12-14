@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps a scythe for its
+	/// Farmer, 2 cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of
+	/// one than its Farmhouses keep between them - one lost, or never made - its goal is making another (see
+	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it
+	/// </summary>
+	internal static class CityTools
+	{
+		/// <summary>
+		/// How many of each farm tool a Farmhouse keeps
+		/// </summary>
+		internal const int ScythesPerFarm = 1;
+		internal const int CultivatorsPerFarm = 2;
+		internal const int KnivesPerFarm = 1;
+
+		/// <summary>
+		/// The farm tools in the order the city's goal makes them when it's short of more than one - the scythe first,
+		/// which the harvest goes slowest without
+		/// </summary>
+		internal static readonly string[] Tools = { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab };
+
+		/// <summary>
+		/// Gets how many of a farm tool a Farmhouse keeps
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>How many, or 0 for anything that isn't a farm tool</returns>
+		internal static int PerFarm(string prefab)
+		{
+			switch (prefab)
+			{
+				case VillageLife.ScythePrefab:
+					return(ScythesPerFarm);
+				case VillageLife.CultivatorPrefab:
+					return(CultivatorsPerFarm);
+				case VillageLife.ButcherKnifePrefab:
+					return(KnivesPerFarm);
+			}
+			return(0);
+		}
+
+		/// <summary>
+		/// Lists the farm tools a city has fewer of than its Farmhouses keep between them, in the order of Tools
+		/// </summary>
+		/// <param name="held">How many of each tool the city has, by its prefab name - in its chests and carried by its
+		/// vikings - a tool left out counting as none</param>
+		/// <param name="farms">How many farms the city has, each with its Farmhouse</param>
+		/// <returns>The tools' prefab names, none when it has enough of each</returns>
+		internal static List<string> Short(Dictionary<string, int> held, int farms)
+		{
+			List<string> shortOf = new List<string>();
+			foreach (string tool in Tools)
+			{
+				int has = (held.TryGetValue(tool, out int count) ? count : 0);
+				if (has < PerFarm(tool) * farms)
+				{
+					shortOf.Add(tool);
+				}
+			}
+			return(shortOf);
+		}
+	}
+}

@@ -30,6 +30,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityOrders.Kind.None, CityOrders.OfGoal("", 1, out string _));
 			Assert.Equal(CityOrders.Kind.None, CityOrders.OfGoal(VillageLife.BuildGoalPrefix + "piece_workbench", 1, out string _));
 			Assert.Equal(CityOrders.Kind.None, CityOrders.OfGoal(VillageLife.ButcherKnifePrefab, 1, out string _));
+			Assert.Equal(CityOrders.Kind.None, CityOrders.OfGoal(VillageLife.ToolGoalPrefix + VillageLife.ScythePrefab, 1, out string _));
 			Assert.Equal(CityOrders.Kind.None, CityOrders.OfGoal(VillageLife.LiningGoalPrefix, 1, out string _));
 		}
 

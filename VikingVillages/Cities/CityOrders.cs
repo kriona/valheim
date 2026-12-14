@@ -64,8 +64,8 @@ namespace VikingVillages
 		internal static Kind OfGoal(string goal, int quality, out string prefab)
 		{
 			prefab = null;
-			// Building back a piece and the butcher knife aren't gear for a Viking
-			if (string.IsNullOrEmpty(goal) || goal.StartsWith(VillageLife.BuildGoalPrefix) || goal == VillageLife.ButcherKnifePrefab)
+			// Building back a piece, the butcher knife and the Farmhouses' tools aren't gear for a Viking
+			if (string.IsNullOrEmpty(goal) || goal.StartsWith(VillageLife.BuildGoalPrefix) || goal == VillageLife.ButcherKnifePrefab || goal.StartsWith(VillageLife.ToolGoalPrefix))
 			{
 				return(Kind.None);
 			}

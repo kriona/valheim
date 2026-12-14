@@ -156,6 +156,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Farmhouse's tool chest keeps only the farm tools it's stocked with, so one the Smith makes fits
+		/// only in the Farmhouse short of it, and that the Smithy holds them only on their way there
+		/// </summary>
+		[Fact]
+		public void KeepsFarmToolsAtTheFarm()
+		{
+			CityChests.Facts scythe = Item(VillageLife.ScythePrefab, CityChests.Group.None, 1);
+			CityChests.Facts cultivator = Item(VillageLife.CultivatorPrefab, CityChests.Group.None, 1);
+			CityChests.Kept[] tools = CityChests.RoleFrom(CityDesigns.FarmhouseName + ":8");
+			Assert.Equal(CityTools.ScythesPerFarm, CityChests.Room(tools, scythe, 10, 3, 0, 0));
+			Assert.Equal(0, CityChests.Room(tools, scythe, 10, 4, CityTools.ScythesPerFarm, 0));
+			Assert.Equal(CityTools.CultivatorsPerFarm, CityChests.Room(tools, cultivator, 10, 2, 0, 0));
+			Assert.False(CityChests.Misplaced(tools, scythe));
+			CityChests.Kept[] smithy = CityChests.RoleFrom(CityHomes.SmithName + ":4");
+			Assert.True(CityChests.Misplaced(smithy, scythe));
+			Assert.Equal(1, CityChests.Room(smithy, scythe, 24, 0, 0, 0));
+		}
+
+		/// <summary>
 		/// Checks that a chest takes what fits up to the most it keeps, and none of what it doesn't keep
 		/// </summary>
 		[Fact]

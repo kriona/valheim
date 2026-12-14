@@ -381,15 +381,16 @@ namespace VikingVillages
 		/// Checks whether a job takes a city viking wherever it goes, past where its profession keeps it - leaving on or
 		/// coming home from a quest, coming to a player who waved it over, keeping guard or defending its city in a raid,
 		/// which may take it out of the gates (see CityRaidJob), mourning the dead, picking up loot after a fight, like
-		/// what an enemy it killed dropped, going out with a Farmer working late (see EscortJob), or bringing food to a
-		/// player who respawned in the Player House (see RespawnAidJob). Loot lying around is kept to where loot may take
+		/// what an enemy it killed dropped, taking a farm tool out to a Farmhouse (see LootJob.DeliversFarmTool), going out
+		/// with a Farmer working late (see EscortJob), or bringing food to a player who respawned in the Player House (see
+		/// RespawnAidJob). Loot lying around is kept to where loot may take
 		/// it (see LootRange)
 		/// </summary>
 		/// <param name="work">The job</param>
 		/// <returns>True when it does</returns>
 		private static bool CityFreeJob(Job work)
 		{
-			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || (work is LootJob looting && looting.FightLoot()) || work is EscortJob || work is RespawnAidJob);
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || (work is LootJob looting && (looting.FightLoot() || looting.DeliversFarmTool())) || work is EscortJob || work is RespawnAidJob);
 		}
 
 		/// <summary>
