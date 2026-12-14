@@ -83,6 +83,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking walking to hammer work got anywhere - HammerHeadwayStep meters nearer the spot it walks
+		/// to than the nearest it had been, or its first look at how far it is
+		/// </summary>
+		/// <param name="nearest">The nearest it had been to the spot, in meters, float.MaxValue before its first look</param>
+		/// <param name="toStand">How far it is from the spot now, in meters</param>
+		/// <returns>True when it did</returns>
+		internal static bool HammerHeadway(float nearest, float toStand)
+		{
+			return(nearest == float.MaxValue || toStand <= nearest - HammerHeadwayStep);
+		}
+
+		/// <summary>
 		/// Swinging a hammer at a piece of the village, standing within reach of it
 		/// </summary>
 		private class HammerWork
@@ -91,6 +103,13 @@ namespace VikingVillages
 			private readonly int count;
 			private int swings;
 			private float nextSwing;
+
+			/// <summary>
+			/// The nearest the viking has got to the spot it walks to, seen from above, in meters, and when it gives up if
+			/// it gets no nearer (see HammerHeadway), in Time.time seconds
+			/// </summary>
+			private float nearest = float.MaxValue;
+			private float giveUpAt;
 
 			/// <summary>
 			/// Whether the viking has got within reach and started swinging
@@ -104,6 +123,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Whether the viking has gone RepairGiveUpTime seconds without getting any nearer the spot it walks to, before
+			/// it started swinging
+			/// </summary>
+			public bool OutOfTime
+			{
+				get
+				{
+					return(swings == 0 && Time.time >= giveUpAt);
+				}
+			}
+
+			/// <summary>
 			/// Starts the work for a viking
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -112,6 +143,7 @@ namespace VikingVillages
 			{
 				life = owner;
 				count = swingCount;
+				giveUpAt = Time.time + RepairGiveUpTime;
 			}
 
 			/// <summary>
@@ -128,7 +160,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer - or,
 			/// swimming there when it may not swing a tool in water (see WaterTools), gives up as though it couldn't get
-			/// there, setting moveFailed
+			/// there, setting moveFailed. Each time it gets nearer the spot than it has been (see HammerHeadway), its time to
+			/// get there starts over (see OutOfTime)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="point">The part of the piece it works on</param>
@@ -137,8 +170,14 @@ namespace VikingVillages
 			public bool Tick(float dt, Vector3 point, Vector3 stand)
 			{
 				Vector3 at = life.transform.position;
-				if (swings == 0 && !InWorkReach(Utils.DistanceXZ(point, at), Utils.DistanceXZ(stand, at)))
+				float toStand = Utils.DistanceXZ(stand, at);
+				if (swings == 0 && !InWorkReach(Utils.DistanceXZ(point, at), toStand))
 				{
+					if (HammerHeadway(nearest, toStand))
+					{
+						nearest = toStand;
+						giveUpAt = Time.time + RepairGiveUpTime;
+					}
 					life.Go(dt, stand, StandReach(Utils.DistanceXZ(stand, point)), false);
 					return(false);
 				}
@@ -319,7 +358,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string why = (stuck ? "its walk there got stuck" : "it didn't get within reach in " + RepairGiveUpTime.ToString("F0") + "s");
+			string why = (stuck ? "its walk there got stuck" : "it got no nearer the spot it walks to in " + RepairGiveUpTime.ToString("F0") + "s");
 			if (keptInside)
 			{
 				why = "its walk there is outside where its profession keeps it";

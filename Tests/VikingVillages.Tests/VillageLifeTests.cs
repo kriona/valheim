@@ -1711,6 +1711,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking walking to hammer work gets somewhere on its first look at how far it is and each time it's
+		/// 2m nearer the spot than it has been, but not for a step nearer or a step back, like when it paces short of a
+		/// spot it can't reach
+		/// </summary>
+		/// <param name="nearest">The nearest it had been to the spot</param>
+		/// <param name="toStand">How far it is from the spot now</param>
+		/// <param name="expected">Whether it got somewhere</param>
+		[Theory]
+		[InlineData(float.MaxValue, 190f, true)]
+		[InlineData(190f, 188f, true)]
+		[InlineData(190f, 120f, true)]
+		[InlineData(190f, 188.5f, false)]
+		[InlineData(190f, 195f, false)]
+		[InlineData(3f, 1f, true)]
+		[InlineData(3f, 2f, false)]
+		public void HammerWorkHeadwayCountsGettingNearer(float nearest, float toStand, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.HammerHeadway(nearest, toStand));
+		}
+
+		/// <summary>
 		/// Checks that food counts as scarce with less than a food for each viking, so the village sends vikings out for
 		/// more, and that a village with no vikings loaded counts as one
 		/// </summary>

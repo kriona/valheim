@@ -43,11 +43,6 @@ namespace VikingVillages
 			public bool InPen { get; private set; }
 
 			/// <summary>
-			/// When it gives up on the piece if it hasn't got within reach of it
-			/// </summary>
-			private readonly float giveUpAt;
-
-			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -58,7 +53,6 @@ namespace VikingVillages
 				piece = target;
 				pieceId = id;
 				work = new HammerWork(owner, RepairSwings);
-				giveUpAt = Time.time + RepairGiveUpTime;
 			}
 
 			/// <summary>
@@ -72,8 +66,9 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				// It can keep moving without ever getting within reach, which never counts as stuck, so it gives up in time
-				if (!work.Started && Time.time >= giveUpAt && !RepairFromHere("time ran out"))
+				// It can keep moving without ever getting within reach, which never counts as stuck, so it gives up once it
+				// stops getting any nearer
+				if (work.OutOfTime && !RepairFromHere("time ran out"))
 				{
 					life.LogHammerGiveUp("Repair", piece, false, hasAim, aim, stand, standOnMesh);
 					life.ai.StopMoving();

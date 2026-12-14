@@ -25,11 +25,6 @@ namespace VikingVillages
 			private bool hasStand;
 
 			/// <summary>
-			/// When it gives up on the spot if it hasn't got there
-			/// </summary>
-			private readonly float giveUpAt;
-
-			/// <summary>
 			/// Makes the job, with the spot already claimed (see VillageSnow.ClaimDeepSpot)
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -38,7 +33,6 @@ namespace VikingVillages
 			{
 				spot = deep;
 				work = new HammerWork(owner, RepairSwings);
-				giveUpAt = Time.time + RepairGiveUpTime;
 			}
 
 			/// <summary>
@@ -57,7 +51,7 @@ namespace VikingVillages
 			/// <returns>True once it's cleared, or it can't get there</returns>
 			public override bool Tick(float dt)
 			{
-				if (!work.Started && Time.time >= giveUpAt)
+				if (work.OutOfTime)
 				{
 					life.ai.StopMoving();
 					return(true);

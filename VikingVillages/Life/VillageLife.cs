@@ -885,12 +885,15 @@ namespace VikingVillages
 		private const float WorkReach = 2.5f;
 
 		/// <summary>
-		/// How long the viking has to get within reach of a damaged piece before it gives up on repairing it, and how
-		/// long it then leaves the piece alone, in seconds - long enough to cross the village, since it can keep moving
-		/// without ever getting there, like when the nearest it can stand is still out of reach
+		/// How long the viking can go without getting any nearer the spot it walks to for hammer work before it gives up
+		/// on the work, how long it then leaves the piece alone, in seconds, and how much nearer the spot than it has been
+		/// counts as getting nearer, in meters (see HammerHeadway) - so a long walk across a city goes on while it gets
+		/// somewhere, and one that keeps moving without ever getting there, like when the nearest it can stand is still
+		/// out of reach, ends
 		/// </summary>
 		private const float RepairGiveUpTime = 90f;
 		private const float RepairAvoidTime = 300f;
+		private const float HammerHeadwayStep = 2f;
 
 		/// <summary>
 		/// How long the viking waits after the night ends before it gets up - at least WakeDelayMin seconds, and up to

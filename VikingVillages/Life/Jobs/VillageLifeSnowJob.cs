@@ -30,11 +30,6 @@ namespace VikingVillages
 			private bool standOnMesh;
 
 			/// <summary>
-			/// When it gives up on the piece if it hasn't got within reach of it
-			/// </summary>
-			private readonly float giveUpAt;
-
-			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -45,7 +40,6 @@ namespace VikingVillages
 				piece = target;
 				pieceId = id;
 				work = new HammerWork(owner, RepairSwings);
-				giveUpAt = Time.time + RepairGiveUpTime;
 			}
 
 			/// <summary>
@@ -68,7 +62,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (!work.Started && Time.time >= giveUpAt)
+				if (work.OutOfTime)
 				{
 					life.LogHammerGiveUp("Snow", piece, false, hasAim, aim, stand, standOnMesh);
 					life.ai.StopMoving();
