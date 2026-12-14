@@ -34,9 +34,9 @@ namespace VikingVillages
 		internal const string TravelerColor = "#FF66CC";
 
 		/// <summary>
-		/// What shows after the name of a merchant, or of its guard, once it knows the local player, or always in debug
-		/// mode, and their color, and what a merchant that doesn't know the local player yet is called in place of plain
-		/// Viking
+		/// What shows after the name of a merchant, always, or of its guard, once it knows the local player or always in
+		/// debug mode, and their color, and what a Dvergr merchant in Haldor's or Hildir's model that doesn't know the
+		/// local player yet is called in place of its Dvergr name (see DvergrTalkPatches)
 		/// </summary>
 		internal const string MerchantMark = "(Trader)";
 		internal const string GuardMark = "(Guard)";
@@ -578,12 +578,12 @@ namespace VikingVillages
 		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Villager)"
 		/// after an NPC viking's that isn't traveling or a city's in NPCColor, a city's viking's mark after its name - the
 		/// Jarl's, its profession once it knows them, or "(Townsfolk)" (see CityFolk.NameMark) - "(Traveler)" after a
-		/// traveler's in TravelerColor, or
-		/// "(Trader)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, "(Envoy)"
-		/// after a Dvergr envoy's while it's in a city (see Envoy.CityNameMark), and the
-		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them, while it's within
-		/// JobReach of the local player (see VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and
-		/// the short name whether it knows them or not, and while it's within JobReach, under the short name, a city
+		/// traveler's in TravelerColor and "(Guard)" after a merchant's guard's in MerchantColor, once it knows them,
+		/// "(Trader)" after a merchant's in MerchantColor, always, so "Viking (?) (Trader)" to a player it doesn't know,
+		/// "(Envoy)" after a Dvergr envoy's while it's in a city (see Envoy.CityNameMark), and the short name of what it's
+		/// doing on a line under it in JobColor, like "cook", once it knows them, while it's within JobReach of the local
+		/// player (see VillageLife.JobLabel). In debug mode, the traveler's or guard's mark and the short name whether it
+		/// knows them or not, and while it's within JobReach, under the short name, a city
 		/// viking's profession and what its schedule has it doing, and all of what it's doing - wherever its name shows:
 		/// its hover text, the health bar over it (see VikingHudName), and other mods' markers that read its name
 		/// </summary>
@@ -609,10 +609,11 @@ namespace VikingVillages
 			{
 				name += " <color=" + NPCColor + ">" + NPCMark + "</color>";
 			}
-			if (traveler && (debug || !Stranger()))
+			bool merchant = Merchant.IsMerchant(this);
+			if (traveler && (merchant || debug || !Stranger()))
 			{
 				bool party = Merchant.InParty(this);
-				string mark = (party ? (Merchant.IsMerchant(this) ? MerchantMark : GuardMark) : TravelerMark);
+				string mark = (party ? (merchant ? MerchantMark : GuardMark) : TravelerMark);
 				name += " <color=" + (party ? MerchantColor : TravelerColor) + ">" + mark + "</color>";
 			}
 			string envoy = Envoy.CityNameMark(this);
@@ -641,8 +642,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
-		/// plain Viking, or Trader for a merchant, with "(?)" after it while it doesn't - without what it's doing, which
-		/// shows under it in debug mode (see GetHoverName)
+		/// plain Viking with "(?)" after it while it doesn't - without what it's doing, which shows under it in debug mode
+		/// (see GetHoverName)
 		/// </summary>
 		/// <returns>Its name</returns>
 		public string KnownName()
@@ -652,7 +653,7 @@ namespace VikingVillages
 			{
 				return(given);
 			}
-			string name = (Merchant.IsMerchant(this) ? MerchantStranger : base.GetHoverName());
+			string name = base.GetHoverName();
 			return(Stranger() ? name + " <color=" + JobColor + ">" + StrangerMark + "</color>" : name);
 		}
 
