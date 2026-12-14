@@ -299,7 +299,7 @@ namespace VikingVillages
 			{
 				for (float z = -reach.y; z <= reach.y + 0.01f; z += TillStep)
 				{
-					Object.Instantiate(wideTillOp, center + FarmPlots.Turn(new Vector3(x, 0f, z), yaw), Quaternion.identity);
+					TerrainBatch.Apply(wideTillOp, center + FarmPlots.Turn(new Vector3(x, 0f, z), yaw));
 				}
 			}
 		}
@@ -580,7 +580,7 @@ namespace VikingVillages
 		{
 			if (tillOp != null)
 			{
-				Object.Instantiate(tillOp, spot, Quaternion.identity);
+				TerrainBatch.Apply(tillOp, spot);
 			}
 		}
 

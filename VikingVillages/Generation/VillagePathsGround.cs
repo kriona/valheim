@@ -278,7 +278,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Object.Instantiate(levelOp, spot, Quaternion.identity);
+			TerrainBatch.Apply(levelOp, spot);
 			return(true);
 		}
 
@@ -294,7 +294,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Object.Instantiate(circleOp, spot, Quaternion.identity);
+			TerrainBatch.Apply(circleOp, spot);
 			return(true);
 		}
 
@@ -313,7 +313,7 @@ namespace VikingVillages
 			}
 			if (flatten)
 			{
-				Object.Instantiate(levelOp, spot, Quaternion.identity);
+				TerrainBatch.Apply(levelOp, spot);
 			}
 			// A fire is a building piece, which breaks without support unless it touches the ground
 			spot.y -= FireSink;

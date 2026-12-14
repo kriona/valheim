@@ -15,6 +15,17 @@ namespace VikingVillages
 		private double last;
 
 		/// <summary>
+		/// How long it's been since the timer started, in milliseconds
+		/// </summary>
+		internal double Milliseconds
+		{
+			get
+			{
+				return(watch.Elapsed.TotalMilliseconds);
+			}
+		}
+
+		/// <summary>
 		/// Ends a step, noting how long it took since the last step ended or the timer started
 		/// </summary>
 		/// <param name="step">What the step did, like "clearing"</param>

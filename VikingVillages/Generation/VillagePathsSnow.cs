@@ -20,7 +20,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Object.Instantiate(snowOp, spot, Quaternion.identity);
+			TerrainBatch.Apply(snowOp, spot);
 			return(true);
 		}
 
@@ -62,7 +62,7 @@ namespace VikingVillages
 						continue;
 					}
 					point.y = ZoneSystem.instance.GetGroundHeight(point);
-					Object.Instantiate(snowOp, point, Quaternion.identity);
+					TerrainBatch.Apply(snowOp, point);
 					spots++;
 				}
 			}

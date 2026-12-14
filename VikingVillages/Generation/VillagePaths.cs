@@ -923,50 +923,86 @@ namespace VikingVillages
 			{
 				yield break;
 			}
-			// Before the paths, so their paint goes on over the cleared ground
-			int snow = ClearSnow(zdo, farm, houses, min, max);
-			foreach (List<Vector3> leg in legs)
+			// The parts of building are timed only while a test run is going
+			StepTimer parts = (TestLog.On ? new StepTimer() : null);
+			int snow = 0;
+			int built = 0;
+			int floors = 0;
+			int cleared = 0;
+			// The terrain operations are applied as they come and each zone's terrain saved once they're all in, so the
+			// ground and everything built on it comes out as if each were saved on its own
+			TerrainBatch.Begin();
+			try
 			{
-				Paint(leg);
+				// Before the paths, so their paint goes on over the cleared ground
+				snow = ClearSnow(zdo, farm, houses, min, max);
+				parts?.Lap("clearing the snow");
+				foreach (List<Vector3> leg in legs)
+				{
+					Paint(leg);
+				}
+				foreach (Vector3 neighbor in linked)
+				{
+					Plugin.Log.LogInfo("Laid a path from the village at " + farm.ToString("F0") + " to the farmhouse at " + neighbor.ToString("F0"));
+				}
+				parts?.Lap("painting the paths");
+				built = BuildBridges(farm, bridges, BridgePieceAt(farm));
+				parts?.Lap("building the bridges");
+				floors = PaintFloors(houses, blockers);
+				parts?.Lap("painting under the floors");
+				cleared = Clear(blockers, path);
+				parts?.Lap("clearing the paths");
+				if (portal != null)
+				{
+					VillagePortals.Build(portal, portalSite, zdo, farm);
+					parts?.Lap("the portal");
+				}
+				if (!hasFire)
+				{
+					PlaceBonfire(fireSpot, flatten);
+					parts?.Lap("the bonfire");
+				}
+				if (training != null)
+				{
+					VillageTraining.Build(training, zdo, farm);
+					parts?.Lap("the training circle");
+				}
+				if (wisps != null)
+				{
+					VillageWisps.Build(wisps, farm);
+					parts?.Lap("the wisps");
+				}
+				if (pyre != null)
+				{
+					VillagePyre.Build(pyre, farm);
+					parts?.Lap("the pyre");
+				}
+				if (forage != null)
+				{
+					VillageForagePatch.Build(forage, farm);
+					parts?.Lap("the forage patch");
+				}
+				if (torches != null)
+				{
+					VillageLighting.Build(torchPrefab, torches, farm);
+					parts?.Lap("the torches");
+				}
+				FarmFields.Build(plots, zdo, farm);
+				parts?.Lap("the fields");
+				FarmPens.Build(pens, zdo, farm);
+				parts?.Lap("the pens");
+				FarmMill.Build(zdo, farm);
+				parts?.Lap("the mill");
 			}
-			foreach (Vector3 neighbor in linked)
+			finally
 			{
-				Plugin.Log.LogInfo("Laid a path from the village at " + farm.ToString("F0") + " to the farmhouse at " + neighbor.ToString("F0"));
+				TerrainBatch.End();
+				parts?.Lap("saving the ground");
 			}
-			int built = BuildBridges(farm, bridges, BridgePieceAt(farm));
-			int floors = PaintFloors(houses, blockers);
-			int cleared = Clear(blockers, path);
-			if (portal != null)
+			if (parts != null && parts.Milliseconds >= TimingLogMin)
 			{
-				VillagePortals.Build(portal, portalSite, zdo, farm);
+				Plugin.Log.LogInfo("Timing: building the village at " + farm.ToString("F0") + " took " + parts.Describe() + ", in one frame");
 			}
-			if (!hasFire)
-			{
-				PlaceBonfire(fireSpot, flatten);
-			}
-			if (training != null)
-			{
-				VillageTraining.Build(training, zdo, farm);
-			}
-			if (wisps != null)
-			{
-				VillageWisps.Build(wisps, farm);
-			}
-			if (pyre != null)
-			{
-				VillagePyre.Build(pyre, farm);
-			}
-			if (forage != null)
-			{
-				VillageForagePatch.Build(forage, farm);
-			}
-			if (torches != null)
-			{
-				VillageLighting.Build(torchPrefab, torches, farm);
-			}
-			FarmFields.Build(plots, zdo, farm);
-			FarmPens.Build(pens, zdo, farm);
-			FarmMill.Build(zdo, farm);
 			// The dock itself is built with the boat, once the water's zones have loaded (see VillageShoreBoat)
 			if (dock != null)
 			{

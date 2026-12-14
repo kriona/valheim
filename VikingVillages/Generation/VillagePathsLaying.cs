@@ -422,7 +422,7 @@ namespace VikingVillages
 			}
 			foreach (int i in PaintSteps(path, PaintSpacing, ZoneSystem.instance.m_waterLevel + WetHeight))
 			{
-				Object.Instantiate(piece, path[i], Quaternion.identity);
+				TerrainBatch.Apply(piece, path[i]);
 			}
 		}
 
@@ -487,7 +487,7 @@ namespace VikingVillages
 				// A floor piece is up to 2 meters square, which one paint just covers to its corners
 				Vector3 point = blocker.Center;
 				point.y = ZoneSystem.instance.GetGroundHeight(point);
-				Object.Instantiate(floorOp, point, Quaternion.identity);
+				TerrainBatch.Apply(floorOp, point);
 				painted++;
 			}
 			return(painted);
