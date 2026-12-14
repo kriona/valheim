@@ -459,6 +459,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The least share of its full start (see StartCount) a merchant comes with of each item it sells
+		/// </summary>
+		internal const float StartShareLeast = 0.75f;
+
+		/// <summary>
+		/// Works out the least a merchant comes with of an item - StartShareLeast of its full start, rounded up, and at
+		/// least one of anything it sells
+		/// </summary>
+		/// <param name="full">Its full start (see StartCount)</param>
+		/// <returns>How many, none when the full start is none</returns>
+		internal static int StartLeast(int full)
+		{
+			if (full <= 0)
+			{
+				return(0);
+			}
+			return(Mathf.Clamp(Mathf.CeilToInt(full * StartShareLeast), 1, full));
+		}
+
+		/// <summary>
 		/// Works out what one trade of an item costs, in coins - what one costs times the set, rounded, and at least one
 		/// </summary>
 		/// <param name="line">The line</param>

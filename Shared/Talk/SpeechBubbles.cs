@@ -16,7 +16,9 @@ namespace Kriona.Talk
 	/// <remarks>
 	/// The game sizes its bubble for a trader's long speeches and centers the line in it, so a short line sits far above
 	/// the speaker, and it hides the bubble while its speaker is off screen. The bubble is still the game's, so it times
-	/// out, fades and is culled by distance the game's way, and other mods that look for it find it. It's placed after
+	/// out and fades the game's way, and other mods that look for it find it. The game culls it by its distance from
+	/// Camera.main, so it's also hidden here, and never shown, while it's farther than that from the local player or the
+	/// game's camera (see InReach). It's placed after
 	/// both the game's own placing and the camera's move, which run in no set order, so the last placing each frame goes
 	/// by where the camera is now. Each mod places only the bubbles it showed
 	/// </remarks>
@@ -108,6 +110,10 @@ namespace Kriona.Talk
 				return;
 			}
 			Vector3 lift = Vector3.up * (speaker.GetTopPoint().y - speaker.transform.position.y + Lift);
+			if (!InReach(speaker.transform.position + lift, cull))
+			{
+				return;
+			}
 			chat.SetNpcText(speaker.gameObject, lift, cull, time, "", text, false);
 			Chat.NpcText npc = chat.FindNpcText(speaker.gameObject);
 			if (npc == null || npc.m_gui == null)
@@ -269,10 +275,17 @@ namespace Kriona.Talk
 				}
 				Vector3 said = bubble.Speaker.transform.position + bubble.Npc.m_offset;
 				bool expired = (bubble.Npc.m_timeout && bubble.Npc.m_ttl <= 0f);
-				// Timed out, too far away or with the HUD hidden, it's left to the game to fade out
-				if (camera == null || hidden || expired || Vector3.Distance(camera.transform.position, said) > bubble.Npc.m_cullDistance)
+				// Timed out or with the HUD hidden, it's left to the game to fade out
+				if (camera == null || hidden || expired)
 				{
 					ShowArrow(bubble, false);
+					continue;
+				}
+				// Too far away it's hidden here too, since the game culls by Camera.main alone
+				if (!InReach(said, bubble.Npc.m_cullDistance))
+				{
+					ShowArrow(bubble, false);
+					bubble.Npc.SetVisible(false);
 					continue;
 				}
 				RectTransform gui = (RectTransform)bubble.Npc.m_gui.transform;
@@ -316,6 +329,29 @@ namespace Kriona.Talk
 				bubbles.Remove(key);
 			}
 			over.Clear();
+		}
+
+		/// <summary>
+		/// Checks whether a line is near enough to be seen - within its cull distance of both the local player's head and
+		/// the game's camera, so neither a camera far from the player nor another camera taken for the main one shows it
+		/// from afar
+		/// </summary>
+		/// <param name="said">Where the line is said from</param>
+		/// <param name="cull">How far away it can be seen, in meters</param>
+		/// <returns>True when it's near enough</returns>
+		private static bool InReach(Vector3 said, float cull)
+		{
+			Player player = Player.m_localPlayer;
+			if (player != null && Vector3.Distance(player.GetHeadPoint(), said) > cull)
+			{
+				return(false);
+			}
+			Camera camera = ((GameCamera.instance != null) ? GameCamera.instance.m_camera : null);
+			if (camera == null)
+			{
+				camera = Utils.GetMainCamera();
+			}
+			return(camera != null && Vector3.Distance(camera.transform.position, said) <= cull);
 		}
 
 		/// <summary>

@@ -420,8 +420,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a merchant its wares for the village's biome - all its lists start with, by the game's stack sizes - and
-		/// one copy of each map it sells there that's one copy a visit (see TraderMaps.IsOneCopy)
+		/// Gives a merchant its wares for the village's biome - between StartShareLeast and all of what its lists start
+		/// with of each item, by the game's stack sizes, and at least one - and one copy of each map it sells there that's
+		/// one copy a visit (see TraderMaps.IsOneCopy)
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
 		/// <param name="biome">The village's biome, or at a city the wares' biome - the merchant's own when it comes
@@ -439,7 +440,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				stock[line.Prefab] = TraderStock.StartCount(line, item.m_shared.m_maxStackSize);
+				int full = TraderStock.StartCount(line, item.m_shared.m_maxStackSize);
+				stock[line.Prefab] = Random.Range(TraderStock.StartLeast(full), full + 1);
 			}
 			foreach (TraderMaps.Offer map in TraderMaps.For(biome))
 			{

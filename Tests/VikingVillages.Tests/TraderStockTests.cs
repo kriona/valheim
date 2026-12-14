@@ -274,6 +274,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a merchant comes with at least three quarters of a full start, rounded up, and at least one of
+		/// anything it sells
+		/// </summary>
+		/// <param name="full">The full start</param>
+		/// <param name="least">The least it comes with</param>
+		[Theory]
+		[InlineData(0, 0)]
+		[InlineData(1, 1)]
+		[InlineData(2, 2)]
+		[InlineData(3, 3)]
+		[InlineData(4, 3)]
+		[InlineData(10, 8)]
+		[InlineData(100, 75)]
+		public void StartsWithAtLeastThreeQuarters(int full, int least)
+		{
+			Assert.Equal(least, TraderStock.StartLeast(full));
+		}
+
+		/// <summary>
 		/// Checks the sets things are traded in - one for gear, trophies and treasure, 20 for bait, the count when it's less
 		/// than a stack, and otherwise a stack
 		/// </summary>
