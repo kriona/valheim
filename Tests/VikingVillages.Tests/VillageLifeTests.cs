@@ -1628,6 +1628,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that someone stands in a viking's way to the spot to stand at to use a chest when they're ahead of it
+		/// along the way there, no farther than the spot, and within 0.8 meters of that way - as a viking just up from a
+		/// bed beside the spot in a barracks' aisle does - and not beside it, behind it, past the spot or off to the side
+		/// </summary>
+		/// <param name="x">Where the someone stands along the way, with the viking at 0 and the spot at 2, in meters</param>
+		/// <param name="z">How far to the side of the way they stand, in meters</param>
+		/// <param name="expected">Whether they stand in its way</param>
+		[Theory]
+		[InlineData(1f, 0f, true)]
+		[InlineData(1f, 0.56f, true)]
+		[InlineData(1.9f, -0.7f, true)]
+		[InlineData(1f, 1f, false)]
+		[InlineData(-0.5f, 0f, false)]
+		[InlineData(2.5f, 0f, false)]
+		public void TellsWhoStandsInTheWayToAChest(float x, float z, bool expected)
+		{
+			Vector3 from = new Vector3(10f, 5f, 10f);
+			Vector3 stand = from + new Vector3(2f, 0f, 0f);
+			Assert.Equal(expected, VillageLife.BlocksWayToStand(from, stand, from + new Vector3(x, 0.2f, z)));
+		}
+
+		/// <summary>
+		/// Checks that no one blocks the way to a spot the viking already stands on
+		/// </summary>
+		[Fact]
+		public void NoOneBlocksTheWayToTheSpotItStandsOn()
+		{
+			Vector3 at = new Vector3(3f, 0f, 3f);
+			Assert.False(VillageLife.BlocksWayToStand(at, at, at + new Vector3(0.3f, 0f, 0f)));
+		}
+
+		/// <summary>
 		/// Checks who of two vikings holding each other up steps aside - never one crossing a doorway when the other
 		/// isn't, then the one leaving its room, as one done at a chest walks out past the next coming in, then the one
 		/// with the lower instance ID

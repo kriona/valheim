@@ -811,6 +811,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's path out of a room goes out through a pair of wooden gates wherever it crosses their
+		/// doorway, 1.8 meters to the side of its middle as much as through it, and not when it leaves the room 10
+		/// meters along the wall, as by the passage under a barracks' stairs, or when it stays in the room
+		/// </summary>
+		[Fact]
+		public void TellsAPathLeavingThroughAWideDoorway()
+		{
+			VikingDoors.DoorInfo gates = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), HalfWidth = 2f };
+			Vector3 inside = new Vector3(0f, 0f, -3f);
+			Assert.True(DoorGeometry.LeavesThrough(gates, -1, new List<Vector3> { inside, new Vector3(0f, 0f, 2f) }));
+			Assert.True(DoorGeometry.LeavesThrough(gates, -1, new List<Vector3> { inside, new Vector3(1.8f, 0f, -0.5f), new Vector3(1.8f, 0f, 2f) }));
+			Assert.False(DoorGeometry.LeadsBackOut(gates, -1, new List<Vector3> { inside, new Vector3(1.8f, 0f, -0.5f), new Vector3(1.8f, 0f, 2f) }));
+			Assert.False(DoorGeometry.LeavesThrough(gates, -1, new List<Vector3> { inside, new Vector3(10f, 0f, -1f), new Vector3(10f, 0f, 3f), new Vector3(0f, 4f, 5f) }));
+			Assert.False(DoorGeometry.LeavesThrough(gates, -1, new List<Vector3> { inside, new Vector3(5f, 0f, -4f) }));
+		}
+
+		/// <summary>
+		/// Checks that a narrow doorway's path out through it is judged within the 1.5 meters a path back out is, as
+		/// LeadsBackOut judges it
+		/// </summary>
+		[Fact]
+		public void TellsAPathLeavingThroughANarrowDoorway()
+		{
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), HalfWidth = 0.5f };
+			Vector3 inside = new Vector3(0f, 0f, -1.2f);
+			Assert.True(DoorGeometry.LeavesThrough(door, -1, new List<Vector3> { inside, new Vector3(1.4f, 0f, -0.2f), new Vector3(1.4f, 0f, 1f) }));
+			Assert.False(DoorGeometry.LeavesThrough(door, -1, new List<Vector3> { inside, new Vector3(1.7f, 0f, -0.2f), new Vector3(1.7f, 0f, 1f) }));
+		}
+
+		/// <summary>
 		/// Checks that the corner a path leads back out through the doorway at is the first one more than 0.3 meters
 		/// past the door's plane after going through the doorway, and that a path from past the door that runs along
 		/// the outside of the house and crosses the plane 8 meters to the side has none, though its corners stand on the

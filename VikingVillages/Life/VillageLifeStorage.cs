@@ -865,10 +865,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near a chest the viking uses it from, reaching past someone standing at the spot to stand at to use it
-		/// (see ChestStand), in meters - well within the 5m a player opens a chest from, so one viking at the spot
-		/// doesn't keep the rest of a narrow room from it
+		/// (see ChestStand) or in its way there, in meters - well within the 5m a player opens a chest from, so one viking
+		/// at the spot, or at the next chest along a narrow aisle, doesn't keep the rest of a narrow room from it
 		/// </summary>
 		private const float ChestCrowdReach = 3f;
+
+		/// <summary>
+		/// How far to either side of a viking's straight way to the spot to stand at to use a chest someone ahead of it
+		/// stands in its way there, in meters (see BlocksWayToStand) - less than two bodies' width, so only someone it
+		/// can't walk past in an aisle a body or two wide
+		/// </summary>
+		private const float ChestWayWidth = 0.8f;
 
 		/// <summary>
 		/// How far above or below the spot to stand at to use a chest someone can be and still count as standing at it,
@@ -899,8 +906,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking is near enough a chest to use it - level with it (see ReachesChestHeight), and
 		/// within ChestReach of it, at the spot to stand at to use it (see ChestStand and AtStandHeight), or within
-		/// ChestCrowdReach of it in its room or in sight of it while someone else stands at that spot (see
-		/// InChestReach) - so a viking on a floor over the chest never uses it through the floor
+		/// ChestCrowdReach of it in its room or in sight of it while someone else stands at that spot or in its way there
+		/// (see StandTaken and InChestReach) - so a viking on a floor over the chest never uses it through the floor
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when it is</returns>
@@ -923,19 +930,19 @@ namespace VikingVillages
 			float toStand = (AtStandHeight(feet.y, stand.y) ? Utils.DistanceXZ(stand, feet) : float.MaxValue);
 			// Who stands at the spot and whether the chest is in the viking's room are only worked out when it's near
 			// enough to reach past them
-			bool crowded = (toChest <= ChestCrowdReach && toStand > ArriveReach && StandTaken(stand));
+			bool crowded = (toChest <= ChestCrowdReach && toStand > ArriveReach && StandTaken(stand, feet));
 			bool together = (crowded && VikingDoors.Together(transform.position, chest.transform.position));
 			return(InChestReach(toChest, toStand, crowded, together));
 		}
 
 		/// <summary>
 		/// Works out whether a viking is near enough a chest to use it - within ChestReach of it, within ArriveReach of
-		/// the spot to stand at to use it, or, while someone else stands at that spot, within ChestCrowdReach of the
-		/// chest in its room or in sight of it, reaching past them
+		/// the spot to stand at to use it, or, while someone else stands at that spot or in its way there, within
+		/// ChestCrowdReach of the chest in its room or in sight of it, reaching past them
 		/// </summary>
 		/// <param name="toChest">How far it is from the chest, seen from above, in meters</param>
 		/// <param name="toStand">How far it is from the spot to stand at, seen from above, in meters</param>
-		/// <param name="standTaken">Whether someone else stands at the spot</param>
+		/// <param name="standTaken">Whether someone else stands at the spot or in its way there (see StandTaken)</param>
 		/// <param name="together">Whether it's in the chest's room or in sight of it (see VikingDoors.Together)</param>
 		/// <returns>True when it is</returns>
 		internal static bool InChestReach(float toChest, float toStand, bool standTaken, bool together)
@@ -969,12 +976,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether someone other than the viking, alive, stands at the spot to stand at to use a chest - within
-		/// ArriveReach of it and ChestStandHeight above or below it
+		/// Checks whether someone other than the viking, alive and within ChestStandHeight above or below the spot to stand
+		/// at to use a chest, stands at that spot - within ArriveReach of it - or in the viking's way there (see
+		/// BlocksWayToStand), like a viking at the next chest along a narrow aisle, or one just up from a bed beside the spot
 		/// </summary>
 		/// <param name="stand">The spot</param>
+		/// <param name="feet">Where the viking stands</param>
 		/// <returns>True when someone does</returns>
-		private bool StandTaken(Vector3 stand)
+		private bool StandTaken(Vector3 stand, Vector3 feet)
 		{
 			foreach (Character other in Character.GetAllCharacters())
 			{
@@ -983,12 +992,41 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 position = other.transform.position;
-				if (Mathf.Abs(position.y - stand.y) <= ChestStandHeight && Utils.DistanceXZ(position, stand) <= ArriveReach)
+				if (Mathf.Abs(position.y - stand.y) > ChestStandHeight)
+				{
+					continue;
+				}
+				if (Utils.DistanceXZ(position, stand) <= ArriveReach || BlocksWayToStand(feet, stand, position))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether someone stands in a viking's way to the spot to stand at to use a chest, seen from above - ahead
+		/// of it along the straight way there, no farther than the spot, and within ChestWayWidth of that way to either
+		/// side
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="stand">The spot</param>
+		/// <param name="other">Where the someone stands</param>
+		/// <returns>True when they do</returns>
+		internal static bool BlocksWayToStand(Vector3 from, Vector3 stand, Vector3 other)
+		{
+			Vector3 way = stand - from;
+			way.y = 0f;
+			float length = way.magnitude;
+			if (length < 0.01f)
+			{
+				return(false);
+			}
+			Vector3 heading = way / length;
+			Vector3 offset = other - from;
+			offset.y = 0f;
+			float ahead = Vector3.Dot(offset, heading);
+			return(ahead >= 0f && ahead <= length && Mathf.Abs(heading.x * offset.z - heading.z * offset.x) <= ChestWayWidth);
 		}
 
 		/// <summary>
