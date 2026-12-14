@@ -36,8 +36,8 @@ namespace RecentLogins.Menu
 
 		/// <summary>
 		/// The card's rich text - the character, then the world for one of the player's own or the server's name for one
-		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray,
-		/// with the names kept from being read as tags
+		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray and
+		/// its value in bold, with the names kept from being read as tags
 		/// </summary>
 		/// <remarks>
 		/// A server's world is left out, as dedicated servers mostly keep the name they're given by default, "Dedicated"
@@ -47,20 +47,30 @@ namespace RecentLogins.Menu
 		/// <returns>The card's text</returns>
 		public static string Card(Login login, DateTime now)
 		{
-			string text = Label(PlayerLabel) + Plain(login.CharacterName) + "\n<size=" + DetailSize + ">";
+			string text = Label(PlayerLabel) + "<b>" + Plain(login.CharacterName) + "</b>\n<size=" + DetailSize + ">";
 			if (login.IsLocal)
 			{
-				text += Label(WorldLabel) + "<color=" + WorldColor + ">" + Plain(WorldShown(login)) + "</color>";
+				text += Label(WorldLabel) + Detail(Plain(WorldShown(login)));
 			}
 			else
 			{
-				text += Label(ServerLabel) + "<color=" + WorldColor + ">" + Plain(login.ServerName) + "</color>";
+				text += Label(ServerLabel) + Detail(Plain(login.ServerName));
 			}
 			if (login.LastPlayed != DateTime.MinValue)
 			{
-				text += "\n" + Label(LastPlayedLabel) + "<color=" + WorldColor + ">" + Ago(login.LastPlayed, now) + "</color>";
+				text += "\n" + Label(LastPlayedLabel) + Detail(Ago(login.LastPlayed, now));
 			}
 			return(text + "</size>");
+		}
+
+		/// <summary>
+		/// Puts a value on a line beneath the character's in bold, in the lighter gray that sets it apart from its label
+		/// </summary>
+		/// <param name="value">The value's rich text</param>
+		/// <returns>The value's rich text, bold and colored</returns>
+		private static string Detail(string value)
+		{
+			return("<color=" + WorldColor + "><b>" + value + "</b></color>");
 		}
 
 		/// <summary>

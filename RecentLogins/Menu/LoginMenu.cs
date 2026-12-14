@@ -27,9 +27,9 @@ namespace RecentLogins.Menu
 		/// </summary>
 		private const float TextRefreshSeconds = 30f;
 		private static readonly RectOffset CardPadding = new RectOffset(14, 14, 8, 8);
-		private static readonly Color CardColor = new Color(0f, 0f, 0f, 0.5f);
-		private static readonly Color CardHoverColor = new Color(0.22f, 0.22f, 0.22f, 0.65f);
-		private static readonly Color CardPressedColor = new Color(0.12f, 0.12f, 0.12f, 0.75f);
+		private static readonly Color CardColor = new Color(0f, 0f, 0f, 0.75f);
+		private static readonly Color CardHoverColor = new Color(0.22f, 0.22f, 0.22f, 0.85f);
+		private static readonly Color CardPressedColor = new Color(0.12f, 0.12f, 0.12f, 0.9f);
 
 		/// <summary>
 		/// Thickness of the border showing the latest boss a card's character has killed (see BossBorders)
@@ -42,11 +42,6 @@ namespace RecentLogins.Menu
 		/// </summary>
 		private const float RemoveSize = 16f;
 		private const float RemoveInset = 5f;
-
-		/// <summary>
-		/// Gap between the inner side of a card and its text, leaving room for the red X
-		/// </summary>
-		private const int RemoveRoom = 26;
 
 		/// <summary>
 		/// Length and thickness of the red X's two strokes
@@ -102,9 +97,8 @@ namespace RecentLogins.Menu
 		private readonly List<Image[]> cardBorders = new List<Image[]>();
 
 		/// <summary>
-		/// Each card's layout, whose padding leaves room for its red X, and the red X, in the cards' order
+		/// Each card's red X, in the cards' order
 		/// </summary>
-		private readonly List<VerticalLayoutGroup> cardLayouts = new List<VerticalLayoutGroup>();
 		private readonly List<RectTransform> cardRemoves = new List<RectTransform>();
 
 		/// <summary>
@@ -205,7 +199,6 @@ namespace RecentLogins.Menu
 			cardTexts.Clear();
 			cardLogins.Clear();
 			cardBorders.Clear();
-			cardLayouts.Clear();
 			cardRemoves.Clear();
 		}
 
@@ -400,7 +393,7 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Makes a login's card - a half see-through black box that lightens under the mouse, with the login's text,
+		/// Makes a login's card - a mostly opaque black box that lightens under the mouse, with the login's text,
 		/// and starts the login with the main menu buttons' click sound when clicked anywhere on it but its red X, which
 		/// shows in its top inner corner while it's under the mouse
 		/// </summary>
@@ -454,7 +447,6 @@ namespace RecentLogins.Menu
 				MakeEdge(card, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(BorderWidth, 0f)),
 				MakeEdge(card, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(BorderWidth, 0f))
 			});
-			cardLayouts.Add(padding);
 			cardRemoves.Add(MakeRemove(card, login));
 			FitToSide(cards.Count - 1, title.alignment == TextAlignmentOptions.Right);
 		}
@@ -553,16 +545,13 @@ namespace RecentLogins.Menu
 
 		/// <summary>
 		/// Lines a card's text up with the side of the screen the list is on, and puts its red X in its top inner corner,
-		/// with room for it between the card's inner side and its text
+		/// which the character's line, shorter than the card's widest, leaves clear
 		/// </summary>
 		/// <param name="index">The card's place in the list</param>
 		/// <param name="right">Whether the list is on the right of the screen</param>
 		private void FitToSide(int index, bool right)
 		{
 			cardTexts[index].alignment = (right ? TextAlignmentOptions.Right : TextAlignmentOptions.Left);
-			int left = (right ? RemoveRoom : CardPadding.left);
-			int rightPadding = (right ? CardPadding.right : RemoveRoom);
-			cardLayouts[index].padding = new RectOffset(left, rightPadding, CardPadding.top, CardPadding.bottom);
 			RectTransform remove = cardRemoves[index];
 			Vector2 corner = new Vector2((right ? 0f : 1f), 1f);
 			remove.anchorMin = corner;

@@ -17,7 +17,7 @@ namespace RecentLogins.Tests
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
 			string[] lines = LoginText.Card(login, Now).Split('\n');
 			Assert.Equal(2, lines.Length);
-			Assert.EndsWith("<noparse>Kriona</noparse>", lines[0]);
+			Assert.EndsWith("<b><noparse>Kriona</noparse></b>", lines[0]);
 			Assert.Contains("<noparse>Midgard</noparse>", lines[1]);
 			Assert.DoesNotContain("(", lines[1]);
 		}
