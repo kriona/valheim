@@ -152,6 +152,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that adding the meals that still last to a list gives the same meals in the same order as Lasting,
+		/// leaving the meals it read as they were
+		/// </summary>
+		[Fact]
+		public void LastingIntoMatchesLasting()
+		{
+			List<VikingFood.Meal> meals = new List<VikingFood.Meal> { Meal(1, 1200L), Meal(2, 999L), Meal(3, 1000L), Meal(4, 1001L) };
+			List<VikingFood.Meal> into = new List<VikingFood.Meal>();
+			VikingFood.LastingInto(meals, 1000L, into);
+			Assert.Equal(VikingFood.Lasting(new List<VikingFood.Meal>(meals), 1000L), into);
+			Assert.Equal(4, meals.Count);
+		}
+
+		/// <summary>
 		/// Checks that putting off meals by a skip moves on those still lasting as it began - including one that wore off
 		/// during it - and leaves out those that had worn off by then
 		/// </summary>

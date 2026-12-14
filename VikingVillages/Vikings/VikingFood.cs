@@ -180,8 +180,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			long now = NetTime.Now();
-			return(Read(viking.m_nview.GetZDO()).FindAll((Meal meal) => meal.Until > now).Count < MaxMeals);
+			return(ReadShared(viking.m_nview.GetZDO()).Count < MaxMeals);
 		}
 
 		/// <summary>
@@ -291,7 +290,7 @@ namespace VikingVillages
 			long now = NetTime.Now();
 			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 			float replaced = 0f;
-			foreach (Meal meal in Read(viking.m_nview.GetZDO()))
+			foreach (Meal meal in ReadShared(viking.m_nview.GetZDO()))
 			{
 				ItemDrop.ItemData food = ((meal.Prefab == prefab) ? FoodOf(meal) : null);
 				if (food != null && food.m_shared.m_foodBurnTime > 0f)
@@ -329,7 +328,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<Meal> meals = Read(viking.m_nview.GetZDO());
+			List<Meal> meals = ReadShared(viking.m_nview.GetZDO());
 			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 			return(HasRoom(meals, prefab, NetTime.Now(), NetTime.Ticks(BurnTime(item) * againShare)));
 		}
@@ -454,7 +453,7 @@ namespace VikingVillages
 			}
 			long now = NetTime.Now();
 			float health = 0f;
-			foreach (Meal meal in Read(viking.m_nview.GetZDO()))
+			foreach (Meal meal in ReadShared(viking.m_nview.GetZDO()))
 			{
 				ItemDrop.ItemData food = FoodOf(meal);
 				if (food == null || food.m_shared.m_foodBurnTime <= 0f)
@@ -781,6 +780,59 @@ namespace VikingVillages
 		private static List<Meal> Read(ZDO zdo)
 		{
 			return(Lasting(ReadAll(zdo), NetTime.Now()));
+		}
+
+		/// <summary>
+		/// Reads the foods a viking has eaten that still last for a caller that only looks at them, without making a new
+		/// list - one list shared by every such read, worked out again once the meals or the time change, so it's never
+		/// changed, kept, or read again while it's being gone through
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The meals</returns>
+		private static List<Meal> ReadShared(ZDO zdo)
+		{
+			byte[] bytes = zdo.GetByteArray(MealsKey);
+			long now = NetTime.Now();
+			if (bytes != sharedBytes || now != sharedAt)
+			{
+				sharedBytes = bytes;
+				sharedAt = now;
+				sharedMeals.Clear();
+				if (bytes != null)
+				{
+					if (bytes != lastBytes)
+					{
+						lastBytes = bytes;
+						lastMeals = Decode(bytes);
+					}
+					LastingInto(lastMeals, now, sharedMeals);
+				}
+			}
+			return(sharedMeals);
+		}
+
+		/// <summary>
+		/// The bytes and the time ReadShared last worked its meals out from, and the meals
+		/// </summary>
+		private static byte[] sharedBytes;
+		private static long sharedAt = -1L;
+		private static readonly List<Meal> sharedMeals = new List<Meal>();
+
+		/// <summary>
+		/// Adds the meals that still last to a list, in their order - those that last until later than now (see Lasting)
+		/// </summary>
+		/// <param name="meals">The meals, left as they are</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		/// <param name="into">The list they're added to</param>
+		internal static void LastingInto(List<Meal> meals, long now, List<Meal> into)
+		{
+			foreach (Meal meal in meals)
+			{
+				if (meal.Until > now)
+				{
+					into.Add(meal);
+				}
+			}
 		}
 
 		/// <summary>

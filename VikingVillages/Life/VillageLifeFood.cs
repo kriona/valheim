@@ -373,11 +373,12 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (item.m_dropPrefab != null && FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
+				// The diet is checked before the fields, since FieldsNeed counts what every chest holds
+				if (topUp && CityLeavesFood(item))
 				{
 					continue;
 				}
-				if (topUp && CityLeavesFood(item))
+				if (item.m_dropPrefab != null && FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
 				{
 					continue;
 				}
@@ -407,7 +408,7 @@ namespace VikingVillages
 			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(PrefabNames.Of(item.m_dropPrefab)) || (topUp && CityLeavesFood(item)))
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || (topUp && CityLeavesFood(item)) || FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
 				{
 					continue;
 				}

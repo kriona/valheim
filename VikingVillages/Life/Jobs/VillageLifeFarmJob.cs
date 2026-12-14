@@ -192,7 +192,35 @@ namespace VikingVillages
 		private bool FieldsNeed(string item)
 		{
 			int held = FieldHeld(village, item);
-			return(held > 0 && Stored(item, UsableChests()) <= held);
+			return(held > 0 && FrameStored(item) <= held);
+		}
+
+		/// <summary>
+		/// How much of each food the chests the viking may use held when FieldsNeed counted them, by prefab name, and the
+		/// frame they were counted in
+		/// </summary>
+		private readonly Dictionary<string, int> frameStored = new Dictionary<string, int>();
+		private int frameStoredAt = -1;
+
+		/// <summary>
+		/// Counts how much of a food the chests the viking may use hold (see Stored), once a frame for each food - a
+		/// viking choosing what to eat asks for every stack it might eat in every chest
+		/// </summary>
+		/// <param name="item">The food's prefab name</param>
+		/// <returns>How many</returns>
+		private int FrameStored(string item)
+		{
+			if (Time.frameCount != frameStoredAt)
+			{
+				frameStored.Clear();
+				frameStoredAt = Time.frameCount;
+			}
+			if (!frameStored.TryGetValue(item, out int stored))
+			{
+				stored = Stored(item, UsableChests());
+				frameStored[item] = stored;
+			}
+			return(stored);
 		}
 
 		/// <summary>
