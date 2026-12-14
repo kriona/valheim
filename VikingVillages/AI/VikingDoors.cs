@@ -551,8 +551,8 @@ namespace VikingVillages
 		/// The paths worked out from inside rooms' doors to the targets the vikings head for, and how long each is kept
 		/// before it's worked out again, in seconds, since what stands around the door can change - dropped as soon as
 		/// the door opens or closes, and one that doesn't lead back out worked out just after that kept for less, since
-		/// the ground the vikings walk on can take a moment to open up through a door that was just opened (see
-		/// DoorGeometry.ThroughPathLife)
+		/// the ground the vikings walk on can take a moment to open up through a door that was just opened, as is one
+		/// whose search was given up, which found no path at all (see DoorGeometry.ThroughPathLife)
 		/// </summary>
 		private static readonly List<BackPath> backPaths = new List<BackPath>();
 		internal const float BackPathLife = 10f;
@@ -2108,7 +2108,9 @@ namespace VikingVillages
 		/// looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
 		/// doorway, which would hide a path back out through it. A target on an upper floor the room's floor has no way
 		/// up to isn't in the room at all (see NoWayUpInto). The path is only searched within PathSearchPolygons (see
-		/// BoundedPath). Working it out is timed for the test log's PerfLog
+		/// BoundedPath) - a search given up there, as for a target that can't be reached, finds nothing, so the door is
+		/// left in the way, but that's only kept for NoBackPathLife, and a viking that goes back and forth through the door
+		/// leaves it out (see NoteCrossing). Working it out is timed for the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="target">Where the viking is heading</param>
@@ -2134,7 +2136,7 @@ namespace VikingVillages
 			bool back = false;
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
 			List<Vector3> path = new List<Vector3>();
-			if (BoundedPath(inside, target, path))
+			if (BoundedPath(inside, target, path, out bool givenUp))
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
 			}
@@ -2146,7 +2148,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
 				}
 			}
-			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, age), Stamp = stamp });
+			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, givenUp, age), Stamp = stamp });
 			PerfLog.End(PerfLog.LifeGroup, "doors: path back out", start);
 			return(back);
 		}
@@ -2158,8 +2160,8 @@ namespace VikingVillages
 		/// it walks out the way its path goes. Keeps what it found for the door and target while the door stays as it is
 		/// (see DoorGeometry.ThroughPathLife), and writes to the log and counts it when it is. Like PathBackOut, it's only
 		/// looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
-		/// doorway, and the path is only searched within PathSearchPolygons (see BoundedPath). Working it out is timed
-		/// for the test log's PerfLog
+		/// doorway, and the path is only searched within PathSearchPolygons (see BoundedPath), a search given up there
+		/// leaving the door in the way for only NoBackPathLife. Working it out is timed for the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room the viking is in</param>
 		/// <param name="target">Where the viking is heading</param>
@@ -2185,7 +2187,7 @@ namespace VikingVillages
 			bool back = false;
 			Vector3 past = DoorGeometry.SidePoint(room.Info, -room.Side);
 			List<Vector3> path = new List<Vector3>();
-			if (BoundedPath(past, target, path))
+			if (BoundedPath(past, target, path, out bool givenUp))
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, -room.Side, path);
 			}
@@ -2197,7 +2199,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: the way out to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + past.ToString("F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
 				}
 			}
-			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, age), Stamp = stamp });
+			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, givenUp, age), Stamp = stamp });
 			PerfLog.End(PerfLog.LifeGroup, "doors: path back in", start);
 			return(back);
 		}
@@ -2212,10 +2214,12 @@ namespace VikingVillages
 		/// <param name="from">Where the path starts</param>
 		/// <param name="to">Where it goes</param>
 		/// <param name="path">Given the path's corners</param>
+		/// <param name="givenUp">Set to whether the search was given up past PathSearchPolygons</param>
 		/// <returns>True when a path is found</returns>
-		private static bool BoundedPath(Vector3 from, Vector3 to, List<Vector3> path)
+		private static bool BoundedPath(Vector3 from, Vector3 to, List<Vector3> path, out bool givenUp)
 		{
 			path.Clear();
+			givenUp = false;
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
 			{
@@ -2230,6 +2234,7 @@ namespace VikingVillages
 				if (!ends)
 				{
 					TestLog.Count("Door paths given up as too long to search", "past " + PathSearchPolygons + " polygons");
+					givenUp = true;
 					return(false);
 				}
 			}
@@ -4864,6 +4869,22 @@ namespace VikingVillages
 		internal static float ThroughPathLife(bool back, float doorAge)
 		{
 			return((back || doorAge >= VikingDoors.NoBackPathLife) ? VikingDoors.BackPathLife : VikingDoors.NoBackPathLife);
+		}
+
+		/// <summary>
+		/// Works out how long whether a path through a doorway leads back is kept, the way ThroughPathLife(back, doorAge)
+		/// does, but only VikingDoors.NoBackPathLife when its search was given up past VikingDoors.PathSearchPolygons -
+		/// as for a target behind a pen's shut gate, which can't be reached - since that found no path at all rather
+		/// than one that doesn't lead back, so it's looked at again soon, once the target may be reached, without
+		/// searching again every time a viking's route is worked out
+		/// </summary>
+		/// <param name="back">Whether the path leads back</param>
+		/// <param name="givenUp">Whether the search for the path was given up</param>
+		/// <param name="doorAge">How long the door has stood as it is, as far as it's been seen, in seconds</param>
+		/// <returns>How long it's kept, in seconds</returns>
+		internal static float ThroughPathLife(bool back, bool givenUp, float doorAge)
+		{
+			return(givenUp ? VikingDoors.NoBackPathLife : ThroughPathLife(back, doorAge));
 		}
 
 		/// <summary>

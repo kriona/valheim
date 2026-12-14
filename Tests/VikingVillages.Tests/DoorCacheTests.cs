@@ -58,6 +58,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a door's path whose search was given up, which found no path at all, is kept only NoBackPathLife
+		/// however long the door has stood as it is, while one that wasn't is kept as before
+		/// </summary>
+		[Fact]
+		public void GivenUpPathIsKeptShort()
+		{
+			Assert.Equal(VikingDoors.NoBackPathLife, DoorGeometry.ThroughPathLife(false, true, 30f));
+			Assert.Equal(VikingDoors.NoBackPathLife, DoorGeometry.ThroughPathLife(false, true, 0f));
+			Assert.Equal(VikingDoors.BackPathLife, DoorGeometry.ThroughPathLife(false, false, 30f));
+			Assert.Equal(VikingDoors.NoBackPathLife, DoorGeometry.ThroughPathLife(false, false, 0f));
+		}
+
+		/// <summary>
 		/// Checks that a viking's spot a few steps on along the same floor, up a step or down a ramp, shares what was
 		/// worked out for where it stood
 		/// </summary>
