@@ -3127,6 +3127,9 @@ namespace VikingVillages
 				{
 					job = new IdleJob(this, ChurnPause);
 					job.Begin();
+					// The look for work every WorkCheckInterval takes up a viking standing about, so it waits out the pause too,
+					// rather than handing back the job that keeps ending
+					nextWorkCheck = Time.time + ChurnPause;
 				}
 			}
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "ending a job", partStart);
