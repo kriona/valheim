@@ -52,9 +52,9 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, healing meads and a tool, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
-| [Rest by the fire](#rest-by-the-fire) | Day 2 | Sit by the fire when hurt until rested | Yes |
+| [Rest by the fire](#rest-by-the-fire) | Day 2, and in a city free time after dark | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
-| [Keep warm](#keep-warm) | Day 4 | Sit by a fire or go inside in freezing weather | Yes |
+| [Keep warm](#keep-warm) | Day 4, and in a city free time after dark | Sit by a fire or go inside in freezing weather | Yes |
 | [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
@@ -546,7 +546,7 @@ Below three quarters of their health, with food they can eat in a chest, they ea
 
 ### Rest by the Fire
 
-Below three quarters of their health and not rested, with a gathering fire in the village, they sit in its warmth - a free seat first - until they're rested. With nowhere warm to sit, or not resting after a minute sitting - cold, wet or burning - they give up for a minute. They stop at dusk.
+Below three quarters of their health and not rested, with a gathering fire in the village, they sit in its warmth - a free seat first - until they're rested. With nowhere warm to sit, or not resting after a minute sitting - cold, wet or burning - they give up for a minute. They stop at dusk - in a city, once their free time ends, since it goes on into the dark (see [Free Time](CITIES.md#free-time) in CITIES.md).
 
 In any rain, the Swamp's too, unless their spot is under a roof, they sit on their house's floor instead until they're above three quarters of their health, the rain stops, or dusk.
 
@@ -560,7 +560,7 @@ A [city's](CITIES.md#food) Vikings keep their foods up whatever the chests hold,
 
 ### Keep Warm
 
-In freezing weather, unless their gear resists frost, they sit in the warmth of the gathering fire nearest their home with room, until the weather clears. With no fire burning, still freezing 10 seconds after they get to it, or within a minute of failing to warm up there, they stand inside their house instead. They stop at dusk.
+In freezing weather, unless their gear resists frost, they sit in the warmth of the gathering fire nearest their home with room, until the weather clears. With no fire burning, still freezing 10 seconds after they get to it, or within a minute of failing to warm up there, they stand inside their house instead. They stop at dusk - in a city, once their free time ends, since it goes on into the dark (see [Free Time](CITIES.md#free-time) in CITIES.md).
 
 ### Orders for the Smith
 
@@ -1057,7 +1057,7 @@ A village from the Mountains on keeps a butcher knife in its chests, which only 
 
 ### Get Rested Again
 
-Not rested, before 0.6 of the day, with no rain at all - the Swamp's own included - and a gathering fire in the village, they sit in its warmth the way they [rest by the fire](#rest-by-the-fire), a free seat first, until they're rested. Rain catching them out in the open, or dusk, ends it, and with nowhere warm to sit, or not resting after a minute sitting, they give up for a minute.
+Not rested, before 0.6 of the day, with no rain at all - the Swamp's own included - and a gathering fire in the village, they sit in its warmth the way they [rest by the fire](#rest-by-the-fire), a free seat first, until they're rested. Rain catching them out in the open, or dusk - in a city, the end of their free time, which goes on into the dark - ends it, and with nowhere warm to sit, or not resting after a minute sitting, they give up for a minute.
 
 ### Train
 

@@ -546,8 +546,9 @@ namespace VikingVillages
 		/// in freezing weather, a viking sits in a lit fire's warmth the same way to keep from freezing until the weather
 		/// clears, or stands inside its house when there's no fire burning. In the rain a wounded viking whose place by the
 		/// fire isn't under a roof sits on its house's floor instead, dry, until it's no longer badly hurt or the rain
-		/// stops, and in a thunderstorm the village gathers inside its houses. A traveler always sits, on a seat when
-		/// there's one free, sitting down at once at night, and stays there the whole night, storm or not
+		/// stops, and in a thunderstorm the village gathers inside its houses. A city viking's free time goes on into the
+		/// dark, and its resting and keeping warm with it. A traveler always sits, on a seat when there's one free, sitting
+		/// down at once at night, and stays there the whole night, storm or not
 		/// </summary>
 		private class GatherJob : Job
 		{
@@ -1003,25 +1004,27 @@ namespace VikingVillages
 			/// rested or it's dusk - or for a city viking at the plaza's fire, once its evening at the tavern begins (see
 			/// TavernTime) - or resting inside, once it's no longer badly hurt or the rain stops - and for a cold
 			/// one, once the weather clears, it's dusk or its fire goes out. A traveler sitting by the fire a while by day is
-			/// done once it's sat there that long, or it's dusk. Out in the rain where it would be better off inside (see
-			/// GoInside), or a traveler sitting a while out in the rain, it's done too, so it's picked again</returns>
+			/// done once it's sat there that long, or it's dusk. In a city, dusk ends resting, keeping warm or sitting a
+			/// while only once the viking's free time is over (see FiresideDayOver). Out in the rain where it would be better
+			/// off inside (see GoInside), or a traveler sitting a while out in the rain, it's done too, so it's picked
+			/// again</returns>
 			public override bool Tick(float dt)
 			{
 				if (warming)
 				{
-					if (IsNight() || IsDusk() || !VikingWeather.FreezingFor(life.humanoid) || (fire != null && !fire.IsBurning()))
+					if (life.FiresideDayOver() || !VikingWeather.FreezingFor(life.humanoid) || (fire != null && !fire.IsBurning()))
 					{
 						return(true);
 					}
 				}
 				else if (Lingering())
 				{
-					if (IsNight() || IsDusk() || (lingerUntil >= 0f && Time.time >= lingerUntil))
+					if (life.FiresideDayOver() || (lingerUntil >= 0f && Time.time >= lingerUntil))
 					{
 						return(true);
 					}
 				}
-				else if (healing ? (IsNight() || IsDusk() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.NightBedtime()))))
+				else if (healing ? (life.FiresideDayOver() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.NightBedtime()))))
 				{
 					// The evening's gathering ends at night only for bed - or the watch, which goes on its rounds instead - and
 					// one that made it to the fire says goodnight to it

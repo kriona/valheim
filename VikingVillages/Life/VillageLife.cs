@@ -3696,6 +3696,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the day's over for resting, keeping warm or sitting a while by the fire - at dusk and night, but
+		/// in a city not while the viking's free time goes on into the dark (see CityFreeTime), which ends at its evening
+		/// at the tavern or its bedtime
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool FiresideDayOver()
+		{
+			return((IsNight() || IsDusk()) && !CityFreeTime());
+		}
+
+		/// <summary>
 		/// Dulls the viking's senses while it rests, so it sees nothing and only hears noise, and puts them back after
 		/// </summary>
 		/// <param name="dull">True to dull them</param>
