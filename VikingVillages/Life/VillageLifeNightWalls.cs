@@ -80,6 +80,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near an enemy outside a city's walls at night a viking inside them keeps it as its target, in meters - near
+		/// enough to be at the gateway hitting it - and how far inside the walls' line a viking running in from outside
+		/// them goes before it stops, clear of the gateway, in meters
+		/// </summary>
+		internal const float OutsideHoldReach = 6f;
+		internal const float RunInDepth = 3f;
+
+		/// <summary>
+		/// Works out whether a city's viking lets go of the enemy it's after because the enemy is outside the walls at
+		/// night while the viking is inside them on the ground (see LeftOutsideAtNight) - unless the enemy is within
+		/// OutsideHoldReach of it or it was hurt in the last AttackedTime seconds, so one hitting it at the gateway is
+		/// still fought
+		/// </summary>
+		/// <param name="leftOutside">Whether the viking leaves the enemy alone as outside the walls (see LeftOutsideAtNight)</param>
+		/// <param name="distance">How far the enemy is from the viking, in meters</param>
+		/// <param name="sinceHurt">Seconds since the viking was last hurt</param>
+		/// <returns>True when it lets go of the enemy</returns>
+		internal static bool DropsOutsideTarget(bool leftOutside, float distance, float sinceHurt)
+		{
+			return(leftOutside && distance > OutsideHoldReach && sinceHurt >= AttackedTime);
+		}
+
+		/// <summary>
+		/// Checks whether the viking running in from outside its city's walls at night, and no longer shut out (see
+		/// ShutOutAtNight), is far enough in to stop - RunInDepth inside the walls' line (see CityGates.InsideBy), up on
+		/// the walls or in a tower, or once it's no longer night at its city outside a raid
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool RanInFarEnough()
+		{
+			if (!CityNight())
+			{
+				return(true);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(true);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			return(!plan.Walls.Line.Contains(here) || CityGates.InsideBy(plan.Walls.Line, here, RunInDepth));
+		}
+
+		/// <summary>
 		/// Works out whether a city's viking outside the walls at night runs in rather than fight - with an enemy it's
 		/// after, or hurt in the last AttackedTime seconds
 		/// </summary>
@@ -105,8 +150,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends the viking's run in from outside its city's walls at night once it's inside, or once it's day or a raid
-		/// is on - and a Farmer that got inside working late stops, going back to its schedule for the rest of the night
+		/// Ends the viking's run in from outside its city's walls at night once it's RunInDepth inside them (see
+		/// RanInFarEnough), or once it's day or a raid is on - and a Farmer that got inside working late stops, going back to its schedule for the rest of the night
 		/// rather than back out to the fields
 		/// </summary>
 		private void RanInAtNight()

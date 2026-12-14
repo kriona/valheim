@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
@@ -41,6 +43,43 @@ namespace VikingVillages.Tests
 		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt));
+		}
+
+		/// <summary>
+		/// Checks that a viking inside the walls lets go of an enemy outside them it's after, but keeps one it doesn't
+		/// leave alone, one close enough to be hitting it at the gateway, and one while it was just hurt
+		/// </summary>
+		/// <param name="leftOutside">Whether it leaves the enemy alone as outside the walls</param>
+		/// <param name="distance">How far the enemy is, in meters</param>
+		/// <param name="sinceHurt">Seconds since it was last hurt</param>
+		/// <param name="expected">True when it lets go of the enemy</param>
+		[Theory]
+		[InlineData(true, 100f, 100f, true)]
+		[InlineData(true, 7f, 100f, true)]
+		[InlineData(false, 100f, 100f, false)]
+		[InlineData(true, 3f, 100f, false)]
+		[InlineData(true, 100f, 1f, false)]
+		public void LetsGoOfAnEnemyOutside(bool leftOutside, float distance, float sinceHurt, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.DropsOutsideTarget(leftOutside, distance, sinceHurt));
+		}
+
+		/// <summary>
+		/// Checks that a viking running in through a gateway in the walls' line only counts as far enough in once it's
+		/// RunInDepth inside the line
+		/// </summary>
+		/// <param name="y">How far north of the city's middle it stands, with the line's north side at 40m</param>
+		/// <param name="expected">True when it's far enough in</param>
+		[Theory]
+		[InlineData(40f, false)]
+		[InlineData(39f, false)]
+		[InlineData(36.5f, true)]
+		[InlineData(0f, true)]
+		[InlineData(41f, false)]
+		public void RunsInClearOfTheGateway(float y, bool expected)
+		{
+			CityLayout.Box line = new CityLayout.Box { Min = new Vector2(-50f, -40f), Max = new Vector2(50f, 40f) };
+			Assert.Equal(expected, CityGates.InsideBy(line, new Vector2(0f, y), VillageLife.RunInDepth));
 		}
 	}
 }

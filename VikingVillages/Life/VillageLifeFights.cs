@@ -161,8 +161,9 @@ namespace VikingVillages
 		/// leash, beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that
 		/// throws vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - one out in water
 		/// too deep to fight it in (see OutOfReach), and the village's livestock unless it's the animal the viking is
-		/// slaughtering - and one no game runs (see RunByNobody), which it could neither hurt nor reach without standing
-		/// frozen beside it
+		/// slaughtering - one no game runs (see RunByNobody), which it could neither hurt nor reach without standing
+		/// frozen beside it - and at night one outside the walls of a city the viking is inside on the ground (see
+		/// DropsOutsideTarget)
 		/// </summary>
 		public void LeashTarget()
 		{
@@ -187,6 +188,23 @@ namespace VikingVillages
 			}
 			if (FarmSpawns.IsLivestock(target) && !Hunts(humanoid, target))
 			{
+				ai.m_targetCreature = null;
+				return;
+			}
+			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
+			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position), distance, ai.m_timeSinceHurt))
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + distance.ToString("F0") + "m off outside the city's walls at night - it's inside them on the ground, leaving it to those up on the walls");
+					TestLog.Count("Enemies left outside a city's walls at night", "held as a target");
+				}
+				if (grudge == target)
+				{
+					grudge = null;
+				}
+				EndHoldOff();
+				EndCover();
 				ai.m_targetCreature = null;
 				return;
 			}

@@ -324,6 +324,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is at least a depth inside a city's walls' line, clear of a gateway in it
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="depth">How far inside the line it has to be, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool InsideBy(CityLayout.Box line, Vector2 point, float depth)
+		{
+			return(line.Grow(-depth).Contains(point));
+		}
+
+		/// <summary>
 		/// How far above the city's ground a tower's lowest floor stands at least, and how far from a corner of the walls'
 		/// line a tower juts out past it, in meters - well short of the nearest gate, which stands at least a tower's arm
 		/// from a corner (see CityWalls.Corners)

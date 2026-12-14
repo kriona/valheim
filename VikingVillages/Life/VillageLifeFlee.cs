@@ -28,7 +28,7 @@ namespace VikingVillages
 		/// with someone else to strike it there. A viking running home, hanging back badly hurt or fighting a monster too
 		/// tough for it shouts for help, and one with no enemy of its own joins a fight it sees its fellows in (see
 		/// TryJoinFight). Outside its city's walls at night, outside a raid, it runs in through the gates from any fight
-		/// there rather than taking it on, until it's inside (see VillageLifeNightWalls)
+		/// there rather than taking it on, until it's a few steps inside, clear of the gateway (see VillageLifeNightWalls)
 		/// </remarks>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy its AI is after, or null</param>
@@ -69,9 +69,9 @@ namespace VikingVillages
 					}
 				}
 			}
-			// Outside its city's walls at night it runs in rather than fight there, and stops once it's inside
+			// Outside its city's walls at night it runs in rather than fight there, and stops once it's clear of the gateway
 			bool shutOut = ShutOutAtNight();
-			if (fleeing && fleeReason == FleeReason.Night && !shutOut)
+			if (fleeing && fleeReason == FleeReason.Night && !shutOut && RanInFarEnough())
 			{
 				RanInAtNight();
 			}
