@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -385,6 +386,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets how many corners at the start of a viking's path its bend around fires leaves where they are (see
+		/// FireSafety.BendPath) - the end of the run it's on the rungs of, when that's its path's first corner, since it
+		/// climbs there along the run before walking on, and a corner moved or put before it would leave its path
+		/// searched again from the run's end every update without getting anywhere (see LadderClimbPathPatch)
+		/// </summary>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="path">The corners of the path it found</param>
+		/// <returns>1 when the run's end is kept, otherwise 0</returns>
+		public static int CornersKept(Vector3 feet, List<Vector3> path)
+		{
+			if (path.Count == 0 || !OnLadder(feet, out LadderRuns.Ladder link) || !LadderRuns.HeadsForEnd(link, path[0]))
+			{
+				return(0);
+			}
+			return(1);
+		}
+
+		/// <summary>
 		/// Finds the linked run a viking stands at the head of with its path going down it (see
 		/// LadderRuns.HeldAtHeadGoingDown)
 		/// </summary>
@@ -413,6 +432,30 @@ namespace VikingVillages
 		private static readonly float[] SnapRanges = { 1.5f, 3f, 6f, 12f };
 
 		/// <summary>
+		/// How often a viking finding its way from the same run's end toward the same spot again and again has it
+		/// written to the log, in seconds, and how near the spot has to stay to be the same, in meters
+		/// </summary>
+		private const float PathLogInterval = 5f;
+		private const float PathLogSameSpot = 1f;
+
+		/// <summary>
+		/// What a viking's last "Ladder path:" line was about - the run's end and the spot - when it was written, and how
+		/// many searches from that end toward that spot it has made since
+		/// </summary>
+		private class PathLogNote
+		{
+			public Vector3 End = Vector3.positiveInfinity;
+			public Vector3 Target = Vector3.positiveInfinity;
+			public float At = float.NegativeInfinity;
+			public int Since;
+		}
+
+		/// <summary>
+		/// Each viking's last "Ladder path:" line, forgotten with its AI
+		/// </summary>
+		private static readonly ConditionalWeakTable<BaseAI, PathLogNote> pathLogNotes = new ConditionalWeakTable<BaseAI, PathLogNote>();
+
+		/// <summary>
 		/// Finds the way for a viking on a run's rungs to a spot from the run's end toward it (see LadderRuns.EndToward)
 		/// rather than from where it stands - which the game would start from the nearest navmesh, often the floor at the
 		/// run's foot or one beside the run, across a rail it can't step over - with that end first, so the viking climbs
@@ -437,11 +480,38 @@ namespace VikingVillages
 			TestLog.Count("Ladder paths", (found ? "found from the end of the run a viking was on" : "not found from the end of the run a viking was on"));
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Vector3 feet = ai.transform.position;
-				string head = ((end == link.Head) ? "head" : "foot");
-				Plugin.Log.LogInfo("Ladder path: " + TestLog.Name(ai.m_character, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + " finds its way to " + target.ToString("F1") + " from the run's " + head + " at " + end.ToString("F1") + (found ? ", " + ai.m_path.Count + " corners" : ", finding none") + " - " + GameStartNote(ai, link, feet));
+				LogPathFromRunEnd(ai, link, end, target, found);
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Writes a "Ladder path:" line to the log for a viking's search from a run's end (see PathFromRunEnd) - at most
+		/// every PathLogInterval seconds while it searches from the same end toward the same spot, telling how many times
+		/// it searched since the last line
+		/// </summary>
+		/// <param name="ai">The viking's AI</param>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="end">The run's end it searched from</param>
+		/// <param name="target">The spot</param>
+		/// <param name="found">Whether it found a way</param>
+		private static void LogPathFromRunEnd(BaseAI ai, LadderRuns.Ladder link, Vector3 end, Vector3 target, bool found)
+		{
+			PathLogNote note = pathLogNotes.GetOrCreateValue(ai);
+			bool same = (note.End == end && Vector3.Distance(note.Target, target) < PathLogSameSpot);
+			if (same && Time.time - note.At < PathLogInterval)
+			{
+				note.Since++;
+				return;
+			}
+			string again = ((same && note.Since > 0) ? ", searched " + note.Since + " more times from there in the " + (Time.time - note.At).ToString("F0") + "s since its last line" : "");
+			note.End = end;
+			note.Target = target;
+			note.At = Time.time;
+			note.Since = 0;
+			Vector3 feet = ai.transform.position;
+			string head = ((end == link.Head) ? "head" : "foot");
+			Plugin.Log.LogInfo("Ladder path: " + TestLog.Name(ai.m_character, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + " finds its way to " + target.ToString("F1") + " from the run's " + head + " at " + end.ToString("F1") + (found ? ", " + ai.m_path.Count + " corners" : ", finding none") + again + " - " + GameStartNote(ai, link, feet));
 		}
 
 		/// <summary>

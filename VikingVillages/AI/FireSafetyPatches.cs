@@ -7,13 +7,15 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Bends a PC or NPC viking's path around lit fires as the path is found, keeping it clear of their flames (see
-	/// FireSafety) - and a dvergr's in a village (see FireDodge)
+	/// FireSafety) - and a dvergr's in a village (see FireDodge). A viking on a ladder's rungs keeps the end of the run
+	/// first in its path, the way it climbs to before walking on (see LadderLinks.CornersKept)
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.FindPath))]
 	public static class VikingFirePathPatch
 	{
 		/// <summary>
-		/// Bends the path when one was just found for a creature that keeps out of the flames
+		/// Bends the path when one was just found for a creature that keeps out of the flames, from after the corners it
+		/// keeps on a ladder
 		/// </summary>
 		/// <param name="__instance">The AI finding its way</param>
 		/// <param name="__result">Whether it found a path</param>
@@ -26,7 +28,7 @@ namespace VikingVillages
 			}
 			if (VikingCore.IsPlayerLikeViking(__instance.m_character) || FireDodge.Avoids(__instance.m_character))
 			{
-				FireSafety.BendPath(__instance.m_character, __instance.m_path);
+				FireSafety.BendPath(__instance.m_character, __instance.m_path, LadderLinks.CornersKept(__instance.transform.position, __instance.m_path));
 			}
 		}
 	}

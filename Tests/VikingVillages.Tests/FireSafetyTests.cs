@@ -22,6 +22,24 @@ namespace VikingVillages.Tests
 		private const float CauldronUseDistance = 1.9f;
 
 		/// <summary>
+		/// How high a bonfire's flames rise above its middle, in meters
+		/// </summary>
+		private const float BonfireTop = 5.01f;
+
+		/// <summary>
+		/// The iron fire pit on a city tower's top - where its middle stands, how far its flames reach and how high they
+		/// rise, and how far a viking's path keeps from its middle - and the upper flight of ladders up to the top beside
+		/// it, its link's foot on the landing 3.9 meters under the fire pit's middle and its head on the top floor, from
+		/// Plains-19's Tower 3
+		/// </summary>
+		private static readonly Vector3 TowerFire = new Vector3(2092f, 53.6f, 4667.2f);
+		private const float TowerFireFlames = 0.75f;
+		private const float TowerFireTop = 1f;
+		private const float TowerFireClear = TowerFireFlames + 0.3f + 1f;
+		private static readonly Vector3 TowerRunFoot = new Vector3(2090.5f, 49.7f, 4667.6f);
+		private static readonly Vector3 TowerRunHead = new Vector3(2090.5f, 52.6f, 4663.4f);
+
+		/// <summary>
 		/// How far the flames reach from the fire's middle in the bend tests, which keep 5 meters from it, in meters
 		/// </summary>
 		private const float Flames = 2f;
@@ -302,7 +320,7 @@ namespace VikingVillages.Tests
 				path.Add(middle + new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad), 0f, Mathf.Sin(angle * Mathf.Deg2Rad)) * NavmeshEdge);
 			}
 			path.Add(end);
-			FireSafety.BendAround(start, path, middle, PathClear, BonfireFlames);
+			FireSafety.BendAround(start, path, middle, PathClear, BonfireFlames, BonfireTop);
 			Assert.Equal(end, path[path.Count - 1]);
 			for (int i = 0; i + 1 < path.Count; i++)
 			{
@@ -321,12 +339,108 @@ namespace VikingVillages.Tests
 			Vector3 start = new Vector3(-8f, 0f, 2f);
 			Vector3 end = new Vector3(NavmeshEdge, 0f, 0f);
 			List<Vector3> path = new List<Vector3> { new Vector3(0f, 0f, NavmeshEdge), end };
-			FireSafety.BendAround(start, path, Vector3.zero, PathClear, BonfireFlames);
+			FireSafety.BendAround(start, path, Vector3.zero, PathClear, BonfireFlames, BonfireTop);
 			Assert.Equal(end, path[path.Count - 1]);
 			for (int i = 0; i + 1 < path.Count; i++)
 			{
 				Assert.True(Utils.DistanceXZ(path[i], Vector3.zero) >= PathClear - Tolerance);
 			}
+		}
+
+		/// <summary>
+		/// Checks that the path of a viking on a tower's upper ladder flight, down to the landing and on down the lower
+		/// flight beside it, is left as it was by the fire pit on the tower's top - a story above, though near enough seen
+		/// from above to bend it on its own floor
+		/// </summary>
+		[Fact]
+		public void PathAStoryBelowAFireIsLeftAlone()
+		{
+			Vector3 start = new Vector3(2090.5f, 51.6f, 4665.4f);
+			List<Vector3> path = new List<Vector3> { TowerRunFoot, new Vector3(2090.4f, 49.7f, 4668.5f), new Vector3(2093.6f, 47.6f, 4668.5f), new Vector3(2095.8f, 47.5f, 4661.9f) };
+			List<Vector3> before = new List<Vector3>(path);
+			FireSafety.BendAround(start, path, TowerFire, TowerFireClear, TowerFireFlames, TowerFireTop);
+			Assert.Equal(before, path);
+		}
+
+		/// <summary>
+		/// Checks that the same path on the fire pit's own floor is bent around it, its corner beside it pushed out
+		/// </summary>
+		[Fact]
+		public void PathOnTheFiresStoryIsBent()
+		{
+			float lift = TowerFire.y - 0.5f - TowerRunFoot.y;
+			Vector3 start = new Vector3(2090.5f, 51.6f + lift, 4665.4f);
+			Vector3 foot = TowerRunFoot + Vector3.up * lift;
+			Vector3 end = new Vector3(2095.8f, 47.5f + lift, 4661.9f);
+			List<Vector3> path = new List<Vector3> { foot, end };
+			FireSafety.BendAround(start, path, TowerFire, TowerFireClear, TowerFireFlames, TowerFireTop);
+			Assert.True(path.Count > 2);
+			Assert.Equal(end, path[path.Count - 1]);
+			Assert.DoesNotContain(foot, path);
+		}
+
+		/// <summary>
+		/// Checks that the leg up a tower's ladder flight from the landing to the top floor isn't bent around the fire pit
+		/// on the top, since it passes nearest the fire pit down by the landing, a story under it
+		/// </summary>
+		[Fact]
+		public void LegClimbingPastAFireFromBelowIsLeftAlone()
+		{
+			List<Vector3> path = new List<Vector3> { TowerRunHead, new Vector3(2092.1f, 52.6f, 4668.8f) };
+			List<Vector3> before = new List<Vector3>(path);
+			FireSafety.BendAround(TowerRunFoot, path, TowerFire, TowerFireClear, TowerFireFlames, TowerFireTop);
+			Assert.Equal(before, path);
+		}
+
+		/// <summary>
+		/// Checks that the corners before the first that can move stay where they are, even one nearer the fire than its
+		/// path keeps, the path bending from the last of them on - so a viking on a ladder's rungs keeps the end of the
+		/// run first
+		/// </summary>
+		[Fact]
+		public void CornersBeforeTheFirstAreKept()
+		{
+			Vector3 kept = new Vector3(-2.8f, 0f, 1f);
+			Vector3 end = new Vector3(8f, 0f, 1f);
+			List<Vector3> path = new List<Vector3> { kept, end };
+			FireSafety.BendAround(kept, path, Vector3.zero, PathClear, BonfireFlames, BonfireTop, 1);
+			Assert.Equal(kept, path[0]);
+			Assert.True(path.Count > 2);
+			Assert.Equal(end, path[path.Count - 1]);
+			AssertKeepsClear(path[1], path.GetRange(2, path.Count - 3), end, Vector3.zero, PathClear);
+		}
+
+		/// <summary>
+		/// Checks that a spot is on a fire's story within 2 meters above or below its middle, or above it up to its flames'
+		/// top when they rise higher
+		/// </summary>
+		/// <param name="rise">How far the spot stands above the fire's middle, in meters</param>
+		/// <param name="top">How high the fire's flames rise above its middle, in meters</param>
+		/// <param name="expected">Whether it's on the fire's story</param>
+		[Theory]
+		[InlineData(0f, 1f, true)]
+		[InlineData(-1.9f, 1f, true)]
+		[InlineData(-2f, 1f, false)]
+		[InlineData(-3.9f, 1f, false)]
+		[InlineData(1.9f, 1f, true)]
+		[InlineData(2f, 1f, false)]
+		[InlineData(4.9f, 5.01f, true)]
+		[InlineData(5.1f, 5.01f, false)]
+		public void SpotIsOnAFiresStoryWithinTwoMeters(float rise, float top, bool expected)
+		{
+			Assert.Equal(expected, FireSafety.SameStory(rise, top));
+		}
+
+		/// <summary>
+		/// Checks that a leg's height where it passes nearest a fire is its height between its ends at that point, seen
+		/// from above, held to its ends
+		/// </summary>
+		[Fact]
+		public void PassingHeightIsTheLegsHeightNearestTheFire()
+		{
+			Assert.Equal(1f, FireSafety.PassingHeight(new Vector3(-2f, 0f, 1f), new Vector3(2f, 2f, 1f), Vector3.zero), 4);
+			Assert.Equal(2f, FireSafety.PassingHeight(new Vector3(-4f, 0f, 1f), new Vector3(-2f, 2f, 1f), Vector3.zero), 4);
+			Assert.Equal(3f, FireSafety.PassingHeight(new Vector3(1f, 3f, 1f), new Vector3(1f, 3f, 1f), Vector3.zero), 4);
 		}
 
 		/// <summary>

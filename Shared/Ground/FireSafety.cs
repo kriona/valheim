@@ -33,6 +33,14 @@ namespace Kriona.Ground
 		private const float PushSlack = 0.01f;
 
 		/// <summary>
+		/// How far above or below a spot a fire's middle can stand for the fire to be on the spot's story, in meters - so
+		/// a hearth upstairs, or the fire pit on a tower's top over the ladders up to it, counts for nothing on the floor
+		/// below it. A spot above a fire whose flames rise higher, like a bonfire's, is on its story up to their top (see
+		/// SameStory)
+		/// </summary>
+		private const float ByFireHeight = 2f;
+
+		/// <summary>
 		/// The turns from straight out of a fire's flames a creature blocked running out of them tries, in degrees,
 		/// nearest straight out first, to either side
 		/// </summary>
@@ -199,21 +207,52 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
-		/// Bends a creature's path around every lit fire whose flames it would pass within PathMargin of, going round the
-		/// fire on the shorter side (see BendAround) - stepping straight out from the fire first when the creature starts
-		/// that near the flames, and leaving the path's end where it is when that's that near them, since the creature is
-		/// headed for a spot by the fire that's clear of them, or when it starts in the flames, which it runs out of (see
-		/// FlameEscape)
+		/// Checks whether a spot is on a fire's story - the fire's middle within ByFireHeight above or below it, or below
+		/// it by less than the fire's flames rise
+		/// </summary>
+		/// <param name="rise">How far the spot stands above the fire's middle, in meters, below zero under it</param>
+		/// <param name="top">How high the fire's flames rise above its middle, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool SameStory(float rise, float top)
+		{
+			return(rise > -ByFireHeight && rise < Mathf.Max(ByFireHeight, top));
+		}
+
+		/// <summary>
+		/// Gets how high a leg of a path is where it passes nearest a fire's middle, seen from above - its height between
+		/// its ends at that point
+		/// </summary>
+		/// <param name="start">Where the leg starts</param>
+		/// <param name="end">Where it ends</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <returns>The height, in meters</returns>
+		internal static float PassingHeight(Vector3 start, Vector3 end, Vector3 middle)
+		{
+			Vector2 a = new Vector2(start.x - middle.x, start.z - middle.z);
+			Vector2 leg = new Vector2(end.x - start.x, end.z - start.z);
+			float along = ((leg.sqrMagnitude > 0f) ? Mathf.Clamp01(-Vector2.Dot(a, leg) / leg.sqrMagnitude) : 0f);
+			return(Mathf.Lerp(start.y, end.y, along));
+		}
+
+		/// <summary>
+		/// Bends a creature's path around every lit fire on its story whose flames it would pass within PathMargin of,
+		/// going round the fire on the shorter side (see BendAround) - stepping straight out from the fire first when the
+		/// creature starts that near the flames, and leaving the path's end where it is when that's that near them, since
+		/// the creature is headed for a spot by the fire that's clear of them, or when it starts in the flames, which it
+		/// runs out of (see FlameEscape). Corners before a given one are left as they are, the path bending from the last
+		/// of them on
 		/// </summary>
 		/// <param name="creature">The creature</param>
 		/// <param name="path">Its path's corners, from where it stands, bent in place</param>
-		public static void BendPath(Character creature, List<Vector3> path)
+		/// <param name="first">The first corner that can move, with those before it kept</param>
+		public static void BendPath(Character creature, List<Vector3> path, int first = 0)
 		{
-			if (path.Count == 0)
+			if (path.Count <= first)
 			{
 				return;
 			}
 			float body = Body(creature);
+			Vector3 from = ((first == 0) ? creature.transform.position : path[first - 1]);
 			fires.RemoveAll((NotedFire entry) => entry.Fire == null);
 			foreach (NotedFire entry in fires)
 			{
@@ -222,30 +261,37 @@ namespace Kriona.Ground
 				{
 					continue;
 				}
-				BendAround(creature.transform.position, path, fire.transform.position, entry.Reach + body + PathMargin, entry.Reach);
+				BendAround(from, path, fire.transform.position, entry.Reach + body + PathMargin, entry.Reach, entry.Top, first);
 			}
 		}
 
 		/// <summary>
 		/// Bends a path around one fire, keeping a distance from its middle - pushing every corner but the last that
-		/// stands nearer than that out to it first (see PushOut), since the navmesh's corners around a fire hug its
-		/// flames, then bending each leg around the fire (see Bend). The last corner is where the creature is headed, a
-		/// spot by the fire that's clear of the flames, so it stays where it is
+		/// stands nearer than that on the fire's story out to it first (see PushOut), since the navmesh's corners around a
+		/// fire hug its flames, then bending each leg that passes the fire on its story around it (see Bend and
+		/// PassingHeight). The last corner is where the creature is headed, a spot by the fire that's clear of the
+		/// flames, so it stays where it is. A leg or corner a story above or below the fire is left alone, since the
+		/// floor between keeps the flames off it
 		/// </summary>
-		/// <param name="from">Where the creature stands</param>
+		/// <param name="from">Where the creature stands, or the last corner kept</param>
 		/// <param name="path">Its path's corners, bent in place</param>
 		/// <param name="middle">The fire's middle</param>
 		/// <param name="clear">How far from the fire's middle the path keeps, in meters</param>
 		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
-		internal static void BendAround(Vector3 from, List<Vector3> path, Vector3 middle, float clear, float flames)
+		/// <param name="top">How high the fire's flames rise above its middle, in meters</param>
+		/// <param name="first">The first corner that can move, with those before it kept</param>
+		internal static void BendAround(Vector3 from, List<Vector3> path, Vector3 middle, float clear, float flames, float top, int first = 0)
 		{
-			for (int i = 0; i + 1 < path.Count; i++)
+			for (int i = first; i + 1 < path.Count; i++)
 			{
-				path[i] = PushOut(path[i], middle, clear, flames);
+				if (SameStory(path[i].y - middle.y, top))
+				{
+					path[i] = PushOut(path[i], middle, clear, flames);
+				}
 			}
-			for (int i = 0; i < path.Count; i++)
+			for (int i = first; i < path.Count; i++)
 			{
-				List<Vector3> bend = Bend(from, path[i], middle, clear, flames);
+				List<Vector3> bend = (SameStory(PassingHeight(from, path[i], middle) - middle.y, top) ? Bend(from, path[i], middle, clear, flames) : null);
 				from = path[i];
 				if (bend != null)
 				{

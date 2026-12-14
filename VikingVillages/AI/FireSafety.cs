@@ -34,13 +34,6 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
-		/// How far above or below a spot a fire's middle can stand for its flames to count as by the spot, in meters -
-		/// within a story, so a hearth upstairs doesn't count for a spot on the floor below it. A spot above a fire whose
-		/// flames rise higher, like a bonfire's, counts up to their top (see WithinFlames)
-		/// </summary>
-		private const float ByFireHeight = 2f;
-
-		/// <summary>
 		/// Checks whether a spot is by a fire loaded on this client, lit or not - nearer its middle than where a viking
 		/// stands to cook over it (see StandOff), with the fire within ByFireHeight above or below, or below it by less
 		/// than its flames rise - so a viking standing there isn't in the flames when it's lit
@@ -98,8 +91,7 @@ namespace Kriona.Ground
 		/// <returns>True when it is</returns>
 		internal static bool WithinFlames(Vector3 point, Vector3 middle, float flames, float top, float margin)
 		{
-			float rise = point.y - middle.y;
-			if (rise <= -ByFireHeight || rise >= Mathf.Max(ByFireHeight, top))
+			if (!SameStory(point.y - middle.y, top))
 			{
 				return(false);
 			}
