@@ -103,6 +103,25 @@ namespace RecentLogins.Tests
 			Assert.Equal("World" + (LoginList.MaxKept + 4), logins[0].WorldFile);
 		}
 
+		/// <summary>
+		/// Checks that removing a login takes out only that character in that world, matching file names in any case,
+		/// and says when there was nothing to take out
+		/// </summary>
+		[Fact]
+		public void RemoveTakesOutOnlyThatLogin()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			LoginList.Add(logins, OnServer("Kriona", "Midgard", "Steam/1"));
+			Assert.True(LoginList.Remove(logins, Local("kriona", "midgard")));
+			Assert.Equal(2, logins.Count);
+			Assert.DoesNotContain(logins, l => l.IsLocal && l.WorldFile == "Midgard");
+			Assert.False(LoginList.Remove(logins, Local("Kriona", "Midgard")));
+			Assert.True(LoginList.Remove(logins, OnServer("Kriona", "Midgard", "Steam/1")));
+			Assert.Single(logins);
+		}
+
 		[Fact]
 		public void RemoveWorldTakesOutOnlyThatLocalWorld()
 		{

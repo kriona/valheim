@@ -6,7 +6,8 @@ Lists your most recent logins in the top-right corner of the main menu, each on 
 - Each card says when you last played it - when you logged off, quit or lost the connection, e.g. "3 hours ago", "yesterday" or the date once it's more than a month ago
 - A character shows once for each world they've played, so the same character can be listed several times
 - Clicking a card picks its character, then starts the world
-- A border around each card shows how far through the biomes the character has come, by the latest boss they've killed
+- A red X allows you to remove a login from the list
+- A border around each card shows how far the character has progressed (by the latest boss they've killed)
 
 The list is kept in `RecentLogins.txt` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 

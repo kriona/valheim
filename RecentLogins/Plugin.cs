@@ -11,7 +11,7 @@ namespace RecentLogins
 	{
 		public const string PluginGuid = "kriona.RecentLogins";
 		public const string PluginName = "Recent Logins";
-		public const string PluginVersion = "1.1.0";
+		public const string PluginVersion = "1.0.0";
 
 		internal static ManualLogSource Log;
 

@@ -37,6 +37,27 @@ namespace RecentLogins.Menu
 		private const float BorderWidth = 2f;
 
 		/// <summary>
+		/// Size of the red X in a card's top inner corner that removes its login, and its gap from the card's top and
+		/// inner side
+		/// </summary>
+		private const float RemoveSize = 16f;
+		private const float RemoveInset = 5f;
+
+		/// <summary>
+		/// Gap between the inner side of a card and its text, leaving room for the red X
+		/// </summary>
+		private const int RemoveRoom = 26;
+
+		/// <summary>
+		/// Length and thickness of the red X's two strokes
+		/// </summary>
+		private const float StrokeLength = 15f;
+		private const float StrokeWidth = 3f;
+		private static readonly Color RemoveColor = new Color32(220, 50, 40, 255);
+		private static readonly Color RemoveHoverColor = new Color(0f, 0f, 0f, 0.6f);
+		private static readonly Color RemovePressedColor = new Color(0f, 0f, 0f, 0.85f);
+
+		/// <summary>
 		/// Top and bottom of the gold to orange gradient of the main menu's "Merch Store" lettering, which is drawn in
 		/// its image rather than as text
 		/// </summary>
@@ -79,6 +100,12 @@ namespace RecentLogins.Menu
 		/// Each card's border, its top, bottom, left and right edges, in the cards' order
 		/// </summary>
 		private readonly List<Image[]> cardBorders = new List<Image[]>();
+
+		/// <summary>
+		/// Each card's layout, whose padding leaves room for its red X, and the red X, in the cards' order
+		/// </summary>
+		private readonly List<VerticalLayoutGroup> cardLayouts = new List<VerticalLayoutGroup>();
+		private readonly List<RectTransform> cardRemoves = new List<RectTransform>();
 
 		/// <summary>
 		/// The border settings' version the borders were last colored for, and the main menu's list of characters,
@@ -178,6 +205,8 @@ namespace RecentLogins.Menu
 			cardTexts.Clear();
 			cardLogins.Clear();
 			cardBorders.Clear();
+			cardLayouts.Clear();
+			cardRemoves.Clear();
 		}
 
 		/// <summary>
@@ -372,7 +401,8 @@ namespace RecentLogins.Menu
 
 		/// <summary>
 		/// Makes a login's card - a half see-through black box that lightens under the mouse, with the login's text,
-		/// and starts the login with the main menu buttons' click sound when clicked anywhere on it
+		/// and starts the login with the main menu buttons' click sound when clicked anywhere on it but its red X, which
+		/// shows in its top inner corner while it's under the mouse
 		/// </summary>
 		/// <param name="menu">The main menu</param>
 		/// <param name="login">The login</param>
@@ -396,12 +426,7 @@ namespace RecentLogins.Menu
 			colors.fadeDuration = 0.1f;
 			button.colors = colors;
 			button.onClick.AddListener(() => LoginStarter.Start(menu, login));
-			if (menuSounds != null)
-			{
-				ButtonSfx sounds = card.AddComponent<ButtonSfx>();
-				sounds.m_sfxPrefab = menuSounds.m_sfxPrefab;
-				sounds.m_sfxPrefabVibrationOnly = menuSounds.m_sfxPrefabVibrationOnly;
-			}
+			AddSounds(card);
 			VerticalLayoutGroup padding = card.AddComponent<VerticalLayoutGroup>();
 			padding.padding = CardPadding;
 			padding.childControlWidth = true;
@@ -419,7 +444,6 @@ namespace RecentLogins.Menu
 			text.color = Color.white;
 			text.textWrappingMode = TextWrappingModes.NoWrap;
 			text.raycastTarget = false;
-			text.alignment = title.alignment;
 			cards.Add(card);
 			cardTexts.Add(text);
 			cardLogins.Add(login);
@@ -430,6 +454,121 @@ namespace RecentLogins.Menu
 				MakeEdge(card, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(BorderWidth, 0f)),
 				MakeEdge(card, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(BorderWidth, 0f))
 			});
+			cardLayouts.Add(padding);
+			cardRemoves.Add(MakeRemove(card, login));
+			FitToSide(cards.Count - 1, title.alignment == TextAlignmentOptions.Right);
+		}
+
+		/// <summary>
+		/// Gives an object the main menu buttons' sounds, when the menu has them
+		/// </summary>
+		/// <param name="go">The object, with a button</param>
+		private void AddSounds(GameObject go)
+		{
+			if (menuSounds == null)
+			{
+				return;
+			}
+			ButtonSfx sounds = go.AddComponent<ButtonSfx>();
+			sounds.m_sfxPrefab = menuSounds.m_sfxPrefab;
+			sounds.m_sfxPrefabVibrationOnly = menuSounds.m_sfxPrefabVibrationOnly;
+		}
+
+		/// <summary>
+		/// Makes a card's red X, which asks whether to remove its login when clicked and darkens behind under the mouse,
+		/// left out of the card's layout and shown only while the card is under the mouse
+		/// </summary>
+		/// <param name="card">The card</param>
+		/// <param name="login">The card's login</param>
+		/// <returns>The red X, placed in a corner later (see FitToSide)</returns>
+		private RectTransform MakeRemove(GameObject card, Login login)
+		{
+			GameObject go = new GameObject("Remove", typeof(RectTransform));
+			go.transform.SetParent(card.transform, false);
+			RectTransform rect = (RectTransform)go.transform;
+			rect.sizeDelta = new Vector2(RemoveSize, RemoveSize);
+			go.AddComponent<LayoutElement>().ignoreLayout = true;
+			// White, so the button's tint colors are the backdrop's colors as they are
+			Image background = go.AddComponent<Image>();
+			background.color = Color.white;
+			Button button = go.AddComponent<Button>();
+			button.targetGraphic = background;
+			button.navigation = new Navigation { mode = Navigation.Mode.None };
+			ColorBlock colors = button.colors;
+			colors.normalColor = Color.clear;
+			colors.highlightedColor = RemoveHoverColor;
+			colors.pressedColor = RemovePressedColor;
+			colors.selectedColor = Color.clear;
+			colors.disabledColor = Color.clear;
+			colors.colorMultiplier = 1f;
+			colors.fadeDuration = 0.1f;
+			button.colors = colors;
+			button.onClick.AddListener(() => ConfirmRemove(login));
+			AddSounds(go);
+			MakeStroke(go, 45f);
+			MakeStroke(go, -45f);
+			go.SetActive(false);
+			card.AddComponent<HoverShow>().Target = go;
+			return(rect);
+		}
+
+		/// <summary>
+		/// Makes one of the two crossed strokes of a red X, letting clicks through to the X
+		/// </summary>
+		/// <param name="remove">The red X</param>
+		/// <param name="angle">The stroke's angle, in degrees counterclockwise from level</param>
+		private static void MakeStroke(GameObject remove, float angle)
+		{
+			GameObject go = new GameObject("Stroke", typeof(RectTransform));
+			go.transform.SetParent(remove.transform, false);
+			RectTransform rect = (RectTransform)go.transform;
+			Vector2 center = new Vector2(0.5f, 0.5f);
+			rect.anchorMin = center;
+			rect.anchorMax = center;
+			rect.pivot = center;
+			rect.sizeDelta = new Vector2(StrokeLength, StrokeWidth);
+			rect.anchoredPosition = Vector2.zero;
+			rect.localRotation = Quaternion.Euler(0f, 0f, angle);
+			Image image = go.AddComponent<Image>();
+			image.color = RemoveColor;
+			image.raycastTarget = false;
+		}
+
+		/// <summary>
+		/// Asks in the game's yes/no popup whether to remove a login from the list, and removes it on yes - the list
+		/// then shows the next most recent login in its place
+		/// </summary>
+		/// <param name="login">The login</param>
+		private static void ConfirmRemove(Login login)
+		{
+			UnifiedPopup.Push(new YesNoPopup(LoginText.RemoveHeader, LoginText.RemoveQuestion(login), () =>
+			{
+				LoginStore.Remove(login);
+				UnifiedPopup.Pop();
+			}, () =>
+			{
+				UnifiedPopup.Pop();
+			}, false));
+		}
+
+		/// <summary>
+		/// Lines a card's text up with the side of the screen the list is on, and puts its red X in its top inner corner,
+		/// with room for it between the card's inner side and its text
+		/// </summary>
+		/// <param name="index">The card's place in the list</param>
+		/// <param name="right">Whether the list is on the right of the screen</param>
+		private void FitToSide(int index, bool right)
+		{
+			cardTexts[index].alignment = (right ? TextAlignmentOptions.Right : TextAlignmentOptions.Left);
+			int left = (right ? RemoveRoom : CardPadding.left);
+			int rightPadding = (right ? CardPadding.right : RemoveRoom);
+			cardLayouts[index].padding = new RectOffset(left, rightPadding, CardPadding.top, CardPadding.bottom);
+			RectTransform remove = cardRemoves[index];
+			Vector2 corner = new Vector2((right ? 0f : 1f), 1f);
+			remove.anchorMin = corner;
+			remove.anchorMax = corner;
+			remove.pivot = corner;
+			remove.anchoredPosition = new Vector2((right ? RemoveInset : -RemoveInset), -RemoveInset);
 		}
 
 		/// <summary>
@@ -477,9 +616,9 @@ namespace RecentLogins.Menu
 			if (title.alignment != alignment)
 			{
 				title.alignment = alignment;
-				foreach (TextMeshProUGUI text in cardTexts)
+				for (int i = 0; i < cards.Count; i++)
 				{
-					text.alignment = alignment;
+					FitToSide(i, right);
 				}
 			}
 		}

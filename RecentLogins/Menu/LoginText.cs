@@ -11,6 +11,11 @@ namespace RecentLogins.Menu
 	{
 		public const string Title = "Recent Logins";
 
+		/// <summary>
+		/// Header of the popup asking whether to remove a login from the list
+		/// </summary>
+		public const string RemoveHeader = "Remove Login";
+
 		public const string PlayerLabel = "Player: ";
 		public const string WorldLabel = "World: ";
 		public const string ServerLabel = "Server: ";
@@ -45,8 +50,7 @@ namespace RecentLogins.Menu
 			string text = Label(PlayerLabel) + Plain(login.CharacterName) + "\n<size=" + DetailSize + ">";
 			if (login.IsLocal)
 			{
-				string world = (string.IsNullOrEmpty(login.WorldName) ? login.WorldFile : login.WorldName);
-				text += Label(WorldLabel) + "<color=" + WorldColor + ">" + Plain(world) + "</color>";
+				text += Label(WorldLabel) + "<color=" + WorldColor + ">" + Plain(WorldShown(login)) + "</color>";
 			}
 			else
 			{
@@ -57,6 +61,28 @@ namespace RecentLogins.Menu
 				text += "\n" + Label(LastPlayedLabel) + "<color=" + WorldColor + ">" + Ago(login.LastPlayed, now) + "</color>";
 			}
 			return(text + "</size>");
+		}
+
+		/// <summary>
+		/// The question asking whether to remove a login from the list - the character, then the world for one of the
+		/// player's own or the server's name for one on a server, with the names kept from being read as tags
+		/// </summary>
+		/// <param name="login">The login</param>
+		/// <returns>The question's rich text</returns>
+		public static string RemoveQuestion(Login login)
+		{
+			string place = (login.IsLocal ? " in " + Plain(WorldShown(login)) : " on " + Plain(login.ServerName));
+			return("Remove " + Plain(login.CharacterName) + place + " from " + Title + "?");
+		}
+
+		/// <summary>
+		/// The name shown for a world of the player's own - its name, or its file when it has none
+		/// </summary>
+		/// <param name="login">The login</param>
+		/// <returns>The world's name</returns>
+		private static string WorldShown(Login login)
+		{
+			return(string.IsNullOrEmpty(login.WorldName) ? login.WorldFile : login.WorldName);
 		}
 
 		/// <summary>

@@ -139,6 +139,17 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
+		/// Takes a login out of the list, for when the player removes it from the menu
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="login">The login, or one of the same character and world</param>
+		/// <returns>True when the list held the login</returns>
+		public static bool Remove(List<Login> logins, Login login)
+		{
+			return(logins.RemoveAll(l => l.SameAs(login)) > 0);
+		}
+
+		/// <summary>
 		/// Takes out the logins to a world of the player's own, for when its save is deleted
 		/// </summary>
 		/// <param name="logins">The list</param>

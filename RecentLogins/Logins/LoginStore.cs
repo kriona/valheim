@@ -172,6 +172,23 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
+		/// Takes a login the player removed from the menu out of the list and saves it, so an older login takes its
+		/// place on the menu
+		/// </summary>
+		/// <param name="login">The login</param>
+		public static void Remove(Login login)
+		{
+			lock (sync)
+			{
+				Load();
+				if (LoginList.Remove(logins, login))
+				{
+					Save();
+				}
+			}
+		}
+
+		/// <summary>
 		/// Reads the file the first time the list is used, starting an empty list when there's none or it can't be read
 		/// </summary>
 		private static void Load()

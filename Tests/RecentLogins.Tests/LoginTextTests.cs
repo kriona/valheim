@@ -51,6 +51,19 @@ namespace RecentLogins.Tests
 			Assert.DoesNotContain(LoginText.WorldLabel, string.Join("\n", lines));
 		}
 
+		/// <summary>
+		/// Checks that the question asking whether to remove a login names the character and their world, or the server
+		/// for a world on one, keeping tags in the names from being read
+		/// </summary>
+		[Fact]
+		public void RemoveQuestionNamesTheCharacterAndWorldOrServer()
+		{
+			Login local = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard" };
+			Assert.Equal("Remove <noparse>Kriona</noparse> in <noparse>midgard</noparse> from Recent Logins?", LoginText.RemoveQuestion(local));
+			Login server = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldName = "Dedicated", ServerKey = "Dedicated/1.2.3.4:2456", ServerName = "<b>Our Server" };
+			Assert.Equal("Remove <noparse>Kriona</noparse> on <noparse><b>Our Server</noparse> from Recent Logins?", LoginText.RemoveQuestion(server));
+		}
+
 		[Fact]
 		public void UnknownLastPlayedLeavesItsLineOut()
 		{
