@@ -87,7 +87,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds an Adventurer's place when an enemy that's a threat (see IsThreat) comes near its city outside a raid, in
-		/// its work or free time (see DefendsCityAt) - with the gate guards at the gate nearest it. Eating comes first: it
+		/// its work or free time (see DefendsCityAt) - with the gate guards at the gate nearest it. Only one inside the
+		/// walls counts as in the city, so one idling out on its farms is left to those clearing the way (see
+		/// UpdateClearWay) rather than holding the Adventurers at the gate. Eating comes first: it
 		/// eats the day's food it has of its own, and leaves the gate to go to a chest while it's wounded or its foods
 		/// are running out, the way FindWork has it eat
 		/// </summary>
@@ -98,7 +100,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Character enemy = NearestEnemy(CityAttackReach, true);
+			Character enemy = NearestEnemy(CityAttackReach, true, true);
 			if (enemy == null)
 			{
 				return(null);
@@ -512,7 +514,7 @@ namespace VikingVillages
 				if (!raid && Time.time >= nextEnemyCheck)
 				{
 					nextEnemyCheck = Time.time + 2f;
-					if (life.NearestEnemy(CityAttackReach, true) == null)
+					if (life.NearestEnemy(CityAttackReach, true, true) == null)
 					{
 						return(true);
 					}

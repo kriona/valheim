@@ -75,6 +75,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an idle monster out on a city's farms doesn't call the Adventurers to the gate guards, where only
+		/// the walls count, while one inside them does, and that elsewhere the village's ground counts
+		/// </summary>
+		[Fact]
+		public void IdleOnTheFarmsLeftToTheClearWay()
+		{
+			bool onFarms = VillageLife.CountsAsInVillage(true, false, true);
+			Assert.False(onFarms);
+			Assert.False(VillageLife.CountsAsThreat(false, onFarms, false, false, false, false));
+			Assert.True(VillageLife.CountsAsThreat(false, onFarms, false, true, false, false));
+			Assert.True(VillageLife.CountsAsInVillage(true, true, false));
+			Assert.True(VillageLife.CountsAsInVillage(false, false, true));
+			Assert.False(VillageLife.CountsAsInVillage(false, true, false));
+		}
+
+		/// <summary>
 		/// Checks that an enemy after no one outside the walls stops holding back the quests once it has for
 		/// EnemyPatience, while one after someone or inside the walls always holds them
 		/// </summary>

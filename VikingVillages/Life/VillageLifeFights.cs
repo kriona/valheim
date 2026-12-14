@@ -670,8 +670,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after (see IsThreat)</param>
+		/// <param name="wallsOnly">Whether only an enemy inside a city's walls counts as in it, for a threat (see
+		/// IsThreat)</param>
 		/// <returns>The enemy, or null</returns>
-		private Character NearestEnemy(float reach, bool threatsOnly = false)
+		private Character NearestEnemy(float reach, bool threatsOnly = false, bool wallsOnly = false)
 		{
 			Character nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -679,7 +681,7 @@ namespace VikingVillages
 			{
 				// Where it is is looked at first, as most of those loaded are far from the village - an alarm has every
 				// viking look at once
-				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || !WouldFight(character, threatsOnly))
+				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || !WouldFight(character, threatsOnly, wallsOnly))
 				{
 					continue;
 				}
@@ -701,14 +703,16 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="character">The character</param>
 		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after</param>
+		/// <param name="wallsOnly">Whether only an enemy inside a city's walls counts as in it, for a threat (see
+		/// IsThreat)</param>
 		/// <returns>True when it would</returns>
-		private bool WouldFight(Character character, bool threatsOnly)
+		private bool WouldFight(Character character, bool threatsOnly, bool wallsOnly = false)
 		{
 			if (character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character) || RunByNobody(character))
 			{
 				return(false);
 			}
-			return(!((threatsOnly && !IsThreat(character)) || LeftOutsideAtNight(character.transform.position) || LeavesToOthers(character)));
+			return(!((threatsOnly && !IsThreat(character, wallsOnly)) || LeftOutsideAtNight(character.transform.position) || LeavesToOthers(character)));
 		}
 
 		/// <summary>
@@ -810,8 +814,10 @@ namespace VikingVillages
 		/// (see LeftOutsideAtNight)
 		/// </summary>
 		/// <param name="monster">The monster</param>
+		/// <param name="wallsOnly">Whether only a monster inside a city's walls counts as in it, rather than anywhere on
+		/// its ground, which reaches out over its farms (see CountsAsInVillage)</param>
 		/// <returns>True when it is</returns>
-		public bool IsThreat(Character monster)
+		public bool IsThreat(Character monster, bool wallsOnly = false)
 		{
 			// Prey an archer shoots from afar is left to its hunt until the AI takes the fight over, and livestock to
 			// slaughter until the viking has closed in on it
@@ -832,12 +838,28 @@ namespace VikingVillages
 			MonsterAI hunter = other as MonsterAI;
 			Character target = ((other != null) ? other.GetTargetCreature() : null);
 			StaticTarget piece = ((hunter != null) ? hunter.m_targetStatic : null);
-			bool inVillage = (village != null && village.Contains(position));
+			bool walls = (wallsOnly && village != null && village.IsCity());
+			bool inVillage = (village != null && CountsAsInVillage(walls, walls && CityBounds.Inside(village, position), !walls && village.Contains(position)));
 			bool near = (Utils.DistanceXZ(position, transform.position) <= ThreatRange);
 			bool alerted = (other != null && other.IsAlerted());
 			bool after = (target != null || piece != null);
 			bool afterVillage = (target == humanoid || (village != null && ((target != null && village.Contains(target.transform.position)) || (piece != null && village.Contains(piece.transform.position)))));
 			return(CountsAsThreat(IsNight(), inVillage, near, alerted, after, afterVillage));
+		}
+
+		/// <summary>
+		/// Works out whether a monster counts as in a viking's village, for a threat (see CountsAsThreat) - inside a city's
+		/// walls when only those count, so one idling out on its farms is left to those clearing the way (see
+		/// UpdateClearWay), and otherwise anywhere on the village's ground
+		/// </summary>
+		/// <param name="wallsOnly">Whether only a city's walls count - asked for in a city</param>
+		/// <param name="insideWalls">Whether the monster is inside the city's walls, looked at only when they count</param>
+		/// <param name="onGround">Whether the monster is on the village's ground, looked at only when the walls don't
+		/// count</param>
+		/// <returns>True when it counts as in it</returns>
+		internal static bool CountsAsInVillage(bool wallsOnly, bool insideWalls, bool onGround)
+		{
+			return(wallsOnly ? insideWalls : onGround);
 		}
 
 		/// <summary>
