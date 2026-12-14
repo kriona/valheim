@@ -4,7 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's Chef, Baker and Brewer deliver at the end of their work (see CITIES.md's Jobs) - the Chef the onion
+	/// What a city's Chef, Baker and Brewer deliver at the end of their work, and whenever the chest one is delivered
+	/// from fills (see CITIES.md's Jobs) - the Chef the onion
 	/// soup and cooked lox meat, the Baker the bread and lox meat pies and the Brewer the medium stamina and healing meads
 	/// - from their own building's chests to the barracks' and taverns' food chests and every house's misc chest, 3 days
 	/// of it for those who live there. The Chef and Baker leave out their own house, where their food is already kept

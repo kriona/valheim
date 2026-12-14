@@ -751,7 +751,8 @@ namespace VikingVillages
 			{
 				return(trade);
 			}
-			// A city's food and mead go out at the end of the deliverers' work (see FindDeliveryWork)
+			// A city's food and mead go out at the end of the deliverers' work, and whenever the chest one is delivered from
+			// fills (see FindDeliveryWork)
 			Job deliver = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "deliver", start);
 			if (deliver != null)

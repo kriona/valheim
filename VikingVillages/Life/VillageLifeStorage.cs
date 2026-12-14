@@ -1152,20 +1152,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the loot the viking carries in a chest it has reached, as much of it as the chest still takes, the rest
-		/// left carried for another chest
+		/// Puts the loot the viking carries in a chest it has reached, as much of it as the chest still takes, up to most,
+		/// the rest left carried for another chest
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="loot">The loot, in the viking's inventory</param>
+		/// <param name="most">The most of it to put in</param>
 		/// <returns>True when it put any of it in</returns>
-		private bool PutLoot(Container chest, ItemDrop.ItemData loot)
+		private bool PutLoot(Container chest, ItemDrop.ItemData loot, int most = int.MaxValue)
 		{
 			if (!OpenChest(chest))
 			{
 				return(false);
 			}
 			Inventory store = chest.GetInventory();
-			int amount = Mathf.Min(loot.m_stack, ChestRoom(chest, loot, UsableChests()));
+			int amount = Mathf.Min(Mathf.Min(loot.m_stack, most), ChestRoom(chest, loot, UsableChests()));
 			if (amount <= 0)
 			{
 				return(false);

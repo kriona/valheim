@@ -392,7 +392,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - Bake bread, making the dough up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
-  - End of shift: deliver food
+  - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Collect Food From the Farmer, Deliver Food
 - With the food chests full, they still go to the farm for barley, until the barley flour chest is full too - then they stop going
 - Bakery chests:
@@ -412,7 +412,7 @@ NPC. Stays in the city, is married, sleeps in the Brewery's house.
   - Harvest honey from the Brewery's beehives
   - Get cloudberries from the Bakery - only what the Baker can spare, leaving the cloudberries the Baker will cook with that day
   - Brew meads
-  - End of shift: deliver mead
+  - End of shift, and whenever the mead chest fills: deliver mead
 - Fermenters: mead takes 1.33 days to mature, so it's brewed on a 2-day rotation - set to ferment on day 1, taken out on day 2. The Brewery has 4 fermenters; a new city starts with 2 brewing medium healing mead and 2 medium stamina mead, one of each at 0 seconds and the other at 1,800 seconds
 - The Brewer keeps the fermenters alternating - 2 done one day, the other 2 the next - and waits to use a free fermenter when starting it then would break the pattern
 - The Brewer only uses the Brewery's fermenters - the taverns' are for decoration
@@ -435,7 +435,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - Cook lox meat
   - Go to the farm for onions and lox meat
   - Make onion soup, up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
-  - End of shift: deliver food
+  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
 - Cookhouse chests:
@@ -605,7 +605,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make
-- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept
+- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of it in one trip (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - **Deliver mead** - the Brewer delivers 3 days of mead to the same places, their own house included
 - **Deliver arrows** - the Smith delivers arrows to the barracks
 - **Sort the Chests** - the Maintenance Worker moves whatever's in the wrong chest to the one it belongs in (see [Maintenance Worker](#maintenance-worker))

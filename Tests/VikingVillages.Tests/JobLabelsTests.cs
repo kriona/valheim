@@ -33,6 +33,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal("cook", JobLabels.For("CookJob", "Cook, fetching raw food from a chest 3.2m off", false));
 			Assert.Equal("make arrows", JobLabels.For("ArrowJob", "Arrow (ArrowFlint)", false));
+			Assert.Equal("deliver", JobLabels.For("DeliverJob", "Delivering (40 OnionSoup, 12 CookedLoxMeat, 3 chests left)", false));
 		}
 
 		/// <summary>
@@ -51,7 +52,6 @@ namespace VikingVillages.Tests
 			Assert.Equal("mind tavern", JobLabels.For("MindShopJob", "Mind the Tavern, on the way", false));
 			Assert.Equal("sort chests", JobLabels.For("SortChestsJob", "Sorting the chests (24 TrophyLox)", false));
 			Assert.Equal("stock shop wood", JobLabels.For("SortChestsJob", "Stocking a shop's wood (150 Wood)", false));
-			Assert.Equal("deliver", JobLabels.For("SortChestsJob", "Delivering (40 OnionSoup)", false));
 			Assert.Equal("fetch from farm", JobLabels.For("SortChestsJob", "Fetching from the farm (50 Onion)", false));
 			Assert.Equal("take in pelts", JobLabels.For("SortChestsJob", "Taking in the farm's pelts and trophies (4 LoxPelt)", false));
 			Assert.Equal("rest by fire", JobLabels.For("GatherJob", "Rest the night by fire, on a seat", false));

@@ -1,0 +1,56 @@
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests a city's deliveries of food and mead (see VillageLife.FindDeliveryWork) - when a chest they're delivered
+	/// from counts as full, and how much a deliverer takes for each chest on a trip
+	/// </summary>
+	public class CityDeliveryTests
+	{
+		/// <summary>
+		/// Checks that the chest an item is delivered from counts as full once it has room for less than a stack, and
+		/// never when there's no such chest
+		/// </summary>
+		/// <param name="room">How many more of it the chest takes</param>
+		/// <param name="maxStack">How many of it make a stack</param>
+		/// <param name="expected">Whether it's full</param>
+		[Theory]
+		[InlineData(0, 10, true)]
+		[InlineData(9, 10, true)]
+		[InlineData(10, 10, false)]
+		[InlineData(75, 10, false)]
+		[InlineData(int.MaxValue, 10, false)]
+		[InlineData(0, 0, true)]
+		public void SourceFillsBelowAStackOfRoom(int room, int maxStack, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.SourceFilled(room, maxStack));
+		}
+
+		/// <summary>
+		/// Checks that a deliverer takes what a chest is short of, up to what's left in the chest it's kept in, what it can
+		/// carry and what fits in its free slots past the stacks the trip already takes
+		/// </summary>
+		/// <param name="shortBy">How many the chest is short of</param>
+		/// <param name="sourceLeft">How many are left to take</param>
+		/// <param name="weightLeft">How much more it can carry</param>
+		/// <param name="weight">How much one weighs</param>
+		/// <param name="planned">How many the trip already takes</param>
+		/// <param name="maxStack">How many make a stack</param>
+		/// <param name="slotsLeft">How many free slots it has</param>
+		/// <param name="expected">How many it takes</param>
+		[Theory]
+		[InlineData(40, 200, 300f, 1f, 0, 10, 20, 40)]
+		[InlineData(40, 25, 300f, 1f, 0, 10, 20, 25)]
+		[InlineData(40, 200, 12.5f, 1f, 0, 10, 20, 12)]
+		[InlineData(40, 200, 300f, 1f, 0, 10, 2, 20)]
+		[InlineData(40, 200, 300f, 1f, 5, 10, 1, 15)]
+		[InlineData(40, 200, 300f, 1f, 10, 10, 0, 0)]
+		[InlineData(40, 200, 300f, 0f, 0, 10, 20, 40)]
+		[InlineData(-5, 200, 300f, 1f, 0, 10, 20, 0)]
+		public void DeliveryTakesTheFewestLimit(int shortBy, int sourceLeft, float weightLeft, float weight, int planned, int maxStack, int slotsLeft, int expected)
+		{
+			Assert.Equal(expected, VillageLife.DeliveryTake(shortBy, sourceLeft, weightLeft, weight, planned, maxStack, slotsLeft));
+		}
+	}
+}

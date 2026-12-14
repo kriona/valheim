@@ -197,7 +197,6 @@ namespace VikingVillages
 		{
 			Sort,
 			ShopWood,
-			Deliver,
 			Fetch,
 			FarmDrops
 		}
@@ -315,8 +314,6 @@ namespace VikingVillages
 			{
 				case ChestRun.ShopWood:
 					return("Stocking a shop's wood");
-				case ChestRun.Deliver:
-					return("Delivering");
 				case ChestRun.Fetch:
 					return("Fetching from the farm");
 				case ChestRun.FarmDrops:

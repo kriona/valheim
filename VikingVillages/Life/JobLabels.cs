@@ -24,6 +24,7 @@ namespace VikingVillages
 			{ "ComeJob", "come over" },
 			{ "CookJob", "cook" },
 			{ "DanceJob", "dance" },
+			{ "DeliverJob", "deliver" },
 			{ "EatJob", "eat" },
 			{ "EnvoyTalkJob", "talk with Dvergr" },
 			{ "FarmJob", "tend fields" },
@@ -152,10 +153,6 @@ namespace VikingVillages
 			}
 			if (job == "SortChestsJob")
 			{
-				if (description.StartsWith("Delivering"))
-				{
-					return("deliver");
-				}
 				if (description.StartsWith("Fetching"))
 				{
 					return("fetch from farm");
