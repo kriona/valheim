@@ -29,9 +29,20 @@ namespace CraftingSearch.Search
 		private const float Shift = Height + 4f;
 
 		/// <summary>
+		/// The message centered in the recipe list when no recipe matches the search, and its color
+		/// </summary>
+		private const string NoMatchesText = "No recipes found";
+		private static readonly Color NoMatchesColor = new Color(0.7f, 0.7f, 0.7f, 1f);
+
+		/// <summary>
 		/// The box, null until the inventory has loaded and after the mod is turned off
 		/// </summary>
 		private static TMP_InputField searchField;
+
+		/// <summary>
+		/// The message saying no recipe matches the search, hidden while some do or the box is empty
+		/// </summary>
+		private static TextMeshProUGUI noMatches;
 
 		/// <summary>
 		/// The recipe list whose top was moved down for the box
@@ -112,7 +123,8 @@ namespace CraftingSearch.Search
 		}
 
 		/// <summary>
-		/// Takes the recipes that don't match the box's text out of the list the game is about to show
+		/// Takes the recipes that don't match the box's text out of the list the game is about to show, and says so in
+		/// the list when none match
 		/// </summary>
 		/// <param name="recipes">The recipes the game lists, which it gathers again before each rebuild</param>
 		public static void Filter(List<Recipe> recipes)
@@ -124,9 +136,23 @@ namespace CraftingSearch.Search
 			string term = RecipeFilter.Normalize(searchField.text);
 			if (term.Length == 0)
 			{
+				ShowNoMatches(false);
 				return;
 			}
 			recipes.RemoveAll(recipe => !Matches(recipe, term));
+			ShowNoMatches(recipes.Count == 0);
+		}
+
+		/// <summary>
+		/// Shows or hides the message saying no recipe matches the search
+		/// </summary>
+		/// <param name="shown">Whether to show it</param>
+		private static void ShowNoMatches(bool shown)
+		{
+			if (noMatches != null && noMatches.gameObject.activeSelf != shown)
+			{
+				noMatches.gameObject.SetActive(shown);
+			}
 		}
 
 		/// <summary>
@@ -170,6 +196,11 @@ namespace CraftingSearch.Search
 				Object.Destroy(searchField.gameObject);
 			}
 			searchField = null;
+			if (noMatches != null)
+			{
+				Object.Destroy(noMatches.gameObject);
+			}
+			noMatches = null;
 			if (shiftedList != null)
 			{
 				shiftedList.offsetMax += new Vector2(0f, Shift);
@@ -238,7 +269,40 @@ namespace CraftingSearch.Search
 				placeholder.text = Localization.instance.Localize("$menu_filter");
 			}
 			searchField.onValueChanged.AddListener(_ => Refresh());
+			noMatches = MakeNoMatches(list, searchField.textComponent);
 			Refresh();
+		}
+
+		/// <summary>
+		/// Makes the message saying no recipe matches the search, centered in the recipe list in the search box's font,
+		/// left out of the list's layout, letting clicks through and hidden until a search finds nothing
+		/// </summary>
+		/// <param name="list">The recipe list</param>
+		/// <param name="style">The text to copy the font of</param>
+		/// <returns>The message</returns>
+		private static TextMeshProUGUI MakeNoMatches(RectTransform list, TMP_Text style)
+		{
+			GameObject go = new GameObject("CraftingSearchNoMatches", typeof(RectTransform));
+			go.transform.SetParent(list, false);
+			RectTransform rect = (RectTransform)go.transform;
+			rect.anchorMin = Vector2.zero;
+			rect.anchorMax = Vector2.one;
+			rect.offsetMin = Vector2.zero;
+			rect.offsetMax = Vector2.zero;
+			go.AddComponent<LayoutElement>().ignoreLayout = true;
+			TextMeshProUGUI text = go.AddComponent<TextMeshProUGUI>();
+			if (style != null)
+			{
+				text.font = style.font;
+				text.fontSharedMaterial = style.fontSharedMaterial;
+				text.fontSize = (style.enableAutoSizing ? style.fontSizeMax : style.fontSize);
+			}
+			text.color = NoMatchesColor;
+			text.alignment = TextAlignmentOptions.Center;
+			text.raycastTarget = false;
+			text.text = NoMatchesText;
+			go.SetActive(false);
+			return(text);
 		}
 
 		/// <summary>
