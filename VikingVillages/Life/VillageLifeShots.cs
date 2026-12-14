@@ -138,7 +138,9 @@ namespace VikingVillages
 				nextShotSpotSearch = Time.time + ShotSpotSearchInterval;
 				hasShotSpot = FindShotSpot(target, setup, out shotSpot);
 				shotNoSpot = !hasShotSpot;
-				LogShot(target, (hasShotSpot ? "moves to " + shotSpot.ToString("F1") + " for a clear shot" : "finds no spot with a clear shot, so it closes in"));
+				// One keeping clear of the monster holds where it stands rather than closing in
+				string noSpot = (Kites(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
+				LogShot(target, (hasShotSpot ? "moves to " + shotSpot.ToString("F1") + " for a clear shot" : noSpot));
 			}
 			if (hasShotSpot)
 			{
@@ -427,8 +429,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what the archer does about a shot at an enemy when it changes - holding its fire and moving for a clear
-		/// shot, closing in, or shooting again - with the chance its shot from where it stands had of hitting, counted by
-		/// what it did
+		/// shot, closing in, holding where it stands while it keeps clear of a monster (see Kites), or shooting again -
+		/// with the chance its shot from where it stands had of hitting, counted by what it did
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <param name="action">What it does</param>
