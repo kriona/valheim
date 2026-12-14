@@ -1978,6 +1978,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an item counts as just dropped, so no navmesh by it says nothing about it, only for its first 10
+		/// seconds lying
+		/// </summary>
+		/// <param name="lying">How long it has been lying, in seconds</param>
+		/// <param name="expected">Whether it counts as just dropped</param>
+		[Theory]
+		[InlineData(0.0, true)]
+		[InlineData(9.9, true)]
+		[InlineData(10.0, false)]
+		[InlineData(600.0, false)]
+		public void ItemJustDroppedForItsFirstTenSeconds(double lying, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.DroppedJustNow(lying));
+		}
+
+		/// <summary>
 		/// Checks that a failed walk to loot counts toward giving up on it only when the viking got somewhere on it - 5
 		/// meters nearer than where it set out, or within 10 meters of the loot - and not when it was held up far off
 		/// </summary>

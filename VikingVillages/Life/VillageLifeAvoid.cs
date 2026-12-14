@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// Leaves a chest, loot or piece the viking couldn't get to alone for a while, and notes the failed try at
 		/// anything but a chest or cooking station for the viking itself and for the village, whose vikings all leave it
 		/// alone for longer once enough of them have failed (see VillageGiveUps) - unless the try says nothing about the
-		/// thing (see TryNotCounted)
+		/// thing (see TryNotCounted and DroppedBeforeNavmesh)
 		/// </summary>
 		/// <param name="view">The chest, loot or piece</param>
 		/// <param name="seconds">How long it's left alone</param>
@@ -80,10 +80,11 @@ namespace VikingVillages
 			DropExpired(list);
 			ZDOID thing = view.GetZDO().m_uid;
 			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
-			// out of reach - and one where the navmesh by it isn't built yet is made again after NavmeshWait, before the
-			// game drops the tiles it poked
-			string notCounted = (TryNotCounted(view.transform.position) ?? walkNotCounted);
-			list[thing] = Time.time + ((notCounted == NavmeshNotBuilt) ? Mathf.Min(seconds, NavmeshWait) : seconds);
+			// out of reach - and one where the navmesh by it isn't built yet, or not rebuilt since it dropped, is made
+			// again after NavmeshWait, before the game drops the tiles it poked
+			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted);
+			bool navmeshDue = (notCounted == NavmeshNotBuilt || notCounted == NavmeshNotRebuilt);
+			list[thing] = Time.time + (navmeshDue ? Mathf.Min(seconds, NavmeshWait) : seconds);
 			string name = Utils.GetPrefabName(view.gameObject);
 			bool chest = (view.GetComponent<Container>() != null);
 			// With no job, it's looking for one - like FindLootWork leaving loot it can't reach for the next nearest
@@ -230,11 +231,53 @@ namespace VikingVillages
 		private const string NavmeshNotBuilt = "the navmesh by it not built yet";
 
 		/// <summary>
-		/// How long the viking leaves a thing alone when the navmesh by it hasn't been built yet, in seconds - well under
-		/// the 30 seconds the game keeps a tile nobody pokes (Pathfinding.m_tileTimeout), so its next try keeps the
-		/// tiles there until they're built
+		/// Why a try at an item says nothing about it when it dropped only just now and has no navmesh by it, as where a
+		/// piece broke - the game builds a tile again only once it's poked 5 seconds after its last build
+		/// (Pathfinding.m_updateInterval), so until then the ground the piece stood on is still left out of it (see
+		/// DroppedBeforeNavmesh)
+		/// </summary>
+		private const string NavmeshNotRebuilt = "the navmesh by it not rebuilt since it dropped";
+
+		/// <summary>
+		/// How long the viking leaves a thing alone when the navmesh by it hasn't been built yet, or rebuilt since it
+		/// dropped, in seconds - well under the 30 seconds the game keeps a tile nobody pokes (Pathfinding.m_tileTimeout),
+		/// so its next try keeps the tiles there until they're built
 		/// </summary>
 		private const float NavmeshWait = 5f;
+
+		/// <summary>
+		/// How long after an item drops a try that finds no navmesh by it says nothing about it, in seconds (see
+		/// DroppedBeforeNavmesh)
+		/// </summary>
+		internal const float FreshDropTime = 10f;
+
+		/// <summary>
+		/// Checks whether an item dropped only just now - within FreshDropTime - and has no navmesh within PickReach of
+		/// it, as when a piece breaks and the vikings look at what it dropped before the game has built the ground it
+		/// stood on into the navmesh again. Looking pokes the tile, so the game builds it
+		/// </summary>
+		/// <param name="view">The thing tried for</param>
+		/// <returns>NavmeshNotRebuilt when it is, or null for anything else</returns>
+		private string DroppedBeforeNavmesh(ZNetView view)
+		{
+			ItemDrop drop = view.GetComponent<ItemDrop>();
+			if (drop == null || Pathfinding.instance == null || !DroppedJustNow(drop.GetTimeSinceSpawned()))
+			{
+				return(null);
+			}
+			return(NavmeshPoints.FindValidPoint(out Vector3 _, view.transform.position, PickReach, Pathfinding.AgentType.Humanoid) ? null : NavmeshNotRebuilt);
+		}
+
+		/// <summary>
+		/// Checks whether an item dropped too lately for a missing navmesh by it to say anything about it (see
+		/// DroppedBeforeNavmesh)
+		/// </summary>
+		/// <param name="lying">How long it has been lying, in seconds</param>
+		/// <returns>True when it has lain less than FreshDropTime</returns>
+		internal static bool DroppedJustNow(double lying)
+		{
+			return(lying < FreshDropTime);
+		}
 
 		/// <summary>
 		/// Works out why a viking's failed try at a thing says nothing about the thing (see Avoid), the first of these
