@@ -1093,7 +1093,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes a line on how the game runs - frames, hitches, objects and exceptions since the last one - then one for
 		/// each loaded village and each viking this client has loaded, and then the totals, and writes the run's file out
-		/// to disk
+		/// to disk - then how long it took, and how long its villages and vikings took by their own parts (see
+		/// SnapshotClock)
 		/// </summary>
 		private static void Snapshot()
 		{
@@ -1123,18 +1124,31 @@ namespace VikingVillages
 				exceptionRepeats[key] = 0;
 			}
 			at = SnapshotPart(parts, ref part, at);
+			long[] villageParts = new long[SnapshotClock.VillageParts.Length];
+			SnapshotClock.Begin(villageParts);
 			foreach (Village village in Village.Loaded())
 			{
-				Plugin.Log.LogInfo("Snapshot of the village at " + village.Farm.ToString("F0") + ": " + DescribeVillage(village));
+				string line = "Snapshot of the village at " + village.Farm.ToString("F0") + ": " + DescribeVillage(village);
+				SnapshotClock.Switch(SnapshotClock.VillageWriting);
+				Plugin.Log.LogInfo(line);
+				SnapshotClock.Switch(-1);
 			}
+			SnapshotClock.End();
 			at = SnapshotPart(parts, ref part, at);
+			long[] vikingParts = new long[SnapshotClock.VikingParts.Length];
+			SnapshotClock.Begin(vikingParts);
 			foreach (VillageLife life in VillageLife.All)
 			{
 				if (life != null)
 				{
-					Plugin.Log.LogInfo("Snapshot of " + life.LogName() + ": " + life.LogSnapshot());
+					SnapshotClock.Switch(SnapshotClock.VikingSummaryRest);
+					string line = "Snapshot of " + life.LogName() + ": " + life.LogSnapshot();
+					SnapshotClock.Switch(SnapshotClock.VikingWriting);
+					Plugin.Log.LogInfo(line);
+					SnapshotClock.Switch(-1);
 				}
 			}
+			SnapshotClock.End();
 			at = SnapshotPart(parts, ref part, at);
 			string walksBack = VillageLife.DescribeCityReturns();
 			if (walksBack.Length > 0)
@@ -1157,7 +1171,10 @@ namespace VikingVillages
 			at = SnapshotPart(parts, ref part, at);
 			Flush();
 			at = SnapshotPart(parts, ref part, at);
-			Plugin.Log.LogInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, parts, System.Diagnostics.Stopwatch.Frequency));
+			long frequency = System.Diagnostics.Stopwatch.Frequency;
+			Plugin.Log.LogInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, SnapshotParts, parts, frequency));
+			Plugin.Log.LogInfo("Timing: snapshot's villages took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "villages")], SnapshotClock.VillageParts, villageParts, frequency));
+			Plugin.Log.LogInfo("Timing: snapshot's vikings took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "vikings")], SnapshotClock.VikingParts, vikingParts, frequency));
 		}
 
 		/// <summary>
@@ -1180,20 +1197,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes how long a snapshot took and each of its parts, in milliseconds, like "2532ms - frames 0ms, perf
-		/// report 12ms, ..."
+		/// Describes how long a snapshot, or a part of it, took and each of its parts, in milliseconds, like "2532ms -
+		/// frames 0ms, perf report 12ms, ..."
 		/// </summary>
-		/// <param name="total">The whole snapshot's time, in Stopwatch ticks</param>
-		/// <param name="parts">Each part's time, in Stopwatch ticks, by its place in SnapshotParts</param>
+		/// <param name="total">The whole time, in Stopwatch ticks</param>
+		/// <param name="names">The parts' names, like SnapshotParts or SnapshotClock.VillageParts</param>
+		/// <param name="parts">Each part's time, in Stopwatch ticks, by its place in names</param>
 		/// <param name="frequency">Stopwatch ticks a second</param>
 		/// <returns>The description</returns>
-		internal static string DescribeSnapshotTime(long total, long[] parts, long frequency)
+		internal static string DescribeSnapshotTime(long total, string[] names, long[] parts, long frequency)
 		{
 			System.Text.StringBuilder text = new System.Text.StringBuilder();
 			text.Append(SnapshotMilliseconds(total, frequency)).Append("ms -");
-			for (int i = 0; i < parts.Length && i < SnapshotParts.Length; i++)
+			for (int i = 0; i < parts.Length && i < names.Length; i++)
 			{
-				text.Append((i > 0) ? ", " : " ").Append(SnapshotParts[i]).Append(' ').Append(SnapshotMilliseconds(parts[i], frequency)).Append("ms");
+				text.Append((i > 0) ? ", " : " ").Append(names[i]).Append(' ').Append(SnapshotMilliseconds(parts[i], frequency)).Append("ms");
 			}
 			return(text.ToString());
 		}
@@ -1229,15 +1247,30 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a village for the snapshot - its debug summary, its food, its food and gold flows, its chests, the items lying around it and its
-		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm)
+		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm), each part
+		/// timed for the snapshot's timing line of its villages (see SnapshotClock)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The description, on one line, then a line for each field and pen</returns>
 		private static string DescribeVillage(Village village)
 		{
 			string farm = FarmDebug.DescribeFarm(village).TrimEnd('\n');
-			string summary = Flatten(VillageDebug.Describe(village) + VillageLife.DescribeFood(village) + FoodLedger.TakeSnapshot(village) + GoldLedger.TakeSnapshot(village) + VillageLife.DescribeChests(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
-			return(summary + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
+			int was = SnapshotClock.Switch(SnapshotClock.VillageSummaryRest);
+			string summary = VillageDebug.Describe(village);
+			SnapshotClock.Switch(SnapshotClock.VillageFood);
+			summary += VillageLife.DescribeFood(village);
+			SnapshotClock.Switch(SnapshotClock.VillageFoodFlow);
+			summary += FoodLedger.TakeSnapshot(village);
+			SnapshotClock.Switch(SnapshotClock.VillageGoldFlow);
+			summary += GoldLedger.TakeSnapshot(village);
+			SnapshotClock.Switch(SnapshotClock.VillageChests);
+			summary += VillageLife.DescribeChests(village);
+			SnapshotClock.Switch(SnapshotClock.VillageLyingLoot);
+			summary += VillageLife.DescribeLyingLoot(village);
+			SnapshotClock.Switch(SnapshotClock.VillagePieces);
+			summary += PiecesIn(village);
+			SnapshotClock.Switch(was);
+			return(Flatten(summary) + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
 		}
 
 		/// <summary>

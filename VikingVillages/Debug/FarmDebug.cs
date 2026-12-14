@@ -80,7 +80,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes every field and pen of a village, for the test log's snapshot (see TestLog.Snapshot)
+		/// Describes every field and pen of a village, for the test log's snapshot (see TestLog.Snapshot), the plots,
+		/// the city's fields and the pens each timed for its timing line (see SnapshotClock)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>A line for each, or "" for a village with none</returns>
@@ -91,18 +92,22 @@ namespace VikingVillages
 				return("");
 			}
 			StringBuilder text = new StringBuilder();
+			int was = SnapshotClock.Switch(SnapshotClock.VillageFarmPlots);
 			foreach (FarmPlots.Plot plot in FarmPlots.Of(village.Zdo))
 			{
 				text.Append(DebugText.Plain(Field(plot)).Replace("\n", " - ") + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VillageCityFields);
 			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
 			{
 				text.Append(DebugText.Plain(CityField(village, field)).Replace("\n", " - ") + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VillagePens);
 			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
 			{
 				text.Append(DebugText.Plain(Pen(pen)).Replace("\n", " - ") + "\n");
 			}
+			SnapshotClock.Switch(was);
 			return(text.ToString());
 		}
 

@@ -14,7 +14,8 @@ namespace VikingVillages
 		/// bedtime at night once it's picked, its personality, what has it on edge, and the loot lying around the village
 		/// </summary>
 		/// <remarks>
-		/// Its job is only known on the client that owns it, which runs its life
+		/// Its job is only known on the client that owns it, which runs its life. Its beds and loot are each timed for
+		/// the test log's snapshot (see SnapshotClock)
 		/// </remarks>
 		/// <returns>The lines, each ending in a line break</returns>
 		public string DebugSummary()
@@ -51,7 +52,9 @@ namespace VikingVillages
 			{
 				text.Append("Standing still for " + (Time.time - stillSince).ToString("F0") + "s" + (inBed ? ", in bed" : ((attachPoint != null) ? ", seated" : "")) + "\n");
 			}
+			int was = SnapshotClock.Switch(SnapshotClock.VikingSummaryBeds);
 			text.Append(VillageBeds.DescribeFor(zdo, village));
+			SnapshotClock.Switch(was);
 			CountTwitches(out int starts, out int reversals);
 			string lastMover = ((moveSamples.Count > 0) ? moveSamples.ToArray()[moveSamples.Count - 1].Mover : "nothing");
 			text.Append("Moved by: " + lastMover + ((starts >= TwitchStarts || reversals >= TwitchReversals) ? ", twitching" : "") + " (" + starts + " starts, " + reversals + " turn-backs in " + TwitchWindow.ToString("F0") + "s)" + ((steeredAround != null && Time.time - steeredAt < SteeredShowTime) ? ", steering around " + steeredAround.GetHoverName() : "") + "\n");
@@ -108,7 +111,9 @@ namespace VikingVillages
 			{
 				text.Append(string.Join(", ", flags) + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VikingSummaryLoot);
 			text.Append(DebugLoot());
+			SnapshotClock.Switch(was);
 			return(text.ToString());
 		}
 

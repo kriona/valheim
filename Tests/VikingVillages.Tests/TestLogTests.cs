@@ -211,9 +211,86 @@ namespace VikingVillages.Tests
 			parts[0] = 2L;
 			parts[3] = 2400L;
 			parts[parts.Length - 1] = 130L;
-			string text = TestLog.DescribeSnapshotTime(2532L, parts, 1000L);
+			string text = TestLog.DescribeSnapshotTime(2532L, TestLog.SnapshotParts, parts, 1000L);
 			Assert.StartsWith("2532ms - frames 2ms, perf report 0ms, exceptions 0ms, villages 2400ms, ", text);
 			Assert.EndsWith(", writing out 130ms", text);
+		}
+
+		/// <summary>
+		/// Checks that the timing lines of the snapshot's villages and vikings give their part's time and then each of
+		/// their own parts', by the names the clock keeps them under
+		/// </summary>
+		[Fact]
+		public void DescribesTheVillagesAndVikingsPartsByTheirOwnParts()
+		{
+			long[] villages = new long[SnapshotClock.VillageParts.Length];
+			villages[SnapshotClock.VillageCityFields] = 14L;
+			villages[SnapshotClock.VillageWriting] = 2L;
+			string villageText = TestLog.DescribeSnapshotTime(77L, SnapshotClock.VillageParts, villages, 1000L);
+			Assert.StartsWith("77ms - farm: plots 0ms, farm: city fields 14ms, farm: pens 0ms, summary: beds 0ms, ", villageText);
+			Assert.EndsWith(", pieces 0ms, writing 2ms", villageText);
+			long[] vikings = new long[SnapshotClock.VikingParts.Length];
+			vikings[SnapshotClock.VikingSummaryLoot] = 30L;
+			vikings[SnapshotClock.VikingWriting] = 60L;
+			Assert.Equal("111ms - role 0ms, summary: beds 0ms, summary: loot 30ms, summary: the rest 0ms, gear 0ms, writing 60ms", TestLog.DescribeSnapshotTime(111L, SnapshotClock.VikingParts, vikings, 1000L));
+		}
+
+		/// <summary>
+		/// Checks that each of the snapshot clock's places names the part it's kept under
+		/// </summary>
+		[Fact]
+		public void SnapshotClockPlacesMatchTheirNames()
+		{
+			Assert.Equal("farm: city fields", SnapshotClock.VillageParts[SnapshotClock.VillageCityFields]);
+			Assert.Equal("summary: beds", SnapshotClock.VillageParts[SnapshotClock.VillageSummaryBeds]);
+			Assert.Equal("summary: the rest", SnapshotClock.VillageParts[SnapshotClock.VillageSummaryRest]);
+			Assert.Equal("food", SnapshotClock.VillageParts[SnapshotClock.VillageFood]);
+			Assert.Equal("pieces", SnapshotClock.VillageParts[SnapshotClock.VillagePieces]);
+			Assert.Equal("writing", SnapshotClock.VillageParts[SnapshotClock.VillageParts.Length - 1]);
+			Assert.Equal("writing", SnapshotClock.VillageParts[SnapshotClock.VillageWriting]);
+			Assert.Equal("summary: beds", SnapshotClock.VikingParts[SnapshotClock.VikingSummaryBeds]);
+			Assert.Equal("summary: the rest", SnapshotClock.VikingParts[SnapshotClock.VikingSummaryRest]);
+			Assert.Equal("gear", SnapshotClock.VikingParts[SnapshotClock.VikingGear]);
+			Assert.Equal("writing", SnapshotClock.VikingParts[SnapshotClock.VikingParts.Length - 1]);
+			Assert.Equal("writing", SnapshotClock.VikingParts[SnapshotClock.VikingWriting]);
+		}
+
+		/// <summary>
+		/// Checks that the snapshot clock gives the time between switches to the part switched from, so a part switched
+		/// to inside another takes its time from that one, and that it counts nothing once it's ended
+		/// </summary>
+		[Fact]
+		public void SnapshotClockGivesEachStretchToThePartSwitchedFrom()
+		{
+			long[] ticks = new long[3];
+			SnapshotClock.Begin(ticks);
+			Assert.Equal(-1, SnapshotClock.Switch(0));
+			WaitTicks();
+			int was = SnapshotClock.Switch(1);
+			Assert.Equal(0, was);
+			WaitTicks();
+			Assert.Equal(1, SnapshotClock.Switch(was));
+			WaitTicks();
+			SnapshotClock.End();
+			Assert.True(ticks[0] > 0L);
+			Assert.True(ticks[1] > 0L);
+			Assert.Equal(0L, ticks[2]);
+			long[] ended = (long[])ticks.Clone();
+			Assert.Equal(-1, SnapshotClock.Switch(2));
+			WaitTicks();
+			SnapshotClock.Switch(-1);
+			Assert.Equal(ended, ticks);
+		}
+
+		/// <summary>
+		/// Waits until the Stopwatch has moved on, so the stretch before the next switch takes some time
+		/// </summary>
+		private static void WaitTicks()
+		{
+			long until = System.Diagnostics.Stopwatch.GetTimestamp() + 10L;
+			while (System.Diagnostics.Stopwatch.GetTimestamp() < until)
+			{
+			}
 		}
 
 		/// <summary>

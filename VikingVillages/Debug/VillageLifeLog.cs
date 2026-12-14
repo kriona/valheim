@@ -1450,7 +1450,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the viking for the snapshot - a city viking's profession (see LogWorkdayRole), its debug summary and
-		/// its gear
+		/// its gear, its profession and gear each timed for the snapshot's timing line of its vikings (see SnapshotClock)
 		/// </summary>
 		/// <returns>The line</returns>
 		public string LogSnapshot()
@@ -1468,7 +1468,14 @@ namespace VikingVillages
 				string area = TestLog.DescribeSimulatedArea(transform.position);
 				return((nview.GetZDO().HasOwner() ? "run by another client" : "run by nobody, frozen out of every player's simulated area") + " - " + area);
 			}
-			return(LogWorkdayRole() + TestLog.Flatten(viking.DebugSummary()) + " | Gear: " + LogGear());
+			int was = SnapshotClock.Switch(SnapshotClock.VikingRole);
+			string role = LogWorkdayRole();
+			SnapshotClock.Switch(was);
+			string summary = TestLog.Flatten(viking.DebugSummary());
+			SnapshotClock.Switch(SnapshotClock.VikingGear);
+			string gear = LogGear();
+			SnapshotClock.Switch(was);
+			return(role + summary + " | Gear: " + gear);
 		}
 
 		/// <summary>

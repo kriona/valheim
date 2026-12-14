@@ -63,7 +63,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out a village's summary, leaving out what would only say there's nothing to say - counts of none, setup
-		/// that's done, the watch by day when there's none, and enemies when there are none near
+		/// that's done, the watch by day when there's none, and enemies when there are none near - its beds, fire and
+		/// cooking, fuel, noted pieces, quests and arrivals and enemies each timed for the snapshot (see SnapshotClock)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The lines, ending in a line break</returns>
@@ -91,13 +92,16 @@ namespace VikingVillages
 			VillageRespawn.Describe(village, text);
 			text.Append(VillageRaids.Describe(village));
 			text.Append(VillageEvents.Describe(village));
+			int was = SnapshotClock.Switch(SnapshotClock.VillageSummaryBeds);
 			VillageBeds.Describe(village, text);
+			SnapshotClock.Switch(was);
 			string watch = VillageWatch.Describe(village);
 			bool evening = (EnvMan.IsNight() || (EnvMan.instance != null && EnvMan.instance.GetDayFraction() >= VillageLife.DuskStart));
 			if (evening || watch != "none")
 			{
 				text.Append("Watch tonight: " + watch + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VillageSummaryFire);
 			Fireplace fire = village.Fire();
 			if (fire != null && fire.m_nview != null && fire.m_nview.IsValid())
 			{
@@ -106,7 +110,9 @@ namespace VikingVillages
 				string cooking = ((stations.Count > 0) ? ", " + stations.Count + " cooking stations - " + VillageCooking.DescribeStations(stations) : "");
 				text.Append("Fire: " + Utils.GetPrefabName(fire.gameObject) + ", fuel " + fuel.ToString("F1") + "/" + fire.m_maxFuel.ToString("F0") + (fire.IsBurning() ? "" : ", not burning") + cooking + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VillageSummaryFuel);
 			text.Append(VillageFuelUse.Describe(village));
+			SnapshotClock.Switch(SnapshotClock.VillageSummaryNotedPieces);
 			int records = VillageRecords.Count(village);
 			if (records < 0)
 			{
@@ -117,6 +123,7 @@ namespace VikingVillages
 				string pieces = Join(Count(VillageRecords.Missing(village).Count, "missing"), Count(VillageRecords.MissingInRuins(village).Count, "in ruins"), Count(VillageRecords.Damaged(village).Count, "damaged"));
 				text.Append("Pieces: " + records + " noted" + ((pieces.Length > 0) ? ", " + pieces : "") + "\n");
 			}
+			SnapshotClock.Switch(was);
 			text.Append(BossStore.Describe(village));
 			List<string> todo = new List<string>();
 			if (!village.Zdo.GetBool(VillageFurnishing.FurnishedKey))
@@ -139,16 +146,19 @@ namespace VikingVillages
 				int quality = village.Zdo.GetInt(VillageLife.GoalQualityKey, 1);
 				text.Append("Goal: " + goal + ((quality > 1) ? " at quality " + quality : "") + " - " + village.Zdo.GetString(VillageLife.GoalStepKey, "") + "\n");
 			}
+			SnapshotClock.Switch(SnapshotClock.VillageSummaryQuests);
 			long now = NetTime.Now();
 			List<VillageArrivals.Arrival> arrivals = VillageArrivals.Of(village);
 			text.Append(VillageQuests.Describe(village, arrivals, now));
 			VillageArrivals.Describe(arrivals, VillageQuests.ReadAll(village).ConvertAll((QuestRecord quest) => quest.Id), now, text);
+			SnapshotClock.Switch(SnapshotClock.VillageSummaryEnemies);
 			List<Character> enemies = village.FindEnemies(VillageRespawn.EnemyReach);
 			if (enemies.Count > 0)
 			{
 				float heldFor = VillageRespawn.EnemyWaitedFor(village.Zdo.m_uid);
 				text.Append("Enemies within " + VillageRespawn.EnemyReach.ToString("F0") + "m: " + enemies.Count + " - " + KindCounts(enemies.ConvertAll((Character enemy) => Utils.GetPrefabName(enemy.gameObject))) + ((heldFor >= 0f) ? ", holding back the vikings due for " + (heldFor / 60f).ToString("F1") + " minutes" : "") + "\n");
 			}
+			SnapshotClock.Switch(was);
 			return(text.ToString());
 		}
 
