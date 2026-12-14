@@ -18,6 +18,12 @@ namespace VikingVillages.Tests
 		private const float Body = 0.49f;
 
 		/// <summary>
+		/// How far the posts of a pair of 2 meter wooden gates, like a barracks' front doors, stand from their doorway's
+		/// middle, in meters
+		/// </summary>
+		private const float PairedGatesClearHalf = 1.9f;
+
+		/// <summary>
 		/// Builds a door on the floor at a point, facing a level direction
 		/// </summary>
 		/// <param name="floor">The floor in the middle of the doorway</param>
@@ -1087,6 +1093,126 @@ namespace VikingVillages.Tests
 			Assert.True(gate);
 			Assert.Equal(fencedFront, frontPen);
 			Assert.Equal(!fencedFront, backPen);
+		}
+
+		/// <summary>
+		/// Checks that only a doorway with room for a lane LaneSpacing to either side of its middle is wide - a pair of
+		/// wooden gates, but not a wooden door or a gate merely wide enough to keep right through
+		/// </summary>
+		[Fact]
+		public void OnlyPairedGatesAreWide()
+		{
+			Assert.False(DoorGeometry.WideDoorway(WoodDoorClearHalf, Body));
+			Assert.False(DoorGeometry.WideDoorway(WideGateClearHalf, Body));
+			Assert.True(DoorGeometry.WideDoorway(PairedGatesClearHalf, Body));
+		}
+
+		/// <summary>
+		/// Checks that with no one around a viking goes through a doorway's middle, and with company through a narrower
+		/// doorway it keeps right as before, whether anyone's coming the other way or not
+		/// </summary>
+		[Fact]
+		public void NarrowDoorwaysHaveOneLane()
+		{
+			List<float> lanes = new List<float>();
+			DoorGeometry.DoorLanes(1, PairedGatesClearHalf, Body, false, true, lanes);
+			Assert.Equal(new List<float> { 0f }, lanes);
+			DoorGeometry.DoorLanes(1, WideGateClearHalf, Body, true, true, lanes);
+			Assert.Single(lanes);
+			Assert.Equal(DoorGeometry.KeepRightLane(1, WideGateClearHalf, Body), lanes[0], 4);
+			DoorGeometry.DoorLanes(-1, WoodDoorClearHalf, Body, true, false, lanes);
+			Assert.Equal(new List<float> { 0f }, lanes);
+		}
+
+		/// <summary>
+		/// Checks that through a pair of wooden gates with no one coming the other way there are three lanes, LaneSpacing
+		/// apart across the middle, each leaving the viking's body clear of the posts
+		/// </summary>
+		[Fact]
+		public void PairedGatesTakeThreeAbreastOneWay()
+		{
+			List<float> lanes = new List<float>();
+			DoorGeometry.DoorLanes(1, PairedGatesClearHalf, Body, true, true, lanes);
+			Assert.Equal(3, lanes.Count);
+			Assert.Equal(VikingDoors.LaneSpacing, lanes[0], 4);
+			Assert.Equal(0f, lanes[1], 4);
+			Assert.Equal(-VikingDoors.LaneSpacing, lanes[2], 4);
+			foreach (float lane in lanes)
+			{
+				Assert.True(Mathf.Abs(lane) + Body + VikingDoors.LeafRoom <= PairedGatesClearHalf);
+			}
+		}
+
+		/// <summary>
+		/// Checks that through a pair of wooden gates with someone coming the other way a viking's lanes are on its own
+		/// right only - heading south from the door's front, west of the middle, and heading north, east of it - so the
+		/// two ways' lanes are out of each other's way
+		/// </summary>
+		[Fact]
+		public void PairedGatesKeepRightBothWays()
+		{
+			List<float> southward = new List<float>();
+			List<float> northward = new List<float>();
+			DoorGeometry.DoorLanes(1, PairedGatesClearHalf, Body, true, false, southward);
+			DoorGeometry.DoorLanes(-1, PairedGatesClearHalf, Body, true, false, northward);
+			Assert.Equal(new List<float> { -VikingDoors.KeepRight }, southward);
+			Assert.Equal(new List<float> { VikingDoors.KeepRight }, northward);
+			Assert.False(DoorGeometry.InLane(southward[0], northward[0]));
+		}
+
+		/// <summary>
+		/// Checks that the lanes through a pair of wooden gates going one way are out of each other's way, so those in
+		/// them don't wait for each other
+		/// </summary>
+		[Fact]
+		public void OneWayLanesLeaveRoom()
+		{
+			List<float> lanes = new List<float>();
+			DoorGeometry.DoorLanes(-1, PairedGatesClearHalf, Body, true, true, lanes);
+			for (int i = 1; i < lanes.Count; i++)
+			{
+				Assert.False(DoorGeometry.InLane(lanes[i - 1], lanes[i]));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a viking picks the free lane nearest where it stands across the doorway, and the nearest lane when
+		/// every one is taken
+		/// </summary>
+		[Fact]
+		public void PickLaneTakesTheNearestFreeLane()
+		{
+			List<float> lanes = new List<float> { -1.1f, 0f, 1.1f };
+			Assert.Equal(2, DoorGeometry.PickLane(lanes, 0.8f, new List<bool> { false, false, false }));
+			Assert.Equal(1, DoorGeometry.PickLane(lanes, 0.8f, new List<bool> { false, false, true }));
+			Assert.Equal(0, DoorGeometry.PickLane(lanes, 0.8f, new List<bool> { false, true, true }));
+			Assert.Equal(2, DoorGeometry.PickLane(lanes, 0.8f, new List<bool> { true, true, true }));
+		}
+
+		/// <summary>
+		/// Checks that a viking waiting for its lane through a wide doorway waits behind the lane's point before the door,
+		/// WaitBack farther out on its own side
+		/// </summary>
+		[Fact]
+		public void WaitBehindStandsBackInTheLane()
+		{
+			AssertNear(new Vector3(1.1f, 0f, -VikingDoors.StepOut - VikingDoors.WaitBack), DoorGeometry.WaitBehind(NorthDoor(), -1, 1.1f));
+			AssertNear(new Vector3(-1.1f, 0f, VikingDoors.StepOut + VikingDoors.WaitBack), DoorGeometry.WaitBehind(NorthDoor(), 1, -1.1f));
+		}
+
+		/// <summary>
+		/// Checks that a path through a doorway either way goes through it, while one crossing the door's plane 3 meters
+		/// to the side, one on the floor above and one that stays on one side don't
+		/// </summary>
+		[Fact]
+		public void CrossesDoorwayOnlyThroughTheDoorway()
+		{
+			VikingDoors.DoorInfo door = MakeDoor(new Vector3(0f, 1f, 0f), new Vector3(0f, 0f, 1f));
+			Assert.True(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(-5f, 0f, 4f), new Vector3(0.5f, 0f, 1f), new Vector3(0.6f, 0f, -3f) }));
+			Assert.True(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(1f, 0f, -2f), new Vector3(-1f, 0f, 2f) }));
+			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(3f, 0f, 2f), new Vector3(3f, 0f, -2f) }));
+			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(0f, 4f, 2f), new Vector3(0f, 4f, -2f) }));
+			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(-4f, 0f, 1f), new Vector3(4f, 0f, 0.5f) }));
 		}
 	}
 }

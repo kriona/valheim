@@ -88,6 +88,24 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		public static bool WayOrOpen(Vector3 from, Vector3 open)
 		{
+			return(WayOrOpen(from, open, null));
+		}
+
+		/// <summary>
+		/// Checks whether a spot has a way to a village's open ground the way WayOrOpen(from, open) does, giving the
+		/// whole path's corners when it found one
+		/// </summary>
+		/// <param name="from">The spot</param>
+		/// <param name="open">The open ground</param>
+		/// <param name="path">Given the whole path's corners, or left empty when there's none, as for a spot taken to be
+		/// out in the open from a long search - or null when they aren't wanted</param>
+		/// <returns>True when it has</returns>
+		public static bool WayOrOpen(Vector3 from, Vector3 open, List<Vector3> path)
+		{
+			if (path != null)
+			{
+				path.Clear();
+			}
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
 			{
@@ -105,7 +123,8 @@ namespace VikingVillages
 					return(true);
 				}
 			}
-			return(pathfinding.HavePath(from, open, Pathfinding.AgentType.Humanoid));
+			// The game's HavePath, which asks for a whole path the same way, giving its corners as they are
+			return(pathfinding.GetPath(from, open, path, Pathfinding.AgentType.Humanoid, true, false, true));
 		}
 
 		/// <summary>

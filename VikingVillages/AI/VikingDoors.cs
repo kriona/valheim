@@ -342,6 +342,13 @@ namespace VikingVillages
 			public float RouteUntil;
 
 			/// <summary>
+			/// The lane through its route's door it's heading for (see DoorGeometry.Lateral), and how many lanes it had
+			/// to pick from
+			/// </summary>
+			public float RouteLane;
+			public int RouteLanes = 1;
+
+			/// <summary>
 			/// Where it stood when its route was worked out, which is worked out again once it's moved QuietRouteMove from
 			/// there
 			/// </summary>
@@ -413,19 +420,30 @@ namespace VikingVillages
 			public readonly List<Vector3> LoopTargets = new List<Vector3>();
 
 			/// <summary>
-			/// The gate it went back and forth through, which its way to the target it was heading for doesn't go
-			/// through until when, in Time.time seconds, or null
+			/// The gate, or door standing open, it went back and forth through, which its way to the target it was
+			/// heading for doesn't go through until when, in Time.time seconds, or null
 			/// </summary>
-			public Door SkipGate;
+			public Door SkipDoor;
 			public Vector3 SkipTarget;
 			public float SkipUntil;
 		}
 
 		/// <summary>
-		/// The vikings crossing each door, one toward each side (see Way) - the others going the same way wait for it to
-		/// get through the doorway - and until when each is held
+		/// A viking crossing a door - who, the lane it goes through (see DoorGeometry.Lateral), and until when it's held,
+		/// in Time.time seconds
 		/// </summary>
-		private static readonly Dictionary<Door, KeyValuePair<Character, float>>[] crossings = { new Dictionary<Door, KeyValuePair<Character, float>>(), new Dictionary<Door, KeyValuePair<Character, float>>() };
+		private class Crossing
+		{
+			public Character Viking;
+			public float Lane;
+			public float Until;
+		}
+
+		/// <summary>
+		/// The vikings crossing each door toward each side (see Way), one to a lane - the others in its lane wait for it
+		/// to get through the doorway (see DoorwayTaken)
+		/// </summary>
+		private static readonly Dictionary<Door, List<Crossing>>[] crossings = { new Dictionary<Door, List<Crossing>>(), new Dictionary<Door, List<Crossing>>() };
 
 		/// <summary>
 		/// How far to the side of the point before a door a viking waits for its way through the doorway to clear, so
@@ -446,6 +464,21 @@ namespace VikingVillages
 		internal const float KeepRight = 0.45f;
 		private const float KeepRightCompany = 8f;
 		internal const float LaneClear = 0.6f;
+
+		/// <summary>
+		/// How far apart the lanes through a doorway wide enough for more than one run, middle to middle, in meters - a
+		/// body's width and a little room between, so the vikings going one way through a pair of wooden gates go three
+		/// abreast (see DoorGeometry.DoorLanes) - and how much farther out than the point before such a doorway a viking
+		/// waits behind its lane, since the lanes take the doorway's whole width, leaving no room to wait beside it
+		/// </summary>
+		internal const float LaneSpacing = 1.1f;
+		internal const float WaitBack = 1f;
+
+		/// <summary>
+		/// How far from a doorway's middle a viking coming at it looks for the lanes that are free to pick one, in meters
+		/// - from farther it heads for the lane nearest it
+		/// </summary>
+		private const float LanePickReach = 4f;
 
 		/// <summary>
 		/// What a viking keeping right leaves between its body and the doorway's frame, in meters - room for a door's leaf
@@ -692,6 +725,15 @@ namespace VikingVillages
 		private static readonly List<Room> houseRooms = new List<Room>();
 		private static readonly RaycastHit[] hits = new RaycastHit[32];
 		private static readonly RaycastHit[] clearHits = new RaycastHit[32];
+		private static readonly List<float> lanes = new List<float>();
+		private static readonly List<bool> lanesTaken = new List<bool>();
+		private static readonly List<Vector3> openPath = new List<Vector3>();
+
+		/// <summary>
+		/// What's either side of a wing of another door that a path to the open ground is checked against (see
+		/// ReachesOpenGround) - its middle and facing, worked out from the wing alone
+		/// </summary>
+		private static readonly DoorInfo wingProbe = new DoorInfo();
 
 		/// <summary>
 		/// The state a route is worked out into by WayThroughDoor, so the viking's own is left as it is
@@ -886,8 +928,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out where a viking heading for a target walks next, when getting there means going through a house's
 		/// door - to the point just before the door on its side, pathfinding, then straight through the doorway to the
-		/// point just past it, to the right of the doorway's middle while anyone's around (see Company), waiting beside
-		/// the door while its way through is taken (see DoorwayTaken)
+		/// point just past it, in a lane through it (see PickLane): to the right of the doorway's middle while anyone's
+		/// around (see Company), or in a wide doorway, through whichever of its lanes is free, and waiting by the door
+		/// while its way through is taken (see DoorwayTaken) - beside it, or behind its lane in a doorway wide enough for
+		/// more than one
 		/// </summary>
 		/// <param name="viking">The viking, on its owner</param>
 		/// <param name="target">Where it's heading</param>
@@ -950,31 +994,34 @@ namespace VikingVillages
 				return(false);
 			}
 			DoorInfo info = GetInfo(state.RouteDoor);
-			// With anyone around it keeps right, so one coming the other way passes on its left - as far right as the
-			// doorway's frame leaves its body room for
 			float body = ((viking.m_collider != null) ? viking.m_collider.radius : BodyRadius);
-			float lane = (Company(info, viking) ? DoorGeometry.KeepRightLane(state.RouteSide, info.ClearHalf, body) : 0f);
+			float lane = PickLane(state.RouteDoor, info, viking, state.RouteSide, body, position);
+			state.RouteLane = lane;
+			state.RouteLanes = lanes.Count;
 			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, lane);
 			if (DoorGeometry.ReadyToCross(info, state.RouteSide, position, near))
 			{
-				// A viking waits beside the door while another going its way hasn't got through it yet, or someone stands
-				// in its way through the doorway
+				// A viking waits by the door while another in its lane hasn't got through it yet, or someone stands in its
+				// way through the doorway
 				if (DoorwayTaken(state.RouteDoor, info, viking, -state.RouteSide, lane, out Character blocker, out float crossingUntil, out int blockerKey, out state.Standing) && !WaitedEnough(state))
 				{
 					if (Player.m_debugMode && blockerKey != state.BlockerKey)
 					{
-						Plugin.Log.LogInfo("Door: " + DebugName(viking) + " waits at " + DoorName(state.RouteDoor) + " for " + BlockerText(blocker, crossingUntil));
+						Plugin.Log.LogInfo("Door: " + DebugName(viking) + " waits at " + DoorName(state.RouteDoor) + LaneText(state) + " for " + BlockerText(blocker, crossingUntil));
 					}
 					state.Blocker = blocker;
 					state.BlockerCrossingUntil = crossingUntil;
 					state.BlockerKey = blockerKey;
 					state.Waiting = true;
-					waypoint = DoorGeometry.WaitSpot(info, state.RouteSide, position);
+					// The lanes of a wide doorway take its whole width, so a viking waits behind its lane there rather than
+					// beside the doorway, in the lanes of those coming through
+					bool wide = DoorGeometry.WideDoorway(info.ClearHalf, body);
+					waypoint = (wide ? DoorGeometry.WaitBehind(info, state.RouteSide, lane) : DoorGeometry.WaitSpot(info, state.RouteSide, position));
 					return(true);
 				}
 				if (Player.m_debugMode && state.BlockerKey != 0)
 				{
-					Plugin.Log.LogInfo("Door: " + DebugName(viking) + " goes through " + DoorName(state.RouteDoor) + ((blocker != null) ? " after waiting " + WaitMax.ToString("F0") + "s for " + BlockerText(blocker, crossingUntil) : ", now clear"));
+					Plugin.Log.LogInfo("Door: " + DebugName(viking) + " goes through " + DoorName(state.RouteDoor) + LaneText(state) + ((blocker != null) ? " after waiting " + WaitMax.ToString("F0") + "s for " + BlockerText(blocker, crossingUntil) : ", now clear"));
 				}
 				state.Blocker = null;
 				state.BlockerKey = 0;
@@ -985,7 +1032,11 @@ namespace VikingVillages
 				state.CrossLane = lane;
 				state.CrossTo = DoorGeometry.LanePoint(info, state.CrossSide, lane);
 				state.CrossUntil = Time.time + CrossTimeout;
-				crossings[Way(state.CrossSide)][state.CrossDoor] = new KeyValuePair<Character, float>(viking, state.CrossUntil);
+				int abreast = HoldCrossing(state.CrossDoor, state.CrossSide, viking, lane, state.CrossUntil);
+				if (DoorGeometry.WideDoorway(info.ClearHalf, body))
+				{
+					TestLog.Count("Crossings of wide doorways, by how many going that way at once", abreast + " abreast");
+				}
 				waypoint = state.CrossTo;
 				direct = true;
 				return(true);
@@ -1049,11 +1100,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking's way through a doorway is taken - another viking going the same way hasn't got through
-		/// the doorway yet, or someone else stands in the doorway in its way through (see DoorGeometry.InLane), other than
-		/// a viking waiting to go through it, which would leave them all waiting for each other, or an animal in a pen's
-		/// gateway, which would only walk out while the gate stood open for the viking waiting. One coming the other way
-		/// passes on its left, so it isn't waited for
+		/// Checks whether a viking's way through a doorway is taken - another viking crossing in its lane (see
+		/// DoorGeometry.InLane) going the same way hasn't got through the doorway yet, or one coming the other way in it
+		/// is still crossing, or someone else stands in the doorway in its way through, other than a viking waiting to go
+		/// through it, which would leave them all waiting for each other, or an animal in a pen's gateway, which would only
+		/// walk out while the gate stood open for the viking waiting. Those crossing in the doorway's other lanes, like one
+		/// coming the other way passing on its left, aren't waited for
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="info">What's either side of it</param>
@@ -1074,11 +1126,12 @@ namespace VikingVillages
 			crossingUntil = -1f;
 			blockerKey = 0;
 			standing = null;
-			if (CrossedByOther(door, viking, side, out KeyValuePair<Character, float> crossing) && DoorGeometry.Along(info, side, crossing.Key.transform.position) < DoorwayDepth)
+			Crossing crossing = CrossingInLane(door, info, viking, side, lane);
+			if (crossing != null)
 			{
-				blocker = crossing.Key;
-				crossingUntil = crossing.Value;
-				blockerKey = crossing.Key.GetInstanceID() * 2;
+				blocker = crossing.Viking;
+				crossingUntil = crossing.Until;
+				blockerKey = crossing.Viking.GetInstanceID() * 2;
 				return(true);
 			}
 			foreach (Character character in Character.GetAllCharacters())
@@ -1100,28 +1153,194 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether another viking, alive, holds a door's crossing that hasn't run out
+		/// Finds another viking crossing a door in a viking's lane that it waits for - one going the same way that hasn't
+		/// got DoorwayDepth past the door yet, or one coming the other way that's still crossing, toward the viking
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="viking">The viking that wants to cross</param>
+		/// <param name="side">The side the viking crosses toward</param>
+		/// <param name="lane">How far to the side of the doorway's middle it goes through (see DoorGeometry.Lateral)
+		/// </param>
+		/// <returns>The crossing, or null when there's none in its lane</returns>
+		private static Crossing CrossingInLane(Door door, DoorInfo info, Character viking, int side, float lane)
+		{
+			for (int way = -1; way <= 1; way += 2)
+			{
+				if (!crossings[Way(way)].TryGetValue(door, out List<Crossing> held))
+				{
+					continue;
+				}
+				foreach (Crossing crossing in held)
+				{
+					if (!Holds(crossing, viking) || !DoorGeometry.InLane(crossing.Lane, lane))
+					{
+						continue;
+					}
+					if (way != side || DoorGeometry.Along(info, side, crossing.Viking.transform.position) < DoorwayDepth)
+					{
+						return(crossing);
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether another viking, alive, holds a crossing of a door that hasn't run out
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="viking">The viking left out</param>
-		/// <param name="crossing">Given the viking crossing and until when it's held</param>
+		/// <param name="crossing">Given the crossing, or null when there's none</param>
 		/// <returns>True when one does</returns>
-		private static bool CrossedByOther(Door door, Character viking, out KeyValuePair<Character, float> crossing)
+		private static bool CrossedByOther(Door door, Character viking, out Crossing crossing)
 		{
 			return(CrossedByOther(door, viking, 1, out crossing) || CrossedByOther(door, viking, -1, out crossing));
 		}
 
 		/// <summary>
-		/// Checks whether another viking, alive, holds a door's crossing toward one side that hasn't run out
+		/// Checks whether another viking, alive, holds a crossing of a door toward one side that hasn't run out
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="viking">The viking left out</param>
 		/// <param name="side">The side it crosses toward</param>
-		/// <param name="crossing">Given the viking crossing and until when it's held</param>
+		/// <param name="crossing">Given the crossing, or null when there's none</param>
 		/// <returns>True when one does</returns>
-		private static bool CrossedByOther(Door door, Character viking, int side, out KeyValuePair<Character, float> crossing)
+		private static bool CrossedByOther(Door door, Character viking, int side, out Crossing crossing)
 		{
-			return(crossings[Way(side)].TryGetValue(door, out crossing) && crossing.Key != viking && crossing.Key != null && !crossing.Key.IsDead() && Time.time < crossing.Value);
+			crossing = null;
+			if (!crossings[Way(side)].TryGetValue(door, out List<Crossing> held))
+			{
+				return(false);
+			}
+			crossing = held.Find((Crossing each) => Holds(each, viking));
+			return(crossing != null);
+		}
+
+		/// <summary>
+		/// Checks whether a crossing is held by a viking other than one left out, alive, and hasn't run out
+		/// </summary>
+		/// <param name="crossing">The crossing</param>
+		/// <param name="viking">The viking left out, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool Holds(Crossing crossing, Character viking)
+		{
+			return(crossing.Viking != null && crossing.Viking != viking && !crossing.Viking.IsDead() && Time.time < crossing.Until);
+		}
+
+		/// <summary>
+		/// Holds a lane through a door for a viking crossing it toward a side, in place of any crossing of the door it
+		/// held before, dropping the door's crossings that have run out
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="side">The side it crosses toward</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="lane">How far to the side of the doorway's middle it goes through (see DoorGeometry.Lateral)
+		/// </param>
+		/// <param name="until">Until when it's held, in Time.time seconds</param>
+		/// <returns>How many are crossing the door toward that side, the viking included</returns>
+		private static int HoldCrossing(Door door, int side, Character viking, float lane, float until)
+		{
+			ReleaseCrossing(door, viking);
+			Dictionary<Door, List<Crossing>> way = crossings[Way(side)];
+			if (!way.TryGetValue(door, out List<Crossing> held))
+			{
+				held = new List<Crossing>();
+				way[door] = held;
+			}
+			held.RemoveAll((Crossing each) => !Holds(each, null));
+			held.Add(new Crossing { Viking = viking, Lane = lane, Until = until });
+			return(held.Count);
+		}
+
+		/// <summary>
+		/// Picks the lane a viking goes through a doorway in (see DoorGeometry.DoorLanes) - to the right of its middle
+		/// while anyone's around (see Company), and in a doorway wide enough for more than one, any of its lanes while no
+		/// one's coming the other way (see OtherWay), so several go through abreast. Within LanePickReach of the doorway,
+		/// it's the free lane nearest the viking, with no one crossing it or standing in it in its way (see DoorwayTaken),
+		/// or the nearest when none is - and from farther, the nearest. Leaves the lanes it picked from in lanes
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="fromSide">The side of the door it comes from</param>
+		/// <param name="body">The viking's body radius, in meters</param>
+		/// <param name="position">Where it stands</param>
+		/// <returns>How far to the side of the doorway's middle it goes through (see DoorGeometry.Lateral)</returns>
+		private static float PickLane(Door door, DoorInfo info, Character viking, int fromSide, float body, Vector3 position)
+		{
+			bool company = Company(info, viking);
+			bool oneWay = (company && DoorGeometry.WideDoorway(info.ClearHalf, body) && !OtherWay(door, info, viking, -fromSide));
+			DoorGeometry.DoorLanes(fromSide, info.ClearHalf, body, company, oneWay, lanes);
+			if (lanes.Count == 1)
+			{
+				return(lanes[0]);
+			}
+			bool near = (Utils.DistanceXZ(position, info.Floor) <= LanePickReach);
+			lanesTaken.Clear();
+			foreach (float each in lanes)
+			{
+				lanesTaken.Add(near && DoorwayTaken(door, info, viking, -fromSide, each, out Character _, out float _, out int _, out Character _));
+			}
+			return(lanes[DoorGeometry.PickLane(lanes, DoorGeometry.Lateral(info, position), lanesTaken)]);
+		}
+
+		/// <summary>
+		/// Checks whether anyone's coming through a doorway the other way to a viking - another viking crossing it toward
+		/// the viking's side, or one within KeepRightCompany on the far side whose way goes through it from there, or a
+		/// player on the far side within KeepRightCompany, whose way can't be told
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="toSide">The side the viking crosses toward</param>
+		/// <returns>True when someone is</returns>
+		private static bool OtherWay(Door door, DoorInfo info, Character viking, int toSide)
+		{
+			if (CrossedByOther(door, viking, -toSide, out Crossing _))
+			{
+				return(true);
+			}
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character == viking || !(character is Humanoid) || character.IsDead())
+				{
+					continue;
+				}
+				Vector3 position = character.transform.position;
+				if (Mathf.Abs(position.y - info.Floor.y) >= 3f || Utils.DistanceXZ(position, info.Floor) >= KeepRightCompany || DoorGeometry.Along(info, toSide, position) <= 0f)
+				{
+					continue;
+				}
+				if (states.TryGetValue(character, out VikingState other) && DoorGeometry.SteeredLately(other.SteeredAt, Time.time))
+				{
+					if (other.RouteDoor == door && other.RouteSide == toSide)
+					{
+						return(true);
+					}
+					continue;
+				}
+				if (character.IsPlayer())
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Describes for the log the lane a viking goes through its route's door in, when the doorway had more than one
+		/// to pick from
+		/// </summary>
+		/// <param name="state">The viking's state</param>
+		/// <returns>The words, like " in the lane 1.1m to the side of its middle, one of 3", or nothing</returns>
+		private static string LaneText(VikingState state)
+		{
+			if (state.RouteLanes <= 1)
+			{
+				return("");
+			}
+			return(" in the lane " + Mathf.Abs(state.RouteLane).ToString("F1") + "m to the side of its middle, one of " + state.RouteLanes);
 		}
 
 		/// <summary>
@@ -1311,9 +1530,7 @@ namespace VikingVillages
 				return("");
 			}
 			DoorInfo info = GetInfo(state.RouteDoor);
-			float body = ((viking.m_collider != null) ? viking.m_collider.radius : BodyRadius);
-			float lane = (Company(info, viking) ? DoorGeometry.KeepRightLane(state.RouteSide, info.ClearHalf, body) : 0f);
-			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, lane);
+			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, state.RouteLane);
 			Vector3 position = viking.transform.position;
 			string text = ", the point before the door at " + near.ToString("F1") + ", " + Utils.DistanceXZ(position, near).ToString("F1") + "m off and " + (near.y - position.y).ToString("+0.0;-0.0") + "m up, the path there over any area ";
 			if (!SnappedPath(position, near, out NavMeshPathStatus status, out Vector3 reach))
@@ -1426,9 +1643,9 @@ namespace VikingVillages
 					note += ", " + DebugName(character) + " in the doorway";
 				}
 			}
-			if (CrossedByOther(nearest, viking, out KeyValuePair<Character, float> crossing))
+			if (CrossedByOther(nearest, viking, out Crossing crossing))
 			{
-				note += ", " + DebugName(crossing.Key) + " crossing it";
+				note += ", " + DebugName(crossing.Viking) + " crossing it";
 			}
 			return(note);
 		}
@@ -1439,8 +1656,10 @@ namespace VikingVillages
 		/// log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines
 		/// that tell whether the target is in a room, and the navmesh path from past the door to the target. Going back
-		/// and forth through a pen's gate, which stands open all the while, its way to that target leaves the gate out
-		/// for LoopWindow (see FindRoute), following its path instead
+		/// and forth through a pen's gate, which stands open all the while, or any door standing open, which joins the
+		/// ground the vikings walk on either side of it, its way to that target leaves the door out for LoopWindow (see
+		/// FindRoute), following its path instead. A shut door is never left out, since its path may only lead through it
+		/// once it's open
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state, with the door it has just crossed</param>
@@ -1464,11 +1683,13 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (info.Gate)
+			bool skip = (info.Gate || AnyWingOpen(state.CrossDoor));
+			if (skip)
 			{
-				state.SkipGate = state.CrossDoor;
+				state.SkipDoor = state.CrossDoor;
 				state.SkipTarget = target;
 				state.SkipUntil = Time.time + LoopWindow;
+				TestLog.Count("Doors left out for going back and forth through them", (info.Gate ? "a pen's gate" : "a door standing open"));
 			}
 			TestLog.Count("Troubles", "back and forth through a door");
 			if (!TestLog.On && !Player.m_debugMode)
@@ -1484,7 +1705,7 @@ namespace VikingVillages
 				targets.Add(each.ToString("F1"));
 			}
 			Vector3 position = viking.transform.position;
-			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + target.ToString("F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (info.Gate ? " - so its way there leaves the gate out for " + LoopWindow.ToString("F0") + "s" : ""));
+			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + target.ToString("F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (skip ? " - so its way there leaves the " + (info.Gate ? "gate" : "door, standing open,") + " out for " + LoopWindow.ToString("F0") + "s" : " - the door shut, so its way there still goes through it"));
 		}
 
 		/// <summary>
@@ -1621,11 +1842,15 @@ namespace VikingVillages
 			{
 				return;
 			}
-			foreach (Dictionary<Door, KeyValuePair<Character, float>> way in crossings)
+			foreach (Dictionary<Door, List<Crossing>> way in crossings)
 			{
-				if (way.TryGetValue(door, out KeyValuePair<Character, float> crossing) && crossing.Key == viking)
+				if (way.TryGetValue(door, out List<Crossing> held))
 				{
-					way.Remove(door);
+					held.RemoveAll((Crossing each) => each.Viking == viking);
+					if (held.Count == 0)
+					{
+						way.Remove(door);
+					}
 				}
 			}
 		}
@@ -1702,7 +1927,8 @@ namespace VikingVillages
 		/// target isn't in it, or else into the target's room, as it is for a target in a room upstairs over the
 		/// viking's own (see StandsOver), and a point in no room by sight is in its house's rooms when it's walked to
 		/// from inside the house's doors (see FindHouseRooms) - choosing the door that makes the shortest walk, other
-		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing), or a house's door
+		/// than a gate, or a door still standing open, it went back and forth through on its way to the same target (see
+		/// NoteCrossing), or a house's door
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
 		/// instead. A target on an upper floor isn't in a room below it that the room's floor has no way up to (see
@@ -1764,9 +1990,10 @@ namespace VikingVillages
 			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: leaving or going in", part);
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
-			if (state.SkipGate != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove)
+			// A door other than a gate is only left out while it stands open, joining the ground either side of it
+			if (state.SkipDoor != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove && (GetInfo(state.SkipDoor).Gate || AnyWingOpen(state.SkipDoor)))
 			{
-				Door skip = state.SkipGate;
+				Door skip = state.SkipDoor;
 				rooms.RemoveAll((Room room) => room.Door == skip);
 			}
 			if (leaving)
@@ -3121,7 +3348,7 @@ namespace VikingVillages
 				return(false);
 			}
 			bool open = AllWingsOpen(nearest);
-			if (open && (IsOccupied(GetInfo(nearest), viking) || CrossedByOther(nearest, viking, out KeyValuePair<Character, float> _)))
+			if (open && (IsOccupied(GetInfo(nearest), viking) || CrossedByOther(nearest, viking, out Crossing _)))
 			{
 				return(false);
 			}
@@ -3533,10 +3760,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out which sides of an upright door are rooms from its sides' scores and, while all its wings are shut,
 		/// the way to the open ground (see DoorGeometry.RoomSides) - so a door set back in a roofed porch, whose porch
-		/// scores as walled in as the house, is told by the porch being open to the ground around the house. While the
-		/// door stands open it keeps the rooms found the last time it was shut, or goes by its scores until it's been
-		/// shut. The way to the open ground first making the rooms other than the scores do is written to the log and
-		/// counted
+		/// scores as walled in as the house, is told by the porch being open to the ground around the house, while the
+		/// house reaches it only through its other doors (see ReachesOpenGround), like a barracks' other front door.
+		/// While the door stands open it keeps the rooms found the last time it was shut, or goes by its scores until
+		/// it's been shut. The way to the open ground first making the rooms other than the scores do is written to the
+		/// log and counted
 		/// </summary>
 		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
 		private static void FindRoomSides(DoorInfo info)
@@ -3554,8 +3782,8 @@ namespace VikingVillages
 				return;
 			}
 			Village village = Village.Find(info.Floor);
-			bool frontOpen = ReachesOpenGround(village, DoorGeometry.SidePoint(info, 1));
-			bool backOpen = ReachesOpenGround(village, DoorGeometry.SidePoint(info, -1));
+			bool frontOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, 1), out bool frontThrough);
+			bool backOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, -1), out bool backThrough);
 			DoorGeometry.RoomSides(info.FrontScore, info.BackScore, frontOpen, backOpen, out info.FrontRoom, out info.BackRoom);
 			bool byScoreFront = DoorGeometry.IsRoom(info.FrontScore, info.BackScore);
 			bool byScoreBack = DoorGeometry.IsRoom(info.BackScore, info.FrontScore);
@@ -3566,7 +3794,8 @@ namespace VikingVillages
 				TestLog.Count("Door sides judged by the way to the open ground, by what the scores said", scored);
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " has its room " + (info.FrontRoom ? "in front" : "behind") + ", the side " + (frontOpen ? "it faces" : "behind it") + " having a whole path to the open ground while it's shut and the other none, where its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind gave " + scored);
+					string through = ((frontThrough || backThrough) ? " but through another of its house's doors" : "");
+					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " has its room " + (info.FrontRoom ? "in front" : "behind") + ", the side " + (frontOpen ? "it faces" : "behind it") + " having a whole path to the open ground while it's shut and the other none" + through + ", where its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind gave " + scored);
 				}
 			}
 			info.ByOpenGround = byOpenGround;
@@ -3576,15 +3805,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point beside a door has a way to its village's open ground (see Village.RallyPoint) - a whole
-		/// navmesh path there, or more navmesh around it than a house's rooms hold (see PathSearch.WayOrOpen)
+		/// Checks whether a point beside a door has a way of its own to its village's open ground (see
+		/// Village.RallyPoint) - a whole navmesh path there that doesn't go through the doorway of another of the door's
+		/// house's doors (see DoorGeometry.CrossesDoorway), or more navmesh around it than a house's rooms hold (see
+		/// PathSearch.WayOrOpen). A house's hall reaching the open ground only through another door standing open, like
+		/// a barracks' other front door, is cut off by this one, so it's still the room and a porch in front of the door
+		/// is outside
 		/// </summary>
+		/// <remarks>
+		/// The house's other doors are told by their wings alone, with no info worked out for them, so working out one
+		/// door's sides never works out another's
+		/// </remarks>
 		/// <param name="village">The village the door stands in, or null</param>
+		/// <param name="info">The door, with its floor</param>
 		/// <param name="point">The point</param>
+		/// <param name="throughOther">Set to whether its path there goes through another of its house's doors</param>
 		/// <returns>True when it has, false outside a village</returns>
-		private static bool ReachesOpenGround(Village village, Vector3 point)
+		private static bool ReachesOpenGround(Village village, DoorInfo info, Vector3 point, out bool throughOther)
 		{
-			return(village != null && PathSearch.WayOrOpen(point, village.RallyPoint()));
+			throughOther = false;
+			if (village == null || !PathSearch.WayOrOpen(point, village.RallyPoint(), openPath))
+			{
+				return(false);
+			}
+			// A spot taken to be out in the open by a long search has no path to look along
+			if (openPath.Count < 2 || !village.HouseAround(info.Floor, HouseDoorPadding, out VillagePaths.House house))
+			{
+				return(true);
+			}
+			foreach (ZNetView view in Village.DoorPieces(house))
+			{
+				Door other = view.GetComponent<Door>();
+				if (other == null || other == info.Door || other == info.Partner)
+				{
+					continue;
+				}
+				Vector3 middle = DoorwayMiddle(other);
+				Vector3 facing = other.transform.forward;
+				facing.y = 0f;
+				if (facing.sqrMagnitude < 0.0001f || !Village.InHouse(house, middle, HouseDoorPadding))
+				{
+					continue;
+				}
+				wingProbe.Floor = middle;
+				wingProbe.Facing = facing.normalized;
+				if (DoorGeometry.CrossesDoorway(wingProbe, openPath))
+				{
+					throughOther = true;
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -3947,6 +4218,141 @@ namespace VikingVillages
 			}
 			// Going toward -fromSide, its right is -fromSide times the way Lateral counts up
 			return(-fromSide * room);
+		}
+
+		/// <summary>
+		/// Works out how far to either side of a doorway's middle a viking's middle can go through it - leaving its body
+		/// LeafRoom and FrameMargin from the frame
+		/// </summary>
+		/// <param name="clearHalf">How far the doorway's frame stands from its middle on its narrower side, in meters</param>
+		/// <param name="bodyRadius">The viking's body radius, in meters</param>
+		/// <returns>The distance in meters, below 0 when its body doesn't fit</returns>
+		internal static float LaneReach(float clearHalf, float bodyRadius)
+		{
+			return(clearHalf - bodyRadius - VikingDoors.LeafRoom - VikingDoors.FrameMargin);
+		}
+
+		/// <summary>
+		/// Checks whether a doorway is wide enough for more than one lane through it (see DoorLanes) - a lane LaneSpacing
+		/// to either side of its middle fits, as through a pair of wooden gates
+		/// </summary>
+		/// <param name="clearHalf">How far the doorway's frame stands from its middle on its narrower side, in meters</param>
+		/// <param name="bodyRadius">The viking's body radius, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool WideDoorway(float clearHalf, float bodyRadius)
+		{
+			return(LaneReach(clearHalf, bodyRadius) >= VikingDoors.LaneSpacing);
+		}
+
+		/// <summary>
+		/// Works out the lanes a viking can go through a doorway in, each by how far to the side of its middle it runs,
+		/// the way Lateral measures it - through the middle with no one around, to the right of it with anyone around (see
+		/// KeepRightLane), and in a wide doorway (see WideDoorway) with no one coming the other way, every LaneSpacing
+		/// across its width, so several go through abreast. With someone coming the other way, a wide doorway's lanes
+		/// are those on the viking's right, from KeepRightLane out every LaneSpacing, leaving its left to them
+		/// </summary>
+		/// <param name="fromSide">The side of the door it comes from</param>
+		/// <param name="clearHalf">How far the doorway's frame stands from its middle on its narrower side, in meters</param>
+		/// <param name="bodyRadius">The viking's body radius, in meters</param>
+		/// <param name="company">Whether anyone else is around the doorway</param>
+		/// <param name="oneWay">Whether no one's coming the other way</param>
+		/// <param name="lanes">Given the lanes, cleared first, nearest its left first</param>
+		internal static void DoorLanes(int fromSide, float clearHalf, float bodyRadius, bool company, bool oneWay, List<float> lanes)
+		{
+			lanes.Clear();
+			if (!company)
+			{
+				lanes.Add(0f);
+				return;
+			}
+			float reach = LaneReach(clearHalf, bodyRadius);
+			float keep = KeepRightLane(fromSide, clearHalf, bodyRadius);
+			// Going toward -fromSide, its right is -fromSide times the way Lateral counts up
+			float right = -fromSide;
+			if (!WideDoorway(clearHalf, bodyRadius))
+			{
+				lanes.Add(keep);
+				return;
+			}
+			if (oneWay)
+			{
+				int count = Mathf.FloorToInt(reach / VikingDoors.LaneSpacing);
+				for (int i = -count; i <= count; i++)
+				{
+					lanes.Add(right * i * VikingDoors.LaneSpacing);
+				}
+				return;
+			}
+			for (float offset = Mathf.Abs(keep); offset <= reach; offset += VikingDoors.LaneSpacing)
+			{
+				lanes.Add(right * offset);
+			}
+		}
+
+		/// <summary>
+		/// Picks the lane through a doorway a viking goes through - the free one nearest where it stands across the
+		/// doorway, or the nearest one when none is free
+		/// </summary>
+		/// <param name="lanes">The lanes, each by how far to the side of the doorway's middle it runs (see Lateral)</param>
+		/// <param name="lateral">How far to the side of the doorway's middle the viking stands</param>
+		/// <param name="taken">Whether each lane is taken, by the same index</param>
+		/// <returns>The lane's index</returns>
+		internal static int PickLane(List<float> lanes, float lateral, List<bool> taken)
+		{
+			int best = -1;
+			int nearest = 0;
+			for (int i = 0; i < lanes.Count; i++)
+			{
+				float distance = Mathf.Abs(lanes[i] - lateral);
+				if (distance < Mathf.Abs(lanes[nearest] - lateral))
+				{
+					nearest = i;
+				}
+				if (!taken[i] && (best < 0 || distance < Mathf.Abs(lanes[best] - lateral)))
+				{
+					best = i;
+				}
+			}
+			return((best >= 0) ? best : nearest);
+		}
+
+		/// <summary>
+		/// Finds where a viking waits for its lane through a wide doorway to clear (see WideDoorway) - behind the lane's
+		/// point before the door, WaitBack farther out, since the lanes take the doorway's whole width
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="side">The side of the door the viking comes from</param>
+		/// <param name="lane">How far to the side of the doorway's middle its lane runs</param>
+		/// <returns>The spot</returns>
+		internal static Vector3 WaitBehind(VikingDoors.DoorInfo info, int side, float lane)
+		{
+			return(LanePoint(info, side, lane) + info.Facing * (side * VikingDoors.WaitBack));
+		}
+
+		/// <summary>
+		/// Checks whether a path goes through a doorway, either way - crossing the door's plane within BackThroughWidth
+		/// of the doorway's middle and FloorReach of its height, the way BackOutCorner tells a path through it
+		/// </summary>
+		/// <param name="info">The door, with its middle in Floor and its facing</param>
+		/// <param name="path">The path's corners</param>
+		/// <returns>True when it does</returns>
+		internal static bool CrossesDoorway(VikingDoors.DoorInfo info, List<Vector3> path)
+		{
+			for (int i = 1; i < path.Count; i++)
+			{
+				float from = Along(info, 1, path[i - 1]);
+				float to = Along(info, 1, path[i]);
+				if ((from > 0f) == (to > 0f))
+				{
+					continue;
+				}
+				Vector3 crossing = Vector3.Lerp(path[i - 1], path[i], from / (from - to));
+				if (Mathf.Abs(Lateral(info, crossing)) <= VikingDoors.BackThroughWidth && Mathf.Abs(crossing.y - info.Floor.y) < VikingDoors.FloorReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
