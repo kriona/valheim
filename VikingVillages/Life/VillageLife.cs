@@ -1837,6 +1837,13 @@ namespace VikingVillages
 		private float stuckSince;
 
 		/// <summary>
+		/// Why the viking's count toward giving up its walk last started over, and by how many meters for one that
+		/// moved or got nearer, for the log when it's held up (see LogIfHeld)
+		/// </summary>
+		private StuckRestart stuckRestart;
+		private float stuckRestartBy;
+
+		/// <summary>
 		/// Whether the viking is getting anywhere on its walk over a longer while, so pacing back and forth on one spot
 		/// is given up on too (see CheckStuck)
 		/// </summary>
@@ -2784,7 +2791,9 @@ namespace VikingVillages
 			}
 			else if (walkedThisUpdate)
 			{
+				float walkedBefore = walkingStill;
 				walkingStill += Time.time - stillCheckedAt;
+				LogIfHeld(walkedBefore);
 			}
 			walkedThisUpdate = false;
 			stillCheckedAt = Time.time;

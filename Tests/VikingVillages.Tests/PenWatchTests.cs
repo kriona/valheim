@@ -56,5 +56,23 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(new Vector2(1f, 2f), PenWatch.FenceCrossing(new Vector2(0f, 0f), new Vector2(1f, 2f), Half));
 		}
+
+		/// <summary>
+		/// Checks that an animal counts as up on something only from PerchRise above the ground under it - a lox on top
+		/// of a 2 meter wall is, one standing on a step or a slope isn't
+		/// </summary>
+		/// <param name="rise">How far its feet are above the ground under it</param>
+		/// <param name="expected">Whether it's up on something</param>
+		[Theory]
+		[InlineData(0f, false)]
+		[InlineData(0.4f, false)]
+		[InlineData(0.99f, false)]
+		[InlineData(1f, true)]
+		[InlineData(1.9f, true)]
+		[InlineData(-0.5f, false)]
+		public void PerchedFromPerchRise(float rise, bool expected)
+		{
+			Assert.Equal(expected, PenWatch.Perched(rise));
+		}
 	}
 }

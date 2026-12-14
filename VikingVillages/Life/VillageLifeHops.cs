@@ -152,7 +152,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool targetPenned = Village.FencedIn(target.transform.position);
+			// Livestock standing up on its pen's wall is still in its pen (see Village.Penned)
+			bool targetPenned = (slaughter ? Village.Penned(target.transform.position) : Village.FencedIn(target.transform.position));
 			fenceBetween = ((slaughter && targetPenned) || targetPenned != Village.FencedIn(transform.position));
 			fencePath = (fenceBetween && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, target.transform.position, Pathfinding.AgentType.Humanoid));
 			return(fenceBetween);

@@ -228,8 +228,18 @@ namespace VikingVillages
 				return;
 			}
 			walkingStill = 0f;
-			if (village == null || attachPoint != null || inBed || road != Road.None || (!village.Contains(transform.position) && WalkingInOrOut()) || Pathfinding.instance == null)
+			if (village == null || attachPoint != null || inBed || Pathfinding.instance == null)
 			{
+				return;
+			}
+			if (road != Road.None)
+			{
+				LogNotFreed("it's away from any village, " + road.ToString().ToLowerInvariant());
+				return;
+			}
+			if (!village.Contains(transform.position) && WalkingInOrOut())
+			{
+				LogNotFreed("it's walking in from the wild or out of the village on purpose");
 				return;
 			}
 			Vector3 from = transform.position;
@@ -260,6 +270,7 @@ namespace VikingVillages
 			bool found = (wayOut ? OpenLanding(open, humanoid, out spot) : FreeSpot(from, open, FreeReach, false, out spot));
 			if (!found)
 			{
+				LogNotFreed((wayOut ? "it has a way to the village's open ground, but no spot there is clear to put it on" : "no spot within " + FreeReach.ToString("F0") + "m has a way to the village's open ground"));
 				return;
 			}
 			CraftingStation station = GiveUpStationWalk();
@@ -1271,6 +1282,7 @@ namespace VikingVillages
 			if (viaDoor && VikingDoors.IsWaiting(humanoid))
 			{
 				ResetStuck();
+				stuckRestart = StuckRestart.DoorWait;
 				Character standing = VikingDoors.DoorwayBlocker(humanoid);
 				if (standing != null && Time.time >= nextAskWay && standing.TryGetComponent(out VillageLife other))
 				{
@@ -1652,9 +1664,12 @@ namespace VikingVillages
 				hops = 0;
 				hopRefusedLogged = false;
 			}
-			bool moved = (WalkDistance(transform.position, stuckFrom, climbing) >= StuckMove);
-			if (Vector3.Distance(target, stuckTarget) > 0.5f || distance < stuckBest - 0.5f || moved)
+			float movedBy = WalkDistance(transform.position, stuckFrom, climbing);
+			bool moved = (movedBy >= StuckMove);
+			float targetMoved = Vector3.Distance(target, stuckTarget);
+			if (targetMoved > 0.5f || distance < stuckBest - 0.5f || moved)
 			{
+				NoteStuckRestart(targetMoved, distance, movedBy, moved);
 				stuckTarget = target;
 				stuckBest = distance;
 				stuckFrom = transform.position;
@@ -1673,12 +1688,14 @@ namespace VikingVillages
 			{
 				doorTried = true;
 				stuckSince = Time.time;
+				stuckRestart = StuckRestart.TriedWayOut;
 				return(false);
 			}
 			// Wedged against something it cut the corner of, it steps aside onto clear floor once before it tries jumping
 			if (!sidestepTried && !climbing && Time.time - stuckSince >= HopAfter && TrySidestep(target))
 			{
 				stuckSince = Time.time;
+				stuckRestart = StuckRestart.TriedWayOut;
 				return(false);
 			}
 			// On top of furniture with no way from there to the open ground, it climbs down to the floor beside it, which
@@ -1707,6 +1724,7 @@ namespace VikingVillages
 				{
 					hops++;
 					stuckSince = Time.time;
+					stuckRestart = StuckRestart.TriedWayOut;
 					return(false);
 				}
 				nextHopTry = Time.time + HopRetry;
@@ -1750,6 +1768,7 @@ namespace VikingVillages
 			stuckBest = float.MaxValue;
 			stuckFrom = transform.position;
 			stuckSince = Time.time;
+			stuckRestart = StuckRestart.WalkStarted;
 			hops = 0;
 			doorTried = false;
 			sidestepTried = false;
@@ -1759,6 +1778,119 @@ namespace VikingVillages
 			hopRefusedLogged = false;
 			nextHopTry = 0f;
 			walkProgress.Reset();
+		}
+
+		/// <summary>
+		/// Why the viking's count toward giving up its walk last started over (see CheckStuck) - a new walk or one
+		/// forgotten, waiting its turn at a door, the spot it walks to moving, getting nearer it, moving off, or a door,
+		/// sidestep or jump it tried to get out
+		/// </summary>
+		private enum StuckRestart
+		{
+			WalkStarted,
+			DoorWait,
+			SpotMoved,
+			GotNearer,
+			Moved,
+			TriedWayOut
+		}
+
+		/// <summary>
+		/// How long the viking tries to walk somewhere without getting anywhere before the log says what holds it up and
+		/// why it hasn't given up its walk (see LogIfHeld), in seconds
+		/// </summary>
+		private const float HeldLogTime = 30f;
+
+		/// <summary>
+		/// Notes why the viking's count toward giving up its walk starts over (see CheckStuck), leaving the reason
+		/// ResetStuck or a door wait gave when the walk was forgotten
+		/// </summary>
+		/// <param name="targetMoved">How far the spot it walks to moved, in meters</param>
+		/// <param name="distance">How far it is from the spot, in meters</param>
+		/// <param name="movedBy">How far it moved since the count last started over, in meters</param>
+		/// <param name="moved">Whether that's far enough to count</param>
+		private void NoteStuckRestart(float targetMoved, float distance, float movedBy, bool moved)
+		{
+			if (float.IsInfinity(stuckTarget.x))
+			{
+				stuckRestartBy = 0f;
+				return;
+			}
+			if (targetMoved > 0.5f)
+			{
+				stuckRestart = StuckRestart.SpotMoved;
+				stuckRestartBy = targetMoved;
+			}
+			else if (distance < stuckBest - 0.5f)
+			{
+				stuckRestart = StuckRestart.GotNearer;
+				stuckRestartBy = stuckBest - distance;
+			}
+			else if (moved)
+			{
+				stuckRestart = StuckRestart.Moved;
+				stuckRestartBy = movedBy;
+			}
+		}
+
+		/// <summary>
+		/// Describes for the log why the viking's count toward giving up its walk last started over
+		/// </summary>
+		/// <returns>The words, like "the spot it walks to moved 0.7m"</returns>
+		private string StuckRestartNote()
+		{
+			switch (stuckRestart)
+			{
+				case StuckRestart.DoorWait:
+					return("waiting its turn at a door");
+				case StuckRestart.SpotMoved:
+					return("the spot it walks to moved " + stuckRestartBy.ToString("F1") + "m");
+				case StuckRestart.GotNearer:
+					return("it got " + stuckRestartBy.ToString("F1") + "m nearer");
+				case StuckRestart.Moved:
+					return("it moved " + stuckRestartBy.ToString("F1") + "m");
+				case StuckRestart.TriedWayOut:
+					return("it tried a door, a sidestep or a jump to get out");
+				default:
+					return("its walk started over");
+			}
+		}
+
+		/// <summary>
+		/// Writes to the log once, as the viking's tries at walking somewhere without getting anywhere reach HeldLogTime
+		/// seconds (see FreeIfTrapped), what holds it - where it stands and walks to, what moves it, the corner of its
+		/// path ahead, how long since its count toward giving up the walk last started over and why (see CheckStuck), and
+		/// how long its pacing has been followed (see WalkProgress) - so a walk that neither gives up nor gets anywhere
+		/// can be told apart from one waiting at a door or chasing a spot that keeps moving. Counted by why the count
+		/// last started over
+		/// </summary>
+		/// <param name="before">How long it had tried before this update, in seconds</param>
+		private void LogIfHeld(float before)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || before >= HeldLogTime || walkingStill < HeldLogTime)
+			{
+				return;
+			}
+			string why = StuckRestartNote();
+			TestLog.Count("Walks held up for " + HeldLogTime.ToString("F0") + "s, by why they weren't given up", stuckRestart.ToString());
+			string target = (float.IsInfinity(stuckTarget.x) ? "nowhere noted" : stuckTarget.ToString("F1") + ", " + WalkDistance(transform.position, stuckTarget, false).ToString("F1") + "m off");
+			string corner = ((ai.m_path != null && ai.m_path.Count > 0) ? ai.m_path[0].ToString("F1") + ", " + Utils.DistanceXZ(transform.position, ai.m_path[0]).ToString("F2") + "m off, " + ai.m_path.Count + " corners left" : "none");
+			string pacing = ((walkProgress.Since > 0f) ? (Time.time - walkProgress.Since).ToString("F0") + "s, giving up at " + WalkProgress.GiveUpAfter.ToString("F0") + "s" : "not followed");
+			Plugin.Log.LogInfo("Held: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") has tried to walk for " + HeldLogTime.ToString("F0") + "s without getting anywhere, within " + StillReach.ToString("F0") + "m of " + stillAt.ToString("F1") + " - on its way to " + target + ", moved by " + mover + ", its path's next corner " + corner + " - its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + why + ", giving up at " + StuckTime.ToString("F0") + "s, its pacing followed for " + pacing + ", freed at " + FreeAfter.ToString("F0") + "s");
+		}
+
+		/// <summary>
+		/// Writes to the log why a viking that tried to walk for FreeAfter seconds without getting anywhere isn't freed
+		/// (see FreeIfTrapped), counting each why
+		/// </summary>
+		/// <param name="why">Why it isn't freed</param>
+		private void LogNotFreed(string why)
+		{
+			TestLog.Count("Not freed after walking without getting anywhere, by why", why);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Not freed: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", but isn't freed - " + why);
+			}
 		}
 	}
 }

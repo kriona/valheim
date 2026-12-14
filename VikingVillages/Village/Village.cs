@@ -1995,6 +1995,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether livestock stands in a pen - inside the fence of a loaded village's pen or a loaded city's field
+		/// as they were laid out (see InFarmPlot), or fenced in by the rays (see FencedIn). An animal standing up on top of
+		/// its pen's wall is inside the pen as it was laid out, while the rays, cast at knee height from its feet, pass
+		/// over every wall of the pen
+		/// </summary>
+		/// <param name="animal">Where the animal stands</param>
+		/// <returns>True when it's in a pen</returns>
+		public static bool Penned(Vector3 animal)
+		{
+			return(InFarmPlot(animal) || FencedIn(animal));
+		}
+
+		/// <summary>
 		/// Checks whether a spot on the ground has a roof or anything else over it, like the inside of a house, rather
 		/// than lying open to the sky, like a pen
 		/// </summary>

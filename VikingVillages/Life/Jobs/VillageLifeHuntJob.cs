@@ -448,11 +448,12 @@ namespace VikingVillages
 					return(false);
 				}
 				// Livestock in a pen is slaughtered inside it, never through its fence, so the viking gets into the pen first.
-				// A spot just outside a pen can count as fenced in too, so a piece between them means it's outside
+				// A spot just outside a pen can count as fenced in too, so a piece between them means it's outside. The animal
+				// counts as penned standing up on its pen's wall too (see Village.Penned)
 				if (livestock && Time.time >= nextPenCheck)
 				{
 					nextPenCheck = Time.time + SlaughterPenCheck;
-					penApart = (Village.FencedIn(kill) && (!Village.FencedIn(position) || PieceAcross(position, kill)));
+					penApart = (Village.Penned(kill) && (!Village.FencedIn(position) || PieceAcross(position, kill)));
 				}
 				if (livestock && penApart)
 				{

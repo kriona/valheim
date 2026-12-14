@@ -27,11 +27,29 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, Vector3> lastInside = new Dictionary<ZDOID, Vector3>();
 
 		/// <summary>
+		/// How far above the ground under it an animal in its pen, or on its fence, has to stand to count as up on
+		/// something - like the top of its pen's wall - in meters
+		/// </summary>
+		internal const float PerchRise = 1f;
+
+		/// <summary>
+		/// How far below an animal's feet the log looks for what it stands on, in meters
+		/// </summary>
+		private const float PerchLook = 1f;
+
+		/// <summary>
+		/// The village's livestock written to the log as standing up on something in its pen, by its ZDO, until it comes
+		/// down again
+		/// </summary>
+		private static readonly HashSet<ZDOID> perched = new HashSet<ZDOID>();
+
+		/// <summary>
 		/// Forgets the livestock seen, for a new run
 		/// </summary>
 		public static void Clear()
 		{
 			lastInside.Clear();
+			perched.Clear();
 		}
 
 		/// <summary>
@@ -71,6 +89,7 @@ namespace VikingVillages
 				ZDOID id = character.GetZDOID();
 				Vector3 position = character.transform.position;
 				Vector2 local = FarmDebug.ToLocal(position, pen.Center, pen.Yaw);
+				NotePerch(village, pen, character, local, half);
 				if (Inside(local, half))
 				{
 					lastInside[id] = position;
@@ -95,8 +114,90 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes for the log what an animal was doing as it got out - its health, whether it's alerted, what it's
-		/// after or running from, and what last hit it
+		/// Writes to the log once when one of the village's livestock in a pen, or on its fence, stands up on something
+		/// (see Perched) - how high, whether that's on the line of the pen's fence, what's under its feet and what it was
+		/// doing - so livestock climbing onto a pen's wall, as a lox can, shows, and what it was doing tells whether it
+		/// was pushed, fleeing or after something. Written again only once it has come down
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="pen">The pen</param>
+		/// <param name="animal">The animal, of the pen's kind</param>
+		/// <param name="local">Where it stands in the pen's frame</param>
+		/// <param name="half">Half the pen's size inside its fence, across and along it, in meters</param>
+		private static void NotePerch(Village village, FarmPens.Pen pen, Character animal, Vector2 local, Vector2 half)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return;
+			}
+			ZDOID id = animal.GetZDOID();
+			Vector3 position = animal.transform.position;
+			float rise = position.y - ZoneSystem.instance.GetGroundHeight(position);
+			if (!Perched(rise))
+			{
+				perched.Remove(id);
+				return;
+			}
+			if (Out(local, half) || !perched.Add(id))
+			{
+				return;
+			}
+			TestLog.Count("Livestock up on something in its pen", pen.Animal);
+			string fence = (FarmPens.OnFence(pen, position) ? "on the line of its fence" : "away from its fence");
+			Plugin.Log.LogInfo("Livestock: " + TestLog.Name(animal, "F1") + " stands " + rise.ToString("F1") + "m above the ground in the " + pen.Animal + " pen at " + pen.Center.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + ", " + fence + ", on " + StandsOn(animal) + "; " + Doing(animal));
+		}
+
+		/// <summary>
+		/// Checks whether an animal stands high enough above the ground under it to be up on something
+		/// </summary>
+		/// <param name="rise">How far its feet are above the ground under it, in meters</param>
+		/// <returns>True when it's PerchRise or more</returns>
+		internal static bool Perched(float rise)
+		{
+			return(rise >= PerchRise);
+		}
+
+		/// <summary>
+		/// Names what an animal stands on, for the log - the nearest thing within PerchLook below its feet other than
+		/// itself, a building piece by its prefab and where it stands
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <returns>The words, like "the stone_wall_4x2 at (...)", or "nothing within 1m below it"</returns>
+		private static string StandsOn(Character animal)
+		{
+			Vector3 from = animal.transform.position + Vector3.up * 0.2f;
+			RaycastHit[] hits = Physics.RaycastAll(from, Vector3.down, PerchLook + 0.2f, ~0, QueryTriggerInteraction.Ignore);
+			Collider nearest = null;
+			float best = float.MaxValue;
+			foreach (RaycastHit hit in hits)
+			{
+				if (hit.collider == null || hit.distance >= best || hit.collider.GetComponentInParent<Character>() == animal)
+				{
+					continue;
+				}
+				nearest = hit.collider;
+				best = hit.distance;
+			}
+			if (nearest == null)
+			{
+				return("nothing within " + PerchLook.ToString("F0") + "m below it");
+			}
+			Character other = nearest.GetComponentInParent<Character>();
+			if (other != null)
+			{
+				return(TestLog.Name(other, "F1"));
+			}
+			WearNTear piece = nearest.GetComponentInParent<WearNTear>();
+			if (piece != null)
+			{
+				return("the " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1"));
+			}
+			return(nearest.name);
+		}
+
+		/// <summary>
+		/// Describes for the log what an animal was doing as it got out or up on something - its health, whether it's
+		/// alerted, what it's after or running from, and what last hit it
 		/// </summary>
 		/// <param name="animal">The animal</param>
 		/// <returns>The words, like "health 30/30, alerted, its target Goblin at (...)"</returns>
