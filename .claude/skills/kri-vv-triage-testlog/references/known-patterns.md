@@ -67,3 +67,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Looks like:** Resin in a city's chests falling slowly for 10 game days or so, then by 70-80 in a single day, with the totals' `fuel filled from the chests` climbing by the same amount between two snapshots - around day 12 when the city was built on day 1. The wood torches' wood does the same about twice as often, and coal braziers come due with the resin
 - **Why it's fine:** each of a city's ~84 resin lights burns about a tenth of a piece a day ("Fuel per game day" in the village snapshot), and Torch Chores only adds whole pieces, so lights built full together all have room for their next piece on the same day, about 11 days on
 - **An issue when:** the drop comes again within a few days, is bigger than the city's resin lights, or the chests run out of resin with nothing bringing more - the Merchant buys a resin set only with 100 coins in hand, and the resin quest only goes out once the chests hold none
+
+## Monsters breaking a city's windmills
+
+- **Looks like:** a city farm's windmills lost within hours of the city being built, with `Piece hit:` lines naming Plains monsters (goblins, deathsquitos) hitting a windmill as "its target"
+- **Why it's fine:** the game's windmill prefab is built with `m_primaryTarget` and `m_targetNonPlayerBuilt`, so monsters go for it as they do a player's windmill. Whether village windmills should be left out of their targets is the user's call, not yet made
+- **An issue when:** the `Piece hit:` lines name a living viking (their hits on village pieces are dropped), a windmill falls with no hit logged (support), or the Builders never rebuild the lost windmills
