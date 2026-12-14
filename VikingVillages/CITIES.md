@@ -389,9 +389,9 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Go to the farm for barley and cloudberries
-  - Bake bread
+  - Bake bread, making the dough up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
-  - Make lox meat pies
+  - Make lox meat pies, up to 10 at a time
   - End of shift: deliver food
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Collect Food From the Farmer, Deliver Food
 - With the food chests full, they still go to the farm for barley, until the barley flour chest is full too - then they stop going
@@ -434,7 +434,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - Work:
   - Cook lox meat
   - Go to the farm for onions and lox meat
-  - Make onion soup
+  - Make onion soup, up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - End of shift: deliver food
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt

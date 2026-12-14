@@ -441,15 +441,26 @@ namespace VikingVillages
 		/// <returns>True when it makes it</returns>
 		private bool CityMakes(string food, List<Container> chests)
 		{
+			if (!CityOwnFood(food))
+			{
+				return(false);
+			}
+			return(village == null || !village.IsCity() || SourceRoom(food, chests) > 0);
+		}
+
+		/// <summary>
+		/// Checks whether a food is one the viking makes - any outside a city, and in a city only its profession's foods
+		/// (see CityFood.Makes), however full their chests are
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <returns>True when it is</returns>
+		private bool CityOwnFood(string food)
+		{
 			if (village == null || !village.IsCity())
 			{
 				return(true);
 			}
-			if (System.Array.IndexOf(CityFood.Makes(CityProfessions.Of(nview.GetZDO())), food) < 0)
-			{
-				return(false);
-			}
-			return(SourceRoom(food, chests) > 0);
+			return(System.Array.IndexOf(CityFood.Makes(CityProfessions.Of(nview.GetZDO())), food) >= 0);
 		}
 
 		/// <summary>

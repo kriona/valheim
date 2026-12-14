@@ -609,6 +609,7 @@ namespace VikingVillages
 			Job own = FindOwnWork();
 			if (own != null)
 			{
+				NoteMealPassedOver(own);
 				return(own);
 			}
 			long start = PerfLog.Start();
@@ -656,6 +657,7 @@ namespace VikingVillages
 			// none, so only the profession's chores are looked for - its own work could only turn up now through the
 			// profession's wider range, which isn't its own yet
 			bool own = (dayWorkTrial == CityProfessions.Profession.None);
+			mealPassedOver = false;
 			// Carrying more than it can holds it back from everything else, so it lightens its load first
 			if (own && body.IsEncumbered() && HeaviestSpare() != null)
 			{
@@ -763,12 +765,15 @@ namespace VikingVillages
 				return(cook);
 			}
 			// Then a meal at the cauldron, from what the chests hold
-			Job meal = (CityLets(CityChores.Chore.Meal) ? NPCFirst(FindMealWork(), "Meal") : null);
+			bool makesMeals = CityLets(CityChores.Chore.Meal);
+			Job meal = (makesMeals ? NPCFirst(FindMealWork(), "Meal") : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "meal", start);
 			if (meal != null)
 			{
 				return(meal);
 			}
+			// For the test log, a city's Chef or Baker going on to other work with no meal to make (see NoteMealPassedOver)
+			mealPassedOver = (makesMeals && village != null && village.IsCity());
 			// A city's Brewer keeps the Brewery's fermenters on their rotation, tapping the ready ones and setting the empty
 			Job brew = (CityLets(CityChores.Chore.Brew) ? (FindBrewWork() ?? FindMeadBaseWork()) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "brew", start);
