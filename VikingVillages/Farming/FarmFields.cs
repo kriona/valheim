@@ -242,11 +242,11 @@ namespace VikingVillages
 				LevelGateWay(plot.Center, plot.Yaw, half);
 				sections +=BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f, biome);
 				// Each spot is tilled on its own as well, so the ground right under every plant is tilled however the
-				// leveling's paint fell
+				// leveling's paint fell. The whole field is planted at once, without the cultivator's effect for each plant
 				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 				{
 					Till(spot.Position);
-					if (Plant(spot) != null)
+					if (Plant(spot, false) != null)
 					{
 						planted++;
 					}
@@ -553,8 +553,10 @@ namespace VikingVillages
 		/// spot that grows seeds - turned at random
 		/// </summary>
 		/// <param name="spot">The spot</param>
+		/// <param name="effects">Whether the cultivator's effect plays, as when a viking plants it, rather than a field
+		/// planted whole as its village is laid</param>
 		/// <returns>The sapling, or null when the game has none for the crop</returns>
-		public static GameObject Plant(FarmPlots.Spot spot)
+		public static GameObject Plant(FarmPlots.Spot spot, bool effects)
 		{
 			Crops.Crop crop = Crops.Find(spot.Crop);
 			if (crop == null || ZNetScene.instance == null)
@@ -569,7 +571,7 @@ namespace VikingVillages
 			Vector3 at = spot.Position;
 			at.y = ZoneSystem.instance.GetGroundHeight(at);
 			GameObject instance = Object.Instantiate(prefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-			Piece piece = instance.GetComponent<Piece>();
+			Piece piece = (effects ? instance.GetComponent<Piece>() : null);
 			if (piece != null)
 			{
 				piece.m_placeEffect.Create(at, instance.transform.rotation, instance.transform);

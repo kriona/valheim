@@ -69,6 +69,7 @@ namespace VikingVillages
 			{
 				ClutterSystem.instance.ResetGrass(center, radius);
 			}
+			layingParts?.Lap("setting and rebuilding the ground");
 			HashSet<ZNetView> riders = new HashSet<ZNetView>();
 			foreach (Blocker blocker in blockers)
 			{
@@ -78,6 +79,7 @@ namespace VikingVillages
 				}
 			}
 			MoveObjects(grid, min, max, riders);
+			layingParts?.Lap("moving what stands on it");
 		}
 
 		/// <summary>

@@ -560,6 +560,12 @@ namespace VikingVillages
 		private static int layingFrames;
 
 		/// <summary>
+		/// The parts of the laying's step this frame, timed only while a test run is going and only for the steps that
+		/// time their parts, or null
+		/// </summary>
+		private static StepTimer layingParts;
+
+		/// <summary>
 		/// Starts laying a village's paths, its first step this frame
 		/// </summary>
 		/// <param name="view">The farm's generator</param>
@@ -572,6 +578,7 @@ namespace VikingVillages
 			layingWorst = 0.0;
 			layingFrames = 0;
 			layingStep = "";
+			layingParts = null;
 			laying = Lay(view);
 			layingFrame = Time.frameCount - 1;
 			StepLaying();
@@ -608,6 +615,11 @@ namespace VikingVillages
 			{
 				layingTimer.Add(layingStep, milliseconds);
 			}
+			if (layingParts != null && layingParts.Milliseconds >= TimingLogMin)
+			{
+				Plugin.Log.LogInfo("Timing: laying the paths of the village at " + layingFarm.ToString("F0") + ", " + layingStep + " took " + layingParts.Describe() + ", in one frame");
+			}
+			layingParts = null;
 			if (more)
 			{
 				return;
@@ -656,12 +668,15 @@ namespace VikingVillages
 		private static IEnumerator<bool> Lay(ZNetView view)
 		{
 			layingStep = "clearing";
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			ZDO zdo = view.GetZDO();
 			Vector3 farm = view.transform.position;
 			List<House> houses = ReadHouses(zdo.GetByteArray(HousesKey));
 			List<House> farmhouses = new List<House>(houses);
 			Vector3 middle = Middle(houses);
-			if (!VillageLocations.FindOutposts(zdo, farm, houses))
+			bool outposts = VillageLocations.FindOutposts(zdo, farm, houses);
+			layingParts?.Lap("finding the outposts");
+			if (!outposts)
 			{
 				yield break;
 			}
@@ -672,11 +687,15 @@ namespace VikingVillages
 				zdo.Set(BridgedKey, true);
 				yield break;
 			}
-			if (!VillagePortals.Prepare(zdo, farm, out VillagePortals.Plan portal))
+			bool prepared = VillagePortals.Prepare(zdo, farm, out VillagePortals.Plan portal);
+			layingParts?.Lap("preparing the portal");
+			if (!prepared)
 			{
 				yield break;
 			}
-			if (!VillageLocations.FindNearbyFarms(zdo, farm, out Vector3 planned, out List<Vector3> neighbors))
+			bool nearby = VillageLocations.FindNearbyFarms(zdo, farm, out Vector3 planned, out List<Vector3> neighbors);
+			layingParts?.Lap("finding the nearby farms");
+			if (!nearby)
 			{
 				yield break;
 			}
@@ -719,29 +738,39 @@ namespace VikingVillages
 			float clearRadius = FarmClearRadius(zdo);
 			min = Vector3.Min(min, farm - new Vector3(clearRadius, 0f, clearRadius));
 			max = Vector3.Max(max, farm + new Vector3(clearRadius, 0f, clearRadius));
-			if (!AreaLoaded(min, max))
+			layingParts?.Lap("finding the neighbors' houses and the dock");
+			bool loaded = AreaLoaded(min, max);
+			layingParts?.Lap("checking the area has loaded");
+			if (!loaded)
 			{
 				yield break;
 			}
 			int wilds = ClearWilds(farm, clearRadius, houses);
+			layingParts?.Lap("clearing the trees, bushes, rocks and logs");
 			int creatures = ClearCreatures(farm, clearRadius);
+			layingParts?.Lap("clearing the wild creatures");
 			// An abandoned house taken in after it was generated is fixed up before it's rebuilt, since tearing it down
 			// takes only its pieces and leaves its wild beehive
 			FarmSpawns.FixUpLateHouses(farm, houses, farmhouses);
+			layingParts?.Lap("fixing up the late houses");
 			// The abandoned houses taken in are rebuilt from blueprints before anything is found around them, so the
 			// ground, doors and paths go by the new houses
 			if (AbandonedHouses.Rebuild(zdo, farm, farmhouses, houses) > 0)
 			{
 				Village.RecordHouses(zdo, houses);
 			}
+			layingParts?.Lap("rebuilding the abandoned houses");
 			List<Hollow> tar = ClearTar(farm, clearRadius);
+			layingParts?.Lap("clearing the tar");
 			yield return(true);
 			layingStep = "shaping the ground";
 			if (!StillLaying(view, min, max))
 			{
 				yield break;
 			}
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			Grid grid = new Grid(min, max, farm);
+			layingParts?.Lap("making the grid");
 			List<Blocker> blockers = FindBlockers(min, max);
 			VillagePortals.LeaveOut(blockers, portal);
 			// A small group of pieces on its own, like a signpost, rides the ground rather than keeping a patch of its own
@@ -749,11 +778,18 @@ namespace VikingVillages
 			// The doors are found first, since the ground in front of them is eased to their doorsteps as it's flattened
 			FindDoors(houses, blockers);
 			FindDoors(neighborHouses, blockers);
+			layingParts?.Lap("finding what stands on it");
 			grid.Flatten(farm, houses, blockers);
+			layingParts?.Lap("flattening it");
 			// A village of the Swamp, or the Plains by the sea, can stand in the water, so its ground is raised out of it
 			// before the paths are found - ground that's already dry is left as it is
 			Heightmap.Biome biome = VillageCooking.GameBiomeAt(farm);
-			int raised = (RaisesGround(biome) ? grid.RaiseOutOfWater(farm, houses, blockers) : 0);
+			int raised = 0;
+			if (RaisesGround(biome))
+			{
+				raised = grid.RaiseOutOfWater(farm, houses, blockers);
+				layingParts?.Lap("raising it out of the water");
+			}
 			if (raised > 0)
 			{
 				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + farm.ToString("F0") + " in the " + biome + " out of the water");
@@ -762,13 +798,16 @@ namespace VikingVillages
 			if (tar.Count > 0)
 			{
 				int filled = grid.FillHollows(tar);
+				layingParts?.Lap("filling the tar's hollows");
 				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
 			}
 			// The ground around the blueprint buildings is fitted to their ground floors and doors before the paths are
 			// found, so they go by it, and what stands on it moves with it
 			List<GroundFloor> groundFloors = FindGroundFloors(zdo, houses, blockers);
 			List<FloorDoor> floorDoors = FindFloorDoors(zdo, houses, blockers, groundFloors);
+			layingParts?.Lap("finding the blueprint floors and doors");
 			int fitted = grid.FitToFloors(groundFloors, floorDoors, OutsideBlueprints(zdo, houses, blockers));
+			layingParts?.Lap("fitting it to the floors");
 			if (fitted > 0)
 			{
 				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + farm.ToString("F0") + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
@@ -777,6 +816,7 @@ namespace VikingVillages
 			if (dock != null)
 			{
 				dock = VillageDocks.Refit(dock, (float x, float z) => VillageShoreBoat.GroundHeight(x, z) + (grid.TryGetChange(new Vector3(x, 0f, z), out float change) ? change : 0f));
+				layingParts?.Lap("fitting the dock");
 				if (dock == null)
 				{
 					Plugin.Log.LogInfo("The dock of the village at " + farm.ToString("F0") + " no longer reaches its boat over the ground as it's reshaped, so it has none");
@@ -791,6 +831,7 @@ namespace VikingVillages
 			FarmPens.Keep(grid, pens);
 			FarmMill.Keep(grid, zdo);
 			grid.MarkBridgeable();
+			layingParts?.Lap("marking what's kept clear and what's bridged");
 			yield return(true);
 			layingStep = "finding the paths";
 			if (!StillLaying(view, min, max))
@@ -914,17 +955,18 @@ namespace VikingVillages
 			{
 				yield break;
 			}
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			Reshape(grid, min, max, blockers);
 			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
 			LevelBlueprintFloors(groundFloors);
+			layingParts?.Lap("leveling the blueprint floors");
 			yield return(true);
 			layingStep = "building";
 			if (!StillLaying(view, min, max))
 			{
 				yield break;
 			}
-			// The parts of building are timed only while a test run is going
-			StepTimer parts = (TestLog.On ? new StepTimer() : null);
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			int snow = 0;
 			int built = 0;
 			int floors = 0;
@@ -936,7 +978,7 @@ namespace VikingVillages
 			{
 				// Before the paths, so their paint goes on over the cleared ground
 				snow = ClearSnow(zdo, farm, houses, min, max);
-				parts?.Lap("clearing the snow");
+				layingParts?.Lap("clearing the snow");
 				foreach (List<Vector3> leg in legs)
 				{
 					Paint(leg);
@@ -945,63 +987,59 @@ namespace VikingVillages
 				{
 					Plugin.Log.LogInfo("Laid a path from the village at " + farm.ToString("F0") + " to the farmhouse at " + neighbor.ToString("F0"));
 				}
-				parts?.Lap("painting the paths");
+				layingParts?.Lap("painting the paths");
 				built = BuildBridges(farm, bridges, BridgePieceAt(farm));
-				parts?.Lap("building the bridges");
+				layingParts?.Lap("building the bridges");
 				floors = PaintFloors(houses, blockers);
-				parts?.Lap("painting under the floors");
+				layingParts?.Lap("painting under the floors");
 				cleared = Clear(blockers, path);
-				parts?.Lap("clearing the paths");
+				layingParts?.Lap("clearing the paths");
 				if (portal != null)
 				{
 					VillagePortals.Build(portal, portalSite, zdo, farm);
-					parts?.Lap("the portal");
+					layingParts?.Lap("the portal");
 				}
 				if (!hasFire)
 				{
 					PlaceBonfire(fireSpot, flatten);
-					parts?.Lap("the bonfire");
+					layingParts?.Lap("the bonfire");
 				}
 				if (training != null)
 				{
 					VillageTraining.Build(training, zdo, farm);
-					parts?.Lap("the training circle");
+					layingParts?.Lap("the training circle");
 				}
 				if (wisps != null)
 				{
 					VillageWisps.Build(wisps, farm);
-					parts?.Lap("the wisps");
+					layingParts?.Lap("the wisps");
 				}
 				if (pyre != null)
 				{
 					VillagePyre.Build(pyre, farm);
-					parts?.Lap("the pyre");
+					layingParts?.Lap("the pyre");
 				}
 				if (forage != null)
 				{
 					VillageForagePatch.Build(forage, farm);
-					parts?.Lap("the forage patch");
+					layingParts?.Lap("the forage patch");
 				}
 				if (torches != null)
 				{
 					VillageLighting.Build(torchPrefab, torches, farm);
-					parts?.Lap("the torches");
+					layingParts?.Lap("the torches");
 				}
 				FarmFields.Build(plots, zdo, farm);
-				parts?.Lap("the fields");
+				layingParts?.Lap("the fields");
 				FarmPens.Build(pens, zdo, farm);
-				parts?.Lap("the pens");
+				layingParts?.Lap("the pens");
 				FarmMill.Build(zdo, farm);
-				parts?.Lap("the mill");
+				layingParts?.Lap("the mill");
 			}
 			finally
 			{
 				TerrainBatch.End();
-				parts?.Lap("saving the ground");
-			}
-			if (parts != null && parts.Milliseconds >= TimingLogMin)
-			{
-				Plugin.Log.LogInfo("Timing: building the village at " + farm.ToString("F0") + " took " + parts.Describe() + ", in one frame");
+				layingParts?.Lap("saving the ground");
 			}
 			// The dock itself is built with the boat, once the water's zones have loaded (see VillageShoreBoat)
 			if (dock != null)

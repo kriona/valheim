@@ -1284,7 +1284,7 @@ namespace VikingVillages
 					}
 					return;
 				}
-				if (life.UseCarried(cost, amount) && FarmFields.Plant(spot) != null)
+				if (life.UseCarried(cost, amount) && FarmFields.Plant(spot, true) != null)
 				{
 					life.RaiseSkill(Skills.SkillType.Farming, PlantSkill);
 					TestLog.Count("Planted in the fields", spot.Crop + (spot.Seed ? " (for seeds)" : ""));
