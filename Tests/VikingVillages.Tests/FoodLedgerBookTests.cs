@@ -107,5 +107,23 @@ namespace VikingVillages.Tests
 			raw.Add(false, false, "put on to cook", 10);
 			Assert.Equal("drawing down its raw food", raw.Verdict());
 		}
+
+		/// <summary>
+		/// Checks that a city viking eating its own food counts as used up, so a city whose fields fill its chests with
+		/// raw onions while its meals run down is drawing down its food
+		/// </summary>
+		[Fact]
+		public void OwnFoodEatenIsUsedUp()
+		{
+			FoodLedgerBook book = new FoodLedgerBook();
+			book.Add(true, true, "cooked", 18);
+			book.Add(true, true, "made into meals", 2);
+			book.Add(true, false, "eaten", 80);
+			book.Add(true, false, "eaten from own food", 183);
+			book.Add(false, true, "harvested", 456);
+			book.Add(false, false, "used in meals", 30);
+			Assert.Equal("drawing down its food", book.Verdict());
+			Assert.Equal("food made 20, bought 0, other in 0, used 263, other out 0, own net -243; raw made 456, bought 0, other in 0, used 30, other out 0, own net +426 - drawing down its food", book.DescribeSustain());
+		}
 	}
 }

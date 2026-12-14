@@ -65,10 +65,10 @@ namespace VikingVillages
 		internal static readonly string[] BoughtFlows = { "bought from traders", "bought from players", "bought from the Dvergr envoy" };
 
 		/// <summary>
-		/// What takes food and raw food out by the vikings using it up - eating, cooking, the cauldron, the hens and the
-		/// food packed for quests
+		/// What takes food and raw food out by the vikings using it up - eating, from the chests or a city viking's own
+		/// food, cooking, the cauldron, the hens and the food packed for quests
 		/// </summary>
-		internal static readonly string[] UsedFlows = { "eaten", "put on to cook", "used in meals", "fed to the hens", "packed for quests" };
+		internal static readonly string[] UsedFlows = { "eaten", "eaten from own food", "put on to cook", "used in meals", "fed to the hens", "packed for quests" };
 
 		/// <summary>
 		/// Describes whether the village kept itself fed - what its own work brought in, what was bought, what else came

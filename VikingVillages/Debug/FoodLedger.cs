@@ -10,7 +10,10 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Food is what a viking eats for health (see VikingFood.IsFood), and raw food what the cooking station, oven or
-	/// cauldron turns into it (see VillageCooking.IsRaw) - anything else moved is left out. It counts what moves through
+	/// cauldron turns into it (see VillageCooking.IsRaw) - anything else moved is left out. In a city, food is only its
+	/// meals, what its food is counted in (see CityFood.CityMeal), and the rest of what's edible, like the onions the
+	/// cauldron makes onion soup from, counts with raw food. A city viking's own food, restocked from home, still counts
+	/// as the city's, as CityFood.Of counts it, so it goes out only once it's eaten. It counts what moves through
 	/// the vikings' hands and the village's chests on this client, with what the local player moves in and out of a
 	/// village chest noted by ResourceLedger, so what another player takes from a chest is missed
 	/// </remarks>
@@ -98,14 +101,30 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool food = VikingFood.IsFood(item);
-			if (!food && !VillageCooking.IsRaw(item))
+			bool city = village.IsCity();
+			if (!Sort(VikingFood.IsFood(item), VillageCooking.IsRaw(item), city, (city && CityFood.CityMeal(PrefabNames.Of(item.m_dropPrefab))), out bool food))
 			{
 				return;
 			}
 			Books found = BooksOf(village);
 			found.Snapshot.Add(food, into, flow, amount);
 			found.Day.Add(food, into, flow, amount);
+		}
+
+		/// <summary>
+		/// Works out whether the ledger notes an item, and as food or raw food - food being what a viking eats for health,
+		/// except in a city, where it's only the city's meals and the rest of what's edible counts as raw food
+		/// </summary>
+		/// <param name="edible">Whether the item is food a viking eats for health</param>
+		/// <param name="cooks">Whether the cooking station or oven cooks it</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="cityMeal">Whether the item is one of a city's meals</param>
+		/// <param name="food">Given true for food, false for raw food</param>
+		/// <returns>True when the ledger notes it</returns>
+		internal static bool Sort(bool edible, bool cooks, bool city, bool cityMeal, out bool food)
+		{
+			food = (edible && (!city || cityMeal));
+			return(edible || cooks);
 		}
 
 		/// <summary>

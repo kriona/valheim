@@ -106,10 +106,6 @@ namespace VikingVillages
 				{
 					store.RemoveItem(item, wanted);
 					changed = true;
-					if (VikingFood.IsFood(taken))
-					{
-						FoodLedger.Out(village, "restocked from home", taken, wanted);
-					}
 					TestLog.Count("Restocked from home", TestLog.ItemName(taken), wanted);
 				}
 			}
@@ -122,12 +118,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a city viking eat the food it has of its own when it eats now (see EatCarried), rather than going to a
-		/// chest - the day's food it restocked from home
+		/// chest - the day's food it restocked from home, which the city's food ledger counts as the city's until it's
+		/// eaten (see FoodLedger)
 		/// </summary>
 		/// <returns>True when it ate</returns>
 		private bool EatOwnInCity()
 		{
-			return(village != null && village.IsCity() && Time.time >= eatAgainAt && EatCarried("Eaten from own food in a city", true));
+			return(village != null && village.IsCity() && Time.time >= eatAgainAt && EatCarried("Eaten from own food in a city", true, "eaten from own food"));
 		}
 
 		/// <summary>

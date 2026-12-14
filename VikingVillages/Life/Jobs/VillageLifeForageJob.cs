@@ -221,7 +221,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks food the viking has reached, the same as a player picking it, so it grows back as usual - carried for a
-		/// chest rather than dropped
+		/// chest rather than dropped, and counted as gathered in the test log's totals and the village's food ledger
 		/// </summary>
 		/// <remarks>
 		/// It picks as much as a player would - scaled by the world's resource rate, unless the pickable isn't scaled -
@@ -240,12 +240,20 @@ namespace VikingVillages
 				return(0);
 			}
 			ItemDrop.ItemData food = ForageItem(pickable);
-			return((food != null) ? Pick(pickable, food) : 0);
+			if (food == null)
+			{
+				return(0);
+			}
+			int carried = Pick(pickable, food);
+			TestLog.Count("Gathered", TestLog.ItemName(food), carried);
+			FoodLedger.In(village, "gathered", food, carried);
+			return(carried);
 		}
 
 		/// <summary>
 		/// Picks a pickable the viking has reached, the same as a player picking it, carrying what it gives for a chest
-		/// (see PickForage)
+		/// (see PickForage) - leaving it to the caller to count, since a forager's pick is gathered and a farmer's
+		/// harvested
 		/// </summary>
 		/// <param name="pickable">The pickable, which can be picked</param>
 		/// <param name="food">What it gives</param>
@@ -274,10 +282,7 @@ namespace VikingVillages
 			{
 				viking.RaiseSkill(skill, 1f);
 			}
-			int carried = Carry(food, amount + bonus, CarryLoot);
-			TestLog.Count("Gathered", TestLog.ItemName(food), carried);
-			FoodLedger.In(village, "gathered", food, carried);
-			return(carried);
+			return(Carry(food, amount + bonus, CarryLoot));
 		}
 
 		/// <summary>

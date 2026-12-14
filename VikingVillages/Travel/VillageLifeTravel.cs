@@ -1452,8 +1452,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="counted">What it's counted as in the test log's totals</param>
 		/// <param name="ownOnly">True to eat only food of its own, leaving what it carries for the village</param>
+		/// <param name="ledgered">What it's noted as going out to in the village's food ledger (see FoodLedger), or null
+		/// for food that isn't the village's</param>
 		/// <returns>True when it ate</returns>
-		private bool EatCarried(string counted = "Eaten on the road", bool ownOnly = false)
+		private bool EatCarried(string counted = "Eaten on the road", bool ownOnly = false, string ledgered = null)
 		{
 			if (body == null)
 			{
@@ -1477,6 +1479,10 @@ namespace VikingVillages
 				return(false);
 			}
 			TestLog.Count(counted, TestLog.ItemName(best));
+			if (ledgered != null)
+			{
+				FoodLedger.Out(village, ledgered, best, 1);
+			}
 			humanoid.GetInventory().RemoveItem(best, 1);
 			humanoid.m_consumeItemEffects.Create(transform.position, Quaternion.identity);
 			humanoid.m_zanim.SetTrigger("eat");
