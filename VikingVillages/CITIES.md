@@ -380,6 +380,7 @@ PC. Sleeps in the barracks.
 - The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
 - When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
+- They take the honey from the Brewery's beehives first, while the Brewery's honey chest has room for it (see [Forage](JOBS.md#forage) in JOBS.md)
 - They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
 ### Baker
@@ -410,14 +411,13 @@ NPC. Stays in the city, is married, sleeps in the Brewery's house.
 
 - With enough mead (the barracks' mead chest full), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
 - Work:
-  - Harvest honey from the Brewery's beehives
   - Get cloudberries from the Bakery - only what the Baker can spare, leaving the cloudberries the Baker will cook with that day
   - Brew meads
   - End of shift, and whenever the mead chest fills: deliver mead
 - Fermenters: mead takes 1.33 days to mature, so it's brewed on a 2-day rotation - set to ferment on day 1, taken out on day 2. The Brewery has 4 fermenters; a new city starts with 2 brewing medium healing mead and 2 medium stamina mead, one of each at 0 seconds and the other at 1,800 seconds
 - The Brewer keeps the fermenters alternating - 2 done one day, the other 2 the next - and waits to use a free fermenter when starting it then would break the pattern
 - The Brewer only uses the Brewery's fermenters - the taverns' are for decoration
-- A full chest means its ingredients aren't gathered - with enough honey, no one needs to harvest the hives
+- A full chest means its ingredients aren't gathered - with enough honey, the Foragers needn't harvest the hives
 - Brewery chests:
   - 1 chest of honey and raspberries - starts with 1 stack each
   - 1 chest of bloodbags, dandelions and yellow mushrooms - starts with 1 stack each
@@ -877,7 +877,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Linen thread | Weaver Shop | Weaver (spinning) |
 | Cloudberries | Bakery | PC Forager |
 | Dandelions, raspberries | Brewery | NPC Foragers |
-| Honey | Brewery | Brewer, from the Brewery's hives |
+| Honey | Brewery | Foragers, from the Brewery's hives |
 | Bloodbags | Brewery | Adventurers (hunt leeches) |
 | Yellow mushrooms | Brewery | Adventurers (raid burial chambers) |
 | Lox meat | Cookhouse | Hunters, Farm Guards (slaughter) |
