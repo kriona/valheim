@@ -550,6 +550,12 @@ namespace VikingVillages
 			private string ending;
 
 			/// <summary>
+			/// For the log, how many of each ingredient the viking counted in the chests and its hands as it set out, by
+			/// prefab name, or null outside a test run and debug mode (see LogIngredientGone)
+			/// </summary>
+			private readonly Dictionary<string, int> stockAtStart;
+
+			/// <summary>
 			/// Makes the job, with the cauldron already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -562,6 +568,44 @@ namespace VikingVillages
 				fetchPlan = Scaled(meal, crafts);
 				cauldron = meal.Station;
 				nextRenew = Time.time + ClaimRenew;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					stockAtStart = new Dictionary<string, int>();
+					List<Container> chests = owner.UsableChests();
+					foreach (KeyValuePair<string, int> other in meal.Others)
+					{
+						stockAtStart[other.Key] = owner.CraftStock(other.Key, chests);
+					}
+				}
+			}
+
+			/// <summary>
+			/// Writes the viking giving up on a meal with no chest it may use holding an ingredient it still needs, and
+			/// counts it by where the ingredient went - gone from the chests since it set out, or in chests it has left
+			/// alone or another has open - with how many it counted as it set out, how many the chests hold now and how many
+			/// the village holds back from its cooking stations for meals (see MealHeld)
+			/// </summary>
+			/// <param name="ingredient">The ingredient's prefab name</param>
+			/// <param name="needed">How many more of it it needs</param>
+			private void LogIngredientGone(string ingredient, int needed)
+			{
+				if (!TestLog.On && !Player.m_debugMode)
+				{
+					return;
+				}
+				int usable = 0;
+				foreach (Container held in life.UsableChests())
+				{
+					usable += CityChests.Held(held, ingredient);
+				}
+				int all = 0;
+				foreach (Container held in VillageChests(life.village))
+				{
+					all += CityChests.Held(held, ingredient);
+				}
+				int atStart = ((stockAtStart != null && stockAtStart.TryGetValue(ingredient, out int counted)) ? counted : -1);
+				TestLog.Count("Meal ingredients gone before they were fetched, by meal, ingredient and where", plan.Prefab + ": " + ingredient + ((all > usable) ? " in chests it can't use" : " gone from the chests"));
+				Plugin.Log.LogInfo("Meal: " + life.LogName() + " (" + Describe() + ") gives up - no chest it may use holds the " + ingredient + " it still needs, " + needed + " more, carrying " + life.CarriedCraft(ingredient) + "; it counted " + atStart + " as it set out " + (Time.time - StartedAt).ToString("F0") + "s ago, the village's chests hold " + all + " now, " + (all - usable) + " of them in chests it has left alone or another has open, and " + life.MealHeld(ingredient) + " are held back from the cooking stations for meals");
 			}
 
 			/// <summary>
@@ -692,6 +736,7 @@ namespace VikingVillages
 							return(false);
 						}
 						ending = "no chest held its " + ingredient;
+						LogIngredientGone(ingredient, needed);
 						return(true);
 					}
 				}
