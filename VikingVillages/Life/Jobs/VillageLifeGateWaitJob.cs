@@ -100,9 +100,10 @@ namespace VikingVillages
 		private const float SafeCheckInterval = 2f;
 
 		/// <summary>
-		/// Finds a city Farmer's wait inside a gate while an enemy is near the city - inside the walls, with work left in
-		/// the fields, and an enemy within CityAttackReach of the city's ground (see NearestEnemy), so it goes back out
-		/// only once it's safe - at the nearest gate with a farm outside it
+		/// Finds a city Farmer's wait inside a gate while an enemy is near its farm - inside the walls, with work left in
+		/// the fields, and an enemy within CityAttackReach of its own farm, the one outside the gate it waits at in the
+		/// morning (see CityGateWait.FarmerGate), or of that gate (see NearestFarmEnemy), so it goes back out only once
+		/// it's safe - at that gate
 		/// </summary>
 		/// <returns>The job, or null for any other viking, outside the walls, with no work left in the fields or no
 		/// enemy near</returns>
@@ -120,24 +121,63 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
-			// The enemy is looked for first, since the fields' work looks through every crop in them
 			if (!plan.Walls.Line.Contains(here))
 			{
 				return(null);
 			}
-			Character enemy = NearestEnemy(CityAttackReach);
-			if (enemy == null || !FarmWorkHere(out string _))
+			int gate = CityGateWait.FarmerGate(FarmerRank(), Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length));
+			if (gate < 0)
 			{
 				return(null);
 			}
-			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Farms.Count, here);
-			if (gate < 0)
+			// The enemy is looked for first, since the fields' work looks through every crop in them
+			Character enemy = NearestFarmEnemy(plan, gate);
+			if (enemy == null || !FarmWorkHere(out string _))
 			{
 				return(null);
 			}
 			Vector2 at = plan.Walls.Gates[gate];
 			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), nview.GetZDO().m_uid.GetHashCode());
 			return(new GateWaitJob(this, new Vector3(anchor.x + point.x, level, anchor.z + point.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate, enemy));
+		}
+
+		/// <summary>
+		/// Finds the nearest enemy the viking would fight (see WouldFight) within CityAttackReach of the farm outside one
+		/// of its city's gates - of its ground, the path out to it or the gate itself (see CityGateWait.NearFarm)
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="gate">The gate's index, one with a farm outside</param>
+		/// <returns>The enemy, or null</returns>
+		private Character NearestFarmEnemy(CityPlan plan, int gate)
+		{
+			if (gate < 0 || gate >= plan.Farms.Count || gate >= plan.Walls.Gates.Length)
+			{
+				return(null);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			CityFarms.Farm farm = plan.Farms[gate];
+			Vector2 at = plan.Walls.Gates[gate];
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character == humanoid)
+				{
+					continue;
+				}
+				Vector3 position = character.transform.position;
+				if (!CityGateWait.NearFarm(farm, at, new Vector2(position.x - anchor.x, position.z - anchor.z), CityAttackReach) || !WouldFight(character, false))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = character;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
 		}
 
 		/// <summary>
@@ -227,7 +267,7 @@ namespace VikingVillages
 			/// <param name="waitAt">Where it waits</param>
 			/// <param name="gateSpot">Where the gate stands</param>
 			/// <param name="gateIndex">The gate's index</param>
-			/// <param name="enemy">The enemy near the city it waits to go, or null to wait for the gate to open</param>
+			/// <param name="enemy">The enemy near its farm it waits to go, or null to wait for the gate to open</param>
 			public GateWaitJob(VillageLife owner, Vector3 waitAt, Vector3 gateSpot, int gateIndex, Character enemy = null) : base(owner)
 			{
 				spot = waitAt;
@@ -239,7 +279,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// The enemy near the city the viking waits to go, as its last look found it - or null when it waits for the
+			/// The enemy near its farm the viking waits to go, as its last look found it - or null when it waits for the
 			/// gate to open, or that enemy has died
 			/// </summary>
 			public Character HeldBy
@@ -262,11 +302,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Writes where it goes to the log
+			/// Writes where it goes to the log, with the enemy it waits to go
 			/// </summary>
 			public override void Begin()
 			{
-				Plugin.Log.LogInfo("City: " + life.LogName() + " sets out for gate " + gate + " at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + (untilSafe ? ", to wait for it to be safe outside" : ", to wait for it to open"));
+				string enemy = ((heldBy != null) ? " - " + TestLog.Name(heldBy) + ", " + life.village.DistanceOutside(heldBy.transform.position).ToString("F0") + "m past the city's edge" : "");
+				Plugin.Log.LogInfo("City: " + life.LogName() + " sets out for gate " + gate + " at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + (untilSafe ? ", to wait for it to be safe outside" + enemy : ", to wait for it to open"));
 				if (untilSafe)
 				{
 					TestLog.Count("City", "Farmer waited at a gate for an enemy to go");
@@ -284,7 +325,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to its spot, then waits there facing the gate, or the guard it chats with, until its work starts - or
-			/// until no enemy is near the city, or its work time is over, when it waits for it to be safe outside
+			/// until no enemy is near the farm outside its gate (see NearestFarmEnemy), or its work time is over, when it
+			/// waits for it to be safe outside
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once its schedule has it doing something else, or it's safe outside</returns>
@@ -299,7 +341,8 @@ namespace VikingVillages
 					if (Time.time >= nextSafeCheck)
 					{
 						nextSafeCheck = Time.time + SafeCheckInterval;
-						heldBy = life.NearestEnemy(CityAttackReach);
+						CityPlan plan = CityBuilder.PlanOf(life.village.Zdo);
+						heldBy = ((plan != null) ? life.NearestFarmEnemy(plan, gate) : null);
 						if (heldBy == null)
 						{
 							Plugin.Log.LogInfo("City: " + life.LogName() + " goes back out through gate " + gate + ", safe outside");

@@ -2196,6 +2196,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds every enemy within a reach of the village that holds back its quests and the vikings due to come to it -
+		/// a hostile creature (see IsHostile) the PC vikings would fight (see VillageLife.HoldsVillageBack), so none waits
+		/// on one that no viking ever goes after
+		/// </summary>
+		/// <param name="reach">How far outside the village counts, in meters</param>
+		/// <returns>The enemies</returns>
+		public List<Character> FindHoldingEnemies(float reach)
+		{
+			List<Character> enemies = new List<Character>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (IsHostile(character) && DistanceOutside(character.transform.position) <= reach && VillageLife.HoldsVillageBack(character))
+				{
+					enemies.Add(character);
+				}
+			}
+			return(enemies);
+		}
+
+		/// <summary>
+		/// Finds an enemy within a reach of the village that holds back the vikings due to come to it (see
+		/// FindHoldingEnemies)
+		/// </summary>
+		/// <param name="reach">How far outside the village counts, in meters</param>
+		/// <returns>The enemy, or null when there's none</returns>
+		public Character FindHoldingEnemy(float reach)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (IsHostile(character) && DistanceOutside(character.transform.position) <= reach && VillageLife.HoldsVillageBack(character))
+				{
+					return(character);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Counts the hostile creatures within a reach of the village (see EnemyNear)
 		/// </summary>
 		/// <param name="reach">How far outside the village counts, in meters</param>

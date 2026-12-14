@@ -1,35 +1,36 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's PC vikings going out after an enemy that keeps its Farmers waiting at a gate (see FindFarmGateWait) -
-	/// those who took up Farmer for the day, and a few of its Adventurers - so the Farmers can get to the fields
+	/// A city's PC vikings going out after the enemies that hold it back - those keeping its Farmers waiting at a gate
+	/// (see FindFarmGateWait) and those holding back its quests (see QuestHold) - so the Farmers can get to the fields
+	/// and the quests can set out
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How often a viking looks for an enemy keeping its city's Farmers in, in seconds, and how many of the city's
-		/// Adventurers go after each such enemy, beside those who took up Farmer for the day
+		/// How often a viking looks for an enemy holding its city back, in seconds
 		/// </summary>
 		private const float ClearWayInterval = 2f;
-		private const int ClearWayAdventurers = 3;
 
 		/// <summary>
-		/// When the viking next looks for an enemy keeping its city's Farmers in, by Time.time, and the last one it went
-		/// after
+		/// When the viking next looks for an enemy holding its city back, by Time.time
 		/// </summary>
 		private float nextClearWayCheck;
-		private Character clearingFor;
 
 		/// <summary>
-		/// Sends a city's PC viking after an enemy that keeps one of its Farmers waiting at a gate (see GateWaitJob.HeldBy),
-		/// dropping what it's doing - every viking that took up Farmer for the day, in its work time, and up to
-		/// ClearWayAdventurers of the city's Adventurers, in their work or free time (see DefendsCityAt). One already
-		/// fighting, asleep or in a raid keeps to it, and the enemy is left alone when it's one the vikings never follow
-		/// past the village's edge (see Flings), out of reach (see OutOfReach), outside the walls at night (see
-		/// LeftOutsideAtNight) or already fought by enough of them (see LeavesToOthers). Only the Farmers whose lives run
-		/// on this client are seen
+		/// Sends a city's PC viking after an enemy that holds its city back, dropping what it's doing - one keeping one of
+		/// its Farmers waiting at a gate (see GateWaitJob.HeldBy) or holding back one of its quests (see QuestHold.HeldBy).
+		/// Who goes is worked out by ClearsFarmersWay and ClearsQuestsWay: every viking that took up Farmer for the day,
+		/// in its work time, for the Farmers, and every Adventurer at home and every viking picked for a quest still
+		/// waiting to set out, in their work or free time (see DefendsCityAt), for either. Each goes after the nearest such
+		/// enemy it can - leaving alone one out of reach (see OutOfReach), outside the walls at night (see
+		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge) or already fought by
+		/// enough of them (see LeavesToOthers), and one that throws vikings far (see Flings) unless it has a bow (see
+		/// GoesAfterHolder). One already fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on
+		/// this client are seen, and the quests only of a city this client runs
 		/// </summary>
 		private void UpdateClearWay()
 		{
@@ -38,39 +39,88 @@ namespace VikingVillages
 				return;
 			}
 			nextClearWayCheck = Time.time + ClearWayInterval;
+			List<Character> farmersHeld = FarmersHeldBy();
+			List<Character> questsHeld = QuestHold.HeldBy(village);
+			if (farmersHeld.Count == 0 && questsHeld.Count == 0)
+			{
+				return;
+			}
 			CitySchedule.Activity? activity = CityActivity();
 			bool helper = (activity == CitySchedule.Activity.Work && DayProfession() == CityProfessions.Profession.Farmer);
-			if (!helper && (CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.Adventurer || !DefendsCityAt(activity)))
+			bool adventurer = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer);
+			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
+			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting);
+			bool leaving = (quest != null && !waiting);
+			bool defends = DefendsCityAt(activity);
+			bool archer = HasBow(humanoid);
+			Character enemy = null;
+			float nearestDistance = float.MaxValue;
+			bool forFarmers = false;
+			if (ClearsFarmersWay(helper, adventurer || waiting, leaving, defends))
+			{
+				enemy = NearestHolder(farmersHeld, archer, null, ref nearestDistance);
+				forFarmers = (enemy != null);
+			}
+			if (ClearsQuestsWay(adventurer || waiting, leaving, defends))
+			{
+				Character questEnemy = NearestHolder(questsHeld, archer, enemy, ref nearestDistance);
+				if (questEnemy != enemy)
+				{
+					enemy = questEnemy;
+					forFarmers = false;
+				}
+			}
+			if (enemy == null)
 			{
 				return;
 			}
-			Character enemy = FarmersHeldBy();
-			if (enemy == null || Flings(enemy) || OutOfReach(enemy) || LeftOutsideAtNight(enemy.transform.position) || LeavesToOthers(enemy))
-			{
-				return;
-			}
-			if (!helper && AdventurersClearing(enemy) >= ClearWayAdventurers)
-			{
-				return;
-			}
-			clearingFor = enemy;
 			grudge = enemy;
 			grudgeUntil = Time.time + GrudgeTime;
-			Interrupt("clearing the way for the Farmers");
+			Interrupt(forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests");
 			Engage(enemy);
-			Plugin.Log.LogInfo("City: " + LogName() + ", " + (helper ? "a Farmer for the day" : "an Adventurer") + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which keeps the Farmers in");
-			TestLog.Count("City", (helper ? "Farmer for the day" : "Adventurer") + " went after an enemy keeping the Farmers in");
+			string who = (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out"));
+			Plugin.Log.LogInfo("City: " + LogName() + ", " + who + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which " + (forFarmers ? "keeps the Farmers in" : "holds back the city's quests") + (Flings(enemy) ? ", with its bow" : ""));
+			TestLog.Count("City", (helper ? "Farmer for the day" : (adventurer ? "Adventurer" : "Viking picked for a quest")) + " went after an enemy " + (forFarmers ? "keeping the Farmers in" : "holding back the quests"));
 		}
 
 		/// <summary>
-		/// Finds the enemy nearest the viking that keeps one of its city's Farmers waiting at a gate (see
-		/// GateWaitJob.HeldBy), among the Farmers whose lives run on this client
+		/// Finds the enemy among those holding the city back that's nearest the viking and nearer than any found so far,
+		/// that it goes after (see UpdateClearWay)
 		/// </summary>
-		/// <returns>The enemy, or null when no Farmer waits for one</returns>
-		private Character FarmersHeldBy()
+		/// <param name="enemies">The enemies holding the city back</param>
+		/// <param name="archer">Whether the viking has a bow (see HasBow)</param>
+		/// <param name="found">The nearest found so far, or null</param>
+		/// <param name="nearestDistance">How far that one is, in meters, set to how far the one returned is</param>
+		/// <returns>The nearest it goes after, or the one found so far when none is nearer</returns>
+		private Character NearestHolder(List<Character> enemies, bool archer, Character found, ref float nearestDistance)
 		{
-			Character nearest = null;
-			float nearestDistance = float.MaxValue;
+			Character nearest = found;
+			foreach (Character enemy in enemies)
+			{
+				float distance = Vector3.Distance(enemy.transform.position, transform.position);
+				if (distance >= nearestDistance || !GoesAfterHolder(Flings(enemy), archer))
+				{
+					continue;
+				}
+				// The grudge it takes against it sets how far past the city's edge it follows it
+				if (!FollowsPastEdge(enemy, true) || OutOfReach(enemy) || LeftOutsideAtNight(enemy.transform.position) || LeavesToOthers(enemy))
+				{
+					continue;
+				}
+				nearest = enemy;
+				nearestDistance = distance;
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Finds the enemies keeping the viking's city's Farmers waiting at a gate (see GateWaitJob.HeldBy), among the
+		/// Farmers whose lives run on this client
+		/// </summary>
+		/// <returns>The enemies, or an empty list when no Farmer waits for one</returns>
+		private List<Character> FarmersHeldBy()
+		{
+			List<Character> enemies = new List<Character>();
 			foreach (VillageLife other in All)
 			{
 				if (other == null || other == this || !other.active || other.village != village || !(other.job is GateWaitJob wait))
@@ -78,41 +128,52 @@ namespace VikingVillages
 					continue;
 				}
 				Character enemy = wait.HeldBy;
-				if (enemy == null)
+				if (enemy != null && !enemies.Contains(enemy))
 				{
-					continue;
-				}
-				float distance = Vector3.Distance(enemy.transform.position, transform.position);
-				if (distance < nearestDistance)
-				{
-					nearest = enemy;
-					nearestDistance = distance;
+					enemies.Add(enemy);
 				}
 			}
-			return(nearest);
+			return(enemies);
 		}
 
 		/// <summary>
-		/// Counts the viking's city's Adventurers, other than itself, after an enemy they went after to clear the way for
-		/// the Farmers (see UpdateClearWay)
+		/// Works out whether a city's viking goes after an enemy keeping its Farmers waiting at a gate - one that took up
+		/// Farmer for the day, in its work time, and an Adventurer at home or one picked for a quest still waiting to set
+		/// out, in its work or free time, but not one leaving on a quest
 		/// </summary>
-		/// <param name="enemy">The enemy</param>
-		/// <returns>How many</returns>
-		private int AdventurersClearing(Character enemy)
+		/// <param name="farmerForDay">Whether it took up Farmer for the day and it's its work time</param>
+		/// <param name="staysForQuests">Whether it's an Adventurer, or picked for a quest waiting to set out</param>
+		/// <param name="leaving">Whether it's on a quest that's setting out</param>
+		/// <param name="defends">Whether its schedule leaves it free to (see DefendsCityAt)</param>
+		/// <returns>True when it does</returns>
+		internal static bool ClearsFarmersWay(bool farmerForDay, bool staysForQuests, bool leaving, bool defends)
 		{
-			int count = 0;
-			foreach (VillageLife other in All)
-			{
-				if (other == null || other == this || !other.active || other.village != village || other.clearingFor != enemy || other.ai == null || other.ai.m_targetCreature != enemy)
-				{
-					continue;
-				}
-				if (other.humanoid != null && !other.humanoid.IsDead() && CityProfessions.Of(other.nview.GetZDO()) == CityProfessions.Profession.Adventurer)
-				{
-					count++;
-				}
-			}
-			return(count);
+			return(!leaving && (farmerForDay || (staysForQuests && defends)));
+		}
+
+		/// <summary>
+		/// Works out whether a city's viking goes after an enemy holding back the city's quests - an Adventurer at home or
+		/// one picked for a quest still waiting to set out, in its work or free time, but not one leaving on a quest
+		/// </summary>
+		/// <param name="staysForQuests">Whether it's an Adventurer, or picked for a quest waiting to set out</param>
+		/// <param name="leaving">Whether it's on a quest that's setting out</param>
+		/// <param name="defends">Whether its schedule leaves it free to (see DefendsCityAt)</param>
+		/// <returns>True when it does</returns>
+		internal static bool ClearsQuestsWay(bool staysForQuests, bool leaving, bool defends)
+		{
+			return(!leaving && staysForQuests && defends);
+		}
+
+		/// <summary>
+		/// Works out whether a viking goes after an enemy holding its city back - any enemy, but one that throws vikings
+		/// far only with a bow, to shoot it from out of its reach, since one is never charged (see ToughDecision)
+		/// </summary>
+		/// <param name="flings">Whether the enemy throws vikings far (see Flings)</param>
+		/// <param name="archer">Whether the viking has a bow (see HasBow)</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesAfterHolder(bool flings, bool archer)
+		{
+			return(!flings || archer);
 		}
 	}
 }

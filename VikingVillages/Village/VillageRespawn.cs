@@ -611,7 +611,7 @@ namespace VikingVillages
 			{
 				when = "next in " + hours.ToString("F1") + " game hours";
 			}
-			else if (EnemyHoldsBack(village, village.FindEnemy(EnemyReach), false))
+			else if (EnemyHoldsBack(village, village.FindHoldingEnemy(EnemyReach), false))
 			{
 				when = "next due, waiting for enemies to leave";
 			}
@@ -1325,7 +1325,7 @@ namespace VikingVillages
 				return;
 			}
 			// Past ReadyToArrive, an enemy still here has held the village past EnemyPatience
-			int enemies = village.CountEnemies(EnemyReach);
+			int enemies = village.FindHoldingEnemies(EnemyReach).Count;
 			int needed = GroupNeeded(enemies, vikings.Count, waiting);
 			if (due < needed)
 			{
@@ -1601,9 +1601,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking can come to a village now - with no enemy in it or within EnemyReach of its edge, or
-		/// none for longer than EnemyPatience with no raid on (see EnemyHoldsBack), and a spot to come from (see
-		/// FindArrivalSpot)
+		/// Checks whether a viking can come to a village now - with no enemy in it or within EnemyReach of its edge that
+		/// holds it back (see Village.FindHoldingEnemy), or none for longer than EnemyPatience with no raid on (see
+		/// EnemyHoldsBack), and a spot to come from (see FindArrivalSpot)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where it would come from</param>
@@ -1617,8 +1617,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking can come to a village now from a spot of its own, in or out of a player's sight - with
-		/// no enemy in the village or within EnemyReach of it, or none for longer than EnemyPatience with no raid on (see
-		/// EnemyHoldsBack), none within ArrivalClear of the spot, and the spot's zone finished loading
+		/// no enemy in the village or within EnemyReach of it that holds it back (see Village.FindHoldingEnemy), or none
+		/// for longer than EnemyPatience with no raid on (see EnemyHoldsBack), none within ArrivalClear of the spot, and the
+		/// spot's zone finished loading
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where it would come from</param>
@@ -1626,7 +1627,7 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		internal static bool ReadyToArriveAt(Village village, Vector3 spot, out string why)
 		{
-			Character enemy = village.FindEnemy(EnemyReach);
+			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
 				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + enemy.transform.position.ToString("F0");
@@ -1697,7 +1698,7 @@ namespace VikingVillages
 		{
 			spot = Vector3.zero;
 			outside = false;
-			Character enemy = village.FindEnemy(EnemyReach);
+			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
 				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + enemy.transform.position.ToString("F0");

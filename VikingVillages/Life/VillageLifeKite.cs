@@ -508,7 +508,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it is</returns>
-		private static bool AfterSomeone(Character monster)
+		internal static bool AfterSomeone(Character monster)
 		{
 			BaseAI theirs = monster.GetBaseAI();
 			if (theirs == null || RunByNobody(monster))

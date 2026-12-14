@@ -59,11 +59,6 @@ namespace VikingVillages
 		private const int TrappedTries = 4;
 
 		/// <summary>
-		/// How far an enemy keeps a quest from setting out, in meters
-		/// </summary>
-		private const float EnemyReach = 30f;
-
-		/// <summary>
 		/// How far from where it stood a village's farm can be noted on a viking and still be it, in meters
 		/// </summary>
 		private const float FarmMatch = 16f;
@@ -473,45 +468,58 @@ namespace VikingVillages
 			routesAsked.Clear();
 			passedOver.Clear();
 			notPicked.Clear();
+			QuestHold.Forget();
 			VillageLife.ForgetFood();
 		}
 
 		/// <summary>
 		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort) and moves each of
 		/// its quests along (see LookAt) - then picks another while it has fewer out than it can (see
-		/// QuestRules.MostAtOnce)
+		/// QuestRules.MostAtOnce) - with the enemies near it that hold its quests back looked for first (see
+		/// QuestHold.Look)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
 		private static void Look(Village village, float runFor)
 		{
 			VillageLife.CountFoodShort(village);
+			List<Character> enemies = QuestHold.Look(village);
 			foreach (QuestRecord record in ReadAll(village))
 			{
-				LookAt(village, record, runFor);
+				LookAt(village, record, runFor, enemies);
 			}
 			if (ReadAll(village).Count < QuestRules.MostAtOnce(village.IsCity()))
 			{
-				Pick(village);
+				Pick(village, enemies);
 			}
 		}
 
 		/// <summary>
-		/// Moves one of a village's quests along - setting it out when it's waiting for the morning, noting it gone once
-		/// its vikings have all left, or giving up on it when it's long overdue (see QuestRules.GiveUpOnQuest)
+		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
+		/// back, noting it gone once its vikings have all left, or giving up on it when it's long overdue (see
+		/// QuestRules.GiveUpOnQuest)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
-		private static void LookAt(Village village, QuestRecord record, float runFor)
+		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
+		private static void LookAt(Village village, QuestRecord record, float runFor, List<Character> enemies)
 		{
 			long now = NetTime.Now();
 			switch (record.Phase)
 			{
 				case QuestPhase.Waiting:
-					if (CanSetOutNow(village, record) && village.FindEnemy(EnemyReach) == null)
+					if (CanSetOutNow(village, record))
 					{
-						SetOut(village, record);
+						if (enemies.Count == 0)
+						{
+							SetOut(village, record);
+						}
+						else
+						{
+							QuestHold.Held(village);
+							NoteHeldWaiting(village, record, enemies[0]);
+						}
 					}
 					break;
 				case QuestPhase.Leaving:
@@ -713,10 +721,11 @@ namespace VikingVillages
 		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
 		/// for one without (see GearChoice and PocketsChoice), and going for coins when it can't pay for one of those
 		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning, and writing to the log why it picks
-		/// none when an enemy is near or it finds none it can go on (see NoteNoPick)
+		/// none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		private static void Pick(Village village)
+		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
+		private static void Pick(Village village, List<Character> enemies)
 		{
 			long now = NetTime.Now();
 			// A city rests each of its quests on its own instead (see Plan)
@@ -724,11 +733,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Character enemy = village.FindEnemy(EnemyReach);
-			if (enemy != null)
+			if (enemies.Count > 0)
 			{
-				float past = village.DistanceOutside(enemy.transform.position);
-				NoteNoPick(village, "enemy", 1f / 24f, TestLog.Name(enemy) + ", " + ((past > 0f) ? past.ToString("F0") + "m past its edge" : "inside it"), "held back by an enemy near");
+				QuestHold.Held(village);
+				NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, enemies[0]), "held back by an enemy near");
 				return;
 			}
 			if (ResourceBookGame.Get() == null)
@@ -895,6 +903,40 @@ namespace VikingVillages
 			notPicked[key] = now;
 			TestLog.Count("Quests", count);
 			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " doesn't pick a quest - " + why);
+		}
+
+		/// <summary>
+		/// Writes to the log that a quest waiting to set out is held back by an enemy near its village - at most once a
+		/// game hour for each quest, since the village looks every LookInterval seconds - counting it each time it's
+		/// written
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <param name="enemy">One of the enemies holding it back</param>
+		private static void NoteHeldWaiting(Village village, QuestRecord record, Character enemy)
+		{
+			(ZDOID, string) key = (village.Zdo.m_uid, "waiting " + record.Id);
+			long now = NetTime.Now();
+			if (notPicked.TryGetValue(key, out long last) && now - last < NetTime.Ticks(EnvMan.instance.m_dayLengthSec / 24f))
+			{
+				return;
+			}
+			notPicked[key] = now;
+			TestLog.Count("Quests", "waiting quest held back by an enemy near");
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " doesn't set out yet - " + EnemyPhrase(village, enemy));
+		}
+
+		/// <summary>
+		/// Describes an enemy near a village for the log, with how far past the village's edge it stands, like
+		/// "Goblin at (2155, 40, 4438), 30m past its edge"
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>The description</returns>
+		internal static string EnemyPhrase(Village village, Character enemy)
+		{
+			float past = village.DistanceOutside(enemy.transform.position);
+			return(TestLog.Name(enemy) + ", " + ((past > 0f) ? past.ToString("F0") + "m past its edge" : "inside it"));
 		}
 
 		/// <summary>

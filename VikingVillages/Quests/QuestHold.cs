@@ -1,0 +1,172 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The enemies near a village that hold back its quests, picking one or setting one out (see VillageQuests.Pick and
+	/// LookAt) - every enemy within Reach of its edge the PC vikings would fight (see Village.FindHoldingEnemies), but for
+	/// one that has been after no one outside the village's walls - or its ground, for a village without walls - for
+	/// VillageRespawn.EnemyPatience, which no longer does - noted for a city's PC vikings to go after while they hold a
+	/// quest back (see VillageLife.UpdateClearWay)
+	/// </summary>
+	internal static class QuestHold
+	{
+		/// <summary>
+		/// How far past a village's edge an enemy holds back its quests, in meters
+		/// </summary>
+		internal const float Reach = 30f;
+
+		/// <summary>
+		/// How long a look at a village's enemies, or a quest held back by them, still counts, in seconds - two of the
+		/// village's looks at its quests, which come every 10 seconds
+		/// </summary>
+		internal const float Keep = 20f;
+
+		/// <summary>
+		/// What was last seen of the enemies near a village - those holding its quests back, when they were last looked
+		/// for and when a quest was last held back by them, by Time.time, since when each enemy near has been after no
+		/// one, by its ZDO, and those that waited out EnemyPatience, already written to the log
+		/// </summary>
+		private class Hold
+		{
+			public List<Character> Enemies = new List<Character>();
+			public float LookedAt = float.MinValue;
+			public float HeldAt = float.MinValue;
+			public Dictionary<ZDOID, float> IdleSince = new Dictionary<ZDOID, float>();
+			public HashSet<ZDOID> WaitedOut = new HashSet<ZDOID>();
+		}
+
+		/// <summary>
+		/// What was last seen of the enemies near each village this client runs, by its ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Hold> holds = new Dictionary<ZDOID, Hold>();
+
+		/// <summary>
+		/// Finds the enemies near a village that hold back its quests (see Holds), noting them, and since when each has
+		/// been after no one - writing to the log once when one stops holding them back, having waited out EnemyPatience
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <returns>The enemies holding its quests back</returns>
+		public static List<Character> Look(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if (!holds.TryGetValue(id, out Hold hold))
+			{
+				hold = new Hold();
+				holds[id] = hold;
+			}
+			float now = Time.time;
+			// A look missed means the village wasn't run here in between, so how long its enemies were after no one starts
+			// over
+			bool carried = Fresh(hold.LookedAt, now);
+			Dictionary<ZDOID, float> idleSince = new Dictionary<ZDOID, float>();
+			HashSet<ZDOID> waitedOut = new HashSet<ZDOID>();
+			List<Character> holding = new List<Character>();
+			foreach (Character enemy in village.FindHoldingEnemies(Reach))
+			{
+				ZDOID enemyId = enemy.GetZDOID();
+				bool after = VillageLife.AfterSomeone(enemy);
+				float since = ((carried && !after && hold.IdleSince.TryGetValue(enemyId, out float noted)) ? noted : now);
+				idleSince[enemyId] = since;
+				if (Holds(after, Inside(village, enemy.transform.position), since, now))
+				{
+					holding.Add(enemy);
+					continue;
+				}
+				waitedOut.Add(enemyId);
+				if (!hold.WaitedOut.Contains(enemyId))
+				{
+					Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " no longer waits on " + VillageQuests.EnemyPhrase(village, enemy) + " - after no one outside its walls for " + (now - since).ToString("F0") + "s");
+					TestLog.Count("Quests", "enemy after no one outside the walls waited out");
+				}
+			}
+			hold.Enemies = holding;
+			hold.IdleSince = idleSince;
+			hold.WaitedOut = waitedOut;
+			hold.LookedAt = now;
+			return(holding);
+		}
+
+		/// <summary>
+		/// Notes that one of a village's quests was held back by the enemies last found holding them (see Look), so its
+		/// city's PC vikings go after them (see HeldBy)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		public static void Held(Village village)
+		{
+			if (holds.TryGetValue(village.Zdo.m_uid, out Hold hold))
+			{
+				hold.HeldAt = Time.time;
+			}
+		}
+
+		/// <summary>
+		/// Gets the enemies holding back one of a village's quests, as its last look found them - while a quest was held
+		/// back within Keep seconds, and only those still alive. Only a village this client runs is known
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The enemies, or an empty list when none holds a quest back</returns>
+		public static List<Character> HeldBy(Village village)
+		{
+			List<Character> enemies = new List<Character>();
+			if (!holds.TryGetValue(village.Zdo.m_uid, out Hold hold) || !Fresh(hold.HeldAt, Time.time))
+			{
+				return(enemies);
+			}
+			foreach (Character enemy in hold.Enemies)
+			{
+				if (enemy != null && !enemy.IsDead())
+				{
+					enemies.Add(enemy);
+				}
+			}
+			return(enemies);
+		}
+
+		/// <summary>
+		/// Forgets what was seen of every village's enemies, for the world being left
+		/// </summary>
+		public static void Forget()
+		{
+			holds.Clear();
+		}
+
+		/// <summary>
+		/// Checks whether a point is inside a village's walls - a city's, or the ground of a village without walls
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool Inside(Village village, Vector3 point)
+		{
+			return(village.IsCity() ? CityBounds.Inside(village, point) : village.Contains(point));
+		}
+
+		/// <summary>
+		/// Works out whether an enemy near a village holds back its quests - one after someone or something, one inside
+		/// its walls, or one that has been after no one for less than VillageRespawn.EnemyPatience, so one idling outside
+		/// that no viking gets to, like one out of reach, doesn't hold them back for good
+		/// </summary>
+		/// <param name="afterSomeone">Whether it's after anyone or anything (see VillageLife.AfterSomeone)</param>
+		/// <param name="inside">Whether it's inside the village's walls (see Inside)</param>
+		/// <param name="idleSince">Since when it has been after no one, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool Holds(bool afterSomeone, bool inside, float idleSince, float now)
+		{
+			return(afterSomeone || inside || now - idleSince < VillageRespawn.EnemyPatience);
+		}
+
+		/// <summary>
+		/// Checks whether something noted at a time still counts - no more than Keep seconds ago
+		/// </summary>
+		/// <param name="at">When it was noted, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool Fresh(float at, float now)
+		{
+			return(now - at <= Keep);
+		}
+	}
+}

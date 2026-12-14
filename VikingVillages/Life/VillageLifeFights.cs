@@ -190,21 +190,45 @@ namespace VikingVillages
 				ai.m_targetCreature = null;
 				return;
 			}
-			float leash = (HoldsGrudge(target) ? GrudgeRange : LeashRange);
-			// One that throws vikings far is left alone outside the village, whatever it did, rather than followed out
-			// over ground a hit could throw them off
-			if (Flings(target))
-			{
-				leash = 0f;
-			}
-			if (job is HuntJob hunt && hunt.Allows(target))
-			{
-				leash = Mathf.Max(leash, HuntReach + HuntChase);
-			}
-			if (village.DistanceOutside(target.transform.position) > leash || OutOfReach(target))
+			if (!FollowsPastEdge(target, HoldsGrudge(target)) || OutOfReach(target))
 			{
 				ai.m_targetCreature = null;
 			}
+		}
+
+		/// <summary>
+		/// Checks whether an enemy is no farther past the village's edge than the viking follows it (see Leash)
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <param name="grudged">Whether the viking holds a grudge against it, or will once it goes after it</param>
+		/// <returns>True when it is</returns>
+		private bool FollowsPastEdge(Character target, bool grudged)
+		{
+			bool hunted = (job is HuntJob hunt && hunt.Allows(target));
+			return(village.DistanceOutside(target.transform.position) <= Leash(grudged, Flings(target), hunted));
+		}
+
+		/// <summary>
+		/// Works out how far past the village's edge a viking follows an enemy - LeashRange, or GrudgeRange for one that
+		/// hurt it or someone it's defending, not past the edge at all for one that throws vikings far, whatever it did,
+		/// rather than out over ground a hit could throw them off, and a hunter's prey as far as it hunts and chases
+		/// </summary>
+		/// <param name="grudged">Whether the viking holds a grudge against the enemy</param>
+		/// <param name="flings">Whether the enemy throws vikings far (see Flings)</param>
+		/// <param name="hunted">Whether the enemy is prey the viking's hunt allows</param>
+		/// <returns>How far, in meters</returns>
+		internal static float Leash(bool grudged, bool flings, bool hunted)
+		{
+			float leash = (grudged ? GrudgeRange : LeashRange);
+			if (flings)
+			{
+				leash = 0f;
+			}
+			if (hunted)
+			{
+				leash = Mathf.Max(leash, HuntReach + HuntChase);
+			}
+			return(leash);
 		}
 
 		/// <summary>
@@ -655,11 +679,7 @@ namespace VikingVillages
 			{
 				// Where it is is looked at first, as most of those loaded are far from the village - an alarm has every
 				// viking look at once
-				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character) || RunByNobody(character))
-				{
-					continue;
-				}
-				if ((threatsOnly && !IsThreat(character)) || LeftOutsideAtNight(character.transform.position) || LeavesToOthers(character))
+				if (character == null || character == humanoid || !village.Within(character.transform.position, reach) || !WouldFight(character, threatsOnly))
 				{
 					continue;
 				}
@@ -671,6 +691,50 @@ namespace VikingVillages
 				}
 			}
 			return(nearest);
+		}
+
+		/// <summary>
+		/// Checks whether the viking would fight a character near its village (see NearestEnemy) - a living enemy of it
+		/// that isn't a player, fights back (see FightsBack), isn't a leech that hasn't hurt anyone (see QuietMonsters),
+		/// is run by a game (see RunByNobody), isn't left to its fellows already after it (see LeavesToOthers) or outside
+		/// its city's walls at night (see LeftOutsideAtNight), and, when asked, is a threat (see IsThreat)
+		/// </summary>
+		/// <param name="character">The character</param>
+		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after</param>
+		/// <returns>True when it would</returns>
+		private bool WouldFight(Character character, bool threatsOnly)
+		{
+			if (character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character) || RunByNobody(character))
+			{
+				return(false);
+			}
+			return(!((threatsOnly && !IsThreat(character)) || LeftOutsideAtNight(character.transform.position) || LeavesToOthers(character)));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy near a village holds back its quests and the vikings due to come to it (see
+		/// Village.FindHoldingEnemies) - one the PC vikings would fight, so not an animal that runs from people or a boar
+		/// that isn't alerted (see FightsBack) or a leech that hasn't hurt anyone (see QuietMonsters), and one they can
+		/// get at, not out in water too deep to fight it in (see InDeepWater)
+		/// </summary>
+		/// <param name="enemy">The enemy, hostile to the village</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoldsVillageBack(Character enemy)
+		{
+			return(HoldsVillageBack(FightsBack(enemy), QuietMonsters.LeftAlone(enemy), InDeepWater(enemy)));
+		}
+
+		/// <summary>
+		/// Works out whether an enemy near a village holds back its quests and the vikings due to come to it - one that
+		/// fights back, isn't left alone and isn't out in deep water
+		/// </summary>
+		/// <param name="fightsBack">Whether it fights back (see FightsBack)</param>
+		/// <param name="leftAlone">Whether the PC vikings leave it alone (see QuietMonsters.LeftAlone)</param>
+		/// <param name="deepWater">Whether it's out in water too deep to fight it in (see InDeepWater)</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoldsVillageBack(bool fightsBack, bool leftAlone, bool deepWater)
+		{
+			return(fightsBack && !leftAlone && !deepWater);
 		}
 
 		/// <summary>

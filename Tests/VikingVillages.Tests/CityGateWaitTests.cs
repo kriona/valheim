@@ -83,5 +83,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityRange.Range.CityAndFarm, CityRange.Of(CityProfessions.Profession.Weaver));
 			Assert.Equal("Quiet night, Astrid?", GateWaitSpeech.Fill("Quiet night, {0}?", "Astrid"));
 		}
+
+		/// <summary>
+		/// Checks that an enemy keeps a Farmer in only when it's near their own farm - its gate, the path out or its
+		/// ground - and not one across the city from it
+		/// </summary>
+		[Fact]
+		public void HeldOnlyByEnemiesNearTheirFarm()
+		{
+			// The gate stands 40 m north, the path runs 10 m out from it, and the farm's ground lies 60 m across past that
+			Vector2 gate = new Vector2(0f, 40f);
+			CityFarms.Farm farm = new CityFarms.Farm { Gate = gate, Out = new Vector2(0f, 1f) };
+			farm.Path = CityLayout.Box.Of(new Vector2(-3f, 40f), new Vector2(3f, 50f));
+			farm.Ground.Add(CityLayout.Box.Of(new Vector2(-30f, 50f), new Vector2(30f, 90f)));
+			Assert.True(CityGateWait.NearFarm(farm, gate, new Vector2(0f, 70f), 30f));
+			Assert.True(CityGateWait.NearFarm(farm, gate, new Vector2(59f, 70f), 30f));
+			Assert.False(CityGateWait.NearFarm(farm, gate, new Vector2(61f, 70f), 30f));
+			Assert.True(CityGateWait.NearFarm(farm, gate, new Vector2(0f, 120f), 30f));
+			Assert.True(CityGateWait.NearFarm(farm, gate, new Vector2(29f, 40f), 30f));
+			// Across the city, past the south wall
+			Assert.False(CityGateWait.NearFarm(farm, gate, new Vector2(0f, -60f), 30f));
+		}
 	}
 }

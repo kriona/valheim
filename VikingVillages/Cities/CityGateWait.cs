@@ -139,5 +139,19 @@ namespace VikingVillages
 			}
 			return(best);
 		}
+
+		/// <summary>
+		/// Checks whether a point is within a reach of the farm outside a gate - of the gate, the path out from it or the
+		/// farm's ground - seen from above
+		/// </summary>
+		/// <param name="farm">The farm</param>
+		/// <param name="gate">Where its gate stands, in the city's coordinates</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="reach">How far counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearFarm(CityFarms.Farm farm, Vector2 gate, Vector2 point, float reach)
+		{
+			return(Vector2.Distance(point, gate) <= reach || farm.Path.DistanceTo(point) <= reach || farm.DistanceFrom(point, 0f) <= reach);
+		}
 	}
 }
