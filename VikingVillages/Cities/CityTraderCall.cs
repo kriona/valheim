@@ -23,6 +23,17 @@ namespace VikingVillages
 		internal const float Beside = 1.2f;
 
 		/// <summary>
+		/// How near the Merchant a trader they called over has to come for them to strike the deal, in meters
+		/// </summary>
+		internal const float Reach = VillageLife.TradeReach + 0.5f;
+
+		/// <summary>
+		/// How much farther than the reach its walk back ends at a trader or guard that isn't called over may stray from
+		/// its spot before walking back, in meters, so it doesn't step back and forth at its stall
+		/// </summary>
+		internal const float OffSlack = 1f;
+
+		/// <summary>
 		/// Calls the trader over to the Merchant, on the trader's owner, for so long
 		/// </summary>
 		/// <param name="trader">The trader's ZDO</param>
@@ -81,6 +92,23 @@ namespace VikingVillages
 			way.y = 0f;
 			way = ((way.sqrMagnitude > 0.0001f) ? way.normalized : Vector3.forward);
 			return(merchant + way * Beside);
+		}
+
+		/// <summary>
+		/// Checks whether a trader or guard is off its spot, across the ground - by more than the reach its walk back ends
+		/// at and OffSlack, or for a trader called over by more than that reach alone, so it walks all the way over to the
+		/// Merchant to within their Reach
+		/// </summary>
+		/// <param name="at">Where it is</param>
+		/// <param name="spot">Its spot</param>
+		/// <param name="reach">How near its spot its walk back ends, in meters</param>
+		/// <param name="called">Whether it's a trader a city's Merchant is calling over</param>
+		/// <returns>True when it is</returns>
+		internal static bool OffSpot(Vector3 at, Vector3 spot, float reach, bool called)
+		{
+			Vector3 way = at - spot;
+			way.y = 0f;
+			return(way.magnitude > reach + (called ? 0f : OffSlack));
 		}
 	}
 }

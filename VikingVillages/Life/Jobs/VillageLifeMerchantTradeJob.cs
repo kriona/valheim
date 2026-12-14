@@ -25,7 +25,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How near the merchant a viking stands to trade, in meters
 		/// </summary>
-		private const float TradeReach = 2.5f;
+		internal const float TradeReach = 2.5f;
 
 		/// <summary>
 		/// When the viking next looks for trading to do, in Time.time seconds

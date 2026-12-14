@@ -667,12 +667,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether it's off its stall by more than its reach of it and a meter
+		/// Checks whether it's off its stall by more than its reach of it and a meter, or for the trader a city's Merchant
+		/// is calling over, off its spot beside them by more than its reach (see CityTraderCall.OffSpot)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool OffPartyStall()
 		{
-			return(Utils.DistanceXZ(transform.position, PartyStallSpot()) > VillageLife.StallReach + 1f);
+			if (IsPartyTrader() && village.IsCity() && CityTraderCall.Spot(nview.GetZDO(), transform.position, out Vector3 called))
+			{
+				return(CityTraderCall.OffSpot(transform.position, called, VillageLife.StallReach, true));
+			}
+			return(CityTraderCall.OffSpot(transform.position, PartyStallSpot(), VillageLife.StallReach, false));
 		}
 
 		/// <summary>

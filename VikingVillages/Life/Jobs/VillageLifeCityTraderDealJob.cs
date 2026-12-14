@@ -296,7 +296,7 @@ namespace VikingVillages
 				life.Face(at);
 				if (actAt < 0f)
 				{
-					if (Vector3.Distance(life.transform.position, at) > TradeReach + 0.5f)
+					if (Vector3.Distance(life.transform.position, at) > CityTraderCall.Reach)
 					{
 						if (Time.time >= giveUpAt)
 						{

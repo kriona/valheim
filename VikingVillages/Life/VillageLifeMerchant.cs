@@ -464,12 +464,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the merchant or guard is off its spot (see StallSpot) by more than KeepByJob's reach of it outside
-		/// a raid and a meter, so the job it walks back with doesn't end as it starts
+		/// a raid and a meter, so the job it walks back with doesn't end as it starts - or for the merchant a city's
+		/// Merchant is calling over, off its spot beside them by more than that reach (see CityTraderCall.OffSpot)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool OffStall()
 		{
-			return(Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f);
+			if (IsMerchant() && village.IsCity() && CityTraderCall.Spot(nview.GetZDO(), transform.position, out Vector3 called))
+			{
+				return(CityTraderCall.OffSpot(transform.position, called, StallReach, true));
+			}
+			return(CityTraderCall.OffSpot(transform.position, StallSpot(), StallReach, false));
 		}
 
 		/// <summary>
