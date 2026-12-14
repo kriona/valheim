@@ -9,7 +9,9 @@ namespace VikingVillages
 	/// height, then those running into the water, and those with no ground for a farm last - out of the Plains, where a
 	/// farm's crops wouldn't grow, in the water, or standing farther from the city's height than CitySites.FarmRise
 	/// (see CityLayout.PickGates). A city's site always has at least two sides with ground for a farm (see
-	/// CitySites.Measure), so the first two gates, which get the farms, never take one without
+	/// CitySites.Measure), so the first two gates, which get the farms, never take one without. A gate past those two
+	/// has no farm, so its side only needs a way out - a narrower, shorter strip past the gate's road, out past where
+	/// the moat's bank meets the world's ground, open whatever its biome (see RateWays)
 	/// </summary>
 	/// <remarks>
 	/// The ground is read from the world's generator, as it was made, so every game rates a city's sides the same,
@@ -47,7 +49,16 @@ namespace VikingVillages
 		internal const float MostRise = 12f;
 
 		/// <summary>
-		/// Rates each side of a city by the world's ground out past it
+		/// Where the ground past a side is read for a gate with no farm - from From out past the farthest the moat's bank
+		/// reaches by WayPast, how far either side of the gate's road, and how far apart the points are, in meters
+		/// </summary>
+		internal const float WayPast = 20f;
+		internal const float WayTo = CitySites.BankReach + WayPast;
+		internal const float WayAside = 10f;
+		internal const float WayStep = 5f;
+
+		/// <summary>
+		/// Rates each side of a city by the world's ground out past it, for a gate with a farm
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands, on the ground</param>
 		/// <returns>Each side's rating, by its index into CityLayout.Sides, or null with no world to read</returns>
@@ -81,6 +92,80 @@ namespace VikingVillages
 				ratings[side] = RateSide(heights, mountains, level, water);
 			}
 			return(ratings);
+		}
+
+		/// <summary>
+		/// Checks each side of a city for a way out past a gate with no farm - the ground past the gate's road open (see
+		/// RateSide), with no water under it, none of it in the mountains and none rising or falling more than MostRise
+		/// from the city's height, whatever its biome or room for a farm
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands, on the ground</param>
+		/// <returns>Whether each side has a way out, by its index into CityLayout.Sides, or null with no world to
+		/// read</returns>
+		public static bool[] RateWays(Vector3 anchor)
+		{
+			WorldGenerator world = WorldGenerator.instance;
+			if (world == null)
+			{
+				return(null);
+			}
+			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
+			float level = CitySites.LevelAt(new Vector2(anchor.x, anchor.z));
+			bool[] ways = new bool[CityLayout.Sides.Length];
+			for (int side = 0; side < ways.Length; side++)
+			{
+				List<float> heights = new List<float>();
+				bool mountains = false;
+				foreach (Vector2 offset in WayPointLists[side])
+				{
+					float x = anchor.x + offset.x;
+					float z = anchor.z + offset.y;
+					heights.Add(world.GetHeight(x, z));
+					mountains |= (world.GetBiome(x, z) == Heightmap.Biome.Mountain);
+				}
+				ways[side] = (RateSide(heights, mountains, level, water) == Open);
+			}
+			return(ways);
+		}
+
+		/// <summary>
+		/// Where the ground past each side is read for a gate with no farm, by side (see MakeWayPoints)
+		/// </summary>
+		private static readonly List<Vector2>[] WayPointLists = MakeAllWayPoints();
+
+		/// <summary>
+		/// Lists where the ground past each side is read for a gate with no farm
+		/// </summary>
+		/// <returns>The points, by side</returns>
+		private static List<Vector2>[] MakeAllWayPoints()
+		{
+			List<Vector2>[] all = new List<Vector2>[CityLayout.Sides.Length];
+			for (int side = 0; side < all.Length; side++)
+			{
+				all[side] = MakeWayPoints(side);
+			}
+			return(all);
+		}
+
+		/// <summary>
+		/// Lists where the ground past a side is read for a gate with no farm, out from the city's middle - a strip
+		/// WayAside either side of the side's middle line, which the gate and its road sit on, from From to WayTo
+		/// </summary>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <returns>The points, from the city's middle</returns>
+		internal static List<Vector2> MakeWayPoints(int side)
+		{
+			List<Vector2> points = new List<Vector2>();
+			Vector2 outward = CityLayout.Sides[side];
+			Vector2 across = new Vector2(outward.y, -outward.x);
+			for (float distance = From; distance <= WayTo + 0.001f; distance += WayStep)
+			{
+				for (float aside = -WayAside; aside <= WayAside + 0.001f; aside += WayStep)
+				{
+					points.Add(outward * distance + across * aside);
+				}
+			}
+			return(points);
 		}
 
 		/// <summary>

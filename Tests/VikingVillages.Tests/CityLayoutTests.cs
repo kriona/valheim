@@ -188,6 +188,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that given which sides have a way out, the gates past the first two go on every side with one and only
+		/// there, however the side is rated for a farm, while the first two still take the best rated sides
+		/// </summary>
+		/// <param name="wayNorth">Whether the north side has a way out</param>
+		/// <param name="wayEast">Whether the east side has one</param>
+		/// <param name="waySouth">Whether the south side has one</param>
+		/// <param name="wayWest">Whether the west side has one</param>
+		/// <param name="count">How many gates the city has</param>
+		[Theory]
+		[InlineData(true, true, true, true, 4)]
+		[InlineData(true, true, true, false, 3)]
+		[InlineData(true, true, false, true, 3)]
+		[InlineData(true, true, false, false, 2)]
+		[InlineData(false, false, false, false, 2)]
+		public void ExtraGatesOnEverySideWithAWayOut(bool wayNorth, bool wayEast, bool waySouth, bool wayWest, int count)
+		{
+			int[] ratings = { CityGateSides.Open, CityGateSides.Open, CityGateSides.NoFarm, CityGateSides.Rough };
+			bool[] ways = { wayNorth, wayEast, waySouth, wayWest };
+			System.Func<int, int> pick = Seeded(9);
+			for (int i = 0; i < 200; i++)
+			{
+				List<int> gates = CityLayout.PickGates(pick, ratings, ways);
+				Assert.Equal(count, gates.Count);
+				Assert.Equal(new HashSet<int> { 0, 1 }, new HashSet<int>(gates.GetRange(0, CityLayout.GateCount)));
+				for (int g = CityLayout.GateCount; g < gates.Count; g++)
+				{
+					Assert.True(ways[gates[g]], CityLayout.SideNames[gates[g]] + " has no way out but got a gate");
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that every building is laid out clear of the plaza, the roads and each other, with its doors toward
 		/// the road it stands by, and that the first tavern takes a corner by the plaza
 		/// </summary>

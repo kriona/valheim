@@ -272,6 +272,12 @@ namespace VikingVillages
 		/// all rated the same
 		/// </summary>
 		public int[] GateRatings;
+
+		/// <summary>
+		/// Whether each side has a way out for a gate with no farm, by its index into CityLayout.Sides (see
+		/// CityGateSides.RateWays), or null when the sides rated open were given one
+		/// </summary>
+		public bool[] GateWays;
 		public List<Item> Items = new List<Item>();
 		public List<Building> Buildings = new List<Building>();
 
@@ -474,8 +480,10 @@ namespace VikingVillages
 		/// null to rate them all the same</param>
 		/// <param name="worldHeight">The world's own height at a point in the city's coordinates, for the city's height
 		/// and its farms' terraces, or null to take the world as flat</param>
+		/// <param name="gateWays">Whether each side has a way out for a gate with no farm (see CityGateSides.RateWays), or
+		/// null to give one to the sides rated open</param>
 		/// <returns>The plan</returns>
-		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null)
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null, bool[] gateWays = null)
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
@@ -484,6 +492,7 @@ namespace VikingVillages
 			System.Random mirrors = new System.Random(seed ^ MirrorSalt);
 			CityPlan plan = new CityPlan();
 			plan.GateRatings = gateRatings;
+			plan.GateWays = gateWays;
 			plan.BumpSeed = seed ^ CityBanks.BumpSalt;
 			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
 			HashSet<CityLayout.Building> mirrored = new HashSet<CityLayout.Building>();
@@ -501,7 +510,7 @@ namespace VikingVillages
 				stairsHigh[side] = (mirrors.Next(2) == 1);
 			}
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
-			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, gateRatings);
+			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, gateRatings, gateWays);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece, designs.StairsPiece, stairsHigh);
 			CityWalls.BuildingsUpToRing(plan.Layout, plan.Walls);
 			plan.StakesFrom = CityParts.WallFace;

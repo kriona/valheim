@@ -455,6 +455,7 @@ namespace VikingVillages
 			}
 			StepTimer timer = new StepTimer();
 			int[] ratings = CityGateSides.Rate(anchor);
+			bool[] ways = CityGateSides.RateWays(anchor);
 			timer.Lap("rating the gate sides");
 			WorldGenerator world = WorldGenerator.instance;
 			System.Func<Vector2, float> worldHeight = null;
@@ -462,7 +463,7 @@ namespace VikingVillages
 			{
 				worldHeight = (Vector2 point) => world.GetHeight(anchor.x + point.x, anchor.z + point.y);
 			}
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight);
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways);
 			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
 			Plugin.Log.LogInfo("City timing: the plan of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
@@ -470,7 +471,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Says for the log which sides a city's gates are on, which have farms, and how each side was rated for a gate
+		/// Says for the log which sides a city's gates are on, which have farms, how each side was rated for a gate with a
+		/// farm, and which have a way out for one without
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The words</returns>
@@ -486,7 +488,8 @@ namespace VikingVillages
 			for (int side = 0; side < CityLayout.Sides.Length; side++)
 			{
 				int rating = ((plan.GateRatings != null) ? plan.GateRatings[side] : CityGateSides.Open);
-				ratings.Add(CityLayout.SideNames[side] + " " + CityGateSides.Names[rating]);
+				bool way = ((plan.GateWays != null) ? plan.GateWays[side] : rating == CityGateSides.Open);
+				ratings.Add(CityLayout.SideNames[side] + " " + CityGateSides.Names[rating] + (way ? " with a way out" : ""));
 			}
 			return(gates.Count + " gates, on the " + string.Join(", ", gates) + " - the sides rated " + string.Join(", ", ratings));
 		}

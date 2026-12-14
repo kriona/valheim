@@ -51,6 +51,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground read past a side for a gate with no farm lies along the gate's road, narrower than a
+		/// farm, and reaches past the farthest the moat's bank does, where the way out meets the world's ground
+		/// </summary>
+		[Fact]
+		public void ReadsAWayOutPastEachSide()
+		{
+			Assert.True(CityGateSides.WayAside < CityGateSides.Aside);
+			Assert.True(CityGateSides.WayAside > CityLayout.GateRoadWidth / 2f);
+			Assert.True(CityGateSides.WayTo > CitySites.BankReach);
+			for (int side = 0; side < 4; side++)
+			{
+				Vector2 outward = CityLayout.Sides[side];
+				float farthest = 0f;
+				foreach (Vector2 point in CityGateSides.MakeWayPoints(side))
+				{
+					float distance = Vector2.Dot(point, outward);
+					Assert.InRange(distance, CityGateSides.From - 0.01f, CityGateSides.WayTo + 0.01f);
+					Assert.True(Mathf.Abs(Vector2.Dot(point, new Vector2(outward.y, -outward.x))) <= CityGateSides.WayAside + 0.01f);
+					farthest = Mathf.Max(farthest, distance);
+				}
+				Assert.Equal(CityGateSides.WayTo, farthest, 2);
+			}
+		}
+
+		/// <summary>
 		/// Checks that the points kept for each side are the same list each time and match the points worked out fresh
 		/// </summary>
 		[Fact]

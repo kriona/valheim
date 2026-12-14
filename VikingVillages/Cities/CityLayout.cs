@@ -293,13 +293,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the gates' sides - the best rated first (see CityGateSides), at random among sides rated the same, so with
 		/// every side rated the same any pair is as likely as the others, and either of the pair can be the first. A city
-		/// has GateCount gates, and then a gate on every other side whose ground is open - so with all four sides open, 4
-		/// gates
+		/// has GateCount gates, which get the farms, and then a gate on every other side with a way out, which needs no
+		/// room for a farm (see CityGateSides.RateWays) - so with a way out on all four sides, 4 gates
 		/// </summary>
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
 		/// <param name="ratings">Each side's rating, by its index into Sides, or null to rate them all the same</param>
+		/// <param name="ways">Whether each side has a way out for a gate with no farm, by its index into Sides, or null
+		/// to give a way out to the sides rated open</param>
 		/// <returns>The gates' sides, as indexes into Sides, best first</returns>
-		internal static List<int> PickGates(System.Func<int, int> pick, int[] ratings)
+		internal static List<int> PickGates(System.Func<int, int> pick, int[] ratings, bool[] ways = null)
 		{
 			List<int> shuffled = new List<int>();
 			for (int side = 0; side < Sides.Length; side++)
@@ -318,12 +320,15 @@ namespace VikingVillages
 					}
 				}
 			}
-			int count = GateCount;
-			while (count < MostGates && RatingOf(ratings, sides[count]) == CityGateSides.Open)
+			List<int> gates = sides.GetRange(0, GateCount);
+			for (int i = GateCount; i < sides.Count && gates.Count < MostGates; i++)
 			{
-				count++;
+				if ((ways != null) ? ways[sides[i]] : RatingOf(ratings, sides[i]) == CityGateSides.Open)
+				{
+					gates.Add(sides[i]);
+				}
 			}
-			return(sides.GetRange(0, count));
+			return(gates);
 		}
 
 		/// <summary>
@@ -345,14 +350,16 @@ namespace VikingVillages
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
 		/// <param name="ratings">Each side's rating for a gate (see CityGateSides), or null to rate them all the
 		/// same</param>
+		/// <param name="ways">Whether each side has a way out for a gate with no farm (see PickGates), or null to give
+		/// one to the sides rated open</param>
 		/// <returns>The layout</returns>
-		public static Plan Lay(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null)
+		public static Plan Lay(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null, bool[] ways = null)
 		{
 			Plan plan = new Plan();
 			plan.PlazaYaw = pick(4) * 90f;
 			plan.Plaza = Box.Around(Vector2.zero, Turned(plazaHalf, plan.PlazaYaw));
 			plan.PlazaRoad = plan.Plaza.Grow(PlazaRoadWidth);
-			plan.Gates = PickGates(pick, ratings);
+			plan.Gates = PickGates(pick, ratings, ways);
 			// The lanes run alongside the first two gates' roads when those run toward opposite sides, so the long
 			// buildings on them never have a lane crossing their plot
 			int laneSide = (((plan.GateA % 2) == (plan.GateB % 2)) ? plan.GateA % 2 : pick(2));
@@ -547,13 +554,15 @@ namespace VikingVillages
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
 		/// <param name="ratings">Each side's rating for a gate (see CityGateSides), or null to rate them all the
 		/// same</param>
+		/// <param name="ways">Whether each side has a way out for a gate with no farm (see PickGates), or null to give
+		/// one to the sides rated open</param>
 		/// <returns>The layout</returns>
-		public static Plan LaySmallest(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null)
+		public static Plan LaySmallest(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null, bool[] ways = null)
 		{
 			Plan best = null;
 			for (int i = 0; i < LayoutTries; i++)
 			{
-				Plan plan = Lay(plazaHalf, buildings, pick, ratings);
+				Plan plan = Lay(plazaHalf, buildings, pick, ratings, ways);
 				if (best == null || Smaller(plan, best))
 				{
 					best = plan;

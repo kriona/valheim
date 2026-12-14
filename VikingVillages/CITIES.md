@@ -110,7 +110,7 @@ What the design takes for granted unless you say otherwise:
 - A 1x1 wood floor, stone stair or wood stair on the ground at the edge of a blueprint - its outermost floors, stairs and walls on the ground, whatever its roof reaches out over - with a road past that edge, gets a stone path out to the road as wide as the piece, so the two meet (see [Cities](LOGIC.md#cities))
 - ✅With a boat moored by the city, a stone path leads from the nearest gate's road down to the dock (see [Boats](LOGIC.md#boats) in LOGIC.md)
 - The fields, pens and farmhouses are outside the gate
-- The city has 2 gates, or up to 4 where the ground is open, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
+- The city has 2 gates, or up to 4 where the ground past a side gives a way out, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
 - Every building, the walls and the gate are built from your PlanBuild blueprints, placed by the mod. Each blueprint comes with its size in meters
 - The city is laid out on north/east/south/west grid lines, built in this order:
   1. **The plaza**, with stone roads around it in a rectangle
@@ -120,7 +120,7 @@ What the design takes for granted unless you say otherwise:
      - By the water: any of it under the water
      - No farm: any of it out of the Plains or under the water, or standing more than 12 meters from the city's ground, the worst - every city has at least two sides with ground for a farm, which the first two gates take
 
-     The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, every other side whose ground is open gets a gate too - so a city open all around has 4 gates. A rough side or one by the water never gets more than the first two.
+     The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, every other side with a way out gets a gate too - a narrower, shorter strip than a farm takes, just past the gate's road out to where the moat's bank meets the world's ground, with no water, mountains or ground more than 12 meters from the city's under it, in any biome, even where no farm would fit - so a city with a way out on all four sides has 4 gates (see [Cities](LOGIC.md#cities) in LOGIC.md).
 
      The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
   3. **The buildings** - one tavern by the plaza, then the other tavern on the first gate's road and the barracks on the second's, each as near the plaza as it fits, then the rest, each where it keeps the city smallest - reaching least far from the plaza along the grid lines, then closest to it - so the city fills out to the corners of its walls rather than leaving them empty, and the four quarters between the roads come out of different sizes, the plaza off the middle of the walls. Each building takes the first free spot of these, in order:
