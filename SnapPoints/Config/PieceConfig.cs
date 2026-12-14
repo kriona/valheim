@@ -40,12 +40,12 @@ namespace SnapPoints
 			"## - false takes away all of the piece's snap points, so it never snaps",
 			"## - inherit leaves the piece's snap points as the game has them",
 			"",
-			"## Chests, resource stacks and piles, tables, benches, banners, armor stands, item stands and portals start as true, and everything else starts as inherit",
+			"## Chests, resource stacks and piles, tables, benches, banners, armor stands, item stands, portals and the Dvergr Wood Beam start as true, and everything else starts as inherit",
 		};
 
 		/// <summary>
-		/// Containers, resource stacks, tables, benches, banners, armor stands, item stands and portals - pieces that are built in rows and stacks, set to true
-		/// until the file says otherwise
+		/// Containers, resource stacks, tables, benches, banners, armor stands, item stands and portals - pieces that are built in rows and stacks - and the
+		/// Dvergr Wood Beam that More Vanilla Build Prefabs makes buildable, whose only snap points are at its ends, set to true until the file says otherwise
 		/// </summary>
 		private static readonly HashSet<string> defaultOn = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 		{
@@ -58,6 +58,7 @@ namespace SnapPoints
 			"ArmorStand", "ArmorStand_Female", "ArmorStand_Male",
 			"itemstand", "itemstandh",
 			"portal_wood", "portal_stone", "portal",
+			"dvergrprops_wood_beam",
 		};
 
 		/// <summary>

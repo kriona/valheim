@@ -17,7 +17,7 @@ namespace SnapPoints
 		internal static ManualLogSource Log;
 
 		/// <summary>
-		/// Watches the config file, which the build piece list also writes when the scene starts
+		/// Watches the config file, which the build piece list also writes when the world starts
 		/// </summary>
 		internal static ConfigWatcher Watcher;
 

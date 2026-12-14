@@ -10,6 +10,7 @@ Gives chests, resource stacks, tables, benches, banners, armor stands, item stan
 - Armor stands snap 1m apart with room for the armor, as well as close together by their bodies
 - Item stands line up in rows and grids on walls and floors, and snap to the corners of walls and floors
 - Portals snap side by side by their frames, so a portal hub lines up in a neat row
+- Dvergr Wood Beams from More Vanilla Build Prefabs snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
 - Cycle through the corners by hand with the game's snap point key (E) to pick which corner snaps
 	- You can disable snap points (hold Left Shift) to let you free-place a piece.
 
@@ -51,9 +52,9 @@ piece_chest_private = false ## Personal chest
 - `false` - takes away all of the piece's snap points
 - `inherit` - leaves the piece's snap points as the game's default
 
-Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands and the portals start as `true`, and everything else starts as `inherit`.
+Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands, the portals and the Dvergr Wood Beam from [More Vanilla Build Prefabs](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/) start as `true`, and everything else starts as `inherit`.
 
-Build pieces added by other mods are added to the file when Valheim loads.
+Build pieces added by other mods are added to the file when a world loads.
 
 ## Installation
 

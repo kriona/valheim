@@ -35,6 +35,19 @@ namespace SnapPoints
 		private static readonly string[] LidNames = { "lid corner 1", "lid corner 2", "lid corner 3", "lid corner 4" };
 
 		/// <summary>
+		/// Names of the snap points added around a piece's collider box with a gap left beside it, in the order from
+		/// GetSpacedCorners
+		/// </summary>
+		private static readonly string[] SpacedNames = { "spaced corner 1", "spaced corner 2", "spaced corner 3", "spaced corner 4" };
+
+		/// <summary>
+		/// The groups of snap points that only pair with points of their own group (see MatchGroup)
+		/// </summary>
+		private const int PlainGroup = 0;
+		private const int LidGroup = 1;
+		private const int SpacedGroup = 2;
+
+		/// <summary>
 		/// The farthest the lid corners sit in from the ends of a piece's collider box - two pieces snapped lid to lid
 		/// overlap by twice this, and the game won't place a chest that sinks more than 0.2m into another piece
 		/// </summary>
@@ -50,6 +63,16 @@ namespace SnapPoints
 			{ "piece_chest", "New/ironchesttop_closed" },
 			{ "piece_chest_private", "New/privatechesttop_closed" },
 			{ "piece_chest_blackmetal", "New/Closed/blackmetalchesttop_closed" },
+		};
+
+		/// <summary>
+		/// Pieces laid side by side with a gap between them, by prefab name, with the gap along each axis of the piece -
+		/// the Dvergr harbors lay their wood beams 1m apart, center to center, leaving 0.2m between their 0.8m wide
+		/// colliders, while their ends meet
+		/// </summary>
+		private static readonly Dictionary<string, Vector3> spacedGaps = new Dictionary<string, Vector3>(StringComparer.OrdinalIgnoreCase)
+		{
+			{ "dvergrprops_wood_beam", new Vector3(0f, 0f, 0.2f) },
 		};
 
 		/// <summary>
@@ -97,6 +120,11 @@ namespace SnapPoints
 		/// Lid end corner positions in each piece's local space by prefab name, null for pieces without a lid
 		/// </summary>
 		private static readonly Dictionary<string, Vector3[]> lidByPrefab = new Dictionary<string, Vector3[]>();
+
+		/// <summary>
+		/// Spaced corner positions in each piece's local space by prefab name, null for pieces without a gap
+		/// </summary>
+		private static readonly Dictionary<string, Vector3[]> spacedByPrefab = new Dictionary<string, Vector3[]>();
 
 		/// <summary>
 		/// The piece prefabs this mod has added snap points to, so they can be taken away again when the mod is turned
@@ -213,6 +241,7 @@ namespace SnapPoints
 				innerByPrefab[prefabName] = GetInnerCorners(prefab.transform, prefabName);
 				outerByPrefab[prefabName] = GetOuterCorners(corners, prefabName);
 				lidByPrefab[prefabName] = GetLidCorners(prefab.transform, corners, prefabName);
+				spacedByPrefab[prefabName] = ((corners != null && spacedGaps.TryGetValue(prefabName, out Vector3 gap)) ? GetSpacedCorners(corners[0], corners[6], gap) : null);
 				if (corners == null)
 				{
 					Plugin.Log.LogWarning(prefabName + " has no collider to place snap points around");
@@ -242,6 +271,35 @@ namespace SnapPoints
 			{
 				AddSnapPoints(root, LidNames, lid);
 			}
+			Vector3[] spaced = spacedByPrefab[prefabName];
+			if (spaced != null)
+			{
+				AddSnapPoints(root, SpacedNames, spaced);
+			}
+		}
+
+		/// <summary>
+		/// The four corners at the bottom of a piece's collider box, moved out by half the gap left beside it along each
+		/// axis, so two pieces snapped spaced corner to spaced corner sit the whole gap apart
+		/// </summary>
+		/// <param name="low">The collider box's low corner</param>
+		/// <param name="high">The collider box's high corner</param>
+		/// <param name="gap">The gap left between two pieces along each of the piece's axes</param>
+		/// <returns>The corners, in the order of the bottom corners from GetCorners</returns>
+		internal static Vector3[] GetSpacedCorners(Vector3 low, Vector3 high, Vector3 gap)
+		{
+			Vector3 half = gap * 0.5f;
+			float x1 = low.x - half.x;
+			float x2 = high.x + half.x;
+			float z1 = low.z - half.z;
+			float z2 = high.z + half.z;
+			return(new Vector3[]
+			{
+				new Vector3(x1, low.y, z1),
+				new Vector3(x2, low.y, z1),
+				new Vector3(x2, low.y, z2),
+				new Vector3(x1, low.y, z2)
+			});
 		}
 
 		/// <summary>
@@ -521,7 +579,7 @@ namespace SnapPoints
 		/// Whether a child is a snap point this mod added
 		/// </summary>
 		/// <param name="child">A direct child of a piece</param>
-		/// <returns>True for a snap point with one of the corner, inner corner, outer corner or lid corner names</returns>
+		/// <returns>True for a snap point with one of the corner, inner corner, outer corner, lid corner or spaced corner names</returns>
 		public static bool IsOwnSnapPoint(Transform child)
 		{
 			if (!child.CompareTag(SnapPointTag))
@@ -529,7 +587,7 @@ namespace SnapPoints
 				return(false);
 			}
 			string name = child.name;
-			return(Array.IndexOf(CornerNames, name) >= 0 || Array.IndexOf(InnerNames, name) >= 0 || Array.IndexOf(OuterNames, name) >= 0 || Array.IndexOf(LidNames, name) >= 0);
+			return(Array.IndexOf(CornerNames, name) >= 0 || Array.IndexOf(InnerNames, name) >= 0 || Array.IndexOf(OuterNames, name) >= 0 || Array.IndexOf(LidNames, name) >= 0 || Array.IndexOf(SpacedNames, name) >= 0);
 		}
 
 		/// <summary>
@@ -543,25 +601,34 @@ namespace SnapPoints
 		}
 
 		/// <summary>
-		/// Whether a child is one of the lid corner snap points this mod added
+		/// The group of snap points a point pairs with - lid corners only with lid corners, spaced corners only with
+		/// spaced corners, and every other point with the others
 		/// </summary>
-		/// <param name="child">A direct child of a piece</param>
-		/// <returns>True for a snap point with one of the lid corner names</returns>
-		public static bool IsOwnLidCorner(Transform child)
+		/// <param name="point">A snap point</param>
+		/// <returns>LidGroup, SpacedGroup or PlainGroup</returns>
+		public static int MatchGroup(Transform point)
 		{
-			return(child.CompareTag(SnapPointTag) && Array.IndexOf(LidNames, child.name) >= 0);
+			if (!point.CompareTag(SnapPointTag))
+			{
+				return(PlainGroup);
+			}
+			if (Array.IndexOf(LidNames, point.name) >= 0)
+			{
+				return(LidGroup);
+			}
+			return((Array.IndexOf(SpacedNames, point.name) >= 0) ? SpacedGroup : PlainGroup);
 		}
 
 		/// <summary>
-		/// Whether a piece has the lid corner snap points this mod adds
+		/// Whether a piece has snap points this mod adds that only pair with their own group - lid or spaced corners
 		/// </summary>
 		/// <param name="root">The piece's root transform</param>
-		/// <returns>True when any child is a lid corner</returns>
-		public static bool HasLidCorners(Transform root)
+		/// <returns>True when any child is a lid or spaced corner</returns>
+		public static bool HasMatchedCorners(Transform root)
 		{
 			for (int i = 0; i < root.childCount; i++)
 			{
-				if (IsOwnLidCorner(root.GetChild(i)))
+				if (MatchGroup(root.GetChild(i)) != PlainGroup)
 				{
 					return(true);
 				}
@@ -616,20 +683,30 @@ namespace SnapPoints
 	}
 
 	/// <summary>
-	/// Reads the config file and gives the pieces their snap points once the prefabs are registered, before any piece
-	/// is placed or loaded into the world
+	/// Reads the config file and gives the pieces their snap points once the world has started, before any piece is
+	/// placed or loaded into it
 	/// </summary>
-	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
-	public static class ZNetSceneAwakePatch
+	/// <remarks>
+	/// The prefabs are registered in ZNetScene.Awake, but some mods only make prefabs buildable as the world starts -
+	/// More Vanilla Build Prefabs turns its props into pieces in ZoneSystem.Start - so the pieces are read after that,
+	/// and after any other mod's patches of it
+	/// </remarks>
+	[HarmonyPatch(typeof(ZoneSystem), nameof(ZoneSystem.Start))]
+	public static class ZoneSystemStartPatch
 	{
 		/// <summary>
 		/// Passes the scene's prefabs to the build piece list, has the watcher take the file it writes as already read
 		/// so it isn't reported as a reload, then adds the snap points to the piece prefabs
 		/// </summary>
-		/// <param name="__instance">The scene that just started</param>
-		private static void Postfix(ZNetScene __instance)
+		[HarmonyPriority(Priority.Last)]
+		private static void Postfix()
 		{
-			PieceConfig.Load(__instance);
+			ZNetScene scene = ZNetScene.instance;
+			if (scene == null)
+			{
+				return;
+			}
+			PieceConfig.Load(scene);
 			Plugin.Watcher?.Remember();
 			Snapping.ApplyAll();
 		}
@@ -677,7 +754,7 @@ namespace SnapPoints
 	/// <summary>
 	/// Marks the snap point search for the placement ghost, so only that search leaves out the top corners, and keeps
 	/// a surface piece on the surface it is aimed at when it snaps to a wall or floor, and pairs a piece's lid corners
-	/// only with other lid corners
+	/// only with other lid corners and its spaced corners only with other spaced corners
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.FindClosestSnapPoints))]
 	public static class PlayerFindClosestSnapPointsPatch
@@ -694,7 +771,7 @@ namespace SnapPoints
 
 		/// <summary>
 		/// Starts leaving out top corners when the piece being placed can't be built on either, and runs the search
-		/// itself when the piece has lid corners
+		/// itself when the piece has lid or spaced corners
 		/// </summary>
 		/// <param name="__instance">The player placing the piece</param>
 		/// <param name="ghost">The placement ghost's transform</param>
@@ -706,17 +783,18 @@ namespace SnapPoints
 		private static bool Prefix(Player __instance, Transform ghost, float maxSnapDistance, ref Transform a, ref Transform b, ref bool __result)
 		{
 			SkipUnsupportedTops = !Snapping.Supports(ghost.gameObject);
-			if (!Snapping.HasLidCorners(ghost))
+			if (!Snapping.HasMatchedCorners(ghost))
 			{
 				return(true);
 			}
-			__result = FindLidPairs(__instance, ghost, maxSnapDistance, out a, out b);
+			__result = FindMatchedPairs(__instance, ghost, maxSnapDistance, out a, out b);
 			return(false);
 		}
 
 		/// <summary>
-		/// The game's search for the closest pair of snap points, pairing lid corners only with lid corners - a lid
-		/// corner snapped to a base corner would put the pieces halfway between base to base and lid to lid
+		/// The game's search for the closest pair of snap points, pairing each point only with points of its own group
+		/// (see Snapping.MatchGroup) - a lid corner snapped to a base corner would put the pieces halfway between base to
+		/// base and lid to lid, and a spaced corner snapped to a plain one would leave half the gap
 		/// </summary>
 		/// <param name="player">The player placing the piece</param>
 		/// <param name="ghost">The placement ghost's transform</param>
@@ -724,7 +802,7 @@ namespace SnapPoints
 		/// <param name="a">Set to the ghost's matched snap point</param>
 		/// <param name="b">Set to the matched snap point near the ghost</param>
 		/// <returns>Whether a pair was found</returns>
-		private static bool FindLidPairs(Player player, Transform ghost, float maxSnapDistance, out Transform a, out Transform b)
+		private static bool FindMatchedPairs(Player player, Transform ghost, float maxSnapDistance, out Transform a, out Transform b)
 		{
 			// The game's lists are filled the same way so the snap point picked by hand still indexes the ghost's list
 			List<Transform> own = player.m_tempSnapPoints1;
@@ -743,10 +821,10 @@ namespace SnapPoints
 				{
 					continue;
 				}
-				bool lid = Snapping.IsOwnLidCorner(own[i]);
+				int group = Snapping.MatchGroup(own[i]);
 				foreach (Transform point in near)
 				{
-					if (Snapping.IsOwnLidCorner(point) != lid)
+					if (Snapping.MatchGroup(point) != group)
 					{
 						continue;
 					}

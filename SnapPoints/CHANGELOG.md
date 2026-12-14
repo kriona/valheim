@@ -4,6 +4,8 @@
 - Faster snapping while building next to many pieces
 - Reading the config file after it's saved no longer writes it back, so a dedicated server sharing the game's config folder can't keep rewriting it
 - Added an Enabled setting
+- Build pieces from More Vanilla Build Prefabs can be given snap points
+- Dvergr Wood Beams snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
 
 ## 1.1.1
 - Support BepInEx Configuration Manager (reported by DB451)
