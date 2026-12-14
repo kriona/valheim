@@ -58,6 +58,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a merchant picked to come to a city by the road can always still come from there, and one picked to
+		/// come through a portal only while the hub has that portal joined
+		/// </summary>
+		[Fact]
+		public void ACityOriginStaysOpenWhileItsWayInDoes()
+		{
+			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Mistlands };
+			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Plains, portals));
+			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Ashlands, new List<int>()));
+			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mountains, portals));
+			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Swamp, portals));
+			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mountains, new List<int>()));
+		}
+
+		/// <summary>
 		/// Checks that a party arriving in the morning leaves in the afternoon of the same day
 		/// </summary>
 		[Fact]

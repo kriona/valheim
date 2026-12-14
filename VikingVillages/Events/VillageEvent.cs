@@ -44,6 +44,13 @@ namespace VikingVillages
 		public readonly int LastDayKey;
 
 		/// <summary>
+		/// On a farm's generator, the biome picked for the visitors of an event still to start to come from, and the day it
+		/// was picked on (see HeldOrigin)
+		/// </summary>
+		public readonly int OriginKey;
+		public readonly int OriginDayKey;
+
+		/// <summary>
 		/// A city's edition of an event - its chance a day, its cooldown, how many times a day a city rolls for it, each
 		/// roll on its own, and the time of day its window opens and closes, or -1 for the village's window (see
 		/// CITIES.md's Events)
@@ -93,6 +100,8 @@ namespace VikingVillages
 			WindowStart = windowStart;
 			WindowEnd = windowEnd;
 			LastDayKey = ("kriona.VikingVillages.eventLastDay." + id).GetStableHashCode();
+			OriginKey = ("kriona.VikingVillages.eventOrigin." + id).GetStableHashCode();
+			OriginDayKey = ("kriona.VikingVillages.eventOriginDay." + id).GetStableHashCode();
 			this.canStart = canStart;
 			this.start = start;
 		}
@@ -201,6 +210,41 @@ namespace VikingVillages
 		public long LastDay(Village village)
 		{
 			return(village.Zdo.GetLong(LastDayKey, -1L));
+		}
+
+		/// <summary>
+		/// Gets the biome picked today for the event's visitors to come from at a village, kept on the village so every
+		/// try that day, and the game that runs the village next, sends them from the same biome (see
+		/// EventRules.HeldOrigin)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="today">Today, by the world's clock</param>
+		/// <returns>The biome, by its index in VikingGear's tables, or -1 when none was picked today</returns>
+		public int HeldOrigin(Village village, long today)
+		{
+			return(EventRules.HeldOrigin(village.Zdo.GetInt(OriginKey, -1), village.Zdo.GetLong(OriginDayKey, -1L), today));
+		}
+
+		/// <summary>
+		/// Keeps the biome picked for the event's visitors to come from at a village, for its tries today
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="today">Today, by the world's clock</param>
+		/// <param name="origin">The biome, by its index in VikingGear's tables, or -1 for none</param>
+		public void HoldOrigin(Village village, long today, int origin)
+		{
+			village.Zdo.Set(OriginKey, origin);
+			village.Zdo.Set(OriginDayKey, today);
+		}
+
+		/// <summary>
+		/// Lets go of the biome kept for the event's visitors at a village once they've come, so the next of its events
+		/// picks its own
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		public void ReleaseOrigin(Village village)
+		{
+			village.Zdo.Set(OriginKey, -1);
 		}
 	}
 }

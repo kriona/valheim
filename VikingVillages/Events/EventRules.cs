@@ -151,6 +151,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the biome a visitor's event picked for them to come from on an earlier try today, kept for every try until
+		/// they come, so one held back on the road doesn't pick again and come through a city's portal instead - picking
+		/// again on each try would favor whichever way in is clear
+		/// </summary>
+		/// <param name="origin">The biome kept, by its index in VikingGear's tables, or -1 for none</param>
+		/// <param name="day">The day it was picked on</param>
+		/// <param name="today">Today</param>
+		/// <returns>The biome, or -1 when none was picked today</returns>
+		internal static int HeldOrigin(int origin, long day, long today)
+		{
+			return((origin >= 0 && day == today) ? origin : -1);
+		}
+
+		/// <summary>
 		/// Writes a time of day the way a clock shows it, for the debug text
 		/// </summary>
 		/// <param name="fraction">The time of day, from 0 at midnight to 1</param>

@@ -175,5 +175,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(1100L, EventRules.StaggerLeave(1050L, new List<long> { 1000L }, 100L));
 			Assert.Equal(1200L, EventRules.StaggerLeave(1050L, new List<long> { 1100L, 1000L }, 100L));
 		}
+
+		/// <summary>
+		/// Checks that the biome a visitor's event picked is kept for its tries on the day it was picked, and not on a later
+		/// day or once it has been let go of
+		/// </summary>
+		/// <param name="origin">The biome kept</param>
+		/// <param name="day">The day it was picked on</param>
+		/// <param name="today">Today</param>
+		/// <param name="expected">The biome the next try comes from, or -1 to pick again</param>
+		[Theory]
+		[InlineData(3, 12L, 12L, 3)]
+		[InlineData(0, 12L, 12L, 0)]
+		[InlineData(3, 11L, 12L, -1)]
+		[InlineData(-1, 12L, 12L, -1)]
+		[InlineData(3, -1L, 12L, -1)]
+		public void KeepsAnOriginForTheDayItWasPicked(int origin, long day, long today, int expected)
+		{
+			Assert.Equal(expected, EventRules.HeldOrigin(origin, day, today));
+		}
 	}
 }

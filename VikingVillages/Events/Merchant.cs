@@ -306,6 +306,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a merchant can still come to a city from a biome picked for it - by the road from the city's
+		/// biome or a harder one, and from an easier one only while the city's portal hub has a joined portal to it
+		/// </summary>
+		/// <param name="city">The city's biome</param>
+		/// <param name="origin">The biome picked</param>
+		/// <param name="portals">The biomes the hub's joined portals lead to</param>
+		/// <returns>True when it can</returns>
+		internal static bool CityOriginOpen(int city, int origin, List<int> portals)
+		{
+			return(origin >= city || portals.Contains(origin));
+		}
+
+		/// <summary>
 		/// Works out when a party arriving at a time leaves - at LeaveFraction of the day it arrives, or StayAtLeastHours
 		/// after it arrives when that's later
 		/// </summary>
