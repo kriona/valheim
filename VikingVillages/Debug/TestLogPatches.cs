@@ -293,8 +293,8 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Writes a living viking's hits on a village's noted pieces to the test log, on the client that owns the piece (see
-	/// VillageRecords.ReportHit)
+	/// Writes the hits on a village's noted pieces by monsters, players and anything else but living vikings to the test
+	/// log, on the client that owns the piece (see VillageRecords.ReportHit)
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Damage))]
 	public static class TestLogPieceHitPatch
@@ -323,7 +323,7 @@ namespace VikingVillages
 		{
 			if (__state > 0f && hit != null)
 			{
-				VillageRecords.ReportHit(__instance, hit.GetAttacker(), __state);
+				VillageRecords.ReportHit(__instance, hit, __state);
 			}
 		}
 	}

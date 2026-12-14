@@ -868,15 +868,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes to the log, in test or debug mode, a living viking's hit taking health from one of a village's noted
-		/// pieces - who hit it and at what job, the piece, the damage and the health left - counting it by prefab
+		/// Writes to the log, in test or debug mode, a hit taking health from one of a village's noted pieces by a
+		/// monster, a player or anything else but a living viking, whose hits leave a village's pieces whole (see
+		/// VillagePieceHits) - who hit it and what it was after, the piece, the damage and the health before and after -
+		/// counting it by the piece's prefab and by who hit it
 		/// </summary>
 		/// <param name="wear">The piece hit</param>
-		/// <param name="attacker">Who hit it, or null</param>
+		/// <param name="hit">The hit</param>
 		/// <param name="before">The piece's health before the hit</param>
-		public static void ReportHit(WearNTear wear, Character attacker, float before)
+		public static void ReportHit(WearNTear wear, HitData hit, float before)
 		{
-			if (!(TestLog.On || Player.m_debugMode) || wear == null || !VikingCore.IsLivingViking(attacker))
+			Character attacker = ((hit != null) ? hit.GetAttacker() : null);
+			if (!(TestLog.On || Player.m_debugMode) || wear == null || attacker == null || VikingCore.IsLivingViking(attacker))
 			{
 				return;
 			}
@@ -896,11 +899,31 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				TestLog.Count("Noted pieces hit by vikings", name);
-				string job = (attacker.TryGetComponent(out VillageLife life) ? life.LogJob() : "not a village's");
-				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + job + ") hits the " + name + " at " + position.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + " for " + (before - after).ToString("F0") + ", " + ((after > 0f) ? "leaving it " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" : "destroying it"));
+				TestLog.Count("Noted pieces hit", name);
+				TestLog.Count("Noted pieces hit, by who hit them", Utils.GetPrefabName(attacker.gameObject));
+				string health = " from " + before.ToString("F0") + " to " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" + ((after > 0f) ? "" : ", destroying it");
+				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + HitAim(attacker, wear) + ") hits the " + name + " at " + position.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + " for " + (before - after).ToString("F0") + " (" + hit.m_hitType + ")," + health);
 				return;
 			}
+		}
+
+		/// <summary>
+		/// Describes what a creature hitting a piece was after, for the log - the piece itself or another piece, for a
+		/// monster going for the pieces it breaks, or the creature its AI targets
+		/// </summary>
+		/// <param name="attacker">Who hit the piece</param>
+		/// <param name="wear">The piece hit</param>
+		/// <returns>The description, like "its target" or "after Ulf at (4200, 37, 5333)"</returns>
+		private static string HitAim(Character attacker, WearNTear wear)
+		{
+			BaseAI ai = attacker.GetBaseAI();
+			StaticTarget aimed = ((ai is MonsterAI monster) ? monster.GetStaticTarget() : null);
+			if (aimed != null)
+			{
+				return((aimed.gameObject == wear.gameObject) ? "its target" : "not its target - after the " + Utils.GetPrefabName(aimed.gameObject) + " at " + aimed.transform.position.ToString("F1"));
+			}
+			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
+			return((target != null) ? "not its target - after " + TestLog.Name(target) : "not its target - after nothing");
 		}
 
 		/// <summary>

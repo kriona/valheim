@@ -7,8 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The butcher knife a village from the Mountains on keeps in its chests for its vikings to slaughter its
 	/// livestock with - taken out for each slaughter and put back after, repaired at the forge first when it's worn,
-	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - and the critical hit a viking's blow
-	/// on its own village's livestock always lands as
+	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - the critical hit a viking's blow on its
+	/// own village's livestock always lands as, and the animal it gives up when its swings keep landing on the
+	/// village's pieces
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -65,6 +66,74 @@ namespace VikingVillages
 		private bool AfterFoe()
 		{
 			return(ai.m_targetCreature != null && !Slaughtering(ai.m_targetCreature));
+		}
+
+		/// <summary>
+		/// How long a viking's swings at the livestock it's slaughtering can keep landing on a village's pieces, with the
+		/// animal taking no hit, before it gives the animal up, in seconds - one standing up on its pen's wall, say, which
+		/// every swing meets first (see SlaughterSwingsBlocked)
+		/// </summary>
+		internal const float SlaughterBlockedTime = 10f;
+
+		/// <summary>
+		/// When a swing of the viking's at the livestock it's slaughtering first landed on a village's piece since the
+		/// animal last lost health, or -1 when none has, and the animal's health when last looked at
+		/// </summary>
+		private float sparedSince = -1f;
+		private float sparedPreyHealth;
+
+		/// <summary>
+		/// Notes the viking's hit on a village's piece, which leaves it whole (see VillagePieceHits.SparesPiece), when it
+		/// came while the viking was after the livestock it's slaughtering
+		/// </summary>
+		public void NoteSparedSwing()
+		{
+			if (sparedSince < 0f && ai != null && Slaughtering(ai.m_targetCreature))
+			{
+				sparedSince = Time.time;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking's swings at the livestock it's slaughtering have kept landing on a village's pieces
+		/// for SlaughterBlockedTime seconds
+		/// </summary>
+		/// <param name="since">When the first of them landed on a piece since the animal last lost health, or -1 when
+		/// none has</param>
+		/// <param name="now">The time now</param>
+		/// <returns>True when they have</returns>
+		internal static bool SwingsBlocked(float since, float now)
+		{
+			return(since >= 0f && now - since >= SlaughterBlockedTime);
+		}
+
+		/// <summary>
+		/// Checks whether the viking's swings at the livestock it's slaughtering have kept landing on a village's pieces
+		/// for SlaughterBlockedTime seconds without the animal losing any health (see SwingsBlocked) - starting the count
+		/// over whenever it loses some, or the viking goes after another
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <param name="fresh">True when the viking has just gone after it</param>
+		/// <returns>True when they have</returns>
+		private bool SlaughterSwingsBlocked(Character animal, bool fresh)
+		{
+			float health = animal.GetHealth();
+			if (fresh || health < sparedPreyHealth)
+			{
+				sparedSince = -1f;
+			}
+			sparedPreyHealth = health;
+			if (!SwingsBlocked(sparedSince, Time.time))
+			{
+				return(false);
+			}
+			TestLog.Count("Slaughters given up", "swings landing on the village's pieces");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - its swings have landed on the village's pieces for " + SlaughterBlockedTime.ToString("F0") + "s without hurting it");
+			}
+			sparedSince = -1f;
+			return(true);
 		}
 
 		/// <summary>
