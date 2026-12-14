@@ -1353,6 +1353,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking counts as someone to shoot a tough monster only with a bow, within 30 meters of it and
+		/// with its shot at it not blocked with nowhere to shoot it from - one that hasn't weighed a shot yet counting
+		/// </summary>
+		/// <param name="hasBow">Whether it has a bow</param>
+		/// <param name="distance">How far it is from the monster, in meters</param>
+		/// <param name="blocked">Whether its shot is blocked with nowhere to shoot from</param>
+		/// <param name="expected">Whether it counts</param>
+		[Theory]
+		[InlineData(true, 10f, false, true)]
+		[InlineData(true, 30f, false, true)]
+		[InlineData(true, 30.1f, false, false)]
+		[InlineData(true, 100f, false, false)]
+		[InlineData(true, 10f, true, false)]
+		[InlineData(false, 10f, false, false)]
+		public void CountsAShooterOnlyWithAShot(bool hasBow, float distance, bool blocked, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CountsAsShooter(hasBow, distance, blocked));
+		}
+
+		/// <summary>
+		/// Checks that a viking turns on a monster coming at it or hurting it only when it's more than 3 meters nearer
+		/// than the enemy it's after - a lox 4 meters off over one 18 meters off down in a moat, but not one about as
+		/// far as its enemy, nor one farther
+		/// </summary>
+		/// <param name="attackerDistance">How far the monster is, in meters</param>
+		/// <param name="targetDistance">How far its enemy is, in meters</param>
+		/// <param name="expected">Whether it turns on the monster</param>
+		[Theory]
+		[InlineData(4f, 18f, true)]
+		[InlineData(14.9f, 18f, true)]
+		[InlineData(15f, 18f, false)]
+		[InlineData(18f, 18f, false)]
+		[InlineData(20f, 18f, false)]
+		public void TurnsOnANearerAttacker(float attackerDistance, float targetDistance, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.SwitchesTo(attackerDistance, targetDistance));
+		}
+
+		/// <summary>
 		/// Checks that a viking charges once enough have gathered, and once charging keeps on while it's no more than one
 		/// short - with 6 needed, 5 gathered doesn't start it but keeps it going, and 4 stops it
 		/// </summary>

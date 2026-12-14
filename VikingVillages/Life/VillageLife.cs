@@ -2512,6 +2512,10 @@ namespace VikingVillages
 					ai.LookAt(target.GetCenterPoint());
 					return(true);
 				}
+				long turnStart = PerfLog.Start();
+				SwitchToNearerAttacker();
+				PerfLog.End(PerfLog.LifeGroup, "turning on nearer attackers", turnStart);
+				target = ai.m_targetCreature;
 				// A zombie still getting up can't be hurt, so the viking fights another enemy it can, or else stands
 				// ready by the zombie and strikes once it's up
 				if (ZombieState.IsRising(target))

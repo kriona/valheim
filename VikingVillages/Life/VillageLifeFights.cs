@@ -338,7 +338,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes an enemy that hurt the viking, so it stops what it's doing and chases them past its leash, no longer
-		/// leaving it alone when it's a tough monster it let go (see LetGo)
+		/// leaving it alone when it's a tough monster it let go (see LetGo), and turns on it when it's nearer than the
+		/// enemy the viking is after (see TurnOnAttacker)
 		/// </summary>
 		/// <param name="attacker">Who hurt it, or null</param>
 		public void OnHurt(Character attacker)
@@ -356,6 +357,7 @@ namespace VikingVillages
 			{
 				grudge = attacker;
 				grudgeUntil = Time.time + GrudgeTime;
+				TurnOnAttacker(attacker, "hurting it");
 			}
 		}
 

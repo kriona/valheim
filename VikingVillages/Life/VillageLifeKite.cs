@@ -83,8 +83,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far each step a viking keeping away from a tough monster takes, in meters, how far it turns off straight
-		/// away when it's cornered, in degrees, and how far from a tough monster a fellow who can shoot counts as there
-		/// to shoot it, in meters
+		/// away when it's cornered, in degrees, and how far from a tough monster the viking or a fellow who can shoot
+		/// counts as there to shoot it, in meters
 		/// </summary>
 		private const float KiteStep = 4f;
 		private const float KiteTurn = 70f;
@@ -1047,27 +1047,146 @@ namespace VikingVillages
 		private float nextJoinCheck;
 
 		/// <summary>
-		/// Checks whether the viking or one of its fellows within ShooterRange of a monster can shoot it
+		/// How far around the viking it looks for a monster coming at it while it fights another, in meters - as far as a
+		/// lox sees - how often it looks, in seconds, and how much nearer than the enemy it's after that monster has to be
+		/// for it to turn on it, in meters, so two coming at it from much the same distance don't turn it back and forth
+		/// </summary>
+		private const float AttackerScanRange = 25f;
+		private const float AttackerCheckInterval = 0.5f;
+		private const float AttackerSwitchMargin = 3f;
+
+		/// <summary>
+		/// When the viking next looks for a monster coming at it (see SwitchToNearerAttacker), in Time.time seconds
+		/// </summary>
+		private float nextAttackerCheck;
+
+		/// <summary>
+		/// The characters SwitchToNearerAttacker looks through, kept between its calls
+		/// </summary>
+		private static readonly List<Character> attackerSearch = new List<Character>();
+
+		/// <summary>
+		/// Turns the viking on the nearest monster within AttackerScanRange coming at it - one whose AI is after it - when
+		/// that's nearer than the enemy it's after (see TurnOnAttacker), every AttackerCheckInterval seconds while it
+		/// fights, so it keeps clear of, lures or fights the one about to reach it rather than one farther off, like a lox
+		/// down in a moat while another walks up behind it
+		/// </summary>
+		private void SwitchToNearerAttacker()
+		{
+			if (Time.time < nextAttackerCheck || ai == null || ai.m_targetCreature == null)
+			{
+				return;
+			}
+			nextAttackerCheck = Time.time + AttackerCheckInterval;
+			List<Character> near = attackerSearch;
+			near.Clear();
+			Character.GetCharactersInRange(transform.position, AttackerScanRange, near);
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character other in near)
+			{
+				if (other == humanoid || other == ai.m_targetCreature || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
+				{
+					continue;
+				}
+				BaseAI theirs = other.GetBaseAI();
+				if (theirs == null || theirs.GetTargetCreature() != humanoid)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(other.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = other;
+					nearestDistance = distance;
+				}
+			}
+			if (nearest != null)
+			{
+				TurnOnAttacker(nearest, "coming at it");
+			}
+		}
+
+		/// <summary>
+		/// Turns the viking on a monster coming at it or hurting it in place of the enemy it's after, when the monster is
+		/// enough nearer (see SwitchesTo) - not one that isn't its enemy, one it can't reach (see OutOfReach) or one no
+		/// game runs (see RunByNobody) - writing it to the log, counted
+		/// </summary>
+		/// <param name="attacker">The monster</param>
+		/// <param name="why">Why it turns on it, for the log, like "coming at it"</param>
+		private void TurnOnAttacker(Character attacker, string why)
+		{
+			Character target = ((ai != null) ? ai.m_targetCreature : null);
+			if (target == null || attacker == null || attacker == target || attacker.IsDead() || !BaseAI.IsEnemy(humanoid, attacker) || RunByNobody(attacker) || OutOfReach(attacker))
+			{
+				return;
+			}
+			float attackerDistance = Vector3.Distance(attacker.transform.position, transform.position);
+			float targetDistance = Vector3.Distance(target.transform.position, transform.position);
+			if (!SwitchesTo(attackerDistance, targetDistance))
+			{
+				return;
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Turn: " + LogName() + " turns from " + TestLog.Name(target) + ", " + targetDistance.ToString("F0") + "m off, to " + TestLog.Name(attacker) + ", " + attackerDistance.ToString("F0") + "m off and " + why + " - " + LogDoing());
+				TestLog.Count("Turned on a nearer monster, by why", why);
+			}
+			Engage(attacker);
+		}
+
+		/// <summary>
+		/// Checks whether a viking turns on a monster coming at it or hurting it in place of the enemy it's after - when
+		/// the monster is more than AttackerSwitchMargin nearer
+		/// </summary>
+		/// <param name="attackerDistance">How far the monster is from the viking, in meters</param>
+		/// <param name="targetDistance">How far the enemy it's after is, in meters</param>
+		/// <returns>True when it turns on the monster</returns>
+		internal static bool SwitchesTo(float attackerDistance, float targetDistance)
+		{
+			return(attackerDistance + AttackerSwitchMargin < targetDistance);
+		}
+
+		/// <summary>
+		/// Checks whether the viking or one of its PC fellows can shoot a monster (see CountsAsShooter) - with a bow,
+		/// within ShooterRange of it, and with a shot at it, or not yet having weighed one (see ShotBlockedAt)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when one can</returns>
 		private bool ShootersNear(Character monster)
 		{
-			if (HasBow(humanoid))
-			{
-				return(true);
-			}
 			List<Character> near = shooterSearch;
 			near.Clear();
 			Character.GetCharactersInRange(monster.transform.position, ShooterRange, near);
 			foreach (Character other in near)
 			{
-				if (other != humanoid && !other.IsDead() && VikingCore.IsPCViking(other) && HasBow(other))
+				if (other.IsDead() || (other != humanoid && !VikingCore.IsPCViking(other)))
+				{
+					continue;
+				}
+				VillageLife life = ((other == humanoid) ? this : other.GetComponent<VillageLife>());
+				bool blocked = (life != null && life.ShotBlockedAt(monster));
+				if (CountsAsShooter(HasBow(other), Vector3.Distance(other.transform.position, monster.transform.position), blocked))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a viking counts as someone to shoot a monster - it has a bow, it's within ShooterRange of the
+		/// monster, and its shot at it isn't blocked with nowhere to shoot it from, as one that hasn't weighed a shot at
+		/// it yet still counts
+		/// </summary>
+		/// <param name="hasBow">Whether the viking has a bow</param>
+		/// <param name="distance">How far it is from the monster, in meters</param>
+		/// <param name="blocked">Whether its shot at the monster is blocked with nowhere to shoot it from (see
+		/// ShotBlockedAt)</param>
+		/// <returns>True when it counts</returns>
+		internal static bool CountsAsShooter(bool hasBow, float distance, bool blocked)
+		{
+			return(hasBow && distance <= ShooterRange && !blocked);
 		}
 
 		/// <summary>

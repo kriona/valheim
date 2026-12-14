@@ -66,12 +66,13 @@ namespace VikingVillages
 		private bool shotBlocked;
 
 		/// <summary>
-		/// The spot the archer is moving to for a clear shot, whether it has one, and when it next looks for one, in
-		/// Time.time seconds
+		/// The spot the archer is moving to for a clear shot, whether it has one, when it next looks for one, in
+		/// Time.time seconds, and whether its last look while its shot was blocked found none
 		/// </summary>
 		private Vector3 shotSpot;
 		private bool hasShotSpot;
 		private float nextShotSpotSearch;
+		private bool shotNoSpot;
 
 		/// <summary>
 		/// What the archer last wrote it did about a blocked shot, and at whom (see LogShot)
@@ -128,6 +129,7 @@ namespace VikingVillages
 				}
 				shotBlocked = false;
 				hasShotSpot = false;
+				shotNoSpot = false;
 				return(false);
 			}
 			shotBlocked = true;
@@ -135,6 +137,7 @@ namespace VikingVillages
 			{
 				nextShotSpotSearch = Time.time + ShotSpotSearchInterval;
 				hasShotSpot = FindShotSpot(target, setup, out shotSpot);
+				shotNoSpot = !hasShotSpot;
 				LogShot(target, (hasShotSpot ? "moves to " + shotSpot.ToString("F1") + " for a clear shot" : "finds no spot with a clear shot, so it closes in"));
 			}
 			if (hasShotSpot)
@@ -170,6 +173,18 @@ namespace VikingVillages
 			shotBlocked = false;
 			hasShotSpot = false;
 			nextShotSpotSearch = 0f;
+			shotNoSpot = false;
+		}
+
+		/// <summary>
+		/// Checks whether the archer's shot at an enemy is blocked with nowhere to shoot it from - its last weighing of a
+		/// shot at that enemy found too few of its arrows would hit, and its look for a spot with a clear shot found none
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it is</returns>
+		internal bool ShotBlockedAt(Character enemy)
+		{
+			return(enemy != null && shotTarget == enemy && shotBlocked && shotNoSpot);
 		}
 
 		/// <summary>
