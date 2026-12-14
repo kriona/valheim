@@ -543,5 +543,81 @@ namespace VikingVillages.Tests
 			Assert.Equal(-1, VillageLife.RebuildPick(new List<StepKind> { StepKind.Ready, StepKind.Impossible }));
 			Assert.Equal(-1, VillageLife.RebuildPick(new List<StepKind>()));
 		}
+
+		/// <summary>
+		/// Makes what a village has for building back two lost windmills - plenty of stone, some iron, a forge and the
+		/// nails given
+		/// </summary>
+		/// <param name="nails">How many iron nails it has</param>
+		/// <returns>The holdings</returns>
+		private static VillageHoldings WindmillHoldings(int nails)
+		{
+			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.Plains };
+			holdings.AddStation("forge", 2);
+			holdings.Put("Stone", 100);
+			holdings.Put("Iron", 10);
+			holdings.Put("IronNails", nails);
+			return(holdings);
+		}
+
+		/// <summary>
+		/// Lists two lost windmills as missing pieces, each taking stone and iron nails besides its wood
+		/// </summary>
+		/// <returns>The pieces, each its prefab hash and what it takes</returns>
+		private static List<KeyValuePair<int, List<KeyValuePair<string, int>>>> TwoWindmills()
+		{
+			List<KeyValuePair<string, int>> needs = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Stone", 20), new KeyValuePair<string, int>("IronNails", 30) };
+			return(new List<KeyValuePair<int, List<KeyValuePair<string, int>>>> { new KeyValuePair<int, List<KeyValuePair<string, int>>>(1, needs), new KeyValuePair<int, List<KeyValuePair<string, int>>>(1, needs) });
+		}
+
+		/// <summary>
+		/// Makes a book that also crafts iron nails from iron at the forge, 10 a craft
+		/// </summary>
+		/// <returns>The book</returns>
+		private static ResourceBook MakeNailBook()
+		{
+			ResourceBook book = MakeBook();
+			Craft(book, "IronNails", "forge", 2, 10, ("Iron", 1));
+			return(book);
+		}
+
+		/// <summary>
+		/// Checks that with the nails for only one of two lost windmills, the first's are set aside for it and the
+		/// village works toward the second's by crafting more
+		/// </summary>
+		[Fact]
+		public void SecondLostWindmillPlannedWithWhatsLeft()
+		{
+			VillageHoldings holdings = WindmillHoldings(30);
+			int index = VillageLife.PlanRebuild(MakeNailBook(), holdings, TwoWindmills(), out PlanStep step);
+			Assert.Equal(1, index);
+			Assert.Equal(StepKind.Craft, step.Kind);
+			Assert.Equal("IronNails", step.Item);
+			Assert.Equal(0, holdings.Count("IronNails"));
+			Assert.Equal(80, holdings.Count("Stone"));
+		}
+
+		/// <summary>
+		/// Checks that with the nails for both lost windmills there's nothing to work toward
+		/// </summary>
+		[Fact]
+		public void BothLostWindmillsAtHandNeedNothing()
+		{
+			int index = VillageLife.PlanRebuild(MakeNailBook(), WindmillHoldings(60), TwoWindmills(), out PlanStep step);
+			Assert.Equal(-1, index);
+			Assert.Null(step);
+		}
+
+		/// <summary>
+		/// Checks that with no nails at all the first lost windmill is the one worked toward, and the second of the same
+		/// kind isn't planned again
+		/// </summary>
+		[Fact]
+		public void FirstLostWindmillWorkedTowardWithNoNails()
+		{
+			int index = VillageLife.PlanRebuild(MakeNailBook(), WindmillHoldings(0), TwoWindmills(), out PlanStep step);
+			Assert.Equal(0, index);
+			Assert.Equal(StepKind.Craft, step.Kind);
+		}
 	}
 }

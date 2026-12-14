@@ -193,7 +193,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the next thing a village does toward its goal, worked out from what it has now
+		/// Gets the next thing a village does toward its goal, worked out from what it has now - for building back its
+		/// missing pieces, planned the way the goal was picked (see RebuildStep), so a second piece of the same kind is
+		/// worked toward once the first's materials are at hand
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The step, or null when it has no goal or the game hasn't loaded what's needed to plan it</returns>
@@ -205,17 +207,16 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			if (prefab.StartsWith(BuildGoalPrefix))
+			{
+				return(RebuildStep(village, book, RebuildHoldings(village), out string _));
+			}
 			GoalCandidate goal = GoalNeeds(prefab, village.Zdo.GetInt(GoalQualityKey, 1));
 			if (goal == null)
 			{
 				return(null);
 			}
-			VillageHoldings holdings = HoldingsOf(village);
-			if (prefab.StartsWith(BuildGoalPrefix))
-			{
-				AddBossStore(holdings, village);
-			}
-			return(ResourcePlanner.Next(book, holdings, goal.Needs));
+			return(ResourcePlanner.Next(book, HoldingsOf(village), goal.Needs));
 		}
 
 		/// <summary>
@@ -239,12 +240,14 @@ namespace VikingVillages
 		/// and one the village can't get what it takes for, like a barrel's hoop it hasn't the coins for, which it goes
 		/// for the coins for instead (see VillageQuests.HoopsChoice). A piece whose next step is a quest, like the
 		/// training dummy's ectoplasm, waits while a later one has a step the village takes at home (see RebuildPick),
-		/// so a windmill's iron nails are made rather than waiting on a quest that may be long in coming. Each prefab is
-		/// planned once
+		/// so a windmill's iron nails are made rather than waiting on a quest that may be long in coming. What a piece
+		/// whose materials are at hand takes is set aside for it, so a second lost windmill is planned with what's left
+		/// (see PlanRebuild)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
-		/// <param name="holdings">What the village has, with its hidden store (see AddBossStore)</param>
+		/// <param name="holdings">What the village has to build with (see RebuildHoldings), taken from as pieces are
+		/// planned</param>
 		/// <param name="piece">Set to the piece's prefab name, or null</param>
 		/// <returns>The step, or null when no missing piece needs anything the village can get</returns>
 		private static PlanStep RebuildStep(Village village, ResourceBook book, VillageHoldings holdings, out string piece)
@@ -256,36 +259,75 @@ namespace VikingVillages
 				more.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
 				missing.AddRange(more);
 			}
-			HashSet<int> planned = new HashSet<int>();
-			List<PlanStep> steps = new List<PlanStep>();
-			List<string> pieces = new List<string>();
+			Dictionary<int, List<KeyValuePair<string, int>>> needsOf = new Dictionary<int, List<KeyValuePair<string, int>>>();
+			List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces = new List<KeyValuePair<int, List<KeyValuePair<string, int>>>>();
 			foreach (PieceRecord record in missing)
 			{
-				if (!planned.Add(record.Prefab))
+				if (!needsOf.TryGetValue(record.Prefab, out List<KeyValuePair<string, int>> needs))
+				{
+					needs = BuildNeeds(record.Prefab);
+					needsOf[record.Prefab] = needs;
+				}
+				pieces.Add(new KeyValuePair<int, List<KeyValuePair<string, int>>>(record.Prefab, needs));
+			}
+			int index = PlanRebuild(book, holdings, pieces, out PlanStep step);
+			if (index < 0)
+			{
+				return(null);
+			}
+			piece = RecordName(missing[index]);
+			return(step);
+		}
+
+		/// <summary>
+		/// Plans toward building back missing pieces, in the order they're built back - each piece whose materials are at
+		/// hand has them set aside for it, taken out of what the village has, so the next piece of the same kind is
+		/// planned with what's left, and the first that isn't is planned once for each kind - picking the piece the
+		/// village works toward (see RebuildPick). Planning stops at the first step taken at home, which is the one taken
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has to build with, taken from</param>
+		/// <param name="pieces">Each missing piece's prefab hash and what it takes besides its wood, in the order they're
+		/// built back</param>
+		/// <param name="step">Set to the next step toward the piece picked, or null</param>
+		/// <returns>The index of the piece picked, or -1 for none</returns>
+		internal static int PlanRebuild(ResourceBook book, VillageHoldings holdings, List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces, out PlanStep step)
+		{
+			step = null;
+			HashSet<int> planned = new HashSet<int>();
+			List<PlanStep> steps = new List<PlanStep>();
+			List<int> indices = new List<int>();
+			for (int i = 0; i < pieces.Count; i++)
+			{
+				List<KeyValuePair<string, int>> needs = pieces[i].Value;
+				if (needs.Count == 0 || planned.Contains(pieces[i].Key))
 				{
 					continue;
 				}
-				List<KeyValuePair<string, int>> needs = BuildNeeds(record.Prefab);
-				if (needs.Count == 0)
+				PlanStep next = ResourcePlanner.Next(book, holdings, needs);
+				if (next.Kind == StepKind.Ready)
 				{
+					foreach (KeyValuePair<string, int> need in needs)
+					{
+						holdings.Put(need.Key, -need.Value);
+					}
 					continue;
 				}
-				PlanStep step = ResourcePlanner.Next(book, holdings, needs);
-				steps.Add(step);
-				pieces.Add(RecordName(record));
-				// The first step taken at home is the one taken, so nothing past it needs planning
-				if (step.Kind != StepKind.Ready && step.Kind != StepKind.Impossible && step.Kind != StepKind.Quest)
+				planned.Add(pieces[i].Key);
+				steps.Add(next);
+				indices.Add(i);
+				if (next.Kind != StepKind.Impossible && next.Kind != StepKind.Quest)
 				{
 					break;
 				}
 			}
-			int pick = RebuildPick(steps.ConvertAll((PlanStep step) => step.Kind));
+			int pick = RebuildPick(steps.ConvertAll((PlanStep each) => each.Kind));
 			if (pick < 0)
 			{
-				return(null);
+				return(-1);
 			}
-			piece = pieces[pick];
-			return(steps[pick]);
+			step = steps[pick];
+			return(indices[pick]);
 		}
 
 		/// <summary>
@@ -345,9 +387,7 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
-			VillageHoldings building = holdings.Copy();
-			AddBossStore(building, village);
-			PlanStep step = RebuildStep(village, book, building, out string piece);
+			PlanStep step = RebuildStep(village, book, RebuildHoldings(village), out string piece);
 			if (step != null)
 			{
 				prefab = BuildGoalPrefix + piece;
@@ -758,10 +798,25 @@ namespace VikingVillages
 			}
 			if (!frameHoldings.TryGetValue(village, out VillageHoldings holdings))
 			{
-				holdings = ListHoldings(village);
+				holdings = ListHoldings(village, true);
 				frameHoldings[village] = holdings;
 			}
 			return(holdings.Copy());
+		}
+
+		/// <summary>
+		/// Works out what a village has to build back its missing pieces with - what it has (see HoldingsOf) but for what
+		/// lies on the ground, the way a viking building one back takes only what it carries and what's in the chests (see
+		/// HasBuildNeeds), so something lying where no one can get to it is made again rather than waited on, with the
+		/// boss drops in its hidden store (see AddBossStore)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>What it has, of its own to change</returns>
+		private static VillageHoldings RebuildHoldings(Village village)
+		{
+			VillageHoldings holdings = ListHoldings(village, false);
+			AddBossStore(holdings, village);
+			return(holdings);
 		}
 
 		/// <summary>
@@ -775,8 +830,9 @@ namespace VikingVillages
 		/// Works out what a village has to work with (see HoldingsOf)
 		/// </summary>
 		/// <param name="village">The village</param>
+		/// <param name="groundDrops">Whether the items lying in the village count</param>
 		/// <returns>What it has</returns>
-		private static VillageHoldings ListHoldings(Village village)
+		private static VillageHoldings ListHoldings(Village village, bool groundDrops)
 		{
 			VillageHoldings holdings = new VillageHoldings();
 			foreach (Container chest in VillageChests(village))
@@ -830,11 +886,14 @@ namespace VikingVillages
 					holdings.AddStation(Utils.GetPrefabName(spawner.gameObject), 1);
 				}
 			}
-			foreach (ItemDrop drop in ItemDrop.s_instances)
+			if (groundDrops)
 			{
-				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
+				foreach (ItemDrop drop in ItemDrop.s_instances)
 				{
-					holdings.Put(PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
+					if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
+					{
+						holdings.Put(PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
+					}
 				}
 			}
 			foreach (KeyValuePair<string, int> station in holdings.Stations)
