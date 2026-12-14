@@ -221,7 +221,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks food the viking has reached, the same as a player picking it, so it grows back as usual - carried for a
-		/// chest rather than dropped, and counted as gathered in the test log's totals and the village's food ledger
+		/// chest rather than dropped, and counted as gathered in the test log's totals. The forage job notes it in the
+		/// village's food ledger, since what's picked on the road is eaten there rather than brought home
 		/// </summary>
 		/// <remarks>
 		/// It picks as much as a player would - scaled by the world's resource rate, unless the pickable isn't scaled -
@@ -246,7 +247,6 @@ namespace VikingVillages
 			}
 			int carried = Pick(pickable, food);
 			TestLog.Count("Gathered", TestLog.ItemName(food), carried);
-			FoodLedger.In(village, "gathered", food, carried);
 			return(carried);
 		}
 
@@ -450,7 +450,10 @@ namespace VikingVillages
 					{
 						return(false);
 					}
+					// Read before the pick, which destroys what doesn't grow back
+					ItemDrop.ItemData gives = ForageItem(target);
 					int got = life.PickForage(target, only);
+					FoodLedger.In(life.village, "gathered", gives, got);
 					// Only food picked counts as food found around the village, not flint, stone or what the cauldron takes
 					if (got > 0 && VikingFood.IsFood(ForageFood(target)))
 					{
