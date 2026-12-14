@@ -265,7 +265,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a navmesh tile from its sources the way the game does, with the roof colliders among them moved into
-		/// the roof area
+		/// the roof area and the pieces to sit on in a village kept a body's width clear of (see ChairBlockers)
 		/// </summary>
 		/// <param name="data">The tile's navmesh data</param>
 		/// <param name="buildSettings">The agent's build settings</param>
@@ -289,6 +289,14 @@ namespace VikingVillages
 			catch (Exception error)
 			{
 				Plugin.Log.LogWarning("Couldn't fit the fires' path blockers to their flames in a navmesh tile: " + error);
+			}
+			try
+			{
+				ChairBlockers.AddAll(sources, new Bounds(data.position + localBounds.center, localBounds.size));
+			}
+			catch (Exception error)
+			{
+				Plugin.Log.LogWarning("Couldn't keep the navmesh clear of the seats in a navmesh tile: " + error);
 			}
 			try
 			{
@@ -471,7 +479,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="collider">The collider</param>
 		/// <returns>The eight corners</returns>
-		private static Vector3[] Corners(Collider collider)
+		internal static Vector3[] Corners(Collider collider)
 		{
 			Bounds local;
 			Transform frame = collider.transform;

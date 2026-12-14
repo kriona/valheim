@@ -51,6 +51,14 @@ namespace VikingVillages
 		private const float SidestepArrive = 0.15f;
 
 		/// <summary>
+		/// How far above and below a path's corner the floor under it is looked for, and how much room over it a body
+		/// needs to stand there - the navmesh's humanoid height - in meters (see CornerNote)
+		/// </summary>
+		private const float CornerAbove = 0.5f;
+		private const float CornerBelow = 0.5f;
+		private const float CornerHeadroom = 1.8f;
+
+		/// <summary>
 		/// Looks for somewhere to step aside to when the viking, held up on its walk along its AI's path, is wedged
 		/// against something (see Sidesteps.Wedged) - the spot around it on its navmesh, on the floor it stands on, that
 		/// it has room to walk straight to and stand at and has a straight way on to the path's next corner over the
@@ -135,7 +143,7 @@ namespace VikingVillages
 						outcome += (slid ? "and slides round " + piece + ", to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
 					}
 				}
-				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + target.ToString("F1") + ", its way to its path's corner at " + corner.ToString("F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", " + outcome);
+				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + target.ToString("F1") + ", its way to its path's corner at " + corner.ToString("F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
 			}
 			if (!found && !slid)
 			{
@@ -146,6 +154,30 @@ namespace VikingVillages
 			sidestepUntil = Time.time + SidestepTime;
 			sidestepSlid = slid;
 			return(true);
+		}
+
+		/// <summary>
+		/// Names what's under and over a path's corner a viking is held up short of, for the log, and counts the corners by
+		/// whether a piece over them leaves a body room to stand - which tells a navmesh running under something low,
+		/// like a stair's underside, from one running onto a piece from its side or up to a thin piece's edge
+		/// </summary>
+		/// <param name="corner">The path's corner</param>
+		/// <returns>The words, like "on the wood_floor at (...), 0.0m below it, the wood_stair at (...) 0.8m over the
+		/// corner"</returns>
+		private string CornerNote(Vector3 corner)
+		{
+			string under;
+			if (Physics.Raycast(corner + Vector3.up * CornerAbove, Vector3.down, out RaycastHit hit, CornerAbove + CornerBelow, hopMask, QueryTriggerInteraction.Ignore))
+			{
+				under = "on the " + ColliderName(hit.collider) + " at " + hit.point.ToString("F1") + ", " + (corner.y - hit.point.y).ToString("F1") + "m below it";
+			}
+			else
+			{
+				under = "over nothing within " + CornerBelow.ToString("F1") + "m";
+			}
+			bool low = Physics.Raycast(corner + Vector3.up * HeadroomFrom, Vector3.up, CornerHeadroom - HeadroomFrom, hopMask, QueryTriggerInteraction.Ignore);
+			TestLog.Count("Path corners vikings were held up short of, by the room over them", (low ? "a piece lower than a body over it" : "room for a body over it"));
+			return(under + ", " + OverheadNote(corner, HeadroomFrom, "the corner"));
 		}
 
 		/// <summary>
