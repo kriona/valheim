@@ -453,7 +453,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes the time since the last snapshot - how much of each frame went on the vikings' AI, and then the
-		/// costliest sections - and starts adding up from nothing again
+		/// costliest sections - to the run's file alone (see TestLog.WriteInfo), and starts adding up from nothing again
 		/// </summary>
 		public static void Report()
 		{
@@ -461,15 +461,15 @@ namespace VikingVillages
 			double seconds = (double)(now - since) / Stopwatch.Frequency;
 			double frequency = Stopwatch.Frequency;
 			double average = ((vikingFrames > 0) ? vikingTicks / frequency / vikingFrames : 0.0);
-			Plugin.Log.LogInfo("Perf: the vikings' AI took " + Milliseconds(average) + "ms a frame on average and " + Milliseconds(vikingWorstFrame / frequency) + "ms at most, over " + vikingFrames + " frames");
-			Plugin.Log.LogInfo("Perf: " + CollectionsLine(System.GC.CollectionCount(0) - collectionsSince, seconds, heapGrowth, Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong()));
+			TestLog.WriteInfo("Perf: the vikings' AI took " + Milliseconds(average) + "ms a frame on average and " + Milliseconds(vikingWorstFrame / frequency) + "ms at most, over " + vikingFrames + " frames");
+			TestLog.WriteInfo("Perf: " + CollectionsLine(System.GC.CollectionCount(0) - collectionsSince, seconds, heapGrowth, Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong()));
 			foreach (string line in Lines(sections, seconds, Stopwatch.Frequency, ReportMost))
 			{
-				Plugin.Log.LogInfo("Perf: " + line);
+				TestLog.WriteInfo("Perf: " + line);
 			}
 			foreach (string line in AllocationLines(sections, seconds, ReportAllocatingMost))
 			{
-				Plugin.Log.LogInfo("Perf: allocated by " + line);
+				TestLog.WriteInfo("Perf: allocated by " + line);
 			}
 			Clear();
 			since = now;

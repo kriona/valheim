@@ -503,6 +503,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes an info line to the run's file alone, when one is going, the way the plugin's info lines are written
+		/// there - for the snapshot's, the totals' and the perf report's lines, hundreds at a time, which would hold up the
+		/// frame they're written in going through the BepInEx console and LogOutput.log as well
+		/// </summary>
+		/// <param name="text">The line</param>
+		internal static void WriteInfo(string text)
+		{
+			WriteLine(BepInEx.Logging.LogLevel.Info, text);
+		}
+
+		/// <summary>
 		/// Checks whether a line starts with the time, the way Stamp writes it, like "[14:02:37 "
 		/// </summary>
 		/// <param name="text">The line</param>
@@ -690,16 +701,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the totals, a line for each category
+		/// Writes the totals, a line for each category, to the run's file alone (see WriteInfo)
 		/// </summary>
 		/// <param name="when">When they're written, for the first line</param>
 		private static void WriteTotals(string when)
 		{
 			double minutes = (DateTime.Now - runStarted).TotalMinutes;
-			Plugin.Log.LogInfo("Totals " + when + ", over the " + minutes.ToString("F0") + " minutes since " + runStarted.ToString("HH:mm:ss") + ":");
+			WriteInfo("Totals " + when + ", over the " + minutes.ToString("F0") + " minutes since " + runStarted.ToString("HH:mm:ss") + ":");
 			foreach (string line in totals.Lines())
 			{
-				Plugin.Log.LogInfo("Totals - " + line);
+				WriteInfo("Totals - " + line);
 			}
 		}
 
@@ -1094,14 +1105,14 @@ namespace VikingVillages
 		/// Writes a line on how the game runs - frames, hitches, objects and exceptions since the last one - then one for
 		/// each loaded village and each viking this client has loaded, and then the totals, and writes the run's file out
 		/// to disk - then how long it took, and how long its villages and vikings took by their own parts (see
-		/// SnapshotClock)
+		/// SnapshotClock). Its info lines go to the run's file alone (see WriteInfo)
 		/// </summary>
 		private static void Snapshot()
 		{
 			long started = System.Diagnostics.Stopwatch.GetTimestamp();
 			float average = ((frames > 0) ? frameTime / frames : 0f);
 			string fps = ((average > 0f) ? (1f / average).ToString("F0") : "?");
-			Plugin.Log.LogInfo("Snapshot: " + fps + " fps on average, slowest frame " + (worstFrame * 1000f).ToString("F0") + "ms, " + hitches + " hitches - " + ZDOMan.instance.NrOfObjects() + " ZDOs, " + ZNetScene.instance.m_instances.Count + " objects loaded, " + ItemDrop.s_instances.Count + " items lying loaded, " + VillageLife.All.Count + " vikings loaded - " + PlayerPlace());
+			WriteInfo("Snapshot: " + fps + " fps on average, slowest frame " + (worstFrame * 1000f).ToString("F0") + "ms, " + hitches + " hitches - " + ZDOMan.instance.NrOfObjects() + " ZDOs, " + ZNetScene.instance.m_instances.Count + " objects loaded, " + ItemDrop.s_instances.Count + " items lying loaded, " + VillageLife.All.Count + " vikings loaded - " + PlayerPlace());
 			frames = 0;
 			frameTime = 0f;
 			worstFrame = 0f;
@@ -1130,7 +1141,7 @@ namespace VikingVillages
 			{
 				string line = "Snapshot of the village at " + village.Farm.ToString("F0") + ": " + DescribeVillage(village);
 				SnapshotClock.Switch(SnapshotClock.VillageWriting);
-				Plugin.Log.LogInfo(line);
+				WriteInfo(line);
 				SnapshotClock.Switch(-1);
 			}
 			SnapshotClock.End();
@@ -1144,7 +1155,7 @@ namespace VikingVillages
 					SnapshotClock.Switch(SnapshotClock.VikingSummaryRest);
 					string line = "Snapshot of " + life.LogName() + ": " + life.LogSnapshot();
 					SnapshotClock.Switch(SnapshotClock.VikingWriting);
-					Plugin.Log.LogInfo(line);
+					WriteInfo(line);
 					SnapshotClock.Switch(-1);
 				}
 			}
@@ -1153,18 +1164,18 @@ namespace VikingVillages
 			string walksBack = VillageLife.DescribeCityReturns();
 			if (walksBack.Length > 0)
 			{
-				Plugin.Log.LogInfo("Snapshot of walks back: " + walksBack);
+				WriteInfo("Snapshot of walks back: " + walksBack);
 			}
 			at = SnapshotPart(parts, ref part, at);
 			foreach (string line in VillageTravel.DescribeQueue())
 			{
-				Plugin.Log.LogInfo("Snapshot of travel: " + line);
+				WriteInfo("Snapshot of travel: " + line);
 			}
 			at = SnapshotPart(parts, ref part, at);
 			string neighbors = NeighborNews.Describe();
 			if (neighbors.Length > 0)
 			{
-				Plugin.Log.LogInfo("Snapshot of neighbor news: " + neighbors);
+				WriteInfo("Snapshot of neighbor news: " + neighbors);
 			}
 			at = SnapshotPart(parts, ref part, at);
 			WriteTotals("so far");
@@ -1172,9 +1183,9 @@ namespace VikingVillages
 			Flush();
 			at = SnapshotPart(parts, ref part, at);
 			long frequency = System.Diagnostics.Stopwatch.Frequency;
-			Plugin.Log.LogInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, SnapshotParts, parts, frequency));
-			Plugin.Log.LogInfo("Timing: snapshot's villages took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "villages")], SnapshotClock.VillageParts, villageParts, frequency));
-			Plugin.Log.LogInfo("Timing: snapshot's vikings took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "vikings")], SnapshotClock.VikingParts, vikingParts, frequency));
+			WriteInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, SnapshotParts, parts, frequency));
+			WriteInfo("Timing: snapshot's villages took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "villages")], SnapshotClock.VillageParts, villageParts, frequency));
+			WriteInfo("Timing: snapshot's vikings took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "vikings")], SnapshotClock.VikingParts, vikingParts, frequency));
 		}
 
 		/// <summary>
