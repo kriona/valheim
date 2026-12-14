@@ -619,6 +619,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the eating and resting the viking does as its own work (see FindOwnWork) - a city viking first eating
+		/// the day's food it restocked from home (see EatOwnInCity), then when it's wounded, eating from a chest and then
+		/// resting by the fire until it's rested, then eating to keep its foods up while there's food enough to go around
+		/// (see FoodToSpare)
+		/// </summary>
+		/// <returns>The job, or null when it doesn't eat or rest now</returns>
+		private Job FindEatWork()
+		{
+			// A city viking eats the day's food it restocked from home before going to a chest for more
+			EatOwnInCity();
+			if (Wounded())
+			{
+				Container pantry = ((Time.time >= eatAgainAt) ? FindFoodChest(false) : null);
+				if (pantry != null)
+				{
+					return(new EatJob(this, pantry, false));
+				}
+				if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+				{
+					return(new GatherJob(this, true));
+				}
+			}
+			// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each
+			// again once it has nearly run out, on the weakest food that does it good - otherwise the food is left for
+			// the wounded
+			if (Time.time >= eatAgainAt && FoodToSpare())
+			{
+				Container pantry = FindFoodChest(true);
+				if (pantry != null)
+				{
+					return(new EatJob(this, pantry, true));
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Finds the viking's own work, most needed first - leaving on a quest of its village it's on (see
 		/// FindQuestWork), then when it's wounded, eating from a chest and then resting by the
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
@@ -673,35 +710,12 @@ namespace VikingVillages
 			{
 				return(quest);
 			}
-			if (own)
-			{
-				// A city viking eats the day's food it restocked from home before going to a chest for more
-				EatOwnInCity();
-				if (Wounded())
-				{
-					Container pantry = ((Time.time >= eatAgainAt) ? FindFoodChest(false) : null);
-					if (pantry != null)
-					{
-						return(new EatJob(this, pantry, false));
-					}
-					if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
-					{
-						return(new GatherJob(this, true));
-					}
-				}
-				// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each
-				// again once it has nearly run out, on the weakest food that does it good - otherwise the food is left for
-				// the wounded
-				if (Time.time >= eatAgainAt && FoodToSpare())
-				{
-					Container pantry = FindFoodChest(true);
-					if (pantry != null)
-					{
-						return(new EatJob(this, pantry, true));
-					}
-				}
-			}
+			Job eat = (own ? FindEatWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "eating", start);
+			if (eat != null)
+			{
+				return(eat);
+			}
 			// In freezing weather it keeps out of the cold, rather than working out in it until it freezes
 			if (own && VikingWeather.FreezingFor(humanoid))
 			{

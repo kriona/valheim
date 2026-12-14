@@ -101,10 +101,12 @@ namespace VikingVillages
 			{
 				return(known);
 			}
+			long start = PerfLog.Start();
 			FieldLook look = new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>() };
 			if (village.IsCity())
 			{
 				LookAtCityFields(village, look);
+				PerfLog.End(PerfLog.FindGroup, "fields: look at a city's", start);
 			}
 			else
 			{
@@ -118,6 +120,7 @@ namespace VikingVillages
 						LookAtSpot(look, spot, loaded);
 					}
 				}
+				PerfLog.End(PerfLog.FindGroup, "fields: look at a village's", start);
 			}
 			fieldLooks[village.Zdo.m_uid] = look;
 			return(look);

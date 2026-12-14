@@ -88,6 +88,12 @@ namespace VikingVillages
 		private const float VineReach = 1f;
 
 		/// <summary>
+		/// The colliders found around a spot while checking whether something grows there (see Growing), kept between
+		/// checks so a look over a whole field makes no new lists
+		/// </summary>
+		private static readonly Collider[] growingHits = new Collider[64];
+
+		/// <summary>
 		/// The covering circles a plot is kept clear of paths with - how far apart along it and how far out each reaches
 		/// past the fence, in meters
 		/// </summary>
@@ -605,9 +611,19 @@ namespace VikingVillages
 		{
 			Crops.Crop crop = Crops.Find(spot.Crop);
 			bool vine = (crop != null && crop.Vine);
-			Collider[] hits = Physics.OverlapSphere(spot.Position + Vector3.up * 0.3f, (vine ? VineReach : SpotReach) + 0.3f);
-			foreach (Collider hit in hits)
+			Vector3 middle = spot.Position + Vector3.up * 0.3f;
+			float radius = (vine ? VineReach : SpotReach) + 0.3f;
+			// A full buffer may have left colliders out, so the spot is looked at again with a list of every one
+			int count = Physics.OverlapSphereNonAlloc(middle, radius, growingHits);
+			Collider[] hits = growingHits;
+			if (count >= growingHits.Length)
 			{
+				hits = Physics.OverlapSphere(middle, radius);
+				count = hits.Length;
+			}
+			for (int i = 0; i < count; i++)
+			{
+				Collider hit = hits[i];
 				if (hit == null)
 				{
 					continue;
