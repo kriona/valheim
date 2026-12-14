@@ -386,6 +386,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking stands on the steps of one of the linked runs or hops over them (see
+		/// LadderRuns.OverRungs)
+		/// </summary>
+		/// <param name="point">Where it stands</param>
+		/// <param name="link">Set to the run's link, its foot at the floor below and its head at the floor above</param>
+		/// <returns>True when it's climbing one</returns>
+		public static bool OverLadder(Vector3 point, out LadderRuns.Ladder link)
+		{
+			foreach (LadderRuns.Ladder each in links)
+			{
+				if (LadderRuns.OverRungs(each, point))
+				{
+					link = each;
+					return(true);
+				}
+			}
+			link = default(LadderRuns.Ladder);
+			return(false);
+		}
+
+		/// <summary>
 		/// Gets how many corners at the start of a viking's path its bend around fires leaves where they are (see
 		/// FireSafety.BendPath) - the end of the run it's on the rungs of, when that's its path's first corner, since it
 		/// climbs there along the run before walking on, and a corner moved or put before it would leave its path
@@ -471,16 +492,32 @@ namespace VikingVillages
 			Vector3 end = LadderRuns.EndToward(link, target);
 			ai.m_lastFindPathTarget = target;
 			ai.m_lastFindPathTime = Time.time;
-			bool found = (Pathfinding.instance != null && Pathfinding.instance.GetPath(end, target, ai.m_path, ai.m_pathAgentType));
-			if (found && (ai.m_path.Count == 0 || Vector3.Distance(ai.m_path[0], end) > LadderRuns.LinkEndReach))
-			{
-				ai.m_path.Insert(0, end);
-			}
+			bool found = FindFromRunEnd(link, target, ai.m_path, ai.m_pathAgentType);
 			ai.m_lastFindPathResult = found;
 			TestLog.Count("Ladder paths", (found ? "found from the end of the run a viking was on" : "not found from the end of the run a viking was on"));
 			if (TestLog.On || Player.m_debugMode)
 			{
 				LogPathFromRunEnd(ai, link, end, target, found);
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds the way from a run's end toward a spot (see LadderRuns.EndToward) into a path, with that end first, for a
+		/// viking on or over the run's rungs to climb there along the run before walking on
+		/// </summary>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="target">The spot</param>
+		/// <param name="path">Set to the path's corners</param>
+		/// <param name="agent">The agent the viking walks as</param>
+		/// <returns>True when it found a way</returns>
+		public static bool FindFromRunEnd(LadderRuns.Ladder link, Vector3 target, List<Vector3> path, Pathfinding.AgentType agent)
+		{
+			Vector3 end = LadderRuns.EndToward(link, target);
+			bool found = (Pathfinding.instance != null && Pathfinding.instance.GetPath(end, target, path, agent));
+			if (found && (path.Count == 0 || Vector3.Distance(path[0], end) > LadderRuns.LinkEndReach))
+			{
+				path.Insert(0, end);
 			}
 			return(found);
 		}

@@ -53,6 +53,12 @@ namespace VikingVillages
 		internal const float OnRunLift = 0.3f;
 
 		/// <summary>
+		/// How far above a run's slope a viking can be and still be over its steps, in meters - as high as it rises as it
+		/// hops from step to step (see OverRungs)
+		/// </summary>
+		internal const float OverRunHop = 1.5f;
+
+		/// <summary>
 		/// How hard a viking on a ladder is steered back toward its middle, against the way along it, when it's as far
 		/// to the side as OnRunSide
 		/// </summary>
@@ -256,6 +262,33 @@ namespace VikingVillages
 		/// <returns>True when it's on the steps</returns>
 		internal static bool OnRungs(Ladder link, Vector3 point)
 		{
+			return(WithinRungs(link, point, OnRunSlope));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on the steps of a link's ladders or in a hop over them (see OnRungs) - up to
+		/// OverRunHop above their slope rather than OnRunSlope, so a viking hopping from step to step is still on its way
+		/// along them
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="point">Where a viking stands</param>
+		/// <returns>True when it's on the steps or over them</returns>
+		internal static bool OverRungs(Ladder link, Vector3 point)
+		{
+			return(WithinRungs(link, point, OverRunHop));
+		}
+
+		/// <summary>
+		/// Checks whether a point is over a link's ladders, seen from above, between where they start and end, no more
+		/// than OnRunSlope below their slope and no more than a height above it, and off the floor at their foot (see
+		/// OnRungs)
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="point">Where a viking stands</param>
+		/// <param name="above">How far above the slope it can be, in meters</param>
+		/// <returns>True when it is</returns>
+		private static bool WithinRungs(Ladder link, Vector3 point, float above)
+		{
 			float along = Along(link, point, out float side);
 			float start = FootClear;
 			float end = Length(link) - HeadClear;
@@ -264,7 +297,7 @@ namespace VikingVillages
 				return(false);
 			}
 			float slope = link.Foot.y + (along - start) / (end - start) * (link.Head.y - link.Foot.y);
-			return(Mathf.Abs(point.y - slope) <= OnRunSlope && point.y - link.Foot.y >= OnRunLift);
+			return(slope - point.y <= OnRunSlope && point.y - slope <= above && point.y - link.Foot.y >= OnRunLift);
 		}
 
 		/// <summary>

@@ -108,6 +108,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking hopping up a ladder's steps, up to a meter and a half above their slope, is over them,
+		/// as one on them is, while one on the floor at its foot, beside it, past its head or higher over it isn't
+		/// </summary>
+		[Fact]
+		public void TellsAVikingHoppingOverALadder()
+		{
+			LadderRuns.Ladder link = LinkOver(Stepladder(0f, 0f, 0f));
+			Assert.True(LadderRuns.OverRungs(link, new Vector3(0f, 1f, 0f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 2f, 0f)));
+			Assert.True(LadderRuns.OverRungs(link, new Vector3(0f, 2f, 0f)));
+			Assert.True(LadderRuns.OverRungs(link, new Vector3(0.3f, 2.4f, 0f)));
+			Assert.False(LadderRuns.OverRungs(link, new Vector3(0f, 2.6f, 0f)));
+			Assert.False(LadderRuns.OverRungs(link, new Vector3(0f, 0f, 0.5f)));
+			Assert.False(LadderRuns.OverRungs(link, new Vector3(1f, 2f, 0f)));
+			Assert.False(LadderRuns.OverRungs(link, new Vector3(0f, 2.5f, -1.3f)));
+			Assert.False(LadderRuns.OverRungs(link, new Vector3(0f, 0.3f, 0f)));
+		}
+
+		/// <summary>
 		/// Checks that a viking on a ladder moves straight along it - up when it was moving toward its head at all, down
 		/// when moving sideways or back - bent back toward its middle when off to one side, at the speed it was moving
 		/// </summary>

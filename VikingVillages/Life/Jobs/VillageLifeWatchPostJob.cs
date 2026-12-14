@@ -107,12 +107,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For the log (see ClimbText) - when the viking last climbed rather than walked, in Time.time seconds, whether
-		/// the climbing path's last search found a whole way, looked at only in test or debug mode, and whether it stood
-		/// on a ladder's rungs then, which keeps the path it has
+		/// the climbing path's last search found a whole way, looked at only in test or debug mode, whether it stood on or
+		/// over a ladder's rungs then, which keeps the path it has, and the run's end the path's last search started from,
+		/// or infinity when it started where the viking stood
 		/// </summary>
 		private float climbedAt = -1f;
 		private bool climbWhole;
 		private bool climbOnLadder;
+		private Vector3 climbFromEnd = Vector3.positiveInfinity;
 
 		/// <summary>
 		/// How long a Watch viking that found no way up to its spot, or gave up its walk there, keeps watch on the ground
@@ -590,7 +592,7 @@ namespace VikingVillages
 			bool lately = (climbFound && Time.time - climbedAt < ClimbKeepTime && Vector3.Distance(climbSearchedFor, spot) < ClimbSearchMove);
 			float above = spot.y - position.y;
 			float across = Utils.DistanceXZ(position, spot);
-			if (!ClimbsToward(above, across, lately, LadderLinks.OnLadder(position, out _)) && !ClimbsFromUnder(above, across, reach, lately))
+			if (!ClimbsToward(above, across, lately, LadderLinks.OverLadder(position, out _)) && !ClimbsFromUnder(above, across, reach, lately))
 			{
 				return(false);
 			}
@@ -609,7 +611,8 @@ namespace VikingVillages
 		/// <param name="across">How far it is from the viking seen from above, in meters</param>
 		/// <param name="climbingThereLately">Whether the viking has been climbing toward the spot within ClimbKeepTime,
 		/// its search having found a way</param>
-		/// <param name="onRungs">Whether the viking stands on a linked ladder run's rungs (see LadderLinks.OnLadder)</param>
+		/// <param name="onRungs">Whether the viking stands on a linked ladder run's rungs or hops over them (see
+		/// LadderLinks.OverLadder)</param>
 		/// <returns>True when it climbs</returns>
 		internal static bool ClimbsToward(float above, float across, bool climbingThereLately, bool onRungs)
 		{
@@ -704,7 +707,10 @@ namespace VikingVillages
 		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs,
 		/// dropping those before it so it never turns back to one it has passed. The path is searched for the spot
 		/// itself, and searched again every ClimbSearchInterval seconds or once the spot moves ClimbSearchMove, but kept
-		/// while the viking is on a ladder's rungs (see ClimbPathKept)
+		/// while the viking is on a ladder's rungs or hopping over them (see ClimbPathKept and LadderLinks.OverLadder) - and
+		/// searched there from the run's end toward the spot (see LadderLinks.FindFromRunEnd), since a search from where
+		/// it stands starts at the nearest navmesh, the floor at the ladder's foot or one beside the ladder across its
+		/// rail, and would turn it back down or into the rail
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="run">True to run</param>
@@ -713,14 +719,25 @@ namespace VikingVillages
 		private bool ClimbToward(Vector3 spot, bool run, out Vector3 corner)
 		{
 			corner = spot;
-			climbOnLadder = LadderLinks.OnLadder(transform.position, out _);
+			Vector3 position = transform.position;
+			climbOnLadder = LadderLinks.OverLadder(position, out LadderRuns.Ladder link);
 			if (!ClimbPathKept(climbSearchedAt, climbSearchedFor, Time.time, spot, climbOnLadder, climbFound))
 			{
 				climbSearchedAt = Time.time;
 				climbSearchedFor = spot;
 				climbPath.Clear();
-				climbFound = (Pathfinding.instance != null && Pathfinding.instance.GetPath(transform.position, spot, climbPath, ai.m_pathAgentType));
-				climbWhole = (climbFound && (TestLog.On || Player.m_debugMode) && Pathfinding.instance.HavePath(transform.position, spot, ai.m_pathAgentType));
+				climbFromEnd = (climbOnLadder ? LadderRuns.EndToward(link, spot) : Vector3.positiveInfinity);
+				Vector3 from = (climbOnLadder ? climbFromEnd : position);
+				if (climbOnLadder)
+				{
+					climbFound = LadderLinks.FindFromRunEnd(link, spot, climbPath, ai.m_pathAgentType);
+					TestLog.Count("Climbing paths searched from a run's end, by where the viking was", (LadderLinks.OnLadder(position, out _) ? "on its rungs" : "hopping over its rungs"));
+				}
+				else
+				{
+					climbFound = (Pathfinding.instance != null && Pathfinding.instance.GetPath(position, spot, climbPath, ai.m_pathAgentType));
+				}
+				climbWhole = (climbFound && (TestLog.On || Player.m_debugMode) && Pathfinding.instance.HavePath(from, spot, ai.m_pathAgentType));
 			}
 			if (!climbFound || !DropPassedCorners(climbPath, transform.position, ClimbCornerReach))
 			{
@@ -798,11 +815,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the viking's climbing path for the log (see GoUp) - the spot, whether its last search found a whole
-		/// way, only part of one or none, how many corners are left, the one it walks toward, how long ago it was searched,
-		/// and whether the viking stands on a ladder's rungs, which keeps the path
+		/// way, only part of one or none, how many corners are left, the one it walks toward, how long ago it was searched
+		/// and from where, and whether the viking stands on or hops over a ladder's rungs, which keeps the path
 		/// </summary>
 		/// <returns>The words, like "climbing its own path to (...), a whole way, 6 corners left, next 1.2m away and 0.8m
-		/// above at (...), searched 0.4s ago, off the ladders"</returns>
+		/// above at (...), searched 0.4s ago from where it stood, off the ladders"</returns>
 		private string ClimbText()
 		{
 			string found = (climbFound ? (climbWhole ? "a whole way" : "only part of a way") : "no way found");
@@ -812,7 +829,9 @@ namespace VikingVillages
 				Vector3 corner = climbPath[0];
 				next = "next " + Utils.DistanceXZ(corner, transform.position).ToString("F1") + "m away and " + (corner.y - transform.position.y).ToString("F1") + "m above at " + corner.ToString("F1");
 			}
-			return("climbing its own path to " + climbSearchedFor.ToString("F1") + ", " + found + ", " + climbPath.Count + " corners left, " + next + ", searched " + (Time.time - climbSearchedAt).ToString("F1") + "s ago, " + (climbOnLadder ? "on a ladder's rungs, keeping the path until it's off" : "off the ladders"));
+			string from = (float.IsPositiveInfinity(climbFromEnd.x) ? "from where it stood" : "from the end of the run it was on at " + climbFromEnd.ToString("F1"));
+			string ladder = (climbOnLadder ? ((LadderLinks.OnLadder(transform.position, out _) ? "on" : "hopping over") + " a ladder's rungs, keeping the path until it's off") : "off the ladders");
+			return("climbing its own path to " + climbSearchedFor.ToString("F1") + ", " + found + ", " + climbPath.Count + " corners left, " + next + ", searched " + (Time.time - climbSearchedAt).ToString("F1") + "s ago " + from + ", " + ladder);
 		}
 
 		/// <summary>
