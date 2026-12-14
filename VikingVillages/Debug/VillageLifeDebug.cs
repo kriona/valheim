@@ -114,7 +114,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what sets the viking apart from the rest of its village, for the debug hover text - whether it's the
-		/// village's joker (see VillageJoker)
+		/// village's joker (see VillageJoker) and whether it's one of its Providers (see VillageProviders)
 		/// </summary>
 		/// <returns>Its traits, or "none"</returns>
 		private string DescribePersonality()
@@ -123,6 +123,10 @@ namespace VikingVillages
 			if (VillageJoker.IsJoker(humanoid))
 			{
 				traits.Add("the village's joker, telling puns in half the talks it starts");
+			}
+			if (VillageProviders.IsProvider(humanoid))
+			{
+				traits.Add("a Provider, seeing to the village's food first");
 			}
 			return(((traits.Count > 0) ? string.Join(", ", traits) : "none"));
 		}

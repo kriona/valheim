@@ -628,7 +628,8 @@ namespace VikingVillages
 		/// meal at the cauldron (see FindMealWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
-		/// slaughter for it (see FindFoodWork), then a path for a house added for a player's bed (see FindPathWork), then
+		/// slaughter for it (see FindFoodWork), then for a Provider until the chests are well stocked its food work (see
+		/// FindProviderWork), then a path for a house added for a player's bed (see FindPathWork), then
 		/// the nearest damaged piece of the village to repair, then
 		/// its own gear to repair at the
 		/// workbench or forge when a piece of it has worn down to GearWornShare, then the village's bonfire or campfire to
@@ -809,6 +810,13 @@ namespace VikingVillages
 			if (food != null)
 			{
 				return(food);
+			}
+			// A village's Providers go on getting food ahead of the upkeep until its chests are well stocked
+			Job provide = (own ? FindProviderWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "provider", start);
+			if (provide != null)
+			{
+				return(provide);
 			}
 			// A new house's path comes ahead of the village's upkeep - one viking at a time makes it, leaving the rest to
 			// the upkeep - and waits out a thunderstorm, while light rain doesn't put it off

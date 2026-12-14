@@ -133,10 +133,11 @@ namespace VikingVillages
 		/// enough free vikings to go with it (see FreeHunters)
 		/// </summary>
 		/// <param name="wanted">The prefab name of what the prey has to drop, or null for any prey</param>
+		/// <param name="food">True to take only prey that drops food, like meat (see QuestLoot.DropsFood)</param>
 		/// <returns>True when it could</returns>
-		private bool CanLeadParty(string wanted)
+		private bool CanLeadParty(string wanted, bool food = false)
 		{
-			return(GroupHunts() && FreeHunters().Count >= PartyMin - 1 && FindPrey(false, wanted, false, true) != null);
+			return(GroupHunts() && FreeHunters().Count >= PartyMin - 1 && FindPrey(false, wanted, false, true, food) != null);
 		}
 
 		/// <summary>
@@ -144,11 +145,12 @@ namespace VikingVillages
 		/// leader, each of them taking up the party's hunt (see HuntParty)
 		/// </summary>
 		/// <param name="wanted">The prefab name of what the prey has to drop, or null for any prey</param>
+		/// <param name="food">True to take only prey that drops food, like meat (see QuestLoot.DropsFood)</param>
 		/// <returns>The leader's job, or null when there's no prey or too few to go</returns>
-		private Job LeadParty(string wanted)
+		private Job LeadParty(string wanted, bool food = false)
 		{
 			List<VillageLife> free = FreeHunters();
-			Character target = ((free.Count >= PartyMin - 1) ? FindPrey(false, wanted, false, true) : null);
+			Character target = ((free.Count >= PartyMin - 1) ? FindPrey(false, wanted, false, true, food) : null);
 			if (target == null)
 			{
 				return(null);
@@ -159,10 +161,10 @@ namespace VikingVillages
 				VillageLife member = free[i];
 				party.Members.Add(member);
 				member.StopJobFor("joining a hunting party");
-				member.job = new HuntJob(member, HasBow(member.humanoid), wanted, false, party);
+				member.job = new HuntJob(member, HasBow(member.humanoid), wanted, false, party, food);
 				member.job.Begin();
 			}
-			return(new HuntJob(this, HasBow(humanoid), wanted, false, party));
+			return(new HuntJob(this, HasBow(humanoid), wanted, false, party, food));
 		}
 
 		/// <summary>

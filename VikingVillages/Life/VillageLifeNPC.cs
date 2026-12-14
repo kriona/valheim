@@ -146,7 +146,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a PC viking leaves a chore it found to one of its village's NPC vikings - while one is free to
 		/// take it on (see FreeNPCHome), for up to DeferLimit seconds after it first found the chore waiting, so a chore
-		/// the NPC vikings can't get to is still done
+		/// the NPC vikings can't get to is still done. A Provider leaves none of the food chores (see ProvidesChore)
 		/// </summary>
 		/// <param name="chore">The chore's name, like "Cook" (see NPCFirst)</param>
 		/// <returns>True when it leaves it</returns>
@@ -155,6 +155,12 @@ namespace VikingVillages
 			// A city's chores go by profession (see CityChores), so none is left to another
 			if (Peaceful() || village == null || village.IsCity())
 			{
+				return(false);
+			}
+			// A Provider sees to the village's food itself (see ProviderChores)
+			if (ProvidesChore(chore))
+			{
+				deferred.Remove(chore);
 				return(false);
 			}
 			if (!FreeNPCHome())

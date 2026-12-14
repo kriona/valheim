@@ -3505,7 +3505,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether as many of the village's vikings as may are already doing a job only a few do at once, on any
-		/// client - one for every so many of the village's vikings (see VikingsPerJob), and always at least one
+		/// client - one for every so many of the village's vikings (see VikingsPerJob), and always at least one. For a
+		/// Provider at a job it takes a place at first (see ProvidesFirst), only the other Providers doing it count
 		/// </summary>
 		/// <param name="key">The job's mark, like StockingKey or LightBuildKey</param>
 		/// <returns>True when no more may</returns>
@@ -3514,9 +3515,15 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			int allowed = AllowedFor(key, vikings.Count);
 			long now = NetTime.Now();
+			// A Provider takes a place ahead of the village's other vikings, so only the other Providers doing it count
+			bool providersOnly = ProvidesFirst(key);
 			int doing = 0;
 			foreach (Character other in vikings)
 			{
+				if (providersOnly && !VillageProviders.IsProvider(other))
+				{
+					continue;
+				}
 				if (other != humanoid && other.m_nview != null && other.m_nview.IsValid() && other.m_nview.GetZDO().GetLong(key) > now)
 				{
 					doing++;

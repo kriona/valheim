@@ -68,6 +68,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
+| [Provide food](#provide-food) | Day 12, after getting food | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
@@ -151,6 +152,8 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Smelt, grind and spin, fuel the oven | 1 between them |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
+
+A village's [Providers](#provide-food) take a place at hunting, foraging and tending the fields ahead of the rest: for them, only the other Providers doing it count.
 
 A cooking station, cauldron, workbench, forge, smelter or fire being stacked is held by the Viking at it, so no other Viking uses it until they're done - or 90 seconds after they stop keeping their hold on it, when they die, say. A piece to repair or rebuild, loot, wood on the ground and a tree are each worked on by one Viking at a time.
 
@@ -721,7 +724,20 @@ While the chests hold fewer than three foods for each Viking, getting more comes
 1. They [hunt](#hunt) the nearest wild prey that drops food and that they hunt themselves - leaving alone prey that drops none, like a draugr or a leech, and birds
 2. With no wild prey about that drops food for any of the village's hunters, they [slaughter](#slaughter) one of the village's livestock
 
-With neither, they go on to the rest of their work, and foraging and hunting still come up four times as often among the [rolled jobs](#rolled-jobs).
+With neither, they go on to the rest of their work, and foraging and hunting still come up four times as often among the [rolled jobs](#rolled-jobs). A village's Providers go on getting food until the chests are well stocked (see [Provide Food](#provide-food)).
+
+### Provide Food
+
+Each village has 1 Provider for every 5 Vikings, or part of 5 - its Vikings out on quests counted too - who see to its food first. They're picked at random by the client running the village from its PC Vikings, who hunt, and from its NPC Vikings only when there's no PC Viking left to pick, and stay Providers through world loads, renames and trips away. While a Provider is out on a quest, the village picks another in their place, and once all its Vikings are home it lets go of the Providers it has too many of, NPC Vikings first. A city has no Providers - its professions see to its food (see [The People](LOGIC.md#the-people) in LOGIC.md).
+
+By day, until the chests hold 6 foods for each Viking - twice what keeps the village from being short (see [Get Food](#get-food)) - a Provider puts food ahead of making paths and the village's upkeep, doing the first of these they can:
+
+1. [Tend the fields](#tend-the-fields)
+2. [Feed the hens](#feed-the-hens)
+3. [Hunt](#hunt) the nearest wild prey that drops food - a PC Viking not below three quarters of their health, an archer or anyone in a village with no archer, leading a [hunting party](#hunting-parties) for it from the Plains on
+4. [Forage](#forage)
+
+Cooking and meals at the cauldron already come ahead of getting food, and short of food a Provider hunts and slaughters like every Viking (see [Get Food](#get-food)). A Provider never leaves cooking, meals, the fields, the hens, foraging or slaughtering to an NPC Viking (see [Leaving Chores to NPC Vikings](#leaving-chores-to-npc-vikings)), and takes a place at hunting, foraging and tending the fields ahead of the village's other Vikings (see [A Few at Once](#a-few-at-once)). With the chests well stocked, they go on to the rest of their work like any Viking. In debug mode, a Provider's hover says so among their personality.
 
 ### Make Paths
 
@@ -1068,7 +1084,7 @@ One in every five of a village's Vikings is an NPC Viking, a peaceful villager w
 
 The village's chores - picking up loot, trading with a wandering trader, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, grinding, spinning and fueling the oven, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting an animal or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
 
-A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
+A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves. A [Provider](#provide-food) leaves none of the food chores - cooking, meals at the cauldron, tending the fields, feeding the hens, foraging and slaughtering - to an NPC Viking.
 
 An NPC Viking never hunts wild prey, but slaughters the village's livestock - with the village's butcher knife from the Mountains on, when a chest holds it, and with their own knife otherwise (see [Slaughter](#slaughter)).
 

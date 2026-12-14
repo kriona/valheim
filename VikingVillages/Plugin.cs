@@ -181,6 +181,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "FiresideSpeech", start);
 			VillageJoker.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageJoker", start);
+			VillageProviders.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "VillageProviders", start);
 			PortalArrivals.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "PortalArrivals", start);
 			VikingInventory.Update();

@@ -257,6 +257,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many foods for each of a village's vikings its chests hold once it's well stocked, when its Providers go
+		/// on to the rest of their work (see FindProviderWork) - twice what keeps it from being short
+		/// </summary>
+		internal const int PlentyMeals = SpareMeals * 2;
+
+		/// <summary>
+		/// Checks whether a village's chests are well stocked with food (see WellStocked), counting only the food in
+		/// chests within reach (see ChestFoodWithinReach)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when they are</returns>
+		internal static bool FoodPlenty(Village village)
+		{
+			return(WellStocked(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
+		}
+
+		/// <summary>
+		/// Checks whether a village's chests are well stocked with food - PlentyMeals of it for each of its vikings. While
+		/// it's still loading its chests may not all be there yet, so its food counts as well stocked
+		/// </summary>
+		/// <param name="food">How much food the chests within reach hold</param>
+		/// <param name="vikings">How many vikings the village has loaded</param>
+		/// <param name="settled">Whether every zone the village reaches across has settled (see
+		/// VillageRespawn.Settled)</param>
+		/// <returns>True when they are</returns>
+		internal static bool WellStocked(int food, int vikings, bool settled)
+		{
+			return(!settled || food >= Mathf.Max(1, vikings) * PlentyMeals);
+		}
+
+		/// <summary>
 		/// Counts the food in a village's chests the vikings can get to, leaving out the chests a viking couldn't get to
 		/// lately (see OutOfReach)
 		/// </summary>
