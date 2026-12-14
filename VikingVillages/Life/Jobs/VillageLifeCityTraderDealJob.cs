@@ -83,7 +83,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the city buys from the trader (see CityTradeWants) - as many sets as its coins and those its
-		/// sales bring in pay for and the trader has, whatever they weigh (see DealWeightRoom)
+		/// sales bring in pay for and the trader has, whatever they weigh (see DealWeightRoom), spending the coins it keeps
+		/// back only on food (see CityBuying.CoinReserve)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -93,7 +94,7 @@ namespace VikingVillages
 		private List<KeyValuePair<string, int>> CityBuys(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, IWares merchant, int earned)
 		{
 			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.WaresView().GetZDO());
-			return(TraderVillage.Shop(CityTradeWants(chests, wares, stock), PurseCoins(chests) + earned, DealWeightRoom));
+			return(TraderVillage.Shop(CityTradeWants(chests, wares, stock), PurseCoins(chests) + earned, DealWeightRoom, CityBuying.CoinReserve));
 		}
 
 		/// <summary>
@@ -182,17 +183,18 @@ namespace VikingVillages
 			}
 			ShowTradeEffects(merchant, sold > 0, bought > 0);
 			string extra = ((coinsCarried > 0) ? "; " + coinsCarried + " coins didn't fit in the chests, carried off to put away" : "") + ((carriedOff > 0) ? "; " + carriedOff + " of what was bought didn't fit in the chests, carried off to put away" : "") + ((missed.Count > 0) ? "; missed " + string.Join(", ", missed) : "");
-			Plugin.Log.LogInfo("City: " + LogName() + " struck a deal with the trader in their shop at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins" + ((soldParts.Count > 0) ? " (" + string.Join(", ", soldParts) + ")" : "") + ", bought " + bought + " for " + paid + " coins" + ((boughtParts.Count > 0) ? " (" + string.Join(", ", boughtParts) + ")" : "") + extra + ", leaving the city " + PurseCoins(chests) + " coins");
+			Plugin.Log.LogInfo("City: " + LogName() + " struck a deal with the trader in their shop at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins" + ((soldParts.Count > 0) ? " (" + string.Join(", ", soldParts) + ")" : "") + ", bought " + bought + " for " + paid + " coins" + ((boughtParts.Count > 0) ? " (" + string.Join(", ", boughtParts) + ")" : "") + extra + ", leaving the city " + PurseCoins(chests) + " coins, keeping " + CityBuying.CoinReserve + " back for food");
 			TestLog.Count("City", (sold > 0 || bought > 0) ? "Merchant struck a deal with the trader" : "Merchant's deal with the trader came to nothing");
 			return(sold > 0 || bought > 0);
 		}
 
 		/// <summary>
 		/// Describes the deal the Merchant would strike with the trader now, for the log as they call the trader over -
-		/// what the city would sell and buy, and the coins it has
+		/// what the city would sell and buy, and the coins it has and keeps back for food
 		/// </summary>
 		/// <param name="merchant">The trader</param>
-		/// <returns>Like "selling 5 Ruby for 100 coins, buying 2 sets of Bread, with 300 coins"</returns>
+		/// <returns>Like "selling 5 Ruby for 100 coins, buying 2 sets of Bread, with 300 coins, keeping 500 back for
+		/// food"</returns>
 		private string DescribeDealPlan(IWares merchant)
 		{
 			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
@@ -205,7 +207,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, int>> buys = CityBuys(chests, wares, merchant, earned);
 			string selling = ((sales.Count > 0) ? "selling " + string.Join(", ", sales.ConvertAll((KeyValuePair<string, int> sale) => sale.Value + " " + sale.Key)) + " for " + earned + " coins" : "selling nothing");
 			string buying = ((buys.Count > 0) ? "buying " + string.Join(", ", buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " sets of " + buy.Key)) : "buying nothing");
-			return(selling + ", " + buying + ", with " + PurseCoins(chests) + " coins");
+			return(selling + ", " + buying + ", with " + PurseCoins(chests) + " coins, keeping " + CityBuying.CoinReserve + " back for food");
 		}
 
 		/// <summary>

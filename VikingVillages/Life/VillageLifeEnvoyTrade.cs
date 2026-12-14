@@ -82,7 +82,7 @@ namespace VikingVillages
 				stacks[ware.Prefab] = StackOf(ware.Prefab);
 			}
 			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
-			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins))
+			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins, CityBuying.CoinReserve))
 			{
 				int put = PutInCity(chests, purchase.Key, purchase.Value);
 				if (put > 0)
@@ -97,7 +97,7 @@ namespace VikingVillages
 			{
 				GoldLedger.Out(village, "bought from the Dvergr envoy", purchase.Key, CityEnvoyTrade.Worth(new List<KeyValuePair<string, int>> { purchase }, CityEnvoyTrade.Sold));
 			}
-			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins");
+			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins, with " + coins + " coins, keeping " + CityBuying.CoinReserve + " back for food");
 			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
 			Character body = mage.Body();
 			float talking = SayDeal(body, (sold.Count > 0) ? ((bought.Count > 0) ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought) : ((bought.Count > 0) ? EnvoySpeech.DealSold : EnvoySpeech.DealNone));

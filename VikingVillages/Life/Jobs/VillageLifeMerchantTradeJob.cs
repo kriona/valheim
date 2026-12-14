@@ -372,10 +372,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a city's Merchant buys from the merchant, round by round (see CityBuying) - bread and cooked lox
-		/// meat while the city is low on food, as much as the merchant has, then what its chests keep by name that's
-		/// running very low, then what's running low, each up to half of what its chests keep. Never the food its Chef,
-		/// Baker and Brewer deliver past the first round, nor treasure or coins
+		/// Lists what a city's Merchant buys from the merchant, round by round (see CityBuying) - its foods while the city
+		/// is low on food, as much as the merchant has, which may be bought with the coins it keeps back (see
+		/// CityBuying.CoinReserve), then what its chests keep by name that's running very low, then what's running low,
+		/// each up to half of what its chests keep. Never the food its Chef, Baker and Brewer deliver past the first
+		/// round, nor treasure or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -394,7 +395,7 @@ namespace VikingVillages
 					}
 					// As much as the merchant has, or with no merchant's stock to go by, a village's sets of food
 					int count = ((stock != null) ? (stock.TryGetValue(food, out int held) ? held : 0) : TraderVillage.FoodSets * ware.Set);
-					AddWant(wants, wares, stock, food, count, CityBuying.FoodRound);
+					AddWant(wants, wares, stock, food, count, CityBuying.FoodRound, true);
 				}
 			}
 			Dictionary<string, int> heldBy = new Dictionary<string, int>();
@@ -525,8 +526,9 @@ namespace VikingVillages
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many of it the village wants</param>
 		/// <param name="round">The round it's bought in (see TraderVillage.Want.Round)</param>
+		/// <param name="essential">Whether it may be bought with the coins kept back (see TraderVillage.Want.Essential)</param>
 		/// <returns>True when it was added</returns>
-		private static bool AddWant(List<TraderVillage.Want> wants, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, string prefab, int count, int round = 0)
+		private static bool AddWant(List<TraderVillage.Want> wants, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, string prefab, int count, int round = 0, bool essential = false)
 		{
 			if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || wants.Exists((TraderVillage.Want want) => want.Prefab == prefab))
 			{
@@ -542,7 +544,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			wants.Add(new TraderVillage.Want { Prefab = prefab, Set = ware.Set, Price = ware.Price, Weight = ware.Set * ware.Item.m_shared.m_weight, Sets = sets, Round = round });
+			wants.Add(new TraderVillage.Want { Prefab = prefab, Set = ware.Set, Price = ware.Price, Weight = ware.Set * ware.Item.m_shared.m_weight, Sets = sets, Round = round, Essential = essential });
 			return(true);
 		}
 

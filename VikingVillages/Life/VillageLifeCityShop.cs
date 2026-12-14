@@ -656,7 +656,8 @@ namespace VikingVillages
 		/// Works out what the shop offers, on the Merchant's owner - selling the city's treasure but what its treasury
 		/// keeps (see CityTreasury.ToSell) and its excess (see CityExcess), and buying what it needs (see CityTradeWants),
 		/// as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant has slots
-		/// for, however laden they are (see KeepTraded), leaving out what they can't pay for one of. Only what a wandering merchant trades in a city, at their prices,
+		/// for, however laden they are (see KeepTraded), leaving out what they can't pay for one of - paying for anything
+		/// but food only with the coins past those kept back for it (see CityBuying.Spendable). Only what a wandering merchant trades in a city, at their prices,
 		/// and never gear, a circlet or belt, or coins for sale (see KeepsAlways)
 		/// </summary>
 		/// <returns>The offer, which has nothing when the Merchant has no city</returns>
@@ -704,7 +705,7 @@ namespace VikingVillages
 				}
 				ItemDrop.ItemData template = ItemOf(want.Prefab);
 				int room = ((template != null) ? SlotRoom(template, CarryLoot) : 0);
-				int count = TraderAmounts.ShopWanted(want.Sets * want.Set, offer.Coins, want.Set, want.Price, room);
+				int count = TraderAmounts.ShopWanted(want.Sets * want.Set, CityBuying.Spendable(offer.Coins, want.Essential), want.Set, want.Price, room);
 				if (count > 0)
 				{
 					offer.Wants.Add(new VillageTradeOffer.Line { Prefab = want.Prefab, Set = want.Set, Price = want.Price, Sets = count / Mathf.Max(1, want.Set), Count = count });

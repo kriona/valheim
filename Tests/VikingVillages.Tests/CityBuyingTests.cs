@@ -34,5 +34,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(500, CityBuying.Wanted(100, 1200));
 			Assert.Equal(0, CityBuying.Wanted(700, 1200));
 		}
+
+		/// <summary>
+		/// Checks that the city may spend all its coins on food, and on anything else only those past the coins it keeps
+		/// back
+		/// </summary>
+		[Fact]
+		public void KeepsCoinsBackForFood()
+		{
+			Assert.Equal(999, CityBuying.Spendable(999, true));
+			Assert.Equal(999 - CityBuying.CoinReserve, CityBuying.Spendable(999, false));
+			Assert.Equal(0, CityBuying.Spendable(CityBuying.CoinReserve - 1, false));
+			Assert.Equal(0, CityBuying.Spendable(-5, true));
+		}
 	}
 }

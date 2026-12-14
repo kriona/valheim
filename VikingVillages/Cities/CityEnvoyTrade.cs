@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// The deal a city's Merchant strikes with a Dvergr envoy's mages keeping with them in their shop, once a visit (see
 	/// CITIES.md's Dvergr Envoy and TRADER.md's Dvergr Envoys in a City) - the Dvergr buying what the city has in excess,
 	/// as far as the coins they brought go, then the city buying what the Dvergr brought with its coins, up to 2 stacks
-	/// of each
+	/// of each, keeping the coins it keeps back for food for their foods (see CityBuying.CoinReserve)
 	/// </summary>
 	internal static class CityEnvoyTrade
 	{
@@ -145,13 +145,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the city buys from the Dvergr - of each of Sold in turn, what they brought, up to KeptStacks
-		/// stacks held, as far as its coins go
+		/// stacks held, as far as its coins go - the Dvergr foods its PC vikings eat (see CityFood.DvergrFoods) with any of
+		/// them, and the rest only with those past the coins it keeps back for food
 		/// </summary>
 		/// <param name="held">How many of each item the city's chests hold, by prefab</param>
 		/// <param name="stacks">How many of each item make a stack, by prefab</param>
 		/// <param name="coins">The coins the city has</param>
+		/// <param name="reserve">The coins it keeps back for food (see CityBuying.CoinReserve), 0 for none</param>
 		/// <returns>Each item it buys and how many, in order</returns>
-		internal static List<KeyValuePair<string, int>> Purchases(Dictionary<string, int> held, Dictionary<string, int> stacks, int coins)
+		internal static List<KeyValuePair<string, int>> Purchases(Dictionary<string, int> held, Dictionary<string, int> stacks, int coins, int reserve)
 		{
 			List<KeyValuePair<string, int>> purchases = new List<KeyValuePair<string, int>>();
 			int left = coins;
@@ -159,7 +161,8 @@ namespace VikingVillages
 			{
 				int stack = (stacks.TryGetValue(ware.Prefab, out int size) ? Mathf.Max(1, size) : 1);
 				int has = (held.TryGetValue(ware.Prefab, out int count) ? count : 0);
-				int bought = Mathf.Min(ware.Brought, Mathf.Min(KeptStacks * stack - has, left / ware.Price));
+				int spendable = ((System.Array.IndexOf(CityFood.DvergrFoods, ware.Prefab) >= 0) ? left : Mathf.Max(0, left - reserve));
+				int bought = Mathf.Min(ware.Brought, Mathf.Min(KeptStacks * stack - has, spendable / ware.Price));
 				if (bought <= 0)
 				{
 					continue;

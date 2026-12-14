@@ -28,8 +28,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Something the village wants to buy - its item, the set it's sold in, what a set costs and weighs, how many sets
-		/// it wants, and the round it's bought in: 0 to buy all of it before the next, or else bought a set at a time in
-		/// turn with the wants beside it of the same round (see Shop)
+		/// it wants, the round it's bought in: 0 to buy all of it before the next, or else bought a set at a time in turn
+		/// with the wants beside it of the same round (see Shop) - and whether it may be bought with the coins kept back
+		/// (see Shop's reserve), like a city's food
 		/// </summary>
 		internal class Want
 		{
@@ -39,6 +40,7 @@ namespace VikingVillages
 			public float Weight;
 			public int Sets;
 			public int Round;
+			public bool Essential;
 		}
 
 		/// <summary>
@@ -73,13 +75,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a village buys - as many sets of each thing it wants, in turn, as the coins pay for and its
 		/// viking can carry, except that the wants side by side of the same round past 0 are bought a set of each in
-		/// turn, so the coins are spread across them all
+		/// turn, so the coins are spread across them all. Only an essential want is bought with the last of the coins, up
+		/// to the reserve
 		/// </summary>
 		/// <param name="wants">What it wants, most wanted first</param>
 		/// <param name="coins">The coins it has</param>
 		/// <param name="weightRoom">How much more its viking can carry</param>
+		/// <param name="reserve">The coins kept back for what's essential (see Want.Essential), 0 for none</param>
 		/// <returns>How many sets of each it buys, by prefab, in the order it wants them, leaving out what it buys none of</returns>
-		internal static List<KeyValuePair<string, int>> Shop(IList<Want> wants, int coins, float weightRoom)
+		internal static List<KeyValuePair<string, int>> Shop(IList<Want> wants, int coins, float weightRoom, int reserve = 0)
 		{
 			int[] sets = new int[wants.Count];
 			int start = 0;
@@ -105,7 +109,8 @@ namespace VikingVillages
 						}
 						if (want.Price > 0)
 						{
-							take = Mathf.Min(take, coins / want.Price);
+							int spendable = (want.Essential ? coins : coins - reserve);
+							take = Mathf.Min(take, Mathf.Max(0, spendable) / want.Price);
 						}
 						if (want.Weight > 0f)
 						{

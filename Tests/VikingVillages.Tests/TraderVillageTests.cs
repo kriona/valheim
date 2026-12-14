@@ -84,5 +84,34 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Iron", 2) }, TraderVillage.Shop(wants, 5000, 250f));
 			Assert.Empty(TraderVillage.Shop(wants, 5000, 100f));
 		}
+
+		/// <summary>
+		/// Checks that the coins kept back are spent only on essential wants - food first, which may spend into them, and
+		/// the rest only with what's past them - and that with none kept back everything is bought as before
+		/// </summary>
+		[Fact]
+		public void KeepsCoinsBackForWhatsEssential()
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>
+			{
+				new TraderVillage.Want { Prefab = "Bread", Set = 20, Price = 500, Weight = 10f, Sets = 2, Round = 1, Essential = true },
+				new TraderVillage.Want { Prefab = "Crystal", Set = 50, Price = 300, Weight = 50f, Sets = 1, Round = 2 },
+				new TraderVillage.Want { Prefab = "Resin", Set = 50, Price = 100, Weight = 25f, Sets = 5, Round = 2 }
+			};
+			// No food to buy: 999 coins leave 499 past the reserve, a set of crystal and one of resin, a set at a time
+			List<KeyValuePair<string, int>> bought = TraderVillage.Shop(wants.GetRange(1, 2), 999, 1000000f, 500);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Crystal", 1), new KeyValuePair<string, int>("Resin", 1) }, bought);
+			// The bread spends into the reserve, leaving nothing past it for the rest
+			bought = TraderVillage.Shop(wants, 999, 1000000f, 500);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Bread", 1) }, bought);
+			// With fewer coins than the reserve, only bread could be bought, and they don't pay for a set of it
+			bought = TraderVillage.Shop(wants, 499, 1000000f, 500);
+			Assert.Empty(bought);
+			bought = TraderVillage.Shop(wants.GetRange(1, 2), 450, 1000000f, 500);
+			Assert.Empty(bought);
+			// Nothing kept back buys as far as the coins go
+			bought = TraderVillage.Shop(wants.GetRange(1, 2), 999, 1000000f, 0);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Crystal", 1), new KeyValuePair<string, int>("Resin", 5) }, bought);
+		}
 	}
 }
