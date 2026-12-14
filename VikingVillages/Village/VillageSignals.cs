@@ -16,10 +16,11 @@ namespace VikingVillages
 	internal static class VillageSignals
 	{
 		/// <summary>
-		/// The routed RPCs - a call for help with where it came from and the attacker, an alarm with the village's farm,
-		/// and an effect with its kind and the object it's shown on
+		/// The routed RPCs - a call for help with where it came from and the attacker, the same for a monster hitting a
+		/// village's piece, an alarm with the village's farm, and an effect with its kind and the object it's shown on
 		/// </summary>
 		public const string DistressRpc = Plugin.PluginGuid + ".VillageDistress";
+		public const string PieceDistressRpc = Plugin.PluginGuid + ".VillagePieceDistress";
 		public const string AlarmRpc = Plugin.PluginGuid + ".VillageAlarm";
 		public const string EffectRpc = Plugin.PluginGuid + ".VillageEffect";
 
@@ -86,6 +87,7 @@ namespace VikingVillages
 				return;
 			}
 			ZRoutedRpc.instance.Register<Vector3, ZDOID>(DistressRpc, OnDistress);
+			ZRoutedRpc.instance.Register<Vector3, ZDOID>(PieceDistressRpc, OnPieceDistress);
 			ZRoutedRpc.instance.Register<Vector3>(AlarmRpc, OnAlarm);
 			ZRoutedRpc.instance.Register<int, ZDOID>(EffectRpc, OnEffect);
 			VikingSpeech.Register();
@@ -163,7 +165,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Calls the PC vikings to help when a zombie or monster hits a building piece in a village - its own, or one
 		/// a player built there - from where the piece stands, on the client that owns the piece, once every
-		/// PieceDistressInterval seconds for each monster
+		/// PieceDistressInterval seconds for each monster. Those who look after the village's pieces hear it from farther
+		/// than a call for someone hurt (see VillageLife.DefendsPiece)
 		/// </summary>
 		/// <param name="piece">The piece hit</param>
 		/// <param name="attacker">Who hit it, or null</param>
@@ -192,7 +195,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DistressRpc, position, attacker.GetZDOID());
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, PieceDistressRpc, position, attacker.GetZDOID());
 		}
 
 		/// <summary>
@@ -361,13 +364,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the call for help as heard near where it came from (see ThreatHeard), and hands it to the PC vikings this
-		/// client owns near there and to Flight of the Valkyrie's valkyries (see ValkyrieLink.AnswerHelp)
+		/// Hands a call for help when someone's hurt on (see Answer)
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="where">Where the victim was</param>
 		/// <param name="attackerId">The attacker's ZDO</param>
 		private static void OnDistress(long sender, Vector3 where, ZDOID attackerId)
+		{
+			Answer(where, attackerId, false);
+		}
+
+		/// <summary>
+		/// Hands a call for help against a monster hitting a village's piece on, the way OnDistress does
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="where">Where the piece stands</param>
+		/// <param name="attackerId">The monster's ZDO</param>
+		private static void OnPieceDistress(long sender, Vector3 where, ZDOID attackerId)
+		{
+			Answer(where, attackerId, true);
+		}
+
+		/// <summary>
+		/// Notes a call for help as heard near where it came from (see ThreatHeard), and hands it to the PC vikings this
+		/// client owns and to Flight of the Valkyrie's valkyries (see ValkyrieLink.AnswerHelp)
+		/// </summary>
+		/// <param name="where">Where it came from</param>
+		/// <param name="attackerId">The attacker's ZDO</param>
+		/// <param name="piece">Whether it's for a village's piece being hit, rather than someone hurt</param>
+		private static void Answer(Vector3 where, ZDOID attackerId, bool piece)
 		{
 			ThreatHeard.Note(attackerId, where);
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(attackerId) : null);
@@ -379,7 +404,7 @@ namespace VikingVillages
 			QuietMonsters.Provoked(attacker);
 			foreach (VillageLife life in VillageLife.All)
 			{
-				life.OnDistress(where, attacker);
+				life.OnDistress(where, attacker, piece);
 			}
 			ValkyrieLink.AnswerHelp(where, attacker);
 		}

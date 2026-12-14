@@ -527,5 +527,21 @@ namespace VikingVillages.Tests
 			}
 			return(book);
 		}
+
+		/// <summary>
+		/// Checks that the village works toward the first missing piece with a step it takes at home, passing over one
+		/// waiting on a quest ahead of it, those whose materials are at hand and those it can't get, and only with none
+		/// works toward the first waiting on a quest
+		/// </summary>
+		[Fact]
+		public void RebuildPutsQuestsBehindWorkAtHome()
+		{
+			Assert.Equal(1, VillageLife.RebuildPick(new List<StepKind> { StepKind.Quest, StepKind.Craft }));
+			Assert.Equal(2, VillageLife.RebuildPick(new List<StepKind> { StepKind.Ready, StepKind.Quest, StepKind.Smelt }));
+			Assert.Equal(1, VillageLife.RebuildPick(new List<StepKind> { StepKind.Impossible, StepKind.Gather, StepKind.Craft }));
+			Assert.Equal(1, VillageLife.RebuildPick(new List<StepKind> { StepKind.Ready, StepKind.Quest, StepKind.Impossible, StepKind.Quest }));
+			Assert.Equal(-1, VillageLife.RebuildPick(new List<StepKind> { StepKind.Ready, StepKind.Impossible }));
+			Assert.Equal(-1, VillageLife.RebuildPick(new List<StepKind>()));
+		}
 	}
 }

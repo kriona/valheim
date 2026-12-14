@@ -36,6 +36,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a monster hitting a city's piece out past where a call for help is heard is gone after by a Farm
+		/// Guard in its work time and by those who clear the Farmers' way, and by none leaving on a quest
+		/// </summary>
+		[Fact]
+		public void CityPiecesDefendedByFarmGuardsAndThoseClearingTheWay()
+		{
+			Assert.True(VillageLife.DefendsCityPiece(true, false, false, false, false));
+			Assert.True(VillageLife.DefendsCityPiece(false, true, false, false, false));
+			Assert.True(VillageLife.DefendsCityPiece(false, false, true, false, true));
+			Assert.False(VillageLife.DefendsCityPiece(false, false, true, false, false));
+			Assert.False(VillageLife.DefendsCityPiece(false, false, false, false, true));
+			Assert.False(VillageLife.DefendsCityPiece(true, true, true, true, true));
+		}
+
+		/// <summary>
 		/// Checks that a monster that throws vikings far is only gone after by a viking with a bow, and any other by
 		/// anyone
 		/// </summary>

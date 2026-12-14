@@ -408,11 +408,14 @@ namespace VikingVillages
 		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
 		/// hears its own shouts for help too, and one whose fellows already after the attacker are enough leaves it to
 		/// them (see LeavesToOthers). A call about an attacker no game runs (see RunByNobody), or at night about one
-		/// outside the walls of a city the viking is inside on the ground (see LeftOutsideAtNight), goes unanswered
+		/// outside the walls of a city the viking is inside on the ground (see LeftOutsideAtNight), goes unanswered. A
+		/// call against a monster hitting a piece of the village also reaches those who look after its pieces from
+		/// farther off (see DefendsPiece)
 		/// </summary>
-		/// <param name="where">Where they were attacked</param>
+		/// <param name="where">Where they were attacked, or where the piece stands</param>
 		/// <param name="attacker">Who attacked them</param>
-		public void OnDistress(Vector3 where, Character attacker)
+		/// <param name="piece">Whether it's for a piece of a village being hit, rather than someone hurt</param>
+		public void OnDistress(Vector3 where, Character attacker, bool piece)
 		{
 			if (!active || nview == null || !nview.IsValid() || !nview.IsOwner() || humanoid.IsDead())
 			{
@@ -425,7 +428,13 @@ namespace VikingVillages
 			}
 			// An NPC viking never comes to help in a fight, and a city's sleeping vikings sleep through it until they're
 			// called up (see CityAlarm)
-			if (attacker == humanoid || Peaceful() || !Hears(where) || !BaseAI.IsEnemy(humanoid, attacker))
+			if (attacker == humanoid || Peaceful() || !BaseAI.IsEnemy(humanoid, attacker))
+			{
+				return;
+			}
+			bool heard = Hears(where);
+			bool forPiece = (!heard && piece && DefendsPiece(where, attacker));
+			if (!heard && !forPiece)
 			{
 				return;
 			}
@@ -456,8 +465,12 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Interrupt("helping one attacked");
+			Interrupt(forPiece ? "defending the village's pieces" : "helping one attacked");
 			Engage(attacker);
+			if (forPiece)
+			{
+				LogPieceDefense(where, attacker);
+			}
 		}
 
 		/// <summary>

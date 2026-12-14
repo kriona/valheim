@@ -697,7 +697,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Removes the wild creatures standing in an area - enemies and animals the world spawned, zombie vikings among
-		/// them. Players, living vikings, valkyries and tamed creatures are left alone
+		/// them. Players, living vikings, valkyries, tamed creatures and a village's own training dummies, like those a
+		/// city's blueprints put up (see VillageTraining.IsDummy), are left alone
 		/// </summary>
 		/// <param name="inside">Whether a spot is in the area</param>
 		/// <param name="removed">How many of each prefab were removed, added to, or null</param>
@@ -711,7 +712,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.ValkyrieLink.IsValkyrie(character))
+				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.ValkyrieLink.IsValkyrie(character) || VillageTraining.IsDummy(character))
 				{
 					continue;
 				}

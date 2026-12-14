@@ -52,6 +52,29 @@ namespace VikingVillages
 		private const int Tries = 60;
 
 		/// <summary>
+		/// The windmill's prefab hash
+		/// </summary>
+		private static readonly int MillHash = CropUse.WindmillPrefab.GetStableHashCode();
+
+		/// <summary>
+		/// Checks whether a piece is a windmill a village or city built (see VillageRecords.MarkBuilt), which monsters
+		/// don't seek out the way the game has them seek out a player's (see VillageMillTargetPatch) - they still hit one
+		/// in their way when they can't get at a player
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsVillageMill(Piece piece)
+		{
+			ZNetView view = ((piece != null) ? piece.m_nview : null);
+			if (view == null || !view.IsValid())
+			{
+				return(false);
+			}
+			ZDO zdo = view.GetZDO();
+			return(zdo.GetPrefab() == MillHash && zdo.GetBool(VillageRecords.BuiltKey));
+		}
+
+		/// <summary>
 		/// Checks whether a village of a biome has a windmill - from the Plains on, where barley grows
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>

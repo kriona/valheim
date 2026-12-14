@@ -355,6 +355,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - Uses Yagluth's power for a Farmer beside them in the fields whose power from the gate guards has worn off (see [Farmer](#farmer))
 - Looks after the farms' carts
 - Fights - retreating into the city from monsters too dangerous for them
+- In their work time, goes after a monster hitting a piece of the city - a windmill out on a farm, say - from anywhere in the city (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
 
 ### Hunter
 

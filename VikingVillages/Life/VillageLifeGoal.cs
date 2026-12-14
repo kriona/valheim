@@ -237,7 +237,10 @@ namespace VikingVillages
 		/// the fire and training dummy first, then the lowest pieces, those in ruins last, as the vikings build them back
 		/// (see FindWoodWork) - passing over a piece whose materials are at hand, which the vikings build back as it is,
 		/// and one the village can't get what it takes for, like a barrel's hoop it hasn't the coins for, which it goes
-		/// for the coins for instead (see VillageQuests.HoopsChoice). Each prefab is planned once
+		/// for the coins for instead (see VillageQuests.HoopsChoice). A piece whose next step is a quest, like the
+		/// training dummy's ectoplasm, waits while a later one has a step the village takes at home (see RebuildPick),
+		/// so a windmill's iron nails are made rather than waiting on a quest that may be long in coming. Each prefab is
+		/// planned once
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -254,6 +257,8 @@ namespace VikingVillages
 				missing.AddRange(more);
 			}
 			HashSet<int> planned = new HashSet<int>();
+			List<PlanStep> steps = new List<PlanStep>();
+			List<string> pieces = new List<string>();
 			foreach (PieceRecord record in missing)
 			{
 				if (!planned.Add(record.Prefab))
@@ -266,14 +271,49 @@ namespace VikingVillages
 					continue;
 				}
 				PlanStep step = ResourcePlanner.Next(book, holdings, needs);
-				if (step.Kind == StepKind.Ready || step.Kind == StepKind.Impossible)
+				steps.Add(step);
+				pieces.Add(RecordName(record));
+				// The first step taken at home is the one taken, so nothing past it needs planning
+				if (step.Kind != StepKind.Ready && step.Kind != StepKind.Impossible && step.Kind != StepKind.Quest)
+				{
+					break;
+				}
+			}
+			int pick = RebuildPick(steps.ConvertAll((PlanStep step) => step.Kind));
+			if (pick < 0)
+			{
+				return(null);
+			}
+			piece = pieces[pick];
+			return(steps[pick]);
+		}
+
+		/// <summary>
+		/// Picks which missing piece the village works toward building back, from the next steps toward each in the order
+		/// they're built back (see RebuildStep) - the first that's taken at home, gathering, crafting or smelting, and
+		/// with none, the first that's a quest, passing over those whose materials are at hand and those it can't get
+		/// </summary>
+		/// <param name="kinds">The kind of each piece's next step, in the order they're built back</param>
+		/// <returns>The index of the piece, or -1 for none</returns>
+		internal static int RebuildPick(List<StepKind> kinds)
+		{
+			int quest = -1;
+			for (int i = 0; i < kinds.Count; i++)
+			{
+				if (kinds[i] == StepKind.Ready || kinds[i] == StepKind.Impossible)
 				{
 					continue;
 				}
-				piece = RecordName(record);
-				return(step);
+				if (kinds[i] != StepKind.Quest)
+				{
+					return(i);
+				}
+				if (quest < 0)
+				{
+					quest = i;
+				}
 			}
-			return(null);
+			return(quest);
 		}
 
 		/// <summary>
