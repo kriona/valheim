@@ -178,7 +178,43 @@ namespace VikingVillages.Tests
 		[InlineData(1.5f, 10.1f, 0.5f, true, false)]
 		public void ClimbsOnFromUnderASpot(float above, float across, float reach, bool lately, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, across, reach, lately));
+			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, across, reach, 1f, lately));
+		}
+
+		/// <summary>
+		/// Checks that a viking standing over a spot within its walk's reach, like on the stairs over a chest's spot
+		/// downstairs, follows its path on down rather than taking itself as there, keeping on along it out to 10 meters
+		/// while it has been climbing there lately, but not when it's within a meter of the spot's height
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters - below it when less than 0</param>
+		/// <param name="across">How far it is seen from above, in meters</param>
+		/// <param name="lately">Whether it has been climbing toward the spot lately</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(-2.8f, 0.9f, false, true)]
+		[InlineData(-4.1f, 1f, false, true)]
+		[InlineData(-0.9f, 0.9f, false, false)]
+		[InlineData(-2.8f, 1.2f, false, false)]
+		[InlineData(-2.8f, 6f, true, true)]
+		public void ClimbsOnDownFromOverASpot(float above, float across, bool lately, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, across, 1f, 1f, lately));
+		}
+
+		/// <summary>
+		/// Checks that a walk asking for a wider height band, as a chest's spot does for the height a viking uses the
+		/// chest from, takes a viking within that band of the spot as there, below or above it, and climbs on past it
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters - below it when less than 0</param>
+		/// <param name="expected">Whether the viking climbs</param>
+		[Theory]
+		[InlineData(1.2f, false)]
+		[InlineData(-1.2f, false)]
+		[InlineData(1.6f, true)]
+		[InlineData(-1.6f, true)]
+		public void ClimbsOnlyPastTheWalksHeightBand(float above, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, 0.9f, 1f, 1.5f, false));
 		}
 
 		/// <summary>

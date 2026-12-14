@@ -993,10 +993,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks or runs the viking to the spot to stand at to use a chest, near enough that it's within reach of the
-		/// chest there, rather than to the chest itself, whose own spot can't be stood on. A walk counts as there once
-		/// the viking is near enough seen from above, so one that gets there on another floor - under a chest upstairs
-		/// with no way up, or over one downstairs - and still can't use it (see AtChest) fails, setting moveFailed, so
-		/// its job leaves the chest alone and tries another
+		/// chest there, rather than to the chest itself, whose own spot can't be stood on. One near the spot seen from
+		/// above but on another floor - in the room under a chest upstairs, or on the stairs over one downstairs - follows
+		/// its path on toward it rather than taking itself as there, while it stands more than ChestStandHeight below or
+		/// above the spot (see GoUp), the height it uses the chest from (see AtStandHeight). A walk that still ends where
+		/// it can't use the chest (see AtChest) fails, setting moveFailed, so its job leaves the chest alone and tries
+		/// another
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="chest">The chest</param>
@@ -1010,7 +1012,7 @@ namespace VikingVillages
 			}
 			else
 			{
-				there = Go(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run);
+				there = GoUp(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run, ChestStandHeight);
 			}
 			if (!there || moveFailed || AtChest(chest))
 			{

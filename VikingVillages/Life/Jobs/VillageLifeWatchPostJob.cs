@@ -44,8 +44,9 @@ namespace VikingVillages
 		private const float ClimbKeepNear = 10f;
 
 		/// <summary>
-		/// How far below a spot up top a viking near enough to it seen from above for its walk to count as there can
-		/// stand and still be there, rather than climbing on toward it (see ClimbsFromUnder), in meters
+		/// How far below or above a spot a viking near enough to it seen from above for its walk to count as there can
+		/// stand and still be there, rather than following its path on toward it (see ClimbsFromUnder), in meters,
+		/// unless the walk asks for another height (see GoUp)
 		/// </summary>
 		private const float ArriveBelow = 1f;
 
@@ -540,22 +541,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking toward a spot that may be on a floor above it, like up on a city's walls or a barracks' bunk
 		/// (see Go) - near it seen from above but still ClimbHeight or more below it, or within its reach seen from above but
-		/// more than ArriveBelow below it (see ClimbsUp), it climbs up its path (see ClimbToward) rather than stopping
-		/// under it, while no door stands on its way there, which it walks through
-		/// first (see VikingDoors.Steer). Once it climbs, it's done with the city's roads for the spot (see EndRoute), so a
-		/// walk taking over where its path leads out past ClimbKeepNear goes on along the path rather than back to the road
-		/// below. A climb that gets nowhere is given up
-		/// like any walk (see CheckStuck), its height counting toward getting nearer. How a walk that's given up ended is
-		/// kept in upEnd
+		/// more than level below or above it (see ClimbsUp), it climbs its path (see ClimbToward) rather than stopping
+		/// under or over it, like on the stairs over a chest's spot, while no door stands on its way there, which it walks
+		/// through first (see VikingDoors.Steer). Once it climbs, it's done with the city's roads for the spot (see
+		/// EndRoute), so a walk taking over where its path leads out past ClimbKeepNear goes on along the path rather than
+		/// back to the road below. A climb that gets nowhere is given up like any walk (see CheckStuck), its height
+		/// counting toward getting nearer. How a walk that's given up ended is kept in upEnd
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="reach">How near it has to get</param>
 		/// <param name="run">True to run</param>
+		/// <param name="level">How far below or above the spot it can stand within its reach and be there, in
+		/// meters</param>
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
-		private bool GoUp(float dt, Vector3 spot, float reach, bool run)
+		private bool GoUp(float dt, Vector3 spot, float reach, bool run, float level = ArriveBelow)
 		{
-			if (ClimbsUp(spot, reach))
+			if (ClimbsUp(spot, reach, level))
 			{
 				mover = MoverFor("climbing path");
 				walkedThisUpdate = true;
@@ -578,21 +580,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking climbs up its own path toward a spot up top rather than walking there - when it's
-		/// near enough below it (see ClimbsToward), or stands under it within its walk's reach (see ClimbsFromUnder), and
-		/// neither crossing a doorway nor with a door on its way there (see VikingDoors.Steer), since its climbing path
-		/// stops short at a shut door, which the walk takes it through
+		/// Checks whether the viking climbs its own path toward a spot rather than walking there - when it's near enough
+		/// below a spot up top (see ClimbsToward), or stands under or over the spot within its walk's reach (see
+		/// ClimbsFromUnder), and neither crossing a doorway nor with a door on its way there (see VikingDoors.Steer), since
+		/// its climbing path stops short at a shut door, which the walk takes it through
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="reach">How near the spot its walk has to get, in meters</param>
+		/// <param name="level">How far below or above the spot it can stand within its reach and be there, in
+		/// meters</param>
 		/// <returns>True when it climbs</returns>
-		private bool ClimbsUp(Vector3 spot, float reach)
+		private bool ClimbsUp(Vector3 spot, float reach, float level)
 		{
 			Vector3 position = transform.position;
 			bool lately = (climbFound && Time.time - climbedAt < ClimbKeepTime && Vector3.Distance(climbSearchedFor, spot) < ClimbSearchMove);
 			float above = spot.y - position.y;
 			float across = Utils.DistanceXZ(position, spot);
-			if (!ClimbsToward(above, across, lately, LadderLinks.OverLadder(position, out _)) && !ClimbsFromUnder(above, across, reach, lately))
+			if (!ClimbsToward(above, across, lately, LadderLinks.OverLadder(position, out _)) && !ClimbsFromUnder(above, across, reach, level, lately))
 			{
 				return(false);
 			}
@@ -624,21 +628,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking under a spot up top, no more than ClimbHeight below it, climbs toward it rather than
-		/// walking - more than ArriveBelow below it and near enough to it seen from above for its walk to count as there
-		/// (see Go), like on a tower's landing under its top, or, while it has been climbing toward it with a way found
-		/// lately, within ClimbKeepNear, so one whose path to the ladder or stairs leads it out from under the spot keeps on
-		/// climbing rather than turning back to stand under it
+		/// Checks whether a viking under or over a spot climbs its path toward it rather than walking - more than level
+		/// below or above it and near enough to it seen from above for its walk to count as there (see Go), like on a
+		/// tower's landing under its top, in the room under a chest upstairs or on the stairs over a chest's spot
+		/// downstairs, or, while it has been climbing toward it with a way found lately, within ClimbKeepNear, so one
+		/// whose path to the ladder or stairs leads it out from under or over the spot keeps on along it rather than
+		/// turning back to stand there
 		/// </summary>
-		/// <param name="above">How far the spot is above the viking, in meters</param>
+		/// <param name="above">How far the spot is above the viking, in meters - below it when less than 0</param>
 		/// <param name="across">How far it is from the viking seen from above, in meters</param>
 		/// <param name="reach">How near the spot its walk has to get, in meters</param>
+		/// <param name="level">How far below or above the spot the viking can stand within its reach and be there, in
+		/// meters</param>
 		/// <param name="climbingThereLately">Whether the viking has been climbing toward the spot within ClimbKeepTime,
 		/// its search having found a way</param>
 		/// <returns>True when it climbs</returns>
-		internal static bool ClimbsFromUnder(float above, float across, float reach, bool climbingThereLately)
+		internal static bool ClimbsFromUnder(float above, float across, float reach, float level, bool climbingThereLately)
 		{
-			if (above <= ArriveBelow)
+			if (Mathf.Abs(above) <= level)
 			{
 				return(false);
 			}
