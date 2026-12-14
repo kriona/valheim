@@ -334,6 +334,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks when a viking going in looks to the house's outer doors - only going in, to a target seen in rooms, once
+		/// every one of their doors was left out, like a bed on a tavern's top floor seen only through a loft's door
+		/// </summary>
+		/// <param name="leaving">Whether its way leaves the room it's in</param>
+		/// <param name="seenIn">How many rooms the target was seen in</param>
+		/// <param name="left">How many of them are left once the doors it can't use are taken out</param>
+		/// <param name="expected">Whether it looks to the house's outer doors</param>
+		[Theory]
+		[InlineData(false, 1, 0, true)]
+		[InlineData(false, 2, 0, true)]
+		[InlineData(false, 1, 1, false)]
+		[InlineData(false, 0, 0, false)]
+		[InlineData(true, 1, 0, false)]
+		public void TriesHouseDoorsOnlyOnceEveryRoomSeenIsLeftOut(bool leaving, int seenIn, int left, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.TriesHouseDoors(leaving, seenIn, left));
+		}
+
+		/// <summary>
+		/// Checks how a door's side reaching the open ground is named - a long search or a whole path when it reached it,
+		/// and a path only through another door or no way when it didn't
+		/// </summary>
+		/// <param name="open">Whether it reached it</param>
+		/// <param name="throughOther">Whether its only path went through another door</param>
+		/// <param name="longSearch">Whether it was taken to be out in the open from a long search</param>
+		/// <param name="expected">The name</param>
+		[Theory]
+		[InlineData(true, false, true, "a long search")]
+		[InlineData(true, false, false, "a whole path")]
+		[InlineData(false, true, false, "a path only through another door")]
+		[InlineData(false, false, false, "no way")]
+		public void OpenWayNoteNamesHowASideReachedTheOpenGround(bool open, bool throughOther, bool longSearch, string expected)
+		{
+			Assert.Equal(expected, VikingDoors.OpenWayNote(open, throughOther, longSearch));
+		}
+
+		/// <summary>
 		/// Checks when a viking coming from behind a door is ready to walk straight through it - within 1.5 meters
 		/// height of its floor, no more than 0.3 meters past its plane, and within 1.5 meters of the point before it or
 		/// in the doorway, within 1.5 meters out and 0.9 meters to the side

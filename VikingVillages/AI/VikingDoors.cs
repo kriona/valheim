@@ -361,6 +361,12 @@ namespace VikingVillages
 			public Door OtherFloorDoor;
 
 			/// <summary>
+			/// The house's outer door its route last went in by once every door of the rooms its target was seen in was
+			/// left out (see FindRoute), so that's written to the log once rather than each time its route is worked out
+			/// </summary>
+			public Door HouseDoorTaken;
+
+			/// <summary>
 			/// The doors found around it for opening the one it walks into (see Update), where it stood when they were
 			/// found, and until when they're kept, in Time.time seconds
 			/// </summary>
@@ -1944,7 +1950,10 @@ namespace VikingVillages
 		/// it leaves out a door whose point before it stands on another floor the viking has no way to (see NoWayToDoor),
 		/// as for a door off an upper landing that's only reached across the target's own floor. Going in or leaving, it
 		/// leaves out a door standing wholly on another floor than a viking and target that share one (see
-		/// DoorOnOtherFloor), as for a door off a tavern's upper landing over a viking crossing the ground floor
+		/// DoorOnOtherFloor), as for a door off a tavern's upper landing over a viking crossing the ground floor. Going in
+		/// to a target seen only in rooms whose doors were all left out, it goes in by the house's outer doors whose floor
+		/// inside reaches the target (see FindHouseRooms), as for a bed on a tavern's top floor just past the line of the
+		/// gate at the head of its stairs, seen only through a loft's door across that floor
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="viking">The viking, for the log</param>
@@ -1968,6 +1977,7 @@ namespace VikingVillages
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the target", part);
 			FindRooms(target, targetRooms);
 			targetRooms.RemoveAll((Room room) => !room.Info.Gate && NoWayUpInto(room, target));
+			int seenIn = targetRooms.Count;
 			FindHouseRooms(target, targetRooms, null);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the target's rooms", part);
 			if (vikingRooms.Count == 0 && targetRooms.Count == 0)
@@ -1990,23 +2000,18 @@ namespace VikingVillages
 			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: leaving or going in", part);
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
-			// A door other than a gate is only left out while it stands open, joining the ground either side of it
-			if (state.SkipDoor != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove && (GetInfo(state.SkipDoor).Gate || AnyWingOpen(state.SkipDoor)))
-			{
-				Door skip = state.SkipDoor;
-				rooms.RemoveAll((Room room) => room.Door == skip);
-			}
-			if (leaving)
-			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position, walker) || PathBackIn(room, target)));
-			}
-			else
-			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
-				rooms.RemoveAll((Room room) => NoWayToDoor(room, position, walker));
-			}
-			rooms.RemoveAll((Room room) => DoorOnOtherFloor(room, position, target, walker, viking));
+			LeaveOutDoors(rooms, leaving, state, walker, viking, position, target);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
+			// Going in, a target seen only in rooms whose doors were all left out, like a bed upstairs seen through a loft's
+			// door that's only reached across its own floor, is walked to through the house's outer doors whose inside
+			// reaches it, like the gate at the head of a tavern's stairs with the bed just past the gate's line
+			bool houseDoors = DoorGeometry.TriesHouseDoors(leaving, seenIn, rooms.Count);
+			if (houseDoors)
+			{
+				FindHouseRooms(target, rooms, null);
+				LeaveOutDoors(rooms, false, state, walker, viking, position, target);
+				part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the house's outer doors", part);
+			}
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: picking the door", part);
 			if (pick < 0)
@@ -2015,6 +2020,10 @@ namespace VikingVillages
 			}
 			state.RouteDoor = rooms[pick].Door;
 			state.RouteSide = routeSide;
+			if (houseDoors)
+			{
+				NoteHouseDoorTaken(walker, viking, rooms[pick].Door, target);
+			}
 			if (leaving || vikingRooms.Count > 0)
 			{
 				return(false);
@@ -2034,6 +2043,63 @@ namespace VikingVillages
 				state.RouteSide = outerSide;
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Takes out of a viking's way the doors of the rooms it would go through that it can't use (see FindRoute) - the
+		/// door it went back and forth through on its way to the same target (see NoteCrossing), only while it's a gate or
+		/// stands open, joining the ground either side of it; leaving, a door other than a gate whose room's floor has no
+		/// way down from the viking (see NoWayDown) or whose walk on leads back in (see PathBackIn); going in, a door other
+		/// than a gate whose walk on leads back out (see PathBackOut), or whose point before it the viking has no way to
+		/// (see NoWayToDoor); and either way, a door standing wholly on another floor (see DoorOnOtherFloor)
+		/// </summary>
+		/// <param name="rooms">The rooms whose doors it would go through, those left out taken out</param>
+		/// <param name="leaving">True when it leaves its own rooms, or false when it goes into its target's</param>
+		/// <param name="state">The viking's state</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="target">Where it's heading</param>
+		private static void LeaveOutDoors(List<Room> rooms, bool leaving, VikingState state, VikingState walker, Character viking, Vector3 position, Vector3 target)
+		{
+			if (state.SkipDoor != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove && (GetInfo(state.SkipDoor).Gate || AnyWingOpen(state.SkipDoor)))
+			{
+				Door skip = state.SkipDoor;
+				rooms.RemoveAll((Room room) => room.Door == skip);
+			}
+			if (leaving)
+			{
+				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position, walker) || PathBackIn(room, target)));
+			}
+			else
+			{
+				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
+				rooms.RemoveAll((Room room) => NoWayToDoor(room, position, walker));
+			}
+			rooms.RemoveAll((Room room) => DoorOnOtherFloor(room, position, target, walker, viking));
+		}
+
+		/// <summary>
+		/// Writes to the log and counts a viking going in by one of a house's outer doors once every door of the rooms its
+		/// target was seen in was left out of its way (see FindRoute) - the first time it takes that door, until it takes
+		/// another
+		/// </summary>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <param name="door">The outer door it goes in by</param>
+		/// <param name="target">Where it's heading</param>
+		private static void NoteHouseDoorTaken(VikingState walker, Character viking, Door door, Vector3 target)
+		{
+			if (walker == null || walker.HouseDoorTaken == door)
+			{
+				return;
+			}
+			walker.HouseDoorTaken = door;
+			TestLog.Count("Ways in by a house's outer door, the rooms the target was seen in left out", "taken");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + target.ToString("F1") + " goes in by " + DoorName(door) + " - the doors of every room the target was seen in were left out of its way, and the floor inside this one reaches it while the ground outside doesn't");
+			}
 		}
 
 		/// <summary>
@@ -3769,7 +3835,8 @@ namespace VikingVillages
 		/// house reaches it only through its other doors (see ReachesOpenGround), like a barracks' other front door.
 		/// While the door stands open it keeps the rooms found the last time it was shut, or goes by its scores until
 		/// it's been shut. The way to the open ground first making the rooms other than the scores do is written to the
-		/// log and counted
+		/// log and counted, and so is a door going back to its scores once it's shut again, with how each side reached the
+		/// open ground then (see OpenWayNote)
 		/// </summary>
 		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
 		private static void FindRoomSides(DoorInfo info)
@@ -3787,8 +3854,8 @@ namespace VikingVillages
 				return;
 			}
 			Village village = Village.Find(info.Floor);
-			bool frontOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, 1), out bool frontThrough);
-			bool backOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, -1), out bool backThrough);
+			bool frontOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, 1), out bool frontThrough, out bool frontLong);
+			bool backOpen = ReachesOpenGround(village, info, DoorGeometry.SidePoint(info, -1), out bool backThrough, out bool backLong);
 			DoorGeometry.RoomSides(info.FrontScore, info.BackScore, frontOpen, backOpen, out info.FrontRoom, out info.BackRoom);
 			bool byScoreFront = DoorGeometry.IsRoom(info.FrontScore, info.BackScore);
 			bool byScoreBack = DoorGeometry.IsRoom(info.BackScore, info.FrontScore);
@@ -3801,6 +3868,15 @@ namespace VikingVillages
 				{
 					string through = ((frontThrough || backThrough) ? " but through another of its house's doors" : "");
 					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " has its room " + (info.FrontRoom ? "in front" : "behind") + ", the side " + (frontOpen ? "it faces" : "behind it") + " having a whole path to the open ground while it's shut and the other none" + through + ", where its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind gave " + scored);
+				}
+			}
+			else if (!byOpenGround && info.ByOpenGround)
+			{
+				string sides = DoorGeometry.NotOuterWhy(info.FrontRoom, info.BackRoom, false, false) ?? ("its room " + (info.FrontRoom ? "in front" : "behind"));
+				TestLog.Count("Door sides back to their scores after the way to the open ground, by how each side reached it", "in front " + OpenWayNote(frontOpen, frontThrough, frontLong) + ", behind " + OpenWayNote(backOpen, backThrough, backLong));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " goes back to its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind, giving " + sides + ", where the way to the open ground told its sides when it was last shut - shut now, its way to the open ground from the side it faces is " + OpenWayNote(frontOpen, frontThrough, frontLong) + " and from behind it " + OpenWayNote(backOpen, backThrough, backLong));
 				}
 			}
 			info.ByOpenGround = byOpenGround;
@@ -3825,16 +3901,20 @@ namespace VikingVillages
 		/// <param name="info">The door, with its floor</param>
 		/// <param name="point">The point</param>
 		/// <param name="throughOther">Set to whether its path there goes through another of its house's doors</param>
+		/// <param name="longSearch">Set to whether it was taken to be out in the open from a long search, with no path
+		/// there found</param>
 		/// <returns>True when it has, false outside a village</returns>
-		private static bool ReachesOpenGround(Village village, DoorInfo info, Vector3 point, out bool throughOther)
+		private static bool ReachesOpenGround(Village village, DoorInfo info, Vector3 point, out bool throughOther, out bool longSearch)
 		{
 			throughOther = false;
+			longSearch = false;
 			if (village == null || !PathSearch.WayOrOpen(point, village.RallyPoint(), openPath))
 			{
 				return(false);
 			}
 			// A spot taken to be out in the open by a long search has no path to look along
-			if (openPath.Count < 2 || !village.HouseAround(info.Floor, HouseDoorPadding, out VillagePaths.House house))
+			longSearch = (openPath.Count < 2);
+			if (longSearch || !village.HouseAround(info.Floor, HouseDoorPadding, out VillagePaths.House house))
 			{
 				return(true);
 			}
@@ -3861,6 +3941,23 @@ namespace VikingVillages
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Names how a point beside a door reached its village's open ground (see ReachesOpenGround), for the log and the
+		/// totals
+		/// </summary>
+		/// <param name="open">Whether it reached it</param>
+		/// <param name="throughOther">Whether its only path there went through another of its house's doors</param>
+		/// <param name="longSearch">Whether it was taken to be out in the open from a long search</param>
+		/// <returns>"a long search", "a whole path", "a path only through another door" or "no way"</returns>
+		internal static string OpenWayNote(bool open, bool throughOther, bool longSearch)
+		{
+			if (open)
+			{
+				return(longSearch ? "a long search" : "a whole path");
+			}
+			return(throughOther ? "a path only through another door" : "no way");
 		}
 
 		/// <summary>
@@ -4588,6 +4685,20 @@ namespace VikingVillages
 		internal static bool Leaves(bool inRoom, bool targetInRoom, bool targetOver, bool doorInHouse)
 		{
 			return(inRoom && !(targetInRoom && (targetOver || doorInHouse)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking going into its target's rooms looks to the house's outer doors whose floor inside
+		/// reaches the target (see VikingDoors.FindHouseRooms) - when the target was seen in rooms and every one of their
+		/// doors was left out of its way
+		/// </summary>
+		/// <param name="leaving">Whether its way leaves the room it's in</param>
+		/// <param name="seenIn">How many rooms the target was seen in, those with no way up into them taken out</param>
+		/// <param name="left">How many of the target's rooms are left once the doors it can't use are taken out</param>
+		/// <returns>True when it does</returns>
+		internal static bool TriesHouseDoors(bool leaving, int seenIn, int left)
+		{
+			return(!leaving && seenIn > 0 && left == 0);
 		}
 
 		/// <summary>

@@ -2266,9 +2266,9 @@ namespace VikingVillages
 		/// Describes for the log how far a spot cut off from the village's open ground has a way toward it - where its own
 		/// patch of navmesh reaches nearest the open ground, how far that is from the nearest tile edge (see
 		/// NavmeshPoints.NearestTileEdge), whose navmesh only links join (see SeamLinks), and the ladder run whose foot or
-		/// head is nearest there within PatchLadderNear (see LadderLinks.NearestRunEnd) - and counts which of those the
-		/// patch ends by (see PatchEndKind), telling a seam left unjoined from a ladder left unlinked from a gap in what's
-		/// built
+		/// head is nearest there within PatchLadderNear (see LadderLinks.NearestRunEnd), and the ladder runs of the house
+		/// around the spot (see DescribeHouseRuns) - and counts which of those the patch ends by (see PatchEndKind),
+		/// telling a seam left unjoined from a ladder left unlinked from a gap in what's built
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <returns>The description, starting with ", ", or nothing when there's no village or pathfinding</returns>
@@ -2299,7 +2299,45 @@ namespace VikingVillages
 				ladder = "the " + (head ? "head" : "foot") + " of the ladder run from " + run.Run.Foot.ToString("F1") + " to " + run.Run.Head.ToString("F1") + " " + ladderDistance.ToString("F1") + "m from it, " + linked;
 			}
 			TestLog.Count("Spots cut off from the open ground, by where their patch ends", PatchEndKind(true, edge <= PatchEdgeNear, run != null));
-			return(", its own patch reaching toward the open ground as far as " + end.ToString("F1") + ", " + Utils.DistanceXZ(spot, end).ToString("F1") + "m from the spot and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the tile edge at " + (acrossX ? "x" : "z") + " = " + line.ToString("F0") + ", with " + ladder);
+			return(", its own patch reaching toward the open ground as far as " + end.ToString("F1") + ", " + Utils.DistanceXZ(spot, end).ToString("F1") + "m from the spot and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the tile edge at " + (acrossX ? "x" : "z") + " = " + line.ToString("F0") + ", with " + ladder + DescribeHouseRuns(spot));
+		}
+
+		/// <summary>
+		/// Describes for the log the ladder runs of the last look (see LadderLinks.Notes) with a foot or head within the
+		/// bounds of the house around a spot cut off from the open ground - each run's foot and head, whether it was
+		/// linked or why not, and whether a path from the spot reaches its foot and its head - and counts whether the
+		/// spot's patch reaches the head or foot of any of them, telling stairs left unjoined to the spot's floor from a
+		/// floor cut off some other way
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The description, starting with "; ", or nothing when the spot isn't in a house</returns>
+		private string DescribeHouseRuns(Vector3 spot)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null || village == null || !village.HouseAround(spot, 0f, out VillagePaths.House house))
+			{
+				return("");
+			}
+			List<string> runs = new List<string>();
+			bool reached = false;
+			foreach (LadderLinks.RunNote note in LadderLinks.Notes())
+			{
+				if (!Village.InHouse(house, note.Run.Foot, 0f) && !Village.InHouse(house, note.Run.Head, 0f))
+				{
+					continue;
+				}
+				bool toFoot = pathfinding.HavePath(spot, note.Run.Foot, Pathfinding.AgentType.Humanoid);
+				bool toHead = pathfinding.HavePath(spot, note.Run.Head, Pathfinding.AgentType.Humanoid);
+				reached |= (toFoot || toHead);
+				string linked = ((note.Why != null) ? "left unlinked, " + note.Why : "linked " + note.Made + " times");
+				runs.Add("from " + note.Run.Foot.ToString("F1") + " to " + note.Run.Head.ToString("F1") + ", " + linked + ", the spot with " + (toFoot ? "a" : "no") + " whole path to its foot and " + (toHead ? "a" : "no") + " whole path to its head");
+			}
+			TestLog.Count("Spots cut off from the open ground in a house, by its ladder runs", ((runs.Count == 0) ? "no runs" : (reached ? "a run's end on the spot's patch" : "no run's end on the spot's patch")));
+			if (runs.Count == 0)
+			{
+				return("; the house at " + house.Center.ToString("F0") + " has no ladder run");
+			}
+			return("; the ladder runs of the house at " + house.Center.ToString("F0") + ": " + string.Join(" | ", runs));
 		}
 
 		/// <summary>
