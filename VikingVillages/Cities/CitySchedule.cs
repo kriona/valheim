@@ -335,6 +335,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession's work time is at least half over at an hour, on time - true outside its work time
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>True when it is</returns>
+		internal static bool WorkHalfOver(CityProfessions.Profession profession, CityProfessions.Shift shift, float hour)
+		{
+			if (OnTime(profession, shift, hour) != Activity.Work)
+			{
+				return(true);
+			}
+			return(SincePartStart(profession, shift, hour) >= UntilPartEnd(profession, shift, hour));
+		}
+
+		/// <summary>
 		/// Works out what a profession did just before the part of its day it's in at an hour started, on time
 		/// </summary>
 		/// <param name="profession">The profession</param>

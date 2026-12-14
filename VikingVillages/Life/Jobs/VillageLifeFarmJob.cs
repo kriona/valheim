@@ -371,7 +371,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
-		/// city, only a Farmer harvests, and the Weaver its flax, and only today's quarter of the fields (see CityFields) -
+		/// city, the Farmers harvest, the Weaver its flax, and one who took up Farmer for the day only once the Farmers'
+		/// work time is half over (see LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields) -
 		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
@@ -419,17 +420,37 @@ namespace VikingVillages
 		/// Works out what decides whether the viking harvests something in the village's fields now (see Harvests)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
-		/// <returns>The rules, or null when it harvests nothing - the fields have nothing to work, or it's a city's Farm
-		/// Guard</returns>
+		/// <returns>The rules, or null when it harvests nothing - the fields have nothing to work, or it leaves the harvest
+		/// to its city's Farmers (see LeavesHarvestToFarmers)</returns>
 		private HarvestRules RulesForHarvest(FieldLook look)
 		{
-			// A city's Farm Guards leave the harvest, which takes the Farming skill, to its Farmers
 			bool city = village.IsCity();
-			if (!look.Any || (city && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard))
+			if (!look.Any || (city && LeavesHarvestToFarmers()))
 			{
 				return(null);
 			}
 			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), FlaxOnly = TendsFlaxOnly(), Chests = UsableChests() });
+		}
+
+		/// <summary>
+		/// Checks whether a city viking leaves the harvest, which raises the Farming skill, to its city's Farmers - a Farm
+		/// Guard always, and one who took up Farmer for the day until the Farmers' work time is half over (see
+		/// CitySchedule.WorkHalfOver), so the Farmers get the harvest first - but not one helping with the Harvest
+		/// Festival's morning (see FestivalCropsOnly)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool LeavesHarvestToFarmers()
+		{
+			CityProfessions.Profession own = CityProfessions.Of(nview.GetZDO());
+			if (own == CityProfessions.Profession.FarmGuard)
+			{
+				return(true);
+			}
+			if (own == CityProfessions.Profession.Farmer || own == CityProfessions.Profession.Weaver || FestivalCropsOnly() || EnvMan.instance == null)
+			{
+				return(false);
+			}
+			return(!CitySchedule.WorkHalfOver(CityProfessions.Profession.Farmer, CityProfessions.Shift.Morning, EnvMan.instance.GetDayFraction() * 24f));
 		}
 
 		/// <summary>

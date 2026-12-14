@@ -121,7 +121,12 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
 			// The enemy is looked for first, since the fields' work looks through every crop in them
-			if (!plan.Walls.Line.Contains(here) || NearestEnemy(CityAttackReach) == null || !FarmWorkHere(out string _))
+			if (!plan.Walls.Line.Contains(here))
+			{
+				return(null);
+			}
+			Character enemy = NearestEnemy(CityAttackReach);
+			if (enemy == null || !FarmWorkHere(out string _))
 			{
 				return(null);
 			}
@@ -132,7 +137,7 @@ namespace VikingVillages
 			}
 			Vector2 at = plan.Walls.Gates[gate];
 			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), nview.GetZDO().m_uid.GetHashCode());
-			return(new GateWaitJob(this, new Vector3(anchor.x + point.x, level, anchor.z + point.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate, true));
+			return(new GateWaitJob(this, new Vector3(anchor.x + point.x, level, anchor.z + point.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate, enemy));
 		}
 
 		/// <summary>
@@ -213,6 +218,7 @@ namespace VikingVillages
 			private float chatAt;
 			private float nextSafeCheck;
 			private Character guard;
+			private Character heldBy;
 
 			/// <summary>
 			/// Makes the job
@@ -221,14 +227,27 @@ namespace VikingVillages
 			/// <param name="waitAt">Where it waits</param>
 			/// <param name="gateSpot">Where the gate stands</param>
 			/// <param name="gateIndex">The gate's index</param>
-			/// <param name="safe">Whether it waits for an enemy near the city to go, rather than for the gate to open</param>
-			public GateWaitJob(VillageLife owner, Vector3 waitAt, Vector3 gateSpot, int gateIndex, bool safe = false) : base(owner)
+			/// <param name="enemy">The enemy near the city it waits to go, or null to wait for the gate to open</param>
+			public GateWaitJob(VillageLife owner, Vector3 waitAt, Vector3 gateSpot, int gateIndex, Character enemy = null) : base(owner)
 			{
 				spot = waitAt;
 				gateAt = gateSpot;
 				gate = gateIndex;
-				untilSafe = safe;
-				chatted = safe;
+				untilSafe = (enemy != null);
+				chatted = untilSafe;
+				heldBy = enemy;
+			}
+
+			/// <summary>
+			/// The enemy near the city the viking waits to go, as its last look found it - or null when it waits for the
+			/// gate to open, or that enemy has died
+			/// </summary>
+			public Character HeldBy
+			{
+				get
+				{
+					return((untilSafe && heldBy != null && !heldBy.IsDead()) ? heldBy : null);
+				}
 			}
 
 			/// <summary>
@@ -280,7 +299,8 @@ namespace VikingVillages
 					if (Time.time >= nextSafeCheck)
 					{
 						nextSafeCheck = Time.time + SafeCheckInterval;
-						if (life.NearestEnemy(CityAttackReach) == null)
+						heldBy = life.NearestEnemy(CityAttackReach);
+						if (heldBy == null)
 						{
 							Plugin.Log.LogInfo("City: " + life.LogName() + " goes back out through gate " + gate + ", safe outside");
 							return(true);

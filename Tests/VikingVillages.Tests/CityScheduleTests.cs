@@ -188,6 +188,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Farmers' work time, 6:00 to 17:00, is half over from 11:30, and that the hours outside it count
+		/// as over
+		/// </summary>
+		[Fact]
+		public void FindsWorkHalfOver()
+		{
+			Assert.False(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 6f));
+			Assert.False(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 11.4f));
+			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 11.5f));
+			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 16.9f));
+			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 17.5f));
+			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 5.5f));
+		}
+
+		/// <summary>
 		/// Checks that a shopkeeper minds its shop for the first stretch of its free time after work and no longer, and
 		/// that no one else does
 		/// </summary>

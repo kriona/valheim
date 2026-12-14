@@ -456,6 +456,8 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, one of the nearest gate's 2 guards goes out with each of them, guarding them while they work, and comes back in with them - with one Farmer out, the other guard stays on watch at the gate
 - Waiting at the gate for it to open at 6:00, gets Yagluth's power from a gate guard on watch within its reach, so they set out under it. Once it wears off with work in the fields that uses the Farming skill still to do, a Farm Guard beside them uses it again
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
+- ✅A Viking who took up Farmer for the day (see [Free Time](#free-time)) leaves the harvest to the Farmers until their work time is half over, at 11:30, planting and slaughtering in the meantime, and harvests as well after that (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- ✅Kept inside the walls by an enemy near the city, waits at the gate while those who took up Farmer for the day and up to 3 Adventurers go out after it - though not after one that throws Vikings far, like a lox (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
 - ✅Harvests with a scythe from the Farmhouse's chest, each swing harvesting every crop ready around where it lands, the way a player's does, and picks by hand only what a swing misses or when no scythe can be had (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:

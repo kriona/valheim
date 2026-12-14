@@ -2334,7 +2334,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs before the viking's AI on its owner - keeps a rider of a Flight of the Valkyries in its valkyrie's saddle
 		/// (see UpdateValkyrieRider), has one leaving a disbanded village say goodbye and run off (see
-		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
+		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), sends a city viking after an enemy keeping
+		/// its Farmers in (see UpdateClearWay), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt (see
 		/// VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
@@ -2400,6 +2401,8 @@ namespace VikingVillages
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "raid", partStart);
 			UpdateTooFewFighting();
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "too few fighting", partStart);
+			UpdateClearWay();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "clearing the way for the Farmers", partStart);
 			VikingDoors.Update(humanoid, EscortsEnvoy());
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "doors", partStart);
 			bool hopping = UpdateHop();
