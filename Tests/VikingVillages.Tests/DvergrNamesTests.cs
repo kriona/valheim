@@ -35,6 +35,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only the Deep North's imprisoned Dvergr counts as imprisoned, so the other Dvergr are still named
+		/// </summary>
+		[Fact]
+		public void OnlyTheDeepNorthsDvergrAreImprisoned()
+		{
+			Assert.True(DvergrNames.IsImprisoned("DvergerDeepNorth"));
+			Assert.False(DvergrNames.IsImprisoned("Dverger"));
+			Assert.False(DvergrNames.IsImprisoned("DvergerAshlands"));
+			Assert.False(DvergrNames.IsImprisoned("DvergerMageFire"));
+			Assert.False(DvergrNames.IsImprisoned(null));
+		}
+
+		/// <summary>
 		/// Checks that a name is picked from those not taken, each as likely by the roll, and from them all once every
 		/// one is taken
 		/// </summary>

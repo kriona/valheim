@@ -1645,7 +1645,7 @@ When you talk to a city's Merchant or press T at them to open their shop (see [T
 
 ## Haldor, Hildir and the Dvergr
 
-The game's own traders and the Dvergr have a few lines about the Vikings and their villages, mixed in with their own - said in their own speech bubbles, when they greet you and now and then as you stand near. A Dvergr Viking doesn't say the Dvergr's, and a [Dvergr envoy](#dvergr-envoys)'s Dvergr say lines of their own in place of the game's and these.
+The game's own traders and the Dvergr have a few lines about the Vikings and their villages, mixed in with their own - said in their own speech bubbles, when they greet you and now and then as you stand near. A Dvergr Viking and the Deep North's imprisoned Dvergr don't say the Dvergr's, and a [Dvergr envoy](#dvergr-envoys)'s Dvergr say lines of their own in place of the game's and these.
 
 | Who | When | Lines |
 |---|---|---|
@@ -1657,7 +1657,7 @@ The game's own traders and the Dvergr have a few lines about the Vikings and the
 
 ## The Game's Dvergr
 
-You can talk to any of the game's Dvergr - its rogues, mages, the Ashlands' rogues and the Deep North's imprisoned Dvergr - pressing E at them, while they aren't your enemy, in a world whose server has Viking Villages (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md). The first time, they tell you their name - a name of the dwarves of the old poems and sagas, never one a Viking goes by - and from then on it shows to you in place of "Dvergr Rogue" or "Dvergr Mage", with "(Rogue)" or "(Mage)" after it so the two are still told apart, as in "Brokkr (Mage)". Each knows its own name and the players it told, so another player who hasn't talked to it still sees the game's name. A [Dvergr envoy](#dvergr-envoys)'s Dvergr answer with the envoy's lines once they know you, and a city's Ambassador gives their name in whole sentences (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)). {self} is the Dvergr's own name, and a line under "Mistlands:" is only said by one in the Mistlands and one under "Ashlands:" by the Ashlands' rogues and by any Dvergr in the Ashlands.
+You can talk to the game's Dvergr - its rogues, mages and the Ashlands' rogues, but not the Deep North's imprisoned Dvergr - pressing E at them, while they aren't your enemy, in a world whose server has Viking Villages (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md). The first time, they tell you their name - a name of the dwarves of the old poems and sagas, never one a Viking goes by - and from then on it shows to you in place of "Dvergr Rogue" or "Dvergr Mage", with "(Rogue)" or "(Mage)" after it so the two are still told apart, as in "Brokkr (Mage)". Each knows its own name and the players it told, so another player who hasn't talked to it still sees the game's name. A [Dvergr envoy](#dvergr-envoys)'s Dvergr answer with the envoy's lines once they know you, and a city's Ambassador gives their name in whole sentences (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)). {self} is the Dvergr's own name, and a line under "Mistlands:" is only said by one in the Mistlands and one under "Ashlands:" by the Ashlands' rogues and by any Dvergr in the Ashlands.
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|

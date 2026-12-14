@@ -328,7 +328,7 @@ namespace VikingVillages
 				Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), "", "", "", FromAshlands());
 				if (Heightmap.FindBiome(transform.position) != Heightmap.Biome.Mistlands)
 				{
-					// Out in the world, one in the Deep North, like an imprisoned Dvergr, says neither biome's lines
+					// Out in the world, one in another biome, like the Deep North, says neither biome's lines
 					values[EnvoySpeech.MistlandsMark] = "";
 				}
 				if (ai != null && ai.m_targetCreature != null)

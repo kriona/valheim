@@ -78,12 +78,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Adds the lines to one of the Dvergr's, but for a Dvergr envoy's, which says the envoy's lines (see
-		/// VikingVillages.DvergrTalk)
+		/// VikingVillages.DvergrTalk), and an imprisoned Dvergr's, which keeps the game's
 		/// </summary>
 		/// <param name="talk">What they say</param>
 		public static void AddTo(NpcTalk talk)
 		{
-			if (ServerCheck.Active && NpcDialog.IsDvergr(talk) && talk.GetComponent<EnvoyLife>() == null)
+			if (ServerCheck.Active && NpcDialog.IsDvergr(talk) && talk.GetComponent<EnvoyLife>() == null && !DvergrNames.IsImprisoned(Utils.GetPrefabName(talk.gameObject)))
 			{
 				NpcDialog.Add(talk.m_randomTalk, DvergrTalk);
 			}

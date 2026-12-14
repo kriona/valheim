@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The names of the game's Dvergr - its rogues, the Ashlands' and the Deep North's imprisoned ones among them, and its
-	/// mages, but not the Dvergr vikings, who have vikings' names - and
-	/// the players each knows. A Dvergr is given its name the first time a player talks to it, and tells them (see
+	/// The names of the game's Dvergr - its rogues, the Ashlands' among them, and its mages, but not the Deep North's
+	/// imprisoned Dvergr, who keep the game's name, or the Dvergr vikings, who have vikings' names - and the players each
+	/// knows. A Dvergr is given its name the first time a player talks to it, and tells them (see
 	/// DvergrTalk), and from then on its name shows to them in place of the game's, with what it is after it (see
 	/// HoverName). A city's Ambassador keeps the name it had on its last visit (see EnvoyAmbassador)
 	/// </summary>
@@ -29,6 +29,11 @@ namespace VikingVillages
 		/// The start of the names of the prefabs of the Dvergr's mages
 		/// </summary>
 		private const string MagePrefix = "DvergerMage";
+
+		/// <summary>
+		/// The prefab of the Deep North's imprisoned Dvergr, who keep the game's name and lines
+		/// </summary>
+		private const string ImprisonedPrefab = "DvergerDeepNorth";
 
 		/// <summary>
 		/// What shows after a Dvergr's name, by what it is - so a mage and a rogue are still told apart by name alone
@@ -71,13 +76,29 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether a creature is one of the game's Dvergr - a rogue or a mage, and not a Dvergr viking
+		/// Checks whether a creature is one of the game's Dvergr who are named and talked to - a rogue or a mage, and not
+		/// an imprisoned Dvergr or a Dvergr viking
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsGameDvergr(Character character)
 		{
-			return(character != null && !(character is LivingVikingBody) && DvergrVikingSpawnRules.IsDvergrName(Utils.GetPrefabName(character.gameObject)));
+			if (character == null || character is LivingVikingBody)
+			{
+				return(false);
+			}
+			string prefab = Utils.GetPrefabName(character.gameObject);
+			return(DvergrVikingSpawnRules.IsDvergrName(prefab) && !IsImprisoned(prefab));
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is the Deep North's imprisoned Dvergr
+		/// </summary>
+		/// <param name="prefab">The prefab's name, or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsImprisoned(string prefab)
+		{
+			return(prefab == ImprisonedPrefab);
 		}
 
 		/// <summary>
