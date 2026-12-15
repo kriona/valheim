@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Kriona.Areas;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -250,14 +251,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a village is loaded around the player themselves - its farm or anchor in the zones the game keeps
 		/// active around them, or them inside it - rather than run on their game from afar, like a portal's village set up
-		/// in the background while they're at the portal's other end (see PortalVillageQueue)
+		/// in the background while they're at the portal's other end (see PortalVillageQueue). The game's own area is
+		/// measured, since the areas run around other points count as the player's too (see AreaRunner.ExtendsArea)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="at">Where the player stands</param>
 		/// <returns>True when it is</returns>
 		private static bool AroundPlayer(Village village, Vector3 at)
 		{
-			return(ZNetScene.InActiveArea(village.Farm, at) || village.Contains(at));
+			return(AreaRunner.InGameArea(ZoneSystem.GetZone(at), village.Farm) || village.Contains(at));
 		}
 
 		/// <summary>
