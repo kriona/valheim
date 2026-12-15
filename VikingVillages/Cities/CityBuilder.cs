@@ -1108,7 +1108,8 @@ namespace VikingVillages
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
 		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), a
-		/// rock on a farm's bank, the city's standing stone, marked as the city's so it can't be mined (see CityStone),
+		/// rock on a farm's bank, a bush in an open space inside the walls (see CityBushes), the city's standing stone,
+		/// marked as the city's so it can't be mined (see CityStone),
 		/// or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
@@ -1134,6 +1135,11 @@ namespace VikingVillages
 			if (item.Kind == CityPlan.ItemKind.Rock)
 			{
 				PlaceRock(item.Prefab, position, item.Scale);
+				return;
+			}
+			if (item.Kind == CityPlan.ItemKind.Bush)
+			{
+				PlaceBush(item, position);
 				return;
 			}
 			if (item.Kind == CityPlan.ItemKind.Plant)
@@ -1522,6 +1528,28 @@ namespace VikingVillages
 			if (view != null && view.GetZDO() != null)
 			{
 				view.SetLocalScale(found.transform.localScale * scale);
+			}
+		}
+
+		/// <summary>
+		/// Places a bush in an open space inside a city's walls (see CityBushes) - turned and sized the way its plan
+		/// picked, which the bush keeps when it loads again
+		/// </summary>
+		/// <param name="item">The bush's item</param>
+		/// <param name="position">Where it stands, on the ground</param>
+		private static void PlaceBush(CityPlan.Item item, Vector3 position)
+		{
+			GameObject found = ZNetScene.instance.GetPrefab(item.Prefab);
+			if (found == null)
+			{
+				Plugin.Log.LogWarning("City: found no " + item.Prefab + " to place at " + position.ToString("F1"));
+				return;
+			}
+			GameObject bush = Object.Instantiate(found, position, item.Rotation);
+			ZNetView view = bush.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null)
+			{
+				view.SetLocalScale(found.transform.localScale * item.Scale);
 			}
 		}
 
