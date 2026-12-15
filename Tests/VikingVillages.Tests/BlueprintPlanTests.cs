@@ -292,6 +292,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design on its floors stands no lower than the farm's rooms, and a raised one anywhere its floor
+		/// stays RaisedWaterClearance above the water
+		/// </summary>
+		[Fact]
+		public void StandsRaisedDesignsInTheWater()
+		{
+			Assert.True(BlueprintPlan.HighEnough(31f, 31f, 30f, false, 0f));
+			Assert.False(BlueprintPlan.HighEnough(30.5f, 31f, 30f, false, 0f));
+			Assert.True(BlueprintPlan.HighEnough(29f, 31f, 30f, true, 2f));
+			Assert.False(BlueprintPlan.HighEnough(28.9f, 31f, 30f, true, 2f));
+			Assert.True(BlueprintPlan.HighEnough(28f, 31f, 30f, true, 3f));
+		}
+
+		/// <summary>
+		/// Checks that only a Meadows village builds the game's farmhouses
+		/// </summary>
+		[Fact]
+		public void BuildsGameFarmhousesOnlyInTheMeadows()
+		{
+			Assert.True(BlueprintPlan.BuildsGameFarmhouses(0));
+			Assert.False(BlueprintPlan.BuildsGameFarmhouses(1));
+			Assert.False(BlueprintPlan.BuildsGameFarmhouses(2));
+			Assert.False(BlueprintPlan.BuildsGameFarmhouses(7));
+		}
+
+		/// <summary>
 		/// Checks that only upright poles are stilts
 		/// </summary>
 		[Fact]

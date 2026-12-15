@@ -296,7 +296,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes how far a farm just generated has its fence from its middle, and places more farmhouses in it when it
-		/// and the houses near it come to fewer than MinHouses - or HardMinHouses in or by a biome harder than the Meadows
+		/// and the houses near it come to fewer than MinHouses - or HardMinHouses in or by a biome harder than the Meadows.
+		/// They're the game's farmhouses in the Meadows, and past it houses built from the biome's tier A designs (see
+		/// BlueprintPlan.BuildsGameFarmhouses)
 		/// </summary>
 		/// <param name="generator">The farm's generator, with its rooms just placed</param>
 		/// <param name="mode">How the farm is being placed</param>
@@ -330,6 +332,25 @@ namespace VikingVillages
 			int least = (NearHarderBiome(generator.transform.position) ? HardMinHouses : MinHouses);
 			if (houses >= least)
 			{
+				return;
+			}
+			// Past the Meadows the game's farmhouses are never built, so the houses it's short of are built from the
+			// biome's tier A designs, inside the fence
+			if (!BlueprintPlan.BuildsGameFarmhouses(VillageCooking.BiomeAt(generator.transform.position)))
+			{
+				int built = 0;
+				for (int i = houses; i < least; i++)
+				{
+					if (FarmLayout.BuildTierAHouse(generator, fence - generator.m_perimeterBuffer, mode))
+					{
+						built++;
+					}
+				}
+				Plugin.Log.LogInfo("Built " + built + " more houses from blueprints in the farm at " + generator.transform.position.ToString("F0") + ", which had " + farmhouses + " and " + (houses - farmhouses) + " houses close by them");
+				if (houses + built < least)
+				{
+					Plugin.Log.LogWarning("Found no room for " + (least - houses - built) + " more houses in the farm at " + generator.transform.position.ToString("F0"));
+				}
 				return;
 			}
 			List<DungeonDB.RoomData> choices = new List<DungeonDB.RoomData>();

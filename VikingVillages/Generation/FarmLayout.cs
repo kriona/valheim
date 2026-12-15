@@ -196,7 +196,7 @@ namespace VikingVillages
 					picked[kind]++;
 					// In a village built from blueprints, each farmhouse is built from its design instead, or when the design
 					// finds no room from another of its station folder's for a station building, or else from a tier A
-					// house, falling back on the game's farmhouse when none does
+					// house - and when none does, from the game's farmhouse in the Meadows, and left out past it
 					if (kind == FarmhouseKind && plan != null)
 					{
 						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
@@ -207,6 +207,10 @@ namespace VikingVillages
 							blueprintsBuilt++;
 							placed[kind]++;
 							nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(blueprintHouses[blueprintHouses.Count - 1].Center, middle));
+							continue;
+						}
+						if (!BlueprintPlan.BuildsGameFarmhouses(biomeIndex))
+						{
 							continue;
 						}
 					}
@@ -241,6 +245,20 @@ namespace VikingVillages
 			}
 			summary += ", " + blueprintsBuilt + " of the farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
+		}
+
+		/// <summary>
+		/// Builds one more house in a farm being generated from one of its biome's tier A designs, smallest first, for a
+		/// farm short of houses (see VillageFarmhouses.EnsureHouses)
+		/// </summary>
+		/// <param name="generator">The farm's generator, with its rooms just placed</param>
+		/// <param name="reach">How far from the farm's middle its rooms can stand, in meters</param>
+		/// <param name="mode">How the farm is being placed</param>
+		/// <returns>True when one found room and was built</returns>
+		internal static bool BuildTierAHouse(DungeonGenerator generator, float reach, ZoneSystem.SpawnMode mode)
+		{
+			Vector3 middle = generator.transform.position;
+			return(BuildFallback(generator, null, middle, HouseReach(reach), reach, mode, VillageCooking.BiomeAt(middle)));
 		}
 
 		/// <summary>
@@ -563,7 +581,7 @@ namespace VikingVillages
 					uneven++;
 					continue;
 				}
-				if (ground - AltitudeOffset < generator.m_minAltitude)
+				if (!BlueprintPlan.HighEnough(ground, generator.m_minAltitude + AltitudeOffset, ZoneSystem.instance.m_waterLevel, design.Raised, design.Lift))
 				{
 					low++;
 					continue;

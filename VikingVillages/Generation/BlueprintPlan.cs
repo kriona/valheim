@@ -87,6 +87,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far above the water a raised design's lowest floor has to stand, in meters
+		/// </summary>
+		internal const float RaisedWaterClearance = 1f;
+
+		/// <summary>
+		/// Checks whether a design stands high enough - on ground no lower than the farm's own rooms stand on, or for a
+		/// raised design, like a Swamp house on stilts in the water, with its lowest floor RaisedWaterClearance above the
+		/// water
+		/// </summary>
+		/// <param name="ground">The height its base stands at</param>
+		/// <param name="lowestGround">The lowest the farm's own rooms can stand</param>
+		/// <param name="water">The water's height</param>
+		/// <param name="raised">Whether it's raised</param>
+		/// <param name="lift">How far its lowest floor stands above its base, for a raised design, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool HighEnough(float ground, float lowestGround, float water, bool raised, float lift)
+		{
+			if (!raised)
+			{
+				return(ground >= lowestGround);
+			}
+			return(ground + lift >= water + RaisedWaterClearance);
+		}
+
+		/// <summary>
 		/// How far above the ground a raised design's stilt can end before posts are added under it, how far above the
 		/// design's base its foot can be to count as a stilt, and the most posts added under one, in meters and posts
 		/// </summary>
@@ -339,6 +364,17 @@ namespace VikingVillages
 				used.Add(picked[i]);
 			}
 			return(new List<VillageBlueprints.Design>(picked));
+		}
+
+		/// <summary>
+		/// Checks whether a village of a biome builds the game's own farmhouse where none of its designs finds room - only
+		/// in the Meadows, the game's own farms' biome. From the Black Forest on, the farmhouse is left out instead
+		/// </summary>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>True when it does</returns>
+		internal static bool BuildsGameFarmhouses(int biome)
+		{
+			return(biome < ResourceBook.BlackForest);
 		}
 
 		/// <summary>
