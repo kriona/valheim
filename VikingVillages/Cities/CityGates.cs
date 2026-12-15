@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// Works out when a city's gates should be open - from 6:00 until night falls, at night only while one of its
 	/// vikings is within PassReach of a gate on its way through them (see PassingKey), and shut for a raid once they're
 	/// all in (see CITIES.md's Gates) - on the client that owns the city's anchor, noting it on the anchor (see
-	/// WantOpenKey). A gate guard on watch then opens or closes them (see VillageLife.FindGateWork and Work), and the
-	/// gates never move on their own. Every piece of every gate moves together, each gate's two Darkwood Gates swinging
+	/// WantOpenKey). A city just built starts with them as they should be, and after that a gate guard on watch opens or
+	/// closes them (see VillageLife.FindGateWork and Work) - the gates never move on their own. Every piece of every gate moves together, each gate's two Darkwood Gates swinging
 	/// inward side by side, and at night the guards open the gates for a player or one of the city's vikings who waves
 	/// from outside, a Farmer working late or their guard waiting inside to go out, or a player who asks one of them,
 	/// closing them again once HoldOpen has passed and no viking near is on its way through. They're held as they are
@@ -395,7 +395,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether a city's gates should be open, noting it on its anchor for a gate guard to open or close them
-		/// (see WantOpenKey) - and holds them open for a player who asked until HoldOpen after they've opened
+		/// (see WantOpenKey), or the first time, once every gate piece is loaded, opening or closing them itself unless
+		/// someone on or under a drawbridge holds them - and holds them open for a player who asked until HoldOpen after
+		/// they've opened
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO</param>
 		private static void Check(ZDO zdo)
@@ -446,12 +448,25 @@ namespace VikingVillages
 				}
 			}
 			bool open = ShouldBeOpen(day, raid, anyoneOut, held, sally);
-			if (zdo.GetLong(WantedAtKey) != 0L && zdo.GetBool(WantOpenKey) == open)
+			bool first = (zdo.GetLong(WantedAtKey) == 0L);
+			if (!first && zdo.GetBool(WantOpenKey) == open)
+			{
+				return;
+			}
+			// A city just built starts with its gates as they should be, before its guards have taken their posts
+			List<Door> startDoors = (first ? DoorsOf(zdo, plan) : null);
+			if (first && startDoors == null)
 			{
 				return;
 			}
 			zdo.Set(WantOpenKey, open);
 			zdo.Set(WantedAtKey, ZNet.instance.GetTime().Ticks);
+			if (first && HeldBy(village, open) == null)
+			{
+				int moved = SetAll(startDoors, open, anchor);
+				Plugin.Log.LogInfo("City: the gates of the city at " + anchor.ToString("F0") + " start " + (open ? "open" : "shut") + ", moving " + moved + " of their " + startDoors.Count + " pieces");
+				return;
+			}
 			Plugin.Log.LogInfo("City: the gates of the city at " + anchor.ToString("F0") + " should " + (open ? "open" : "close") + (raid ? " for a raid" : "") + (held ? " for a player" : "") + ", for a gate guard to " + (open ? "open" : "close") + " them");
 		}
 
