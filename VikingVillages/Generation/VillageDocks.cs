@@ -746,7 +746,7 @@ namespace VikingVillages
 		/// <param name="position">Where it goes</param>
 		/// <param name="rotation">Which way it's turned</param>
 		/// <param name="placed">The pieces put up, added to</param>
-		private static void Place(string prefabName, Vector3 position, Quaternion rotation, List<PieceRecord> placed)
+		internal static void Place(string prefabName, Vector3 position, Quaternion rotation, List<PieceRecord> placed)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null)

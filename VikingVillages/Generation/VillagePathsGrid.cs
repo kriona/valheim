@@ -11,7 +11,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The ground across a village, in cells, with what's blocked and what costs more to walk through
 		/// </summary>
-		internal class Grid
+		internal partial class Grid
 		{
 			private readonly Vector3 origin;
 			private readonly float waterLevel;

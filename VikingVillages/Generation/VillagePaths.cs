@@ -869,6 +869,9 @@ namespace VikingVillages
 			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
 			FarmPens.Keep(grid, pens);
 			FarmMill.Keep(grid, zdo);
+			// The boardwalks out to the ladders of the raised houses standing in the water come before the paths, which
+			// lead to where they meet dry ground
+			List<Boardwalk> boardwalks = FindBoardwalks(zdo, houses, blockers, grid);
 			grid.MarkBridgeable();
 			layingParts?.Lap("marking what's kept clear and what's bridged");
 			yield return(true);
@@ -1008,6 +1011,7 @@ namespace VikingVillages
 			layingParts = (TestLog.On ? new StepTimer() : null);
 			int snow = 0;
 			int built = 0;
+			int walks = 0;
 			int floors = 0;
 			int cleared = 0;
 			// The terrain operations are applied as they come and each zone's terrain saved once they're all in, so the
@@ -1029,6 +1033,8 @@ namespace VikingVillages
 				layingParts?.Lap("painting the paths");
 				built = BuildBridges(farm, bridges, BridgePieceAt(farm));
 				layingParts?.Lap("building the bridges");
+				walks = BuildBoardwalks(farm, boardwalks);
+				layingParts?.Lap("building the boardwalks");
 				floors = PaintFloors(zdo, houses, blockers);
 				layingParts?.Lap("painting under the floors");
 				cleared = Clear(blockers, path);
@@ -1089,7 +1095,7 @@ namespace VikingVillages
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)
 			FarmSupport.NoteLaid(zdo);
-			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water, clearing " + cleared + " things off them and painting under " + floors + " floor pieces, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
+			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
 		}
 
 		/// <summary>
