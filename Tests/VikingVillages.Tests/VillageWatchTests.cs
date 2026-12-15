@@ -214,5 +214,17 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<ZDOID> { Asa, Bjorn, Dag }, watched);
 			Assert.Equal(new List<ZDOID> { ZDOID.None, Eir }, reliefs);
 		}
+
+		/// <summary>
+		/// Checks that the watch is picked before night falls, and at night only for a village that has had none tonight
+		/// </summary>
+		[Fact]
+		public void PicksAtNightOnlyWithNoWatchYet()
+		{
+			Assert.True(VillageWatch.WatchesAtNight(false, 0));
+			Assert.True(VillageWatch.WatchesAtNight(false, 2));
+			Assert.True(VillageWatch.WatchesAtNight(true, 0));
+			Assert.False(VillageWatch.WatchesAtNight(true, 1));
+		}
 	}
 }

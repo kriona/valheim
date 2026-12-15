@@ -403,12 +403,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a village's watch for tonight when this client owns the village and it's short of the vikings it keeps
-		/// watch with (see WatchCount) - none picked for tonight yet, or one has died - only before night falls, so no
-		/// viking asleep is woken for it, and at midnight has each viking keeping watch wake and hand over to one who
-		/// hasn't kept watch tonight, so no viking keeps watch twice in a night. One with no one left to hand over to
-		/// keeps watch on, and one that dies before handing over leaves its relief asleep. Called before a viking picks
-		/// what to do from dusk on, so a viking keeping watch goes straight to it rather than heading to bed first. A city
-		/// picks no one, since its Watch vikings keep watch by their shifts
+		/// watch with (see WatchCount) - none picked for tonight yet, or one has died before night falls - at night only
+		/// for a village that has had no watch tonight, from those still awake, so no viking asleep is woken for it (see
+		/// WatchesAtNight), and at midnight has each viking keeping watch wake and hand
+		/// over to one who hasn't kept watch tonight, so no viking keeps watch twice in a night. One with no one left to
+		/// hand over to keeps watch on, and one that dies before handing over leaves its relief asleep. Called before a
+		/// viking picks what to do from dusk on, so a viking keeping watch goes straight to it rather than heading to bed
+		/// first. A city picks no one, since its Watch vikings keep watch by their shifts
 		/// </summary>
 		/// <param name="village">The village</param>
 		public static void EnsureWatch(Village village)
@@ -475,7 +476,7 @@ namespace VikingVillages
 				}
 			}
 			// One that died is taken out, and before night falls, while the village is still up, one who hasn't kept
-			// watch tonight takes its place - once it's night, no one asleep is woken for it
+			// watch tonight takes its place - once it's night, no one is picked in its place (see TryClaim)
 			for (int i = watchers.Count - 1; i >= 0; i--)
 			{
 				if (!Keeping(watchers[i]))
@@ -488,8 +489,11 @@ namespace VikingVillages
 					changed = true;
 				}
 			}
-			int wanted = (EnvMan.IsNight() ? 0 : WatchCount(vikings.Count));
-			List<Character> free = guards.FindAll((Character viking) => !watchers.Contains(viking.GetZDOID()) && !watched.Contains(viking.GetZDOID()));
+			// A village that has had no watch tonight - one whose vikings came at night, or that first loaded after dusk -
+			// gets its watch from those still awake, so no one asleep is woken for it
+			bool dark = EnvMan.IsNight();
+			int wanted = (WatchesAtNight(dark, watched.Count) ? WatchCount(vikings.Count) : 0);
+			List<Character> free = guards.FindAll((Character viking) => !watchers.Contains(viking.GetZDOID()) && !watched.Contains(viking.GetZDOID()) && !(dark && VikingSpeech.Asleep(viking)));
 			while (watchers.Count < wanted && free.Count > 0)
 			{
 				ZDOID added = TakeStrongest(free);
@@ -515,6 +519,19 @@ namespace VikingVillages
 			zdo.Set(WatchNightKey, night);
 			zdo.Set(WatchShiftKey, shift);
 			Plugin.Log.LogInfo("Watch of the village at " + village.Farm.ToString("F0") + ": " + watchers.Count + " keeping watch, " + reliefs.FindAll((ZDOID id) => id != ZDOID.None).Count + " to be woken to take over, " + watched.Count + " so far tonight, of " + vikings.Count + " vikings");
+		}
+
+		/// <summary>
+		/// Checks whether a village's watch is picked or made up now - always before night falls, and at night only for
+		/// a village that has had no watch tonight, since one who dies at night is only replaced by a viking who saw it
+		/// (see TryClaim)
+		/// </summary>
+		/// <param name="night">Whether it's night</param>
+		/// <param name="watched">How many vikings have kept watch tonight, or been picked to</param>
+		/// <returns>True when it is</returns>
+		internal static bool WatchesAtNight(bool night, int watched)
+		{
+			return(!night || watched == 0);
 		}
 
 		/// <summary>
