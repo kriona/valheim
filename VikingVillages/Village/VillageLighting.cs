@@ -44,6 +44,17 @@ namespace VikingVillages
 		private static readonly HashSet<int> StandingTorchHashes = Hashes(StandingTorchPrefabs);
 
 		/// <summary>
+		/// Checks whether a piece is a standing torch, which is kept at the ground's height wherever a village has it (see
+		/// SettleTorches)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <returns>True when it is</returns>
+		public static bool IsStandingTorch(string prefab)
+		{
+			return(StandingTorchHashes.Contains(prefab.GetStableHashCode()));
+		}
+
+		/// <summary>
 		/// How far above or below the ground a standing torch can stand before it's moved onto it, and how far over and
 		/// under its foot something holding it up is looked for, in meters
 		/// </summary>

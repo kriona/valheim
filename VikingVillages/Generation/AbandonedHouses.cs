@@ -79,18 +79,18 @@ namespace VikingVillages
 				foreach (VillageBlueprints.Design drawn in TryOrder(unused, tierA, Random.Range(0, unused.Count)))
 				{
 					VillageBlueprints.Design design = ((Random.value < BlueprintMirror.Chance) ? BlueprintMirror.Mirrored(drawn) : drawn);
-					if (!Fit(design, abandoned, farm, houses, i, out Vector3 point, out Quaternion rotation, out string why))
+					if (!Fit(design, abandoned, farm, houses, i, out Vector3 point, out Quaternion rotation, out VillageBlueprints.Design built, out string why))
 					{
 						misses.Add(design.Name + " " + why);
 						continue;
 					}
 					unused.Remove(drawn);
-					int torn = TearDown(abandoned, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = design.Half }, houses, i);
-					VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(design, point, rotation, ZoneSystem.SpawnMode.Full, biome));
-					VillageBlueprints.RecordHouse(zdo, point, design.Raised);
+					int torn = TearDown(abandoned, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = built.Half }, houses, i);
+					VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(built, point, rotation, ZoneSystem.SpawnMode.Full, biome));
+					VillageBlueprints.RecordHouse(zdo, point, built.Raised);
 					house.Center = point;
-					house.Half = design.Half;
-					house.HalfSize = Mathf.Max(design.Half.x, design.Half.y);
+					house.Half = built.Half;
+					house.HalfSize = Mathf.Max(built.Half.x, built.Half.y);
 					house.Yaw = rotation.eulerAngles.y;
 					house.Doors = null;
 					houses[i] = house;
@@ -121,11 +121,14 @@ namespace VikingVillages
 		/// <param name="index">The abandoned house's place among them</param>
 		/// <param name="point">Set to where the design's middle stands</param>
 		/// <param name="rotation">Set to which way it's turned</param>
+		/// <param name="built">Set to the design it's built from - a raised design's copy on the ground, on dry, even
+		/// ground (see BlueprintGround), or the design itself</param>
 		/// <param name="why">Set to why it doesn't fit, for the log, or null when it does</param>
 		/// <returns>False when it doesn't fit</returns>
-		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation, out string why)
+		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation, out VillageBlueprints.Design built, out string why)
 		{
 			point = center;
+			built = design;
 			why = null;
 			rotation = Quaternion.Euler(0f, FarmLayout.FacingYaw(design.DoorDirection, center, farm), 0f);
 			FarmLayout.Footprint footprint = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
@@ -146,7 +149,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			if (!FarmLayout.GroundUnder(footprint, design, out float ground))
+			if (!FarmLayout.GroundUnder(footprint, design, float.MinValue, out built, out float ground))
 			{
 				why = "would stand on ground too uneven for it";
 				return(false);

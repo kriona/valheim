@@ -327,6 +327,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a raised design stands on the ground instead only where the ground under it is dry, even enough for
+		/// a design on its floors and no lower than the farm's rooms
+		/// </summary>
+		[Fact]
+		public void StandsRaisedDesignsOnDryEvenGround()
+		{
+			Assert.True(BlueprintPlan.StandsOnGround(31f, 33f, 32f, 31f, 30f));
+			Assert.False(BlueprintPlan.StandsOnGround(31f, 33.1f, 32f, 31f, 30f));
+			Assert.False(BlueprintPlan.StandsOnGround(30.4f, 31f, 30.8f, float.MinValue, 30f));
+			Assert.True(BlueprintPlan.StandsOnGround(30.5f, 31f, 30.8f, float.MinValue, 30f));
+			Assert.False(BlueprintPlan.StandsOnGround(31f, 31.5f, 31.2f, 31.5f, 30f));
+		}
+
+		/// <summary>
+		/// Checks that a raised design standing on the ground keeps the pieces from just under its lowest floor up, and
+		/// the fires and standing torches below that
+		/// </summary>
+		[Fact]
+		public void KeepsThePiecesAboveTheGround()
+		{
+			Assert.True(BlueprintPlan.KeptOnGround(2f, 2f, false));
+			Assert.True(BlueprintPlan.KeptOnGround(1.5f, 2f, false));
+			Assert.False(BlueprintPlan.KeptOnGround(1f, 2f, false));
+			Assert.False(BlueprintPlan.KeptOnGround(0f, 2f, false));
+			Assert.True(BlueprintPlan.KeptOnGround(0.65f, 2f, true));
+		}
+
+		/// <summary>
+		/// Checks that the Swamp's designs on stilts stand on the ground with their lowest floor at their base, no longer
+		/// raised, leaving out their stilts and ladders and keeping their torch by the ladders and the rest of their pieces
+		/// </summary>
+		[Theory]
+		[InlineData("Swamp_House_A_1")]
+		[InlineData("Swamp_House_C_1")]
+		[InlineData("Swamp_Forge_B_1")]
+		public void StandsSwampDesignsOnTheGround(string name)
+		{
+			VillageBlueprints.Design design = VillageDesign(name);
+			VillageBlueprints.Design grounded = BlueprintGround.Grounded(design);
+			Assert.False(grounded.Raised);
+			Assert.Equal(0f, grounded.Parts.Where((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab)).Min((VillageBlueprints.Part part) => part.Position.y), 3);
+			Assert.DoesNotContain(grounded.Parts, (VillageBlueprints.Part part) => part.Prefab == "wood_stepladder" || (part.Position.y < -BlueprintPlan.GroundFloorReach && !VillageLighting.IsStandingTorch(part.Prefab)));
+			Assert.Contains(grounded.Parts, (VillageBlueprints.Part part) => part.Prefab == "piece_groundtorch_wood");
+			Assert.Equal(design.Parts.Count((VillageBlueprints.Part part) => part.Position.y >= design.Lift - BlueprintPlan.GroundFloorReach || VillageLighting.IsStandingTorch(part.Prefab)), grounded.Parts.Count);
+			Assert.Same(grounded, BlueprintGround.Grounded(design));
+		}
+
+		/// <summary>
 		/// Checks that a design on its floors stands no lower than the farm's rooms, and a raised one anywhere its floor
 		/// stays RaisedWaterClearance above the water
 		/// </summary>

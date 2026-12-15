@@ -576,23 +576,24 @@ namespace VikingVillages
 					rooms++;
 					continue;
 				}
-				if (!GroundUnder(footprint, design, out float ground))
+				float lowestGround = generator.m_minAltitude + AltitudeOffset;
+				if (!GroundUnder(footprint, design, lowestGround, out VillageBlueprints.Design built, out float ground))
 				{
 					uneven++;
 					continue;
 				}
-				if (!BlueprintPlan.HighEnough(ground, generator.m_minAltitude + AltitudeOffset, ZoneSystem.instance.m_waterLevel, design.Raised, design.Lift))
+				if (!BlueprintPlan.HighEnough(ground, lowestGround, ZoneSystem.instance.m_waterLevel, built.Raised, built.Lift))
 				{
 					low++;
 					continue;
 				}
 				point.y = ground;
 				footprint.Center = point;
-				VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(design, point, rotation, mode, biome));
-				VillageBlueprints.RecordHouse(generator, point, design.Raised);
-				FarmSpawns.AddFarmhouse(point, design.Half, rotation.eulerAngles.y);
+				VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(built, point, rotation, mode, biome));
+				VillageBlueprints.RecordHouse(generator, point, built.Raised);
+				FarmSpawns.AddFarmhouse(point, built.Half, rotation.eulerAngles.y);
 				blueprintHouses.Add(footprint);
-				Plugin.Log.LogInfo("Built the house blueprint " + design.Name + " at " + point.ToString("F0"));
+				Plugin.Log.LogInfo("Built the house blueprint " + built.Name + " at " + point.ToString("F0") + ((built != design) ? " on the ground, without its stilts" : ""));
 				return(true);
 			}
 			if (logging)
@@ -635,13 +636,17 @@ namespace VikingVillages
 		/// Finds the height a house built from a blueprint stands at over its footprint - the average of the ground under
 		/// its middle, corners and the middles of its sides, or for a raised design, where the ground under those needs
 		/// the least raising or lowering (see BlueprintPlan.RaisedBase) - when the ground is even enough for it (see
-		/// BlueprintPlan.GroundFits)
+		/// BlueprintPlan.GroundFits). A raised design on dry, even ground is built on the ground instead, without its
+		/// stilts (see BlueprintPlan.StandsOnGround)
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <param name="design">The house's design</param>
+		/// <param name="lowestGround">The lowest a raised design can stand on the ground instead</param>
+		/// <param name="built">Set to the design it's built from - the raised design's copy on the ground (see
+		/// BlueprintGround), or the design itself</param>
 		/// <param name="ground">The height its lowest floor stands at, or a raised design's base</param>
 		/// <returns>False when the ground rises and falls too much under it</returns>
-		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, out float ground)
+		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, float lowestGround, out VillageBlueprints.Design built, out float ground)
 		{
 			float low = float.MaxValue;
 			float high = float.MinValue;
@@ -659,7 +664,15 @@ namespace VikingVillages
 					count++;
 				}
 			}
-			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : sum / count);
+			float average = sum / count;
+			built = design;
+			if (design.Raised && BlueprintPlan.StandsOnGround(low, high, average, lowestGround, ZoneSystem.instance.m_waterLevel))
+			{
+				built = BlueprintGround.Grounded(design);
+				ground = average;
+				return(true);
+			}
+			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : average);
 			return(BlueprintPlan.GroundFits(low, high, design.Raised));
 		}
 

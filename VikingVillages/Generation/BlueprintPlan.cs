@@ -124,6 +124,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far above the water the lowest ground under a raised design has to be for it to stand on the ground
+		/// instead, without its stilts (see StandsOnGround), in meters
+		/// </summary>
+		internal const float DryClearance = 0.5f;
+
+		/// <summary>
+		/// Checks whether a raised design stands on the ground instead, like a design on its floors, leaving out its
+		/// stilts and ladders (see KeptOnGround) - where the ground under it is dry, even enough for a design on its floors
+		/// and no lower than the farm's own rooms stand on, like a Swamp house beside the Swamp rather than in it
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="average">The ground's average height under it, where its lowest floor would stand</param>
+		/// <param name="lowestGround">The lowest the farm's own rooms can stand</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>True when it does</returns>
+		internal static bool StandsOnGround(float low, float high, float average, float lowestGround, float water)
+		{
+			return(GroundFits(low, high, false) && low >= water + DryClearance && HighEnough(average, lowestGround, water, false, 0f));
+		}
+
+		/// <summary>
+		/// Checks whether a piece of a raised design is kept when it stands on the ground instead - all but those more
+		/// than GroundFloorReach below its lowest floor, like its stilts and ladders, which would be under the ground. A
+		/// piece set on the ground wherever it stands, like a campfire or a standing torch, is always kept
+		/// </summary>
+		/// <param name="height">The piece's height above the design's base</param>
+		/// <param name="lift">How far the design's lowest floor stands above its base, in meters</param>
+		/// <param name="settles">Whether the piece is set on the ground wherever it stands</param>
+		/// <returns>True when it's kept</returns>
+		internal static bool KeptOnGround(float height, float lift, bool settles)
+		{
+			return(settles || height >= lift - GroundFloorReach);
+		}
+
+		/// <summary>
 		/// How far above the water a raised design's lowest floor has to stand, in meters
 		/// </summary>
 		internal const float RaisedWaterClearance = 1f;
