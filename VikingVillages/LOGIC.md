@@ -1096,7 +1096,7 @@ Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. 
 
 ## With Zombie Apocalypse
 
-With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed too, the PC Vikings live through its apocalypse:
+With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed, the PC Vikings live through its apocalypse:
 
 - A PC or Dvergr Viking who dies rises as a zombie Viking with their looks, name, gear and skills, as any slain creature does under Zombie Apocalypse's rules - their name showing after the zombie word to the players they knew, like Zombie Ragnar, and plain Zombie Viking to anyone else - and drops coins like any zombie Viking when killed in turn - along with the wood and loot they carried for their village
 - They stand ready over the corpses about to rise, fight the zombie once it's up rather than a corpse that can't be hurt, and keep clear of the poison clouds zombies' corpses leave (see [The Dead](#the-dead))
