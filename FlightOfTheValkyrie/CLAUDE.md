@@ -5,6 +5,6 @@
 - What she does only with Viking Villages - its travelers' valkyries, roosting in its villages, its Vikings riding her and shouting at her - is detailed in Viking Villages' docs: its `LOGIC.md` "With Flight of the Valkyrie" section, and the Vikings' own lines and the traveler events in its `DIALOG.md` and `EVENTS.md`. The README's "With Viking Villages" only sums it up in a few words and links there
 
 ## Code
-- The code sits in folders by feature - `Body`, `Flight`, `Riding`, `Combat`, `Talk`, `Pack`, `Commands` and `Integration` - with only `Plugin.cs` beside the docs
+- The code sits in folders by feature - `Body`, `Flight`, `Riding`, `Combat`, `Talk`, `Pack`, `Menu`, `Commands` and `Integration` - with only `Plugin.cs` beside the docs
 - She works without Viking Villages and Zombie Apocalypse: she asks Viking Villages about its villages and travelers through `VillageLink`, and both mods reach her through `Integration\Link`, which they call through their `ValkyrieLink` - so a `Link` method is never removed or changed once released
 - Viking Villages finds her by her prefab, `VikingValkyrie`, which never changes since the world's ZDOs hold it

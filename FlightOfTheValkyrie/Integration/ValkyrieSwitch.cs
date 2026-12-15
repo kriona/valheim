@@ -56,6 +56,7 @@ namespace FlightOfTheValkyrie
 			}
 			FlameEscape.Forget();
 			ValkyriePackWindow.Close();
+			MenuFlyover.Stop();
 			DismountLocalPlayer();
 			ValkyrieCarried.SetDownAll();
 			foreach (Character character in Character.GetAllCharacters())

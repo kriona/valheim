@@ -54,6 +54,7 @@ Let go of everything in the air and she hovers. Jump and attacking never get you
 - The `tame` command befriends her
 - With Viking Villages, a traveling Viking from the Mistlands sometimes flies in on one (see [With Viking Villages](#with-viking-villages))
 - Each valkyrie is one of eight colors, picked at random as she's first spawned, each as likely: red, white, yellow, sky blue, pink, black, purple or orange, with every red of her body - the markings on her feathers and the rest - painted over in it
+- Once the main menu has shown for 6 seconds, a valkyrie in a random color flies across it from right to left, and 15 seconds after each one is gone, another flies back the other way
 
 ## Talking
 
