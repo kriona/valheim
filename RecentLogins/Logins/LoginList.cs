@@ -11,8 +11,9 @@ namespace RecentLogins.Logins
 	/// <remarks>
 	/// The text has a line per login with its fields separated by tabs: character file, character name, world file,
 	/// world name, server key, server name, when it was last played, in UTC as an ISO 8601 round-trip time or empty
-	/// when it isn't known, and the latest boss the character has killed, or empty for none. A line without the last
-	/// two fields reads as not known and no boss
+	/// when it isn't known, the latest boss the character has killed, or empty for none, and "dev" when the character
+	/// was in Viking Villages' dev mode, or empty when not. A line without the last three fields reads as not known, no
+	/// boss and not in dev mode
 	/// </remarks>
 	internal static class LoginList
 	{
@@ -30,6 +31,11 @@ namespace RecentLogins.Logins
 		/// Format of the last played time - ISO 8601 round-trip
 		/// </summary>
 		private const string TimeFormat = "o";
+
+		/// <summary>
+		/// The field written for a login in Viking Villages' dev mode
+		/// </summary>
+		private const string DevField = "dev";
 
 		/// <summary>
 		/// Puts a login first, taking out an earlier one of the same character and world, and drops the oldest past
@@ -69,6 +75,36 @@ namespace RecentLogins.Logins
 			}
 			listed.LastPlayed = time;
 			return(true);
+		}
+
+		/// <summary>
+		/// Sets whether a login was in Viking Villages' dev mode, leaving its place in the list
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="login">The login, or one of the same character and world</param>
+		/// <param name="devMode">Whether it was in dev mode</param>
+		/// <returns>True when the list holds the login and its dev mode changed</returns>
+		public static bool SetDevMode(List<Login> logins, Login login, bool devMode)
+		{
+			Login listed = logins.Find(l => l.SameAs(login));
+			if (listed == null || listed.DevMode == devMode)
+			{
+				return(false);
+			}
+			listed.DevMode = devMode;
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the list's login of a character and world was in Viking Villages' dev mode
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="login">A login of the same character and world</param>
+		/// <returns>True when the list holds it and it was</returns>
+		public static bool WasDevMode(List<Login> logins, Login login)
+		{
+			Login listed = logins.Find(l => l.SameAs(login));
+			return(listed != null && listed.DevMode);
 		}
 
 		/// <summary>
@@ -200,7 +236,8 @@ namespace RecentLogins.Logins
 					ServerKey = fields[4],
 					ServerName = fields[5],
 					LastPlayed = (fields.Length > FieldCount ? ParseTime(fields[FieldCount]) : DateTime.MinValue),
-					Boss = (fields.Length > FieldCount + 1 ? fields[FieldCount + 1] : "")
+					Boss = (fields.Length > FieldCount + 1 ? fields[FieldCount + 1] : ""),
+					DevMode = (fields.Length > FieldCount + 2 && fields[FieldCount + 2] == DevField)
 				};
 				// A line repeating an earlier one is older, and the earlier one is kept
 				if (logins.Count < MaxKept && !logins.Exists(l => l.SameAs(login)))
@@ -228,7 +265,8 @@ namespace RecentLogins.Logins
 				text.Append(Clean(login.ServerKey)).Append('\t');
 				text.Append(Clean(login.ServerName)).Append('\t');
 				text.Append(WriteTime(login.LastPlayed)).Append('\t');
-				text.Append(Clean(login.Boss)).Append('\n');
+				text.Append(Clean(login.Boss)).Append('\t');
+				text.Append((login.DevMode ? DevField : "")).Append('\n');
 			}
 			return(text.ToString());
 		}

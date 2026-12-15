@@ -21,8 +21,15 @@ namespace RecentLogins.Menu
 		public const string ServerLabel = "Server: ";
 		public const string LastPlayedLabel = "Last played: ";
 
+		/// <summary>
+		/// The line under when a login was last played when its character was in Viking Villages' dev mode (see
+		/// DevMode)
+		/// </summary>
+		public const string DevModeLine = "(VV Dev Mode)";
+
 		private const string LabelColor = "#7A7A7A";
 		private const string WorldColor = "#D8D8D8";
+		private const string DevModeColor = "#FFE033";
 
 		/// <summary>
 		/// Size of the lines beneath the character's
@@ -37,7 +44,8 @@ namespace RecentLogins.Menu
 		/// <summary>
 		/// The card's rich text - the character, then the world for one of the player's own or the server's name for one
 		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray and
-		/// its value in bold, with the names kept from being read as tags
+		/// its value in bold, with the names kept from being read as tags - and DevModeLine in yellow under them all when
+		/// the character was in Viking Villages' dev mode
 		/// </summary>
 		/// <remarks>
 		/// A server's world is left out, as dedicated servers mostly keep the name they're given by default, "Dedicated"
@@ -59,6 +67,10 @@ namespace RecentLogins.Menu
 			if (login.LastPlayed != DateTime.MinValue)
 			{
 				text += "\n" + Label(LastPlayedLabel) + Detail(Ago(login.LastPlayed, now));
+			}
+			if (login.DevMode)
+			{
+				text += "\n<color=" + DevModeColor + "><b>" + DevModeLine + "</b></color>";
 			}
 			return(text + "</size>");
 		}

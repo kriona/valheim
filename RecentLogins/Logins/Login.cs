@@ -50,6 +50,12 @@ namespace RecentLogins.Logins
 		public string Boss = "";
 
 		/// <summary>
+		/// Whether the character was in Viking Villages' dev mode when they last played the world - they ran its vv_dev
+		/// command and god mode was still on (see DevMode)
+		/// </summary>
+		public bool DevMode;
+
+		/// <summary>
 		/// Whether the world is the player's own rather than on a server
 		/// </summary>
 		public bool IsLocal => string.IsNullOrEmpty(ServerKey);

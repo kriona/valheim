@@ -60,23 +60,42 @@ namespace RecentLogins.Logins
 				JoiningServer.Current(out login.ServerKey, out login.ServerName);
 			}
 			LoginStore.Record(login);
+			DevMode.Spawned(login);
+		}
+	}
+
+	/// <summary>
+	/// Notes each command run in the console or chat, so a game where Viking Villages' vv_dev was run is known (see
+	/// DevMode)
+	/// </summary>
+	[HarmonyPatch(typeof(Terminal), nameof(Terminal.TryRunCommand))]
+	internal static class TryRunCommandPatch
+	{
+		/// <summary>
+		/// Notes the command
+		/// </summary>
+		/// <param name="text">The command line</param>
+		private static void Prefix(string text)
+		{
+			DevMode.Noted(text);
 		}
 	}
 
 	/// <summary>
 	/// Marks the login being played as played now each time the game saves the character, so a game that crashes
-	/// still shows about when it was last played, and notes a later boss they've killed since
+	/// still shows about when it was last played, and notes a later boss they've killed since and whether they're in
+	/// dev mode
 	/// </summary>
 	[HarmonyPatch(typeof(Game), nameof(Game.SavePlayerProfile))]
 	internal static class SavePlayerProfilePatch
 	{
 		/// <summary>
-		/// Marks the login played now, with the latest boss the character has killed
+		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode
 		/// </summary>
 		/// <param name="__instance">The game</param>
 		private static void Postfix(Game __instance)
 		{
-			LoginStore.StillPlaying(false, BossReader.Killed(__instance.GetPlayerProfile()));
+			LoginStore.StillPlaying(false, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On);
 		}
 	}
 
@@ -88,15 +107,16 @@ namespace RecentLogins.Logins
 	internal static class ShutdownPatch
 	{
 		/// <summary>
-		/// Marks the login played now, with the latest boss the character has killed, and ends it, the first time the
-		/// game shuts down
+		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode,
+		/// and ends it, the first time the game shuts down
 		/// </summary>
 		/// <param name="__instance">The game</param>
 		private static void Prefix(Game __instance)
 		{
 			if (!__instance.m_shuttingDown)
 			{
-				LoginStore.StillPlaying(true, BossReader.Killed(__instance.GetPlayerProfile()));
+				LoginStore.StillPlaying(true, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On);
+				DevMode.Ended();
 			}
 		}
 	}

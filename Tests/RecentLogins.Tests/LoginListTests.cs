@@ -306,5 +306,51 @@ namespace RecentLogins.Tests
 			Assert.Equal(Bosses.Bonemass, LoginList.CharacterBoss(logins, "Kriona"));
 			Assert.Equal("", LoginList.CharacterBoss(logins, "Hagen"));
 		}
+
+		/// <summary>
+		/// Checks that a login's dev mode is written and read back, and that a line without it reads as not in dev mode
+		/// </summary>
+		[Fact]
+		public void DevModeParsesBack()
+		{
+			Login login = Local("Kriona", "Midgard");
+			login.DevMode = true;
+			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login, Local("Hagen", "Midgard") }));
+			Assert.True(parsed[0].DevMode);
+			Assert.False(parsed[1].DevMode);
+			Assert.False(LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\t\tthe_elder\n")[0].DevMode);
+		}
+
+		/// <summary>
+		/// Checks that setting a login's dev mode changes only that login, and that its dev mode is found by its
+		/// character and world
+		/// </summary>
+		[Fact]
+		public void SetDevModeChangesOnlyThatLogin()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			Assert.True(LoginList.SetDevMode(logins, Local("kriona", "midgard"), true));
+			Assert.False(LoginList.SetDevMode(logins, Local("Kriona", "Midgard"), true));
+			Assert.False(LoginList.SetDevMode(logins, Local("Hagen", "Midgard"), true));
+			Assert.True(LoginList.WasDevMode(logins, Local("Kriona", "Midgard")));
+			Assert.False(LoginList.WasDevMode(logins, Local("Kriona", "Asgard")));
+			Assert.False(LoginList.WasDevMode(logins, Local("Hagen", "Midgard")));
+		}
+
+		/// <summary>
+		/// Checks that only a command line whose first word is vv_dev counts as running it
+		/// </summary>
+		[Fact]
+		public void FindsTheDevCommand()
+		{
+			Assert.True(DevMode.IsCommand("vv_dev"));
+			Assert.True(DevMode.IsCommand(" VV_Dev "));
+			Assert.False(DevMode.IsCommand("god on"));
+			Assert.False(DevMode.IsCommand("vv_devices"));
+			Assert.False(DevMode.IsCommand(""));
+			Assert.False(DevMode.IsCommand(null));
+		}
 	}
 }

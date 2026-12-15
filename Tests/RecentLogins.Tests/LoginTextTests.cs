@@ -101,6 +101,21 @@ namespace RecentLogins.Tests
 			Assert.Equal("just now", LoginText.Ago(Now.AddMinutes(5), Now));
 		}
 
+		/// <summary>
+		/// Checks that a login in dev mode gets its line last, under when it was last played, and one not in it doesn't
+		/// </summary>
+		[Fact]
+		public void DevModeLineGoesUnderLastPlayed()
+		{
+			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3), DevMode = true };
+			string[] lines = LoginText.Card(login, Now).Split('\n');
+			Assert.Equal(4, lines.Length);
+			Assert.Contains(LoginText.LastPlayedLabel, lines[2]);
+			Assert.Contains(LoginText.DevModeLine, lines[3]);
+			login.DevMode = false;
+			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now));
+		}
+
 		[Fact]
 		public void EmptyNameStaysEmpty()
 		{
