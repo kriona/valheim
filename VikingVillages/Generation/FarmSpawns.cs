@@ -764,9 +764,12 @@ namespace VikingVillages
 				house.HalfSize = HouseHalfSize;
 				houses.Add(house);
 			}
+			// A farm none of whose farmhouses found room, as past the Meadows where the game's are never built, stays an
+			// abandoned farm
 			if (farm && houses.Count == 0)
 			{
-				Plugin.Log.LogWarning("Found no farmhouses for PC vikings in " + location.m_prefabName + " at " + position.ToString("F0"));
+				VillagePaths.RecordAbandoned(position);
+				Plugin.Log.LogInfo("Found no farmhouses for PC vikings in " + location.m_prefabName + " at " + position.ToString("F0") + ", so it stays an abandoned farm");
 			}
 			if (location == null || ZNetScene.instance == null || (!farm && !outpost) || houses.Count == 0)
 			{

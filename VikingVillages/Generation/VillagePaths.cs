@@ -30,8 +30,8 @@ namespace VikingVillages
 		private static readonly int PathsLaidKey = "kriona.VikingVillages.villageJoined".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator, that it had no open ground for its bonfire, so it stays an abandoned farm rather than a
-		/// village
+		/// On a farm's generator, that it had no open ground for its bonfire, or no farmhouses, so it stays an abandoned
+		/// farm rather than a village
 		/// </summary>
 		public static readonly int AbandonedKey = "kriona.VikingVillages.villageAbandoned".GetStableHashCode();
 
@@ -446,6 +446,23 @@ namespace VikingVillages
 			// Its paths are looked for on the next update, rather than waiting out CheckInterval
 			generatedAt[farm] = Time.time;
 			nextCheck = 0f;
+		}
+
+		/// <summary>
+		/// Leaves a farm generated with no farmhouses as an abandoned farm, marking its generator so it's no village and
+		/// no other village's Vikings or paths go to it
+		/// </summary>
+		/// <param name="farm">Where the farm stands</param>
+		public static void RecordAbandoned(Vector3 farm)
+		{
+			DungeonGenerator generator = FindGenerator(farm);
+			ZNetView view = ((generator != null) ? generator.GetComponent<ZNetView>() : null);
+			if (view == null || view.GetZDO() == null)
+			{
+				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + farm.ToString("F0") + " to leave it abandoned");
+				return;
+			}
+			view.GetZDO().Set(AbandonedKey, true);
 		}
 
 		/// <summary>
