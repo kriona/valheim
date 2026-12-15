@@ -317,5 +317,38 @@ namespace VikingVillages.Tests
 			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("piece_beehive", true, false, true));
 			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("Pickable_Mushroom", false, false, false));
 		}
+
+		/// <summary>
+		/// Checks that the farms kept for villages are all at least the gap apart, that one far from the rest is always
+		/// kept, and that the same seed leaves the same farms abandoned
+		/// </summary>
+		[Fact]
+		public void KeepsVillagesAGapApart()
+		{
+			List<Vector2> farms = new List<Vector2> { new Vector2(0f, 0f), new Vector2(200f, 0f), new Vector2(400f, 100f), new Vector2(-300f, -300f), new Vector2(3000f, 3000f), new Vector2(3100f, 3000f), new Vector2(-3000f, 0f) };
+			for (int seed = 1; seed <= 20; seed++)
+			{
+				List<int> dropped = FarmSpawns.CrowdedFarms(seed, farms, 500f);
+				List<int> kept = new List<int>();
+				for (int i = 0; i < farms.Count; i++)
+				{
+					if (!dropped.Contains(i))
+					{
+						kept.Add(i);
+					}
+				}
+				foreach (int a in kept)
+				{
+					foreach (int b in kept)
+					{
+						Assert.True(a == b || Vector2.Distance(farms[a], farms[b]) >= 500f, "seed " + seed + " keeps farms " + a + " and " + b);
+					}
+				}
+				Assert.Contains(6, kept);
+				Assert.True(kept.Contains(4) != kept.Contains(5), "seed " + seed + " keeps one of the pair 100m apart");
+				Assert.Equal(dropped, FarmSpawns.CrowdedFarms(seed, farms, 500f));
+			}
+			Assert.Empty(FarmSpawns.CrowdedFarms(1, new List<Vector2> { new Vector2(0f, 0f), new Vector2(600f, 0f) }, 500f));
+		}
 	}
 }

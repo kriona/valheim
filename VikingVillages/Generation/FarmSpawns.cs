@@ -151,13 +151,123 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the farm planned at a spot is left abandoned, the game's own, with no village - AbandonedShare
-		/// of the world's farms, picked by the world's seed
+		/// of the world's farms, picked by the world's seed, and any the world plans within VillageSites.FarmGap of
+		/// another farm kept for a village (see Crowded)
 		/// </summary>
 		/// <param name="spot">The farm's planned spot, where its location stands</param>
 		/// <returns>True when it's left abandoned</returns>
 		public static bool StaysAbandoned(Vector3 spot)
 		{
-			return(WorldGenerator.instance != null && StaysAbandoned(WorldGenerator.instance.GetSeed(), spot));
+			return(WorldGenerator.instance != null && (StaysAbandoned(WorldGenerator.instance.GetSeed(), spot) || Crowded(spot)));
+		}
+
+		/// <summary>
+		/// The spots, rounded to the meter, of the farms the world plans that are left abandoned for standing too near
+		/// another farm's village (see CrowdedFarms), and how many locations the world planned when they were worked out
+		/// </summary>
+		private static HashSet<long> crowded;
+		private static int crowdedFor = -1;
+
+		/// <summary>
+		/// Checks whether a farm the world plans is left abandoned for standing within VillageSites.FarmGap of another
+		/// farm kept for a village - worked out again whenever the world plans more locations
+		/// </summary>
+		/// <param name="spot">The farm's planned spot</param>
+		/// <returns>True when it is - never for a spot no farm is planned at</returns>
+		private static bool Crowded(Vector3 spot)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			Dictionary<Vector2s, ZoneSystem.LocationInstance> instances = ZoneSystem.instance.m_locationInstances;
+			if (crowded == null || crowdedFor != instances.Count)
+			{
+				int seed = WorldGenerator.instance.GetSeed();
+				List<Vector2> farms = new List<Vector2>();
+				foreach (ZoneSystem.LocationInstance instance in instances.Values)
+				{
+					if (IsFarm(instance.m_location) && !StaysAbandoned(seed, instance.m_position))
+					{
+						farms.Add(new Vector2(instance.m_position.x, instance.m_position.z));
+					}
+				}
+				crowded = new HashSet<long>();
+				foreach (int index in CrowdedFarms(seed, farms, VillageSites.FarmGap))
+				{
+					crowded.Add(SpotKey(farms[index]));
+				}
+				crowdedFor = instances.Count;
+			}
+			return(crowded.Contains(SpotKey(new Vector2(spot.x, spot.z))));
+		}
+
+		/// <summary>
+		/// Gets a key for a spot, rounded to the meter
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <returns>The key</returns>
+		private static long SpotKey(Vector2 spot)
+		{
+			return(((long)Mathf.RoundToInt(spot.x) << 32) ^ (uint)Mathf.RoundToInt(spot.y));
+		}
+
+		/// <summary>
+		/// Picks which of the farms the world plans for villages are left abandoned so every village keeps a gap from
+		/// the next - taking them in an order picked by the world's seed and where each stands, keeping each that's at
+		/// least the gap from every one kept before it
+		/// </summary>
+		/// <param name="seed">The world's seed</param>
+		/// <param name="farms">Where the farms stand, seen from above</param>
+		/// <param name="gap">The least distance between two villages, in meters</param>
+		/// <returns>The indexes of the farms left abandoned</returns>
+		internal static List<int> CrowdedFarms(int seed, List<Vector2> farms, float gap)
+		{
+			List<int> order = Enumerable.Range(0, farms.Count).ToList();
+			List<uint> ranks = farms.ConvertAll((Vector2 farm) => Mix(Mix(Mix((uint)seed ^ 0x7F4A7C15u) ^ (uint)Mathf.RoundToInt(farm.x)) ^ (uint)Mathf.RoundToInt(farm.y)));
+			order.Sort((int a, int b) => ((ranks[a] != ranks[b]) ? ranks[a].CompareTo(ranks[b]) : a.CompareTo(b)));
+			List<int> kept = new List<int>();
+			List<int> dropped = new List<int>();
+			foreach (int index in order)
+			{
+				if (kept.Exists((int other) => Vector2.Distance(farms[other], farms[index]) < gap))
+				{
+					dropped.Add(index);
+				}
+				else
+				{
+					kept.Add(index);
+				}
+			}
+			return(dropped);
+		}
+
+		/// <summary>
+		/// Checks whether any farm the world plans, abandoned or not, stands within a distance of a spot, other than one
+		/// at the spot itself
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="reach">The distance, in meters</param>
+		/// <returns>True when one does</returns>
+		internal static bool FarmNear(Vector3 spot, float reach)
+		{
+			Vector2s center = ZoneSystem.GetZone(spot);
+			int zones = Mathf.CeilToInt(reach / ZoneSystem.c_ZoneSize);
+			for (int x = -zones; x <= zones; x++)
+			{
+				for (int y = -zones; y <= zones; y++)
+				{
+					if (ZoneSystem.instance.m_locationInstances.TryGetValue(new Vector2s(center.x + x, center.y + y), out ZoneSystem.LocationInstance instance) && IsFarm(instance.m_location))
+					{
+						float distance = Utils.DistanceXZ(instance.m_position, spot);
+						if (distance < reach && distance > 1f)
+						{
+							return(true);
+						}
+					}
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

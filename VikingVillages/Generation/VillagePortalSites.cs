@@ -550,13 +550,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a farm's spot is too near a location like it, the way the game checks a spot for a location
+		/// Checks whether a farm's spot is too near a location like it, the way the game checks a spot for a location, or
+		/// within VillageSites.FarmGap of any other farm the world plans, so every village keeps that gap from the next
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="spot">The spot</param>
 		/// <returns>True when it is</returns>
 		internal static bool NearSimilar(ZoneSystem.ZoneLocation location, Vector3 spot)
 		{
+			if (FarmSpawns.FarmNear(spot, VillageSites.FarmGap))
+			{
+				return(true);
+			}
 			return(location.m_minDistanceFromSimilar > 0f && ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar));
 		}
 
