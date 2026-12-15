@@ -125,6 +125,7 @@ namespace VikingVillages
 				Usable = design.Usable,
 				Checked = design.Checked,
 				GroundMarked = design.GroundMarked,
+				Raised = design.Raised,
 				Drawn = design
 			};
 			copy.Parts = design.Parts.ConvertAll(MirrorPart);

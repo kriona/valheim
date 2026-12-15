@@ -34,6 +34,60 @@ namespace VikingVillages
 		internal const float GroundFloorReach = 0.5f;
 
 		/// <summary>
+		/// How far above a village design's lowest piece its lowest floor has to be for it to be raised, like a Swamp
+		/// house on stilts, in meters - by the pieces' middles, so a little more than a beam below a floor reaches down
+		/// </summary>
+		internal const float RaisedHeight = 1.5f;
+
+		/// <summary>
+		/// Checks whether a village design is raised - its lowest floor more than RaisedHeight above its lowest piece -
+		/// so it stands on its lowest piece rather than its floors (see VillageBlueprints.StandRaised)
+		/// </summary>
+		/// <param name="lowestFloor">The height of its lowest floor's middle</param>
+		/// <param name="lowestPiece">The height of its lowest piece's middle</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsRaised(float lowestFloor, float lowestPiece)
+		{
+			return(lowestFloor - lowestPiece > RaisedHeight);
+		}
+
+		/// <summary>
+		/// How far above the ground a raised design's stilt can end before posts are added under it, how far above the
+		/// design's base its foot can be to count as a stilt, and the most posts added under one, in meters and posts
+		/// </summary>
+		internal const float PostGap = 0.1f;
+		internal const float StiltReach = 0.5f;
+		internal const int MostPosts = 10;
+
+		/// <summary>
+		/// Checks whether a piece can be a raised design's stilt - a pole standing upright
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <param name="rotation">How it's turned</param>
+		/// <returns>True when it can</returns>
+		internal static bool IsStilt(string prefab, Quaternion rotation)
+		{
+			return(prefab.IndexOf("pole", System.StringComparison.OrdinalIgnoreCase) >= 0 && (rotation * Vector3.up).y > 0.99f);
+		}
+
+		/// <summary>
+		/// Works out how many posts, each as long as the stilt, go under a raised design's stilt to reach the ground - none
+		/// when its foot is within PostGap of the ground or below it, and no more than MostPosts
+		/// </summary>
+		/// <param name="foot">The height of the stilt's foot</param>
+		/// <param name="ground">The height of the ground under it</param>
+		/// <param name="length">How long the stilt is, in meters</param>
+		/// <returns>How many posts</returns>
+		internal static int PostsBelow(float foot, float ground, float length)
+		{
+			if (foot - ground <= PostGap || length < 0.1f)
+			{
+				return(0);
+			}
+			return(Mathf.Min(MostPosts, Mathf.CeilToInt((foot - ground) / length)));
+		}
+
+		/// <summary>
 		/// How far past a floor's edge, and how far above or below it, a fire can stand and still count as on it, in
 		/// meters
 		/// </summary>

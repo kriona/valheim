@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -231,6 +232,85 @@ namespace VikingVillages.Tests
 			Assert.Equal(2, StationUpgrades.PreviousLevel(workbench, 1));
 			Assert.Equal(1, StationUpgrades.PreviousLevel(forge, 2));
 			Assert.Equal(2, StationUpgrades.PreviousLevel(forge, 3));
+		}
+
+		/// <summary>
+		/// Reads one of the village designs from the DLL, stood the way it's built (see VillageBlueprints.StandRaised)
+		/// </summary>
+		/// <param name="name">Its file name, without the extension</param>
+		/// <returns>The design</returns>
+		private static VillageBlueprints.Design VillageDesign(string name)
+		{
+			foreach (string resource in VillageBlueprints.ResourceNames(VillageBlueprints.VillagesFolder))
+			{
+				if (resource.Replace('\\', '/').EndsWith("/" + name + ".blueprint"))
+				{
+					VillageBlueprints.Design design = VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(resource));
+					VillageBlueprints.StandRaised(design);
+					return(design);
+				}
+			}
+			throw new System.Exception("No village design " + name);
+		}
+
+		/// <summary>
+		/// Checks that the Swamp's designs on stilts are raised, standing on their lowest piece, and that the Meadows'
+		/// designs, beams reaching below their floors and all, stand on their floors
+		/// </summary>
+		[Theory]
+		[InlineData("Swamp_House_A_1", true)]
+		[InlineData("Swamp_House_C_1", true)]
+		[InlineData("Swamp_Workbench_B_1", true)]
+		[InlineData("Swamp_Forge_A_1", true)]
+		[InlineData("Meadows_House_A_1", false)]
+		[InlineData("Meadows_House_B_1", false)]
+		[InlineData("Meadows_Workbench_C_1", false)]
+		[InlineData("Black_Forest_Forge_B_1", false)]
+		public void StandsRaisedDesignsOnTheirLowestPiece(string name, bool raised)
+		{
+			VillageBlueprints.Design design = VillageDesign(name);
+			Assert.Equal(raised, design.Raised);
+			float lowestPiece = design.Parts.Min((VillageBlueprints.Part part) => part.Position.y);
+			float lowestFloor = design.Parts.Where((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab)).Min((VillageBlueprints.Part part) => part.Position.y);
+			Assert.Equal(0f, (raised ? lowestPiece : lowestFloor), 3);
+		}
+
+		/// <summary>
+		/// Checks that only upright poles are stilts
+		/// </summary>
+		[Fact]
+		public void FindsStilts()
+		{
+			Assert.True(BlueprintPlan.IsStilt("wood_pole2", new Quaternion(0f, 0.7071068f, 0f, 0.7071067f)));
+			Assert.True(BlueprintPlan.IsStilt("darkwood_pole4", Quaternion.identity));
+			Assert.False(BlueprintPlan.IsStilt("wood_pole2", new Quaternion(0f, 0f, 0.7071068f, 0.7071067f)));
+			Assert.False(BlueprintPlan.IsStilt("wood_stepladder", Quaternion.identity));
+		}
+
+		/// <summary>
+		/// Checks that a stilt ending above the ground gets enough posts to reach it, and one on or in the ground none
+		/// </summary>
+		[Fact]
+		public void AddsPostsDownToTheGround()
+		{
+			Assert.Equal(0, BlueprintPlan.PostsBelow(10f, 10f, 2f));
+			Assert.Equal(0, BlueprintPlan.PostsBelow(10f, 10.5f, 2f));
+			Assert.Equal(0, BlueprintPlan.PostsBelow(10.05f, 10f, 2f));
+			Assert.Equal(1, BlueprintPlan.PostsBelow(10.5f, 10f, 2f));
+			Assert.Equal(1, BlueprintPlan.PostsBelow(12f, 10f, 2f));
+			Assert.Equal(2, BlueprintPlan.PostsBelow(12.5f, 10f, 2f));
+			Assert.Equal(BlueprintPlan.MostPosts, BlueprintPlan.PostsBelow(100f, 0f, 2f));
+		}
+
+		/// <summary>
+		/// Checks that a design is raised only when its lowest floor stands more than RaisedHeight above its lowest piece
+		/// </summary>
+		[Fact]
+		public void FindsRaisedDesigns()
+		{
+			Assert.True(BlueprintPlan.IsRaised(2f, 0f));
+			Assert.False(BlueprintPlan.IsRaised(1f, 0f));
+			Assert.False(BlueprintPlan.IsRaised(0f, 0f));
 		}
 
 		/// <summary>

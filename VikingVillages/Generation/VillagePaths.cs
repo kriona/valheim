@@ -990,7 +990,7 @@ namespace VikingVillages
 				layingParts?.Lap("painting the paths");
 				built = BuildBridges(farm, bridges, BridgePieceAt(farm));
 				layingParts?.Lap("building the bridges");
-				floors = PaintFloors(houses, blockers);
+				floors = PaintFloors(zdo, houses, blockers);
 				layingParts?.Lap("painting under the floors");
 				cleared = Clear(blockers, path);
 				layingParts?.Lap("clearing the paths");

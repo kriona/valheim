@@ -460,13 +460,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Paints the ground under each floor piece of the village's houses the way the hoe's path does, so no grass
-		/// grows through the floors - leaving the ground where it is
+		/// grows through the floors - leaving the ground where it is, and the ground under a raised blueprint house, like
+		/// a Swamp house on stilts, as it grows (see VillageBlueprints.IsRaisedHouse)
 		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
 		/// <param name="houses">The village's houses</param>
 		/// <param name="blockers">The objects around the village</param>
 		/// <returns>How many floor pieces it painted under</returns>
-		private static int PaintFloors(List<House> houses, List<Blocker> blockers)
+		private static int PaintFloors(ZDO zdo, List<House> houses, List<Blocker> blockers)
 		{
+			List<House> grounded = houses.FindAll((House house) => !VillageBlueprints.IsRaisedHouse(zdo, house));
 			if (floorOp == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the hoe's path to paint under the village's houses with");
@@ -480,7 +483,7 @@ namespace VikingVillages
 					continue;
 				}
 				string name = Utils.GetPrefabName(blocker.View.gameObject);
-				if (name.IndexOf(FloorName, System.StringComparison.OrdinalIgnoreCase) < 0 || !houses.Exists((House house) => Village.InHouse(house, blocker.Center, 1f)))
+				if (name.IndexOf(FloorName, System.StringComparison.OrdinalIgnoreCase) < 0 || !grounded.Exists((House house) => Village.InHouse(house, blocker.Center, 1f)))
 				{
 					continue;
 				}

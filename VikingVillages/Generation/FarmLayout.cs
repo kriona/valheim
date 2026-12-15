@@ -578,7 +578,7 @@ namespace VikingVillages
 				point.y = ground;
 				footprint.Center = point;
 				VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(design, point, rotation, mode, biome));
-				VillageBlueprints.RecordHouse(generator, point);
+				VillageBlueprints.RecordHouse(generator, point, design.Raised);
 				FarmSpawns.AddFarmhouse(point, design.Half, rotation.eulerAngles.y);
 				blueprintHouses.Add(footprint);
 				Plugin.Log.LogInfo("Built the house blueprint " + design.Name + " at " + point.ToString("F0"));

@@ -113,7 +113,8 @@ namespace VikingVillages
 		private const float BrushMargin = 2f;
 
 		/// <summary>
-		/// Finds the ground floors of a village's blueprint buildings (see BlueprintPlan.GroundFloors)
+		/// Finds the ground floors of a village's blueprint buildings (see BlueprintPlan.GroundFloors) - none for a raised
+		/// one, like a Swamp house on stilts (see VillageBlueprints.IsRaisedHouse)
 		/// </summary>
 		/// <param name="zdo">The farm generator's ZDO</param>
 		/// <param name="houses">The village's houses</param>
@@ -124,7 +125,7 @@ namespace VikingVillages
 			List<GroundFloor> floors = new List<GroundFloor>();
 			foreach (House house in houses)
 			{
-				if (!VillageBlueprints.IsBlueprintHouse(zdo, house))
+				if (!VillageBlueprints.IsBlueprintHouse(zdo, house) || VillageBlueprints.IsRaisedHouse(zdo, house))
 				{
 					continue;
 				}
