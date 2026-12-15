@@ -162,7 +162,8 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Wraps a name so the text shows any tags in it as they're written
+		/// Wraps a name so the text shows any tags in it as they're written, with its tabs and line breaks as spaces so it
+		/// keeps to its line
 		/// </summary>
 		/// <param name="name">The name, or null</param>
 		/// <returns>The name inside noparse tags, or empty for no name</returns>
@@ -172,7 +173,7 @@ namespace RecentLogins.Menu
 			{
 				return("");
 			}
-			return("<noparse>" + name + "</noparse>");
+			return("<noparse>" + name.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ') + "</noparse>");
 		}
 	}
 }

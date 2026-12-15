@@ -18,6 +18,11 @@
 			<HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<!-- For reading and writing RecentLogins.json, with the copy the game ships -->
+		<Reference Include="Newtonsoft.Json">
+			<HintPath>$(ManagedPath)\Newtonsoft.Json.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 		<!-- For the Steam ID in the join data of a server hosted from a Steam player's game -->
 		<Reference Include="com.rlabrecque.steamworks.net">
 			<HintPath>$(ManagedPath)\com.rlabrecque.steamworks.net.dll</HintPath>

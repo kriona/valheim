@@ -8,9 +8,9 @@ Lists your most recent logins in the top-right corner of the main menu, each on 
 - Clicking a card picks its character, then starts the world
 - A red X allows you to remove a login from the list
 - A border around each card shows how far the character has progressed (by the latest boss they've killed)
-- With [Viking Villages](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), a world of your own you left in its `vv_dev` test mode, with god mode still on, says "(VV Dev Mode)" in yellow. Logging back in runs `vv_dev` again, turning on the game's dev commands first if they're off
+- With [Viking Villages](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), if you run `vv_dev`, the card will say "(VV Dev Mode)". Logging back in runs `vv_dev` again
 
-The list is kept in `RecentLogins.txt` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
+The list is kept in `RecentLogins.json` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 
 Optional: turn on `QuickStart` to skip the logos and the intro cinematic when Valheim starts, so the main menu fades in as soon as the game has loaded. Joining a server from an invite or with `+connect` still goes directly to the server.
 

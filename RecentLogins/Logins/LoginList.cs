@@ -1,19 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
+using System.IO;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace RecentLogins.Logins
 {
 	/// <summary>
-	/// The list of recent logins, most recent first - adding, removing, and reading and writing it as text
+	/// The list of recent logins, most recent first - adding, removing, and reading and writing it as JSON
 	/// </summary>
 	/// <remarks>
-	/// The text has a line per login with its fields separated by tabs: character file, character name, world file,
-	/// world name, server key, server name, when it was last played, in UTC as an ISO 8601 round-trip time or empty
-	/// when it isn't known, the latest boss the character has killed, or empty for none, and "dev" when the character
-	/// was in Viking Villages' dev mode, or empty when not. A line without the last three fields reads as not known, no
-	/// boss and not in dev mode
+	/// The JSON is an object whose "logins" array holds an object per login: characterFile, characterName, worldFile,
+	/// worldName, serverKey, serverName, lastPlayed - in UTC as an ISO 8601 round-trip time, or null when it isn't
+	/// known - boss, the latest boss the character has killed or empty for none, and devMode, true when the character
+	/// was in Viking Villages' dev mode. A field that's missing or of another type reads as empty, not known or false
 	/// </remarks>
 	internal static class LoginList
 	{
@@ -23,19 +24,23 @@ namespace RecentLogins.Logins
 		public const int MaxKept = 50;
 
 		/// <summary>
-		/// Number of tab-separated fields a line needs, before the optional last played time
-		/// </summary>
-		private const int FieldCount = 6;
-
-		/// <summary>
 		/// Format of the last played time - ISO 8601 round-trip
 		/// </summary>
 		private const string TimeFormat = "o";
 
 		/// <summary>
-		/// The field written for a login in Viking Villages' dev mode
+		/// The names of the JSON's fields
 		/// </summary>
-		private const string DevField = "dev";
+		private const string LoginsName = "logins";
+		private const string CharacterFileName = "characterFile";
+		private const string CharacterNameName = "characterName";
+		private const string WorldFileName = "worldFile";
+		private const string WorldNameName = "worldName";
+		private const string ServerKeyName = "serverKey";
+		private const string ServerNameName = "serverName";
+		private const string LastPlayedName = "lastPlayed";
+		private const string BossName = "boss";
+		private const string DevModeName = "devMode";
 
 		/// <summary>
 		/// Puts a login first, taking out an earlier one of the same character and world, and drops the oldest past
@@ -208,39 +213,49 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Reads the list from its text, skipping lines without every field or a character, and keeping at most
-		/// MaxKept
+		/// Reads the list from its JSON, skipping logins without a character, and keeping at most MaxKept
 		/// </summary>
-		/// <param name="text">The text, or null</param>
+		/// <param name="json">The JSON, or null</param>
 		/// <returns>The logins, most recent first</returns>
-		public static List<Login> Parse(string text)
+		/// <exception cref="JsonException">When the JSON can't be read</exception>
+		public static List<Login> Parse(string json)
 		{
 			List<Login> logins = new List<Login>();
-			if (string.IsNullOrEmpty(text))
+			if (string.IsNullOrWhiteSpace(json))
 			{
 				return(logins);
 			}
-			foreach (string line in text.Split('\n'))
+			JToken root;
+			// Times are read as the text they're written as, rather than turned into dates by the reader's culture
+			using (JsonTextReader reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None })
 			{
-				string[] fields = line.TrimEnd('\r').Split('\t');
-				if (fields.Length < FieldCount || fields[0].Length == 0)
+				root = JToken.ReadFrom(reader);
+			}
+			JArray entries = ((root is JObject list) ? (list[LoginsName] as JArray) : null);
+			if (entries == null)
+			{
+				return(logins);
+			}
+			foreach (JToken token in entries)
+			{
+				if (!(token is JObject entry))
 				{
 					continue;
 				}
 				Login login = new Login
 				{
-					CharacterFile = fields[0],
-					CharacterName = fields[1],
-					WorldFile = fields[2],
-					WorldName = fields[3],
-					ServerKey = fields[4],
-					ServerName = fields[5],
-					LastPlayed = (fields.Length > FieldCount ? ParseTime(fields[FieldCount]) : DateTime.MinValue),
-					Boss = (fields.Length > FieldCount + 1 ? fields[FieldCount + 1] : ""),
-					DevMode = (fields.Length > FieldCount + 2 && fields[FieldCount + 2] == DevField)
+					CharacterFile = Text(entry, CharacterFileName),
+					CharacterName = Text(entry, CharacterNameName),
+					WorldFile = Text(entry, WorldFileName),
+					WorldName = Text(entry, WorldNameName),
+					ServerKey = Text(entry, ServerKeyName),
+					ServerName = Text(entry, ServerNameName),
+					LastPlayed = ParseTime(Text(entry, LastPlayedName)),
+					Boss = Text(entry, BossName),
+					DevMode = (entry[DevModeName] != null && entry[DevModeName].Type == JTokenType.Boolean && (bool)entry[DevModeName])
 				};
-				// A line repeating an earlier one is older, and the earlier one is kept
-				if (logins.Count < MaxKept && !logins.Exists(l => l.SameAs(login)))
+				// A login repeating an earlier one is older, and the earlier one is kept
+				if (login.CharacterFile.Length > 0 && logins.Count < MaxKept && !logins.Exists(l => l.SameAs(login)))
 				{
 					logins.Add(login);
 				}
@@ -249,26 +264,43 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Writes the list as text, a line per login
+		/// Writes the list as JSON, indented so it reads easily
 		/// </summary>
 		/// <param name="logins">The logins, most recent first</param>
-		/// <returns>The text</returns>
+		/// <returns>The JSON</returns>
 		public static string Write(List<Login> logins)
 		{
-			StringBuilder text = new StringBuilder();
+			JArray entries = new JArray();
 			foreach (Login login in logins)
 			{
-				text.Append(Clean(login.CharacterFile)).Append('\t');
-				text.Append(Clean(login.CharacterName)).Append('\t');
-				text.Append(Clean(login.WorldFile)).Append('\t');
-				text.Append(Clean(login.WorldName)).Append('\t');
-				text.Append(Clean(login.ServerKey)).Append('\t');
-				text.Append(Clean(login.ServerName)).Append('\t');
-				text.Append(WriteTime(login.LastPlayed)).Append('\t');
-				text.Append(Clean(login.Boss)).Append('\t');
-				text.Append((login.DevMode ? DevField : "")).Append('\n');
+				string time = WriteTime(login.LastPlayed);
+				entries.Add(new JObject
+				{
+					[CharacterFileName] = login.CharacterFile ?? "",
+					[CharacterNameName] = login.CharacterName ?? "",
+					[WorldFileName] = login.WorldFile ?? "",
+					[WorldNameName] = login.WorldName ?? "",
+					[ServerKeyName] = login.ServerKey ?? "",
+					[ServerNameName] = login.ServerName ?? "",
+					[LastPlayedName] = ((time.Length > 0) ? new JValue(time) : JValue.CreateNull()),
+					[BossName] = login.Boss ?? "",
+					[DevModeName] = login.DevMode
+				});
 			}
-			return(text.ToString());
+			return(new JObject { [LoginsName] = entries }.ToString(Formatting.Indented) + "\n");
+		}
+
+
+		/// <summary>
+		/// Reads a text field of a login's JSON
+		/// </summary>
+		/// <param name="entry">The login's JSON object</param>
+		/// <param name="name">The field's name</param>
+		/// <returns>The field's text, or empty when it's missing or isn't text</returns>
+		private static string Text(JObject entry, string name)
+		{
+			JToken value = entry[name];
+			return((value != null && value.Type == JTokenType.String) ? (string)value : "");
 		}
 
 		/// <summary>
@@ -297,20 +329,6 @@ namespace RecentLogins.Logins
 				return("");
 			}
 			return(DateTime.SpecifyKind(time, DateTimeKind.Utc).ToString(TimeFormat, CultureInfo.InvariantCulture));
-		}
-
-		/// <summary>
-		/// Turns the tabs and line breaks in a field into spaces so they can't split it
-		/// </summary>
-		/// <param name="field">The field, or null</param>
-		/// <returns>The field without tabs or line breaks</returns>
-		internal static string Clean(string field)
-		{
-			if (field == null)
-			{
-				return("");
-			}
-			return(field.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '));
 		}
 	}
 }

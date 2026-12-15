@@ -116,6 +116,15 @@ namespace RecentLogins.Tests
 			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now));
 		}
 
+		/// <summary>
+		/// Checks that a name's tabs and line breaks show as spaces, so it keeps to its line on the card
+		/// </summary>
+		[Fact]
+		public void NameKeepsToItsLine()
+		{
+			Assert.Equal("<noparse>Our Server  Welcome</noparse>", LoginText.Plain("Our\tServer\r\nWelcome"));
+		}
+
 		[Fact]
 		public void EmptyNameStaysEmpty()
 		{

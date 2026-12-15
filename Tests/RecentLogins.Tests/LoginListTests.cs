@@ -162,29 +162,71 @@ namespace RecentLogins.Tests
 			}
 		}
 
+		/// <summary>
+		/// Checks that names keep the tabs, line breaks, quotes and tags in them through the JSON
+		/// </summary>
 		[Fact]
-		public void TabsAndLineBreaksInNamesBecomeSpaces()
+		public void NamesKeepEveryCharacter()
 		{
 			Login login = OnServer("Kriona", "Midgard", "Steam/1");
-			login.ServerName = "Our\tServer\r\nWelcome";
+			login.ServerName = "Our\tServer\r\n\"Welcome\" <b>ÆØÅ</b> \\";
 			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login }));
 			Assert.Single(parsed);
-			Assert.Equal("Our Server  Welcome", parsed[0].ServerName);
+			Assert.Equal(login.ServerName, parsed[0].ServerName);
 		}
 
+		/// <summary>
+		/// Checks that every field is written under its name, with an unknown last played time as null
+		/// </summary>
 		[Fact]
-		public void ParseSkipsBrokenLinesAndRepeats()
+		public void WritesEachFieldByName()
 		{
-			string text = "Kriona\tKriona\tMidgard\tMidgard\t\t\r\n"
-				+ "short\tline\n"
-				+ "\tNo File\tAsgard\tAsgard\t\t\n"
-				+ "\n"
-				+ "Kriona\tKriona Old\tMidgard\tMidgard\t\t\n"
-				+ "Hagen\tHagen\t\tVanaheim\tSteam/1\tOur Server\n";
-			List<Login> logins = LoginList.Parse(text);
+			Login login = OnServer("Kriona", "Midgard", "Steam/1");
+			login.Boss = Bosses.Moder;
+			login.DevMode = true;
+			string json = LoginList.Write(new List<Login> { login });
+			Assert.Contains("\"logins\": [", json);
+			Assert.Contains("\"characterFile\": \"Kriona\"", json);
+			Assert.Contains("\"serverKey\": \"Steam/1\"", json);
+			Assert.Contains("\"lastPlayed\": null", json);
+			Assert.Contains("\"boss\": \"" + Bosses.Moder + "\"", json);
+			Assert.Contains("\"devMode\": true", json);
+		}
+
+		/// <summary>
+		/// Checks that logins without a character, repeats and entries that aren't objects are skipped, and that
+		/// missing fields or fields of another type read as empty, not known or false
+		/// </summary>
+		[Fact]
+		public void ParseSkipsBrokenLoginsAndRepeats()
+		{
+			string json = "{ \"logins\": ["
+				+ "{ \"characterFile\": \"Kriona\", \"characterName\": \"Kriona\", \"worldFile\": \"Midgard\", \"worldName\": \"Midgard\" },"
+				+ "\"not a login\","
+				+ "{ \"characterName\": \"No File\", \"worldFile\": \"Asgard\" },"
+				+ "{ \"characterFile\": \"Kriona\", \"characterName\": \"Kriona Old\", \"worldFile\": \"Midgard\" },"
+				+ "{ \"characterFile\": \"Hagen\", \"characterName\": 7, \"worldName\": \"Vanaheim\", \"serverKey\": \"Steam/1\", \"serverName\": \"Our Server\", \"lastPlayed\": \"yesterday\", \"devMode\": \"yes\" }"
+				+ "] }";
+			List<Login> logins = LoginList.Parse(json);
 			Assert.Equal(2, logins.Count);
 			Assert.Equal("Kriona", logins[0].CharacterName);
+			Assert.Equal("", logins[1].CharacterName);
 			Assert.Equal("Our Server", logins[1].ServerName);
+			Assert.Equal(DateTime.MinValue, logins[1].LastPlayed);
+			Assert.False(logins[1].DevMode);
+		}
+
+		/// <summary>
+		/// Checks that JSON without a list of logins reads as none, and that broken JSON throws, so the store can say
+		/// it couldn't read it
+		/// </summary>
+		[Fact]
+		public void ParseOfOtherJsonFindsNoLogins()
+		{
+			Assert.Empty(LoginList.Parse("[]"));
+			Assert.Empty(LoginList.Parse("{ \"logins\": 3 }"));
+			Assert.Empty(LoginList.Parse("  \n"));
+			Assert.ThrowsAny<Exception>(() => LoginList.Parse("{ \"logins\": ["));
 		}
 
 		[Fact]
@@ -198,20 +240,10 @@ namespace RecentLogins.Tests
 		}
 
 		[Fact]
-		public void UnknownLastPlayedIsWrittenEmptyAndParsesBack()
+		public void UnknownLastPlayedParsesBack()
 		{
 			Login login = Local("Kriona", "Midgard");
-			string text = LoginList.Write(new List<Login> { login });
-			Assert.EndsWith("\t\n", text);
-			Assert.Equal(DateTime.MinValue, LoginList.Parse(text)[0].LastPlayed);
-		}
-
-		[Fact]
-		public void LineWithoutLastPlayedReadsAsUnknown()
-		{
-			List<Login> logins = LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\n");
-			Assert.Single(logins);
-			Assert.Equal(DateTime.MinValue, logins[0].LastPlayed);
+			Assert.Equal(DateTime.MinValue, LoginList.Parse(LoginList.Write(new List<Login> { login }))[0].LastPlayed);
 		}
 
 		[Fact]
@@ -278,7 +310,7 @@ namespace RecentLogins.Tests
 		}
 
 		/// <summary>
-		/// Checks that a login's boss is written and read back, and that a line without one reads as none
+		/// Checks that a login's boss is written and read back
 		/// </summary>
 		[Fact]
 		public void BossParsesBack()
@@ -286,7 +318,6 @@ namespace RecentLogins.Tests
 			Login login = Local("Kriona", "Midgard");
 			login.Boss = Bosses.Moder;
 			Assert.Equal(Bosses.Moder, LoginList.Parse(LoginList.Write(new List<Login> { login }))[0].Boss);
-			Assert.Equal("", LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\t\n")[0].Boss);
 		}
 
 		/// <summary>
@@ -308,7 +339,7 @@ namespace RecentLogins.Tests
 		}
 
 		/// <summary>
-		/// Checks that a login's dev mode is written and read back, and that a line without it reads as not in dev mode
+		/// Checks that a login's dev mode is written and read back
 		/// </summary>
 		[Fact]
 		public void DevModeParsesBack()
@@ -318,7 +349,6 @@ namespace RecentLogins.Tests
 			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login, Local("Hagen", "Midgard") }));
 			Assert.True(parsed[0].DevMode);
 			Assert.False(parsed[1].DevMode);
-			Assert.False(LoginList.Parse("Kriona\tKriona\tMidgard\tMidgard\t\t\t\tthe_elder\n")[0].DevMode);
 		}
 
 		/// <summary>

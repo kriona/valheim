@@ -14,7 +14,7 @@ namespace RecentLogins.Logins
 	/// </remarks>
 	internal static class LoginStore
 	{
-		private const string FileName = "RecentLogins.txt";
+		private const string FileName = "RecentLogins.json";
 
 		private static readonly object sync = new object();
 
