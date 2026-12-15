@@ -459,7 +459,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Black Forest Village
 
-- A level 3 workbench and a level 1 forge
+- A level 3 workbench and a level 1 forge, each in a building of its own from the Black Forest blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), its houses built from the Meadows blueprints - their upgrades the Vikings don't start with they build
 - Starts with 10 cooked deer meat, 10 blueberries, an antler pickaxe, a bronze pickaxe, 2 flint axes and a bronze axe
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
 - A forage patch of 8 blueberry bushes
@@ -476,7 +476,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Swamp Village
 
-- A level 3 workbench and a level 2 forge
+- Built from the Swamp blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building and a forge building - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish, 2 bronze pickaxes, an iron pickaxe, a bronze axe and an iron axe
 - Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps boars in a roundpole pen, having no animals of its own
@@ -497,6 +497,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Mountains Village
 
+- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
@@ -516,6 +517,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Plains Village
 
+- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
 - Starts with 10 cooked lox meat, 10 bread, 3 iron pickaxes, a black metal axe, an iron axe and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
@@ -535,6 +537,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Mistlands Village
 
+- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
 - Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
@@ -553,6 +556,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Ashlands Village
 
+- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
@@ -574,6 +578,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Deep North Village
 
+- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 3 black metal pickaxes, 2 black metal axes and a butcher knife
 - Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Deep North ground
@@ -609,7 +614,7 @@ Where the farms the world gets beyond the game's own stand, for as many villages
 
 ### Crafting Stations
 
-Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village built from blueprints has only the stations its station buildings have - the Meadows' a workbench and no forge - each built with a third of its upgrades on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
+Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's and the Swamp's both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |

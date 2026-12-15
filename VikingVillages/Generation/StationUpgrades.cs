@@ -108,6 +108,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the level a station is upgraded to in the biome before a biome - 1, with no upgrades, before the Meadows
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="biome">The biome's index into VikingGear.Biomes</param>
+		/// <returns>The level</returns>
+		internal static int PreviousLevel(Station station, int biome)
+		{
+			return(((biome <= 0) ? 1 : Level(station, biome - 1)));
+		}
+
+		/// <summary>
 		/// Lists the upgrades a station is still missing to reach its level in a biome - the first of its Extensions it
 		/// doesn't have, as many as it's short of the level counting every upgrade it has, since each one the game counts
 		/// adds a level whichever it is

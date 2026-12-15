@@ -87,13 +87,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a biome's folder matches its game name in any case, with or without an s on the end
+		/// Checks that a biome's folder matches its game name in any case, with or without spaces between its words and
+		/// an s on the end
 		/// </summary>
 		[Fact]
 		public void MatchesBiomeFolders()
 		{
 			Assert.True(BlueprintPlan.FolderIsBiome("Meadows", "Meadows"));
 			Assert.True(BlueprintPlan.FolderIsBiome("blackforest", "BlackForest"));
+			Assert.True(BlueprintPlan.FolderIsBiome("Black Forest", "BlackForest"));
+			Assert.True(BlueprintPlan.FolderIsBiome("Deep North", "DeepNorth"));
 			Assert.True(BlueprintPlan.FolderIsBiome("Mountains", "Mountain"));
 			Assert.True(BlueprintPlan.FolderIsBiome("Ashland", "AshLands"));
 			Assert.False(BlueprintPlan.FolderIsBiome("Swamp", "Meadows"));
@@ -200,6 +203,34 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<int> { 1, 0 }, BlueprintPlan.UpgradesToBuild(new HashSet<string>(), leftOut, order, 3));
 			Assert.Empty(BlueprintPlan.UpgradesToBuild(new HashSet<string> { "piece_workbench_ext2" }, new List<string> { "piece_workbench_ext1" }, order, 2));
 			Assert.Equal(new List<int> { 0 }, BlueprintPlan.UpgradesToBuild(new HashSet<string> { "piece_workbench_ext1" }, new List<string> { "piece_workbench_ext1", "piece_workbench_ext2" }, order, 3).ConvertAll((int index) => index - 1));
+		}
+
+		/// <summary>
+		/// Checks that the upgrades taking a station to its level in the biome before are always built, picked in the
+		/// station's order, and the rest only when their roll comes in under the chance
+		/// </summary>
+		[Fact]
+		public void BuildsThePreviousBiomesUpgrades()
+		{
+			string[] order = { "forge_ext1", "forge_ext2", "forge_ext3" };
+			List<string> upgrades = new List<string> { "forge_ext3", "forge_ext2", "forge_ext1", "forge_ext4" };
+			Assert.Equal(new[] { false, true, true, false }, BlueprintPlan.BuiltUpgrades(upgrades, order, 3, () => 0.99f));
+			Assert.Equal(new[] { true, true, true, true }, BlueprintPlan.BuiltUpgrades(upgrades, order, 3, () => 0f));
+			Assert.Equal(new[] { false, false, false, false }, BlueprintPlan.BuiltUpgrades(upgrades, order, 1, () => 0.99f));
+		}
+
+		/// <summary>
+		/// Checks that the level before a biome is the level in the biome before it, and no upgrades before the Meadows
+		/// </summary>
+		[Fact]
+		public void FindsThePreviousBiomesLevel()
+		{
+			Assert.True(StationUpgrades.Find("forge", out StationUpgrades.Station forge));
+			Assert.True(StationUpgrades.Find("piece_workbench", out StationUpgrades.Station workbench));
+			Assert.Equal(1, StationUpgrades.PreviousLevel(workbench, 0));
+			Assert.Equal(2, StationUpgrades.PreviousLevel(workbench, 1));
+			Assert.Equal(1, StationUpgrades.PreviousLevel(forge, 2));
+			Assert.Equal(2, StationUpgrades.PreviousLevel(forge, 3));
 		}
 
 		/// <summary>

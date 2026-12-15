@@ -23,7 +23,8 @@ namespace VikingVillages
 		internal const string HousesFolder = "Houses";
 
 		/// <summary>
-		/// The chance each station upgrade in a design is built with it
+		/// The chance each station upgrade in a design is built with it, past those that take the station to its level in
+		/// the biome before the village's, which are always built (see BuiltUpgrades)
 		/// </summary>
 		internal const float UpgradeChance = 1f / 3f;
 
@@ -130,13 +131,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a biome's folder is named for a biome - its name in the game, like BlackForest, in any case,
-		/// with or without an s on the end, so Mountains and Ashlands do too
+		/// with or without spaces between its words, so Black Forest does too, and with or without an s on the end, so
+		/// Mountains and Ashlands do too
 		/// </summary>
 		/// <param name="folder">The folder's name</param>
 		/// <param name="biome">The biome's name in the game</param>
 		/// <returns>True when it is</returns>
 		internal static bool FolderIsBiome(string folder, string biome)
 		{
+			folder = folder.Replace(" ", "");
 			return(string.Equals(folder, biome, System.StringComparison.OrdinalIgnoreCase) || string.Equals(folder, biome + "s", System.StringComparison.OrdinalIgnoreCase) || string.Equals(folder + "s", biome, System.StringComparison.OrdinalIgnoreCase));
 		}
 
@@ -327,6 +330,33 @@ namespace VikingVillages
 				}
 			}
 			return(chosen);
+		}
+
+		/// <summary>
+		/// Picks which of a station's upgrades in a design are built with it - those that take it to its level in the
+		/// biome before the village's always, picked as UpgradesToBuild picks them, and each of the rest when its roll
+		/// comes in under UpgradeChance
+		/// </summary>
+		/// <param name="upgrades">The prefabs of the station's upgrades in the design, in its order</param>
+		/// <param name="order">The station's upgrades in the order they add its levels (see StationUpgrades)</param>
+		/// <param name="previousLevel">The level the station is upgraded to in the biome before the village's</param>
+		/// <param name="roll">Gives a number from 0 up to 1 for each upgrade rolled for</param>
+		/// <returns>Whether each upgrade is built, by its index in upgrades</returns>
+		internal static bool[] BuiltUpgrades(List<string> upgrades, string[] order, int previousLevel, System.Func<float> roll)
+		{
+			bool[] built = new bool[upgrades.Count];
+			foreach (int index in UpgradesToBuild(new HashSet<string>(), upgrades, order, previousLevel))
+			{
+				built[index] = true;
+			}
+			for (int i = 0; i < built.Length; i++)
+			{
+				if (!built[i])
+				{
+					built[i] = (roll() < UpgradeChance);
+				}
+			}
+			return(built);
 		}
 
 		/// <summary>

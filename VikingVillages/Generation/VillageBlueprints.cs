@@ -233,7 +233,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the usable designs a village of a biome is built with - its station buildings, a list for each station
-		/// folder in name order, and its houses
+		/// folder in name order, and its houses, which are the Meadows' when the biome has none of its own
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <param name="stationFolders">Set to the designs of each station folder</param>
@@ -267,6 +267,16 @@ namespace VikingVillages
 				kind.Add(design);
 			}
 			stationFolders.AddRange(byKind.Values);
+			if (houses.Count == 0 && biome != Heightmap.Biome.Meadows)
+			{
+				foreach (Design design in All(VillagesFolder))
+				{
+					if (design.Usable && BlueprintPlan.FolderIsBiome(design.Biome, Heightmap.Biome.Meadows.ToString()) && string.Equals(design.Kind, BlueprintPlan.HousesFolder, System.StringComparison.OrdinalIgnoreCase))
+					{
+						houses.Add(design);
+					}
+				}
+			}
 			return(houses.Count > 0 || stationFolders.Count > 0);
 		}
 
@@ -669,7 +679,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
-		/// stands, and each station upgrade only one time in three (see BlueprintPlan.UpgradeChance)
+		/// stands, and each station's upgrades up to its level in the biome before the village's, and each of the rest only
+		/// one time in three (see BlueprintPlan.BuiltUpgrades)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
@@ -682,23 +693,36 @@ namespace VikingVillages
 		{
 			List<Part> leftOut = new List<Part>();
 			Dictionary<string, HashSet<string>> keptUpgrades = new Dictionary<string, HashSet<string>>();
+			Dictionary<string, List<Part>> byStation = new Dictionary<string, List<Part>>();
 			foreach (Part part in design.Parts)
 			{
 				if (part.UpgradeOf == null)
 				{
 					continue;
 				}
-				if (!keptUpgrades.ContainsKey(part.UpgradeOf))
+				if (!byStation.ContainsKey(part.UpgradeOf))
 				{
+					byStation[part.UpgradeOf] = new List<Part>();
 					keptUpgrades[part.UpgradeOf] = new HashSet<string>();
 				}
-				if (Random.value < BlueprintPlan.UpgradeChance)
+				byStation[part.UpgradeOf].Add(part);
+			}
+			foreach (KeyValuePair<string, List<Part>> station in byStation)
+			{
+				bool known = StationUpgrades.Find(station.Key, out StationUpgrades.Station kind);
+				string[] order = (known ? kind.Extensions : new string[0]);
+				int previousLevel = (known ? StationUpgrades.PreviousLevel(kind, biome) : 1);
+				bool[] built = BlueprintPlan.BuiltUpgrades(station.Value.ConvertAll((Part part) => part.Prefab), order, previousLevel, () => Random.value);
+				for (int i = 0; i < built.Length; i++)
 				{
-					keptUpgrades[part.UpgradeOf].Add(part.Prefab);
-				}
-				else
-				{
-					leftOut.Add(part);
+					if (built[i])
+					{
+						keptUpgrades[station.Key].Add(station.Value[i].Prefab);
+					}
+					else
+					{
+						leftOut.Add(station.Value[i]);
+					}
 				}
 			}
 			foreach (Part part in design.Parts)

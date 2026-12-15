@@ -252,8 +252,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the designs a farm's farmhouses are built from, when its village's biome has blueprints (see
-		/// BlueprintPlan.Pick), noting in its generator that the village is built from them and the crafting stations
-		/// its station buildings bring
+		/// BlueprintPlan.Pick), noting in its generator the crafting stations its station buildings bring, which are all
+		/// it gets, when its biome has station buildings
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="rooms">The farm's rooms, as picked</param>
@@ -283,7 +283,11 @@ namespace VikingVillages
 					}
 				}
 			}
-			VillageBlueprints.RecordStations(generator, stations);
+			// A biome with houses and no station buildings of its own gets its usual stations, put up as any village's are
+			if (stationFolders.Count > 0)
+			{
+				VillageBlueprints.RecordStations(generator, stations);
+			}
 			Plugin.Log.LogInfo("Planned the " + farmhouses + " farmhouses of the " + biome + " village at " + generator.transform.position.ToString("F0") + " from blueprints: " + string.Join(", ", plan.ConvertAll((VillageBlueprints.Design design) => (design != null) ? design.Name : "the game's farmhouse")));
 			return(plan);
 		}
