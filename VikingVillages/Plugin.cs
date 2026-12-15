@@ -94,7 +94,8 @@ namespace VikingVillages
 		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), links the ladders for the vikings to climb (see LadderLinks), shows the
 		/// name of the village the player is in at the top of the screen (see VillageNameHud) and its debug summary
 		/// in the sidebar when it's turned on (see VillageDebugPanel), copies a bonfire's or viking's debug summary (see
-		/// DebugCopy), runs the test log's checks (see TestLog) and loads PlanBuild's blueprints again as their files
+		/// DebugCopy), runs the test log's checks (see TestLog), seats a Viking by the main menu's fire (see MenuViking)
+		/// and loads PlanBuild's blueprints again as their files
 		/// change when that's turned on (see PlanBuildReload)
 		/// </summary>
 		private void Update()
@@ -251,6 +252,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "DebugCopy", start);
 			TestLog.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "TestLog", start);
+			MenuViking.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "MenuViking", start);
 			PlanBuildReload.Update();
 			PerfLog.End(PerfLog.ModGroup, "PlanBuildReload", start);
 		}

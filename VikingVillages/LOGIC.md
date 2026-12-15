@@ -13,6 +13,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - [Events](#events)
 - [News](#news)
 - [Dvergr Vikings](#dvergr-vikings)
+- [The Main Menu](#the-main-menu)
 - [With Zombie Apocalypse](#with-zombie-apocalypse)
 
 ## Villages
@@ -1087,6 +1088,10 @@ Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. 
 - Inside a village they keep out of fires' flames the way PC Vikings do - their paths bend around a lit fire, and they run out of flames they get within half a meter of (see [Hazards](#hazards)). So do the game's own Dvergr and their mages there
 - They know the forsaken powers of PC Vikings of their biome - up to the Queen's in the Mistlands and Fader's in the Ashlands - learn the ones they're given, and use them in fights and when badly hurt (see [Forsaken Powers](#forsaken-powers))
 - When they die they drop the coins of a zombie Viking of their biome - 100-140 in the Mistlands, 140-200 in the Ashlands - multiplied by their stars, and each piece of their gear has a chance to drop (see [Configuration](README.md#configuration))
+
+## The Main Menu
+
+- A Viking of the Meadows sits on a sitting log by the main menu's fire, across it from your character, facing it. Their looks are rolled the way a village's Vikings' are, and they wear one of the Meadows' armor sets: rags, or leather with its helmet and deer hide cape. A new one sits there each time the main menu loads
 
 ## With Zombie Apocalypse
 
