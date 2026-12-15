@@ -106,6 +106,7 @@ namespace VikingVillages
 			VillageChestUse.Register();
 			IntroduceCommand.RegisterRpc();
 			VillageSpawnCommand.RegisterRpc();
+			VillageMapCommand.RegisterRpc();
 			QuestCommand.RegisterRpc();
 			PartnerEmotes.Register();
 			ZdoLink.Register();

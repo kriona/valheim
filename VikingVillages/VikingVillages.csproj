@@ -101,4 +101,9 @@
 		<EmbeddedResource Include="Emotes\Icons\*.png" LogicalName="Emotes/Icons/%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- The cities' icon on the map, carried in the DLL as Cities/Icons/map_icon.png (see CityMapIcon) -->
+	<ItemGroup>
+		<EmbeddedResource Include="Cities\Icons\*.png" LogicalName="Cities/Icons/%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>

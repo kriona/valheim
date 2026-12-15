@@ -69,7 +69,7 @@ namespace VikingVillages.Tests
 		public void ACitysMapGoesByTheCitysName()
 		{
 			TraderMaps.Offer city = TraderMaps.Find(TraderStock.Plains, "city");
-			Assert.Equal(TraderMaps.Pin.Home, city.Pin);
+			Assert.Equal(TraderMaps.Pin.City, city.Pin);
 			Assert.Equal("Map: Sundby (City)", TraderMaps.TitleFor(city, "Sundby"));
 			Assert.Equal("Sundby", TraderMaps.PinNameFor(city, "Sundby"));
 			Assert.Equal("Map: City", TraderMaps.TitleFor(city, ""));

@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The rules a farm added to the world is placed by in each biome (see VillageSites), beyond the game's own for a
+	/// farm - how far above the water its middle can stand, how uneven its ground can be when no spot is as even as the
+	/// game puts a farm on, and whether it keeps to the part of its biome the game puts a farm in - and how many a biome
+	/// still needs
+	/// </summary>
+	internal static class VillageSiteRules
+	{
+		/// <summary>
+		/// One biome's rules - an altitude of NaN keeps the farm location's own
+		/// </summary>
+		internal struct Rules
+		{
+			/// <summary>
+			/// How far above the water the farm's middle stands at the least and the most, in meters
+			/// </summary>
+			public float MinAltitude;
+			public float MaxAltitude;
+
+			/// <summary>
+			/// The most the ground can rise and fall across a spot fallen back on, in meters
+			/// </summary>
+			public float LooseDelta;
+
+			/// <summary>
+			/// Whether the farm keeps to the part of its biome the game puts a farm in, its middle or its edge
+			/// </summary>
+			public bool BiomeArea;
+		}
+
+		/// <summary>
+		/// The biomes the world gets villages added in, easiest first
+		/// </summary>
+		internal static readonly Heightmap.Biome[] Biomes = { Heightmap.Biome.Meadows, Heightmap.Biome.BlackForest, Heightmap.Biome.Swamp, Heightmap.Biome.Mountain, Heightmap.Biome.Plains };
+
+		/// <summary>
+		/// How far below the water a Swamp farm's middle can stand, in meters - its ground is raised out of the water as
+		/// its village is laid out
+		/// </summary>
+		internal const float SwampMinAltitude = -1f;
+
+		/// <summary>
+		/// The most the ground can rise and fall across a Mountains farm fallen back on, in meters, which takes in the
+		/// flatter parts of the mountains
+		/// </summary>
+		internal const float MountainsLooseDelta = 10f;
+
+		/// <summary>
+		/// The most the ground can rise and fall across a farm of any other biome fallen back on, in meters - the same as
+		/// for the village a portal leads to
+		/// </summary>
+		internal const float LooseDelta = VillagePortalSites.LooseTerrainDelta;
+
+		/// <summary>
+		/// Gets the rules a farm added to a biome is placed by - a Swamp farm's middle can stand just under the water, and
+		/// a Mountains farm stands at any height, anywhere in its biome, on ground more uneven than any other's
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <returns>The rules</returns>
+		internal static Rules For(Heightmap.Biome biome)
+		{
+			Rules rules = new Rules { MinAltitude = float.NaN, MaxAltitude = float.NaN, LooseDelta = LooseDelta, BiomeArea = true };
+			if (biome == Heightmap.Biome.Swamp)
+			{
+				rules.MinAltitude = SwampMinAltitude;
+			}
+			else if (biome == Heightmap.Biome.Mountain)
+			{
+				rules.MaxAltitude = float.PositiveInfinity;
+				rules.LooseDelta = MountainsLooseDelta;
+				rules.BiomeArea = false;
+			}
+			return(rules);
+		}
+
+		/// <summary>
+		/// Gets an altitude rule's value, or the farm location's own when the rule keeps it
+		/// </summary>
+		/// <param name="rule">The rule's altitude, or NaN</param>
+		/// <param name="own">The farm location's own altitude</param>
+		/// <returns>The altitude, in meters</returns>
+		internal static float Altitude(float rule, float own)
+		{
+			return(float.IsNaN(rule) ? own : rule);
+		}
+
+		/// <summary>
+		/// Works out how many farms a biome still needs to have as many villages as its setting asks for
+		/// </summary>
+		/// <param name="wanted">How many villages the setting asks for</param>
+		/// <param name="have">How many farms the world plans whose villages are of the biome</param>
+		/// <returns>How many more it needs, or 0 when it has enough</returns>
+		internal static int Needed(int wanted, int have)
+		{
+			return(Mathf.Max(0, wanted - have));
+		}
+
+		/// <summary>
+		/// Checks whether a spot is at least a distance from every one of some places, like the cities or the other farms
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="places">Where the places stand, seen from above</param>
+		/// <param name="gap">How far it keeps from them, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool FarFrom(Vector2 spot, IList<Vector2> places, float gap)
+		{
+			foreach (Vector2 place in places)
+			{
+				if (Vector2.Distance(place, spot) < gap)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+	}
+}

@@ -67,11 +67,6 @@ namespace VikingVillages
 		private const string KissIcon = "Emotes/Icons/kiss.png";
 
 		/// <summary>
-		/// The sprites made from the icons, by their name in the DLL - kept from one world to the next
-		/// </summary>
-		private static readonly Dictionary<string, Sprite> wheelIcons = new Dictionary<string, Sprite>();
-
-		/// <summary>
 		/// The smallest and largest font size a name written in place of an icon on the emote wheel shrinks or grows
 		/// between to fit
 		/// </summary>
@@ -290,7 +285,7 @@ namespace VikingVillages
 		private static EmoteElement WheelElement(EmoteElement template, string name, string iconName, Func<bool> use)
 		{
 			EmoteElement element = UnityEngine.Object.Instantiate(template);
-			Sprite icon = WheelIcon(iconName);
+			Sprite icon = EmbeddedSprites.Get(iconName);
 			// An emote past the game's last is an empty slot, which the name and use are set on, and which shows the icon
 			// it's given
 			element.Init(new EmoteDataMapping { Emote = Emotes.Count, Sprite = icon });
@@ -301,55 +296,6 @@ namespace VikingVillages
 				AddWheelLabel(element, name);
 			}
 			return(element);
-		}
-
-		/// <summary>
-		/// Gets the sprite of an icon carried in the DLL, making it the first time - with mipmaps, so it stays smooth
-		/// drawn as small as the wheel draws it, and kept from being unloaded with the world's unused assets
-		/// </summary>
-		/// <param name="iconName">The icon's name in the DLL</param>
-		/// <returns>The sprite, or null when the icon is missing or can't be read</returns>
-		private static Sprite WheelIcon(string iconName)
-		{
-			if (wheelIcons.TryGetValue(iconName, out Sprite known) && known != null)
-			{
-				return(known);
-			}
-			byte[] data;
-			using (System.IO.Stream stream = typeof(Plugin).Assembly.GetManifestResourceStream(iconName))
-			{
-				if (stream == null)
-				{
-					Plugin.Log.LogWarning("Emote wheel: no icon " + iconName + " in the DLL");
-					return(null);
-				}
-				data = new byte[stream.Length];
-				int read = 0;
-				while (read < data.Length)
-				{
-					int got = stream.Read(data, read, data.Length - read);
-					if (got <= 0)
-					{
-						break;
-					}
-					read += got;
-				}
-			}
-			Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-			if (!texture.LoadImage(data))
-			{
-				UnityEngine.Object.Destroy(texture);
-				Plugin.Log.LogWarning("Emote wheel: can't read the icon " + iconName);
-				return(null);
-			}
-			texture.name = iconName;
-			texture.wrapMode = TextureWrapMode.Clamp;
-			texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
-			Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-			sprite.name = iconName;
-			sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
-			wheelIcons[iconName] = sprite;
-			return(sprite);
 		}
 
 		/// <summary>

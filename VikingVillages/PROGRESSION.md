@@ -486,6 +486,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with a spice rack, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
+- Added to the world with its farm's middle up to a meter under the water (see [Added Villages](#added-villages))
 - Mines its stone in the Black Forest, as few boulders stand in the Swamp
 - Forages for food in the Black Forest, and in the Swamp only for turnip seeds, bringing home thistle and wood with them (see [Foraging](QUESTS.md#foraging))
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Swamp
@@ -498,7 +499,8 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
-- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Mountains ground
+- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
+- Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -592,6 +594,18 @@ What a village of each biome is built and stocked with. Every village has a work
 - 10% chance a day of a wandering trader (see [Events](#events))
 
 ## Village Features
+
+### Added Villages
+
+Where the farms the world gets beyond the game's own stand, for as many villages in each biome as its setting asks for (see [Farms](LOGIC.md#farms)). Each keeps at least 1000 meters from every city and 500 from every other farm. The most uneven ground is how much the ground can rise and fall across a farm when no spot is as even as the game puts a farm on.
+
+| Biome | Height above the water | Part of the biome | Most uneven ground |
+| --- | --- | --- | --- |
+| Meadows | The game's | The game's | 8 meters |
+| Black Forest | The game's | The game's | 8 meters |
+| Swamp | From 1 meter under | The game's | 8 meters |
+| Mountains | Any height | Anywhere | 10 meters |
+| Plains | The game's | The game's | 8 meters |
 
 ### Crafting Stations
 

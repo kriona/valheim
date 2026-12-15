@@ -224,6 +224,18 @@ namespace VikingVillages
 		private static CitySiteSearch search;
 
 		/// <summary>
+		/// Whether this server has picked this world's cities, so the villages added to the world can keep away from
+		/// them (see VillageSites)
+		/// </summary>
+		internal static bool Done
+		{
+			get
+			{
+				return(done);
+			}
+		}
+
+		/// <summary>
 		/// Forgets this world's cities as the world is left
 		/// </summary>
 		public static void Forget()

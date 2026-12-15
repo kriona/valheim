@@ -615,8 +615,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the icon a map's pins have - the game's boss pin, the game's icon of the trader's camp, the house, or the
-		/// small dot
+		/// Gets the icon a map's pins have - the game's boss pin, the game's icon of the trader's camp, the city's icon
+		/// (see CityMapIcon), or the small dot
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <returns>The icon, or null without a map</returns>
@@ -626,6 +626,10 @@ namespace VikingVillages
 			if (map == null)
 			{
 				return(null);
+			}
+			if (offer.Pin == TraderMaps.Pin.City && CityMapIcon.Sprite != null)
+			{
+				return(CityMapIcon.Sprite);
 			}
 			if (offer.Pin == TraderMaps.Pin.Trader && offer.Locations.Length > 0)
 			{
@@ -650,7 +654,7 @@ namespace VikingVillages
 			{
 				return(Minimap.PinType.Boss);
 			}
-			return((offer.Pin == TraderMaps.Pin.Home) ? Minimap.PinType.Icon1 : Minimap.PinType.Icon3);
+			return((offer.Pin == TraderMaps.Pin.City) ? Minimap.PinType.Icon1 : Minimap.PinType.Icon3);
 		}
 
 		/// <summary>
@@ -751,9 +755,10 @@ namespace VikingVillages
 			foreach (Vector3 place in places)
 			{
 				string name = TraderMaps.PinNameFor(offer, PlaceName(place));
-				Minimap.instance.AddPin(place, type, name, true, false, 0L);
+				Minimap.PinData pin = Minimap.instance.AddPin(place, type, name, true, false, 0L);
 				if (offer.Kind == TraderMaps.Kind.City)
 				{
+					CityMapIcon.Apply(pin);
 					VillageMapPins.Note(place, name);
 				}
 			}

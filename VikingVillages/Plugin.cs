@@ -16,6 +16,7 @@ namespace VikingVillages
 		public const string PluginName = "Viking Villages";
 		public const string PluginVersion = "1.0.0";
 
+		private const string VillagesSection = "Villages";
 		private const string DvergrVikingsSection = "Dvergr Vikings";
 		private const string ControlsSection = "Controls";
 		private const string DisplaySection = "Display";
@@ -46,6 +47,7 @@ namespace VikingVillages
 			ModSwitch.Bind(Config, true);
 			DvergrGearDropChance = Config.Bind(DvergrVikingsSection, "GearDropChance", 5f, new ConfigDescription("Percent chance that a dvergr viking drops each piece of its gear when it dies", new AcceptableValueRange<float>(0f, 100f)));
 			DvergrGearDropMax = Config.Bind(DvergrVikingsSection, "GearDropMax", 2, new ConfigDescription("Most pieces of gear a dvergr viking drops", new AcceptableValueRange<int>(0, 10)));
+			VillageSites.Bind(Config, VillagesSection);
 			Livestock.Untameable = Config.Bind(LivestockSection, "UntameableLivestock", true, "Villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put");
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
 			LockKey.Key = Config.Bind(ControlsSection, LockKey.SettingName, new KeyboardShortcut(KeyCode.K), "Key to press while looking at a door to close it to the Vikings or open it again, or at a chest in a village to keep them out of it or let them use it again - a Unity KeyCode name, optionally with modifiers, e.g. K or LeftShift + K. None uses AltKey with the use key instead. A gamepad always uses the game's own alternate button with the use key");
@@ -77,7 +79,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
 		/// change, and while the mod is on, lays the paths of villages as they load, picks where the world's cities go and
-		/// builds them as they load, joins their hubs' portals and opens and closes their gates (see CitySites, CityBuilder, CityHub and CityGates), keeps track of the villages this client looks after -
+		/// builds them as they load, joins their hubs' portals and opens and closes their gates (see CitySites, CityBuilder, CityHub and CityGates), adds the farms the world needs for its villages in each biome (see VillageSites), keeps track of the villages this client looks after -
 		/// their night watch, their records and the missing pieces worked out from them (see VillageRecords.UpdateScans), the vikings they're missing, the gear they're working toward (see
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - runs the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist world events (see SailingEvent, ValkyrieFlightEvent and ValkyrieRaidEvent), moves a player who spawned a village out of
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
@@ -109,6 +111,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "VillagePaths", start);
 			CitySites.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CitySites", start);
+			VillageSites.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "VillageSites", start);
 			CitySiteScan.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CitySiteScan", start);
 			CityNaming.Update();

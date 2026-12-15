@@ -2,7 +2,7 @@
 
 NOTE: this mod has not been released, there are no existing villages, and breaking changes just mean I need to delete my test worlds.
 
-Most of the Meadows' abandoned farms aren't abandoned anymore - three in four, with the rest left as they were. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
+Most of the Meadows' abandoned farms aren't abandoned anymore - three in four, with the rest left as they were - and new farms join them in every biome up to the Plains. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md).
 
@@ -12,7 +12,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 ## Villages
 
-- Every farm in the Meadows becomes a village, home to 2 Vikings for each farmhouse - PC Vikings, and an NPC Viking in every five. Farms come in a range of sizes, bigger near harder biomes, and are built around their oaks rather than clearing them (see [Farms](LOGIC.md#farms))
+- Every farm in the Meadows becomes a village, and the world gets new farms in the Black Forest, the Swamp, the Mountains and the Plains, for 10 villages in each biome by default. Each village is home to 2 Vikings for each farmhouse - PC Vikings, and an NPC Viking in every five. Farms come in a range of sizes, bigger in and near harder biomes, and are built around their oaks rather than clearing them (see [Farms](LOGIC.md#farms))
 - Its houses are fixed up and furnished - beds, chests stocked with food and supplies, tables, and a workbench and forge upgraded for the village's biome - and the abandoned houses nearby are taken in, as homes or as outposts. In the Meadows, every farmhouse is built from designs that come with the mod - houses and a workbench building, grander in bigger villages - and the abandoned houses taken in are rebuilt as new houses (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts) and [Furnishing](LOGIC.md#furnishing))
 - The ground is flattened and dirt paths join the houses, crossing rivers on bridges, and run on to any village close by (see [Ground, Paths and Bridges](LOGIC.md#ground-paths-and-bridges))
 - A bonfire burns in the middle of the village, with cooking stations, a cauldron and sitting logs around it, pushing back the fog (see [The Fire](LOGIC.md#the-fire))
@@ -155,6 +155,10 @@ Controls - each player's own, never replaced by the server's:
 Display - each player's own, never replaced by the server's:
 
 - `ShowVikingSkillBars` - with Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill (default `true`)
+
+Villages:
+
+- `MeadowsVillages`, `BlackForestVillages`, `SwampVillages`, `MountainsVillages` and `PlainsVillages` - how many villages the world has in each biome, counting the game's abandoned farms that become villages there. More are added where no one has been, and lowering one takes no village away (default `10` each)
 
 Livestock:
 

@@ -169,5 +169,29 @@ namespace VikingVillages.Tests
 			Assert.Equal("Kept", read[0].Value);
 			Assert.Equal(new Vector3(4f, 5f, 6f), read[1].Key);
 		}
+
+		/// <summary>
+		/// Checks that the cities' keys read back as they were written, in order however they were added, and that an
+		/// empty note reads as none
+		/// </summary>
+		[Fact]
+		public void CitiesRoundTrip()
+		{
+			HashSet<string> cities = new HashSet<string> { "3450,-3950", "-6350,1750", "-5000,1000" };
+			string note = VillageMapPins.FormatCities(cities);
+			Assert.Equal("-5000,1000;-6350,1750;3450,-3950", note);
+			Assert.Equal(cities, VillageMapPins.ParseCities(note));
+			Assert.Empty(VillageMapPins.ParseCities(""));
+			Assert.Equal("", VillageMapPins.FormatCities(new HashSet<string>()));
+		}
+
+		/// <summary>
+		/// Checks that empty entries in the cities' note are left out
+		/// </summary>
+		[Fact]
+		public void CitiesSkipEmptyEntries()
+		{
+			Assert.Equal(new HashSet<string> { "1,2", "3,4" }, VillageMapPins.ParseCities(";1,2;;3,4;"));
+		}
 	}
 }

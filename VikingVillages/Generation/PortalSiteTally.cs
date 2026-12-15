@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Counts why the planned farms and the spots looked at for the village a portal leads to were turned down, for the
-	/// log when none will do, and keeps the flattest spot turned down only as too uneven to fall back on (see
-	/// VillagePortalSites)
+	/// Counts why the planned farms and the spots looked at for a new farm - the village a portal leads to, or one of the
+	/// world's added villages - were turned down, for the log when none will do, and keeps the flattest spot turned down
+	/// only as too uneven to fall back on (see VillagePortalSites and VillageSites)
 	/// </summary>
 	internal sealed class PortalSiteTally
 	{
@@ -30,7 +30,9 @@ namespace VikingVillages
 			TerrainDelta,
 			NearSimilar,
 			NotClear,
-			BehindPortal
+			BehindPortal,
+			NearCity,
+			NearFarm
 		}
 
 		/// <summary>
@@ -52,7 +54,9 @@ namespace VikingVillages
 			"too uneven",
 			"near a similar location",
 			"near something built or another location",
-			"behind a portal already"
+			"behind a portal already",
+			"too near a city",
+			"too near another farm"
 		};
 
 		/// <summary>

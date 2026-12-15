@@ -9,11 +9,13 @@ namespace VikingVillages
 	/// Puts a Home pin with a village's name on the local player's map, where its farm or anchor stands, once the village
 	/// has a name and is loaded around them - moved over to the new name when it's renamed, and taken off when its name
 	/// is taken away or it's disbanded. A village run on their game from afar, like one a portal leads to set up in the
-	/// background while they're at the portal's other end, isn't pinned until they go there themselves (see AroundPlayer)
+	/// background while they're at the portal's other end, isn't pinned until they go there themselves (see AroundPlayer).
+	/// A city's pin has the city's icon in place of the house (see CityMapIcon)
 	/// </summary>
 	/// <remarks>
 	/// The pins put down, and those of cities whose maps the player bought, are noted in the player's own data for each
-	/// world, by where the village stands and its name. The player can't take a noted pin off themselves (see
+	/// world, by where the village stands and its name, along with which are cities', since the game loads a pin back
+	/// with only its type's icon. The player can't take a noted pin off themselves (see
 	/// VillageMapPinRemovePatch), so a village disbanded by another player has its pin taken off once the ground where
 	/// it stood has loaded without it (see TakeOffGone)
 	/// </remarks>
@@ -29,6 +31,12 @@ namespace VikingVillages
 		/// off, followed by the world's ID
 		/// </summary>
 		private const string HiddenPrefix = "kriona_VikingVillages_hiddenVillagePins_";
+
+		/// <summary>
+		/// The start of the key in the player's data that notes which of the pins put down in a world are cities', which
+		/// get the city's icon (see CityMapIcon), followed by the world's ID
+		/// </summary>
+		private const string CityRecordPrefix = "kriona_VikingVillages_cityPins_";
 
 		/// <summary>
 		/// Seconds between looks at the loaded villages' names
@@ -49,25 +57,39 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// The map, how many pins it had and the cities noted when the cities' pins were last given their icon
+		/// </summary>
+		private static Minimap restyledMap;
+		private static int restyledCount;
+		private static string restyledRecord;
+
+		/// <summary>
 		/// When the ground where each pinned village stood was first seen loaded without its anchor, by its village's key
 		/// </summary>
 		private static readonly Dictionary<string, float> missingSince = new Dictionary<string, float>();
 
 		/// <summary>
-		/// Puts back the pins taken off while the mod was off (see HideAll), then puts down, moves over or takes off the
-		/// pins of the loaded villages whose names have changed since they were last pinned - call it from the plugin's
-		/// Update
+		/// Gives the cities' pins their icon whenever the map's pins change, then every CheckInterval seconds puts back
+		/// the pins taken off while the mod was off (see HideAll), then puts down, moves over or takes off the pins of the
+		/// loaded villages whose names have changed since they were last pinned - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
 			Player player = Player.m_localPlayer;
-			if (Time.time < nextCheck || player == null || Minimap.instance == null || ZNet.instance == null || !ServerCheck.Active)
+			if (player == null || Minimap.instance == null || ZNet.instance == null || !ServerCheck.Active)
+			{
+				return;
+			}
+			RestyleCities(player);
+			if (Time.time < nextCheck)
 			{
 				return;
 			}
 			nextCheck = Time.time + CheckInterval;
 			PutBack(player);
 			Dictionary<string, int> pinned = Read(player);
+			HashSet<string> cities = ReadCities(player);
+			bool citiesChanged = false;
 			Vector3 at = player.transform.position;
 			bool changed = false;
 			foreach (Village village in Village.Loaded())
@@ -75,6 +97,10 @@ namespace VikingVillages
 				string key = Key(village.Farm);
 				string name = VillageNames.Get(village);
 				bool had = pinned.TryGetValue(key, out int was);
+				if (village.IsCity() && cities.Add(key))
+				{
+					citiesChanged = true;
+				}
 				if (!had && !AroundPlayer(village, at))
 				{
 					continue;
@@ -101,7 +127,11 @@ namespace VikingVillages
 				// A city's map from a merchant pins it the same way, which is kept rather than doubled
 				if (Find(key, hash) == null)
 				{
-					Minimap.instance.AddPin(village.Farm, Minimap.PinType.Icon1, name, true, false);
+					Minimap.PinData pin = Minimap.instance.AddPin(village.Farm, Minimap.PinType.Icon1, name, true, false);
+					if (village.IsCity())
+					{
+						CityMapIcon.Apply(pin);
+					}
 				}
 				pinned[key] = hash;
 				changed = true;
@@ -114,6 +144,107 @@ namespace VikingVillages
 			{
 				Write(player, pinned);
 			}
+			if (citiesChanged)
+			{
+				WriteCities(player, cities);
+			}
+		}
+
+		/// <summary>
+		/// Gives the Home pins of the cities noted in the player's data the city's icon (see CityMapIcon) - looking only
+		/// when the map's pins or the cities noted have changed, so the pins the game loads from the player's map, or puts
+		/// back after the mod was off, get it as soon as they're there
+		/// </summary>
+		/// <param name="player">The local player</param>
+		private static void RestyleCities(Player player)
+		{
+			Minimap map = Minimap.instance;
+			string record = (player.m_customData.TryGetValue(CityRecordKey(), out string value) ? value : "");
+			if (map == restyledMap && map.m_pins.Count == restyledCount && record == restyledRecord)
+			{
+				return;
+			}
+			restyledMap = map;
+			restyledCount = map.m_pins.Count;
+			restyledRecord = record;
+			HashSet<string> cities = ParseCities(record);
+			if (cities.Count == 0)
+			{
+				return;
+			}
+			foreach (Minimap.PinData pin in map.m_pins)
+			{
+				if (pin.m_type == Minimap.PinType.Icon1 && cities.Contains(Key(pin.m_pos)))
+				{
+					CityMapIcon.Apply(pin);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Reads the keys of the pins noted in this world that are cities' from the player's data
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <returns>The cities' keys (see Key)</returns>
+		private static HashSet<string> ReadCities(Player player)
+		{
+			return(ParseCities(player.m_customData.TryGetValue(CityRecordKey(), out string value) ? value : ""));
+		}
+
+		/// <summary>
+		/// Writes the keys of the pins noted in this world that are cities' to the player's data
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="cities">The cities' keys (see Key)</param>
+		private static void WriteCities(Player player, HashSet<string> cities)
+		{
+			string value = FormatCities(cities);
+			if (value.Length == 0)
+			{
+				player.m_customData.Remove(CityRecordKey());
+				return;
+			}
+			player.m_customData[CityRecordKey()] = value;
+		}
+
+		/// <summary>
+		/// Reads the cities' keys from how they're noted in the player's data - split by ";", leaving out empty ones
+		/// </summary>
+		/// <param name="value">The note (see FormatCities)</param>
+		/// <returns>The cities' keys</returns>
+		internal static HashSet<string> ParseCities(string value)
+		{
+			HashSet<string> cities = new HashSet<string>();
+			foreach (string key in value.Split(';'))
+			{
+				if (key.Length > 0)
+				{
+					cities.Add(key);
+				}
+			}
+			return(cities);
+		}
+
+		/// <summary>
+		/// Writes the cities' keys the way they're noted in the player's data, in order so the note doesn't change while
+		/// they don't
+		/// </summary>
+		/// <param name="cities">The cities' keys</param>
+		/// <returns>The note, or "" when there are none</returns>
+		internal static string FormatCities(HashSet<string> cities)
+		{
+			List<string> keys = new List<string>(cities);
+			keys.Sort(System.StringComparer.Ordinal);
+			return(string.Join(";", keys));
+		}
+
+		/// <summary>
+		/// Makes the key in the player's data that notes which of the pins put down in this world are cities'
+		/// </summary>
+		/// <returns>The key</returns>
+		private static string CityRecordKey()
+		{
+			return(CityRecordPrefix + ZNet.instance.GetWorldUID());
 		}
 
 		/// <summary>
@@ -181,7 +312,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes the pin put down for a city from its map the player bought, so it's kept on their map the way a village's
-		/// is
+		/// is, with the city's icon
 		/// </summary>
 		/// <param name="place">Where the city's anchor stands</param>
 		/// <param name="name">The pin's name</param>
@@ -195,6 +326,11 @@ namespace VikingVillages
 			Dictionary<string, int> pinned = Read(player);
 			pinned[Key(place)] = name.GetStableHashCode();
 			Write(player, pinned);
+			HashSet<string> cities = ReadCities(player);
+			if (cities.Add(Key(place)))
+			{
+				WriteCities(player, cities);
+			}
 		}
 
 		/// <summary>

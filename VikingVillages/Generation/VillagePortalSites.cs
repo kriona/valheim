@@ -25,18 +25,18 @@ namespace VikingVillages
 		/// How many spots are tried for a new farm, each in a zone of its own, in zones no one has been to and then on
 		/// ground already generated
 		/// </summary>
-		private const int SiteTries = 2000;
+		internal const int SiteTries = 2000;
 
 		/// <summary>
 		/// How many zones are drawn at most while looking for SiteTries of them not drawn before - a biome's points lie
 		/// 12 meters apart, so many of them fall in the same zone
 		/// </summary>
-		private const int SiteDraws = SiteTries * 4;
+		internal const int SiteDraws = SiteTries * 4;
 
 		/// <summary>
 		/// How far from the world's middle a new farm can go, in meters - short of the world's edge
 		/// </summary>
-		private const float WorldReach = WorldGenerator.worldSize - 500f;
+		internal const float WorldReach = WorldGenerator.worldSize - 500f;
 
 		/// <summary>
 		/// How far from a new farm on ground already generated nothing players built, no portal or village and no other
@@ -53,7 +53,7 @@ namespace VikingVillages
 		/// The most the ground can rise and fall across a new farm's spot, in meters, when no spot looked at is as even as
 		/// the game puts a farm on - about 7 degrees across the farm, well under the 25 its farmhouses can stand on
 		/// </summary>
-		private const float LooseTerrainDelta = 8f;
+		internal const float LooseTerrainDelta = 8f;
 
 		/// <summary>
 		/// How many times at most how much the ground rises and falls across a spot is measured, keeping the least - the
@@ -184,7 +184,7 @@ namespace VikingVillages
 		/// <param name="spot">Where its farm stands</param>
 		/// <param name="biome">The biome, or none for any a portal can lead to</param>
 		/// <returns>True when it does</returns>
-		private static bool InBiome(Vector3 spot, Heightmap.Biome biome)
+		internal static bool InBiome(Vector3 spot, Heightmap.Biome biome)
 		{
 			Heightmap.Biome at = VillageCooking.GameBiomeAt(spot);
 			return(VillagePortals.IsDestination(at) && (biome == Heightmap.Biome.None || at == biome) && WorldGenerator.instance.GetBiome(spot) != Heightmap.Biome.Ocean);
@@ -438,7 +438,7 @@ namespace VikingVillages
 		/// out of, or null for a zone no one has been to</param>
 		/// <param name="zone">The zone</param>
 		/// <returns>False when there are no zones already generated left to draw</returns>
-		private static bool DrawZone(Heightmap.Biome biome, List<Vector2s> generatedZones, out Vector2s zone)
+		internal static bool DrawZone(Heightmap.Biome biome, List<Vector2s> generatedZones, out Vector2s zone)
 		{
 			zone = new Vector2s(0, 0);
 			if (generatedZones != null)
@@ -512,7 +512,7 @@ namespace VikingVillages
 			{
 				return(PortalSiteTally.Reason.Altitude);
 			}
-			delta = TerrainDelta(location, spot);
+			delta = TerrainDelta(location, spot, LooseTerrainDelta);
 			if (delta > location.m_maxTerrainDelta || delta < location.m_minTerrainDelta)
 			{
 				return(PortalSiteTally.Reason.TerrainDelta);
@@ -527,20 +527,21 @@ namespace VikingVillages
 		/// <summary>
 		/// Measures how much the ground rises and falls across a farm's spot the way the game does for a location (see
 		/// WorldGenerator.GetTerrainDelta), from points picked at random - measured again, up to TerrainTries times in all,
-		/// while it's over the most the game allows but within LooseTerrainDelta, keeping the least, the way
+		/// while it's over the most the game allows but within a looser limit, keeping the least, the way
 		/// ZoneSystem.GenerateLocationsTimeSliced tries a zone again
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="spot">The spot, on the ground</param>
+		/// <param name="loosest">The most the ground can rise and fall across a spot fallen back on, in meters</param>
 		/// <returns>The least measured, in meters</returns>
-		private static float TerrainDelta(ZoneSystem.ZoneLocation location, Vector3 spot)
+		internal static float TerrainDelta(ZoneSystem.ZoneLocation location, Vector3 spot, float loosest)
 		{
 			float least = float.MaxValue;
 			for (int i = 0; i < TerrainTries; i++)
 			{
 				WorldGenerator.instance.GetTerrainDelta(spot, location.m_exteriorRadius, out float delta, out Vector3 _);
 				least = Mathf.Min(least, delta);
-				if (least <= location.m_maxTerrainDelta || least > LooseTerrainDelta)
+				if (least <= location.m_maxTerrainDelta || least > loosest)
 				{
 					break;
 				}
@@ -554,7 +555,7 @@ namespace VikingVillages
 		/// <param name="location">The farm's location</param>
 		/// <param name="spot">The spot</param>
 		/// <returns>True when it is</returns>
-		private static bool NearSimilar(ZoneSystem.ZoneLocation location, Vector3 spot)
+		internal static bool NearSimilar(ZoneSystem.ZoneLocation location, Vector3 spot)
 		{
 			return(location.m_minDistanceFromSimilar > 0f && ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar));
 		}
@@ -600,7 +601,7 @@ namespace VikingVillages
 		/// Picks one of the game's farm locations at random
 		/// </summary>
 		/// <returns>The location, or null when the game has none</returns>
-		private static ZoneSystem.ZoneLocation RandomFarm()
+		internal static ZoneSystem.ZoneLocation RandomFarm()
 		{
 			List<ZoneSystem.ZoneLocation> farms = VillageSpawnCommand.FarmLocations();
 			return((farms.Count > 0) ? farms[Random.Range(0, farms.Count)] : null);
