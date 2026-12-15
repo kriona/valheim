@@ -159,5 +159,25 @@ namespace VikingVillages
 		{
 			return(ModSwitch.IsOn && ChestMisses.Missed(chest, out string _, out float _));
 		}
+
+		/// <summary>
+		/// Gets the Viking sitting by the main menu's fire, for a valkyrie flying across the main menu to swoop down on
+		/// (see MenuViking)
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		public static GameObject MenuViking()
+		{
+			return((ModSwitch.IsOn ? VikingVillages.MenuViking.Seated() : null));
+		}
+
+		/// <summary>
+		/// Hands the Viking sitting by the main menu's fire over to a valkyrie who's grabbed them - they stop sitting, and
+		/// are hers to carry off and take away (see MenuViking)
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		public static GameObject TakeMenuViking()
+		{
+			return((ModSwitch.IsOn ? VikingVillages.MenuViking.Take() : null));
+		}
 	}
 }

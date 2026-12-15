@@ -111,5 +111,26 @@ namespace Kriona.Vikings
 			Func<Character, bool> travelers = link.Get<Func<Character, bool>>("TravelersAnimal");
 			return(travelers != null && travelers(animal));
 		}
+
+		/// <summary>
+		/// Gets the Viking sitting by the main menu's fire
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		public static GameObject MenuViking()
+		{
+			Func<GameObject> viking = link.Get<Func<GameObject>>("MenuViking");
+			return((viking != null ? viking() : null));
+		}
+
+		/// <summary>
+		/// Takes the Viking sitting by the main menu's fire from Viking Villages - they stop sitting, and are the caller's
+		/// to carry off and take away
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		public static GameObject TakeMenuViking()
+		{
+			Func<GameObject> take = link.Get<Func<GameObject>>("TakeMenuViking");
+			return((take != null ? take() : null));
+		}
 	}
 }

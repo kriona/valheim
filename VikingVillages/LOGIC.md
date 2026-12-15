@@ -1092,6 +1092,7 @@ Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. 
 ## The Main Menu
 
 - A Viking of the Meadows sits on a sitting log by the main menu's fire, across it from your character, facing it. Their looks are rolled the way a village's Vikings' are, and they wear one of the Meadows' armor sets: rags, or leather with its helmet and deer hide cape. A new one sits there each time the main menu loads
+- With Flight of the Valkyrie, whose valkyries fly across the main menu, the fourth swoops down on the Viking by the fire, grabs them in her talon and carries them off out of view, leaving the sitting log empty until the main menu loads again. Every valkyrie after carries them across
 
 ## With Zombie Apocalypse
 

@@ -75,6 +75,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the Viking sitting by the main menu's fire
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		internal static GameObject Seated()
+		{
+			return((viking != null ? viking : null));
+		}
+
+		/// <summary>
+		/// Hands the Viking over to a valkyrie who's grabbed them - they stop sitting, and are no longer this mod's to
+		/// keep sitting or take away, leaving their sitting log empty
+		/// </summary>
+		/// <returns>The Viking, or null when none sits there</returns>
+		internal static GameObject Take()
+		{
+			GameObject taken = Seated();
+			if (taken == null)
+			{
+				return(null);
+			}
+			if (animator != null && pose != null)
+			{
+				animator.SetBool(pose, false);
+			}
+			viking = null;
+			animator = null;
+			pose = null;
+			return(taken);
+		}
+
+		/// <summary>
 		/// Takes the Viking and their sitting log away, and forgets the menu they sat in, so a Viking sits there again
 		/// once the mod's back on
 		/// </summary>
