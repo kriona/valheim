@@ -51,6 +51,56 @@ namespace VikingVillages
 		private const float RestReach = 0.3f;
 
 		/// <summary>
+		/// How far below where each standing torch stands its foot is, by prefab, worked out once (see FootDrop)
+		/// </summary>
+		private static readonly Dictionary<int, float> footDrops = new Dictionary<int, float>();
+
+		/// <summary>
+		/// Works out how far below where a standing torch stands its foot is - the bottom of its colliders. A torch stands
+		/// above its foot, and the game sets that foot on the ground when a player places one (see
+		/// Player.UpdatePlacementGhost), so a torch on the ground stands this far over it
+		/// </summary>
+		/// <param name="prefab">The torch's prefab</param>
+		/// <returns>How far, in meters, or 0 for a piece with no colliders below where it stands</returns>
+		internal static float FootDrop(GameObject prefab)
+		{
+			int hash = prefab.name.GetStableHashCode();
+			if (footDrops.TryGetValue(hash, out float drop))
+			{
+				return(drop);
+			}
+			drop = 0f;
+			float standing = prefab.transform.position.y;
+			foreach (BoxCollider box in prefab.GetComponentsInChildren<BoxCollider>(true))
+			{
+				if (box.isTrigger)
+				{
+					continue;
+				}
+				for (int corner = 0; corner < 8; corner++)
+				{
+					Vector3 sign = new Vector3((((corner & 1) == 0) ? -0.5f : 0.5f), (((corner & 2) == 0) ? -0.5f : 0.5f), (((corner & 4) == 0) ? -0.5f : 0.5f));
+					float y = box.transform.TransformPoint(box.center + Vector3.Scale(box.size, sign)).y;
+					drop = Mathf.Max(drop, standing - y);
+				}
+			}
+			footDrops[hash] = drop;
+			return(drop);
+		}
+
+		/// <summary>
+		/// Works out where a standing torch stands so its foot is on the ground (see FootDrop)
+		/// </summary>
+		/// <param name="prefabName">The torch's prefab</param>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>Where it stands</returns>
+		internal static Vector3 OnGround(string prefabName, Vector3 ground)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
+			return((prefab != null) ? ground + Vector3.up * FootDrop(prefab) : ground);
+		}
+
+		/// <summary>
 		/// How far along a path runs from every light before it gets a torch, and how often along it that's looked at,
 		/// in meters - the same as the wisp torches
 		/// </summary>
@@ -337,7 +387,7 @@ namespace VikingVillages
 			{
 				Vector3 at = spot;
 				at.y = ZoneSystem.instance.GetGroundHeight(spot);
-				VillageWisps.Place(prefab, at, placed);
+				VillageWisps.Place(prefab, OnGround(prefab, at), placed);
 			}
 			Village village = Village.ForFarm(farm);
 			if (village != null)
@@ -348,8 +398,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves each of a village's own standing torches loaded in a settled zone onto the ground - up out of the ground
-		/// when it's sunk into it, or down onto it when it's left floating with nothing under it (see SettleChange) - and
+		/// Moves each of a village's own standing torches loaded in a settled zone so its foot is on the ground (see
+		/// FootDrop) - up out of the ground when it's sunk into it, or down onto it when it's left floating with nothing
+		/// under it (see SettleChange) - and
 		/// notes it where it stands now among the village's pieces, so it's built back there. A torch standing on a floor
 		/// or anything else solid stays where it is
 		/// </summary>
@@ -378,7 +429,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float change = SettleChange(from.y, ground, (from.y > ground && RestsOnSomething(view)));
+				GameObject torch = ZNetScene.instance.GetPrefab(view.GetZDO().GetPrefab());
+				float foot = from.y - ((torch != null) ? FootDrop(torch) : 0f);
+				float change = SettleChange(foot, ground, (foot > ground && RestsOnSomething(view, foot)));
 				if (change == 0f)
 				{
 					continue;
@@ -433,11 +486,12 @@ namespace VikingVillages
 		/// a floor, a rock or the like, within RestReach of its foot
 		/// </summary>
 		/// <param name="view">The torch</param>
+		/// <param name="foot">How high its foot stands (see FootDrop)</param>
 		/// <returns>True when something does</returns>
-		private static bool RestsOnSomething(ZNetView view)
+		private static bool RestsOnSomething(ZNetView view, float foot)
 		{
 			int mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
-			Vector3 from = view.transform.position + Vector3.up * RestReach;
+			Vector3 from = new Vector3(view.transform.position.x, foot + RestReach, view.transform.position.z);
 			foreach (RaycastHit hit in Physics.RaycastAll(from, Vector3.down, RestReach * 2f, mask, QueryTriggerInteraction.Ignore))
 			{
 				if (hit.collider != null && hit.collider.GetComponentInParent<ZNetView>() != view)
@@ -848,14 +902,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The torch</param>
-		/// <param name="at">Where it stands, on the ground</param>
-		public static void BuildTorch(Village village, string prefabName, Vector3 at)
+		/// <param name="ground">The spot, on the ground</param>
+		public static void BuildTorch(Village village, string prefabName, Vector3 ground)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null)
 			{
 				return;
 			}
+			Vector3 at = ground + Vector3.up * FootDrop(prefab);
 			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 			GameObject instance = Object.Instantiate(prefab, at, rotation);
 			VillageRecords.MarkBuilt(instance);

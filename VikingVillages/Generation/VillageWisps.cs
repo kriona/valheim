@@ -179,7 +179,7 @@ namespace VikingVillages
 			{
 				Vector3 at = spot;
 				at.y = ZoneSystem.instance.GetGroundHeight(spot);
-				Place(TorchPrefab, at, placed);
+				Place(TorchPrefab, VillageLighting.OnGround(TorchPrefab, at), placed);
 			}
 			int torches = placed.Count;
 			if (plan.HasFountain)
