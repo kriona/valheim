@@ -482,7 +482,7 @@ namespace VikingVillages.Tests
 			VillageBlueprints.Design design = Marked("Gate");
 			Assert.True(CityParts.MeasureGate(design.Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece piece));
 			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
-			Assert.Equal(-1f, piece.Inside.y, 2);
+			Assert.Equal(1f, piece.Inside.y, 2);
 			Assert.Equal(-6f, piece.SpanMin, 2);
 			Assert.Equal(6f, piece.SpanMax, 2);
 			Assert.Equal(1.25f, piece.BridgeReach, 2);

@@ -149,7 +149,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists where the ground past a side is read for a gate with no farm, out from the city's middle - a strip
-		/// WayAside either side of the side's middle line, which the gate and its road sit on, from From to WayTo
+		/// WayAside either side of the side's middle line, which the gate and its road sit on, from From to WayTo in rows
+		/// spaced evenly at most WayStep apart, so the last row lies at WayTo
 		/// </summary>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
 		/// <returns>The points, from the city's middle</returns>
@@ -158,8 +159,10 @@ namespace VikingVillages
 			List<Vector2> points = new List<Vector2>();
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 across = new Vector2(outward.y, -outward.x);
-			for (float distance = From; distance <= WayTo + 0.001f; distance += WayStep)
+			int rows = Mathf.CeilToInt((WayTo - From) / WayStep - 0.001f);
+			for (int row = 0; row <= rows; row++)
 			{
+				float distance = Mathf.Lerp(From, WayTo, row / (float)rows);
 				for (float aside = -WayAside; aside <= WayAside + 0.001f; aside += WayStep)
 				{
 					points.Add(outward * distance + across * aside);

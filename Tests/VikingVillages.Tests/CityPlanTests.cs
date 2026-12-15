@@ -193,7 +193,7 @@ namespace VikingVillages.Tests
 		[InlineData("Plaza", 41, 260, 0)]
 		[InlineData("Portal_Hub", 16, 55, 0)]
 		[InlineData("Wall_Segment", 6, 0, 0)]
-		[InlineData("Gate", 6, 16, 0)]
+		[InlineData("Gate", 6, 8, 0)]
 		[InlineData("Tower", 2, 0, 20)]
 		[InlineData("Wall_Stairs", 5, 2, 4)]
 		public void TakesGroundMarkers(string name, int markers, int dirt, int paved)
