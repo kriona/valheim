@@ -207,6 +207,11 @@ namespace VikingVillages
 			public bool Raised;
 
 			/// <summary>
+			/// For a raised design, how far its lowest floor stands above its base, in meters
+			/// </summary>
+			public float Lift;
+
+			/// <summary>
 			/// For a mirrored design, the design it mirrors, or null (see BlueprintMirror)
 			/// </summary>
 			public Design Drawn;
@@ -389,6 +394,7 @@ namespace VikingVillages
 				return;
 			}
 			design.Raised = true;
+			design.Lift = lowestFloor - lowestPiece;
 			foreach (Part part in design.Parts)
 			{
 				part.Position.y -= lowestPiece;

@@ -52,6 +52,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The most the ground can rise and fall under a design standing on its floors, in meters - its lowest floor stands
+		/// at the ground's average height, and the ground under its floors is raised or dug to it as the village is set
+		/// up (see VillagePaths.LevelBlueprintFloors)
+		/// </summary>
+		internal const float MaxUnevenness = 2f;
+
+		/// <summary>
+		/// For a raised design, standing its base at the ground's average height, how far below its lowest floor the
+		/// highest ground under it has to stay, and the furthest the lowest ground can drop below its base, which posts
+		/// under its stilts make up (see PostsBelow), in meters
+		/// </summary>
+		internal const float RaisedClearance = 0.5f;
+		internal const float MaxRaisedDrop = 6f;
+
+		/// <summary>
+		/// Checks whether the ground under a design is even enough for it - rising and falling no more than MaxUnevenness,
+		/// or for a raised design, staying RaisedClearance under its lowest floor and dropping no more than MaxRaisedDrop
+		/// below its base
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="average">The ground's average height, where it stands</param>
+		/// <param name="raised">Whether it's raised</param>
+		/// <param name="lift">How far its lowest floor stands above its base, for a raised design, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool GroundFits(float low, float high, float average, bool raised, float lift)
+		{
+			if (!raised)
+			{
+				return(high - low <= MaxUnevenness);
+			}
+			return(high - average <= lift - RaisedClearance && average - low <= MaxRaisedDrop);
+		}
+
+		/// <summary>
 		/// How far above the ground a raised design's stilt can end before posts are added under it, how far above the
 		/// design's base its foot can be to count as a stilt, and the most posts added under one, in meters and posts
 		/// </summary>

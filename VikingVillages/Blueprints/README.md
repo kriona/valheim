@@ -71,7 +71,7 @@ A biome with no `Houses` folder builds the Meadows' houses. One with no station 
 
   The tier it needs can be a station building or a house
 - Houses don't repeat until every one of the allowed tiers has been built, then come round again
-- A design stands in the farmhouses' ring around the bonfire, its lowest floor (or a raised design's lowest piece) at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it
+- A design stands in the farmhouses' ring around the bonfire, its lowest floor (or a raised design's lowest piece) at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it, or for a raised design, ground staying at least half a meter under its lowest floor and dropping no more than 6 meters below its base
 - A station building's station is built with the upgrades that take it to its level in the biome before the village's, and each of its other upgrades one time in three. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
 - Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses

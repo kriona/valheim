@@ -146,7 +146,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			if (!FarmLayout.GroundUnder(footprint, out float ground))
+			if (!FarmLayout.GroundUnder(footprint, design, out float ground))
 			{
 				why = "would stand on ground too uneven for it";
 				return(false);

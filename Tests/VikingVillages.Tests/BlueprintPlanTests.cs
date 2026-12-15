@@ -270,9 +270,25 @@ namespace VikingVillages.Tests
 		{
 			VillageBlueprints.Design design = VillageDesign(name);
 			Assert.Equal(raised, design.Raised);
+			Assert.True(!raised || design.Lift >= 2f, name + " stands " + design.Lift + "m up");
 			float lowestPiece = design.Parts.Min((VillageBlueprints.Part part) => part.Position.y);
 			float lowestFloor = design.Parts.Where((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab)).Min((VillageBlueprints.Part part) => part.Position.y);
 			Assert.Equal(0f, (raised ? lowestPiece : lowestFloor), 3);
+		}
+
+		/// <summary>
+		/// Checks that a design on its floors takes ground rising and falling up to MaxUnevenness, and a raised one ground
+		/// staying under its floor and dropping up to MaxRaisedDrop below its base
+		/// </summary>
+		[Fact]
+		public void FitsRaisedDesignsToRougherGround()
+		{
+			Assert.True(BlueprintPlan.GroundFits(9f, 11f, 10f, false, 0f));
+			Assert.False(BlueprintPlan.GroundFits(8f, 11f, 10f, false, 0f));
+			Assert.True(BlueprintPlan.GroundFits(5f, 11.5f, 10f, true, 2f));
+			Assert.False(BlueprintPlan.GroundFits(5f, 11.6f, 10f, true, 2f));
+			Assert.False(BlueprintPlan.GroundFits(3.9f, 10f, 10f, true, 2f));
+			Assert.True(BlueprintPlan.GroundFits(9f, 12.4f, 10f, true, 3f));
 		}
 
 		/// <summary>

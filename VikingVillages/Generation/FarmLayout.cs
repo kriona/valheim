@@ -82,13 +82,6 @@ namespace VikingVillages
 		private static readonly Dictionary<DungeonDB.RoomData, bool> pens = new Dictionary<DungeonDB.RoomData, bool>();
 
 		/// <summary>
-		/// The most the ground can rise and fall under a house built from a blueprint, in meters - its lowest floor stands
-		/// at the ground's average height, and the ground under its floors is raised or dug to it as the village is set
-		/// up (see VillagePaths.LevelBlueprintFloors)
-		/// </summary>
-		private const float MaxUnevenness = 2f;
-
-		/// <summary>
 		/// How far out past the nearest it can stand a house built from a blueprint can stand at the least, however far
 		/// out the farmhouses' band ends, in meters - room for a deep design to be placed, and for its turn to be off by
 		/// up to half a building step, which brings a corner of its front nearer the plaza
@@ -565,7 +558,7 @@ namespace VikingVillages
 					rooms++;
 					continue;
 				}
-				if (!GroundUnder(footprint, out float ground))
+				if (!GroundUnder(footprint, design, out float ground))
 				{
 					uneven++;
 					continue;
@@ -621,13 +614,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the height a house's lowest floor stands at over its footprint - the average of the ground under its
-		/// middle and corners - when the ground is even enough for it
+		/// Finds the height a house built from a blueprint stands at over its footprint - the average of the ground under
+		/// its middle, corners and the middles of its sides - when the ground is even enough for it (see
+		/// BlueprintPlan.GroundFits)
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
+		/// <param name="design">The house's design</param>
 		/// <param name="ground">The height</param>
 		/// <returns>False when the ground rises and falls too much under it</returns>
-		internal static bool GroundUnder(Footprint footprint, out float ground)
+		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, out float ground)
 		{
 			float low = float.MaxValue;
 			float high = float.MinValue;
@@ -646,7 +641,7 @@ namespace VikingVillages
 				}
 			}
 			ground = sum / count;
-			return(high - low <= MaxUnevenness);
+			return(BlueprintPlan.GroundFits(low, high, ground, design.Raised, design.Lift));
 		}
 
 		/// <summary>
