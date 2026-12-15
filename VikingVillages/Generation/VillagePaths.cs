@@ -106,6 +106,19 @@ namespace VikingVillages
 		/// </summary>
 		private const string CircleOpName = "kriona_VikingVillages_villageCircle";
 
+		/// <summary>
+		/// The terrain operation that paints a village's paths - the hoe's path at full strength out to its edge, so each
+		/// spot it's put down at is solid dirt, as on snow, where the ground shows dirt only where the paint is full
+		/// </summary>
+		private const string PathOpName = "kriona_VikingVillages_villagePath";
+
+		/// <summary>
+		/// How much stronger than the hoe's the village's paint is put down, so the hoe's falloff is full nearly to the
+		/// paint's edge
+		/// </summary>
+		internal const float SolidPaintStrength = 10f;
+
+		private static GameObject pathOp;
 		private static GameObject levelOp;
 		private static GameObject floorOp;
 		private static GameObject snowOp;

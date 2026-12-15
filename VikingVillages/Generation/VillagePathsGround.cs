@@ -330,8 +330,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the terrain operations that flatten the ground for a fire and paint the ground under a house to the
-		/// game's terrain operations, building them the first time
+		/// Adds the terrain operations that paint a village's paths, flatten the ground for a fire and paint the ground
+		/// under a house to the game's terrain operations, building them the first time - each painting at full strength
+		/// out to its edge (see SolidPaintStrength)
 		/// </summary>
 		/// <remarks>
 		/// Whoever owns a piece of ground applies the operations on it, finding each by its name, so the operations have
@@ -341,6 +342,24 @@ namespace VikingVillages
 		public static void RegisterLevelOp(ObjectDB db)
 		{
 			TerrainOp path = db.m_terrainOps.Find((TerrainOp op) => op != null && op.name == PathPiece);
+			if (pathOp == null && path != null)
+			{
+				pathOp = CopyOp(path, PathOpName);
+				TerrainOp solid = pathOp.GetComponent<TerrainOp>();
+				TerrainOp.Settings settings = new TerrainOp.Settings();
+				settings.m_level = false;
+				settings.m_raise = false;
+				settings.m_smooth = false;
+				settings.m_paintCleared = true;
+				settings.m_paintType = path.m_settings.m_paintType;
+				settings.m_paintRadius = path.m_settings.m_paintRadius;
+				settings.m_paintExp = path.m_settings.m_paintExp;
+				settings.m_paintStrength = SolidPaintStrength;
+				settings.m_paintCurve = path.m_settings.m_paintCurve;
+				settings.m_halfOffset = path.m_settings.m_halfOffset;
+				solid.m_settings = settings;
+				solid.m_spawnOnPlaced = null;
+			}
 			if (levelOp == null)
 			{
 				if (path == null)
@@ -359,6 +378,7 @@ namespace VikingVillages
 				settings.m_paintCleared = true;
 				settings.m_paintType = TerrainModifier.PaintType.Dirt;
 				settings.m_paintRadius = LevelRadius;
+				settings.m_paintStrength = SolidPaintStrength;
 				settings.m_paintCurve = path.m_settings.m_paintCurve;
 				level.m_settings = settings;
 				level.m_spawnOnPlaced = null;
@@ -374,6 +394,7 @@ namespace VikingVillages
 				settings.m_paintCleared = true;
 				settings.m_paintType = path.m_settings.m_paintType;
 				settings.m_paintRadius = FloorPaintRadius;
+				settings.m_paintStrength = SolidPaintStrength;
 				settings.m_paintCurve = path.m_settings.m_paintCurve;
 				floor.m_settings = settings;
 				floor.m_spawnOnPlaced = null;
@@ -404,10 +425,12 @@ namespace VikingVillages
 				settings.m_paintCleared = true;
 				settings.m_paintType = path.m_settings.m_paintType;
 				settings.m_paintRadius = LevelRadius;
+				settings.m_paintStrength = SolidPaintStrength;
 				settings.m_paintCurve = path.m_settings.m_paintCurve;
 				circle.m_settings = settings;
 				circle.m_spawnOnPlaced = null;
 			}
+			Register(db, pathOp, PathOpName);
 			Register(db, levelOp, LevelOpName);
 			Register(db, floorOp, FloorOpName);
 			Register(db, snowOp, SnowOpName);

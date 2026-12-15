@@ -182,15 +182,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Paints the hoe's path at a spot and clears the clutter lying there, the way the village's own paths are made
+		/// Paints a village's path paint (see PathOpName) at a spot and clears the clutter lying there, the way the
+		/// village's own paths are made
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="clutter">The clutter lying at it</param>
 		public static void PaintSpot(Vector3 spot, List<ZNetView> clutter)
 		{
-			if (ObjectDB.instance != null && ObjectDB.instance.TryGetTerrainOp(PathPiece, out TerrainOp op))
+			if (pathOp != null)
 			{
-				Object.Instantiate(op.gameObject, spot, Quaternion.identity);
+				Object.Instantiate(pathOp, spot, Quaternion.identity);
 			}
 			foreach (ZNetView view in clutter)
 			{

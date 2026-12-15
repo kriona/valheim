@@ -404,25 +404,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Paints the hoe's path along a path, leaving out where it crosses water
+		/// Paints a village's path paint (see PathOpName) along a path, leaving out where it crosses water
 		/// </summary>
 		/// <param name="path">The path's points</param>
 		private static void Paint(List<Vector3> path)
 		{
-			// The hoe's terrain pieces are kept in ObjectDB rather than among the networked prefabs
-			if (ObjectDB.instance == null || !ObjectDB.instance.TryGetTerrainOp(PathPiece, out TerrainOp op))
+			if (pathOp == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the hoe's path to paint village paths with");
 				return;
 			}
-			GameObject piece = op.gameObject;
 			if (path.Count == 0)
 			{
 				return;
 			}
 			foreach (int i in PaintSteps(path, PaintSpacing, ZoneSystem.instance.m_waterLevel + WetHeight))
 			{
-				TerrainBatch.Apply(piece, path[i]);
+				TerrainBatch.Apply(pathOp, path[i]);
 			}
 		}
 
