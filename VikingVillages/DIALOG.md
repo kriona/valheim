@@ -260,7 +260,7 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Another Viking | "{other} fought like a berserker last time."<br>"Oden himself would have been proud." | PC, NPC |
 | Another Viking | "Don't tell {other}, but I took the last of the honey."<br>"Your secret is safe with me, {name}... for a price." | PC, NPC |
 | Another Viking * | "{other} says the dead are getting smarter."<br>"{other} says a lot of things." | PC, NPC |
-| Another Viking | "Is {other} still angry about the boar?"<br>"Ask {other} yourself. I'm staying out of it." | PC, NPC |
+| Another Viking, {prey} being an animal hunted in the village's biome: a boar in the Meadows, a bear in the Black Forest, a leech in the Swamp, a wolf in the Mountains, a lox in the Plains, a hare in the Mistlands, an asksvin in the Ashlands and a moose in the Deep North | "Is {other} still angry about the {prey}?"<br>"Ask {other} yourself. I'm staying out of it." | PC, NPC |
 | A Viking who died | "I keep thinking about {fallen}."<br>"Me too. It's quieter without {them}."<br>"Too quiet." | PC, NPC |
 | A Viking who died | "{fallen} would have laughed at that."<br>"{fallen} laughed at everything."<br>"Aye. I miss it." | PC, NPC |
 | A Viking who died | "Do you think {fallen} made it to Valhalla, {name}?"<br>"If anyone did, {fallen} did."<br>"Then save me a seat, {fallen}." | PC, NPC |

@@ -76,12 +76,12 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The string arrays in VikingSpeech that aren't lines
 		/// </summary>
-		private static readonly string[] NotLines = { "BuildMaterials" };
+		private static readonly string[] NotLines = { "BuildMaterials", "BiomePrey" };
 
 		/// <summary>
 		/// The tokens a talk's lines are filled in at (see VikingSpeech.Address)
 		/// </summary>
-		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{them}", "{village}", "{forage}" };
+		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{them}", "{village}", "{forage}", "{prey}" };
 
 		/// <summary>
 		/// Finds a token's braces in a line - "{" and "}" and what's between them
@@ -369,7 +369,7 @@ namespace VikingVillages.Tests
 			lines.AddRange(Table<string[]>("WakeLines"));
 			foreach (string line in lines)
 			{
-				string said = VikingSpeech.Address(FallenSpeech.WithPronouns(line.Replace(VikingSpeech.ForageToken, "raspberries"), false), "", "Asta", "wood", "Gorm", "Ashvale");
+				string said = VikingSpeech.Address(FallenSpeech.WithPronouns(line.Replace(VikingSpeech.ForageToken, "raspberries").Replace(VikingSpeech.PreyToken, "boar"), false), "", "Asta", "wood", "Gorm", "Ashvale");
 				Assert.False(said.Contains("{") || said.Contains("  ") || said.StartsWith(" "), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(said.Contains(" .") || said.Contains(" ,") || said.Contains(" ?") || said.Contains(" !") || said.Contains(",."), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(char.IsLower(said[0]), "\"" + line + "\" reads \"" + said + "\"");
@@ -454,6 +454,23 @@ namespace VikingVillages.Tests
 			Assert.Equal(new[] { "I found blueberries down by the river.", "Did you save any?" }, VikingSpeech.WithForage(new[] { "I found {forage} down by the river.", "Did you save any?" }, "blueberries"));
 			string[] plain = { "The boars are fat this season." };
 			Assert.Same(plain, VikingSpeech.WithForage(plain, "blueberries"));
+		}
+
+		/// <summary>
+		/// Checks that every biome has an animal for "{prey}", and that it's filled in by the village's biome, a boar for a
+		/// village with none, leaving a talk naming none as it is
+		/// </summary>
+		[Fact]
+		public void PreyIsFilledInByBiome()
+		{
+			Assert.Equal(ResourceBook.DeepNorth + 1, VikingSpeech.BiomePrey.Length);
+			string[] talk = { "Is {other} still angry about the {prey}?", "Ask {other} yourself." };
+			Assert.Equal("Is {other} still angry about the boar?", VikingSpeech.WithPrey(talk, ResourceBook.Meadows)[0]);
+			Assert.Equal("Is {other} still angry about the leech?", VikingSpeech.WithPrey(talk, ResourceBook.Swamp)[0]);
+			Assert.Equal("Is {other} still angry about the moose?", VikingSpeech.WithPrey(talk, ResourceBook.DeepNorth)[0]);
+			Assert.Equal("Is {other} still angry about the boar?", VikingSpeech.WithPrey(talk, -1)[0]);
+			string[] plain = { "The boars are fat this season." };
+			Assert.Same(plain, VikingSpeech.WithPrey(plain, ResourceBook.Swamp));
 		}
 
 		/// <summary>

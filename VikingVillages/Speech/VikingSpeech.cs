@@ -603,8 +603,16 @@ namespace VikingVillages
 			new[] { "{other} fought like a berserker last time.", "Oden himself would have been proud." },
 			new[] { "Don't tell {other}, but I took the last of the honey.", "Your secret is safe with me, {name}... for a price." },
 			new[] { "{other} says the dead are getting smarter.", "{other} says a lot of things." },
-			new[] { "Is {other} still angry about the boar?", "Ask {other} yourself. I'm staying out of it." }
+			new[] { "Is {other} still angry about the {prey}?", "Ask {other} yourself. I'm staying out of it." }
 		};
+
+		/// <summary>
+		/// Where a talk names an animal hunted in the village's biome, filled in as the talk is picked (see Talk), and
+		/// the animal of each biome, by VikingGear's order - a boar where the village has no biome
+		/// </summary>
+		internal const string PreyToken = "{prey}";
+		internal static readonly string[] BiomePrey = { "boar", "bear", "leech", "wolf", "lox", "hare", "asksvin", "moose" };
+		private const string DefaultPrey = "boar";
 
 		/// <summary>
 		/// The talks two vikings have about one of their village who died, where "{fallen}" is its name and "{them}" its
@@ -1604,8 +1612,8 @@ namespace VikingVillages
 		/// (see BiomeTalks), or -1 for none</param>
 		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order,
 		/// past which the talks only vikings from easier biomes have are left out (see EasyBiomeTalks)</param>
-		/// <returns>The talk's lines, in turn, to fill in (see Address), with the food at "{forage}" already filled in
-		/// - a talk naming one is left out where none grows</returns>
+		/// <returns>The talk's lines, in turn, to fill in (see Address), with the food at "{forage}" and the animal at
+		/// "{prey}" already filled in - a talk naming a food is left out where none grows</returns>
 		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
 		{
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
@@ -1619,7 +1627,24 @@ namespace VikingVillages
 			{
 				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
 			}
-			return(WithForage(talk, forage));
+			return(WithPrey(WithForage(talk, forage), biome));
+		}
+
+		/// <summary>
+		/// Fills in the animal hunted in the village's biome in a talk's lines (see BiomePrey), leaving the talk as it is
+		/// when it names none
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <param name="biome">The village's biome, by VikingGear's order, or -1 for none</param>
+		/// <returns>The lines, filled in</returns>
+		internal static string[] WithPrey(string[] talk, int biome)
+		{
+			if (!System.Array.Exists(talk, (string line) => line.Contains(PreyToken)))
+			{
+				return(talk);
+			}
+			string prey = ((biome >= 0 && biome < BiomePrey.Length) ? BiomePrey[biome] : DefaultPrey);
+			return(System.Array.ConvertAll(talk, (string line) => line.Replace(PreyToken, prey)));
 		}
 
 		/// <summary>
