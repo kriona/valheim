@@ -601,6 +601,96 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Fits the ground under a village's raised blueprint buildings, like Swamp houses on stilts, between their
+			/// stilts' feet and their floors - raising what's lower and lowering what's higher, out to RaisedLevelMargin
+			/// past each footprint, where its ladders stand, and past that banking back to the ground no steeper than
+			/// FloorBankSlope (see FittedToRaised). Ground already in between is left as it is, and so is the ground right
+			/// around any other building piece. Ground raised out of the water is no longer water for the paths, and
+			/// ground lowered into it is
+			/// </summary>
+			/// <param name="raised">The raised buildings</param>
+			/// <param name="others">The objects around the village that aren't part of its blueprint buildings</param>
+			/// <returns>How many cells it moved</returns>
+			public int FitToRaised(List<RaisedGround> raised, List<Blocker> others)
+			{
+				if (raised.Count == 0)
+				{
+					return(0);
+				}
+				float[] near = StructureDistance(others);
+				float bankReach = RaisedLevelMargin + TerrainChangeMost / FloorBankSlope;
+				float[] outside = new float[raised.Count];
+				int moved = 0;
+				for (int i = 0; i < heights.Length; i++)
+				{
+					if (near[i] <= StructureKeep)
+					{
+						continue;
+					}
+					Vector3 point = Position(i % width, i / width, 0f);
+					float height = heights[i];
+					int under = -1;
+					for (int r = 0; r < raised.Count && under < 0; r++)
+					{
+						outside[r] = -Village.HouseDepth(raised[r].House, point);
+						if (outside[r] <= RaisedLevelMargin)
+						{
+							under = r;
+						}
+					}
+					if (under >= 0)
+					{
+						height = Mathf.Clamp(height, raised[under].Low, raised[under].High);
+					}
+					else
+					{
+						for (int r = 0; r < raised.Count; r++)
+						{
+							if (outside[r] < bankReach)
+							{
+								height = FittedToRaised(height, raised[r].Low, raised[r].High, outside[r]);
+							}
+						}
+					}
+					float change = height - heights[i];
+					if (Mathf.Abs(change) < MinFlatten)
+					{
+						continue;
+					}
+					changes[i] += change;
+					heights[i] = height;
+					moved++;
+					if (change > 0f && height >= waterLevel + WetHeight - RaisedSlack)
+					{
+						wet[i] = false;
+						blocked[i] = false;
+					}
+					else if (change < 0f && height < waterLevel + WetHeight)
+					{
+						wet[i] = true;
+						blocked[i] = true;
+					}
+				}
+				return(moved);
+			}
+
+			/// <summary>
+			/// Works out the height of the ground a distance out from a raised blueprint building's footprint - kept between
+			/// its stilts' feet and its floor out to RaisedLevelMargin, and past that left where it stands when it's within
+			/// FloorBankSlope of that band for the distance, or else moved toward it until it is
+			/// </summary>
+			/// <param name="ground">The ground's height there</param>
+			/// <param name="low">The lowest the ground under the building can be</param>
+			/// <param name="high">The highest the ground under the building can be</param>
+			/// <param name="outside">How far out from the building's footprint it is, in meters</param>
+			/// <returns>The height</returns>
+			internal static float FittedToRaised(float ground, float low, float high, float outside)
+			{
+				float rise = FloorBankSlope * Mathf.Max(0f, outside - RaisedLevelMargin);
+				return(Mathf.Clamp(ground, low - rise, high + rise));
+			}
+
+			/// <summary>
 			/// Works out how strongly a spot is flattened by its distance from what it's flattened around
 			/// </summary>
 			/// <param name="distance">The distance, in meters</param>

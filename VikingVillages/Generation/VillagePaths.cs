@@ -831,12 +831,21 @@ namespace VikingVillages
 				layingParts?.Lap("filling the tar's hollows");
 				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
 			}
-			// The ground around the blueprint buildings is fitted to their ground floors and doors before the paths are
-			// found, so they go by it, and what stands on it moves with it
+			// The ground around the blueprint buildings is fitted to their ground floors and doors, and under the raised
+			// ones to their stilts, before the paths are found, so they go by it, and what stands on it moves with it - the
+			// raised ones first, so a ground floor's banks win where the two meet
+			List<RaisedGround> raisedGrounds = FindRaisedGrounds(zdo, houses, blockers);
 			List<GroundFloor> groundFloors = FindGroundFloors(zdo, houses, blockers);
 			List<FloorDoor> floorDoors = FindFloorDoors(zdo, houses, blockers, groundFloors);
+			List<Blocker> outsideBlueprints = OutsideBlueprints(zdo, houses, blockers);
 			layingParts?.Lap("finding the blueprint floors and doors");
-			int fitted = grid.FitToFloors(groundFloors, floorDoors, OutsideBlueprints(zdo, houses, blockers));
+			int stilted = grid.FitToRaised(raisedGrounds, outsideBlueprints);
+			layingParts?.Lap("fitting it to the stilts");
+			if (stilted > 0)
+			{
+				Plugin.Log.LogInfo("Fitted " + stilted + " cells of the ground of the village at " + farm.ToString("F0") + " to the stilts of its " + raisedGrounds.Count + " raised blueprint buildings");
+			}
+			int fitted = grid.FitToFloors(groundFloors, floorDoors, outsideBlueprints);
 			layingParts?.Lap("fitting it to the floors");
 			if (fitted > 0)
 			{

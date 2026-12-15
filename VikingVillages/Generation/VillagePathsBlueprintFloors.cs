@@ -94,6 +94,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A raised blueprint building, like a Swamp house on stilts, and the lowest and highest the ground under it can
+		/// be - just over its stilts' feet, and RaisedClearance under its lowest floor (see FindRaisedGrounds)
+		/// </summary>
+		internal struct RaisedGround
+		{
+			public House House;
+			public float Low;
+			public float High;
+		}
+
+		/// <summary>
+		/// How far past a raised blueprint building's footprint the ground is kept between its stilts' feet and its floor,
+		/// in meters, so its ladders stand on it too, banking back to the ground past that no steeper than FloorBankSlope
+		/// </summary>
+		internal const float RaisedLevelMargin = 1f;
+
+		/// <summary>
+		/// How far up a raised blueprint building's stilts the ground is raised, so it holds them up, in meters
+		/// </summary>
+		private const float GroundIntoStilts = 0.1f;
+
+		/// <summary>
 		/// How far up into a ground floor's underside the ground is raised, so it holds the floor up, in meters - at most
 		/// half the floor's thickness, so no dirt shows through it
 		/// </summary>
@@ -144,6 +166,42 @@ namespace VikingVillages
 				}
 			}
 			return(floors);
+		}
+
+		/// <summary>
+		/// Finds the raised blueprint buildings of a village, like Swamp houses on stilts (see
+		/// VillageBlueprints.IsRaisedHouse), with the band the ground under each is kept in - from GroundIntoStilts over
+		/// BlueprintPlan.StiltDepth below its lowest floor, where its stilts' feet stand, to RaisedClearance under that
+		/// floor
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="blockers">The objects around the village</param>
+		/// <returns>The buildings</returns>
+		private static List<RaisedGround> FindRaisedGrounds(ZDO zdo, List<House> houses, List<Blocker> blockers)
+		{
+			List<RaisedGround> raised = new List<RaisedGround>();
+			foreach (House house in houses)
+			{
+				if (!VillageBlueprints.IsBlueprintHouse(zdo, house) || !VillageBlueprints.IsRaisedHouse(zdo, house))
+				{
+					continue;
+				}
+				float floor = float.MaxValue;
+				foreach (Blocker blocker in blockers)
+				{
+					if (blocker.Structure && blocker.View != null && blocker.View.IsValid() && BlueprintPlan.IsFloor(Utils.GetPrefabName(blocker.View.gameObject)) && Village.InHouse(house, blocker.Center, 1f))
+					{
+						floor = Mathf.Min(floor, blocker.View.transform.position.y);
+					}
+				}
+				if (floor == float.MaxValue)
+				{
+					continue;
+				}
+				raised.Add(new RaisedGround { House = house, Low = floor - BlueprintPlan.StiltDepth + GroundIntoStilts, High = floor - BlueprintPlan.RaisedClearance });
+			}
+			return(raised);
 		}
 
 		/// <summary>

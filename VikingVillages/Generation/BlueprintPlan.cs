@@ -59,31 +59,68 @@ namespace VikingVillages
 		internal const float MaxUnevenness = 2f;
 
 		/// <summary>
-		/// For a raised design, standing its base at the ground's average height, how far below its lowest floor the
-		/// highest ground under it has to stay, and the furthest the lowest ground can drop below its base, which posts
-		/// under its stilts make up (see PostsBelow), in meters
+		/// For a raised design, how far below its lowest floor its stilts reach, which is as low as the ground under it
+		/// can be, and how far below that floor the ground has to stay, in meters - the ground under it is raised or
+		/// lowered into that band as the village is set up (see VillagePaths.Grid.FitToRaised)
 		/// </summary>
+		internal const float StiltDepth = 2f;
 		internal const float RaisedClearance = 0.5f;
-		internal const float MaxRaisedDrop = 6f;
+
+		/// <summary>
+		/// The most the ground under a raised design can be raised or lowered into its band, in meters (see RaisedMove)
+		/// </summary>
+		internal const float MaxRaisedMove = 3f;
 
 		/// <summary>
 		/// Checks whether the ground under a design is even enough for it - rising and falling no more than MaxUnevenness,
-		/// or for a raised design, staying RaisedClearance under its lowest floor and dropping no more than MaxRaisedDrop
-		/// below its base
+		/// or for a raised design, needing no more than MaxRaisedMove of raising or lowering (see RaisedMove)
 		/// </summary>
 		/// <param name="low">The lowest ground under it</param>
 		/// <param name="high">The highest ground under it</param>
-		/// <param name="average">The ground's average height, where it stands</param>
 		/// <param name="raised">Whether it's raised</param>
-		/// <param name="lift">How far its lowest floor stands above its base, for a raised design, in meters</param>
 		/// <returns>True when it is</returns>
-		internal static bool GroundFits(float low, float high, float average, bool raised, float lift)
+		internal static bool GroundFits(float low, float high, bool raised)
 		{
 			if (!raised)
 			{
 				return(high - low <= MaxUnevenness);
 			}
-			return(high - average <= lift - RaisedClearance && average - low <= MaxRaisedDrop);
+			return(RaisedMove(low, high) <= MaxRaisedMove);
+		}
+
+		/// <summary>
+		/// Works out how far the ground under a raised design has to be raised or lowered to keep it between its stilts'
+		/// feet and RaisedClearance under its lowest floor, standing where that's least (see RaisedBase) - none when the
+		/// ground rises and falls no more than that band is deep, and otherwise as much at its lowest as at its highest
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <returns>The most the ground moves anywhere under it, in meters</returns>
+		internal static float RaisedMove(float low, float high)
+		{
+			return(Mathf.Max(0f, (high - low - (StiltDepth - RaisedClearance)) / 2f));
+		}
+
+		/// <summary>
+		/// Works out where a raised design's base stands - its stilts' feet on the lowest ground when the highest still
+		/// stays RaisedClearance under its lowest floor, and otherwise halfway between, so the ground is raised at its
+		/// lowest as far as it's lowered at its highest (see RaisedMove)
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="lift">How far its lowest floor stands above its base, in meters</param>
+		/// <returns>The height its base stands at</returns>
+		internal static float RaisedBase(float low, float high, float lift)
+		{
+			// The highest base that leaves no ground below the stilts' feet, and the lowest that keeps the highest ground
+			// under the floor
+			float onLowest = low - (lift - StiltDepth);
+			float underFloor = high - (lift - RaisedClearance);
+			if (underFloor <= onLowest)
+			{
+				return(onLowest);
+			}
+			return((onLowest + underFloor) / 2f);
 		}
 
 		/// <summary>
@@ -109,42 +146,6 @@ namespace VikingVillages
 				return(ground >= lowestGround);
 			}
 			return(ground + lift >= water + RaisedWaterClearance);
-		}
-
-		/// <summary>
-		/// How far above the ground a raised design's stilt can end before posts are added under it, how far above the
-		/// design's base its foot can be to count as a stilt, and the most posts added under one, in meters and posts
-		/// </summary>
-		internal const float PostGap = 0.1f;
-		internal const float StiltReach = 0.5f;
-		internal const int MostPosts = 10;
-
-		/// <summary>
-		/// Checks whether a piece can be a raised design's stilt - a pole standing upright
-		/// </summary>
-		/// <param name="prefab">The piece's prefab name</param>
-		/// <param name="rotation">How it's turned</param>
-		/// <returns>True when it can</returns>
-		internal static bool IsStilt(string prefab, Quaternion rotation)
-		{
-			return(prefab.IndexOf("pole", System.StringComparison.OrdinalIgnoreCase) >= 0 && (rotation * Vector3.up).y > 0.99f);
-		}
-
-		/// <summary>
-		/// Works out how many posts, each as long as the stilt, go under a raised design's stilt to reach the ground - none
-		/// when its foot is within PostGap of the ground or below it, and no more than MostPosts
-		/// </summary>
-		/// <param name="foot">The height of the stilt's foot</param>
-		/// <param name="ground">The height of the ground under it</param>
-		/// <param name="length">How long the stilt is, in meters</param>
-		/// <returns>How many posts</returns>
-		internal static int PostsBelow(float foot, float ground, float length)
-		{
-			if (foot - ground <= PostGap || length < 0.1f)
-			{
-				return(0);
-			}
-			return(Mathf.Min(MostPosts, Mathf.CeilToInt((foot - ground) / length)));
 		}
 
 		/// <summary>

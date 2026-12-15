@@ -633,12 +633,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the height a house built from a blueprint stands at over its footprint - the average of the ground under
-		/// its middle, corners and the middles of its sides - when the ground is even enough for it (see
+		/// its middle, corners and the middles of its sides, or for a raised design, where the ground under those needs
+		/// the least raising or lowering (see BlueprintPlan.RaisedBase) - when the ground is even enough for it (see
 		/// BlueprintPlan.GroundFits)
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <param name="design">The house's design</param>
-		/// <param name="ground">The height</param>
+		/// <param name="ground">The height its lowest floor stands at, or a raised design's base</param>
 		/// <returns>False when the ground rises and falls too much under it</returns>
 		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, out float ground)
 		{
@@ -658,8 +659,8 @@ namespace VikingVillages
 					count++;
 				}
 			}
-			ground = sum / count;
-			return(BlueprintPlan.GroundFits(low, high, ground, design.Raised, design.Lift));
+			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : sum / count);
+			return(BlueprintPlan.GroundFits(low, high, design.Raised));
 		}
 
 		/// <summary>

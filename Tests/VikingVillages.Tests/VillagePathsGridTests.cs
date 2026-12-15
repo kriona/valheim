@@ -290,6 +290,67 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground within a meter of a raised building's footprint is kept between its stilts' feet and
+		/// its floor, and past that is moved only as far as banks it back to the ground at a meter a meter, ground already
+		/// within that staying where it is
+		/// </summary>
+		/// <param name="ground">The ground's height</param>
+		/// <param name="outside">How far out from the footprint it is</param>
+		/// <param name="expected">Its height once fitted to a building whose ground is kept from 10 to 11.5</param>
+		[Theory]
+		[InlineData(7f, 0f, 10f)]
+		[InlineData(14f, 1f, 11.5f)]
+		[InlineData(10.7f, 0.5f, 10.7f)]
+		[InlineData(7f, 2f, 9f)]
+		[InlineData(14f, 3f, 13.5f)]
+		[InlineData(9.5f, 2f, 9.5f)]
+		public void BanksTheGroundToRaisedStilts(float ground, float outside, float expected)
+		{
+			Assert.Equal(expected, VillagePaths.Grid.FittedToRaised(ground, 10f, 11.5f, outside), 4);
+		}
+
+		/// <summary>
+		/// Checks that the ground under a raised building standing over a pond is raised to just over its stilts' feet,
+		/// out to RaisedLevelMargin past its footprint, so it's no longer water, and that the ground under a hill beside
+		/// it is lowered under its floor, while ground already between the two is left where it stands
+		/// </summary>
+		[Fact]
+		public void FitsTheGroundUnderARaisedBuilding()
+		{
+			// A pond 4 meters deep west of x 26, a hill 3 meters up east of x 34, and dry ground a meter up between
+			System.Func<float, float, float> height = (float x, float z) => ((x < 26f) ? -4f : ((x > 34f) ? 3f : 1f));
+			VillagePaths.Grid grid = Ground(60, height);
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(30f, 0f, 30f), Half = new Vector2(6f, 6f) };
+			List<VillagePaths.RaisedGround> raised = new List<VillagePaths.RaisedGround> { new VillagePaths.RaisedGround { House = house, Low = 0.6f, High = 2f } };
+			Assert.True(grid.FitToRaised(raised, new List<VillagePaths.Blocker>()) > 0);
+			float edge = 6f + VillagePaths.RaisedLevelMargin;
+			Assert.Equal(4.6f, Change(grid, 30f - edge, 30f), 4);
+			Assert.Equal(4.6f, Change(grid, 25f, 30f), 4);
+			Assert.Equal(0f, Change(grid, 30f, 30f), 4);
+			Assert.Equal(-1f, Change(grid, 35f, 30f), 4);
+			Assert.Equal(-1f, Change(grid, 30f + edge, 30f), 4);
+			// Banking down a meter a meter past the margin, back into the pond
+			Assert.Equal(3.6f, Change(grid, 30f - edge - 1f, 30f), 4);
+			Assert.Equal(0f, Change(grid, 30f - edge - 5f, 30f), 4);
+			// The raised ground is a path's to cross, and the pond past the bank still water to bridge
+			Assert.NotNull(grid.Search(grid.Cell(new Vector3(30f - edge, 0f, 30f)), grid.Cell(new Vector3(30f, 0f, 30f)), false));
+			Assert.Null(grid.Search(grid.Cell(new Vector3(30f - edge - 5f, 0f, 30f)), grid.Cell(new Vector3(30f, 0f, 30f)), false));
+		}
+
+		/// <summary>
+		/// Gets how far the ground at a spot was moved
+		/// </summary>
+		/// <param name="grid">The grid</param>
+		/// <param name="x">The spot's place east</param>
+		/// <param name="z">Its place north</param>
+		/// <returns>How far it moved, in meters</returns>
+		private static float Change(VillagePaths.Grid grid, float x, float z)
+		{
+			Assert.True(grid.TryGetChange(new Vector3(x, 0f, z), out float change));
+			return(change);
+		}
+
+		/// <summary>
 		/// Checks that flattening the ground around a house standing in a hollow leaves the ground in front of its door
 		/// climbing no steeper than DoorSlope, where it would climb steeper with no door
 		/// </summary>

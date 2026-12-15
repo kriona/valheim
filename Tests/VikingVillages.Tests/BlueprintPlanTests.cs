@@ -278,17 +278,52 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a design on its floors takes ground rising and falling up to MaxUnevenness, and a raised one ground
-		/// staying under its floor and dropping up to MaxRaisedDrop below its base
+		/// that needs up to MaxRaisedMove of raising or lowering to keep between its stilts' feet and its floor
 		/// </summary>
 		[Fact]
 		public void FitsRaisedDesignsToRougherGround()
 		{
-			Assert.True(BlueprintPlan.GroundFits(9f, 11f, 10f, false, 0f));
-			Assert.False(BlueprintPlan.GroundFits(8f, 11f, 10f, false, 0f));
-			Assert.True(BlueprintPlan.GroundFits(5f, 11.5f, 10f, true, 2f));
-			Assert.False(BlueprintPlan.GroundFits(5f, 11.6f, 10f, true, 2f));
-			Assert.False(BlueprintPlan.GroundFits(3.9f, 10f, 10f, true, 2f));
-			Assert.True(BlueprintPlan.GroundFits(9f, 12.4f, 10f, true, 3f));
+			Assert.True(BlueprintPlan.GroundFits(9f, 11f, false));
+			Assert.False(BlueprintPlan.GroundFits(8f, 11f, false));
+			Assert.True(BlueprintPlan.GroundFits(10f, 11f, true));
+			Assert.True(BlueprintPlan.GroundFits(5f, 12.5f, true));
+			Assert.False(BlueprintPlan.GroundFits(5f, 12.6f, true));
+		}
+
+		/// <summary>
+		/// Checks that the ground under a raised design moves nowhere while it rises and falls no more than the band
+		/// between its stilts' feet and RaisedClearance under its floor, and past that as much at its lowest as at its
+		/// highest
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 10f, 0f)]
+		[InlineData(10f, 11.5f, 0f)]
+		[InlineData(10f, 12.5f, 0.5f)]
+		[InlineData(10f, 17.5f, 3f)]
+		public void MovesTheGroundUnderARaisedDesignAsLittleAsItCan(float low, float high, float move)
+		{
+			Assert.Equal(move, BlueprintPlan.RaisedMove(low, high), 4);
+		}
+
+		/// <summary>
+		/// Checks that a raised design stands its stilts' feet on the lowest ground when the highest stays under its
+		/// floor, and otherwise halfway, so the ground moves as far up at its lowest as down at its highest - for a design
+		/// whose stilts stand on its base and one whose stilts' feet are a meter above it
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 10f, 2f, 10f)]
+		[InlineData(10f, 11.5f, 2f, 10f)]
+		[InlineData(10f, 12.5f, 2f, 10.5f)]
+		[InlineData(10f, 11f, 3f, 9f)]
+		[InlineData(10f, 12.5f, 3f, 9.5f)]
+		public void StandsRaisedDesignsOnTheirStilts(float low, float high, float lift, float expected)
+		{
+			float stood = BlueprintPlan.RaisedBase(low, high, lift);
+			Assert.Equal(expected, stood, 4);
+			float floor = stood + lift;
+			float move = BlueprintPlan.RaisedMove(low, high);
+			Assert.Equal(move, Mathf.Max(0f, floor - BlueprintPlan.StiltDepth - low), 4);
+			Assert.Equal(move, Mathf.Max(0f, high - (floor - BlueprintPlan.RaisedClearance)), 4);
 		}
 
 		/// <summary>
@@ -315,33 +350,6 @@ namespace VikingVillages.Tests
 			Assert.False(BlueprintPlan.BuildsGameFarmhouses(1));
 			Assert.False(BlueprintPlan.BuildsGameFarmhouses(2));
 			Assert.False(BlueprintPlan.BuildsGameFarmhouses(7));
-		}
-
-		/// <summary>
-		/// Checks that only upright poles are stilts
-		/// </summary>
-		[Fact]
-		public void FindsStilts()
-		{
-			Assert.True(BlueprintPlan.IsStilt("wood_pole2", new Quaternion(0f, 0.7071068f, 0f, 0.7071067f)));
-			Assert.True(BlueprintPlan.IsStilt("darkwood_pole4", Quaternion.identity));
-			Assert.False(BlueprintPlan.IsStilt("wood_pole2", new Quaternion(0f, 0f, 0.7071068f, 0.7071067f)));
-			Assert.False(BlueprintPlan.IsStilt("wood_stepladder", Quaternion.identity));
-		}
-
-		/// <summary>
-		/// Checks that a stilt ending above the ground gets enough posts to reach it, and one on or in the ground none
-		/// </summary>
-		[Fact]
-		public void AddsPostsDownToTheGround()
-		{
-			Assert.Equal(0, BlueprintPlan.PostsBelow(10f, 10f, 2f));
-			Assert.Equal(0, BlueprintPlan.PostsBelow(10f, 10.5f, 2f));
-			Assert.Equal(0, BlueprintPlan.PostsBelow(10.05f, 10f, 2f));
-			Assert.Equal(1, BlueprintPlan.PostsBelow(10.5f, 10f, 2f));
-			Assert.Equal(1, BlueprintPlan.PostsBelow(12f, 10f, 2f));
-			Assert.Equal(2, BlueprintPlan.PostsBelow(12.5f, 10f, 2f));
-			Assert.Equal(BlueprintPlan.MostPosts, BlueprintPlan.PostsBelow(100f, 0f, 2f));
 		}
 
 		/// <summary>

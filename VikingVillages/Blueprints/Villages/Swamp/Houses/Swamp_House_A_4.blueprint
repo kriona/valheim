@@ -44,9 +44,13 @@ rug_deer;Furniture;3.13385;2.096878;9.511841;0;8.42937E-08;0;1;"";1;1;1
 bed;Furniture;1.230438;2.116875;8.899246;0;8.42937E-08;0;1;"";1;1;1
 bed;Furniture;3.006287;2.116875;11.7218;0;0.7071069;0;0.7071067;"";1;1;1
 bed;Furniture;4.948334;2.116879;8.965775;0;8.42937E-08;0;1;"";1;1;1
+wood_pole;BuildingWorkbench;2.000057;2.5;13.00002;0;0;0;1;"";1;1;1
 wood_wall_half;BuildingWorkbench;3.000088;2.5;12.99998;0;8.42937E-08;0;1;"";1;1;1
+wood_pole;BuildingWorkbench;4.000092;2.5;12.99998;0;0;0;1;"";1;1;1
+wood_pole2;BuildingWorkbench;0;3;1;0;0;0;1;"";1;1;1
 woodwall;BuildingWorkbench;0;3;4;0;0.7071068;0;-0.7071068;"";1;1;1
 woodwall;BuildingWorkbench;3.051758E-05;3;6;0;0.7071068;0;-0.7071068;"";1;1;1
+wood_pole2;BuildingWorkbench;5.722046E-05;3;13.00002;0;0;0;1;"";1;1;1
 woodwall;BuildingWorkbench;6.103516E-05;3;2;0;0.7071068;0;-0.7071068;"";1;1;1
 woodwall;BuildingWorkbench;6.103516E-05;3;8.000031;0;0.7071068;0;-0.7071068;"";1;1;1
 woodwall;BuildingWorkbench;6.103516E-05;3;10.00002;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -58,7 +62,9 @@ wood_wall_roof_top_45;BuildingWorkbench;3.000088;3;12.99998;0;8.42937E-08;0;1;""
 woodwall;BuildingWorkbench;5.000027;3;12.99997;0;8.42937E-08;0;1;"";1;1;1
 woodwall;BuildingWorkbench;5.000031;3;1.000015;0;1;0;-4.371139E-08;"";1;1;1
 wood_floor;BuildingWorkbench;5.000031;3;3.999954;0;0.7071068;0;-0.7071068;"";1;1;1
+wood_pole2;BuildingWorkbench;6;3;0.9999542;0;0;0;1;"";1;1;1
 woodwall;BuildingWorkbench;6;3;1.999954;0;0.7071068;0;0.7071067;"";1;1;1
+wood_pole2;BuildingWorkbench;6.000027;3;12.99997;0;0;0;1;"";1;1;1
 woodwall;BuildingWorkbench;6.000031;3;3.999985;0;0.7071068;0;0.7071067;"";1;1;1
 woodwall;BuildingWorkbench;6.000031;3;11.99997;0;0.7071068;0;0.7071067;"";1;1;1
 woodwall;BuildingWorkbench;6.000061;3;5.999985;0;0.7071068;0;0.7071067;"";1;1;1

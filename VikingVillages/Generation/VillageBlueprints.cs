@@ -726,9 +726,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
-		/// stands, each stilt of a raised design that ends above the ground given posts down to it (see AddPosts), and
-		/// each station's upgrades up to its level in the biome before the village's, and each of the rest only one time
-		/// in three (see BlueprintPlan.BuiltUpgrades)
+		/// stands, and each station's upgrades up to its level in the biome before the village's, and each of the rest
+		/// only one time in three (see BlueprintPlan.BuiltUpgrades)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
@@ -785,10 +784,6 @@ namespace VikingVillages
 					spot.y = FarmLayout.GroundHeight(spot) - FireSink;
 				}
 				GameObject piece = Place(part.Resolved, spot, rotation * part.Rotation, mode);
-				if (design.Raised && BlueprintPlan.IsStilt(part.Prefab, rotation * part.Rotation))
-				{
-					AddPosts(part.Resolved, piece, position.y, mode);
-				}
 				// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as
 				// the generator's own rooms
 				if (mode == ZoneSystem.SpawnMode.Ghost)
@@ -818,50 +813,6 @@ namespace VikingVillages
 				view.GetZDO().Set(ZDOVars.s_preSnow, true);
 			}
 			return(piece);
-		}
-
-		/// <summary>
-		/// Stacks posts under a raised design's stilt until it reaches the ground, each another of the stilt's own pole,
-		/// when the stilt stands on the design's base and its foot ends above the ground (see BlueprintPlan.PostsBelow) -
-		/// the ground there stays as it is, since the village's ground is left alone right around building pieces
-		/// </summary>
-		/// <param name="prefab">The stilt's prefab</param>
-		/// <param name="stilt">The stilt, as built</param>
-		/// <param name="baseHeight">The height of the design's base, where its lowest piece stands</param>
-		/// <param name="mode">How the farm is being placed - a ghost placement saves its pieces without showing them</param>
-		/// <returns>How many posts it added</returns>
-		private static int AddPosts(GameObject prefab, GameObject stilt, float baseHeight, ZoneSystem.SpawnMode mode)
-		{
-			Bounds bounds = new Bounds();
-			bool any = false;
-			foreach (MeshRenderer renderer in stilt.GetComponentsInChildren<MeshRenderer>(true))
-			{
-				if (any)
-				{
-					bounds.Encapsulate(renderer.bounds);
-				}
-				else
-				{
-					bounds = renderer.bounds;
-					any = true;
-				}
-			}
-			if (!any || bounds.min.y - baseHeight > BlueprintPlan.StiltReach)
-			{
-				return(0);
-			}
-			float length = bounds.size.y;
-			int posts = BlueprintPlan.PostsBelow(bounds.min.y, FarmLayout.GroundHeight(bounds.center), length);
-			for (int i = 1; i <= posts; i++)
-			{
-				GameObject post = Place(prefab, stilt.transform.position + Vector3.down * (length * i), stilt.transform.rotation, mode);
-				// The generation is in its ghost window, so the post's ZDO is saved and the object can go
-				if (mode == ZoneSystem.SpawnMode.Ghost)
-				{
-					Object.Destroy(post);
-				}
-			}
-			return(posts);
 		}
 
 		/// <summary>

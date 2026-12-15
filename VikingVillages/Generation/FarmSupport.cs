@@ -214,7 +214,7 @@ namespace VikingVillages
 			// floating is lowered onto it before the pieces wear again
 			int settled = VillageLighting.SettleTorches(village);
 			// A raised blueprint house, like a Swamp house on stilts, is held up by its stilts, which reach the ground
-			// with the posts put under them as it was built (see VillageBlueprints.AddPosts) - its floors have nothing
+			// fitted under them as the paths were laid (see VillagePaths.Grid.FitToRaised) - its floors have nothing
 			// right under them, so its frame is left as it was designed rather than given columns
 			List<VillagePaths.House> raisedHouses = village.Houses.FindAll((VillagePaths.House house) => VillageBlueprints.IsRaisedHouse(zdo, house));
 			foreach (WearNTear piece in pieces)

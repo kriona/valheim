@@ -109,8 +109,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where a design stands in place of an abandoned house - at the house's middle, its lowest floor at
-		/// the ground's average height under it, its doors turned toward the farm's middle as near as a player could turn
+		/// Works out where a design stands in place of an abandoned house - at the house's middle, at the height
+		/// FarmLayout.GroundUnder finds, its doors turned toward the farm's middle as near as a player could turn
 		/// it (see FarmLayout.FacingYaw) - when the ground is even enough and it keeps clear of the village's other houses
 		/// and its oaks
 		/// </summary>

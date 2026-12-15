@@ -38,7 +38,7 @@ A biome with no `Houses` folder builds the Meadows' houses. One with no station 
 - Build with the game's own pieces only, on flat ground, furniture and all - beds, chests, a table and chairs, and the station with its upgrades in a station building. A design comes with its own furniture rather than being furnished
 - Give a village design at least one door, which it's turned to face the bonfire by - one with no door isn't used
 - Stand it on floors. Its lowest floor goes on the ground, and the floors within half a meter of it count as on the ground (see below). A design with no floor stands its lowest piece on the ground
-- A raised design, like a Swamp house on stilts, has its lowest floor more than 1.5 meters above its lowest piece, measured from the pieces' middles. It stands its lowest piece on the ground, has no ground floors, and leaves the ground under and around it as it is. Each upright pole standing on its base whose foot ends above the ground, like a stilt over a dip, gets more of the same pole stacked under it down to the ground
+- A raised design, like a Swamp house on stilts, has its lowest floor more than 1.5 meters above its lowest piece, measured from the pieces' middles. It has no ground floors, and its stilts and ladders should reach 2 meters below its lowest floor. The ground under it and for a meter around it is raised or lowered to stay between 2 meters and half a meter below that floor
 - Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces, wherever its center was
 - Select it with the Blueprint Rune and save it with a short name ending in its tier and number, like `Meadows_House_A_3`
 - Copy it to its folder, rebuild the mod, and run `vv_blueprints` in game to check it
@@ -71,7 +71,7 @@ A biome with no `Houses` folder builds the Meadows' houses. One with no station 
 
   The tier it needs can be a station building or a house
 - Houses don't repeat until every one of the allowed tiers has been built, then come round again
-- A design stands in the farmhouses' ring around the bonfire, its lowest floor (or a raised design's lowest piece) at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it, or for a raised design, ground staying at least half a meter under its lowest floor and dropping no more than 6 meters below its base, which can stand in the water as long as its lowest floor is at least a meter above it
+- A design stands in the farmhouses' ring around the bonfire, its lowest floor at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it. A raised design stands where the ground under it needs the least raising or lowering, on ground that needs no more than 3 meters, and can stand in the water as long as its lowest floor is at least a meter above it
 - A station building's station is built with the upgrades that take it to its level in the biome before the village's, and each of its other upgrades one time in three. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
 - Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses
