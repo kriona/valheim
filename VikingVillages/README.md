@@ -2,7 +2,7 @@
 
 NOTE: this mod has not been released, there are no existing villages, and breaking changes just mean I need to delete my test worlds.
 
-Most of the Meadows' abandoned farms aren't abandoned anymore - three in four, with the rest left as they were - and new farms join them in every biome up to the Plains. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
+New farms appear in every biome up to the Plains, each one a village, while the game's own abandoned farms stay as they were. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md).
 
@@ -158,7 +158,7 @@ Display - each player's own, never replaced by the server's:
 
 Villages:
 
-- `MeadowsVillages`, `BlackForestVillages`, `SwampVillages`, `MountainsVillages` and `PlainsVillages` - how many villages the world has in each biome, counting the game's abandoned farms that become villages there. More are added where no one has been, and lowering one takes no village away (default `10` each)
+- `MeadowsVillages`, `BlackForestVillages`, `SwampVillages`, `MountainsVillages` and `PlainsVillages` - how many villages the world has in each biome. They're added where no one has been, and lowering one takes no village away (default `10` each)
 
 Livestock:
 

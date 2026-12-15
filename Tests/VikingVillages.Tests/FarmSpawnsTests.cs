@@ -190,78 +190,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that about AbandonedShare of farms are left abandoned, in a few worlds, spread over the world's spots
-		/// </summary>
-		[Theory]
-		[InlineData(0)]
-		[InlineData(12345)]
-		[InlineData(-987654321)]
-		public void AQuarterOfFarmsStayAbandoned(int seed)
-		{
-			int abandoned = 0;
-			int count = 0;
-			for (int x = -10000; x < 10000; x += 173)
-			{
-				for (int z = -10000; z < 10000; z += 211)
-				{
-					count++;
-					if (FarmSpawns.StaysAbandoned(seed, new Vector3(x + 0.3f, 40f, z - 0.4f)))
-					{
-						abandoned++;
-					}
-				}
-			}
-			Assert.InRange(abandoned / (float)count, FarmSpawns.AbandonedShare - 0.02f, FarmSpawns.AbandonedShare + 0.02f);
-		}
-
-		/// <summary>
-		/// Checks that a farm's pick depends only on the world's seed and where it stands to the meter, so the server
-		/// and every client make the same one, and that another world picks other farms
+		/// Checks that the game's farms, at random points, stay abandoned, and that a farm moved to a village spot gets
+		/// its village, half a meter at most from where it would have stood, at the same height
 		/// </summary>
 		[Fact]
-		public void PickFollowsTheSeedAndTheSpot()
+		public void OnlyFarmsOnVillageSpotsGetVillages()
 		{
-			int differ = 0;
-			for (int i = 0; i < 400; i++)
+			System.Random random = new System.Random(7);
+			for (int i = 0; i < 2000; i++)
 			{
-				Vector3 spot = new Vector3(i * 97.1f - 5000f, 30f, i * -53.7f + 2000f);
-				bool picked = FarmSpawns.StaysAbandoned(42, spot);
-				Assert.Equal(picked, FarmSpawns.StaysAbandoned(42, spot));
-				Assert.Equal(picked, FarmSpawns.StaysAbandoned(42, new Vector3(spot.x, spot.y + 12f, spot.z)));
-				if (picked != FarmSpawns.StaysAbandoned(43, spot))
-				{
-					differ++;
-				}
-			}
-			Assert.True(differ > 80, "another seed leaves other farms abandoned");
-		}
-
-		/// <summary>
-		/// Checks that a farm spawned by a command is moved, a few whole meters at most, to a spot that isn't left
-		/// abandoned, and stays put where it already isn't
-		/// </summary>
-		[Fact]
-		public void SpawnedFarmMovesToAVillageSpot()
-		{
-			int moved = 0;
-			for (int i = 0; i < 200; i++)
-			{
-				Vector3 point = new Vector3(i * 131f - 9000f, 25f, i * 77f - 3000f);
-				Vector3 spot = FarmSpawns.VillageSpot(7, point);
-				Assert.False(FarmSpawns.StaysAbandoned(7, spot));
+				Vector3 point = new Vector3((float)(random.NextDouble() * 20000.0 - 10000.0), 25f, (float)(random.NextDouble() * 20000.0 - 10000.0));
+				Assert.True(FarmSpawns.StaysAbandoned(point), "the game's farm at " + point + " stays abandoned");
+				Vector3 spot = FarmSpawns.VillageSpot(point);
+				Assert.False(FarmSpawns.StaysAbandoned(spot));
 				Assert.Equal(point.y, spot.y);
-				Assert.True(Mathf.Abs(spot.x - point.x) <= 3f && Mathf.Abs(spot.z - point.z) <= 3f);
-				if (FarmSpawns.StaysAbandoned(7, point))
-				{
-					moved++;
-					Assert.NotEqual(point, spot);
-				}
-				else
-				{
-					Assert.Equal(point, spot);
-				}
+				Assert.True(Mathf.Abs(spot.x - point.x) <= 0.5f && Mathf.Abs(spot.z - point.z) <= 0.5f);
 			}
-			Assert.True(moved > 0, "some of the points were left abandoned and moved");
+			Assert.False(FarmSpawns.StaysAbandoned(new Vector3(-1600f, 30f, 0f)));
+			Assert.True(FarmSpawns.StaysAbandoned(new Vector3(-1600f, 30f, 0.5f)));
 		}
 
 		/// <summary>
@@ -316,39 +262,6 @@ namespace VikingVillages.Tests
 			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("wood_wall_half", true, true, false));
 			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("piece_beehive", true, false, true));
 			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("Pickable_Mushroom", false, false, false));
-		}
-
-		/// <summary>
-		/// Checks that the farms kept for villages are all at least the gap apart, that one far from the rest is always
-		/// kept, and that the same seed leaves the same farms abandoned
-		/// </summary>
-		[Fact]
-		public void KeepsVillagesAGapApart()
-		{
-			List<Vector2> farms = new List<Vector2> { new Vector2(0f, 0f), new Vector2(200f, 0f), new Vector2(400f, 100f), new Vector2(-300f, -300f), new Vector2(3000f, 3000f), new Vector2(3100f, 3000f), new Vector2(-3000f, 0f) };
-			for (int seed = 1; seed <= 20; seed++)
-			{
-				List<int> dropped = FarmSpawns.CrowdedFarms(seed, farms, 500f);
-				List<int> kept = new List<int>();
-				for (int i = 0; i < farms.Count; i++)
-				{
-					if (!dropped.Contains(i))
-					{
-						kept.Add(i);
-					}
-				}
-				foreach (int a in kept)
-				{
-					foreach (int b in kept)
-					{
-						Assert.True(a == b || Vector2.Distance(farms[a], farms[b]) >= 500f, "seed " + seed + " keeps farms " + a + " and " + b);
-					}
-				}
-				Assert.Contains(6, kept);
-				Assert.True(kept.Contains(4) != kept.Contains(5), "seed " + seed + " keeps one of the pair 100m apart");
-				Assert.Equal(dropped, FarmSpawns.CrowdedFarms(seed, farms, 500f));
-			}
-			Assert.Empty(FarmSpawns.CrowdedFarms(1, new List<Vector2> { new Vector2(0f, 0f), new Vector2(600f, 0f) }, 500f));
 		}
 	}
 }

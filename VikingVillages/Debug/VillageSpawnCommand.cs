@@ -338,8 +338,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Spawns a farm picked at random on the server, naming its village before it's ever loaded when it's given a
 		/// name and its generator is the server's, and adds it to the world's plan of its locations when its zone has
-		/// none planned already - moved a few meters at most, when it would stand where a farm is left abandoned (see
-		/// FarmSpawns.StaysAbandoned), so it always gets its village
+		/// none planned already - moved half a meter at most to a village spot (see FarmSpawns.VillageSpot), so it always
+		/// gets its village
 		/// </summary>
 		/// <param name="center">Where the farm's middle goes, on the ground</param>
 		/// <param name="yaw">Which way it faces, in degrees</param>
@@ -352,10 +352,7 @@ namespace VikingVillages
 		{
 			List<ZoneSystem.ZoneLocation> farms = FarmLocations();
 			ZoneSystem.ZoneLocation location = farms[Random.Range(0, farms.Count)];
-			if (WorldGenerator.instance != null)
-			{
-				center = FarmSpawns.VillageSpot(WorldGenerator.instance.GetSeed(), center);
-			}
+			center = FarmSpawns.VillageSpot(center);
 			Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
 			List<GameObject> ghosts = new List<GameObject>();
 			ZoneSystem.instance.SpawnLocation(location, Random.Range(0, 99999), center, rotation, (ghost ? ZoneSystem.SpawnMode.Ghost : ZoneSystem.SpawnMode.Full), ghosts, false);

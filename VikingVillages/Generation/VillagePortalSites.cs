@@ -337,9 +337,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a spot for a new farm in a zone picked at random (see DrawZone), with no location planned - one never
 		/// generated, or one already generated with nothing near it (see IsClear) - looking at each zone once. The spot is
-		/// moved a few meters at most to where a farm isn't left abandoned (see FarmSpawns.VillageSpot), so its farm gets
-		/// its village. The flattest spot turned down only as too uneven, within LooseTerrainDelta, is kept in the tally to
-		/// fall back on
+		/// moved half a meter at most to a village spot (see FarmSpawns.VillageSpot), so its farm gets its village. The
+		/// flattest spot turned down only as too uneven, within LooseTerrainDelta, is kept in the tally to fall back on
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
@@ -378,14 +377,10 @@ namespace VikingVillages
 					tally.Add(PortalSiteTally.Reason.ZoneHasLocation);
 					continue;
 				}
-				// Moved before it's checked, so the checks are of where the farm will stand - a few meters at most, which
+				// Moved before it's checked, so the checks are of where the farm will stand - half a meter at most, which
 				// keeps it in its zone, since the point is drawn the farm's radius in from the zone's edge
-				spot = FarmSpawns.VillageSpot(WorldGenerator.instance.GetSeed(), ZoneSystem.GetRandomPointInZone(zone, radius));
+				spot = FarmSpawns.VillageSpot(ZoneSystem.GetRandomPointInZone(zone, radius));
 				PortalSiteTally.Reason reason = FitsFarm(location, biome, ref spot, out float delta);
-				if (reason == PortalSiteTally.Reason.None && FarmSpawns.StaysAbandoned(spot))
-				{
-					reason = PortalSiteTally.Reason.LeftAbandoned;
-				}
 				if (reason == PortalSiteTally.Reason.None && generated && !IsClear(spot))
 				{
 					reason = PortalSiteTally.Reason.NotClear;
@@ -415,8 +410,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a farm can stand at a spot turned down only as too uneven - the checks after how much the ground
-		/// rises and falls: away from similar locations (see NearSimilar), not left abandoned (see
-		/// FarmSpawns.StaysAbandoned) and, on ground already generated, with nothing near it (see IsClear)
+		/// rises and falls: away from similar locations (see NearSimilar) and, on ground already generated, with nothing
+		/// near it (see IsClear)
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="spot">The spot, on the ground</param>
@@ -424,7 +419,7 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		private static bool FitsPastDelta(ZoneSystem.ZoneLocation location, Vector3 spot, bool generated)
 		{
-			return(!NearSimilar(location, spot) && !FarmSpawns.StaysAbandoned(spot) && (!generated || IsClear(spot)));
+			return(!NearSimilar(location, spot) && (!generated || IsClear(spot)));
 		}
 
 		/// <summary>

@@ -14,9 +14,9 @@ namespace VikingVillages
 	/// <remarks>
 	/// A new farm goes in a zone no one has been to, with no location planned, where the game would put one (see
 	/// VillagePortalSites.FitsFarm) with its biome's own rules (see VillageSiteRules): where its village's biome is the
-	/// one it's for, never where a farm is left abandoned, at least CityGap from every city and FarmGap from every other
-	/// farm. When none of the spots
-	/// looked at is as even as the game puts a farm on, it goes on the flattest found within the biome's looser limit.
+	/// one it's for, at least CityGap from every city and FarmGap from every other farm, the game's own included, and on a
+	/// village spot (see FarmSpawns.VillageSpot), which is how it's told from the game's. When none of the spots looked
+	/// at is as even as the game puts a farm on, it goes on the flattest found within the biome's looser limit.
 	/// The spots are looked at a few milliseconds a frame, so the server doesn't stall. A setting raised adds the rest,
 	/// and one lowered takes no village away
 	/// </remarks>
@@ -28,8 +28,8 @@ namespace VikingVillages
 		internal const float CityGap = 1000f;
 
 		/// <summary>
-		/// How far a new farm keeps from every other farm the world plans, abandoned or not, in meters - the game's own
-		/// spacing keeps farms only a zone or two apart
+		/// How far a new farm keeps from every other farm the world plans, the game's abandoned farms and the villages
+		/// both, in meters - the game's own spacing keeps farms only a zone or two apart
 		/// </summary>
 		internal const float FarmGap = 500f;
 
@@ -101,7 +101,7 @@ namespace VikingVillages
 			{
 				string name = BiomeName(biome);
 				string key = name.Replace(" ", "") + "Villages";
-				string description = "How many villages the world has in the " + name + ", counting the game's abandoned farms that become " + name + " villages. More are added where no one has been, and lowering it takes no village away";
+				string description = "How many villages the world has in the " + name + ". They're added where no one has been, and lowering it takes no village away";
 				wanted[biome] = config.Bind(section, key, 10, new ConfigDescription(description, new AcceptableValueRange<int>(0, 100)));
 			}
 		}
@@ -273,9 +273,9 @@ namespace VikingVillages
 			}
 			ZoneSystem.ZoneLocation location = search.Location;
 			float radius = Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
-			// Moved before it's checked, so the checks are of where the farm will stand - a few meters at most, which keeps
+			// Moved before it's checked, so the checks are of where the farm will stand - half a meter at most, which keeps
 			// it in its zone, since the point is drawn the farm's radius in from the zone's edge
-			Vector3 spot = FarmSpawns.VillageSpot(WorldGenerator.instance.GetSeed(), ZoneSystem.GetRandomPointInZone(zone, radius));
+			Vector3 spot = FarmSpawns.VillageSpot(ZoneSystem.GetRandomPointInZone(zone, radius));
 			PortalSiteTally.Reason reason = Fits(search, ref spot, out float delta);
 			if (reason == PortalSiteTally.Reason.None)
 			{
@@ -346,8 +346,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks what's left once a spot's ground is even enough - away from similar locations, and not where a farm is
-		/// left abandoned (see FarmSpawns.StaysAbandoned)
+		/// Checks what's left once a spot's ground is even enough - away from similar locations
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="spot">The spot</param>
@@ -357,10 +356,6 @@ namespace VikingVillages
 			if (VillagePortalSites.NearSimilar(location, spot))
 			{
 				return(PortalSiteTally.Reason.NearSimilar);
-			}
-			if (FarmSpawns.StaysAbandoned(spot))
-			{
-				return(PortalSiteTally.Reason.LeftAbandoned);
 			}
 			return(PortalSiteTally.Reason.None);
 		}
@@ -388,8 +383,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the farms the world plans whose villages are of each biome a village can be added in, leaving out those
-		/// left abandoned
+		/// Counts the farms the world plans whose villages are of each biome a village can be added in, leaving out the
+		/// game's own, which are left abandoned
 		/// </summary>
 		/// <returns>How many, by biome</returns>
 		private static Dictionary<Heightmap.Biome, int> CountVillages()

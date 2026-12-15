@@ -55,17 +55,6 @@ namespace VikingVillages
 		private const float HouseHalfSize = 4f;
 
 		/// <summary>
-		/// The share of the world's abandoned farms left abandoned - the game's own, with no village - picked by where
-		/// each stands and the world's seed, so the server and every client pick the same ones
-		/// </summary>
-		internal const float AbandonedShare = 0.25f;
-
-		/// <summary>
-		/// How far, in meters, a farm spawned by a command is moved at most to stand where a farm isn't left abandoned
-		/// </summary>
-		private const int VillageSpotReach = 3;
-
-		/// <summary>
 		/// The start of the names of the building pieces of a farm or a house its vikings have taken in - its roofs,
 		/// walls, floors and doors, and the sections of roof a house leaves out as a group - and of the vines a house
 		/// is overgrown with, which they clear
@@ -150,96 +139,14 @@ namespace VikingVillages
 		internal static bool GeneratingAbandoned => (generatingAbandoned && clientDepth == 0);
 
 		/// <summary>
-		/// Checks whether the farm planned at a spot is left abandoned, the game's own, with no village - AbandonedShare
-		/// of the world's farms, picked by the world's seed, and any the world plans within VillageSites.FarmGap of
-		/// another farm kept for a village (see Crowded)
+		/// Checks whether the farm planned at a spot is left abandoned, the game's own, with no village - every farm but
+		/// those this mod adds to the world's plan, which stand on a village spot (see IsVillageSpot)
 		/// </summary>
 		/// <param name="spot">The farm's planned spot, where its location stands</param>
 		/// <returns>True when it's left abandoned</returns>
 		public static bool StaysAbandoned(Vector3 spot)
 		{
-			return(WorldGenerator.instance != null && (StaysAbandoned(WorldGenerator.instance.GetSeed(), spot) || Crowded(spot)));
-		}
-
-		/// <summary>
-		/// The spots, rounded to the meter, of the farms the world plans that are left abandoned for standing too near
-		/// another farm's village (see CrowdedFarms), and how many locations the world planned when they were worked out
-		/// </summary>
-		private static HashSet<long> crowded;
-		private static int crowdedFor = -1;
-
-		/// <summary>
-		/// Checks whether a farm the world plans is left abandoned for standing within VillageSites.FarmGap of another
-		/// farm kept for a village - worked out again whenever the world plans more locations
-		/// </summary>
-		/// <param name="spot">The farm's planned spot</param>
-		/// <returns>True when it is - never for a spot no farm is planned at</returns>
-		private static bool Crowded(Vector3 spot)
-		{
-			if (ZoneSystem.instance == null)
-			{
-				return(false);
-			}
-			Dictionary<Vector2s, ZoneSystem.LocationInstance> instances = ZoneSystem.instance.m_locationInstances;
-			if (crowded == null || crowdedFor != instances.Count)
-			{
-				int seed = WorldGenerator.instance.GetSeed();
-				List<Vector2> farms = new List<Vector2>();
-				foreach (ZoneSystem.LocationInstance instance in instances.Values)
-				{
-					if (IsFarm(instance.m_location) && !StaysAbandoned(seed, instance.m_position))
-					{
-						farms.Add(new Vector2(instance.m_position.x, instance.m_position.z));
-					}
-				}
-				crowded = new HashSet<long>();
-				foreach (int index in CrowdedFarms(seed, farms, VillageSites.FarmGap))
-				{
-					crowded.Add(SpotKey(farms[index]));
-				}
-				crowdedFor = instances.Count;
-			}
-			return(crowded.Contains(SpotKey(new Vector2(spot.x, spot.z))));
-		}
-
-		/// <summary>
-		/// Gets a key for a spot, rounded to the meter
-		/// </summary>
-		/// <param name="spot">The spot, seen from above</param>
-		/// <returns>The key</returns>
-		private static long SpotKey(Vector2 spot)
-		{
-			return(((long)Mathf.RoundToInt(spot.x) << 32) ^ (uint)Mathf.RoundToInt(spot.y));
-		}
-
-		/// <summary>
-		/// Picks which of the farms the world plans for villages are left abandoned so every village keeps a gap from
-		/// the next - taking them in an order picked by the world's seed and where each stands, keeping each that's at
-		/// least the gap from every one kept before it
-		/// </summary>
-		/// <param name="seed">The world's seed</param>
-		/// <param name="farms">Where the farms stand, seen from above</param>
-		/// <param name="gap">The least distance between two villages, in meters</param>
-		/// <returns>The indexes of the farms left abandoned</returns>
-		internal static List<int> CrowdedFarms(int seed, List<Vector2> farms, float gap)
-		{
-			List<int> order = Enumerable.Range(0, farms.Count).ToList();
-			List<uint> ranks = farms.ConvertAll((Vector2 farm) => Mix(Mix(Mix((uint)seed ^ 0x7F4A7C15u) ^ (uint)Mathf.RoundToInt(farm.x)) ^ (uint)Mathf.RoundToInt(farm.y)));
-			order.Sort((int a, int b) => ((ranks[a] != ranks[b]) ? ranks[a].CompareTo(ranks[b]) : a.CompareTo(b)));
-			List<int> kept = new List<int>();
-			List<int> dropped = new List<int>();
-			foreach (int index in order)
-			{
-				if (kept.Exists((int other) => Vector2.Distance(farms[other], farms[index]) < gap))
-				{
-					dropped.Add(index);
-				}
-				else
-				{
-					kept.Add(index);
-				}
-			}
-			return(dropped);
+			return(!IsVillageSpot(spot));
 		}
 
 		/// <summary>
@@ -271,18 +178,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the farm planned at a spot is left abandoned in a world with a seed - AbandonedShare of the
-		/// spots, by a hash of the seed and the spot rounded to the meter
+		/// How far from a whole number of meters along each axis a farm's spot can be and still be a village spot - a
+		/// game's farm, at a random point, lands that near along both axes about once in a quarter of a million
 		/// </summary>
-		/// <param name="seed">The world's seed</param>
+		private const float SpotTolerance = 0.001f;
+
+		/// <summary>
+		/// Checks whether a farm's spot is a village spot - on a whole number of meters along both axes, where this mod
+		/// puts every farm it adds (see VillageSpot). The game puts its own farms at random points, which all but never
+		/// land on whole meters along both, so the server and every player tell the two apart by where they stand
+		/// </summary>
 		/// <param name="spot">The farm's planned spot</param>
-		/// <returns>True when it's left abandoned</returns>
-		internal static bool StaysAbandoned(int seed, Vector3 spot)
+		/// <returns>True when it is</returns>
+		internal static bool IsVillageSpot(Vector3 spot)
 		{
-			uint hash = Mix((uint)seed ^ 0x9E3779B9u);
-			hash = Mix(hash ^ (uint)Mathf.RoundToInt(spot.x));
-			hash = Mix(hash ^ (uint)Mathf.RoundToInt(spot.z));
-			return((hash & 0xFFFFFFu) < (uint)(AbandonedShare * 0x1000000));
+			return(Mathf.Abs(spot.x - Mathf.Round(spot.x)) <= SpotTolerance && Mathf.Abs(spot.z - Mathf.Round(spot.z)) <= SpotTolerance);
 		}
 
 		/// <summary>
@@ -301,37 +211,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the spot nearest a point, a whole number of meters away along each axis and at most VillageSpotReach,
-		/// where a farm isn't left abandoned - for a farm spawned by a command, which always gets its village
+		/// Moves a farm's spot to the nearest village spot (see IsVillageSpot), half a meter at most along each axis -
+		/// for every farm this mod adds or spawns, which gets a village
 		/// </summary>
-		/// <param name="seed">The world's seed</param>
 		/// <param name="point">Where the farm would stand</param>
-		/// <returns>The spot, or the point itself when every spot that near is left abandoned</returns>
-		internal static Vector3 VillageSpot(int seed, Vector3 point)
+		/// <returns>The spot</returns>
+		internal static Vector3 VillageSpot(Vector3 point)
 		{
-			for (int ring = 0; ring <= VillageSpotReach; ring++)
-			{
-				for (int dx = -ring; dx <= ring; dx++)
-				{
-					for (int dz = -ring; dz <= ring; dz++)
-					{
-						if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != ring)
-						{
-							continue;
-						}
-						Vector3 spot = new Vector3(point.x + dx, point.y, point.z + dz);
-						if (!StaysAbandoned(seed, spot))
-						{
-							return(spot);
-						}
-					}
-				}
-			}
-			return(point);
+			return(new Vector3(Mathf.Round(point.x), point.y, Mathf.Round(point.z)));
 		}
 
 		/// <summary>
-		/// Checks whether a farm the world plans gets a village - one of the game's abandoned farms, not left abandoned
+		/// Checks whether a farm the world plans gets a village - one this mod added, never the game's own
 		/// </summary>
 		/// <param name="instance">The planned location</param>
 		/// <returns>True when it does</returns>

@@ -602,7 +602,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Added Villages
 
-Where the farms the world gets beyond the game's own stand, for as many villages in each biome as its setting asks for (see [Farms](LOGIC.md#farms)). Each keeps at least 1000 meters from every city and 500 from every other farm. The most uneven ground is how much the ground can rise and fall across a farm when no spot is as even as the game puts a farm on.
+Where the farms the mod adds for villages stand, as many in each biome as its setting asks for (see [Farms](LOGIC.md#farms)). Each keeps at least 1000 meters from every city and 500 from every other farm, the game's abandoned farms included. The most uneven ground is how much the ground can rise and fall across a farm when no spot is as even as the game puts a farm on.
 
 | Biome | Height above the water | Part of the biome | Most uneven ground |
 | --- | --- | --- | --- |
