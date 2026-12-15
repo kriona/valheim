@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// section or beehive left floating is lowered onto the ground, or taken away when the ground falls away too far
 	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
-	/// under it, down into the ground, a wall torch the ground around its house comes up over is raised out of it (see
+	/// under it, down into the ground, but for a raised blueprint house's, which stands on its stilts, a wall torch the ground around its house comes up over is raised out of it (see
 	/// Raise), a standing torch is moved up or down onto the ground (see VillageLighting.SettleTorches), and a piece
 	/// wholly under the ground, which nothing can hold up, is taken away (see Buried) - and a piece
 	/// of the farm's that burns fuel, like a torch in one of its houses,
@@ -213,6 +213,10 @@ namespace VikingVillages
 			// A standing torch the ground came up over is raised out of it before it could count as buried, and one left
 			// floating is lowered onto it before the pieces wear again
 			int settled = VillageLighting.SettleTorches(village);
+			// A raised blueprint house, like a Swamp house on stilts, is held up by its stilts, which reach the ground
+			// with the posts put under them as it was built (see VillageBlueprints.AddPosts) - its floors have nothing
+			// right under them, so its frame is left as it was designed rather than given columns
+			List<VillagePaths.House> raisedHouses = village.Houses.FindAll((VillagePaths.House house) => VillageBlueprints.IsRaisedHouse(zdo, house));
 			foreach (WearNTear piece in pieces)
 			{
 				if (piece == null || !Bounds(piece, out Bounds bounds))
@@ -261,7 +265,7 @@ namespace VikingVillages
 					}
 					continue;
 				}
-				if (column != null && Foundational(piece, name))
+				if (column != null && Foundational(piece, name) && !raisedHouses.Exists((VillagePaths.House house) => Village.InHouse(house, piece.transform.position, HouseMargin)))
 				{
 					int stacked = Column(bounds, column);
 					if (stacked > 0)
