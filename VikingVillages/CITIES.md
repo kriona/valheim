@@ -382,7 +382,7 @@ PC. Sleeps in the barracks.
 - The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
 - When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
-- They take the honey from the Brewery's beehives first, while the Brewery's honey chest has room for it (see [Forage](JOBS.md#forage) in JOBS.md)
+- They take the honey from the Brewery's beehives first, as soon as a hive is full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive is full (see [Forage](JOBS.md#forage) in JOBS.md)
 - They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
 ### Baker

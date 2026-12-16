@@ -321,6 +321,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds work taking the honey from a city's beehives for a viking whose profession forages, as soon as a hive is
+		/// full, since a full hive makes no more until its honey is taken. A hive with less in it is left to the rolled
+		/// forage. It's the viking's own work, ahead of the upkeep and of the chores of a profession taken up for the day,
+		/// so a Forager takes up another profession for the day only while no hive is full (see FindDayWork)
+		/// </summary>
+		/// <returns>The job, or null when no hive is full, enough of the village are foraging, or it's left to an NPC
+		/// viking</returns>
+		private Job FindCityHoneyWork()
+		{
+			// Left to an NPC viking before the job is made, since a forage ended before it began would count as a food run
+			if (OtherDoing(ForagingKey) || FindHive(true) == null || LeavesToNPC("Forage"))
+			{
+				return(null);
+			}
+			return(new ForageJob(this));
+		}
+
+		/// <summary>
 		/// Foraging by day - taking the honey from the beehives built in the village, and picking berries, mushrooms and
 		/// other food growing within ForageReach of the village, and flint, away from enemies, until it carries ForageLoad or
 		/// there's no more a chest has room for, then going home, where it puts what it gathered away as loot

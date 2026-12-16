@@ -277,8 +277,9 @@ namespace VikingVillages
 		/// Finds the nearest beehive built in the village with honey in it that no other viking is after, that the
 		/// viking has room to carry the honey of and one of the village's chests has room for
 		/// </summary>
+		/// <param name="fullOnly">True to look only at hives full of honey, which make no more until it's taken</param>
 		/// <returns>The beehive, or null when there's none</returns>
-		private Beehive FindHive()
+		private Beehive FindHive(bool fullOnly = false)
 		{
 			List<Container> chests = UsableChests();
 			if (chests.Count == 0)
@@ -295,7 +296,8 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || hive.m_honeyItem == null || hive.GetHoneyLevel() <= 0)
+				int level = hive.GetHoneyLevel();
+				if (Avoided(id) || hive.m_honeyItem == null || level <= 0 || (fullOnly && level < hive.m_maxHoney))
 				{
 					continue;
 				}

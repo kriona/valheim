@@ -68,6 +68,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
+| [Take the honey](#forage) | In a city, after getting food | A city's Foragers take the honey from a full beehive | First |
 | [Provide food](#provide-food) | Day 12, after getting food | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
@@ -1011,6 +1012,8 @@ They pick, the nearest first, within 60 meters past the village's edge and with 
 They only pick what they can carry and the chests have room for, jumping into pens for it, picking the way you do - a bonus by their skill, scaled by the world's resource rate, raising their farming skill, with no bonus or skill from flint and stone. They stop after 10, honey included, or at dusk, and put it away. With Yagluth's power, they use it as they start.
 
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
+
+A [city's](CITIES.md#forager) Foragers forage as work, rather than when it's rolled, as soon as one of its beehives is full, since a full hive makes no more honey until it's taken. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
 
 ### Hunt
 
