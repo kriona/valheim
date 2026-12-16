@@ -84,7 +84,8 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's built, what it takes besides wood is gone, there's no more wood to gather, or it
-			/// can't get there, which it notes for a piece of a pen's fence (see NoteRebuildStuck)</returns>
+			/// can't get there, which it notes toward giving up on the piece (see NoteRebuildMissed), and for a piece of a
+			/// pen's fence (see NoteRebuildStuck)</returns>
 			public override bool Tick(float dt)
 			{
 				IntoPen = false;
@@ -109,6 +110,11 @@ namespace VikingVillages
 				{
 					if (life.moveFailed)
 					{
+						// The village's fire is never given up on, so its tries aren't noted
+						if (!isFire)
+						{
+							life.NoteRebuildMissed(record);
+						}
 						life.NoteRebuildStuck(record, false);
 					}
 					return(life.moveFailed);

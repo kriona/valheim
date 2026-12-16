@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// What the vikings a client runs have all given up on reaching - loot, a bush, a chest or a piece - once Tries
+	/// What the vikings a client runs have all given up on reaching - loot, a bush, a chest, a piece or a missing piece
+	/// they set out to build back - once Tries
 	/// tries by at least Vikings of them have failed within Window, so every viking leaves it alone for AvoidTime,
 	/// longer each time they give up on it again, up to AvoidMax, rather than each of them walking to it and failing
 	/// again as soon as it's forgotten its own try
@@ -45,6 +47,11 @@ namespace VikingVillages
 		private readonly Dictionary<ZDOID, Record> records = new Dictionary<ZDOID, Record>();
 
 		/// <summary>
+		/// The same for missing pieces, which have no ZDO, by where they were noted (see VillageLife.RecordKey)
+		/// </summary>
+		private readonly Dictionary<Vector3Int, Record> missing = new Dictionary<Vector3Int, Record>();
+
+		/// <summary>
 		/// How many different vikings at least have to have failed for them to give up on something
 		/// </summary>
 		private readonly int needed;
@@ -69,11 +76,49 @@ namespace VikingVillages
 		/// <returns>How long every viking now leaves it alone, in seconds, or 0 when they haven't given up on it</returns>
 		public float Fail(ZDOID thing, ZDOID viking, float now)
 		{
-			if (!records.TryGetValue(thing, out Record record))
+			return(Fail(RecordOf(records, thing, now), viking, now));
+		}
+
+		/// <summary>
+		/// Notes a viking's failed try at a missing piece it set out to build back, the way Fail(ZDOID, ZDOID, float) does
+		/// for what stands
+		/// </summary>
+		/// <param name="spot">Where the piece was noted (see VillageLife.RecordKey)</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>How long every viking now leaves it alone, in seconds, or 0 when they haven't given up on it</returns>
+		public float Fail(Vector3Int spot, ZDOID viking, float now)
+		{
+			return(Fail(RecordOf(missing, spot, now), viking, now));
+		}
+
+		/// <summary>
+		/// Gets the failed tries at something, starting its count when it has none
+		/// </summary>
+		/// <typeparam name="T">What tells the things apart</typeparam>
+		/// <param name="list">The records, by thing</param>
+		/// <param name="thing">The thing</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>Its record</returns>
+		private static Record RecordOf<T>(Dictionary<T, Record> list, T thing, float now)
+		{
+			if (!list.TryGetValue(thing, out Record record))
 			{
 				record = new Record { Since = now };
-				records[thing] = record;
+				list[thing] = record;
 			}
+			return(record);
+		}
+
+		/// <summary>
+		/// Notes a viking's failed try in something's record (see Fail(ZDOID, ZDOID, float))
+		/// </summary>
+		/// <param name="record">The thing's record</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>How long every viking now leaves it alone, in seconds, or 0 when they haven't given up on it</returns>
+		private float Fail(Record record, ZDOID viking, float now)
+		{
 			if (now - record.Since > Window)
 			{
 				record.Since = now;
@@ -107,23 +152,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether every viking leaves a missing piece alone, having given up on building it back
+		/// </summary>
+		/// <param name="spot">Where the piece was noted (see VillageLife.RecordKey)</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>True while they do</returns>
+		public bool GivenUp(Vector3Int spot, float now)
+		{
+			return(missing.TryGetValue(spot, out Record record) && now < record.Until);
+		}
+
+		/// <summary>
 		/// Forgets what has had no failed try for a whole Window and hasn't been left alone for AvoidMax - until then it's
 		/// kept, so giving up on it again leaves it alone longer
 		/// </summary>
 		/// <param name="now">The time now, in seconds</param>
 		public void Prune(float now)
 		{
-			List<ZDOID> done = new List<ZDOID>();
-			foreach (KeyValuePair<ZDOID, Record> entry in records)
+			Prune(records, now);
+			Prune(missing, now);
+		}
+
+		/// <summary>
+		/// Forgets from a list of records what Prune(float) forgets
+		/// </summary>
+		/// <typeparam name="T">What tells the things apart</typeparam>
+		/// <param name="list">The records, by thing</param>
+		/// <param name="now">The time now, in seconds</param>
+		private static void Prune<T>(Dictionary<T, Record> list, float now)
+		{
+			List<T> done = new List<T>();
+			foreach (KeyValuePair<T, Record> entry in list)
 			{
 				if (now - entry.Value.Since > Window && now >= entry.Value.Until + AvoidMax)
 				{
 					done.Add(entry.Key);
 				}
 			}
-			foreach (ZDOID thing in done)
+			foreach (T thing in done)
 			{
-				records.Remove(thing);
+				list.Remove(thing);
 			}
 		}
 

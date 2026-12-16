@@ -32,7 +32,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: wood in the chests", start);
 			Job job = FirstRebuild(missing, moreWood, carried);
 			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && !RebuildGivenUp(dummy) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
 			{
 				job = new RebuildJob(this, dummy, false);
 			}
@@ -189,6 +189,69 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes the viking's failed walk to a missing piece it set out to build back, for the viking itself and for the
+		/// village, whose vikings all leave it alone for a while once enough of them have failed, the way Avoid does for
+		/// what stands (see VillageGiveUps) - unless the walk was kept inside where its profession keeps it (see
+		/// CityRefuses), or the try says nothing about the piece (see TryNotCounted)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		private void NoteRebuildMissed(PieceRecord record)
+		{
+			if (cityRefused)
+			{
+				return;
+			}
+			string name = RecordName(record);
+			TestLog.Count("Couldn't reach, by job", LogJobName());
+			TestLog.Count("Couldn't reach, by thing", "missing " + name);
+			string notCounted = TryNotCounted(record.Position);
+			if (notCounted != null)
+			{
+				TestLog.Count("Tries not counted for the village, " + notCounted, "missing " + name);
+				return;
+			}
+			Vector3Int spot = RecordKey(record);
+			ZDOID me = nview.GetZDO().m_uid;
+			ownGiveUps.Prune(Time.time);
+			float own = ownGiveUps.Fail(spot, me, Time.time);
+			if (own > 0f)
+			{
+				TestLog.Count("Given up on by a viking alone", "missing " + name);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Given up: " + LogName() + " (" + LogJobName() + ") leaves the missing " + name + " at " + record.Position.ToString("F1") + " alone for " + (own / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries of its own failed to reach it");
+				}
+			}
+			if (Time.time >= nextGiveUpPrune)
+			{
+				nextGiveUpPrune = Time.time + GiveUpPruneInterval;
+				giveUps.Prune(Time.time);
+			}
+			float shared = giveUps.Fail(spot, me, Time.time);
+			if (shared <= 0f)
+			{
+				return;
+			}
+			TestLog.Count("Given up on by every viking", "missing " + name);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Given up: the vikings leave the missing " + name + " at " + record.Position.ToString("F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a missing piece alone, after it or every viking gave up on building it back
+		/// (see NoteRebuildMissed)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>True while it does</returns>
+		private bool RebuildGivenUp(PieceRecord record)
+		{
+			Vector3Int spot = RecordKey(record);
+			return(ownGiveUps.GivenUp(spot, Time.time) || giveUps.GivenUp(spot, Time.time));
+		}
+
+		/// <summary>
 		/// Finds the village's pen whose fence, wall or gate a noted piece is part of (see FarmPens.OnFence)
 		/// </summary>
 		/// <param name="record">The piece</param>
@@ -211,8 +274,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
-		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches), what
-		/// it takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it from the other vikings
+		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches), not
+		/// given up on (see RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), outside any ward,
+		/// and claiming it from the other vikings
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <param name="moreWood">Whether there's more wood to get</param>
@@ -220,7 +284,7 @@ namespace VikingVillages
 		/// <returns>True when it does, with the piece claimed</returns>
 		private bool MayRebuild(PieceRecord record, bool moreWood, int carried)
 		{
-			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && CityReaches(record.Position) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
+			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && CityReaches(record.Position) && !RebuildGivenUp(record) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
 		}
 
 		/// <summary>

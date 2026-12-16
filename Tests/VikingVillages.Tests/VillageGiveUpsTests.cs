@@ -1,3 +1,4 @@
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -14,6 +15,12 @@ namespace VikingVillages.Tests
 		private static readonly ZDOID Other = new ZDOID(1L, 2u);
 		private static readonly ZDOID Astrid = new ZDOID(2L, 1u);
 		private static readonly ZDOID Ragnar = new ZDOID(2L, 2u);
+
+		/// <summary>
+		/// Where the missing pieces tried for were noted, in the tests
+		/// </summary>
+		private static readonly Vector3Int Spot = new Vector3Int(10, 5, 20);
+		private static readonly Vector3Int OtherSpot = new Vector3Int(10, 5, 21);
 
 		/// <summary>
 		/// Checks that three tries by two vikings make them give up for AvoidTime, and that it's only that thing
@@ -115,6 +122,35 @@ namespace VikingVillages.Tests
 			giveUps.Fail(Thing, Astrid, forgotten);
 			giveUps.Fail(Thing, Ragnar, forgotten + 1f);
 			Assert.Equal(VillageGiveUps.AvoidTime, giveUps.Fail(Thing, Astrid, forgotten + 2f));
+		}
+
+		/// <summary>
+		/// Checks that a missing piece, by where it was noted, is given up on by the same rule as what stands - three
+		/// tries by two vikings for them all, three of its own for one alone - apart from the other missing pieces and
+		/// from what stands, and forgotten by pruning the same way
+		/// </summary>
+		[Fact]
+		public void MissingPiecesGiveUpByTheSameRule()
+		{
+			VillageGiveUps giveUps = new VillageGiveUps();
+			Assert.Equal(0f, giveUps.Fail(Spot, Astrid, 0f));
+			Assert.Equal(0f, giveUps.Fail(Spot, Astrid, 10f));
+			Assert.Equal(0f, giveUps.Fail(Spot, Astrid, 20f));
+			Assert.False(giveUps.GivenUp(Spot, 21f));
+			Assert.Equal(VillageGiveUps.AvoidTime, giveUps.Fail(Spot, Ragnar, 30f));
+			Assert.True(giveUps.GivenUp(Spot, 31f));
+			Assert.False(giveUps.GivenUp(OtherSpot, 31f));
+			Assert.False(giveUps.GivenUp(Thing, 31f));
+			Assert.False(giveUps.GivenUp(Spot, 30f + VillageGiveUps.AvoidTime));
+			VillageGiveUps own = new VillageGiveUps(1);
+			own.Fail(Spot, Astrid, 0f);
+			own.Fail(Spot, Astrid, 60f);
+			Assert.Equal(VillageGiveUps.AvoidTime, own.Fail(Spot, Astrid, 120f));
+			float forgotten = 30f + VillageGiveUps.AvoidTime + VillageGiveUps.AvoidMax + 1f;
+			giveUps.Prune(forgotten);
+			giveUps.Fail(Spot, Astrid, forgotten);
+			giveUps.Fail(Spot, Ragnar, forgotten + 1f);
+			Assert.Equal(VillageGiveUps.AvoidTime, giveUps.Fail(Spot, Astrid, forgotten + 2f));
 		}
 	}
 }
