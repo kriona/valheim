@@ -405,7 +405,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - 1 chest of barley flour (from barley) - starts with 2 stacks
   - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
   - 1 chest of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
-  - 1 chest with up to 200 wood - starts with 50
+  - 1 chest with up to 200 wood, and 10 stacks each of the bread dough and unbaked lox meat pies waiting for the ovens - starts with 50 wood
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
 ### Brewer

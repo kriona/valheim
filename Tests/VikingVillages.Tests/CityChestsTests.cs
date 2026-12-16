@@ -156,6 +156,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Bakery's wood chest keeps the bread dough and unbaked lox meat pies waiting for the ovens
+		/// beside its 200 wood, so the Baker puts them away in the Bakery
+		/// </summary>
+		[Fact]
+		public void KeepsTheOvensMakingsAtTheBakery()
+		{
+			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4");
+			Assert.Equal(200, CityChests.Limit(wood, CityChests.KeptBy(wood, Item("Wood")), 24, 50));
+			Assert.Equal(CityChests.BakeWaitSlots * 10, CityChests.Room(wood, Item("BreadDough", CityChests.Group.None, 10), 24, 4, 0, 0));
+			Assert.Equal(CityChests.BakeWaitSlots * 10, CityChests.Room(wood, Item("LoxPieUncooked", CityChests.Group.None, 10), 24, 4, 0, 0));
+			Assert.False(CityChests.Misplaced(wood, Item("BreadDough", CityChests.Group.None, 10)));
+			Assert.True(CityChests.Misplaced(CityChests.RoleFrom("Bakery:3"), Item("BreadDough", CityChests.Group.None, 10)));
+			Assert.Equal(200, CityChests.WoodShort(wood, 0, out bool urgent));
+			// The wood and both makings fill the chest's 24 slots at most
+			Assert.True(200 / 50 + 2 * CityChests.BakeWaitSlots <= 24);
+		}
+
+		/// <summary>
 		/// Checks that a Farmhouse's tool chest keeps only the farm tools it's stocked with, so one the Smith makes fits
 		/// only in the Farmhouse short of it, and that the Smithy holds them only on their way there
 		/// </summary>

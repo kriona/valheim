@@ -207,6 +207,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The slots the Bakery's wood chest keeps for each of the bread dough and unbaked lox meat pies the Baker makes
+		/// ahead of the ovens - a batch of either waits there when the ovens are full or the Baker breaks off
+		/// </summary>
+		internal const int BakeWaitSlots = 10;
+
+		/// <summary>
 		/// The Storage Hall's resources, each with a chest of its own and kept past it in the overflow chests
 		/// </summary>
 		private static readonly string[] Resources = { "Wood", "Stone", "Feathers", "Resin", "FineWood", "RoundLog" };
@@ -223,7 +229,8 @@ namespace VikingVillages
 					All("BarleyFlour"),
 					All("LoxPie"),
 					All("Bread"),
-					new[] { N("Wood", 200) },
+					// The dough and unbaked pies waiting for the ovens, kept beside the wood, which fills only 4 of the slots
+					new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S("LoxPieUncooked", BakeWaitSlots) },
 					Misc()
 				}
 			},
