@@ -100,12 +100,17 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Runs the parts of the game's update every AI needs while the rest of it is skipped - the creature's healing,
 		/// with a PC viking's food and rest (see VikingRegenPatch), how long it's been since it was hurt, and what
-		/// the viking's kind adds (see OnSkippedUpdate)
+		/// the viking's kind adds (see OnSkippedUpdate). A viking its update took out of the world, like one leaving on a
+		/// quest, is left alone, since the game's healing reads its ZDO
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True, as the update is handled</returns>
 		private bool SkipUpdate(float dt)
 		{
+			if (!m_nview.IsValid())
+			{
+				return(true);
+			}
 			OnSkippedUpdate();
 			UpdateRegeneration(dt);
 			m_timeSinceHurt += dt;
