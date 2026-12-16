@@ -92,5 +92,18 @@ namespace VikingVillages.Tests
 			Assert.False(CityBrewing.BaseWanted(1, 6, 6));
 			Assert.False(CityBrewing.BaseWanted(0, 0, 6));
 		}
+
+		/// <summary>
+		/// Checks that the Brewer goes round the beehives once one is full, or once the chests run low on honey and the
+		/// hives hold enough to be worth the walk
+		/// </summary>
+		[Fact]
+		public void GoesRoundTheHivesWhenDue()
+		{
+			Assert.True(VillageLife.HoneyRoundDue(true, 500, 4));
+			Assert.True(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast));
+			Assert.False(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast - 1));
+			Assert.False(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow, 60));
+		}
 	}
 }

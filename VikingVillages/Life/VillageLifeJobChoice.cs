@@ -664,7 +664,8 @@ namespace VikingVillages
 		/// FindPenFenceWork), then putting away loot it already carries, then loot lying around the
 		/// village to put in a chest, then for a city's Chef a fetch from the farm for a Cookhouse chest that has run short
 		/// (see FindFetchWork), then cooking the raw food it carries or the chests hold at a cooking station, then a
-		/// meal at the cauldron (see FindMealWork), then gear in the
+		/// meal at the cauldron (see FindMealWork), then for a city's Brewer the fermenters, mead bases and a round of the
+		/// beehives (see FindBrewerHoneyWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
 		/// slaughter for it (see FindFoodWork), then for a city's Forager a full beehive's honey (see FindCityHoneyWork),
@@ -806,6 +807,13 @@ namespace VikingVillages
 			if (brew != null)
 			{
 				return(brew);
+			}
+			// Then a round of the city's beehives, out on the farms too, once one is full or the honey runs low
+			Job honeyRound = (CityLets(CityChores.Chore.Brew) ? FindBrewerHoneyWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Brewer's honey", start);
+			if (honeyRound != null)
+			{
+				return(honeyRound);
 			}
 			// A city's Chef fetches what the Cookhouse cooks with from the farm, until its chests of it are full
 			Job fetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork() : null);

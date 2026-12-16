@@ -61,7 +61,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a lox cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home | Yes |
 | [Trade with the trader](#trade-with-the-trader) | Day 7 | While a wandering trader is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
-| [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, and make mead bases | Only a city's Brewer |
+| [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, make mead bases and take the beehives' honey | Only a city's Brewer |
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
@@ -830,6 +830,8 @@ Only a [city](CITIES.md#brewer)'s Brewer does this, in their work time, ahead of
 2. An empty fermenter is set only on its own days - every other day - so the pairs stay a day apart. A fermenter tapped early waits for its day. It's set with the mead base whose mead has the most room left in the mead chest, once what's already fermenting is counted, taken from a chest holding one. With both meads' share of the chest full that way, nothing is set, and the Brewer's work time is free time, or minding their shop while the city prepares for a celebration (see [Mind the Shop](#mind-the-shop))
 
 With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's mead ketill, the way a meal is made at the cauldron (see [Cook a Meal](#cook-a-meal)) - keeping 2 of each made ahead, one for each fermenter of the pair set each day, while its mead has room left for what the bases already made would ferment into. They take what a base needs from any of the city's chests, the Bakery's cloudberries among them.
+
+With nothing else to brew, by day, the Brewer goes round the city's beehives - the Brewery's and the farms' apiaries - once one of them is full, since a full hive makes no more, or once the city's chests hold fewer than 20 honey and the hives at least 8 between them. They take the honey from each hive that holds any, nearest first, until none is left that they can carry and a chest has room for. Then they put it in the Brewery's honey chest.
 
 ### Sort the Chests
 

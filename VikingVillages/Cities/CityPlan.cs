@@ -532,7 +532,8 @@ namespace VikingVillages
 			VillageBlueprints.Design farmhouse = designs.Farmhouse;
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
-			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing, CityFarms.Measure(designs), fromLevel);
+			Vector2 apiaryHalf = ((designs.Apiary != null) ? designs.Apiary.Half : Vector2.zero);
+			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), fromLevel);
 			// Inside the ground the walls' Areas already take in, so they add none of their own
 			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
 			foreach (CityFarms.Farm farm in plan.Farms)
@@ -590,7 +591,7 @@ namespace VikingVillages
 			CityBushes.Add(plan, new System.Random(seed ^ CityBushes.Salt));
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
-				plan.AddFarm(farm, farmhouse);
+				plan.AddFarm(farm, farmhouse, designs.Apiary);
 				plan.AddFarmPaths(farm);
 				plan.AddMoatFence(farm);
 			}
@@ -604,7 +605,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The kinds of a farm's things a dirt path leads to from its stone path out
 		/// </summary>
-		internal static readonly CityFarms.Kind[] FarmPathKinds ={ CityFarms.Kind.Farmhouse, CityFarms.Kind.Field, CityFarms.Kind.Pen, CityFarms.Kind.Windmill };
+		internal static readonly CityFarms.Kind[] FarmPathKinds ={ CityFarms.Kind.Farmhouse, CityFarms.Kind.Field, CityFarms.Kind.Pen, CityFarms.Kind.Apiary, CityFarms.Kind.Windmill };
 
 		/// <summary>
 		/// How far each side of its line a farm's dirt path reaches, in meters - wide enough to take in a field's or pen's
@@ -618,7 +619,7 @@ namespace VikingVillages
 		public List<KeyValuePair<Vector2, Vector2>> FarmPaths = new List<KeyValuePair<Vector2, Vector2>>();
 
 		/// <summary>
-		/// Lays a dirt path from each of a farm's farmhouse, fields, pen and windmill straight to its stone path out
+		/// Lays a dirt path from each of a farm's farmhouse, fields, pen, apiary and windmills directly to its stone path out
 		/// </summary>
 		/// <param name="farm">The farm</param>
 		private void AddFarmPaths(CityFarms.Farm farm)
@@ -681,13 +682,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the pieces of a farm built along with the city - its farmhouse's design, its carts, its signpost
-		/// and its fields' plants. Its fields' fences, its pen and its windmill are built once its pieces are up (see
-		/// CityBuilder)
+		/// Adds the pieces of a farm built along with the city - its farmhouse's and apiary's designs, its carts, its
+		/// signpost and its fields' plants. Its fields' fences, its pen and its windmill are built once its pieces are up
+		/// (see CityBuilder)
 		/// </summary>
 		/// <param name="farm">The farm</param>
 		/// <param name="farmhouse">The farmhouse's design, or null</param>
-		private void AddFarm(CityFarms.Farm farm, VillageBlueprints.Design farmhouse)
+		/// <param name="apiary">The apiary's design, or null</param>
+		private void AddFarm(CityFarms.Farm farm, VillageBlueprints.Design farmhouse, VillageBlueprints.Design apiary)
 		{
 			foreach (CityFarms.Thing thing in farm.Things)
 			{
@@ -701,6 +703,12 @@ namespace VikingVillages
 						if (farmhouse != null)
 						{
 							AddDesign(farmhouse, thing.Center, thing.Yaw, thing.Level, -1, null);
+						}
+						break;
+					case CityFarms.Kind.Apiary:
+						if (apiary != null)
+						{
+							AddDesign(apiary, thing.Center, thing.Yaw, thing.Level, -1, null);
 						}
 						break;
 					case CityFarms.Kind.Cart:

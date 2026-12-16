@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The designs a city is built from, read from Blueprints\Cities\Plains (see VillageBlueprints) and sorted by what
 	/// they are by their file names - the plaza, the gate, the tower, the wall piece, the wall piece with stairs up to the
-	/// walkway and the farmhouse, and every other design one of the city's buildings, the taverns and barracks among
-	/// them. A building with no design yet is left
+	/// walkway, the farmhouse and the apiary, and every other design one of the city's buildings, the taverns and barracks
+	/// among them. A building with no design yet is left
 	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
 	/// its lowest, the ground to paint dirt with 1x1 wood floors in that layer, and the ground to pave with those with a
 	/// 1x1 grausten floor right under them, none of which is built (see TakeGroundMarkers)
@@ -24,6 +24,7 @@ namespace VikingVillages
 		internal const string WallName = "Wall_Segment";
 		internal const string StairsName = "Wall_Stairs";
 		internal const string FarmhouseName = "Farmhouse";
+		internal const string ApiaryName = "Apiary";
 		internal const string TavernName = "Tavern";
 		internal const string BarracksName = "Barracks";
 
@@ -98,6 +99,7 @@ namespace VikingVillages
 		public VillageBlueprints.Design Wall;
 		public VillageBlueprints.Design Stairs;
 		public VillageBlueprints.Design Farmhouse;
+		public VillageBlueprints.Design Apiary;
 		public List<VillageBlueprints.Design> Buildings = new List<VillageBlueprints.Design>();
 
 		/// <summary>
@@ -193,6 +195,10 @@ namespace VikingVillages
 				else if (Is(name, FarmhouseName))
 				{
 					designs.Farmhouse = design;
+				}
+				else if (Is(name, ApiaryName))
+				{
+					designs.Apiary = design;
 				}
 				else
 				{

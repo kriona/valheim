@@ -30,6 +30,7 @@ namespace VikingVillages.Tests
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse));
 				Assert.Equal(CityFarms.Fields.Length, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Field).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Pen));
+				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Apiary));
 				Assert.Equal(CityFarms.WindmillCount, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Windmill).Count);
 				Assert.Equal(2, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Cart).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Signpost));
@@ -153,8 +154,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a dirt path leads from each farmhouse, field, pen and windmill to its farm's stone path, ending on it,
-		/// and that the dirt stops at a field's and pen's fence
+		/// Checks that a dirt path leads from each farmhouse, field, pen, apiary and windmill to its farm's stone path,
+		/// ending on it, and that the dirt stops at a field's and pen's fence
 		/// </summary>
 		[Fact]
 		public void LaysFarmPaths()
@@ -163,7 +164,7 @@ namespace VikingVillages.Tests
 			int wanted = 0;
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
-				wanted += farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse || thing.Kind == CityFarms.Kind.Field || thing.Kind == CityFarms.Kind.Pen || thing.Kind == CityFarms.Kind.Windmill).Count;
+				wanted += farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse || thing.Kind == CityFarms.Kind.Field || thing.Kind == CityFarms.Kind.Pen || thing.Kind == CityFarms.Kind.Apiary || thing.Kind == CityFarms.Kind.Windmill).Count;
 				foreach (CityFarms.Thing thing in farm.Things)
 				{
 					if (thing.Kind == CityFarms.Kind.Field)

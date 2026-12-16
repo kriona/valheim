@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Lays out the farm outside each of a city's first FarmCount gates - a stone path running straight out from the
 	/// gate's road, its farmhouse beside the path closest to the gate, its fields of onions, barley and flax, a lox pen,
-	/// WindmillCount windmills, two carts and a signpost - each placed on the free ground nearest the gate and
-	/// the path, in the city's coordinates (see CityLayout)
+	/// an apiary of beehives, WindmillCount windmills, two carts and a signpost - each placed on the free ground nearest
+	/// the gate and the path, in the city's coordinates (see CityLayout)
 	/// </summary>
 	/// <remarks>
 	/// A field is sized by its plants, rows and columns of them at its crop's spacing, and fenced with room to walk
@@ -38,6 +38,7 @@ namespace VikingVillages
 			Farmhouse,
 			Field,
 			Pen,
+			Apiary,
 			Windmill,
 			Cart,
 			Signpost
@@ -536,12 +537,13 @@ namespace VikingVillages
 		/// <param name="farmhouse">Half the farmhouse's design, across and along, and the way its doors face, or a zero
 		/// half when there's none</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
+		/// <param name="apiary">Half the apiary's design, across and along, or a zero half when there's none</param>
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
 		/// <param name="heights">How tall the walls, towers and farmhouse stand, for what shelters the windmills</param>
 		/// <param name="ground">The world's height at a point in the city's coordinates, from the city's height, for the
 		/// farms' terraces, or null to lay them on one terrace at the city's height</param>
 		/// <returns>The farms, one for each of those gates</returns>
-		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, Heights heights, System.Func<Vector2, float> ground = null)
+		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, Vector2 apiary, System.Func<string, float> spacing, Heights heights, System.Func<Vector2, float> ground = null)
 		{
 			List<Farm> farms = new List<Farm>();
 			List<CityLayout.Box> taken = new List<CityLayout.Box>();
@@ -549,7 +551,7 @@ namespace VikingVillages
 			for (int i = 0; i < Mathf.Min(walls.Gates.Length, FarmCount); i++)
 			{
 				int side = GateSide(walls, walls.Gates[i]);
-				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken, ground, heights, talls);
+				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, apiary, spacing, taken, ground, heights, talls);
 				farms.Add(farm);
 				taken.Add(farm.Box.Grow(Gap));
 			}
@@ -776,8 +778,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmills, carts and signpost, each on the free spot nearest the gate and the path, and on its terraces. The windmills stay within
-		/// the ground the farmhouse, fields and pen spread across while there's room, so they don't stand far out
+		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, apiary, carts, signpost and
+		/// windmills, each on the free spot nearest the gate and the path, and on its terraces. The windmills stay within
+		/// the ground the rest spread across while there's room, so they don't stand far out
 		/// </summary>
 		/// <param name="walls">The city's walls</param>
 		/// <param name="side">The gate's side</param>
@@ -785,13 +788,14 @@ namespace VikingVillages
 		/// <param name="start">How far out from the walls' line the farm starts</param>
 		/// <param name="farmhouse">Half the farmhouse's design, across and along</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
+		/// <param name="apiary">Half the apiary's design, across and along, or a zero half when there's none</param>
 		/// <param name="spacing">The spacing of a crop's plants, by its key</param>
 		/// <param name="taken">The ground other farms take, kept clear</param>
 		/// <param name="ground">The world's height at a point, from the city's height, or null for flat ground</param>
 		/// <param name="heights">How tall the farmhouse stands</param>
 		/// <param name="talls">What stands tall around the farms, which its farmhouse and windmills are added to</param>
 		/// <returns>The farm</returns>
-		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground, Heights heights, List<Tall> talls)
+		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, Vector2 apiary, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground, Heights heights, List<Tall> talls)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 along = CityWalls.AxisOf(side);
@@ -808,6 +812,10 @@ namespace VikingVillages
 				things.Add(new Thing { Kind = Kind.Field, Field = field, Spacing = gap, Half = half });
 			}
 			things.Add(new Thing { Kind = Kind.Pen, Half = FarmPens.BigHalf });
+			if (apiary.sqrMagnitude > 0f)
+			{
+				things.Add(new Thing { Kind = Kind.Apiary, Half = apiary });
+			}
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Signpost, Half = SignpostHalf });

@@ -57,6 +57,7 @@ namespace VikingVillages.Tests
 			CityDesigns designs = new CityDesigns();
 			designs.Plaza = Fires(CityLayoutTests.Design("Plaza"));
 			designs.Farmhouse = Fires(CityLayoutTests.Design("Farmhouse"));
+			designs.Apiary = Fires(CityLayoutTests.Design("Apiary"));
 			designs.Wall = Fires(CityLayoutTests.Design("Wall_Segment"));
 			designs.Gate = Fires(CityLayoutTests.Design("Gate"));
 			designs.Tower = Fires(CityLayoutTests.Design("Tower"));
@@ -136,7 +137,7 @@ namespace VikingVillages.Tests
 		public void StandsEveryDesignsLanternsOnTheGround()
 		{
 			CityDesigns designs = Designs();
-			List<VillageBlueprints.Design> all = new List<VillageBlueprints.Design>(designs.Buildings) { designs.Plaza, designs.Farmhouse, designs.Wall, designs.Gate, designs.Tower, designs.Stairs };
+			List<VillageBlueprints.Design> all = new List<VillageBlueprints.Design>(designs.Buildings) { designs.Plaza, designs.Farmhouse, designs.Apiary, designs.Wall, designs.Gate, designs.Tower, designs.Stairs };
 			int lanterns = 0;
 			foreach (VillageBlueprints.Design design in all)
 			{

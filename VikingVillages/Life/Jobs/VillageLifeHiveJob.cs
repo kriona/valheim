@@ -376,5 +376,212 @@ namespace VikingVillages
 			}
 			return(taken);
 		}
+
+		/// <summary>
+		/// The honey's prefab
+		/// </summary>
+		private const string HoneyPrefab = "Honey";
+
+		/// <summary>
+		/// Below how much honey in the city's chests its Brewer goes round the beehives before any is full, and the least
+		/// the hives have to hold between them for that round
+		/// </summary>
+		internal const int HoneyLow = 20;
+		internal const int HoneyRoundLeast = 8;
+
+		/// <summary>
+		/// How often a city's Brewer looks at the beehives for a round of them, in seconds
+		/// </summary>
+		private const float HoneyCheckInterval = 15f;
+
+		/// <summary>
+		/// When the viking next looks at the beehives for a round of them, by Time.time
+		/// </summary>
+		private float nextHoneyCheck;
+
+		/// <summary>
+		/// Finds a round of the city's beehives for its Brewer to take the honey from - those at the Brewery and on the
+		/// farms' apiaries - by day, once one of them is full or the chests run low on honey (see HoneyRoundDue)
+		/// </summary>
+		/// <returns>The job, or null when no round is due or no hive's honey can be taken</returns>
+		private Job FindBrewerHoneyWork()
+		{
+			if (village == null || !village.IsCity() || Time.time < nextHoneyCheck || IsNight() || IsDusk())
+			{
+				return(null);
+			}
+			nextHoneyCheck = Time.time + HoneyCheckInterval;
+			int inHives = 0;
+			bool anyFull = false;
+			foreach (Beehive hive in LoadedHives())
+			{
+				ZNetView view = ((hive != null) ? hive.m_nview : null);
+				if (view == null || !view.IsValid() || !village.OwnsPiece(view.transform.position))
+				{
+					continue;
+				}
+				int level = hive.GetHoneyLevel();
+				inHives += level;
+				anyFull = (anyFull || level >= hive.m_maxHoney);
+			}
+			if (!HoneyRoundDue(anyFull, Stored(HoneyPrefab, UsableChests()), inHives) || FindHive() == null)
+			{
+				return(null);
+			}
+			return(new HoneyJob(this));
+		}
+
+		/// <summary>
+		/// Checks whether a city's Brewer goes round the beehives - once one is full, since a full hive makes no more until
+		/// its honey is taken, or once the chests hold less than HoneyLow and the hives HoneyRoundLeast between them
+		/// </summary>
+		/// <param name="anyFull">Whether a hive is full of honey</param>
+		/// <param name="stored">How much honey the city's chests hold</param>
+		/// <param name="inHives">How much honey the hives hold between them</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoneyRoundDue(bool anyFull, int stored, int inHives)
+		{
+			return(anyFull || (stored < HoneyLow && inHives >= HoneyRoundLeast));
+		}
+
+		/// <summary>
+		/// A city's Brewer going round the city's beehives by day, nearest first, taking the honey from each that holds
+		/// any, until none is left that it can carry and a chest has room for - then the honey it carries is put away as
+		/// loot, in the Brewery's honey chest
+		/// </summary>
+		/// <remarks>
+		/// When an enemy comes for it or it's hurt outside the city, UpdateFlee runs it home for help
+		/// </remarks>
+		private class HoneyJob : Job
+		{
+			private Beehive hive;
+			private ZDOID hiveId;
+			private float takeAt = -1f;
+			private int taken;
+			private int hives;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			public HoneyJob(VillageLife owner) : base(owner)
+			{
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>Its name and the honey taken so far</returns>
+			public override string Describe()
+			{
+				return("Honey, " + taken + " taken from " + hives + " beehives");
+			}
+
+			/// <summary>
+			/// Checks whether the beehive it's after is outside the city's walls, like one on a farm's apiary
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public override bool Outing()
+			{
+				return(hive != null && !life.village.Contains(hive.transform.position));
+			}
+
+			/// <summary>
+			/// Walks to the nearest beehive with honey in it and takes the honey, one after another - leaving a hive it
+			/// can't get to alone, and heading home as soon as an enemy comes near
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once no hive is left to take honey from, or it's dusk</returns>
+			public override bool Tick(float dt)
+			{
+				if (IsNight() || IsDusk())
+				{
+					return(true);
+				}
+				if (!life.village.Contains(life.transform.position) && life.DangerNear(life.transform.position))
+				{
+					life.fleeing = true;
+					return(true);
+				}
+				if (hive == null || hive.m_nview == null || !hive.m_nview.IsValid() || hive.GetHoneyLevel() <= 0)
+				{
+					Release();
+					hive = life.FindHive();
+					if (hive == null)
+					{
+						return(true);
+					}
+					hiveId = hive.m_nview.GetZDO().m_uid;
+					life.ClaimWork(hiveId);
+					life.UpdateOuting(Outing());
+					takeAt = -1f;
+					return(false);
+				}
+				if (takeAt >= 0f)
+				{
+					if (Time.time < takeAt)
+					{
+						return(false);
+					}
+					int got = life.TakeHoney(hive);
+					if (got > 0)
+					{
+						taken += got;
+						hives++;
+					}
+					else
+					{
+						// Honey it couldn't take, so it doesn't come back to the hive over and over
+						life.Avoid(hive.m_nview);
+					}
+					Release();
+					hive = null;
+					return(false);
+				}
+				if (Utils.DistanceXZ(hive.transform.position, life.transform.position) > ChestReach)
+				{
+					life.Go(dt, hive.transform.position, ChestReach, false);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(hive.m_nview);
+						Release();
+						hive = null;
+					}
+					return(false);
+				}
+				life.Face(hive.transform.position);
+				VikingPoses.Interact(life.humanoid);
+				Worked();
+				takeAt = Time.time + ReachTime;
+				return(false);
+			}
+
+			/// <summary>
+			/// Lets go of the beehive it was after
+			/// </summary>
+			private void Release()
+			{
+				if (hiveId != ZDOID.None)
+				{
+					life.ReleaseWork(hiveId);
+					hiveId = ZDOID.None;
+				}
+			}
+
+			/// <summary>
+			/// Lets go of the beehive it was after, keeping the honey it took to put away, and writes to the log how much it
+			/// took from how many hives
+			/// </summary>
+			public override void End()
+			{
+				Release();
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Honey: " + TestLog.Name(life.humanoid) + " took " + taken + " honey from " + hives + " beehives on day " + EnvMan.instance.GetDay() + (life.fleeing ? ", heading home from danger" : ""));
+				}
+				TestLog.Count("Honey rounds, by honey taken", ((taken <= 0) ? "none" : ((taken < 20) ? "1-19" : ((taken < 40) ? "20-39" : "40 or more"))));
+			}
+		}
 	}
 }

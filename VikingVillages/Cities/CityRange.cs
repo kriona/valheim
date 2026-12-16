@@ -42,6 +42,7 @@ namespace VikingVillages
 					return(Range.Anywhere);
 				case CityProfessions.Profession.Jarl:
 				case CityProfessions.Profession.Baker:
+				case CityProfessions.Profession.Brewer:
 				case CityProfessions.Profession.Chef:
 				case CityProfessions.Profession.Farmer:
 				case CityProfessions.Profession.FarmGuard:

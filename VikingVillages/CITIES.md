@@ -152,6 +152,7 @@ What the design takes for granted unless you say otherwise:
   - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)
   - Flax: a 5x10 field for now, to be tuned in play
   - A lox pen, if there's still room after the fields (no hens) - its lox are the city's livestock, tamed as they spawn like a farm's (see [Farms](LOGIC.md#farms-1) and [Livestock](LOGIC.md#livestock) in LOGIC.md)
+  - An apiary of 8 beehives, for the Brewery's mead
   - 5 windmills, spread out so nothing blocks the wind around their sails, without going out past the fields (see [Cities](LOGIC.md#cities))
   - A farmhouse closer to the gate, not in the way of the road out, with its chests (see [Farmer](#farmer))
   - 2 carts, which the Farm Guards look after
@@ -410,17 +411,18 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 ### Brewer
 
-NPC. Stays in the city, is married, sleeps in the Brewery's house.
+NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 
 - With enough mead (the barracks' mead chest full), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
 - Work:
   - Get cloudberries from the Bakery - only what the Baker can spare, leaving the cloudberries the Baker will cook with that day
   - Brew meads
+  - Take the honey from the Brewery's beehives and the farms' apiaries, once a hive is full or the honey runs low (see [Brew](JOBS.md#brew) in JOBS.md)
   - End of shift, and whenever the mead chest fills: deliver mead
 - Fermenters: mead takes 1.33 days to mature, so it's brewed on a 2-day rotation - set to ferment on day 1, taken out on day 2. The Brewery has 4 fermenters; a new city starts with 2 brewing medium healing mead and 2 medium stamina mead, one of each at 0 seconds and the other at 1,800 seconds
 - The Brewer keeps the fermenters alternating - 2 done one day, the other 2 the next - and waits to use a free fermenter when starting it then would break the pattern
 - The Brewer only uses the Brewery's fermenters - the taverns' are for decoration
-- A full chest means its ingredients aren't gathered - with enough honey, the Foragers needn't harvest the hives
+- A full chest means its ingredients aren't gathered - with the honey chest full, no one takes the hives' honey
 - Brewery chests:
   - 1 chest of honey and raspberries - starts with 1 stack each
   - 1 chest of bloodbags, dandelions and yellow mushrooms - starts with 1 stack each
