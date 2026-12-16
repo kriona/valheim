@@ -97,8 +97,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="near">The only chests it takes what the meal takes from, like those by a cook's stations while
 		/// its food cooks (see CookJob), or null for all the village's chests the viking may use</param>
-		/// <returns>The job, or null when there's no free meal station, nothing it can make, or someone else is at
-		/// it</returns>
+		/// <returns>The job, or null when the viking stands off its navmesh (see OffItsNavmesh), there's no free meal
+		/// station, nothing it can make, or someone else is at it</returns>
 		private MealJob FindMealWork(List<Container> near = null)
 		{
 			bool city = (village != null && village.IsCity());
@@ -112,6 +112,13 @@ namespace VikingVillages
 			if (IsNight() || IsDusk() || ObjectDB.instance == null)
 			{
 				NoteMealMiss(noteMiss, "dusk or night");
+				return(null);
+			}
+			// Stranded off its navmesh, like partway up a ladder, its walk to the chests can only fail and leave them alone
+			// for a while, so it looks again once it's back on it rather than waiting out the time between looks
+			if (OffItsNavmesh())
+			{
+				NoteMealMiss(noteMiss, "off its navmesh");
 				return(null);
 			}
 			nextMealCheck = Time.time + MealCheckInterval;
