@@ -6,7 +6,12 @@ namespace Kriona.Shared
 	/// <summary>
 	/// Finds a key the mod acts on this frame not pressed for the game (see KeyClaims)
 	/// </summary>
+	/// <remarks>
+	/// Both patches run after every other mod's postfixes, since Jotunn's on the button reads set the result from the
+	/// game's own read again
+	/// </remarks>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetKeyDown))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class KeyClaimsKeyPatch
 	{
 		/// <summary>
@@ -37,6 +42,7 @@ namespace Kriona.Shared
 	/// the emote wheel's on T, the Forsaken Power's on F
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class KeyClaimsButtonPatch
 	{
 		/// <summary>

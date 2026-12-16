@@ -59,22 +59,24 @@ namespace CraftingSearch.Search
 	/// <summary>
 	/// Finds a game button not just pressed while the search box is typed in
 	/// </summary>
+	/// <remarks>
+	/// The typing patches are postfixes that run after every other mod's, since Jotunn's postfixes on the button reads
+	/// set the result from the game's own read, which a prefix skipping it doesn't stop
+	/// </remarks>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingButtonDownPatch
 	{
 		/// <summary>
 		/// Reports the button as not pressed while the box is typed in
 		/// </summary>
 		/// <param name="__result">Whether it was just pressed</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(ref bool __result)
+		private static void Postfix(ref bool __result)
 		{
-			if (SearchBox.Typing)
+			if (__result && SearchBox.Typing)
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 
@@ -82,21 +84,19 @@ namespace CraftingSearch.Search
 	/// Finds a game button not held while the search box is typed in
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButton))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingButtonPatch
 	{
 		/// <summary>
 		/// Reports the button as not held while the box is typed in
 		/// </summary>
 		/// <param name="__result">Whether it's held</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(ref bool __result)
+		private static void Postfix(ref bool __result)
 		{
-			if (SearchBox.Typing)
+			if (__result && SearchBox.Typing)
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 
@@ -104,21 +104,19 @@ namespace CraftingSearch.Search
 	/// Finds a game button not just let go while the search box is typed in
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonUp))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingButtonUpPatch
 	{
 		/// <summary>
 		/// Reports the button as not let go while the box is typed in
 		/// </summary>
 		/// <param name="__result">Whether it was just let go</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(ref bool __result)
+		private static void Postfix(ref bool __result)
 		{
-			if (SearchBox.Typing)
+			if (__result && SearchBox.Typing)
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 
@@ -127,6 +125,7 @@ namespace CraftingSearch.Search
 	/// reads by key rather than by button
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetKeyDown))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingKeyDownPatch
 	{
 		/// <summary>
@@ -134,15 +133,12 @@ namespace CraftingSearch.Search
 		/// </summary>
 		/// <param name="key">The key</param>
 		/// <param name="__result">Whether it was just pressed</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(KeyCode key, ref bool __result)
+		private static void Postfix(KeyCode key, ref bool __result)
 		{
-			if (TypingKeys.Keeps(key))
+			if (__result && TypingKeys.Keeps(key))
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 
@@ -150,6 +146,7 @@ namespace CraftingSearch.Search
 	/// Finds a key not held while the search box is typed in
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetKey))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingKeyPatch
 	{
 		/// <summary>
@@ -157,15 +154,12 @@ namespace CraftingSearch.Search
 		/// </summary>
 		/// <param name="key">The key</param>
 		/// <param name="__result">Whether it's held</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(KeyCode key, ref bool __result)
+		private static void Postfix(KeyCode key, ref bool __result)
 		{
-			if (TypingKeys.Keeps(key))
+			if (__result && TypingKeys.Keeps(key))
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 
@@ -173,6 +167,7 @@ namespace CraftingSearch.Search
 	/// Finds a key not just let go while the search box is typed in
 	/// </summary>
 	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetKeyUp))]
+	[HarmonyPriority(Priority.Last)]
 	internal static class TypingKeyUpPatch
 	{
 		/// <summary>
@@ -180,15 +175,12 @@ namespace CraftingSearch.Search
 		/// </summary>
 		/// <param name="key">The key</param>
 		/// <param name="__result">Whether it was just let go</param>
-		/// <returns>False to skip the game's read</returns>
-		private static bool Prefix(KeyCode key, ref bool __result)
+		private static void Postfix(KeyCode key, ref bool __result)
 		{
-			if (TypingKeys.Keeps(key))
+			if (__result && TypingKeys.Keeps(key))
 			{
 				__result = false;
-				return(false);
 			}
-			return(true);
 		}
 	}
 }
