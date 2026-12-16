@@ -438,6 +438,14 @@ namespace VikingVillages
 			public Door SkipDoor;
 			public Vector3 SkipTarget;
 			public float SkipUntil;
+
+			/// <summary>
+			/// For the log of its route's door changing while it's on a ladder run's rungs (see LogLadderRoute) - when a
+			/// "Door route:" line was last written for each door it turned to, by the door's name, and how many times its
+			/// route's door changed there since the last line
+			/// </summary>
+			public readonly Dictionary<string, float> LadderRouteLogAt = new Dictionary<string, float>();
+			public int LadderRouteTurns;
 		}
 
 		/// <summary>
@@ -1016,7 +1024,19 @@ namespace VikingVillages
 			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove || Vector3.Distance(position, state.RouteFrom) > QuietRouteMove)
 			{
 				long routeStart = PerfLog.Start();
+				Door before = state.RouteDoor;
+				int beforeSide = state.RouteSide;
+				// On a ladder run's rungs, in a test run or debug mode, the route's reasons are noted for the log
+				LadderRuns.Ladder rungs = default(LadderRuns.Ladder);
+				bool onRungs = ((TestLog.On || Player.m_debugMode) && LadderLinks.OverLadder(position, out rungs));
+				routeNotes = (onRungs ? routeNoteList : null);
+				routeNoteList.Clear();
 				bool quiet = FindRoute(state, viking, position, target);
+				routeNotes = null;
+				if (onRungs && (state.RouteDoor != before || (before != null && state.RouteSide != beforeSide)))
+				{
+					LogLadderRoute(state, viking, rungs, target, before, beforeSide);
+				}
 				PerfLog.End(PerfLog.LifeGroup, "doors: find route", routeStart);
 				state.RouteTarget = target;
 				state.RouteFrom = position;
@@ -2006,18 +2026,24 @@ namespace VikingVillages
 			FindDoors(target, DoorRange);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the target", part);
 			FindRooms(target, targetRooms);
-			targetRooms.RemoveAll((Room room) => !room.Info.Gate && NoWayUpInto(room, target));
+			targetRooms.RemoveAll((Room room) => !room.Info.Gate && LeftOut(room, "the target's floor has no way up into it", NoWayUpInto(room, target)));
 			int seenIn = targetRooms.Count;
 			FindHouseRooms(target, targetRooms, null);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the target's rooms", part);
+			if (routeNotes != null)
+			{
+				NoteRoute("its rooms: " + DescribeRooms(vikingRooms) + "; the target's rooms: " + DescribeRooms(targetRooms) + ((targetRooms.Count > seenIn) ? ", " + (targetRooms.Count - seenIn) + " of them its house's, by the house's doors" : ""));
+			}
 			if (vikingRooms.Count == 0 && targetRooms.Count == 0)
 			{
+				NoteRoute("neither it nor the target in a room");
 				return(true);
 			}
 			bool together = (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || InSight(position, target, null)));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: in the same room or sight", part);
 			if (together)
 			{
+				NoteRoute("in the target's room or in sight of it");
 				return(false);
 			}
 			// Between floors, the viking upstairs over the target's room walks down to it, and the viking in the room
@@ -2025,10 +2051,12 @@ namespace VikingVillages
 			// leaving its own
 			if (vikingRooms.Count > 0 && targetRooms.Count > 0 && StandsOverAny(position, targetRooms))
 			{
+				NoteRoute("standing over the target's room");
 				return(false);
 			}
 			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: leaving or going in", part);
+			NoteRoute(leaving ? "leaving its rooms" : "going into the target's rooms");
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
 			LeaveOutDoors(rooms, leaving, state, walker, viking, position, target);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
@@ -2038,6 +2066,7 @@ namespace VikingVillages
 			bool houseDoors = DoorGeometry.TriesHouseDoors(leaving, seenIn, rooms.Count);
 			if (houseDoors)
 			{
+				NoteRoute("every door of the target's rooms left out, so going in by its house's outer doors");
 				FindHouseRooms(target, rooms, null);
 				LeaveOutDoors(rooms, false, state, walker, viking, position, target);
 				part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the house's outer doors", part);
@@ -2046,6 +2075,7 @@ namespace VikingVillages
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: picking the door", part);
 			if (pick < 0)
 			{
+				NoteRoute("no door left to go through");
 				return(false);
 			}
 			state.RouteDoor = rooms[pick].Door;
@@ -2069,10 +2099,96 @@ namespace VikingVillages
 			PerfLog.End(PerfLog.LifeGroup, "doors: route: the house's outer door", part);
 			if (outer >= 0)
 			{
+				NoteRoute("going in by its house's outer door first");
 				state.RouteDoor = houseRooms[outer].Door;
 				state.RouteSide = outerSide;
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Where a viking's route notes why it goes through the door it does (see FindRoute), for the log of a route's
+		/// door changing on a ladder run's rungs (see LogLadderRoute) - routeNoteList while it's noted, or null while it
+		/// isn't
+		/// </summary>
+		private static List<string> routeNotes;
+		private static readonly List<string> routeNoteList = new List<string>();
+
+		/// <summary>
+		/// Notes a step of a viking's route (see routeNotes), while the route is noted
+		/// </summary>
+		/// <param name="note">The step</param>
+		private static void NoteRoute(string note)
+		{
+			if (routeNotes != null)
+			{
+				routeNotes.Add(note);
+			}
+		}
+
+		/// <summary>
+		/// Notes a room's door left out of a viking's route and why (see routeNotes), while the route is noted
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="why">Why its door is left out</param>
+		/// <param name="leftOut">Whether it's left out</param>
+		/// <returns>Whether it's left out</returns>
+		private static bool LeftOut(Room room, string why, bool leftOut)
+		{
+			if (leftOut && routeNotes != null)
+			{
+				routeNotes.Add(DoorName(room.Door) + " left out - " + why);
+			}
+			return(leftOut);
+		}
+
+		/// <summary>
+		/// Describes rooms for the log, by their doors and the side of each the room is on
+		/// </summary>
+		/// <param name="rooms">The rooms</param>
+		/// <returns>The words, like "the door at (...) side 1", or "none"</returns>
+		private static string DescribeRooms(List<Room> rooms)
+		{
+			if (rooms.Count == 0)
+			{
+				return("none");
+			}
+			return(string.Join(", ", rooms.ConvertAll((Room room) => DoorName(room.Door) + " side " + room.Side)));
+		}
+
+		/// <summary>
+		/// How often a "Door route:" line is written for a viking's route turning to the same door on a ladder run's
+		/// rungs, in seconds (see LogLadderRoute)
+		/// </summary>
+		private const float LadderRouteLogInterval = 5f;
+
+		/// <summary>
+		/// Writes to the log a viking's route changing doors while it's on a ladder run's rungs, with why it goes through
+		/// the door it does (see routeNotes) - at most every LadderRouteLogInterval seconds for each door it turns to,
+		/// telling how many times it changed since the last line - and counts each change
+		/// </summary>
+		/// <param name="state">The viking's state, with the route it turned to</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="target">Where it's heading</param>
+		/// <param name="before">The door its route went through before, or null</param>
+		/// <param name="beforeSide">The side of that door it came from</param>
+		private static void LogLadderRoute(VikingState state, Character viking, LadderRuns.Ladder link, Vector3 target, Door before, int beforeSide)
+		{
+			TestLog.Count("Route doors changed on a ladder run's rungs", ((state.RouteDoor != null) ? "to a door" : "to no door"));
+			state.LadderRouteTurns++;
+			string to = ((state.RouteDoor != null) ? DoorName(state.RouteDoor) + " from side " + state.RouteSide : "no door");
+			if (state.LadderRouteLogAt.TryGetValue(to, out float at) && Time.time - at < LadderRouteLogInterval)
+			{
+				return;
+			}
+			state.LadderRouteLogAt[to] = Time.time;
+			string from = ((before != null) ? DoorName(before) + " from side " + beforeSide : "no door");
+			string turns = ((state.LadderRouteTurns > 1) ? ", its route's door changing " + state.LadderRouteTurns + " times on the rungs since its last line" : "");
+			state.LadderRouteTurns = 0;
+			Vector3 feet = viking.transform.position;
+			float along = LadderRuns.Along(link, feet, out float side);
+			Plugin.Log.LogInfo("Door route: " + TestLog.Name(viking, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + ", " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side, walking to " + target.ToString("F1") + ", turns from " + from + " to " + to + turns + " - " + string.Join("; ", routeNoteList));
 		}
 
 		/// <summary>
@@ -2096,18 +2212,18 @@ namespace VikingVillages
 			if (state.SkipDoor != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove && (GetInfo(state.SkipDoor).Gate || AnyWingOpen(state.SkipDoor)))
 			{
 				Door skip = state.SkipDoor;
-				rooms.RemoveAll((Room room) => room.Door == skip);
+				rooms.RemoveAll((Room room) => LeftOut(room, "it went back and forth through it", room.Door == skip));
 			}
 			if (leaving)
 			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position, walker) || PathBackIn(room, target) || PathLeavesAnotherWay(room, position, target, walker, viking)));
+				rooms.RemoveAll((Room room) => !room.Info.Gate && (LeftOut(room, "its room's floor has no way down from it", NoWayDown(room, position, walker)) || LeftOut(room, "its walk on leads back in", PathBackIn(room, target)) || LeftOut(room, "its own path leaves the room another way", PathLeavesAnotherWay(room, position, target, walker, viking))));
 			}
 			else
 			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
-				rooms.RemoveAll((Room room) => NoWayToDoor(room, position, walker));
+				rooms.RemoveAll((Room room) => !room.Info.Gate && LeftOut(room, "its walk on leads back out", PathBackOut(room, target)));
+				rooms.RemoveAll((Room room) => LeftOut(room, "no way to its point before it", NoWayToDoor(room, position, walker)));
 			}
-			rooms.RemoveAll((Room room) => DoorOnOtherFloor(room, position, target, walker, viking));
+			rooms.RemoveAll((Room room) => LeftOut(room, "it stands wholly on another floor", DoorOnOtherFloor(room, position, target, walker, viking)));
 		}
 
 		/// <summary>

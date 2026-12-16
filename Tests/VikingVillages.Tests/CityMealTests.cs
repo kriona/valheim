@@ -52,5 +52,23 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.CityMealCrafts(sourceRoom, batch, spareCrafts, weightRoom, craftWeight, VillageLife.CityMealCraftsMost));
 		}
+
+		/// <summary>
+		/// Checks that a viking fetching a meal's makings waits by a chest holding them that another has open until it
+		/// has waited MealBusyWait in all, and never when no such chest is found
+		/// </summary>
+		/// <param name="busyFound">Whether a chest holding the ingredient is open by another</param>
+		/// <param name="waited">How long it has waited in the job, in seconds</param>
+		/// <param name="expected">Whether it waits</param>
+		[Theory]
+		[InlineData(true, 0f, true)]
+		[InlineData(true, 19.9f, true)]
+		[InlineData(true, 20f, false)]
+		[InlineData(true, 45f, false)]
+		[InlineData(false, 0f, false)]
+		public void MealWaitsForBusyChestUpToItsLimit(bool busyFound, float waited, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.MealWaitsForBusyChest(busyFound, waited));
+		}
 	}
 }

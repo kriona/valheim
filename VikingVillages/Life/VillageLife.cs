@@ -1746,10 +1746,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The chest the viking has open, and when it closes it
+		/// The chest the viking has open, when it closes it, and since when it has had it open, in Time.time seconds -
+		/// each reach into it keeping it open longer
 		/// </summary>
 		private Container openChest;
 		private float closeChestAt;
+		private float openChestSince;
 
 		/// <summary>
 		/// The chests and loot the viking couldn't get to, and until when it leaves each alone
@@ -2208,6 +2210,7 @@ namespace VikingVillages
 			if (openChest != chest)
 			{
 				VillageSignals.SendEffect(VillageSignals.ChestOpenEffect, chest.m_nview.GetZDO().m_uid);
+				openChestSince = Time.time;
 			}
 			openChest = chest;
 			closeChestAt = Time.time + ChestOpenTime;

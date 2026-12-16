@@ -489,7 +489,9 @@ namespace VikingVillages
 					busySince = Time.time;
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, which another viking or a player has open, to put away " + carried.m_stack + " " + TestLog.ItemName(carried) + " - no chest it may use takes any of it" + life.DescribeKeepers(carried));
+						string holder = life.ChestHolder(busy, out string holderKind);
+						TestLog.Count("Busy chests written to the log, by who had them open", holderKind);
+						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", to put away " + carried.m_stack + " " + TestLog.ItemName(carried) + " - no chest it may use takes any of it" + life.DescribeKeepers(carried));
 					}
 				}
 				else if (Time.time - busySince >= BusyWaitTime)

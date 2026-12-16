@@ -1518,7 +1518,7 @@ namespace VikingVillages
 			if ((zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse()) && chest != openChest)
 			{
 				kind = "open for another";
-				return("open for another viking");
+				return("open for another viking (" + ChestHolder(chest, out string _) + ")");
 			}
 			kind = "usable";
 			return(null);

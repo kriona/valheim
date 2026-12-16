@@ -55,6 +55,25 @@ namespace VikingVillages
 		internal const int CityMealCraftsMost = 10;
 
 		/// <summary>
+		/// How long a viking fetching what a meal takes waits by chests another viking or a player has open, in all, in
+		/// seconds, before it gives up on the meal (see MealWaitsForBusyChest)
+		/// </summary>
+		internal const float MealBusyWait = 20f;
+
+		/// <summary>
+		/// Checks whether a viking fetching what a meal takes, with no chest it may use holding an ingredient, waits by a
+		/// chest holding it that another viking or a player has open, rather than give up on the meal - while it has
+		/// waited less than MealBusyWait in all in the job
+		/// </summary>
+		/// <param name="busyFound">Whether a chest holding the ingredient is open by another (see BusyChestWithCraft)</param>
+		/// <param name="waited">How long it has waited by busy chests in the job, in seconds</param>
+		/// <returns>True when it waits</returns>
+		internal static bool MealWaitsForBusyChest(bool busyFound, float waited)
+		{
+			return(busyFound && waited < MealBusyWait);
+		}
+
+		/// <summary>
 		/// For the test log, why a city's Chef or Baker last looked for a meal to make and found none, or null when it
 		/// found one (see FindMealWork), and whether its last pick of work passed over the meal for another job (see
 		/// FindOwnWork)
@@ -551,6 +570,14 @@ namespace VikingVillages
 			/// cooks (see CookJob), or null for all the village's chests it may use
 			/// </summary>
 			private readonly List<Container> from;
+
+			/// <summary>
+			/// The chest holding an ingredient that another viking or a player has open, which it waits by rather than give
+			/// up on the meal (see WaitForBusyChest), or null while it isn't waiting, and how long it has waited by busy
+			/// chests in all in the job, in seconds
+			/// </summary>
+			private Container busyChest;
+			private float busyWaited;
 			private float actAt = -1f;
 			private float craftUntil = -1f;
 			private float nextRenew;
@@ -600,9 +627,11 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Writes the viking giving up on a meal with no chest it may use holding an ingredient it still needs, and
-			/// counts it by where the ingredient went - gone from the chests since it set out, or in chests it has left
-			/// alone or another has open - with how many it counted as it set out, how many the chests hold now and how many
-			/// the village holds back from its cooking stations for meals (see MealHeld)
+			/// counts it by where the ingredient went - gone from the chests since it set out, in chests it has left alone,
+			/// in chests another viking or a player has open, naming who (see ChestHolder), or in chests it doesn't fetch
+			/// from for this meal - with how many it counted as it set out, how many the chests hold now, how long it waited
+			/// by chests another had open and how many the village holds back from its cooking stations for meals (see
+			/// MealHeld)
 			/// </summary>
 			/// <param name="ingredient">The ingredient's prefab name</param>
 			/// <param name="needed">How many more of it it needs</param>
@@ -612,19 +641,100 @@ namespace VikingVillages
 				{
 					return;
 				}
-				int usable = 0;
-				foreach (Container held in life.UsableChests())
-				{
-					usable += CityChests.Held(held, ingredient);
-				}
 				int all = 0;
+				int leftAlone = 0;
+				int open = 0;
+				int notFrom = 0;
+				List<string> holders = new List<string>();
 				foreach (Container held in VillageChests(life.village))
 				{
-					all += CityChests.Held(held, ingredient);
+					int count = CityChests.Held(held, ingredient);
+					if (count <= 0)
+					{
+						continue;
+					}
+					all += count;
+					if (from != null && !from.Contains(held))
+					{
+						notFrom += count;
+					}
+					else if (life.Avoided(held.m_nview.GetZDO().m_uid))
+					{
+						leftAlone += count;
+					}
+					else if (life.OpenByOther(held))
+					{
+						open += count;
+						holders.Add(Utils.GetPrefabName(held.gameObject) + " at " + held.transform.position.ToString("F1") + " with " + count + ", " + life.ChestHolder(held, out string _));
+					}
 				}
+				string where = ((open > 0) ? " in a chest another has open" : ((leftAlone > 0) ? " in chests it has left alone" : ((notFrom > 0) ? " in chests it doesn't fetch from for this meal" : " gone from the chests")));
+				TestLog.Count("Meal ingredients gone before they were fetched, by meal, ingredient and where", plan.Prefab + ": " + ingredient + where);
 				int atStart = ((stockAtStart != null && stockAtStart.TryGetValue(ingredient, out int counted)) ? counted : -1);
-				TestLog.Count("Meal ingredients gone before they were fetched, by meal, ingredient and where", plan.Prefab + ": " + ingredient + ((all > usable) ? " in chests it can't use" : " gone from the chests"));
-				Plugin.Log.LogInfo("Meal: " + life.LogName() + " (" + Describe() + ") gives up - no chest it may use holds the " + ingredient + " it still needs, " + needed + " more, carrying " + life.CarriedCraft(ingredient) + "; it counted " + atStart + " as it set out " + (Time.time - StartedAt).ToString("F0") + "s ago, the village's chests hold " + all + " now, " + (all - usable) + " of them in chests it has left alone or another has open, and " + life.MealHeld(ingredient) + " are held back from the cooking stations for meals");
+				string openText = ((holders.Count > 0) ? " (" + string.Join("; ", holders) + ")" : "");
+				string notFromText = ((from != null) ? ", " + notFrom + " in chests it doesn't fetch from for this meal" : "");
+				string waitedText = ((busyWaited > 0f) ? ", after waiting " + busyWaited.ToString("F0") + "s by chests another had open" : "");
+				Plugin.Log.LogInfo("Meal: " + life.LogName() + " (" + Describe() + ") gives up - no chest it may use holds the " + ingredient + " it still needs, " + needed + " more, carrying " + life.CarriedCraft(ingredient) + "; it counted " + atStart + " as it set out " + (Time.time - StartedAt).ToString("F0") + "s ago, the village's chests hold " + all + " now - " + leftAlone + " in chests it has left alone, " + open + " in chests another has open" + openText + notFromText + waitedText + " - and " + life.MealHeld(ingredient) + " are held back from the cooking stations for meals");
+			}
+
+			/// <summary>
+			/// Waits by the nearest chest holding an ingredient the meal still needs that another viking or a player has
+			/// open (see BusyChestWithCraft), walking up to it first, while MealWaitsForBusyChest allows - writing to the
+			/// log as it starts waiting by a chest, and leaving the chest alone for a while, like any chest, when it can't
+			/// get to it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="ingredient">The ingredient's prefab name</param>
+			/// <returns>True while it waits, false once there's no such chest or it has waited long enough</returns>
+			private bool WaitForBusyChest(float dt, string ingredient)
+			{
+				Container busy = life.BusyChestWithCraft(ingredient, from);
+				if (!MealWaitsForBusyChest(busy != null, busyWaited))
+				{
+					EndBusyWait((busy == null) ? "no chest another had open held it any more" : "gave up after " + MealBusyWait.ToString("F0") + "s");
+					return(false);
+				}
+				if (busy != busyChest)
+				{
+					EndBusyWait("another chest was busy");
+					busyChest = busy;
+					if (TestLog.On || Player.m_debugMode)
+					{
+						string holder = life.ChestHolder(busy, out string holderKind);
+						TestLog.Count("Busy chests written to the log, by who had them open", holderKind);
+						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", for the " + ingredient + " it still needs - no chest it may use holds any, having waited " + busyWaited.ToString("F0") + "s by busy chests in this job");
+					}
+				}
+				busyWaited += dt;
+				if (!life.AtChest(busy))
+				{
+					life.GoToChest(dt, busy);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(busy.m_nview);
+						EndBusyWait("couldn't get to it");
+					}
+					return(true);
+				}
+				life.ai.StopMoving();
+				life.Face(busy.transform.position);
+				return(true);
+			}
+
+			/// <summary>
+			/// Stops waiting by a chest another viking or a player has open (see WaitForBusyChest), counting how the wait
+			/// ended
+			/// </summary>
+			/// <param name="how">How it ended, for the totals</param>
+			private void EndBusyWait(string how)
+			{
+				if (busyChest == null)
+				{
+					return;
+				}
+				TestLog.Count("Meal waits by a chest another had open, by how they ended", how);
+				busyChest = null;
 			}
 
 			/// <summary>
@@ -734,8 +844,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding something the meal takes and takes it - giving up when no chest holds it
-			/// any more, or it can't get to the chest, unless it already carries what one craft takes, which it starts on
+			/// Walks to the nearest chest holding something the meal takes and takes it - waiting by a chest holding it that
+			/// another viking or a player has open, when it's the only one (see WaitForBusyChest), and giving up when no
+			/// chest holds it any more, or it can't get to the chest, unless it already carries what one craft takes, which
+			/// it starts on
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="ingredient">The ingredient's prefab name</param>
@@ -751,13 +863,19 @@ namespace VikingVillages
 					{
 						if (!life.MissingCraft(plan, out string _, out int _))
 						{
+							EndBusyWait("it carried what one takes");
 							fetched = true;
+							return(false);
+						}
+						if (WaitForBusyChest(dt, ingredient))
+						{
 							return(false);
 						}
 						ending = "no chest held its " + ingredient;
 						LogIngredientGone(ingredient, needed);
 						return(true);
 					}
+					EndBusyWait("a chest was free");
 				}
 				if (!life.AtChest(chest))
 				{
@@ -820,6 +938,7 @@ namespace VikingVillages
 				{
 					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + ((from != null) ? " while food cooked" : "") + ": " + (ending ?? "stopped for other work"));
 				}
+				EndBusyWait("the job ended");
 				life.SetCrafting(0);
 				if (cauldron != null)
 				{

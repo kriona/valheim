@@ -158,6 +158,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log who has open a chest the viking finds open by another (see OpenByOther) - each other
+		/// viking this client runs that has it open, with its job and how long it has had it open, the local player with
+		/// it open, or another player standing at it - or that it's marked in use with none of them holding it
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="kind">Set to the short form, for the totals - "a viking", "a player" or "no one"</param>
+		/// <returns>The words, like "open by Astrid at (...) (Loot) for 2s"</returns>
+		internal string ChestHolder(Container chest, out string kind)
+		{
+			List<string> holders = new List<string>();
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other != this && other.openChest == chest)
+				{
+					holders.Add(TestLog.Name(other.humanoid, "F1") + " (" + other.LogJobName() + ") for " + (Time.time - other.openChestSince).ToString("F0") + "s");
+				}
+			}
+			kind = ((holders.Count > 0) ? "a viking" : "no one");
+			if (InventoryGui.instance != null && InventoryGui.instance.m_currentContainer == chest)
+			{
+				holders.Add("the local player");
+			}
+			else if (HeldByPlayer(chest))
+			{
+				holders.Add("a player standing at it");
+			}
+			if (kind == "no one" && holders.Count > 0)
+			{
+				kind = "a player";
+			}
+			if (holders.Count == 0)
+			{
+				return("marked in use with no viking this client runs or player holding it");
+			}
+			return("open by " + string.Join(", ", holders));
+		}
+
+		/// <summary>
 		/// Finds the nearest of the village's chests with room for an item that the viking would use but for another
 		/// viking or a player having it open (see OpenByOther) - not one it's leaving alone after it couldn't get to it
 		/// </summary>

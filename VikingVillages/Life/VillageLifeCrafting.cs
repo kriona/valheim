@@ -410,6 +410,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the nearest of the village's chests holding an ingredient that the viking would use but for another
+		/// viking or a player having it open (see OpenByOther) - not one it's leaving alone after it couldn't get to it
+		/// </summary>
+		/// <param name="name">The ingredient's prefab name</param>
+		/// <param name="from">The chests to look in, or null for all the village's chests</param>
+		/// <returns>The chest, or null when there's none</returns>
+		private Container BusyChestWithCraft(string name, List<Container> from = null)
+		{
+			return(Nearest(((from != null) ? from : VillageChests(village)).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid() && IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest) && CityChests.Held(chest, name) > 0)));
+		}
+
+		/// <summary>
 		/// Takes an ingredient out of a chest the viking has reached, as many as it needs and can carry, to carry for
 		/// crafting
 		/// </summary>
