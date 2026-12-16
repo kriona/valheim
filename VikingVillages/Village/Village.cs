@@ -274,6 +274,18 @@ namespace VikingVillages
 		private float nextGatherCheck;
 
 		/// <summary>
+		/// The village's other fires that burn wood as last found, like the fire pits and hearths of its houses, and when to
+		/// look for them again
+		/// </summary>
+		private List<Fireplace> otherFires = new List<Fireplace>();
+		private float nextOtherFireCheck;
+
+		/// <summary>
+		/// The wood fires burn
+		/// </summary>
+		private const string FireWood = "Wood";
+
+		/// <summary>
 		/// On a farm's generator, its village's fire - its prefab, where it stands and which way it faces - so it can be
 		/// built back when it's destroyed
 		/// </summary>
@@ -1259,6 +1271,41 @@ namespace VikingVillages
 			PerfLog.End(PerfLog.FindGroup, "the village's gathering fires", start);
 			gatherFires = fires;
 			return(gatherFires);
+		}
+
+		/// <summary>
+		/// Lists the village's loaded fires that burn wood other than those its vikings gather at (see GatherFires) - the
+		/// fire pits and hearths of its houses and the fires players built in it, in it or inside one of its houses, but for
+		/// a city's Player House's and any village's own fire - looking again every FireCheckInterval seconds
+		/// </summary>
+		/// <returns>The fires, which aren't to be changed</returns>
+		public List<Fireplace> OtherFires()
+		{
+			if (Time.time < nextOtherFireCheck)
+			{
+				otherFires.RemoveAll((Fireplace found) => found == null);
+				return(otherFires);
+			}
+			nextOtherFireCheck = Time.time + FireCheckInterval;
+			List<Fireplace> gathering = GatherFires();
+			List<Fireplace> fires = new List<Fireplace>();
+			long start = PerfLog.Start();
+			foreach (Fireplace found in LoadedObjects.Fires.Loaded())
+			{
+				ZDO zdo = found.m_nview.GetZDO();
+				if (VillageLighting.FuelOf(found) != FireWood || zdo.GetBool(VillagePaths.BonfireKey) || gathering.Contains(found) || CityPlayerHouse.IsPiece(zdo))
+				{
+					continue;
+				}
+				Vector3 position = zdo.GetPosition();
+				if (Contains(position) || InHouse(position, 1f))
+				{
+					fires.Add(found);
+				}
+			}
+			PerfLog.End(PerfLog.FindGroup, "the village's other fires", start);
+			otherFires = fires;
+			return(otherFires);
 		}
 
 		/// <summary>

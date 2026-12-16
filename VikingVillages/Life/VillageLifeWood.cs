@@ -13,7 +13,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), the
 		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack,
-		/// unless it's filled from the chests (see FilledFromChests) - each part timed for the test log's PerfLog
+		/// then one of its other fires that burn wood that's burnt down to half (see Village.OtherFires) to restock, but
+		/// for a fire filled from the chests (see FilledFromChests) - each part timed for the test log's PerfLog
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -67,6 +68,26 @@ namespace VikingVillages
 				}
 			}
 			PerfLog.End(PerfLog.FindGroup, "wood: fires to stack", start);
+			if (job != null)
+			{
+				return(job);
+			}
+			// The village's other fires, like its houses' fire pits, are restocked once they burn down to half, so the
+			// vikings aren't forever topping them up a piece at a time
+			start = PerfLog.Start();
+			foreach (Fireplace fire in village.OtherFires())
+			{
+				if (fire == null || !VillageLighting.Low(fire) || FilledFromChests(fire))
+				{
+					continue;
+				}
+				if (ClaimObject(fire.GetComponent<ZNetView>()))
+				{
+					job = new FuelJob(this, fire);
+					break;
+				}
+			}
+			PerfLog.End(PerfLog.FindGroup, "wood: other fires to restock", start);
 			return(job);
 		}
 
