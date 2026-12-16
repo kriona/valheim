@@ -74,7 +74,7 @@ namespace VikingVillages
 		/// Checks whether the farm at a point is a village still waiting for the vikings it starts with (see Awaiting)
 		/// </summary>
 		/// <remarks>
-		/// The generator stands at the farm's middle, which a pen out toward its fence is too far from to be looked up
+		/// The generator stands at the farm's middle, which a pen can be too far from to be looked up
 		/// from, so it's found from the farm the point is in
 		/// </remarks>
 		/// <param name="position">The point, like where a pen's spawner stands</param>

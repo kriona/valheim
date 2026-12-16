@@ -51,10 +51,9 @@ namespace VikingVillages
 		internal const float GateAlong = 1f;
 
 		/// <summary>
-		/// How many spots are tried for each plot, how far from the farm's middle it keeps at the least past the plaza,
-		/// and how much the ground can rise and fall under it before it's leveled, in meters
+		/// How far from the farm's middle a plot keeps at the least past the plaza, and how much the ground can rise and
+		/// fall under it before it's leveled, in meters
 		/// </summary>
-		private const int TriesPerPlot = 60;
 		private const float PlazaMargin = 6f;
 		internal const float MaxUnevenness = 3f;
 
@@ -539,8 +538,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places a plot for the first crop left, at a random spot inside the fence, facing the farm's middle - with a
-		/// second bed for the next crop left that grows on the ground there, when it isn't a vine and there's room for it
+		/// Places a plot for the first crop left, at the spot nearest the farmhouses that fits (see SpotsOutward), facing
+		/// the farm's middle - with a second bed for the next crop left that grows on the ground there, when it isn't a
+		/// vine and there's room for it
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -558,10 +558,9 @@ namespace VikingVillages
 				return(null);
 			}
 			bool pairs = (!first.Vine && room >= 2 && left.Skip(1).Any((Crops.Crop crop) => !crop.Vine));
-			float near = plazaRadius + PlazaMargin;
-			for (int tries = 0; tries < TriesPerPlot; tries++)
+			foreach (Vector3 spot in SpotsOutward(middle, plazaRadius + PlazaMargin, FarmLayout.HouseReach(reach), reach, RandomTurn))
 			{
-				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, Mathf.Max(near, reach));
+				Vector3 point = spot;
 				point.y = FarmLayout.GroundHeight(point);
 				float yaw = YawToward(point, middle);
 				for (int beds = (pairs ? 2 : 1); beds >= 1; beds--)
@@ -591,6 +590,87 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// How far apart the rings of spots tried for a field, pen or windmill are, about how far apart the spots on a
+		/// ring are, in meters, and the fewest spots on a ring
+		/// </summary>
+		private const float RingStep = 3f;
+		private const float RingSpacing = 4f;
+		private const int RingSpotsMin = 8;
+
+		/// <summary>
+		/// Gives a ring of spots a random turn, in degrees
+		/// </summary>
+		/// <returns>The turn, from 0 to 360</returns>
+		internal static float RandomTurn()
+		{
+			return(Random.Range(0f, 360f));
+		}
+
+		/// <summary>
+		/// Lists the spots tried for a field, pen or windmill, nearest the farmhouses first - on rings from a first ring
+		/// out to the farm's reach, then on rings in from it to the least distance - so they pack in around the
+		/// farmhouses rather than scattering across the farm
+		/// </summary>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="inner">The least distance from the middle a spot stands at, in meters</param>
+		/// <param name="start">The distance of the first ring, in meters</param>
+		/// <param name="reach">The most distance from the middle a spot stands at, in meters</param>
+		/// <param name="turn">Gives each ring the angle its first spot stands at, in degrees</param>
+		/// <returns>The spots, level with the middle, in the order they're tried</returns>
+		internal static List<Vector3> SpotsOutward(Vector3 middle, float inner, float start, float reach, System.Func<float> turn)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			foreach (float distance in RingDistances(inner, start, reach))
+			{
+				int count = RingSpots(distance);
+				float first = turn();
+				for (int i = 0; i < count; i++)
+				{
+					float angle = (first + i * 360f / count) * Mathf.Deg2Rad;
+					spots.Add(middle + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * distance);
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists the distances of the rings spots are tried on (see SpotsOutward) - from the first ring out to the reach,
+		/// RingStep apart, then in from it to the least distance. A first ring outside that range is moved into it
+		/// </summary>
+		/// <param name="inner">The least distance, in meters</param>
+		/// <param name="start">The distance of the first ring, in meters</param>
+		/// <param name="reach">The most distance, in meters</param>
+		/// <returns>The distances, in the order they're tried, none when the reach is short of the least distance</returns>
+		internal static List<float> RingDistances(float inner, float start, float reach)
+		{
+			List<float> distances = new List<float>();
+			if (reach < inner)
+			{
+				return(distances);
+			}
+			start = Mathf.Clamp(start, inner, reach);
+			for (float distance = start; distance <= reach; distance += RingStep)
+			{
+				distances.Add(distance);
+			}
+			for (float distance = start - RingStep; distance >= inner; distance -= RingStep)
+			{
+				distances.Add(distance);
+			}
+			return(distances);
+		}
+
+		/// <summary>
+		/// Works out how many spots are tried on a ring - about RingSpacing apart around it, and at least RingSpotsMin
+		/// </summary>
+		/// <param name="distance">The ring's distance from the farm's middle, in meters</param>
+		/// <returns>The number of spots</returns>
+		internal static int RingSpots(float distance)
+		{
+			return(Mathf.Max(RingSpotsMin, Mathf.CeilToInt(2f * Mathf.PI * distance / RingSpacing)));
 		}
 
 		/// <summary>

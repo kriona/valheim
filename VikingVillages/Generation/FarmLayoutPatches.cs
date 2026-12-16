@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out a village's farm with its farmhouses in the middle and its pens out toward its fence
+	/// Lays out a village's farm with its farmhouses in the middle and its fields and pens packed in around them
 	/// </summary>
 	[HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.GenerateCampRadial))]
 	public static class FarmLayoutPatch

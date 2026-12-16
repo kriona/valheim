@@ -38,18 +38,18 @@ namespace VikingVillages
 		private const float OutsideReach = 14f;
 
 		/// <summary>
-		/// The range a farm's fence stands from its middle in, in meters - each farm's size is picked at random within
-		/// it, so villages come in a range of sizes, the largest reaching into the zones around the farm's. The game's
-		/// own is 18-32, which fills the farm's zone
+		/// The range a farm's fence stands from its middle in before it grows for its fields, pens and windmill, in
+		/// meters - the game's own, which fills the farm's zone. Each farm's size is picked at random within it, so
+		/// villages come in a range of sizes
 		/// </summary>
-		public const float FenceRadiusMin = 24f;
-		public const float FenceRadiusMax = 44f;
+		public const float FenceRadiusMin = 18f;
+		public const float FenceRadiusMax = 32f;
 
 		/// <summary>
-		/// The farthest a farm's fence is moved out past its size for the ground its fields take (see Grow), and the
-		/// farthest its fence can stand from its middle with that, in meters
+		/// The farthest a farm's fence is moved out past its size for the ground its fields, pens and windmill take (see
+		/// Grow), and the farthest its fence can stand from its middle with that, in meters
 		/// </summary>
-		public const float FenceGrowthMax = 8f;
+		public const float FenceGrowthMax = 20f;
 		public const float FenceRadiusGrown = FenceRadiusMax + FenceGrowthMax;
 
 		/// <summary>
@@ -149,10 +149,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Sizes a farm about to be generated, so its fence stands at a size picked between FenceRadiusMin and
 		/// FenceRadiusMax from its middle - picked from the farm's own seed, so it's the same each time the farm is
-		/// generated - and grown for the ground its fields take (see Grow), with as many more fence sections as it's
-		/// longer than the game's, as many more rooms as it takes in more ground, its rooms allowed past its own zone, and
-		/// the oaks and the game's other locations around it noted so its rooms are kept clear of them (see VillageOaks
-		/// and FarmNearbyLocations)
+		/// generated - and grown for the ground its fields, pens and windmill take (see Grow), with as many more fence
+		/// sections as it's longer than the game's, as many more rooms as it takes in more ground, its rooms allowed past
+		/// its own zone, and the oaks and the game's other locations around it noted so its rooms are kept clear of them
+		/// (see VillageOaks and FarmNearbyLocations)
 		/// </summary>
 		/// <param name="generator">The farm's generator, about to place its rooms</param>
 		/// <param name="mode">How the farm is being placed</param>
@@ -228,12 +228,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Grows a widened farm to take in more ground for its fields - its fence moved out as far as takes in that much
-		/// more ground, by FenceGrowthMax at the most, with as many more fence sections as it's then longer than the
-		/// game's. It gets no more rooms for it, since the ground is the fields'
+		/// Grows a widened farm to take in more ground for its fields, pens and windmill - its fence moved out as far as
+		/// takes in that much more ground, by FenceGrowthMax at the most, with as many more fence sections as it's then
+		/// longer than the game's. It gets no more rooms for it, since the ground is theirs
 		/// </summary>
 		/// <param name="size">The farm's size</param>
-		/// <param name="extraArea">The ground its fields take, in square meters</param>
+		/// <param name="extraArea">The ground its fields, pens and windmill take, in square meters</param>
 		/// <param name="ownRadiusMin">The least distance the game's own fence stands from the middle, in meters</param>
 		/// <param name="ownRadiusMax">The most distance the game's own fence stands from the middle, in meters</param>
 		/// <param name="ownSections">The game's own number of fence sections</param>

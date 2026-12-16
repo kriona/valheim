@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out an abandoned farm with its farmhouses in the middle and its pens out toward its fence, in place of the
-	/// generator scattering every room anywhere inside it
+	/// Lays out an abandoned farm with its farmhouses in the middle and its fields and pens packed in around them, in
+	/// place of the generator scattering every room anywhere inside it
 	/// </summary>
 	/// <remarks>
 	/// It places the rooms the way the generator's radial camp does - as many as its widened room count, but no more
@@ -16,10 +16,10 @@ namespace VikingVillages
 	/// FarmNearbyLocations), then the fence around them - except that
 	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle - or one built from a
 	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand) - then
-	/// the fields and the rest, then the pens, beyond
-	/// PenShare of it, and no room covers the open ground within PlazaRadius of the middle, where the bonfire goes. A pen
-	/// is a room with an animal spawner in it. It runs with the generator's random numbers seeded, so a farm comes out
-	/// the same each time
+	/// the fields, nearest the farmhouses first (see FarmPlots.SpotsOutward), and the rest, then the village's own pens
+	/// and windmill, also nearest the farmhouses first - and no room covers the open ground within PlazaRadius of the
+	/// middle, where the bonfire goes. The game's pens, rooms with an animal spawner in them, are left out. It runs with
+	/// the generator's random numbers seeded, so a farm comes out the same each time
 	/// </remarks>
 	internal static class FarmLayout
 	{

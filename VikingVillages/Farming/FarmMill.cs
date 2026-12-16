@@ -47,11 +47,6 @@ namespace VikingVillages
 		internal const float SupportReach = 0.15f;
 
 		/// <summary>
-		/// How many spots are tried for the windmill
-		/// </summary>
-		private const int Tries = 60;
-
-		/// <summary>
 		/// The windmill's prefab hash
 		/// </summary>
 		private static readonly int MillHash = CropUse.WindmillPrefab.GetStableHashCode();
@@ -101,7 +96,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans where a village's windmill stands as its farm is generated, from the Plains on - open ground inside the
-		/// fence clear of everything else, even enough to level - noting it on the generator
+		/// fence clear of everything else, even enough to level, as near its farmhouses as there's room (see
+		/// FarmPlots.SpotsOutward) - noting it on the generator
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -114,9 +110,9 @@ namespace VikingVillages
 				return;
 			}
 			Vector2 half = FarmPlots.ReservedHalf(BaseHalf);
-			for (int i = 0; i < Tries; i++)
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, FarmLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
 			{
-				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(plazaRadius, Mathf.Max(plazaRadius, reach));
+				Vector3 point = spot;
 				point.y = FarmLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
 				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius))

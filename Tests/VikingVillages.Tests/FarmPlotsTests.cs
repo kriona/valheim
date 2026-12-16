@@ -251,5 +251,69 @@ namespace VikingVillages.Tests
 			Assert.Equal(30f + FarmPlots.WaterClearance, FarmPlots.LowestGround(30f, false), 4);
 			Assert.Equal(30f + FarmPlots.WaterClearance - VillagePaths.MaxFlatten, FarmPlots.LowestGround(30f, true), 4);
 		}
+
+		/// <summary>
+		/// Checks that the rings a field, pen or windmill is tried on go out from the first ring to the reach, then in from
+		/// it to the least distance
+		/// </summary>
+		[Fact]
+		public void RingsGoOutFromTheFirstThenIn()
+		{
+			Assert.Equal(new List<float> { 20f, 23f, 26f, 29f, 17f, 14f }, FarmPlots.RingDistances(13f, 20f, 30f));
+		}
+
+		/// <summary>
+		/// Checks that a first ring outside the least and most distances is moved into them, and that a reach short of the
+		/// least distance has no rings
+		/// </summary>
+		[Fact]
+		public void FirstRingStaysInRange()
+		{
+			Assert.Equal(new List<float> { 10f, 13f, 16f, 19f }, FarmPlots.RingDistances(10f, 5f, 20f));
+			Assert.Equal(new List<float> { 20f, 17f, 14f, 11f }, FarmPlots.RingDistances(10f, 40f, 20f));
+			Assert.Empty(FarmPlots.RingDistances(10f, 15f, 8f));
+		}
+
+		/// <summary>
+		/// Checks that a ring has at least 8 spots and no more than 4 meters between them around it
+		/// </summary>
+		/// <param name="distance">The ring's distance, in meters</param>
+		[Theory]
+		[InlineData(1f)]
+		[InlineData(13f)]
+		[InlineData(40f)]
+		public void RingSpotsAreClose(float distance)
+		{
+			int count = FarmPlots.RingSpots(distance);
+			Assert.True(count >= 8);
+			Assert.True(2f * Mathf.PI * distance / count <= 4f);
+		}
+
+		/// <summary>
+		/// Checks that the spots tried stand on each ring in turn, level with the farm's middle, the first of a ring at its
+		/// turn - north for none
+		/// </summary>
+		[Fact]
+		public void SpotsStandOnTheirRings()
+		{
+			Vector3 middle = new Vector3(100f, 30f, -50f);
+			List<float> distances = FarmPlots.RingDistances(13f, 20f, 30f);
+			List<Vector3> spots = FarmPlots.SpotsOutward(middle, 13f, 20f, 30f, () => 0f);
+			Assert.Equal(distances.Sum((float distance) => FarmPlots.RingSpots(distance)), spots.Count);
+			int index = 0;
+			foreach (float distance in distances)
+			{
+				Vector3 first = spots[index];
+				Assert.Equal(middle.x, first.x, 3);
+				Assert.Equal(middle.z + distance, first.z, 3);
+				for (int i = 0; i < FarmPlots.RingSpots(distance); i++)
+				{
+					Vector3 spot = spots[index + i];
+					Assert.Equal(middle.y, spot.y, 3);
+					Assert.Equal(distance, Vector3.Distance(middle, spot), 3);
+				}
+				index += FarmPlots.RingSpots(distance);
+			}
+		}
 	}
 }

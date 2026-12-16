@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// A village's pens for its livestock - one for each animal it keeps (see Livestock.Wanted), fenced with roundpole
 	/// fence, or with stone for lox and Asksvin, around a gate facing the farm's middle (see FarmFields.BuildFence), with
 	/// two spawners inside, or four for the small hens, that bring the animals back the way the game's pens bring back
-	/// their boars. They take the place of the
-	/// game's own pens, planned as the farm is generated, out toward its fence, and built along with its paths
+	/// their boars. They take the place of the game's own pens, planned as the farm is generated, packed in around its
+	/// farmhouses, and built along with its paths
 	/// </summary>
 	internal static class FarmPens
 	{
@@ -31,16 +31,9 @@ namespace VikingVillages
 		internal const float WoodFenceShift = 0.1f;
 
 		/// <summary>
-		/// How far out from the farm's middle a pen stands at the least, as a share of how far its rooms reach, the way
-		/// the game's pens stand out toward its fence (see FarmLayout.PenShare)
+		/// How far past its fence water has to be for a pen kept by the water, and how far apart the spots looked at for
+		/// it are, in meters
 		/// </summary>
-		private const float PenShare = 0.65f;
-
-		/// <summary>
-		/// How many spots are tried for each pen, how far past its fence water has to be for a pen kept by the water, and
-		/// how far apart the spots looked at for it are, in meters
-		/// </summary>
-		private const int TriesPerPen = 60;
 		private const float WaterReach = 9f;
 		private const float WaterStep = 3f;
 
@@ -238,8 +231,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the pens of a village's farm being generated, once its other rooms are placed - one for each animal it
-		/// keeps, out past PenShare of its reach, on open ground clear of everything else, even enough to level and dry,
-		/// one kept by the water only where there's water just past its fence - noting them on the generator
+		/// keeps, as near its farmhouses as there's room, on open ground clear of everything else, even enough to level
+		/// and dry, one kept by the water only where there's water just past its fence - noting them on the generator
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -270,7 +263,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places a pen for an animal at a random spot out toward the farm's fence, facing its middle
+		/// Places a pen for an animal at the spot nearest the farmhouses that fits (see FarmPlots.SpotsOutward), facing the
+		/// farm's middle
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -281,12 +275,9 @@ namespace VikingVillages
 		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal)
 		{
 			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
-			float near = Mathf.Max(plazaRadius, reach * PenShare);
-			for (int tries = 0; tries < TriesPerPen; tries++)
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, FarmLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
 			{
-				// Half the tries go anywhere in the farm, for a farm whose outer ground has no room left
-				float from = ((tries < TriesPerPen / 2) ? near : plazaRadius);
-				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(from, Mathf.Max(from, reach));
+				Vector3 point = spot;
 				point.y = FarmLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
 				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, half)))

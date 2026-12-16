@@ -54,7 +54,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a farm's fence always stands between 24 and 44 meters out, its generator free to put it within 2
+		/// Checks that a farm's fence always stands between 18 and 32 meters out, its generator free to put it within 2
 		/// meters either side of the size picked
 		/// </summary>
 		[Fact]
@@ -70,7 +70,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a farm by the Black Forest is one of the larger ones, picked from 36 meters up, and that a farm
+		/// Checks that a farm by the Black Forest is one of the larger ones, picked from 26.4 meters up, and that a farm
 		/// elsewhere can be smaller
 		/// </summary>
 		[Fact]
@@ -80,10 +80,10 @@ namespace VikingVillages.Tests
 			for (int seed = 0; seed < 200; seed++)
 			{
 				VillageFarmhouses.FarmSize forest = VillageFarmhouses.Size(seed, true, OwnRadiusMin, OwnRadiusMax, OwnSections);
-				Assert.True(forest.RadiusMin >= 34f - Tolerance);
-				Assert.True(forest.RadiusMax >= 38f - Tolerance);
+				Assert.True(forest.RadiusMin >= 24.4f - Tolerance);
+				Assert.True(forest.RadiusMax >= 28.4f - Tolerance);
 				Assert.True(forest.RadiusMax <= VillageFarmhouses.FenceRadiusMax);
-				if (VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin < 34f)
+				if (VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin < 24.4f)
 				{
 					smaller = true;
 				}
@@ -104,8 +104,8 @@ namespace VikingVillages.Tests
 				Assert.Equal(3f, VillageFarmhouses.Size(seed, false, 10f, 10f, OwnSections).RoomScale);
 				// Far smaller, so it keeps the game's own count
 				Assert.Equal(1f, VillageFarmhouses.Size(seed, false, 100f, 100f, OwnSections).RoomScale);
-				// Up to (44 + 42) / (18 + 32) longer, so up to 2.96 times the ground
-				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RoomScale, 1f, 2.96f);
+				// Up to (32 + 30) / (18 + 32) longer, so up to 1.54 times the ground
+				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RoomScale, 1f, 1.54f);
 			}
 		}
 
@@ -120,8 +120,8 @@ namespace VikingVillages.Tests
 			{
 				Assert.Equal(1, VillageFarmhouses.Size(seed, false, 500f, 500f, 1).Sections);
 				Assert.Equal(0, VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, 0).Sections);
-				// Between 50 / 50 and 86 / 50 times as long
-				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).Sections, 10, 18);
+				// Between 38 / 50 and 62 / 50 times as long
+				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).Sections, 8, 13);
 			}
 		}
 
