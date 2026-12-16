@@ -521,6 +521,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds work stocking a city's Storage Hall with wood for a viking whose profession stocks it, while its wood
+		/// chest has room and there's wood lying about to gather. It's the viking's own work, so a Woodcutter takes up
+		/// another profession for the day only while there's none to stock (see FindDayWork)
+		/// </summary>
+		/// <returns>The job, or null when the chest is full, there's no wood about, another viking is stocking, or it's
+		/// left to an NPC viking</returns>
+		private Job FindCityStockWork()
+		{
+			if (Time.time < noWoodUntil || OtherDoing(StockingKey))
+			{
+				return(null);
+			}
+			Container store = FindStockChest();
+			if (store == null || FindWood() == null)
+			{
+				return(null);
+			}
+			return(NPCFirst(new StockJob(this, store), "Stock"));
+		}
+
+		/// <summary>
 		/// Puts the wood the viking carries in a chest it has reached, as much as the chest may hold
 		/// </summary>
 		/// <param name="chest">The chest</param>

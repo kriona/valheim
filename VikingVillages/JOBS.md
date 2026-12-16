@@ -69,6 +69,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
 | [Take the honey](#forage) | In a city, after getting food | A city's Foragers take the honey from a full beehive | First |
+| [Stock the Storage Hall with wood](#stock-the-chests-with-wood) | In a city, after taking the honey | A city's Woodcutters gather the wood lying about into the Storage Hall's wood chest | First |
 | [Provide food](#provide-food) | Day 12, after getting food | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
@@ -998,6 +999,8 @@ One of the village's livestock - the animals of its farm's pens, so a village yo
 They gather up to 20 wood from the ground - branches and wood within 60 meters past the village's edge, never from another chest - as much as the chest has room for, and put it away there. Finding none, they leave it for a minute.
 
 In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging for wood instead, among the branches of its own biome when they lie there and otherwise of an easier biome, which brings home at least what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
+
+A [city's](CITIES.md#woodcutter) Woodcutters do this as work, rather than when it's rolled, while the Storage Hall's wood chest has room and there's wood lying about. They do it after [taking the honey](#forage) and ahead of the chores of a profession they took up for the day.
 
 ### Forage
 

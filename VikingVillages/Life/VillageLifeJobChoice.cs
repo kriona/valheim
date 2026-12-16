@@ -668,8 +668,9 @@ namespace VikingVillages
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
 		/// slaughter for it (see FindFoodWork), then for a city's Forager a full beehive's honey (see FindCityHoneyWork),
-		/// then for a Provider until the chests are well stocked its food work (see
-		/// FindProviderWork), then a path for a house added for a player's bed (see FindPathWork), then
+		/// then for a city's Woodcutter the Storage Hall's wood to stock (see FindCityStockWork), then for a Provider
+		/// until the chests are well stocked its food work (see FindProviderWork), then a path for a house added for a
+		/// player's bed (see FindPathWork), then
 		/// the nearest damaged piece of the village to repair, then
 		/// its own gear to repair at the
 		/// workbench or forge when a piece of it has worn down to GearWornShare, then the village's bonfire or campfire to
@@ -848,6 +849,14 @@ namespace VikingVillages
 			if (honey != null)
 			{
 				return(honey);
+			}
+			// A city's Woodcutters stock the Storage Hall with the wood lying about while its wood chest has room, ahead of
+			// the chores of a profession taken up for the day
+			Job stockWood = ((village.IsCity() && CityLets(CityChores.Chore.Stock)) ? FindCityStockWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "city wood stocking", start);
+			if (stockWood != null)
+			{
+				return(stockWood);
 			}
 			// A village's Providers go on getting food ahead of the upkeep until its chests are well stocked
 			Job provide = (own ? FindProviderWork() : null);

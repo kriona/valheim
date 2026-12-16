@@ -372,7 +372,8 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 PC. Sleeps in the barracks.
 
-- With enough wood in the city (see [Storage Hall](#maintenance-worker)), they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
+- They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
+- With enough wood in the city (see [Storage Hall](#maintenance-worker)), or none lying about, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - Short of wood, they go on a chop trees quest, and stock the chests when they're back
 
 ### Forager
