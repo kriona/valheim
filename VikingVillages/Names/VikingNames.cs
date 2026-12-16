@@ -109,7 +109,7 @@ namespace VikingVillages
 			"Thormod", "Thorodd", "Thorolf", "Thorvard", "Thrain", "Thrand", "Tjorvi", "Tostig", "Ubbe", "Ulfkel",
 			"Ulfljot", "Vagn", "Valbrand", "Valgard", "Vandrad", "Vebjorn", "Vermund", "Vestein", "Vigfus", "Vigleik",
 			"Alvar", "Botvid", "Fjalar", "Fjolnir", "Folke", "Gloin", "Jörgen", "Karsten", "Lars", "Skarpe", "Snari",
-			"Sune", "Sveid", "Tjarve", "Udd",
+			"Sune", "Sveid", "Tjarve", "Udd", "Völsung",
 			"Kristoff", "Hans"
 		};
 		internal static readonly string[] FemaleNames =

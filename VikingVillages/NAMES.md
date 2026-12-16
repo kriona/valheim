@@ -21,7 +21,7 @@ Skuli, Snaebjorn, Snari, Snorri, Solvi, Sorli, Soti, Starkad, Steinar, Steinthor
 Sune, Svart, Sveid, Svein, Sven, Sverre, Teit, Thjodolf, Thorarin, Thorbjörn, Thorfinn, Thorgeir, Thorgils,
 Thorgrim, Thorkel, Thorleif, Thormod, Thorodd, Thorolf, Thorvard, Thrain, Thrand, Tjarve, Tjorvi, Toke,
 Torstein, Torvald, Tostig, Trygve, Ubbe, Udd, Ulf, Ulfar, Ulfkel, Ulfljot, Ulfric, Vagn, Valbrand, Valdemar,
-Valgard, Vandrad, Vebjorn, Vermund, Vestein, Vigfus, Viggo, Vigleik
+Valgard, Vandrad, Vebjorn, Vermund, Vestein, Vigfus, Viggo, Vigleik, Völsung
 
 ## Female Names
 

@@ -121,6 +121,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every name with saga lines is a name a new viking can be given, with at least 3 lines, each naming
+		/// the player
+		/// </summary>
+		[Fact]
+		public void SagaNamesAreGivenNames()
+		{
+			List<string> given = new List<string>(VikingNames.MaleNames);
+			given.AddRange(VikingNames.FemaleNames);
+			foreach (KeyValuePair<string, string[]> named in VikingSagaSpeech.Lines)
+			{
+				Assert.True(named.Value.Length >= 3, named.Key + " has fewer than 3 lines");
+				Assert.True(given.Contains(named.Key), named.Key + " isn't a name vikings are given");
+				foreach (string line in named.Value)
+				{
+					Assert.Contains("{0}", line);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a viking says its saga lines by its first name, whatever its case and byname, and not for a name
+		/// it only starts with
+		/// </summary>
+		/// <param name="viking">The viking's name</param>
+		/// <param name="expected">True when it has lines</param>
+		[Theory]
+		[InlineData("Völsung", true)]
+		[InlineData("völsung the Old", true)]
+		[InlineData(" Völsung Bloodaxe", true)]
+		[InlineData("Völsungr", false)]
+		[InlineData("Sigmund", false)]
+		[InlineData("", false)]
+		[InlineData(null, false)]
+		public void SagaLinesGoByFirstName(string viking, bool expected)
+		{
+			Assert.Equal(expected, VikingSagaSpeech.For(viking, "Astrid", (int count) => 0) != null);
+		}
+
+		/// <summary>
 		/// Checks that only a viking named Elsa, by her first name whatever its case and byname, scolds a stone golem as
 		/// Marshmallow
 		/// </summary>
@@ -222,6 +261,10 @@ namespace VikingVillages.Tests
 			foreach (string[] frozenLines in VikingFrozenSpeech.Lines.Values)
 			{
 				lines.AddRange(frozenLines);
+			}
+			foreach (string[] sagaLines in VikingSagaSpeech.Lines.Values)
+			{
+				lines.AddRange(sagaLines);
 			}
 			lines.AddRange(VikingFriendSpeech.FriendGreetings);
 			lines.AddRange(VikingFriendSpeech.FriendChat);
