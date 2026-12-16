@@ -231,8 +231,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the viking wait for a corpse near it to rise as a zombie, rather than go about its day, when it has
-		/// nothing to fight and isn't resting - it walks up to the corpse, stands a few meters off facing it, and keeps
-		/// its weapon drawn, saying farewell when it's the corpse of one of its village (see SayFarewell)
+		/// nothing to fight and isn't resting - it walks up to the corpse, stands out of reach of what it rises as (see
+		/// RiseStandOff) facing it, running back when it's nearer, and keeps its weapon drawn, saying farewell when it's
+		/// the corpse of one of its village (see SayFarewell)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it waits, so its job is put off</returns>
@@ -253,20 +254,27 @@ namespace VikingVillages
 			{
 				Interrupt("a corpse about to rise");
 			}
-			waitingFor = corpse.Id;
+			bool killer = (corpse.KillerId == humanoid.GetZDOID());
+			float near = RiseStandOff(corpse.Reach, false, killer);
+			float far = near + WaitBand;
 			float distance = Utils.DistanceXZ(transform.position, corpse.Position);
-			if (distance > WaitFar)
+			if (waitingFor != corpse.Id)
 			{
-				Go(dt, corpse.Position, (WaitNear + WaitFar) / 2f, false);
+				LogWaitForRise(corpse, distance, near, killer);
+			}
+			waitingFor = corpse.Id;
+			if (distance > far)
+			{
+				Go(dt, corpse.Position, (near + far) / 2f, false);
 				moveFailed = false;
 				return(true);
 			}
-			if (distance < WaitNear)
+			if (distance < near)
 			{
 				Vector3 away = transform.position - corpse.Position;
 				away.y = 0f;
 				mover = "backing away from a corpse";
-				ai.MoveTowards(((away.sqrMagnitude < 0.01f) ? -transform.forward : away.normalized), false);
+				ai.MoveTowards(((away.sqrMagnitude < 0.01f) ? -transform.forward : away.normalized), true);
 				return(true);
 			}
 			Face(corpse.Position);
@@ -296,6 +304,24 @@ namespace VikingVillages
 			}
 			farewelled.Add(corpse);
 			VikingSpeech.Chatter(humanoid, VikingSpeech.RisingFarewell(VikingNames.Get(zdo)), VikingSpeech.TalkTime);
+		}
+
+		/// <summary>
+		/// Writes the viking starting to wait for a corpse to rise, once for each corpse it waits by
+		/// </summary>
+		/// <param name="corpse">The corpse</param>
+		/// <param name="distance">How far the viking is from it, in meters</param>
+		/// <param name="standOff">How far from it the viking stands (see RiseStandOff), in meters</param>
+		/// <param name="killer">Whether the viking dealt its creature's killing blow</param>
+		private void LogWaitForRise(VillageHazards.Rising corpse, float distance, float standOff, bool killer)
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			string why = (killer ? "as its killer, which it goes after first" : "to strike once it's up");
+			Plugin.Log.LogInfo("Rise: " + LogName() + " waits " + distance.ToString("F1") + "m from the corpse at " + corpse.Position.ToString("F0") + " about to rise as " + corpse.Prefab + " - its reach " + corpse.Reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "-" + (standOff + WaitBand).ToString("F1") + "m off, " + why);
+			TestLog.Count("Stood ready for the dead", "by a corpse about to rise, " + why);
 		}
 	}
 }

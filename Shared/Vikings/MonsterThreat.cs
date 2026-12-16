@@ -84,6 +84,34 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Finds how far a creature of a prefab will reach hand to hand from its middle, before one has spawned - the
+		/// farthest of the attacks its prefab gives it, past its size the way Character.GetRadius works it out from the
+		/// prefab's collider
+		/// </summary>
+		/// <param name="prefab">The creature's prefab, or null</param>
+		/// <returns>The reach, in meters, or DefaultReach when it's no creature</returns>
+		public static float PrefabReach(GameObject prefab)
+		{
+			Character monster = ((prefab != null) ? prefab.GetComponent<Character>() : null);
+			if (monster == null)
+			{
+				return(DefaultReach);
+			}
+			if (!known.TryGetValue(prefab.name, out KeyValuePair<float, float> read))
+			{
+				read = Weigh(Swings(Given(monster), null));
+				known[prefab.name] = read;
+			}
+			CapsuleCollider collider = prefab.GetComponent<CapsuleCollider>();
+			float radius = 0f;
+			if (collider != null)
+			{
+				radius = ((monster.IsPlayer() || monster.m_useAltStatusEffectScaling) ? collider.radius : collider.radius * prefab.transform.localScale.magnitude);
+			}
+			return(read.Value + radius);
+		}
+
+		/// <summary>
 		/// Checks whether a monster can hit from afar - one of the weapons it carries has an attack that shoots or throws,
 		/// like a greydwarf's stone, a shaman's bolt or a viking's bow
 		/// </summary>

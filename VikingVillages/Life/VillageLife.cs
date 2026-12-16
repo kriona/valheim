@@ -1262,10 +1262,10 @@ namespace VikingVillages
 		private const float AvoidMinPush = 0.25f;
 
 		/// <summary>
-		/// How far from a zombie still getting up a melee fighter stands ready, and how much farther it can be before it
-		/// walks back up to it, in meters
+		/// How far past the reach of a zombie still getting up, or a corpse about to rise, a viking stands ready (see
+		/// RiseStandOff), and how much farther a melee fighter can be before it walks back up to it, in meters
 		/// </summary>
-		private const float RiseReadyDistance = 2.5f;
+		private const float RiseReadyPast = 1.5f;
 		private const float RiseReadySlack = 1.5f;
 
 		/// <summary>
@@ -1351,11 +1351,12 @@ namespace VikingVillages
 		private const int ReachTries = 4;
 
 		/// <summary>
-		/// How the viking waits for a corpse to rise as a zombie - how far from it the corpse can be, and how near and
-		/// how far from the corpse it stands while it waits, in meters
+		/// How the viking waits for a corpse to rise as a zombie - how far from it the corpse can be, and how much farther
+		/// than its stand-off from the corpse (see RiseStandOff) it can stand while it waits - and the farthest from a
+		/// corpse it mourns from (see MournJob), in meters
 		/// </summary>
 		private const float WaryRange = 25f;
-		private const float WaitNear = 3f;
+		private const float WaitBand = 3f;
 		private const float WaitFar = 6f;
 
 		/// <summary>

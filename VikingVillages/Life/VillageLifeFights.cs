@@ -50,23 +50,123 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking stand ready by a zombie still getting up, facing it with its weapon drawn - a melee fighter
-		/// just out of its reach, an archer where it stands - so it strikes as soon as the zombie can be hurt
+		/// Which way a viking standing ready by a zombie getting up moves (see RiseStep)
+		/// </summary>
+		internal enum RiseMove
+		{
+			Hold,
+			Close,
+			Back
+		}
+
+		/// <summary>
+		/// The zombie getting up the viking last wrote standing ready by, so it's written once (see LogRiseReady)
+		/// </summary>
+		private Character riseLoggedFor;
+
+		/// <summary>
+		/// Has the viking stand ready by a zombie still getting up, facing it with its weapon drawn, out of reach of its
+		/// first blow (see RiseStandOff) - a melee fighter walking up to there, an archer where it stands, and either
+		/// backing away when it's nearer - so it strikes as soon as the zombie can be hurt, or keeps clear of a tough one
+		/// as it would once it's up (see Kites)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zombie">The zombie</param>
 		private void WaitForRise(float dt, Character zombie)
 		{
-			mover = "waiting for a zombie to get up";
+			bool kites = Kites(zombie);
+			bool killer = KilledCreatureOf(zombie);
+			float reach = MonsterThreat.Reach(zombie);
+			float standOff = RiseStandOff(reach, kites, killer);
 			float distance = Utils.DistanceXZ(zombie.transform.position, transform.position);
-			if (viking != null && !viking.IsArcher() && distance > RiseReadyDistance + RiseReadySlack)
+			LogRiseReady(zombie, distance, reach, standOff, kites, killer);
+			RiseMove move = RiseStep(distance, standOff, (viking != null && viking.IsArcher()));
+			if (move == RiseMove.Back)
 			{
-				Go(dt, zombie.transform.position, RiseReadyDistance, true);
+				mover = "backing away from a zombie getting up";
+				BackAway(dt, zombie);
+				return;
+			}
+			mover = "waiting for a zombie to get up";
+			if (move == RiseMove.Close)
+			{
+				Go(dt, zombie.transform.position, standOff, true);
 				moveFailed = false;
 				return;
 			}
 			ai.StopMoving();
 			ai.LookAt(zombie.GetCenterPoint());
+		}
+
+		/// <summary>
+		/// Works out how far from the middle of a zombie still getting up, or a corpse about to rise, a viking stands
+		/// ready - SupportKeep past its reach when the viking keeps clear of it, LureFar past it for its killer, which it
+		/// goes after first, and RiseReadyPast past it for anyone else - so none stands within its first blow
+		/// </summary>
+		/// <param name="reach">How far the zombie reaches hand to hand from its middle (see MonsterThreat.Reach)</param>
+		/// <param name="keepsClear">Whether the viking keeps clear of it (see Kites)</param>
+		/// <param name="killer">Whether the viking dealt its creature's killing blow</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float RiseStandOff(float reach, bool keepsClear, bool killer)
+		{
+			if (keepsClear)
+			{
+				return(reach + SupportKeep);
+			}
+			return(reach + (killer ? LureFar : RiseReadyPast));
+		}
+
+		/// <summary>
+		/// Works out which way a viking standing ready by a zombie getting up moves - back while it's nearer than its
+		/// stand-off, up to it while a melee fighter is more than RiseReadySlack past it, and otherwise nowhere
+		/// </summary>
+		/// <param name="distance">How far the viking is from the zombie's middle, in meters</param>
+		/// <param name="standOff">How far from it the viking stands ready (see RiseStandOff), in meters</param>
+		/// <param name="archer">Whether the viking is an archer, which shoots from where it stands</param>
+		/// <returns>The way it moves</returns>
+		internal static RiseMove RiseStep(float distance, float standOff, bool archer)
+		{
+			if (distance < standOff)
+			{
+				return(RiseMove.Back);
+			}
+			if (!archer && distance > standOff + RiseReadySlack)
+			{
+				return(RiseMove.Close);
+			}
+			return(RiseMove.Hold);
+		}
+
+		/// <summary>
+		/// Checks whether the viking dealt the killing blow to a zombie's creature, which the zombie goes after first
+		/// </summary>
+		/// <param name="zombie">The zombie</param>
+		/// <returns>True when it did</returns>
+		private bool KilledCreatureOf(Character zombie)
+		{
+			ZNetView view = zombie.m_nview;
+			return(view != null && view.IsValid() && view.GetZDO().GetZDOID(ZombieState.KillerIdKey) == humanoid.GetZDOID());
+		}
+
+		/// <summary>
+		/// Writes the viking starting to stand ready by a zombie getting up, once for each zombie
+		/// </summary>
+		/// <param name="zombie">The zombie</param>
+		/// <param name="distance">How far the viking is from its middle, in meters</param>
+		/// <param name="reach">How far it reaches hand to hand, in meters</param>
+		/// <param name="standOff">How far from it the viking stands ready, in meters</param>
+		/// <param name="kites">Whether the viking keeps clear of it</param>
+		/// <param name="killer">Whether the viking dealt its creature's killing blow</param>
+		private void LogRiseReady(Character zombie, float distance, float reach, float standOff, bool kites, bool killer)
+		{
+			if (zombie == riseLoggedFor || !(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			riseLoggedFor = zombie;
+			string why = (kites ? "keeping clear of it" : (killer ? "as its killer, which it goes after first" : "to strike once it's up"));
+			Plugin.Log.LogInfo("Rise: " + LogName() + " stands ready " + distance.ToString("F1") + "m from " + TestLog.Name(zombie) + " at " + zombie.transform.position.ToString("F0") + ", getting up as a zombie - its reach " + reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "m off, " + why);
+			TestLog.Count("Stood ready for the dead", "by a zombie getting up, " + why);
 		}
 
 		/// <summary>

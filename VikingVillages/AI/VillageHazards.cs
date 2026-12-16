@@ -17,12 +17,17 @@ namespace VikingVillages
 	internal static class VillageHazards
 	{
 		/// <summary>
-		/// A corpse about to rise - its ZDO, so its zombie can be found once it stands, and where it lies
+		/// A corpse about to rise - its ZDO, so its zombie can be found once it stands, where it lies, the prefab name
+		/// of what it rises as and how far that will reach hand to hand from its middle (see MonsterThreat.PrefabReach),
+		/// and who dealt its killing blow, whom the zombie goes after first, or ZDOID.None
 		/// </summary>
 		public struct Rising
 		{
 			public ZDOID Id;
 			public Vector3 Position;
+			public string Prefab;
+			public float Reach;
+			public ZDOID KillerId;
 		}
 
 		/// <summary>
@@ -166,7 +171,9 @@ namespace VikingVillages
 				Vector3 position = corpse.GetAverageBodyPosition();
 				if (waiting)
 				{
-					rising.Add(new Rising { Id = zdo.m_uid, Position = position });
+					int prefabHash = zdo.GetInt(ZombieState.RisePrefabKey);
+					GameObject prefab = ((prefabHash != 0) ? ZNetScene.instance.GetPrefab(prefabHash) : null);
+					rising.Add(new Rising { Id = zdo.m_uid, Position = position, Prefab = ((prefab != null) ? prefab.name : "a creature"), Reach = MonsterThreat.PrefabReach(prefab), KillerId = zdo.GetZDOID(ZombieState.KillerIdKey) });
 				}
 				else if (ZombieLink.CanLeaveCloud(position))
 				{

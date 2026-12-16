@@ -293,7 +293,7 @@ A Viking is badly hurt below 1.5 times the hardest hit, through their armor, of 
 
 ### Wait for the Dead
 
-With nothing to fight and awake, a corpse about to rise within 25 meters - and no more than 40 meters past the village's edge - has them stand 3-6 meters from it with their weapon drawn, facing it. The first to stand ready by one of their own village says goodbye. As it rises, they go for it - one fighting hand to hand from 2.5 meters, an archer from where they stand. This comes before mourning and every job, keeping guard included.
+With nothing to fight and awake, a corpse about to rise within 25 meters - and no more than 40 meters past the village's edge - has them stand 1.5-4.5 meters past the reach of what it rises as, with their weapon drawn, facing it. The one who killed it stands 4 meters past its reach, since the zombie goes after them first. The first to stand ready by one of their own village says goodbye. As it gets up, a melee fighter stands 1.5 meters past its reach and an archer where they stand, both backing away when nearer. They keep 8 meters past the reach of a zombie they'd keep clear of in a fight (see [Fight](#fight)). Once it's up, they go for it. This comes before mourning and every job, keeping guard included.
 
 ### Get Off a Roof
 
