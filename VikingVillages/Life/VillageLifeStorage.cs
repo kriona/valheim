@@ -1292,7 +1292,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the loot the viking carries in a chest it has reached, as much of it as the chest still takes, up to most,
-		/// the rest left carried for another chest
+		/// the rest left carried for another chest - counting the food that goes in at dusk or at night apart as well (see
+		/// FindCarriedFoodWork)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="loot">The loot, in the viking's inventory</param>
@@ -1319,6 +1320,10 @@ namespace VikingVillages
 				return(false);
 			}
 			TestLog.Count(LoggedCraftLeftover(loot) ? "Put back after crafting" : "Put in chests", TestLog.ItemName(item), amount);
+			if (job is LootJob looting && looting.NightFood() && VikingFood.IsFood(item))
+			{
+				TestLog.Count("Food put away at dusk or night", TestLog.ItemName(item), amount);
+			}
 			humanoid.GetInventory().RemoveItem(loot, amount);
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			return(true);

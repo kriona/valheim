@@ -212,8 +212,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			TestLog.Count("Food put away at dusk or night", TestLog.ItemName(food), food.m_stack);
-			return(new LootJob(this, null, true, false, false));
+			return(new LootJob(this, null, true, false, false, ItemReach, true));
 		}
 
 		/// <summary>

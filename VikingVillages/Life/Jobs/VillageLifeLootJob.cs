@@ -39,6 +39,11 @@ namespace VikingVillages
 			private readonly bool afterFight;
 			private readonly bool takeOutside;
 			private readonly bool cookFirst;
+
+			/// <summary>
+			/// Whether the job puts away the food the viking carries at dusk or at night (see FindCarriedFoodWork)
+			/// </summary>
+			private readonly bool nightFood;
 			private ZNetView loot;
 			private ZDOID lootId;
 			private Container chest;
@@ -97,13 +102,16 @@ namespace VikingVillages
 			/// again</param>
 			/// <param name="lootReach">How near the viking has to get to the loot to pick it up, in meters - more than
 			/// ItemReach for loot tucked away from where it can stand (see ReachFromStand)</param>
-			public LootJob(VillageLife owner, ZNetView target, bool fight, bool outside = false, bool cook = true, float lootReach = ItemReach) : base(owner)
+			/// <param name="night">True for putting away the food it carries at dusk or at night (see
+			/// FindCarriedFoodWork)</param>
+			public LootJob(VillageLife owner, ZNetView target, bool fight, bool outside = false, bool cook = true, float lootReach = ItemReach, bool night = false) : base(owner)
 			{
 				loot = target;
 				lootId = ((target != null) ? target.GetZDO().m_uid : ZDOID.None);
 				afterFight = fight;
 				takeOutside = outside;
 				cookFirst = cook;
+				nightFood = night;
 				reach = lootReach;
 				setOut = ((target != null) ? Utils.DistanceXZ(target.transform.position, owner.transform.position) : 0f);
 			}
@@ -144,6 +152,16 @@ namespace VikingVillages
 			public bool FightLoot()
 			{
 				return(afterFight);
+			}
+
+			/// <summary>
+			/// Checks whether the job is putting away the food the viking carries at dusk or at night (see
+			/// FindCarriedFoodWork)
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool NightFood()
+			{
+				return(nightFood);
 			}
 
 			/// <summary>
