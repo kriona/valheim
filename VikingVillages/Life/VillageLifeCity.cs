@@ -604,6 +604,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a piece outside a city's walls an enemy keeps the city's NPC vikings from repairing or building
+		/// it back, in meters, and how often one at that work looks again, in seconds
+		/// </summary>
+		private const float OutsideWorkEnemyReach = 20f;
+		private const float OutsideWorkCheckInterval = 1f;
+
+		/// <summary>
+		/// Checks whether an NPC viking of a city keeps clear of a piece to repair or build back outside the walls, past
+		/// the moat's near bank, while an enemy that fights back is within OutsideWorkEnemyReach of it - it would rather
+		/// stay away from the enemy than go out to the piece. The city's livestock and a creature left alone (see
+		/// QuietMonsters) don't count
+		/// </summary>
+		/// <param name="point">Where the piece stands</param>
+		/// <returns>True when it does</returns>
+		private bool AvoidsWorkAt(Vector3 point)
+		{
+			if (!Peaceful() || village == null || !village.IsCity() || CityRange.Allows(village, CityRange.Range.City, point))
+			{
+				return(false);
+			}
+			return(EnemyNear(point, OutsideWorkEnemyReach, (Character enemy) => FarmSpawns.IsLivestock(enemy) || !FightsBack(enemy) || QuietMonsters.LeftAlone(enemy)));
+		}
+
+		/// <summary>
+		/// Checks, at most every OutsideWorkCheckInterval seconds, whether a viking at work on a piece outside its city's
+		/// walls drops it for an enemy near it (see AvoidsWorkAt)
+		/// </summary>
+		/// <param name="point">Where the piece stands</param>
+		/// <param name="nextCheck">When it next looks, updated here</param>
+		/// <returns>True when it drops it</returns>
+		private bool DropsWorkAt(Vector3 point, ref float nextCheck)
+		{
+			if (Time.time < nextCheck)
+			{
+				return(false);
+			}
+			nextCheck = Time.time + OutsideWorkCheckInterval;
+			if (!AvoidsWorkAt(point))
+			{
+				return(false);
+			}
+			TestLog.Count("NPC vikings", "dropped work outside the city's walls for an enemy near it");
+			return(true);
+		}
+
+		/// <summary>
 		/// Whether a city viking found outside where its profession keeps it is walking back, where to, and when it next
 		/// looks
 		/// </summary>

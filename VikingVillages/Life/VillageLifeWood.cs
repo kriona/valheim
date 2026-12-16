@@ -274,9 +274,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
-		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches), not
-		/// given up on (see RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), outside any ward,
-		/// and claiming it from the other vikings
+		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches) and,
+		/// for an NPC viking outside the walls, with no enemy near it (see AvoidsWorkAt), not given up on (see
+		/// RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it
+		/// from the other vikings
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <param name="moreWood">Whether there's more wood to get</param>
@@ -284,7 +285,7 @@ namespace VikingVillages
 		/// <returns>True when it does, with the piece claimed</returns>
 		private bool MayRebuild(PieceRecord record, bool moreWood, int carried)
 		{
-			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && CityReaches(record.Position) && !RebuildGivenUp(record) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
+			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && CityReaches(record.Position) && !AvoidsWorkAt(record.Position) && !RebuildGivenUp(record) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
 		}
 
 		/// <summary>

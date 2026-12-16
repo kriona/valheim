@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// How far a city viking's jobs take it, by its profession (see CITIES.md's Schedules) - most stay inside the walls,
 	/// some go out to the farms but no farther, and the Hunters, Foragers and Woodcutters, whose work lies out in the
-	/// wilds, go wherever their jobs take them. It holds for jobs, never for a quest, a fight or running from one
+	/// wilds, and the Maintenance Worker, who sees to the city's pieces wherever they stand, go wherever their jobs take
+	/// them. It holds for jobs, never for a quest, a fight or running from one
 	/// </summary>
 	internal static class CityRange
 	{
@@ -39,6 +40,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Hunter:
 				case CityProfessions.Profession.Forager:
 				case CityProfessions.Profession.Woodcutter:
+				case CityProfessions.Profession.MaintenanceWorker:
 					return(Range.Anywhere);
 				case CityProfessions.Profession.Jarl:
 				case CityProfessions.Profession.Baker:
@@ -46,7 +48,6 @@ namespace VikingVillages
 				case CityProfessions.Profession.Chef:
 				case CityProfessions.Profession.Farmer:
 				case CityProfessions.Profession.FarmGuard:
-				case CityProfessions.Profession.MaintenanceWorker:
 				case CityProfessions.Profession.Weaver:
 					return(Range.CityAndFarm);
 				default:

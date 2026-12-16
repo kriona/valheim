@@ -259,7 +259,7 @@ namespace VikingVillages.Tests
 		[InlineData(Profession.Brewer, CityRange.Range.CityAndFarm)]
 		[InlineData(Profession.Farmer, CityRange.Range.CityAndFarm)]
 		[InlineData(Profession.FarmGuard, CityRange.Range.CityAndFarm)]
-		[InlineData(Profession.MaintenanceWorker, CityRange.Range.CityAndFarm)]
+		[InlineData(Profession.MaintenanceWorker, CityRange.Range.Anywhere)]
 		[InlineData(Profession.Hunter, CityRange.Range.Anywhere)]
 		[InlineData(Profession.Forager, CityRange.Range.Anywhere)]
 		[InlineData(Profession.Woodcutter, CityRange.Range.Anywhere)]

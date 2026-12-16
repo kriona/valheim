@@ -43,6 +43,11 @@ namespace VikingVillages
 			public bool InPen { get; private set; }
 
 			/// <summary>
+			/// When it next looks for an enemy near a piece outside its city's walls (see DropsWorkAt)
+			/// </summary>
+			private float nextEnemyCheck;
+
+			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -59,11 +64,17 @@ namespace VikingVillages
 			/// Walks to the piece, swings at it and repairs it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's repaired, or gone, or it can't get there</returns>
+			/// <returns>True once it's repaired, or gone, or it can't get there, or an NPC viking leaves it for an enemy
+			/// near it outside its city's walls</returns>
 			public override bool Tick(float dt)
 			{
 				if (piece == null || piece.GetHealthPercentage() >= 1f)
 				{
+					return(true);
+				}
+				if (life.DropsWorkAt(piece.transform.position, ref nextEnemyCheck))
+				{
+					life.ai.StopMoving();
 					return(true);
 				}
 				// It can keep moving without ever getting within reach, which never counts as stuck, so it gives up once it

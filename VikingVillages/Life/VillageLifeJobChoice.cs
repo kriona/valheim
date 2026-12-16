@@ -1146,7 +1146,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a damaged piece of the village for the viking to repair, the nearest first, that it hasn't given up on
-		/// reaching, no other viking is repairing and, in a city, its profession lets it walk to (see CityReaches)
+		/// reaching, no other viking is repairing and, in a city, its profession lets it walk to (see CityReaches), with
+		/// no enemy near it outside the walls for an NPC viking (see AvoidsWorkAt)
 		/// </summary>
 		/// <param name="npcFirst">True to leave the repairs to an NPC viking with nothing better to do (see LeavesToNPC)</param>
 		/// <returns>The job, or null when there's nothing to repair</returns>
@@ -1160,7 +1161,7 @@ namespace VikingVillages
 			foreach (WearNTear piece in damaged)
 			{
 				ZNetView view = ((piece != null) ? piece.m_nview : null);
-				if (view != null && view.IsValid() && !HammerAvoided(view.GetZDO().m_uid) && CityReaches(piece.transform.position) && ClaimWork(view.GetZDO().m_uid))
+				if (view != null && view.IsValid() && !HammerAvoided(view.GetZDO().m_uid) && CityReaches(piece.transform.position) && !AvoidsWorkAt(piece.transform.position) && ClaimWork(view.GetZDO().m_uid))
 				{
 					return(new RepairJob(this, piece, view.GetZDO().m_uid));
 				}

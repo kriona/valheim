@@ -63,6 +63,11 @@ namespace VikingVillages
 			public bool IntoPen { get; private set; }
 
 			/// <summary>
+			/// When it next looks for an enemy near a piece outside its city's walls (see DropsWorkAt)
+			/// </summary>
+			private float nextEnemyCheck;
+
+			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -85,10 +90,16 @@ namespace VikingVillages
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's built, what it takes besides wood is gone, there's no more wood to gather, or it
 			/// can't get there, which it notes toward giving up on the piece (see NoteRebuildMissed), and for a piece of a
-			/// pen's fence (see NoteRebuildStuck)</returns>
+			/// pen's fence (see NoteRebuildStuck), or an NPC viking leaves it for an enemy near it outside its city's
+			/// walls</returns>
 			public override bool Tick(float dt)
 			{
 				IntoPen = false;
+				if (life.DropsWorkAt(record.Position, ref nextEnemyCheck))
+				{
+					life.ai.StopMoving();
+					return(true);
+				}
 				if (!BossDropsKept())
 				{
 					return(true);
