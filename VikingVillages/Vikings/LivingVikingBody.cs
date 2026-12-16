@@ -338,6 +338,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the most stamina the viking can have (see MaxStamina), which the game's stamina meads go by for what they
+		/// give as a share of it
+		/// </summary>
+		/// <returns>The stamina</returns>
+		public override float GetMaxStamina()
+		{
+			return(MaxStamina());
+		}
+
+		/// <summary>
+		/// Gives the viking stamina, up to the most it can have, the way the game gives a player theirs (see
+		/// Player.AddStamina) - which is how a stamina mead's effect fills it
+		/// </summary>
+		/// <param name="v">The stamina to give</param>
+		public override void AddStamina(float v)
+		{
+			if (stamina < 0f || v <= 0f)
+			{
+				return;
+			}
+			stamina += v;
+			if (stamina >= MaxStamina())
+			{
+				stamina = -1f;
+			}
+		}
+
+		/// <summary>
 		/// Gets the stamina the viking has left
 		/// </summary>
 		/// <returns>The stamina</returns>
@@ -372,10 +400,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When the viking next looks for a stamina mead to drink as it's about to drown, in Time.time seconds, and how
+		/// long it waits between looks
+		/// </summary>
+		private float nextStaminaDrink;
+		private const float StaminaDrinkInterval = 1f;
+
+		/// <summary>
 		/// Uses the viking's stamina as it swims and drowns it once it has none left, the way the game does a player's
 		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill and effects at the
 		/// world's stamina rate, and with none left it loses a share of its max health every second (see
-		/// BoatRules.DrownDamage) - unless it never tires swimming (see TiresSwimming)
+		/// BoatRules.DrownDamage) - unless it never tires swimming (see TiresSwimming). Just before its stamina runs out,
+		/// it drinks a stamina mead when it has one (see VikingMeads.DrinkForStamina)
 		/// </summary>
 		/// <param name="targetVel">Where it's swimming to</param>
 		/// <param name="dt">Seconds since the last physics update</param>
@@ -386,12 +422,19 @@ namespace VikingVillages
 			{
 				return;
 			}
+			float drain = 0f;
 			if (targetVel.magnitude > 0.1f)
 			{
-				float drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));
+				drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));
 				m_seman.ModifySwimStaminaUsage(drain, ref drain);
-				stamina = Mathf.Max(0f, Stamina() - dt * drain * Game.m_moveStaminaRate);
+				drain *= Game.m_moveStaminaRate;
+				stamina = Mathf.Max(0f, Stamina() - dt * drain);
 				staminaUsedAt = Time.time;
+			}
+			if (Time.time >= nextStaminaDrink && MeadRules.AboutToDrown(Stamina(), drain))
+			{
+				nextStaminaDrink = Time.time + StaminaDrinkInterval;
+				VikingMeads.DrinkForStamina(this, MaxStamina() - Stamina());
 			}
 			if (Stamina() > 0f)
 			{

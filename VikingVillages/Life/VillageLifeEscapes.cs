@@ -292,8 +292,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking out of the water when it stands about in it with no danger near - in the water at two checks
 		/// WaterCheckInterval apart, having moved less than WaterStillDistance between them, so one wading across a
-		/// stream on its way somewhere keeps going. It stops what it's doing and walks to the nearest dry ground, giving
-		/// up for a while when it finds none or can't get there
+		/// stream on its way somewhere keeps going - or when it swims with less than WaterTiredShare of its stamina left.
+		/// It stops what it's doing and makes for the nearest dry ground, giving up for a while when it finds none or
+		/// can't get there
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -313,9 +314,10 @@ namespace VikingVillages
 				nextWaterCheck = Time.time + WaterCheckInterval;
 				bool inWater = humanoid.InWater();
 				bool still = (wasInWater && inWater && Utils.DistanceXZ(transform.position, waterCheckAt) < WaterStillDistance);
+				bool tired = (humanoid.IsSwimming() && body.TiresSwimming() && body.Stamina() < body.MaxStamina() * WaterTiredShare);
 				wasInWater = inWater;
 				waterCheckAt = transform.position;
-				if (!still)
+				if (!still && !tired)
 				{
 					return(false);
 				}
@@ -325,7 +327,11 @@ namespace VikingVillages
 					nextWaterCheck = Time.time + WaterGiveUpTime;
 					return(false);
 				}
-				Interrupt("standing in water");
+				if (tired)
+				{
+					TestLog.Count("Troubles", "swam for dry ground tiring");
+				}
+				Interrupt(tired ? "tiring in the water" : "standing in water");
 				gettingOutOfWater = true;
 				ResetStuck();
 			}

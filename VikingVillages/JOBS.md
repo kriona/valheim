@@ -307,7 +307,7 @@ With no danger near, checked every 2 seconds, a Viking in a pen leaves it for th
 
 ### Get Out of the Water
 
-Standing in water at two checks 3 seconds apart, having moved less than a meter, they walk to the nearest dry ground within 16 meters, outside any pen. With none, they give up for 20 seconds.
+Standing in water at two checks 3 seconds apart, having moved less than a meter, they walk to the nearest dry ground within 16 meters, outside any pen. Swimming with less than half their stamina left, they make for it at once, wherever they were going. With none, they give up for 20 seconds.
 
 ### Walk Back
 

@@ -4,7 +4,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests when a viking drinks a healing mead and which one
+	/// Tests when a viking drinks a healing or stamina mead and which one
 	/// </summary>
 	public class MeadRulesTests
 	{
@@ -35,6 +35,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, MeadRules.Pick(heals, 500f));
 			Assert.Equal(-1, MeadRules.Pick(new List<float> { 0f, 0f }, 50f));
 			Assert.Equal(-1, MeadRules.Pick(new List<float>(), 50f));
+		}
+
+		/// <summary>
+		/// Checks that a swimming viking drinks a stamina mead once its stamina lasts two seconds or less at the rate it
+		/// uses it, or it has none left while it treads water
+		/// </summary>
+		[Fact]
+		public void SwimmersDrinkStaminaJustBeforeTheyDrown()
+		{
+			Assert.False(MeadRules.AboutToDrown(30f, 5f));
+			Assert.False(MeadRules.AboutToDrown(10.5f, 5f));
+			Assert.True(MeadRules.AboutToDrown(10f, 5f));
+			Assert.True(MeadRules.AboutToDrown(3f, 2f));
+			Assert.True(MeadRules.AboutToDrown(0f, 5f));
+			Assert.True(MeadRules.AboutToDrown(0f, 0f));
+			Assert.False(MeadRules.AboutToDrown(1f, 0f));
 		}
 	}
 }

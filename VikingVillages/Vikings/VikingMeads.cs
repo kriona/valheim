@@ -4,8 +4,9 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A viking's healing meads - how much each heals and how long until it can drink another, and its drinking one in a
-	/// fight when it's badly hurt (see MeadRules)
+	/// A viking's healing and stamina meads - how much each gives back and how long until it can drink another, its
+	/// drinking a healing mead in a fight when it's badly hurt and a stamina mead swimming when it's about to drown (see
+	/// MeadRules)
 	/// </summary>
 	internal static class VikingMeads
 	{
@@ -47,8 +48,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The meads a viking may drink and how much each heals, gathered by DrinkIfHurt on every fight update while it's
-		/// badly hurt, kept between calls so they make no garbage
+		/// Gets how much stamina a stamina mead gives - at once and over time, a share of the drinker's max stamina for
+		/// one that gives that
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="maxStamina">The most stamina the drinker can have</param>
+		/// <returns>The stamina, or 0 for anything else, like a mead that only speeds its regen</returns>
+		public static float StaminaOf(ItemDrop.ItemData item, float maxStamina)
+		{
+			if (item == null || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Consumable || item.m_shared.m_food > 0f)
+			{
+				return(0f);
+			}
+			SE_Stats stats = item.m_shared.m_consumeStatusEffect as SE_Stats;
+			if (stats == null)
+			{
+				return(0f);
+			}
+			float overTime = (stats.m_staminaOverTimeIsFraction ? stats.m_staminaOverTime * maxStamina : stats.m_staminaOverTime);
+			return(UnityEngine.Mathf.Max(0f, stats.m_staminaUpFront + overTime));
+		}
+
+		/// <summary>
+		/// The meads a viking may drink and how much each gives back, gathered by Pick, kept between calls so they make
+		/// no garbage
 		/// </summary>
 		private static readonly List<ItemDrop.ItemData> meadsFound = new List<ItemDrop.ItemData>();
 		private static readonly List<float> healsFound = new List<float>();
@@ -66,13 +89,63 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			ItemDrop.ItemData mead = Pick(viking, false, viking.GetMaxHealth() - viking.GetHealth());
+			if (mead == null)
+			{
+				return(false);
+			}
+			Drink(viking, mead);
+			TestLog.Count("Meads", "drunk in a fight");
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a swimming viking about to drown drink a stamina mead (see MeadRules.AboutToDrown) - one of its own or one
+		/// it carries for a quest, picked by MeadRules.Pick, while no stamina mead's effect is on it - with the game's
+		/// effect filling its stamina (see LivingVikingBody.AddStamina)
+		/// </summary>
+		/// <param name="viking">The viking, on its owner</param>
+		/// <param name="missing">The stamina it's missing</param>
+		/// <returns>True when it drinks one</returns>
+		public static bool DrinkForStamina(Humanoid viking, float missing)
+		{
+			if (viking == null || viking.IsDead())
+			{
+				return(false);
+			}
+			ItemDrop.ItemData mead = Pick(viking, true, missing);
+			if (mead == null)
+			{
+				return(false);
+			}
+			Drink(viking, mead);
+			TestLog.Count("Meads", "stamina meads drunk swimming");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Water: " + TestLog.Label(viking) + " at " + viking.transform.position.ToString("F0") + " is about to drown, so it drinks " + mead.m_shared.m_name);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Picks the healing or stamina mead a viking drinks (see MeadRules.Pick), from those it may drink (see
+		/// Drinkable) - none while the effect of one of them is still on it, as the game keeps a player from drinking
+		/// another of its kind until then (see Player.CanConsumeItem)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="forStamina">True for a stamina mead, false for a healing mead</param>
+		/// <param name="missing">The stamina or health it's missing</param>
+		/// <returns>The mead, or null when it drinks none</returns>
+		private static ItemDrop.ItemData Pick(Humanoid viking, bool forStamina, float missing)
+		{
 			List<ItemDrop.ItemData> meads = meadsFound;
 			List<float> heals = healsFound;
 			meads.Clear();
 			heals.Clear();
+			float maxStamina = viking.GetMaxStamina();
 			foreach (ItemDrop.ItemData item in viking.GetInventory().GetAllItems())
 			{
-				float heal = HealOf(item);
+				float heal = (forStamina ? StaminaOf(item, maxStamina) : HealOf(item));
 				if (heal <= 0f || !Drinkable(item))
 				{
 					continue;
@@ -80,23 +153,27 @@ namespace VikingVillages
 				StatusEffect effect = item.m_shared.m_consumeStatusEffect;
 				if (viking.m_seman.HaveStatusEffect(effect.NameHash()) || viking.m_seman.HaveStatusEffectCategory(effect.m_category))
 				{
-					return(false);
+					return(null);
 				}
 				meads.Add(item);
 				heals.Add(heal);
 			}
-			int picked = MeadRules.Pick(heals, viking.GetMaxHealth() - viking.GetHealth());
-			if (picked < 0)
-			{
-				return(false);
-			}
-			ItemDrop.ItemData mead = meads[picked];
+			int picked = MeadRules.Pick(heals, missing);
+			return((picked >= 0) ? meads[picked] : null);
+		}
+
+		/// <summary>
+		/// Has a viking drink a mead the way a player drinks one (see Player.ConsumeItem) - its effect put on it, one taken
+		/// from the stack, with the game's sound and the eating animation
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="mead">The mead</param>
+		private static void Drink(Humanoid viking, ItemDrop.ItemData mead)
+		{
 			viking.m_seman.AddStatusEffect(mead.m_shared.m_consumeStatusEffect, true);
 			viking.GetInventory().RemoveOneItem(mead);
 			viking.m_consumeItemEffects.Create(viking.transform.position, UnityEngine.Quaternion.identity);
 			viking.m_zanim.SetTrigger("eat");
-			TestLog.Count("Meads", "drunk in a fight");
-			return(true);
 		}
 
 		/// <summary>

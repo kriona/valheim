@@ -1532,6 +1532,12 @@ namespace VikingVillages
 		private const float WaterGiveUpTime = 20f;
 
 		/// <summary>
+		/// The share of its stamina a swimming viking has left when it makes for dry ground, wherever it was going (see
+		/// UpdateOutOfWater)
+		/// </summary>
+		private const float WaterTiredShare = 0.5f;
+
+		/// <summary>
 		/// How a viking on fire puts itself out - how far it looks for water, how far below the water level the ground
 		/// has to be for the water to soak it, in meters, and seconds between looks when there's none near
 		/// </summary>
