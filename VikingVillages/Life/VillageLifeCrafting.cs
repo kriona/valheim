@@ -110,9 +110,11 @@ namespace VikingVillages
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="missing">Set to the first ingredient the village is short of, or null</param>
 		/// <param name="turnedOff">True to use the game's recipe even when the game has turned it off</param>
+		/// <param name="from">The chests the ingredients come from, or null for all the village's chests the viking may
+		/// use</param>
 		/// <returns>The item, or null when the game has no recipe for it, the village has no station for it, or it's
 		/// short of an ingredient</returns>
-		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false)
+		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false, List<Container> from = null)
 		{
 			missing = null;
 			Recipe recipe = CraftRecipe(prefab, turnedOff);
@@ -130,7 +132,7 @@ namespace VikingVillages
 				}
 			}
 			ArrowPlan plan = new ArrowPlan { Prefab = prefab, Batch = Mathf.Max(1, recipe.m_amount), Station = station };
-			List<Container> chests = UsableChests();
+			List<Container> chests = (from ?? UsableChests());
 			foreach (Piece.Requirement requirement in recipe.m_resources)
 			{
 				int amount = CraftAmount(requirement, 1);
@@ -400,10 +402,11 @@ namespace VikingVillages
 		/// Finds the nearest of the village's chests holding an ingredient
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
+		/// <param name="from">The chests to look in, or null for all the village's chests the viking may use</param>
 		/// <returns>The chest, or null when none holds any</returns>
-		private Container ChestWithCraft(string name)
+		private Container ChestWithCraft(string name, List<Container> from = null)
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item)))));
+			return(Nearest(((from != null) ? from.FindAll(Usable) : UsableChests()).FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item)))));
 		}
 
 		/// <summary>

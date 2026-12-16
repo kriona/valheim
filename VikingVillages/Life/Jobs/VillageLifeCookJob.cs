@@ -28,6 +28,75 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a city cook's stations the chests lie that it makes a meal from while its food cooks, and puts
+		/// what it carries in between rounds, in meters - its own building's, so it's never far when food is done
+		/// </summary>
+		private const float CookChestReach = 12f;
+
+		/// <summary>
+		/// Checks whether a cook works on a meal at the cauldron or food preparation table rather than see to its
+		/// stations - with nothing done on them and nothing to put on, starting one only while food cooks on them, and
+		/// going on with one under way
+		/// </summary>
+		/// <param name="done">Whether done food is on its stations</param>
+		/// <param name="raw">Whether it carries raw food a station with room cooks</param>
+		/// <param name="cooking">Whether food is still cooking on its lit stations</param>
+		/// <param name="underWay">Whether it has a meal under way</param>
+		/// <param name="makesMeals">Whether it makes meals while its food cooks - a city's cook whose profession makes
+		/// them, in its work time</param>
+		/// <returns>True when it does</returns>
+		internal static bool WorksOnSideMeal(bool done, bool raw, bool cooking, bool underWay, bool makesMeals)
+		{
+			return(!done && !raw && (underWay || (cooking && makesMeals)));
+		}
+
+		/// <summary>
+		/// Checks whether a city's cook that has emptied its stations lets the look for work hand it a delivery or a fetch
+		/// from the farm before it fetches more raw food (see FindCookBreakWork) - once a round, after taking food off,
+		/// and not with a meal under way
+		/// </summary>
+		/// <param name="takenOff">How many pieces it has taken off its stations in this job</param>
+		/// <param name="mealUnderWay">Whether it has a meal under way at the cauldron or food preparation table</param>
+		/// <param name="asked">Whether it has let the look for work in since it last took food off</param>
+		/// <returns>True when it does</returns>
+		internal static bool CookBreaksRound(int takenOff, bool mealUnderWay, bool asked)
+		{
+			return(takenOff > 0 && !mealUnderWay && !asked);
+		}
+
+		/// <summary>
+		/// Finds the work a city's cook between rounds on its stations takes up first (see CookJob.BetweenRounds) - a
+		/// delivery that has come due (see FindDeliveryWork), or a fetch from the farm for a chest of its building's
+		/// that has run short (see FindFetchWork)
+		/// </summary>
+		/// <returns>The job, or null when neither is due</returns>
+		private Job FindCookBreakWork()
+		{
+			Job deliver = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryWork() : null);
+			return(deliver ?? (CityLets(CityChores.Chore.Fetch) ? FindFetchWork(true) : null));
+		}
+
+		/// <summary>
+		/// Checks whether the viking makes a meal at the cauldron or food preparation table while its food cooks - a
+		/// city's cook whose profession makes meals, in its work time, by day the way meals are made (see FindMealWork)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool MakesMealsWhileCooking()
+		{
+			return(village != null && village.IsCity() && !IsDusk() && !IsNight() && CityLets(CityChores.Chore.Meal));
+		}
+
+		/// <summary>
+		/// Lists the village's chests the viking may use within CookChestReach of a point, like a cook's station
+		/// </summary>
+		/// <param name="at">The point</param>
+		/// <returns>The chests</returns>
+		private List<Container> CookChestsNear(Vector3 at)
+		{
+			return(UsableChests().FindAll((Container chest) => Vector3.Distance(chest.transform.position, at) <= CookChestReach));
+		}
+
+		/// <summary>
 		/// Describes what a cook did since it took its stations on, for the line written as it takes burnt food off them
 		/// - its last trip to a chest, how long ago it set off, how far from its stations it got and when it turned back,
 		/// or that it made none
@@ -70,7 +139,9 @@ namespace VikingVillages
 		/// viking is at, so it cooks all it can at once - putting the raw food it carries on, fetching more from the
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
 		/// taking off what's done, coal included, to put away - or only taking off what's done, for a viking pulled off
-		/// other work
+		/// other work. A city's cook makes a meal at the cauldron or food preparation table while its food cooks, from
+		/// the chests by its stations, puts what it carries in those chests between rounds, and lets a delivery or a
+		/// fetch from the farm that has come due take over then (see BetweenRounds)
 		/// </summary>
 		private class CookJob : Job
 		{
@@ -116,6 +187,29 @@ namespace VikingVillages
 			private Container chest;
 			private CookingStation fetchFor;
 			private bool chestTried;
+
+			/// <summary>
+			/// The meal a city's cook makes while its food cooks (see WorksOnSideMeal), or null, and whether it's paused
+			/// while the cook sees to its stations
+			/// </summary>
+			private MealJob sideMeal;
+			private bool sidePaused;
+
+			/// <summary>
+			/// For a city's cook between rounds, the chest it takes something it carries to and the item (see StartStow),
+			/// whether it has looked for one since it last took food off, and whether it has let the look for work in
+			/// since then (see CookBreaksRound)
+			/// </summary>
+			private Container stowChest;
+			private ItemDrop.ItemData stowItem;
+			private bool stowLooked;
+			private bool breakAsked;
+
+			/// <summary>
+			/// Whether a city's cook is between rounds on its stations, for the look for work to hand it a delivery or a
+			/// fetch from the farm (see FindCookBreakWork)
+			/// </summary>
+			public bool BetweenRounds { get; private set; }
 			private float actAt = -1f;
 			private float nextRenew;
 			private float nextHeldTake;
@@ -188,11 +282,13 @@ namespace VikingVillages
 			/// <summary>
 			/// Fetches raw food from a chest when it carries none and nothing on its stations is cooking (see FetchesRaw), as
 			/// much as its stations have room for, puts it on them a piece at a time, waits while it cooks and takes off
-			/// what's done - done food first, before it burns
+			/// what's done - done food first, before it burns. A city's cook makes a meal while its food cooks (see
+			/// WorkOnSideMeal), and between rounds puts what it carries in a chest by its stations (see StartStow) and
+			/// lets a delivery or a fetch from the farm take over (see CookBreaksRound)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once nothing is left to cook or take off, or it can't get to a station, which it then leaves
-			/// alone for a while</returns>
+			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to a
+			/// station, which it then leaves alone for a while</returns>
 			public override bool Tick(float dt)
 			{
 				stations.RemoveAll((CookingStation cooker) => cooker == null || cooker.m_nview == null || !cooker.m_nview.IsValid());
@@ -208,9 +304,16 @@ namespace VikingVillages
 						life.ClaimObject(cooker.m_nview);
 					}
 				}
+				BetweenRounds = false;
 				if (chest != null)
 				{
+					PauseSideMeal("fetching raw food");
 					return(Fetch(dt));
+				}
+				if (stowChest != null)
+				{
+					PauseSideMeal("putting food away");
+					return(Stow(dt));
 				}
 				CookingStation done = stations.Find((CookingStation cooker) => cooker.HaveDoneItem());
 				if (takeOffOnly && done == null)
@@ -235,11 +338,31 @@ namespace VikingVillages
 				// From dusk on it only finishes what's on the stations, rather than fetching more to cook into the night
 				if (FetchesRaw(done != null, raw != null, cooking != null, roomy != null, chestTried, IsDusk() || IsNight()))
 				{
+					if (life.village != null && life.village.IsCity())
+					{
+						// Between rounds, a city's cook first puts what it carries in the chests by its stations, so the
+						// deliveries and the room its foods' chests have count it
+						if (StartStow())
+						{
+							PauseSideMeal("putting food away");
+							return(false);
+						}
+						// Then the look for work, brought forward to the next update, may hand it a delivery or a fetch from
+						// the farm that has come due, which ends this job
+						if (CookBreaksRound(takenOff, sideMeal != null, breakAsked))
+						{
+							breakAsked = true;
+							BetweenRounds = true;
+							life.nextWorkCheck = 0f;
+							return(false);
+						}
+					}
 					chestTried = true;
 					List<Container> chests = life.UsableChests();
 					chest = life.Nearest(chests.FindAll((Container candidate) => life.FetchesRawFrom(candidate, roomy, chests)));
 					if (chest != null)
 					{
+						PauseSideMeal("fetching raw food");
 						fetchFor = roomy;
 						actAt = -1f;
 						tripFrom = Time.time;
@@ -249,10 +372,17 @@ namespace VikingVillages
 						return(false);
 					}
 				}
+				// While its food cooks, a city's cook makes a meal rather than stand by its stations, and finishes one under
+				// way before the job ends
+				if (WorksOnSideMeal(done != null, raw != null, cooking != null, sideMeal != null, !takeOffOnly && life.MakesMealsWhileCooking()) && WorkOnSideMeal(dt))
+				{
+					return(false);
+				}
 				if (done == null && raw == null && cooking == null)
 				{
 					return(true);
 				}
+				PauseSideMeal((done != null) ? "done food" : "raw food to put on");
 				CookingStation target = done ?? ((raw != null) ? roomy : cooking);
 				if (!InReach(target))
 				{
@@ -325,13 +455,142 @@ namespace VikingVillages
 				LogBurnt(done, life.TakeCooked(done));
 				takenOff += VillageCooking.FreeSlots(done) - freeBefore;
 				chestTried = false;
+				stowLooked = false;
+				breakAsked = false;
 				Worked();
 				life.NoteWorkDone(EmoteSpeech.CookWork);
 			}
 
 			/// <summary>
-			/// Describes the job for the debug hover text - fetching raw food from a chest, or what it's doing at its
-			/// stations and how many it has - with how many pieces it has put on and taken off
+			/// Works on the meal a city's cook makes while its food cooks, looking for one when it has none (see
+			/// FindMealWork), at the station and from the chests by its stations, which keep it near them for when the food
+			/// is done
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True while a meal is under way, false when it found none or the meal is done</returns>
+			private bool WorkOnSideMeal(float dt)
+			{
+				if (sideMeal == null)
+				{
+					// The look for a meal goes through every recipe and chest, so it waits out the time between looks
+					if (Time.time < life.nextMealCheck)
+					{
+						return(false);
+					}
+					sideMeal = life.FindMealWork(life.CookChestsNear(stations[0].transform.position));
+					if (sideMeal == null)
+					{
+						return(false);
+					}
+					sideMeal.Begin();
+				}
+				sidePaused = false;
+				if (sideMeal.Tick(dt))
+				{
+					sideMeal.End();
+					sideMeal = null;
+					return(false);
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Pauses the meal a city's cook makes while its food cooks, while it sees to its stations, counting why for
+			/// the test log
+			/// </summary>
+			/// <param name="why">Why, like "done food"</param>
+			private void PauseSideMeal(string why)
+			{
+				if (sideMeal == null || sidePaused)
+				{
+					return;
+				}
+				sidePaused = true;
+				sideMeal.Pause();
+				TestLog.Count("Meals paused while food cooked, by why", why);
+			}
+
+			/// <summary>
+			/// Looks once a round for something a city's cook carries as loot that a chest by its stations takes - the
+			/// cooked food it took off, the meals it made, coal - and sets off to put it there
+			/// </summary>
+			/// <returns>True when it sets off</returns>
+			private bool StartStow()
+			{
+				if (stowLooked)
+				{
+					return(false);
+				}
+				stowLooked = true;
+				Vector3 at = stations[0].transform.position;
+				foreach (ItemDrop.ItemData item in life.humanoid.GetInventory().GetAllItems())
+				{
+					if (!IsCarriedFor(item, CarryLoot))
+					{
+						continue;
+					}
+					Container to = life.FindChestFor(item);
+					if (to != null && Vector3.Distance(to.transform.position, at) <= CookChestReach)
+					{
+						stowChest = to;
+						stowItem = item;
+						actAt = -1f;
+						return(true);
+					}
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Walks to the chest it puts what it carries in (see StartStow), opens it and puts it in, then looks again for
+			/// more to put away - leaving a chest it can't get to alone
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>False, so the job goes on</returns>
+			private bool Stow(float dt)
+			{
+				if (!life.Usable(stowChest) || !life.humanoid.GetInventory().ContainsItem(stowItem))
+				{
+					stowChest = null;
+					return(false);
+				}
+				doing = "putting food away";
+				if (!life.AtChest(stowChest))
+				{
+					life.GoToChest(dt, stowChest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(stowChest.m_nview);
+						stowChest = null;
+					}
+					return(false);
+				}
+				if (actAt < 0f)
+				{
+					life.Face(stowChest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(stowChest);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				actAt = -1f;
+				if (life.PutLoot(stowChest, stowItem))
+				{
+					stowLooked = false;
+				}
+				stowChest = null;
+				return(false);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text - fetching raw food from a chest, putting food away, the meal it
+			/// makes while its food cooks, or what it's doing at its stations - with how many stations it has and how
+			/// many pieces it has put on and taken off
 			/// </summary>
 			/// <returns>The description</returns>
 			public override string Describe()
@@ -341,7 +600,12 @@ namespace VikingVillages
 				{
 					return("Cook, fetching raw food from a chest " + Utils.DistanceXZ(chest.transform.position, life.transform.position).ToString("F1") + "m off" + counts);
 				}
-				return("Cook, " + doing + ", at " + stations.Count + ((stations.Count == 1) ? " station" : " stations") + counts);
+				string at = ", at " + stations.Count + ((stations.Count == 1) ? " station" : " stations");
+				if (sideMeal != null && !sidePaused)
+				{
+					return("Cook, while the food cooks - " + sideMeal.Describe() + at + counts);
+				}
+				return("Cook, " + doing + at + counts);
 			}
 
 			/// <summary>
@@ -463,7 +727,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Writes the burnt food it took off a station with its last trip to a chest (see DescribeCookTrip)
+			/// Writes the burnt food it took off a station with its last trip to a chest (see DescribeCookTrip), and the meal
+			/// it had under way while the food cooked
 			/// </summary>
 			/// <param name="cooker">The station</param>
 			/// <param name="burnt">How many burnt pieces came off</param>
@@ -475,7 +740,8 @@ namespace VikingVillages
 				}
 				float sinceLeft = ((tripFrom >= 0f) ? Time.time - tripFrom : -1f);
 				float turnedAfter = ((tripFrom >= 0f && tripTurned >= 0f) ? tripTurned - tripFrom : -1f);
-				life.LogBurnt(cooker, burnt, tripFrom >= 0f, DescribeCookTrip(Time.time - StartedAt, sinceLeft, tripChest, tripFarthest, turnedAfter));
+				string meal = ((sideMeal != null) ? ", with " + sideMeal.Describe() + " under way while the food cooked" : "");
+				life.LogBurnt(cooker, burnt, tripFrom >= 0f, DescribeCookTrip(Time.time - StartedAt, sinceLeft, tripChest, tripFarthest, turnedAfter) + meal);
 			}
 
 			/// <summary>
@@ -549,10 +815,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of its stations
+			/// Lets go of its stations, and ends the meal it was making while its food cooked
 			/// </summary>
 			public override void End()
 			{
+				if (sideMeal != null)
+				{
+					sideMeal.End();
+					sideMeal = null;
+				}
 				foreach (CookingStation cooker in stations)
 				{
 					if (cooker != null)

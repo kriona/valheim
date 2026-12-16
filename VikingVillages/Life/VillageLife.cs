@@ -3006,6 +3006,15 @@ namespace VikingVillages
 				{
 					work = FindGateWork();
 				}
+				// A city's cook between rounds on its stations takes a delivery or a fetch from the farm that has come due
+				if (work == null && job is CookJob cooking && cooking.BetweenRounds)
+				{
+					work = FindCookBreakWork();
+					if (work != null)
+					{
+						TestLog.Count("Cook rounds broken off, by the work taken", JobName(work));
+					}
+				}
 				// What an enemy it killed dropped is picked up first, wherever it lies
 				if (work == null && PicksUpKillLoot())
 				{

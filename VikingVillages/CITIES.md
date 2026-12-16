@@ -393,7 +393,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Go to the farm for barley and cloudberries
-  - Bake bread, making the dough up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
+  - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
   - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
@@ -436,8 +436,8 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - With enough food in the city - the onion soup and cooked lox meat chests full, and every household's chest holding 3 days of food - or without what it takes (onions, lox meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Cook lox meat
-  - Go to the farm for onions and lox meat
-  - Make onion soup, up to 10 at a time (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
+  - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
+  - Make onion soup, up to 10 at a time, while the lox meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt

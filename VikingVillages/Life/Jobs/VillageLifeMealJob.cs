@@ -76,9 +76,11 @@ namespace VikingVillages
 		/// than the village keeps of (see MealKeepFor) - claiming the station, so one viking cooks at each at a time. A
 		/// city's Chef or Baker makes as many of it in one go as CityMealCrafts allows
 		/// </summary>
+		/// <param name="near">The only chests it takes what the meal takes from, like those by a cook's stations while
+		/// its food cooks (see CookJob), or null for all the village's chests the viking may use</param>
 		/// <returns>The job, or null when there's no free meal station, nothing it can make, or someone else is at
 		/// it</returns>
-		private Job FindMealWork()
+		private MealJob FindMealWork(List<Container> near = null)
 		{
 			bool city = (village != null && village.IsCity());
 			// For the test log, why a city's Chef or Baker makes no meal (see NoteMealMiss)
@@ -100,13 +102,15 @@ namespace VikingVillages
 			{
 				CraftingStation station = FindStation(hash);
 				ZNetView stationView = ((station != null) ? station.GetComponent<ZNetView>() : null);
-				if (stationView != null && IsFree(stationView))
+				// A cook making a meal while its food cooks keeps to the station by its own
+				bool far = (near != null && station != null && Vector3.Distance(station.transform.position, transform.position) > CookChestReach);
+				if (stationView != null && IsFree(stationView) && !far)
 				{
 					stations.Add(station);
 				}
 				else if (stationMisses != null)
 				{
-					stationMisses.Add(((hash == VillageCooking.CauldronHash) ? "cauldron " : "food preparation table ") + ((stationView == null) ? "none usable" : "taken"));
+					stationMisses.Add(((hash == VillageCooking.CauldronHash) ? "cauldron " : "food preparation table ") + ((stationView == null) ? "none usable" : (far ? "too far from its cooking stations" : "taken")));
 				}
 			}
 			if (stations.Count == 0)
@@ -167,7 +171,7 @@ namespace VikingVillages
 						continue;
 					}
 				}
-				ArrowPlan plan = PlanCraft(prefab, out string missing);
+				ArrowPlan plan = PlanCraft(prefab, out string missing, false, near);
 				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)
 				{
 					best = plan;
@@ -185,8 +189,9 @@ namespace VikingVillages
 					foodMisses.Add(made + ": " + ((plan == null) ? ((missing != null) ? "short of " + missing : "no station at its level") : "its station taken"));
 				}
 			}
-			// For the test log, the meal that would have fed better than what was made, had the chests held what it takes
-			if (lacking != null && lackingFood > bestFood)
+			// For the test log, the meal that would have fed better than what was made, had the chests held what it takes -
+			// the chests by a cook's stations lacking it don't count, since the village's others may hold it
+			if (lacking != null && lackingFood > bestFood && near == null)
 			{
 				TestLog.Count("Better meals not made, by what they lacked", lacking);
 			}
@@ -201,7 +206,7 @@ namespace VikingVillages
 				return(null);
 			}
 			NoteMealMiss(noteMiss, null);
-			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests) : 1)));
+			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near));
 		}
 
 		/// <summary>
@@ -237,19 +242,25 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go (see CityMealCrafts) - what the
 		/// chest the food is delivered from has room for, what the chests hold of each ingredient beyond what the fields
-		/// hold back (see FieldHeld), and what it can carry of them
+		/// hold back (see FieldHeld) and, for a meal made from the chests by a cook's stations, what those and its hands
+		/// hold, and what it can carry of them
 		/// </summary>
 		/// <param name="plan">One craft of the meal</param>
 		/// <param name="made">The food it makes, the baked food for dough or an uncooked pie</param>
 		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="near">The only chests it takes what the meal takes from, or null for all of them</param>
 		/// <returns>How many crafts, at least one</returns>
-		private int CityMealBatch(ArrowPlan plan, string made, List<Container> chests)
+		private int CityMealBatch(ArrowPlan plan, string made, List<Container> chests, List<Container> near)
 		{
 			int spare = int.MaxValue;
 			float craftWeight = 0f;
 			foreach (KeyValuePair<string, int> other in plan.Others)
 			{
 				spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests), FieldHeld(village, other.Key), other.Value));
+				if (near != null)
+				{
+					spare = Mathf.Min(spare, SpareCrafts(CraftStock(other.Key, near), 0, other.Value));
+				}
 				GameObject item = ObjectDB.instance.GetItemPrefab(other.Key);
 				ItemDrop drop = ((item != null) ? item.GetComponent<ItemDrop>() : null);
 				craftWeight += ((drop != null) ? drop.m_itemData.m_shared.m_weight * other.Value : 0f);
@@ -534,6 +545,12 @@ namespace VikingVillages
 			private readonly int crafts;
 			private readonly CraftingStation cauldron;
 			private Container chest;
+
+			/// <summary>
+			/// The only chests it fetches what the meal takes from, for a meal a cook makes by its stations while its food
+			/// cooks (see CookJob), or null for all the village's chests it may use
+			/// </summary>
+			private readonly List<Container> from;
 			private float actAt = -1f;
 			private float craftUntil = -1f;
 			private float nextRenew;
@@ -561,9 +578,11 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="meal">One craft of the meal it makes</param>
 			/// <param name="count">How many crafts of it to make</param>
-			public MealJob(VillageLife owner, ArrowPlan meal, int count = 1) : base(owner)
+			/// <param name="fetchFrom">The only chests it fetches what the meal takes from, or null for all of them</param>
+			public MealJob(VillageLife owner, ArrowPlan meal, int count = 1, List<Container> fetchFrom = null) : base(owner)
 			{
 				plan = meal;
+				from = fetchFrom;
 				crafts = Mathf.Max(1, count);
 				fetchPlan = Scaled(meal, crafts);
 				cauldron = meal.Station;
@@ -726,7 +745,7 @@ namespace VikingVillages
 			{
 				if (chest == null || !life.Usable(chest))
 				{
-					chest = life.ChestWithCraft(ingredient);
+					chest = life.ChestWithCraft(ingredient, from);
 					actAt = -1f;
 					if (chest == null)
 					{
@@ -781,6 +800,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Stops working at the station a while, for a cook seeing to its cooking stations (see CookJob) - keeping its
+			/// claim on the station and what it carries, and starting a craft it was partway through again once it's back
+			/// </summary>
+			public void Pause()
+			{
+				life.SetCrafting(0);
+				craftUntil = -1f;
+				actAt = -1f;
+			}
+
+			/// <summary>
 			/// Stops working at the cauldron and lets go of it, carrying what it carries for cooking back to a chest, and
 			/// counts for the test log how the job ended
 			/// </summary>
@@ -788,7 +818,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On)
 				{
-					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + ": " + (ending ?? "stopped for other work"));
+					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + ((from != null) ? " while food cooked" : "") + ": " + (ending ?? "stopped for other work"));
 				}
 				life.SetCrafting(0);
 				if (cauldron != null)

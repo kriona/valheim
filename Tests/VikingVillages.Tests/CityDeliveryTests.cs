@@ -4,7 +4,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests a city's deliveries of food and mead (see VillageLife.FindDeliveryWork) - when a chest they're delivered
-	/// from counts as full, and how much a deliverer takes for each chest on a trip
+	/// from counts as full, how much a deliverer takes for each chest on a trip, and when a chest the Chef fetches for
+	/// from the farm counts as short
 	/// </summary>
 	public class CityDeliveryTests
 	{
@@ -25,6 +26,24 @@ namespace VikingVillages.Tests
 		public void SourceFillsBelowAStackOfRoom(int room, int maxStack, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.SourceFilled(room, maxStack));
+		}
+
+		/// <summary>
+		/// Checks that a chest the Chef fetches for from the farm counts as short below a stack of its item
+		/// </summary>
+		/// <param name="held">How many of the item the chest holds</param>
+		/// <param name="maxStack">How many of it make a stack</param>
+		/// <param name="expected">Whether it's short</param>
+		[Theory]
+		[InlineData(0, 50, true)]
+		[InlineData(49, 50, true)]
+		[InlineData(50, 50, false)]
+		[InlineData(600, 50, false)]
+		[InlineData(0, 0, true)]
+		[InlineData(1, 0, false)]
+		public void FetchShortBelowAStack(int held, int maxStack, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.FetchShort(held, maxStack));
 		}
 
 		/// <summary>

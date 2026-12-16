@@ -662,7 +662,8 @@ namespace VikingVillages
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
 		/// burning, until the weather clears, then a missing piece of a pen's fence to build back (see
 		/// FindPenFenceWork), then putting away loot it already carries, then loot lying around the
-		/// village to put in a chest, then cooking the raw food it carries or the chests hold at a cooking station, then a
+		/// village to put in a chest, then for a city's Chef a fetch from the farm for a Cookhouse chest that has run short
+		/// (see FindFetchWork), then cooking the raw food it carries or the chests hold at a cooking station, then a
 		/// meal at the cauldron (see FindMealWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
@@ -772,6 +773,14 @@ namespace VikingVillages
 			if (deliver != null)
 			{
 				return(deliver);
+			}
+			// A city's Chef fetches from the farm ahead of its cooking once a chest of what the Cookhouse cooks with has run
+			// short, since the meals it makes while its food cooks come from the chests by its stations (see CookJob)
+			Job shortFetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork(true) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "short fetch", start);
+			if (shortFetch != null)
+			{
+				return(shortFetch);
 			}
 			Job cook = (CityLets(CityChores.Chore.Cook) ? NPCFirst(FindCookWork(), "Cook") : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "cook", start);

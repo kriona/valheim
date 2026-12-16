@@ -2077,6 +2077,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cook works on a meal only with nothing done on its stations and nothing to put on, starting one
+		/// only while its food cooks and it makes meals, and going on with one under way after the stations empty
+		/// </summary>
+		/// <param name="done">Whether done food is on its stations</param>
+		/// <param name="raw">Whether it carries raw food to put on</param>
+		/// <param name="cooking">Whether food is still cooking on its stations</param>
+		/// <param name="underWay">Whether it has a meal under way</param>
+		/// <param name="makesMeals">Whether it makes meals while its food cooks</param>
+		/// <param name="expected">Whether it works on the meal</param>
+		[Theory]
+		[InlineData(false, false, true, false, true, true)]
+		[InlineData(false, false, true, false, false, false)]
+		[InlineData(false, false, false, false, true, false)]
+		[InlineData(false, false, false, true, false, true)]
+		[InlineData(false, false, true, true, true, true)]
+		[InlineData(true, false, true, true, true, false)]
+		[InlineData(false, true, true, true, true, false)]
+		public void CookMakesAMealOnlyWhileFoodCooks(bool done, bool raw, bool cooking, bool underWay, bool makesMeals, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WorksOnSideMeal(done, raw, cooking, underWay, makesMeals));
+		}
+
+		/// <summary>
+		/// Checks that a city's cook lets other work take over between rounds only after taking food off, with no meal
+		/// under way, and once a round
+		/// </summary>
+		/// <param name="takenOff">How many pieces it has taken off</param>
+		/// <param name="mealUnderWay">Whether it has a meal under way</param>
+		/// <param name="asked">Whether it has let the look for work in this round</param>
+		/// <param name="expected">Whether it does</param>
+		[Theory]
+		[InlineData(5, false, false, true)]
+		[InlineData(0, false, false, false)]
+		[InlineData(5, true, false, false)]
+		[InlineData(5, false, true, false)]
+		public void CookBreaksRoundOnceAfterTakingFoodOff(int takenOff, bool mealUnderWay, bool asked, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CookBreaksRound(takenOff, mealUnderWay, asked));
+		}
+
+		/// <summary>
 		/// Checks that a cook that never left its stations for a chest says so, with how long it has held them
 		/// </summary>
 		[Fact]

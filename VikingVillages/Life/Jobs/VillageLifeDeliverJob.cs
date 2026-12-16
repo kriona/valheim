@@ -197,6 +197,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a chest a city's Chef fetches for from the farm has run short - holding less than a stack of
+		/// the item, so the meals it makes from the chests by its stations would soon run out (see CookJob)
+		/// </summary>
+		/// <param name="held">How many of the item the chest holds</param>
+		/// <param name="maxStack">How many of it make a stack</param>
+		/// <returns>True when it has</returns>
+		internal static bool FetchShort(int held, int maxStack)
+		{
+			return(held < Mathf.Max(1, maxStack));
+		}
+
+		/// <summary>
 		/// Works out how many of an item a deliverer takes for a chest on its trip - what the chest is short of, up to
 		/// what the chests it's kept in still hold past what the trip already takes, what it can still carry of it and
 		/// what fits in its inventory's free slots past the stacks it already takes
@@ -226,8 +238,9 @@ namespace VikingVillages
 		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes
 		/// and they can carry
 		/// </summary>
+		/// <param name="shortOnly">True to fetch only for a chest that has run short (see FetchShort)</param>
 		/// <returns>The job, or null when the chests are full or the farm has none</returns>
-		private Job FindFetchWork()
+		private Job FindFetchWork(bool shortOnly = false)
 		{
 			if (village == null || !village.IsCity())
 			{
@@ -249,7 +262,7 @@ namespace VikingVillages
 				Container from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
 				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
 				int room = ((sample != null) ? CityChests.RoomIn(CityChests.KeepsOf(to), to, sample) : 0);
-				if (room <= 0 || !ClaimWork(to.m_nview.GetZDO().m_uid))
+				if (room <= 0 || (shortOnly && !FetchShort(CityChests.Held(to, fetch.Item), sample.m_shared.m_maxStackSize)) || !ClaimWork(to.m_nview.GetZDO().m_uid))
 				{
 					continue;
 				}
