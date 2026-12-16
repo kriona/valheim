@@ -992,7 +992,7 @@ A city's married or engaged couple have a couple's chat whenever the two of them
 
 ### Pet Animals
 
-One of the village's livestock - the animals of its farm's pens, so a village you started has none - picked at random inside the village, or an animal a traveling Viking brought, or left to the village, in it or within 25 meters past its edge (see [EVENTS.md](EVENTS.md#their-animals)). They walk to it, jumping into its pen, reach out, and stand facing it for 2.5 seconds as the hearts show.
+One of the village's livestock - the animals of its farm's pens, so a village you started has none - picked at random inside the village, or an animal a traveling Viking brought, or left to the village, in it or within 25 meters past its edge (see [EVENTS.md](EVENTS.md#their-animals)). In a city, only an animal where their profession goes is picked, so the Vikings who stay inside the walls leave the farms' pens alone. They walk to it, jumping into its pen, reach out, and stand facing it for 2.5 seconds as the hearts show.
 
 ### Stock the Chests With Wood
 
