@@ -169,7 +169,7 @@ What the design takes for granted unless you say otherwise:
 
 ### Name and Colors
 
-- A city takes a name from the villages' list, unique in the world, as a village does
+- A city takes a name from a list of its own, unique in the world, like Whiterun or Grimstad (see [City Names](NAMES.md#city-names) in NAMES.md)
 - A city named Arendelle has Elsa as its NPC Jarl, married to Honeymaren, and Anna and Kristoff married to each other. Anna and Kristoff can have any professions, as long as one of them has a profession with a house of its own, which they share
 - Each city gets a color scheme no other city in the world has, at random, until all 6 are taken: red, blue, green, yellow, orange (yellow capes) or purple (half red and half blue capes)
 - A city named Arendelle is always green, and when one of the world's cities is named Arendelle, no other city is green (see [Cities](LOGIC.md#cities) in LOGIC.md)

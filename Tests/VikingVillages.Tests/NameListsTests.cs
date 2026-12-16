@@ -4,8 +4,8 @@ using System.IO;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the names new vikings and villages are given - each one once, short enough to keep whole, one a viking or
-	/// village would take, and listed in NAMES.md
+	/// Tests the names new vikings, villages and cities are given - each one once, short enough to keep whole, one a
+	/// viking or village would take, and listed in NAMES.md
 	/// </summary>
 	public class NameListsTests
 	{
@@ -28,14 +28,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that no village name is listed twice, whatever its case, and that each fits in MaxLength and is one a
-		/// village would take
+		/// Checks that no village or city name is listed twice, in one list or both, whatever its case, and that each fits
+		/// in MaxLength and is one a village would take
 		/// </summary>
 		[Fact]
 		public void VillageNamesAreUniqueAndTaken()
 		{
 			HashSet<string> seen = new HashSet<string>();
-			foreach (string name in VillageNames.AutoNames)
+			List<string> names = new List<string>(VillageNames.AutoNames);
+			names.AddRange(VillageNames.CityNames);
+			foreach (string name in names)
 			{
 				Assert.True(seen.Add(name.ToLowerInvariant()), name + " is listed twice");
 				Assert.True(name.Length <= VillageNames.MaxLength, name + " is too long");
@@ -60,7 +62,7 @@ namespace VikingVillages.Tests
 			Assert.Null(VikingNames.FirstVikingName("Northuldra", 0));
 			Assert.Null(VikingNames.FirstVikingName("", 0));
 			Assert.Null(VikingNames.FirstVikingName(null, 0));
-			Assert.Contains("Arendelle", VillageNames.AutoNames);
+			Assert.Contains("Arendelle", VillageNames.CityNames);
 			Assert.Contains("Northuldra", VillageNames.AutoNames);
 		}
 
@@ -98,6 +100,7 @@ namespace VikingVillages.Tests
 			AssertSameNames(sections, "Female Names", VikingNames.FemaleNames);
 			AssertSameNames(sections, "Bynames", bynames);
 			AssertSameNames(sections, "Village Names", VillageNames.AutoNames);
+			AssertSameNames(sections, "City Names", VillageNames.CityNames);
 			List<string> animals = new List<string>();
 			foreach (TravelerPets.Kind kind in TravelerPets.Kinds.Values)
 			{
@@ -132,7 +135,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Reads the names NAMES.md lists under each of its "## " headings - the comma-separated lines below it, its "### "
-		/// headings and blank lines left out
+		/// headings, blank lines and the meanings of the names' endings, in "*(" and ")*", left out
 		/// </summary>
 		/// <returns>The names, by heading</returns>
 		private static Dictionary<string, List<string>> ReadNamesFile()
@@ -149,7 +152,7 @@ namespace VikingVillages.Tests
 					sections[line.Substring(3)] = current;
 					continue;
 				}
-				if (current == null || line.Length == 0 || line.StartsWith("#"))
+				if (current == null || line.Length == 0 || line.StartsWith("#") || (line.StartsWith("*(") && line.EndsWith(")*")))
 				{
 					continue;
 				}

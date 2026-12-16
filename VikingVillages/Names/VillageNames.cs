@@ -50,10 +50,25 @@ namespace VikingVillages
 		private const string GenericName = "Village";
 
 		/// <summary>
+		/// The names a city no player has named is given, picked at random among those no other village or city in the
+		/// world has (see TryAutoName) - Norse towns ending in -stad (a town or homestead), Old Norse words of the villages'
+		/// names with that ending, Arendelle and the cities of Skyrim's holds
+		/// </summary>
+		internal static readonly string[] CityNames =
+		{
+			"Gokstad", "Stiklestad", "Gjerstad", "Grimstad", "Trøgstad",
+			"Askstad", "Eikstad", "Lindstad", "Holmstad", "Sandstad", "Strandstad", "Jarlstad", "Hofstad", "Thingstad",
+			"Kornstad", "Skogstad", "Ivarstad", "Ketilstad", "Gunnarstad", "Asgeirstad", "Einarstad", "Rolfstad",
+			"Ravenstad", "Frostad", "Kongstad", "Skaldstad", "Stormstad", "Hakonstad", "Ingolfstad", "Eirikstad", "Gullstad",
+			"Arendelle",
+			"Markarth", "Riften", "Solitude", "Whiterun", "Windhelm"
+		};
+
+		/// <summary>
 		/// The names a village no player has named is given, picked at random among those no other village in the world
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
-		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the cities of Skyrim
+		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the towns of Skyrim
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -62,8 +77,8 @@ namespace VikingVillages
 			"Sigtuna", "Uppsala", "Visby", "Bjallabrekka", "Bjarnarøy", "Bjornstead", "Driftgarth", "Eirikrheim",
 			"Fjelldal", "Frostfjord", "Frostvik", "Gråbergsby", "Gullstrand", "Hagagaror", "Hakonarhella", "Hrafntún",
 			"Hringdalir", "Ingolfsfell", "Ironfjell", "Kongsvik", "Lindhavn", "Maelifellsa", "Mogilsa", "Ravenfell",
-			"Sealskerry", "Skalavik", "Skaldford", "Stormnes", "Tømmerby", "Arendelle", "Northuldra", "Southuldra",
-			"Birka", "Borre", "Gokstad", "Oseberg", "Tønsberg", "Skiringssal", "Hladir", "Stiklestad", "Hafrsfjord",
+			"Sealskerry", "Skalavik", "Skaldford", "Stormnes", "Tømmerby", "Northuldra", "Southuldra",
+			"Birka", "Borre", "Oseberg", "Tønsberg", "Skiringssal", "Hladir", "Hafrsfjord",
 			"Trelleborg", "Fyrkat", "Aggersborg", "Roskilde", "Viborg", "Uppåkra", "Vendel", "Valsgärde", "Skara",
 			"Bjørgvin", "Lindholm", "Sliesthorp", "Truso", "Aldeigjuborg", "Holmgard", "Dyflin", "Vedrafjord", "Hlymrek",
 			"Birsay", "Tingwall", "Leirvik", "Brattahlid", "Gardar", "Hvalsey", "Leifsbudir", "Thingvellir", "Reykholt",
@@ -90,7 +105,7 @@ namespace VikingVillages
 			"Arnarness", "Skarfness", "Lundaness", "Thernaness", "Aedarness", "Mavaness", "Drangness", "Skerness",
 			"Brimness", "Rifness", "Bodaness", "Myrkness", "Isaness", "Hrimness", "Graenaness", "Horgness", "Vardaness",
 			"Skipaness", "Naustaness", "Kirkness", "Skegness", "Flokaness", "Hjalmarsness",
-			"Dawnstar", "Falkreath", "Markarth", "Morthal", "Riften", "Solitude", "Whiterun", "Windhelm", "Winterhold"
+			"Dawnstar", "Falkreath", "Morthal", "Winterhold"
 		};
 
 		/// <summary>
@@ -121,8 +136,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the village a farm's generator or a started village's anchor is the record of the name settled for its
-		/// farm, or one no other village goes by, the way TryAutoName(Village) does - a city's settling its colors as it's
-		/// named, and never named Arendelle while another city keeps green (see CityColors)
+		/// farm, or one no other village goes by, the way TryAutoName(Village) does - a city one of CityNames, settling its
+		/// colors as it's named, and never named Arendelle while another city keeps green (see CityColors)
 		/// </summary>
 		/// <param name="zdo">The generator's or anchor's ZDO, owned by this client</param>
 		/// <param name="farm">Where the village's farm stands</param>
@@ -139,7 +154,7 @@ namespace VikingVillages
 			{
 				taken.Add(CityColors.GreenCity.ToLowerInvariant());
 			}
-			string picked = PickName(farm, taken);
+			string picked = (city ? PickCityName(taken) : PickName(farm, taken));
 			if (picked == null)
 			{
 				return;
@@ -189,8 +204,29 @@ namespace VikingVillages
 				return(picked);
 			}
 			// A village with none settled, like one a player started, takes one no farm has settled
+			return(PickFree(AutoNames, taken));
+		}
+
+		/// <summary>
+		/// Picks a name for a city - one of CityNames that isn't taken, isn't a place's name and no farm has settled
+		/// </summary>
+		/// <param name="taken">The names other villages and cities go by, in lower case (see TakenNames)</param>
+		/// <returns>The name, or null when every name is taken</returns>
+		internal static string PickCityName(HashSet<string> taken)
+		{
+			return(PickFree(CityNames, taken));
+		}
+
+		/// <summary>
+		/// Picks one of a list of names at random that isn't taken, isn't a place's name and no farm has settled
+		/// </summary>
+		/// <param name="names">The names</param>
+		/// <param name="taken">The names other villages and cities go by, in lower case (see TakenNames)</param>
+		/// <returns>The name, or null when every name is taken</returns>
+		private static string PickFree(string[] names, HashSet<string> taken)
+		{
 			List<string> free = new List<string>();
-			foreach (string name in AutoNames)
+			foreach (string name in names)
 			{
 				if (!taken.Contains(name.ToLowerInvariant()) && !VikingNames.IsPlace(name) && !VillagePlannedNames.IsSettled(name))
 				{

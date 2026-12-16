@@ -1,6 +1,6 @@
 # Viking Villages - Names
 
-Every name the Vikings and villages of [Viking Villages](README.md) are given. A new Viking gets one of the female or male names, one no other Viking of their village goes by. The leader of each village has one of the leaders' bynames after their name, and other Vikings sometimes have one of the other bynames - see the [README](README.md). A village no player has named gets one of the village names, one no other village in the world goes by. The first four Vikings of Arendelle are Elsa, Anna, Kristoff and Olaf. An animal a traveling Viking brings (see [EVENTS.md](EVENTS.md#traveling-viking)) is named once their Viking has a name, with one of the animal names of its kind that isn't their Viking's own - but a valkyrie, who has a name of her own from [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#names), which no Viking goes by.
+Every name the Vikings and villages of [Viking Villages](README.md) are given. A new Viking gets one of the female or male names, one no other Viking of their village goes by. The leader of each village has one of the leaders' bynames after their name, and other Vikings sometimes have one of the other bynames - see the [README](README.md). A village no player has named gets one of the village names, one no other village in the world goes by, and a city one of the city names. The first four Vikings of Arendelle are Elsa, Anna, Kristoff and Olaf. An animal a traveling Viking brings (see [EVENTS.md](EVENTS.md#traveling-viking)) is named once their Viking has a name, with one of the animal names of its kind that isn't their Viking's own - but a valkyrie, who has a name of her own from [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#names), which no Viking goes by.
 
 ## Male Names
 
@@ -54,33 +54,35 @@ the Young
 ### Places of the Viking Age
 
 Aalborg, Aarhus, Aggersborg, Aldeigjuborg, Avaldsnes, Bergthorshvoll, Birka, Birsay, Bjørgvin, Borg, Borre,
-Brattahlid, Dyflin, Fyrkat, Gamla Uppsala, Gardar, Gokstad, Hafrsfjord, Haukadal, Hedeby, Helgafell, Helgö,
+Brattahlid, Dyflin, Fyrkat, Gamla Uppsala, Gardar, Hafrsfjord, Haukadal, Hedeby, Helgafell, Helgö,
 Hjardarholt, Hladir, Hlidarendi, Hlymrek, Hólar, Holmgard, Hvalsey, Jelling, Jomsborg, Jórvík, Kalmar, Kaupang,
 Kirkwall, Leifsbudir, Leirvik, Lejre, Lindholm, Lödöse, Lund, Mosfell, Nidaros, Njardarheimr, Oddi, Odense,
-Oseberg, Reykholt, Ribe, Roskilde, Sigtuna, Skálholt, Skara, Skiringssal, Sliesthorp, Stiklestad, Thingvellir,
+Oseberg, Reykholt, Ribe, Roskilde, Sigtuna, Skálholt, Skara, Skiringssal, Sliesthorp, Thingvellir,
 Tingwall, Tønsberg, Trelleborg, Truso, Uppåkra, Uppsala, Valsgärde, Vedrafjord, Vendel, Viborg, Visby
 
 ### Others
 
 Bjallabrekka, Bjarnarøy, Bjornstead, Driftgarth, Eirikrheim, Fjelldal, Frostfjord, Frostvik,
 Gråbergsby, Gullstrand, Hagagaror, Hakonarhella, Hrafntún, Hringdalir, Ingolfsfell, Ironfjell, Kongsvik,
-Lindhavn, Maelifellsa, Mogilsa, Northuldra, Ravenfell, Sealskerry, Skalavik, Skaldford, Southuldra, Stormnes, Tømmerby
+Lindhavn, Maelifellsa, Mogilsa, Ravenfell, Sealskerry, Skalavik, Skaldford, Stormnes, Tømmerby
 
 ### Frozen
 
-Arendelle
+Northuldra, Southuldra
 
 ### Skyrim
 
-Dawnstar, Falkreath, Markarth, Morthal, Riften, Solitude, Whiterun, Windhelm, Winterhold
+Dawnstar, Falkreath, Morthal, Winterhold
 
 ### -by
+*(farmstead, village, town)*
 
 Akerby, Asgeirsby, Askby, Eikby, Einarsby, Fossby, Geitby, Grimsby, Gunnarsby, Hagaby, Hofby, Holmby, Hvalby,
 Hvitby, Ivarsby, Jarlsby, Karlsby, Kaupby, Ketilsby, Kornby, Krakaby, Laxby, Lindby, Mjodby, Rolfsby, Sandby,
 Skalaby, Skogby, Smidby, Strandby, Sundby, Svanby, Svartby, Thingby, Uxaby
 
 ### -thorp and -thorpe
+*(outlying farm, hamlet)*
 
 Asmundthorp, Austhorpe, Bergthorpe, Birkthorp, Brekkuthorp, Byggthorp, Eldthorpe, Engthorpe, Fiskthorpe,
 Gamlathorpe, Gasathorpe, Halvarthorpe, Hamarthorpe, Haugthorpe, Hestathorpe, Klettathorp, Kolthorpe, Linthorpe,
@@ -88,12 +90,14 @@ Myrthorp, Nautathorp, Raudthorpe, Saltathorpe, Saudathorp, Solthorpe, Thorkeltho
 Vikthorpe, Vindthorp
 
 ### -toft
+*(house site, homestead plot)*
 
 Bardstoft, Batatoft, Brandstoft, Brunatoft, Dagstoft, Gormstoft, Grjottoft, Hafratoft, Haukstoft, Hrisatoft,
 Hrossatoft, Hvannatoft, Kalfatoft, Kjarrtoft, Lambatoft, Langtoft, Laukatoft, Leirtoft, Melatoft, Mosatoft,
 Nytoft, Rugatoft, Selatoft, Sveinstoft, Svinatoft, Tjarnatoft, Vatnatoft
 
 ### -thwaite
+*(clearing, meadow, paddock)*
 
 Bekkthwaite, Bjarkthwaite, Breidthwaite, Brennthwaite, Einithwaite, Elgthwaite, Furuthwaite, Gislithwaite,
 Grettisthwaite, Halfdanthwaite, Haslathwaite, Hjorthwaite, Hrafnthwaite, Hunangthwaite, Keldthwaite,
@@ -101,16 +105,39 @@ Leifthwaite, Lundthwaite, Lyngthwaite, Njalsthwaite, Ottarthwaite, Refthwaite, R
 Thornthwaite, Vidithwaite
 
 ### -kirk
+*(church)*
 
 Brattkirk, Dalkirk, Erlingskirk, Eyjakirk, Fjallkirk, Hafkirk, Haraldskirk, Himinkirk, Hlidkirk, Holtkirk,
 Klukkukirk, Knudskirk, Ljosakirk, Magnuskirk, Mjollkirk, Nordkirk, Olafskirk, Ormskirk, Sigurdskirk, Snaekirk,
 Steinkirk, Sudkirk, Vestkirk
 
 ### -ness
+*(headland, cape, promontory)*
 
 Aedarness, Arnarness, Bodaness, Brimness, Drangness, Flokaness, Graenaness, Hjalmarsness, Horgness, Hrimness,
 Isaness, Kirkness, Lundaness, Mavaness, Myrkness, Naustaness, Rifness, Skarfness, Skegness, Skerness,
 Skipaness, Thernaness, Vardaness
+
+## City Names
+
+### Places of the Viking Age and After
+
+Gjerstad, Gokstad, Grimstad, Stiklestad, Trøgstad
+
+### -stad
+*(place, farmstead, town)*
+
+Asgeirstad, Askstad, Eikstad, Einarstad, Eirikstad, Frostad, Gullstad, Gunnarstad, Hakonstad, Hofstad, Holmstad,
+Ingolfstad, Ivarstad, Jarlstad, Ketilstad, Kongstad, Kornstad, Lindstad, Ravenstad, Rolfstad, Sandstad, Skaldstad,
+Skogstad, Stormstad, Strandstad, Thingstad
+
+### Frozen
+
+Arendelle
+
+### Skyrim
+
+Markarth, Riften, Solitude, Whiterun, Windhelm
 
 ## Animal Names
 
