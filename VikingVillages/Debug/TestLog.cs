@@ -765,7 +765,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a creature, for the log - a player by their name, a viking by its name, and anything else by its prefab
+		/// Names a creature, for the log - a player by their name, a viking by its name, and anything else by its prefab,
+		/// marked as a zombie or tamed when it is
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>The name</returns>
@@ -785,6 +786,10 @@ namespace VikingVillages
 			{
 				string name = VikingNames.Get(character);
 				return(prefab + ((name.Length > 0) ? " '" + name + "'" : ""));
+			}
+			if (ZombieState.IsZombie(character))
+			{
+				return(prefab + " (zombie)");
 			}
 			return(prefab + (character.IsTamed() ? " (tamed)" : ""));
 		}
