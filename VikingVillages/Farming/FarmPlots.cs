@@ -239,6 +239,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Leaves out the sections of a fence or wall on the side opposite its gate
+		/// </summary>
+		/// <param name="sections">The sections (see Fence and Walls)</param>
+		/// <returns>The sections on its other three sides</returns>
+		internal static List<Section> WithoutBack(List<Section> sections)
+		{
+			return(sections.FindAll((Section section) => !(section.Along && section.Local.x < 0f)));
+		}
+
+		/// <summary>
 		/// Splits a fence's sections into its four sides, each in order along it
 		/// </summary>
 		/// <param name="fence">The sections (see Fence)</param>

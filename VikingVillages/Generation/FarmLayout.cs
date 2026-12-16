@@ -170,6 +170,7 @@ namespace VikingVillages
 			FarmPlots.StartFarm();
 			List<VillageBlueprints.Design> plan = PlanBlueprints(generator, rooms);
 			int biomeIndex = VillageCooking.BiomeAt(middle);
+			bool walled = VillageStakeWall.GetsWall(biomeIndex);
 			int farmhouseIndex = 0;
 			int blueprintsBuilt = 0;
 			for (int kind = FarmhouseKind; kind <= PenKind; kind++)
@@ -182,7 +183,7 @@ namespace VikingVillages
 				}
 				else if (kind == PenKind)
 				{
-					FarmPens.Plan(generator, middle, reach, PlazaRadius);
+					FarmPens.Plan(generator, middle, reach, PlazaRadius, (walled ? radius : 0f));
 					FarmMill.Plan(generator, middle, reach, PlazaRadius);
 				}
 				float near = ((kind == PenKind) ? reach * PenShare : 0f);
@@ -246,11 +247,17 @@ namespace VikingVillages
 					}
 				}
 			}
-			if (generator.m_perimeterSections > 0)
+			// A walled village's stake wall stands where its fence would, built along with its paths
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			if (walled && zdo != null)
+			{
+				zdo.Set(VillageFarmhouses.FenceKey, radius);
+			}
+			else if (generator.m_perimeterSections > 0)
 			{
 				generator.PlaceWall(radius, generator.m_perimeterSections, mode);
 			}
-			string summary = "Laid out the farm at " + middle.ToString("F0") + " with its fence " + radius.ToString("F0") + "m out:";
+			string summary = "Laid out the farm at " + middle.ToString("F0") + " with its " + (walled ? "stake wall" : "fence") + " " + radius.ToString("F0") + "m out:";
 			for (int kind = 0; kind < kindNames.Length; kind++)
 			{
 				summary += " " + placed[kind] + "/" + picked[kind] + " " + kindNames[kind] + ((placed[kind] > 0) ? " (nearest " + nearest[kind].ToString("F0") + "m)" : "");

@@ -466,8 +466,10 @@ namespace VikingVillages
 		/// <param name="fencePrefab">The fence it's built with</param>
 		/// <param name="shift">How far the fence's middle is off the middle of its length, in meters</param>
 		/// <param name="biome">The village's biome, by VikingGear's order, which picks its gate</param>
+		/// <param name="openBack">Whether to leave out the side opposite its gate, for a pen against the village's stake
+		/// wall</param>
 		/// <returns>How many sections it put up</returns>
-		internal static int BuildFence(Vector3 center, float yaw, Vector2 half, string fencePrefab, float shift, int biome)
+		internal static int BuildFence(Vector3 center, float yaw, Vector2 half, string fencePrefab, float shift, int biome, bool openBack = false)
 		{
 			GameObject fence = ZNetScene.instance.GetPrefab(fencePrefab);
 			bool ashlands = (biome == ResourceBook.AshLands);
@@ -480,7 +482,8 @@ namespace VikingVillages
 				return(0);
 			}
 			int built = 0;
-			foreach (FarmPlots.Section section in FarmPlots.Fence(half))
+			List<FarmPlots.Section> sections = FarmPlots.Fence(half);
+			foreach (FarmPlots.Section section in (openBack ? FarmPlots.WithoutBack(sections) : sections))
 			{
 				Quaternion facing = Quaternion.Euler(0f, yaw + (section.Along ? 90f : 0f), 0f);
 				Vector3 at = center + FarmPlots.Turn(new Vector3(section.Local.x, 0f, section.Local.y), yaw);
@@ -508,8 +511,10 @@ namespace VikingVillages
 		/// <param name="yaw">Which way it's turned, in degrees</param>
 		/// <param name="half">Half its size inside its wall, across and along it, in meters</param>
 		/// <param name="biome">The village's biome, by VikingGear's order, which picks its gate</param>
+		/// <param name="openBack">Whether to leave out the side opposite its gate, for a pen against the village's stake
+		/// wall</param>
 		/// <returns>How many pieces it put up</returns>
-		internal static int BuildWall(Vector3 center, float yaw, Vector2 half, int biome)
+		internal static int BuildWall(Vector3 center, float yaw, Vector2 half, int biome, bool openBack)
 		{
 			GameObject wall = ZNetScene.instance.GetPrefab(WallPrefab);
 			GameObject shortWall = ZNetScene.instance.GetPrefab(ShortWallPrefab);
@@ -522,7 +527,8 @@ namespace VikingVillages
 				return(0);
 			}
 			int built = 0;
-			foreach (FarmPlots.Section section in FarmPlots.Walls(half))
+			List<FarmPlots.Section> sections = FarmPlots.Walls(half);
+			foreach (FarmPlots.Section section in (openBack ? FarmPlots.WithoutBack(sections) : sections))
 			{
 				Quaternion facing = Quaternion.Euler(0f, yaw + (section.Along ? 90f : 0f), 0f);
 				Vector3 at = center + FarmPlots.Turn(new Vector3(section.Local.x, 0f, section.Local.y), yaw);

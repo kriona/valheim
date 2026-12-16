@@ -38,14 +38,16 @@ namespace VikingVillages
 		private const float WaterStep = 3f;
 
 		/// <summary>
-		/// A pen - where its middle stands, which way it's turned in degrees about the vertical, and the prefab name of
-		/// the animal it keeps
+		/// A pen - where its middle stands, which way it's turned in degrees about the vertical, the prefab name of the
+		/// animal it keeps, and whether its back is against the village's stake wall, which stands in for its fence there
+		/// (see VillageStakeWall)
 		/// </summary>
 		internal sealed class Pen
 		{
 			public Vector3 Center;
 			public float Yaw;
 			public string Animal;
+			public bool AgainstWall;
 		}
 
 		/// <summary>
@@ -170,6 +172,7 @@ namespace VikingVillages
 				pkg.Write(pen.Center);
 				pkg.Write(pen.Yaw);
 				pkg.Write(pen.Animal);
+				pkg.Write(pen.AgainstWall);
 			}
 			return(pkg.GetArray());
 		}
@@ -192,7 +195,7 @@ namespace VikingVillages
 				int count = pkg.ReadInt();
 				for (int i = 0; i < count; i++)
 				{
-					pens.Add(new Pen { Center = pkg.ReadVector3(), Yaw = pkg.ReadSingle(), Animal = pkg.ReadString() });
+					pens.Add(new Pen { Center = pkg.ReadVector3(), Yaw = pkg.ReadSingle(), Animal = pkg.ReadString(), AgainstWall = pkg.ReadBool() });
 				}
 			}
 			catch (System.Exception e)
@@ -231,21 +234,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the pens of a village's farm being generated, once its other rooms are placed - one for each animal it
-		/// keeps, as near its farmhouses as there's room, on open ground clear of everything else, even enough to level
-		/// and dry, one kept by the water only where there's water just past its fence - noting them on the generator
+		/// keeps, with its back against the village's stake wall when it has one and there's room there (see
+		/// PlaceAgainstWall), or else as near its farmhouses as there's room, on open ground clear of everything else, even
+		/// enough to level and dry, one kept by the water only where there's water just past its fence - noting them on
+		/// the generator
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
-		public static void Plan(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius)
+		/// <param name="wallRadius">How far from its middle its stake wall stands, in meters, or 0 when it has none</param>
+		public static void Plan(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, float wallRadius)
 		{
 			int biome = VillageCooking.BiomeAt(middle);
 			List<Livestock.Animal> wanted = Livestock.Wanted(biome);
 			List<Pen> pens = new List<Pen>();
 			foreach (Livestock.Animal animal in wanted)
 			{
-				Pen pen = PlaceOne(generator, middle, reach, plazaRadius, animal);
+				Pen pen = ((wallRadius > 0f) ? PlaceAgainstWall(generator, middle, wallRadius, plazaRadius, animal) : null) ?? PlaceOne(generator, middle, reach, plazaRadius, animal);
 				if (pen != null)
 				{
 					pens.Add(pen);
@@ -258,7 +264,7 @@ namespace VikingVillages
 			}
 			if (wanted.Count > 0)
 			{
-				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal)) : "no room for any"));
+				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal + (pen.AgainstWall ? " against the wall" : ""))) : "no room for any"));
 			}
 		}
 
@@ -286,6 +292,45 @@ namespace VikingVillages
 				}
 				FarmPlots.Reserve(FarmPlots.Footprint(point, yaw, half));
 				return(new Pen { Center = point, Yaw = yaw, Animal = animal.Prefab });
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Places a pen for an animal with its back against the village's stake wall, facing the farm's middle, at the
+		/// first spot around the wall with room for it - the ground it keeps reaching no farther back than its fence,
+		/// since nothing can stand past the wall
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="wallRadius">How far from its middle the stake wall stands, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="animal">The animal</param>
+		/// <returns>The pen, or null when no spot along the wall had room for it</returns>
+		private static Pen PlaceAgainstWall(DungeonGenerator generator, Vector3 middle, float wallRadius, float plazaRadius, Livestock.Animal animal)
+		{
+			Vector2 half = (animal.Big ? BigHalf : SmallHalf);
+			Vector2 reserved = FarmPlots.ReservedHalf(half);
+			float margin = reserved.x - half.x;
+			// The ground kept is flush with the back of the pen, so its middle is half the margin in from the pen's
+			Vector2 kept = new Vector2(half.x + margin / 2f, reserved.y);
+			float distance = VillageStakeWall.PenDistance(wallRadius, half);
+			int count = FarmPlots.RingSpots(distance);
+			float first = FarmPlots.RandomTurn();
+			for (int i = 0; i < count; i++)
+			{
+				float angle = (first + i * 360f / count) * Mathf.Deg2Rad;
+				Vector3 point = middle + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * distance;
+				point.y = FarmLayout.GroundHeight(point);
+				float yaw = FarmPlots.YawToward(point, middle);
+				Vector3 keptCenter = point + FarmPlots.Turn(new Vector3(margin / 2f, 0f, 0f), yaw);
+				// The corners of the ground kept beside the pen's back reach a little past the wall's line
+				if (!FarmPlots.Fits(generator, keptCenter, yaw, kept, middle, wallRadius + margin, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, reserved)))
+				{
+					continue;
+				}
+				FarmPlots.Reserve(FarmPlots.Footprint(keptCenter, yaw, kept));
+				return(new Pen { Center = point, Yaw = yaw, Animal = animal.Prefab, AgainstWall = true });
 			}
 			return(null);
 		}
@@ -334,7 +379,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a village's pens once its ground is reshaped - each leveled, with the ground in front of its gate sloped
-		/// to it, fenced, its gate put up, and its two spawners set to the animal it keeps
+		/// to it, fenced but for a back against the stake wall, its gate put up, and its two spawners set to the animal it
+		/// keeps
 		/// </summary>
 		/// <param name="pens">The village's pens</param>
 		/// <param name="generator">The farm's generator, owned by this client</param>
@@ -356,11 +402,11 @@ namespace VikingVillages
 				Livestock.Animal animal = Livestock.Find(pen.Animal);
 				if (animal != null && animal.Walled)
 				{
-					FarmFields.BuildWall(pen.Center, pen.Yaw, half, biome);
+					FarmFields.BuildWall(pen.Center, pen.Yaw, half, biome, pen.AgainstWall);
 				}
 				else
 				{
-					FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift, biome);
+					FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift, biome, pen.AgainstWall);
 				}
 				if (spawner == null)
 				{

@@ -179,6 +179,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a pen against the stake wall leaves out only the side of its fence or wall opposite its gate
+		/// </summary>
+		[Fact]
+		public void PensAgainstTheWallLeaveOutTheirBack()
+		{
+			List<FarmPlots.Section> fence = FarmPlots.Fence(FarmPens.BigHalf);
+			List<FarmPlots.Section> open = FarmPlots.WithoutBack(fence);
+			Assert.Equal(fence.Count - 6, open.Count);
+			Assert.Single(open, (FarmPlots.Section section) => section.Gate);
+			Assert.DoesNotContain(open, (FarmPlots.Section section) => section.Along && section.Local.x < 0f);
+			List<FarmPlots.Section> walls = FarmPlots.Walls(FarmPens.BigHalf);
+			Assert.Equal(walls.Count - 3, FarmPlots.WithoutBack(walls).Count);
+		}
+
+		/// <summary>
 		/// Checks that only the lox are walled in
 		/// </summary>
 		[Fact]
@@ -195,7 +210,7 @@ namespace VikingVillages.Tests
 		{
 			List<FarmPens.Pen> pens = new List<FarmPens.Pen>
 			{
-				new FarmPens.Pen { Center = new Vector3(4f, 30f, -12f), Yaw = 15f, Animal = "Lox" },
+				new FarmPens.Pen { Center = new Vector3(4f, 30f, -12f), Yaw = 15f, Animal = "Lox", AgainstWall = true },
 				new FarmPens.Pen { Center = new Vector3(-8f, 31f, 20f), Yaw = -90f, Animal = "Hen" }
 			};
 			List<FarmPens.Pen> read = FarmPens.Read(FarmPens.Write(pens));
@@ -205,6 +220,7 @@ namespace VikingVillages.Tests
 				Assert.Equal(pens[i].Center, read[i].Center);
 				Assert.Equal(pens[i].Yaw, read[i].Yaw);
 				Assert.Equal(pens[i].Animal, read[i].Animal);
+				Assert.Equal(pens[i].AgainstWall, read[i].AgainstWall);
 			}
 			Assert.Empty(FarmPens.Read(null));
 		}

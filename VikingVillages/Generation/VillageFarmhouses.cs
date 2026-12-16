@@ -389,12 +389,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how far a farm's fence stands from its middle, from the fence sections the generator placed around
-		/// it - or the farthest the generator can put it when it placed none
+		/// it - or, when it placed none, where the farm's stake wall stands (see FarmLayout), or else the farthest the
+		/// generator can put it
 		/// </summary>
 		/// <param name="generator">The farm's generator, with its rooms just placed</param>
 		/// <returns>The fence's distance, in meters</returns>
 		private static float FenceRadius(DungeonGenerator generator)
 		{
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			float wall = ((zdo != null) ? zdo.GetFloat(FenceKey, 0f) : 0f);
 			float total = 0f;
 			int sections = 0;
 			foreach (Room room in DungeonGenerator.m_placedRooms)
@@ -405,7 +408,11 @@ namespace VikingVillages
 					sections++;
 				}
 			}
-			return((sections > 0) ? total / sections : generator.m_campRadiusMax);
+			if (sections > 0)
+			{
+				return(total / sections);
+			}
+			return((wall > 0f) ? wall : generator.m_campRadiusMax);
 		}
 
 		/// <summary>

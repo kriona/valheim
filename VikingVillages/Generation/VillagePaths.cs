@@ -1080,6 +1080,12 @@ namespace VikingVillages
 				layingParts?.Lap("the pens");
 				FarmMill.Build(zdo, farm);
 				layingParts?.Lap("the mill");
+				// After the pens, whose backs it runs along, and open wherever the paths cross it
+				if (VillageStakeWall.GetsWall(VillageCooking.BiomeAt(farm)))
+				{
+					VillageStakeWall.Build(farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), pens, legs);
+					layingParts?.Lap("the stake wall");
+				}
 			}
 			finally
 			{
