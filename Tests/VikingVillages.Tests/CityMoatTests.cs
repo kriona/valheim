@@ -75,7 +75,23 @@ namespace VikingVillages.Tests
 		[InlineData(0f, 0f, -8f, false)]
 		public void FindsWhatLiesDownInTheMoat(float x, float z, float rise, bool down)
 		{
-			Assert.Equal(down, CityMoat.DownIn(Near, Far, new Vector2(x, z), rise));
+			Assert.Equal(down, CityMoat.DownIn(Near, Line, To, new Vector2(x, z), rise));
+		}
+
+		/// <summary>
+		/// Checks that loot on the heightmap's last cell past the plan's far bank, open ground level with the moat's floor
+		/// where the world lies low, isn't down in the moat
+		/// </summary>
+		[Fact]
+		public void LeavesLootOnTheFarCellOutOfTheMoat()
+		{
+			Vector2 origin = new Vector2(3357.35f, -425.8f);
+			CityLayout.Box far = CityMoat.GroundFar(Far, origin);
+			// North of the city, 0.2m past the plan's far bank at -377.3 in the world, inside the heightmap's at -377
+			Vector2 past = new Vector2(0f, -377.1f - origin.y);
+			Assert.True(far.Contains(past));
+			Assert.False(CityMoat.DownIn(Near, Line, To, past, -8f));
+			Assert.True(CityMoat.DownIn(Near, Line, To, new Vector2(0f, -377.5f - origin.y), -8f));
 		}
 
 		/// <summary>

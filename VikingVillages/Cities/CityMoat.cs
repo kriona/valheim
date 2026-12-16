@@ -254,7 +254,7 @@ namespace VikingVillages
 		{
 			foreach (Site site in Sites())
 			{
-				if (DownIn(site.Near, site.Far, new Vector2(position.x - site.Origin.x, position.z - site.Origin.z), position.y - site.Origin.y))
+				if (DownIn(site.Near, site.Plan.Walls.Line, site.Plan.MoatTo, new Vector2(position.x - site.Origin.x, position.z - site.Origin.z), position.y - site.Origin.y))
 				{
 					return(true);
 				}
@@ -263,17 +263,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point in a city's coordinates lies down in its moat - inside its far bank, outside its near
-		/// bank, drawbridges and all, and more than DownBelow below the city's ground
+		/// Checks whether a point in a city's coordinates lies down in its moat - inside the plan's far bank, outside the
+		/// heightmap's near bank, drawbridges and all, and more than DownBelow below the city's ground. The heightmap's
+		/// far bank takes in a cell past the plan's, which where the world lies low is open ground level with the moat's
+		/// floor (see OnFloor), so it's left out
 		/// </summary>
-		/// <param name="near">The ground inside the moat's near bank</param>
-		/// <param name="far">The ground inside its far bank</param>
+		/// <param name="near">The ground inside the moat's near bank, as the heightmap has it (see GroundNear)</param>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatTo">How far out from the line the moat's far bank is, in meters</param>
 		/// <param name="point">The point</param>
 		/// <param name="rise">How far above the city's ground the point lies, in meters</param>
 		/// <returns>True when it does</returns>
-		internal static bool DownIn(CityLayout.Box near, CityLayout.Box far, Vector2 point, float rise)
+		internal static bool DownIn(CityLayout.Box near, CityLayout.Box line, float moatTo, Vector2 point, float rise)
 		{
-			return(rise < -DownBelow && far.Contains(point) && !near.Contains(point));
+			return(rise < -DownBelow && line.Grow(moatTo).Contains(point) && !near.Contains(point));
 		}
 
 		/// <summary>
