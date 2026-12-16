@@ -1881,15 +1881,18 @@ namespace VikingVillages
 			/// quest is gone of those and what it already carries for it, half of each stack in the chests at most, in the
 			/// order it wants them for the quest (see QuestSim.Rank), the strongest for a fight and otherwise the weakest
 			/// that still does it good, going on with what it has eaten already, up to QuestGame.FoodMax (see
-			/// QuestSim.Pack)
+			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), the city's own meals,
+			/// leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
 			{
 				List<ItemDrop.ItemData> stacks = life.humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest));
+				bool city = (life.village != null && life.village.IsCity());
+				bool npc = life.Peaceful();
 				foreach (Container candidate in chests)
 				{
-					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item)));
+					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
 				QuestSim.Rank(foods, fights);
