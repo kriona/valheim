@@ -212,6 +212,18 @@ namespace VikingVillages
 		internal const float QuestSailIn = 150f;
 
 		/// <summary>
+		/// Checks whether a quest's boat stuck on its way out lets its crew off to walk out on the quest from the village
+		/// rather than going on from where it's stuck - while it's still nearer where it set sail than QuestSailAway,
+		/// short of where its crew would be gone from the world
+		/// </summary>
+		/// <param name="fromLaunch">How far it is from where it set sail, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool TurnsBack(float fromLaunch)
+		{
+			return(fromLaunch < QuestSailAway);
+		}
+
+		/// <summary>
 		/// Finds the sea a quest's road sets out across from its village - its first sea stretch, when the road reaches
 		/// the sea within a reach of where the village stands through no portal and the stretch is QuestSeaMin long at
 		/// least - from the shore it sets sail from, across the sea, to the shore past it

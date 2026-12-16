@@ -228,6 +228,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a quest's boat stuck short of where its crew would be gone lets them off to walk out from the
+		/// village, and one stuck farther out lets them off where it is
+		/// </summary>
+		[Fact]
+		public void AQuestBoatStuckByItsLaunchTurnsBack()
+		{
+			Assert.True(BoatRules.TurnsBack(25f));
+			Assert.True(BoatRules.TurnsBack(BoatRules.QuestSailAway - 1f));
+			Assert.False(BoatRules.TurnsBack(BoatRules.QuestSailAway));
+			Assert.False(BoatRules.TurnsBack(400f));
+		}
+
+		/// <summary>
 		/// Makes a road from points, each leg on foot or by sea
 		/// </summary>
 		/// <param name="legs">Each point's x, along the road, and whether the leg to it is by sea - the first's ignored</param>

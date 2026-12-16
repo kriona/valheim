@@ -78,6 +78,13 @@ namespace VikingVillages
 		public static readonly int VillageOwnedKey = "kriona.VikingVillages.boatVillageOwned".GetStableHashCode();
 
 		/// <summary>
+		/// On a quest's boat setting out, that it got stuck within BoatRules.QuestSailAway of where it set sail, so its
+		/// crew goes back ashore by the village to walk out on the quest the way they would without a boat (see
+		/// TurnedBack)
+		/// </summary>
+		public static readonly int TurnedBackKey = "kriona.VikingVillages.boatTurnedBack".GetStableHashCode();
+
+		/// <summary>
 		/// How long a quest's boat waits at the shore for its crew to get packed and on board before it gives up on them,
 		/// in seconds, and how far out a quest's boat has to be with nobody left on it to count as gone with the quest,
 		/// in meters - any nearer, it's left at the shore
@@ -724,6 +731,34 @@ namespace VikingVillages
 				TravelRoad route = (Valid() ? TravelRoad.Decode(nview.GetZDO().GetByteArray(RouteKey)) : new TravelRoad());
 				return((route.Count > 0) ? route.Points[0] : transform.position);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the boat, setting out on a quest, got stuck by the shore it set sail from, so its crew goes
+		/// back ashore there (see TurnedBackKey)
+		/// </summary>
+		/// <returns>True when it did</returns>
+		public bool TurnedBack()
+		{
+			return(Valid() && nview.GetZDO().GetBool(TurnedBackKey));
+		}
+
+		/// <summary>
+		/// Lets the crew of a quest's boat stuck by the shore it set sail from off there, to walk out on the quest from the
+		/// village (see TurnedBackKey) - a boat of the village's own left where it is for the village, and one they built
+		/// broken up as they come ashore
+		/// </summary>
+		private void TurnBack()
+		{
+			ZDO zdo = nview.GetZDO();
+			zdo.Set(TurnedBackKey, true);
+			if (VillageOwned())
+			{
+				zdo.Set(KeptKey, true);
+			}
+			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + transform.position.ToString("F0") + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
+			TestLog.Count("Boats", "stuck by their launch, crew walking out");
+			SetPhase(Phase.Landing);
 		}
 
 		/// <summary>
@@ -1608,6 +1643,11 @@ namespace VikingVillages
 						nview.GetZDO().Set(LegKey, leg + 1);
 						stuckTimes = 0;
 						stuckDistance = float.MaxValue;
+						return;
+					}
+					if (stuckTimes >= StuckLimit && OnQuest() && !Homeward() && BoatRules.TurnsBack(Utils.DistanceXZ(transform.position, Launch)))
+					{
+						TurnBack();
 						return;
 					}
 					if (stuckTimes >= StuckLimit)

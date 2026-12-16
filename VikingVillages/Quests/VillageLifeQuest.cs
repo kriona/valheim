@@ -955,6 +955,7 @@ namespace VikingVillages
 			}
 			questCart = null;
 			VikingFood.Note(zdo, lasting, record.Due);
+			zdo.Set(QuestWalkOutKey, "");
 			zdo.Set(VillageQuests.QuestOutcomeKey, outcome.Encode());
 			zdo.Set(VillageQuests.QuestIdKey, record.Id);
 			zdo.Set(VillageQuests.QuestGoneKey, true);
@@ -1629,10 +1630,11 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="record">The quest</param>
-			/// <returns>True while it's setting off by sea, and false when it sails in no boat and walks out instead</returns>
+			/// <returns>True while it's setting off by sea, and false when it sails in no boat and walks out instead, as it
+			/// does once its boat got stuck by the village (see VillageLife.QuestWalkOutKey)</returns>
 			private bool SailOff(float dt, QuestRecord record)
 			{
-				if (record.BoatOf(self) < 0)
+				if (record.BoatOf(self) < 0 || life.nview.GetZDO().GetString(QuestWalkOutKey, "") == record.Id)
 				{
 					return(false);
 				}

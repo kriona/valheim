@@ -472,6 +472,12 @@ namespace VikingVillages
 		public static readonly int QuestAshoreKey = "kriona.VikingVillages.vikingQuestAshore".GetStableHashCode();
 
 		/// <summary>
+		/// On a village's viking whose quest's boat got stuck by the village (see VikingBoat.TurnedBack), the quest's ID,
+		/// so it walks out on that quest from the village rather than sailing (see QuestJob.SailOff), or ""
+		/// </summary>
+		public static readonly int QuestWalkOutKey = "kriona.VikingVillages.vikingQuestWalkOut".GetStableHashCode();
+
+		/// <summary>
 		/// How a viking ashore past the sea walks off on its quest - how far from the water it heads, how near there it has
 		/// to get, in meters, and the longest it walks before it's gone with the quest wherever it got to, in seconds
 		/// </summary>
@@ -1319,10 +1325,12 @@ namespace VikingVillages
 			{
 				StopDefending(false);
 				GetOffBoard();
-				Vector3 toward = myBoat.Land - transform.position;
+				Vector3 shore = LandingShore();
+				shore = ((shore != Vector3.zero) ? shore : NearestShore(transform.position));
+				Vector3 toward = shore - transform.position;
 				toward.y = 0f;
 				humanoid.m_body.linearVelocity = toward.normalized * JumpOut + Vector3.up * JumpUp;
-				StartSwim(zdo, Crossing.Landing, myBoat.Land);
+				StartSwim(zdo, Crossing.Landing, shore);
 			}
 			return(true);
 		}
@@ -1489,6 +1497,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets where the crew of the viking's boat swims to as it lands - the far shore, or the nearest dry ground when
+		/// the boat got stuck by the village it set out from (see VikingBoat.TurnedBack)
+		/// </summary>
+		/// <returns>The spot, or zero for the nearest dry ground</returns>
+		private Vector3 LandingShore()
+		{
+			return(myBoat.TurnedBack() ? Vector3.zero : myBoat.Land);
+		}
+
+		/// <summary>
 		/// Starts the viking swimming for the shore - to a spot given, or the nearest dry ground, climbing onto a ship
 		/// nearer than that on the way (see SwimAshore)
 		/// </summary>
@@ -1527,7 +1545,7 @@ namespace VikingVillages
 			}
 			if (myBoat.CurrentPhase == VikingBoat.Phase.Landing)
 			{
-				StartSwim(zdo, Crossing.Landing, myBoat.Land);
+				StartSwim(zdo, Crossing.Landing, LandingShore());
 				return(true);
 			}
 			Vector3 ladder = myBoat.Ladder(transform.position);
@@ -1810,24 +1828,33 @@ namespace VikingVillages
 		/// Brings the viking ashore - on along its road from the far shore, the one at the helm breaking the boat up first,
 		/// or for one wrecked, planning its road again from where it washed up. A village's viking, home from a quest by
 		/// boat, goes back to its life in the village, the one at the helm breaking up a boat that isn't left for it, and
-		/// one sailing out on a quest walks off on it (see ComeAshoreOnQuest), unless it washed up by its village
+		/// one sailing out on a quest walks off on it (see ComeAshoreOnQuest), unless it washed up by its village or its
+		/// boat got stuck there (see VikingBoat.TurnedBack), when it goes back to its life and walks out on the quest from
+		/// the village (see QuestWalkOutKey)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		private void Ashore(ZDO zdo)
 		{
 			bool wrecked = (crossing == Crossing.Wrecked);
+			bool turnedBack = (!wrecked && active && myBoat != null && myBoat.TurnedBack());
 			zdo.Set(VikingBoat.BoatKey, "");
 			SetCrossing(zdo, Crossing.None);
-			// One that washed up by its village gets ready for its quest again there
-			if (RidingOutOnQuest(zdo) && !(wrecked && active))
+			// One that washed up by its village gets ready for its quest again there, and one whose boat got stuck by
+			// the village walks out on it the way it would without a boat
+			if (RidingOutOnQuest(zdo) && !(wrecked && active) && !turnedBack)
 			{
 				ComeAshoreOnQuest(zdo, wrecked);
 				return;
 			}
+			if (turnedBack)
+			{
+				QuestRide ride = QuestRide.Decode(zdo.GetByteArray(QuestRideKey));
+				zdo.Set(QuestWalkOutKey, ((ride != null && ride.Record != null) ? ride.Record.Id : ""));
+			}
 			ForgetQuestRide(zdo);
 			if (active)
 			{
-				Plugin.Log.LogInfo(LogName() + " came ashore at " + transform.position.ToString("F0") + " by its village");
+				Plugin.Log.LogInfo(LogName() + " came ashore at " + transform.position.ToString("F0") + " by its village" + (turnedBack ? ", to walk out on its quest" : ""));
 				if (!wrecked && myBoat != null && mySeat == 0 && !myBoat.Kept())
 				{
 					swings = 0;
