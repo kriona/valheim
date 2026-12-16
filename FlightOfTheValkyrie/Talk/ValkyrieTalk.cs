@@ -222,7 +222,11 @@ namespace FlightOfTheValkyrie
 		/// </summary>
 		internal static readonly string[] Names =
 		{
-			"Brynhildr", "Sigrún", "Sigrdrífa", "Göndul", "Gunnr", "Skuld"
+			"Alruna", "Brynhildr", "Eir", "Galdrar", "Geirajödr", "Geiravör", "Geirdriful", "Geirölul", "Geirskögul",
+			"Gerhilde", "Göll", "Göndul", "Grimgerde", "Gunnr", "Helmwige", "Herfjötur", "Hjalmthrimul", "Hjörthrimul",
+			"Hladgudr", "Hljod", "Hlökk", "Hrist", "Hrund", "Mist", "Ölrún", "Ortlinde", "Radgridr", "Randgriz", "Reginleif",
+			"Roßweiße", "Róta", "Sanngridr", "Schwertleite", "Siegrune", "Sigrdrífa", "Sigrún", "Skalmöld", "Skeggjöld",
+			"Skögul", "Skuld", "Sváfa", "Sveidr", "Svipul", "Thögn", "Thrima", "Thrud", "Walküre", "Waltraute"
 		};
 
 		/// <summary>

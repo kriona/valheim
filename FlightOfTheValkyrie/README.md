@@ -229,7 +229,7 @@ She says little, and never speaks first - only when you talk to her, catch you, 
 
 Each valkyrie is given one of these as she's spawned:
 
-Brynhildr, Sigrún, Sigrdrífa, Göndul, Gunnr, Skuld
+Alruna, Brynhildr, Eir, Galdrar, Geirajödr, Geiravör, Geirdriful, Geirölul, Geirskögul, Gerhilde, Göll, Göndul, Grimgerde, Gunnr, Helmwige, Herfjötur, Hjalmthrimul, Hjörthrimul, Hladgudr, Hljod, Hlökk, Hrist, Hrund, Mist, Ölrún, Ortlinde, Radgridr, Randgriz, Reginleif, Roßweiße, Róta, Sanngridr, Schwertleite, Siegrune, Sigrdrífa, Sigrún, Skalmöld, Skeggjöld, Skögul, Skuld, Sváfa, Sveidr, Svipul, Thögn, Thrima, Thrud, Walküre, Waltraute
 
 ## With Viking Villages
 

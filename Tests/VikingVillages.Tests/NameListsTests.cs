@@ -113,7 +113,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NoVikingHasAValkyriesName()
 		{
-			List<string> valkyries = new List<string> { "Brynhildr", "Sigrún", "Sigrdrífa", "Göndul", "Gunnr", "Skuld", "Sigrun", "Brünnhilde", "Brynhild" };
+			List<string> valkyries = new List<string>
+			{
+				"Alruna", "Brynhildr", "Eir", "Galdrar", "Geirajödr", "Geiravör", "Geirdriful", "Geirölul", "Geirskögul",
+				"Gerhilde", "Göll", "Göndul", "Grimgerde", "Gunnr", "Helmwige", "Herfjötur", "Hjalmthrimul", "Hjörthrimul",
+				"Hladgudr", "Hljod", "Hlökk", "Hrist", "Hrund", "Mist", "Ölrún", "Ortlinde", "Radgridr", "Randgriz", "Reginleif",
+				"Roßweiße", "Róta", "Sanngridr", "Schwertleite", "Siegrune", "Sigrdrífa", "Sigrún", "Skalmöld", "Skeggjöld",
+				"Skögul", "Skuld", "Sváfa", "Sveidr", "Svipul", "Thögn", "Thrima", "Thrud", "Walküre", "Waltraute",
+				"Brünnhilde", "Brynhild", "Geiravor", "Goll", "Hlokk", "Olrun", "Rossweisse", "Rota", "Sigrun", "Skogul", "Svafa",
+				"Thogn", "Walkure"
+			};
 			foreach (string name in valkyries)
 			{
 				Assert.DoesNotContain(name, VikingNames.FemaleNames);
