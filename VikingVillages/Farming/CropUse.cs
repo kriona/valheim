@@ -268,7 +268,7 @@ namespace VikingVillages
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="level">The village's cauldron level, or 0 with none</param>
 		/// <param name="bakes">Whether the village has a food preparation table, a windmill and an oven</param>
-		/// <param name="station">The prefab name of the cooking stations over its fire</param>
+		/// <param name="station">The prefab name of the cooking stations it cooks at</param>
 		/// <returns>The prefab names of what it makes</returns>
 		private static List<string> MadeFrom(string item, int level, bool bakes, string station)
 		{

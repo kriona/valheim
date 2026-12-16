@@ -440,7 +440,7 @@ On the road to another village, a Viking sails the best boat their biome has (se
 
 ## Villages by Biome
 
-What a village of each biome is built and stocked with. Every village has a workbench, a forge - but for one built from blueprints, which has only the stations its station buildings have - a bonfire with a cooking station over it, and starts with axes and a stack each of wood, stone and resin in storage.
+What a village of each biome is built and stocked with. Every village has a workbench, a forge - but for one built from blueprints, which has only the stations its station buildings have - and a bonfire, cooks at the cooking stations and cauldron its buildings were designed with, and starts with axes and a stack each of wood, stone and resin in storage.
 
 ### Meadows Village
 
@@ -449,7 +449,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No crop fields, as the Meadows has no crop of its own
 - A forage patch of 8 raspberry bushes
 - Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
-- Wooden cooking stations, no cauldron and no cart
+- Wooden cooking stations in its houses and workbench building, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A raft by the water, at a dock of wood floors and wood poles
@@ -459,14 +459,14 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Black Forest Village
 
-- A level 3 workbench and a level 1 forge, each in a building of its own from the Black Forest blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), its houses built from the Meadows blueprints - their upgrades the Vikings don't start with they build
+- A level 3 workbench, a level 1 forge and a cookhouse, each a building of its own from the Black Forest blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), its houses built from the Meadows blueprints - their upgrades the Vikings don't start with they build
 - Starts with 10 cooked deer meat, 10 blueberries, an antler pickaxe, a bronze pickaxe, 2 flint axes and a bronze axe
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
 - A forage patch of 8 blueberry bushes
 - Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Wooden cooking stations, a cauldron with no extensions, and a cart
+- Wooden cooking stations in its workbench and forge buildings, a cauldron with no extensions in its cookhouse, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
@@ -476,14 +476,14 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Swamp Village
 
-- Built from the Swamp blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building and a forge building - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 2 forge
+- Built from the Swamp blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse on the best ground it has - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish, 2 bronze pickaxes, an iron pickaxe, a bronze axe and an iron axe
 - Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps boars in a roundpole pen, having no animals of its own
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with a spice rack, and a cart
+- No cooking stations, a cauldron with a spice rack in its cookhouse, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
 - Added to the world with its farm's middle up to a meter under the water (see [Added Villages](#added-villages))
@@ -497,8 +497,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Mountains Village
 
-- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
-- A level 3 workbench and a level 3 forge
+- Built from the Mountains blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
 - Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
@@ -506,7 +505,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with 2 extensions, and a cart
+- An iron cooking station over a hearth, and a cauldron with a spice rack and a butcher's table, in its cookhouse, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Forages for food in the Black Forest, and in the Mountains only for onion seeds, bringing home stone, bone fragments and a treasure chest's loot with them (see [Foraging](QUESTS.md#foraging))
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Mountains
@@ -526,7 +525,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with 3 extensions, and a cart
+- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -545,7 +544,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with 4 extensions, and a cart
+- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
@@ -565,7 +564,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with 5 extensions, and no cart
+- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and no cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
 - Mines its stone in the Mistlands, as its own rocks break into grausten
@@ -586,7 +585,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Iron cooking stations, a cauldron with all 6 extensions, and a cart
+- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
@@ -614,7 +613,7 @@ Where the farms the mod adds for villages stand, as many in each biome as its se
 
 ### Crafting Stations
 
-Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's and the Swamp's both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
+Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's, the Swamp's and the Mountains' both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |
@@ -646,16 +645,14 @@ The village's chests start with 10 each of two foods, some pickaxes and axes - n
 
 ### Cooking
 
+The cooking stations and cauldron come with the village's buildings, the cauldron in its cookhouse with every extension the cookhouse's design has. A biome with no cookhouse of its own builds the Mountains' (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)).
+
 | Biome | Cooking stations | Cauldron |
 | --- | --- | --- |
-| Meadows | Wooden | -- |
-| Black Forest | Wooden | No extensions |
-| Swamp | Iron | Spice rack |
-| Mountains | Iron | And a butcher's table |
-| Plains | Iron | And pots |
-| Mistlands | Iron | And a mortar and pestle |
-| Ashlands | Iron | And rolling pins |
-| Deep North | Iron | And a smoker |
+| Meadows | Wooden, in its houses and workbench building | -- |
+| Black Forest | Wooden, in its workbench and forge buildings | No extensions |
+| Swamp | -- | Spice rack |
+| Mountains to the Deep North | Iron, over a hearth in its cookhouse | Spice rack and butcher's table |
 
 ### Tools and Cart
 

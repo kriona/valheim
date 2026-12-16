@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -250,7 +251,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the usable designs a village of a biome is built with - its station buildings, a list for each station
-		/// folder in name order, and its houses, which are the Meadows' when the biome has none of its own
+		/// folder, its cookhouse first and the rest in name order (see BlueprintPlan.StationOrder), and its houses, which
+		/// are the Meadows' when the biome has none of its own. A biome past the Meadows with no cookhouse of its own
+		/// borrows those of the hardest easier biome that has one
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <param name="stationFolders">Set to the designs of each station folder</param>
@@ -283,7 +286,18 @@ namespace VikingVillages
 				}
 				kind.Add(design);
 			}
-			stationFolders.AddRange(byKind.Values);
+			if (!byKind.ContainsKey(BlueprintPlan.CookhouseFolder) && biome != Heightmap.Biome.Meadows)
+			{
+				List<Design> borrowed = BorrowedCookhouses(biome);
+				if (borrowed.Count > 0)
+				{
+					byKind[BlueprintPlan.CookhouseFolder] = borrowed;
+				}
+			}
+			foreach (string kind in BlueprintPlan.StationOrder(byKind.Keys))
+			{
+				stationFolders.Add(byKind[kind]);
+			}
 			if (houses.Count == 0 && biome != Heightmap.Biome.Meadows)
 			{
 				foreach (Design design in All(VillagesFolder))
@@ -295,6 +309,29 @@ namespace VikingVillages
 				}
 			}
 			return(houses.Count > 0 || stationFolders.Count > 0);
+		}
+
+		/// <summary>
+		/// Finds the cookhouses a biome with none of its own borrows - the usable designs in the Cookhouse folder of the
+		/// hardest biome easier than it that has any
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <returns>The designs, none when no easier biome has a cookhouse</returns>
+		private static List<Design> BorrowedCookhouses(Heightmap.Biome biome)
+		{
+			List<Design> borrowed = new List<Design>();
+			for (int easier = VikingGear.IndexOf(biome) - 1; easier > 0 && borrowed.Count == 0; easier--)
+			{
+				string name = VikingGear.Get(easier).Biome.ToString();
+				foreach (Design design in All(VillagesFolder))
+				{
+					if (design.Usable && BlueprintPlan.FolderIsBiome(design.Biome, name) && string.Equals(design.Kind, BlueprintPlan.CookhouseFolder, System.StringComparison.OrdinalIgnoreCase))
+					{
+						borrowed.Add(design);
+					}
+				}
+			}
+			return(borrowed);
 		}
 
 		/// <summary>
@@ -727,7 +764,7 @@ namespace VikingVillages
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
 		/// stands, and each station's upgrades up to its level in the biome before the village's, and each of the rest
-		/// only one time in three (see BlueprintPlan.BuiltUpgrades)
+		/// only one time in three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
@@ -760,6 +797,14 @@ namespace VikingVillages
 				string[] order = (known ? kind.Extensions : new string[0]);
 				int previousLevel = (known ? StationUpgrades.PreviousLevel(kind, biome) : 1);
 				bool[] built = BlueprintPlan.BuiltUpgrades(station.Value.ConvertAll((Part part) => part.Prefab), order, previousLevel, () => Random.value);
+				// A cookhouse's cauldron cooks only the meals its level allows, so it's built with every extension its design has
+				if (station.Key == VillageCooking.CauldronPrefab)
+				{
+					for (int i = 0; i < built.Length; i++)
+					{
+						built[i] = true;
+					}
+				}
 				for (int i = 0; i < built.Length; i++)
 				{
 					if (built[i])

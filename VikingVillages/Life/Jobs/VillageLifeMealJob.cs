@@ -68,8 +68,8 @@ namespace VikingVillages
 		private static readonly int[] MealStationHashes = { VillageCooking.CauldronHash, VillageCooking.PrepTableHash };
 
 		/// <summary>
-		/// Finds a meal for the viking to make by day at one of the village's meal stations - its cauldron (see
-		/// VillageCooking.TryPlaceCauldron), or from the Plains on its food preparation table - the one that feeds best,
+		/// Finds a meal for the viking to make by day at one of the village's meal stations - its cookhouse's cauldron,
+		/// or from the Plains on its food preparation table - the one that feeds best,
 		/// by its health and stamina, among the foods whose recipe the station's level allows - counting the dough or
 		/// uncooked pie an oven of the village's bakes by the food it bakes into, like bread dough by the bread - the
 		/// chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold fewer

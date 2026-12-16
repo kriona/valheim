@@ -130,10 +130,6 @@ namespace VikingVillages
 			{
 				todo.Add("not furnished");
 			}
-			if (!village.Zdo.GetBool(VillageCooking.CookingKey))
-			{
-				todo.Add("no cooking stations yet");
-			}
 			if (todo.Count > 0)
 			{
 				text.Append("Setup: " + string.Join(", ", todo) + "\n");

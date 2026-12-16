@@ -81,14 +81,14 @@ namespace VikingVillages
 		private static int roomMask;
 
 		/// <summary>
-		/// Gives a village its sitting logs around its fire, once, when the fire is loaded and its cooking stations and
-		/// cauldron have been placed over it, so the logs keep out of the cooks' way (see CookSpots) - as many as it gets,
-		/// less those already standing around it
+		/// Gives a village its sitting logs around its fire, once, when the fire is loaded, keeping out of the way of any
+		/// cook at a cooking station or cauldron a player put over it (see CookSpots) - as many as it gets, less those
+		/// already standing around it
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryPlace(Village village)
 		{
-			if (village.Zdo.GetBool(SeatsKey) || ZNetScene.instance == null || !village.Zdo.GetBool(VillageCooking.CookingKey))
+			if (village.Zdo.GetBool(SeatsKey) || ZNetScene.instance == null)
 			{
 				return;
 			}
@@ -329,8 +329,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves a village's sitting logs to the fire it took up in place of its destroyed one, once that fire is loaded
-		/// and its cooking stations have moved over it - each log it was given around the old fire is noted at a spot
+		/// Moves a village's sitting logs to the fire it took up in place of its destroyed one, once that fire is loaded -
+		/// each log it was given around the old fire is noted at a spot
 		/// around the new one instead, for its vikings to build there, and the log still standing at the old spot is left
 		/// for them to take down. A log already around the new fire stays, and when a player has built a log around it,
 		/// the village's logs stay where they are. Then forgets the logs to take down that no longer stand
@@ -343,8 +343,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 oldFire = village.Zdo.GetVec3(OldFireKey, Vector3.zero);
-			// Like the first logs, they wait for the cooking stations to move over the new fire, to keep out of the cooks' way
-			Fireplace fire = ((oldFire != Vector3.zero && village.Zdo.GetBool(VillageCooking.CookingKey)) ? village.Fire() : null);
+			Fireplace fire = ((oldFire != Vector3.zero) ? village.Fire() : null);
 			if (fire != null)
 			{
 				village.Zdo.Set(OldFireKey, Vector3.zero);

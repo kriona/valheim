@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A biome's designs are in Blueprints\Villages\&lt;Biome&gt;\: its houses in Houses\, and each station building in a
-	/// folder of its own, like Workbench\. A village builds one design from each station folder and houses for the rest.
+	/// folder of its own, like Workbench\ and Cookhouse\. A village builds one design from each station folder, its
+	/// cookhouse first, and houses for the rest.
 	/// A design's tier is the letter before the number at the end of its file name, like the A of Meadows_House_A_1 - a village of up to 3
 	/// houses uses tier A, one of 4 uses A and B with at least one B, and one of 5 or more uses A, B and C with at least
 	/// one C
@@ -21,6 +22,54 @@ namespace VikingVillages
 		/// The folder of a biome's houses - every other folder holds a station building
 		/// </summary>
 		internal const string HousesFolder = "Houses";
+
+		/// <summary>
+		/// The station folder of a biome's cookhouses, whose building a village puts up first, and which a biome past the
+		/// Meadows with none of its own borrows from the hardest easier biome that has one
+		/// </summary>
+		internal const string CookhouseFolder = "Cookhouse";
+
+		/// <summary>
+		/// How many times as many spots a design looking for the best ground tries as one that takes the first that fits,
+		/// and how much the ground's rise and fall under it counts against how high its lowest ground stands (see
+		/// GroundScore)
+		/// </summary>
+		internal const int BestGroundTries = 3;
+		internal const float BestGroundSpread = 0.5f;
+
+		/// <summary>
+		/// Puts a biome's station folders in the order their buildings are put up - its cookhouse first, then the rest by
+		/// name
+		/// </summary>
+		/// <param name="kinds">The folders' names</param>
+		/// <returns>The names, in order</returns>
+		internal static List<string> StationOrder(IEnumerable<string> kinds)
+		{
+			List<string> order = new List<string>(kinds);
+			order.Sort((string a, string b) =>
+			{
+				bool aCookhouse = string.Equals(a, CookhouseFolder, System.StringComparison.OrdinalIgnoreCase);
+				bool bCookhouse = string.Equals(b, CookhouseFolder, System.StringComparison.OrdinalIgnoreCase);
+				if (aCookhouse != bCookhouse)
+				{
+					return(aCookhouse ? -1 : 1);
+				}
+				return(string.Compare(a, b, System.StringComparison.OrdinalIgnoreCase));
+			});
+			return(order);
+		}
+
+		/// <summary>
+		/// Scores the ground under a design looking for the best ground - the higher its lowest ground stands, the drier
+		/// it is, less a share of how much the ground rises and falls under it, which the paths would have to level
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <returns>The score, higher for better ground</returns>
+		internal static float GroundScore(float low, float high)
+		{
+			return(low - BestGroundSpread * (high - low));
+		}
 
 		/// <summary>
 		/// The chance each station upgrade in a design is built with it, past those that take the station to its level in

@@ -201,7 +201,7 @@ namespace VikingVillages
 					{
 						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
 						farmhouseIndex++;
-						if ((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biomeIndex)) || BuildFallback(generator, design, middle, far, reach, mode, biomeIndex))
+						if (BuildPlanned(generator, design, middle, far, reach, mode, biomeIndex))
 						{
 							// The house just built is the last noted
 							blueprintsBuilt++;
@@ -231,6 +231,18 @@ namespace VikingVillages
 						placed[kind]++;
 						nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(point, middle));
 						break;
+					}
+				}
+				// A farm with fewer farmhouses than its biome has station folders still gets a building from each, past
+				// its farmhouses
+				for (; kind == FarmhouseKind && plan != null && farmhouseIndex < plan.Count; farmhouseIndex++)
+				{
+					picked[kind]++;
+					if (BuildPlanned(generator, plan[farmhouseIndex], middle, far, reach, mode, biomeIndex))
+					{
+						blueprintsBuilt++;
+						placed[kind]++;
+						nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(blueprintHouses[blueprintHouses.Count - 1].Center, middle));
 					}
 				}
 			}
@@ -263,13 +275,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the designs a farm's farmhouses are built from, when its village's biome has blueprints (see
-		/// BlueprintPlan.Pick), noting in its generator the crafting stations its station buildings bring, which are all
-		/// it gets, when its biome has station buildings
+		/// BlueprintPlan.Pick) - a building from each station folder even when it has fewer farmhouses than that - noting
+		/// in its generator the crafting stations its station buildings bring, which are all it gets, when its biome has
+		/// station buildings of its own
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="rooms">The farm's rooms, as picked</param>
-		/// <returns>A design for each farmhouse in the order they're placed, null for one built as the game's own, or
-		/// null when the biome has no blueprints, so every farmhouse is the game's own</returns>
+		/// <returns>A design for each farmhouse in the order they're placed, and any station buildings past them, null for
+		/// one built as the game's own, or null when the biome has no blueprints, so every farmhouse is the game's
+		/// own</returns>
 		private static List<VillageBlueprints.Design> PlanBlueprints(DungeonGenerator generator, List<DungeonDB.RoomData> rooms)
 		{
 			Heightmap.Biome biome = VillageCooking.GameBiomeAt(generator.transform.position);
@@ -278,7 +292,7 @@ namespace VikingVillages
 				return(null);
 			}
 			int farmhouses = rooms.FindAll((DungeonDB.RoomData room) => Kind(room) == FarmhouseKind).Count;
-			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(farmhouses, stationFolders, houses, (int count) => Random.Range(0, count));
+			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(Mathf.Max(farmhouses, stationFolders.Count), stationFolders, houses, (int count) => Random.Range(0, count));
 			List<string> stations = new List<string>();
 			foreach (VillageBlueprints.Design design in plan)
 			{
@@ -288,14 +302,16 @@ namespace VikingVillages
 				}
 				foreach (string station in design.Stations)
 				{
-					if (!stations.Contains(station))
+					// A cauldron cooks only over its cookhouse's fire, so one whose cookhouse found no room isn't put up elsewhere
+					if (!stations.Contains(station) && station != VillageCooking.CauldronPrefab)
 					{
 						stations.Add(station);
 					}
 				}
 			}
-			// A biome with houses and no station buildings of its own gets its usual stations, put up as any village's are
-			if (stationFolders.Count > 0)
+			// A biome with no station buildings of its own, past a cookhouse it borrows, gets its usual stations, put up as
+			// any village's are
+			if (stationFolders.Exists((List<VillageBlueprints.Design> folder) => folder.Count > 0 && BlueprintPlan.FolderIsBiome(folder[0].Biome, biome.ToString())))
 			{
 				VillageBlueprints.RecordStations(generator, stations);
 			}
@@ -513,8 +529,9 @@ namespace VikingVillages
 		/// the plaza (see BlueprintBand) - on ground even enough for it, clear of the rooms placed, the farm's middle, the
 		/// branches of the oaks around and the game's locations standing there (see FarmNearbyLocations), with its doors
 		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
-		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. With the test log on, it writes why a
-		/// design found no room
+		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. It takes the first spot that fits, but
+		/// for a Swamp design whose fire stands on the ground, which takes the best ground of BestGroundTries times as many
+		/// (see BlueprintPlan.GroundScore). With the test log on, it writes why a design found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -546,7 +563,14 @@ namespace VikingVillages
 			int rooms = 0;
 			int uneven = 0;
 			int low = 0;
-			for (int tries = 0; tries < TriesPerRoom; tries++)
+			// A Swamp design whose fire stands on the ground, like its cookhouse, takes the best ground of more spots rather
+			// than the first that fits, so its fire stands as far out of the water as the farm allows
+			bool bestGround = (biome == ResourceBook.Swamp && design.Parts.Exists((VillageBlueprints.Part part) => part.IsFire && !part.OnFloor));
+			int spots = (bestGround ? TriesPerRoom * BlueprintPlan.BestGroundTries : TriesPerRoom);
+			float bestScore = float.MinValue;
+			Footprint best = new Footprint();
+			VillageBlueprints.Design bestBuilt = null;
+			for (int tries = 0; tries < spots; tries++)
 			{
 				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, farthest);
 				Quaternion rotation = Quaternion.Euler(0f, FacingYaw(design.DoorDirection, point, middle), 0f);
@@ -589,18 +613,67 @@ namespace VikingVillages
 				}
 				point.y = ground;
 				footprint.Center = point;
-				VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(built, point, rotation, mode, biome));
-				VillageBlueprints.RecordHouse(generator, point, built.Raised);
-				FarmSpawns.AddFarmhouse(point, built.Half, rotation.eulerAngles.y);
-				blueprintHouses.Add(footprint);
-				Plugin.Log.LogInfo("Built the house blueprint " + built.Name + " at " + point.ToString("F0") + ((built != design) ? " on the ground, without its stilts" : ""));
+				if (!bestGround)
+				{
+					BuildAt(generator, built, design, footprint, mode, biome, "");
+					return(true);
+				}
+				SampleGround(footprint, out float lowest, out float highest, out float _);
+				float score = BlueprintPlan.GroundScore(lowest, highest);
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = footprint;
+					bestBuilt = built;
+				}
+			}
+			if (bestBuilt != null)
+			{
+				BuildAt(generator, bestBuilt, design, best, mode, biome, ", on the best ground of " + spots + " spots");
 				return(true);
 			}
 			if (logging)
 			{
-				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + TriesPerRoom + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Builds a house from a design at the spot it found, noting it as a farmhouse for vikings to live in
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="built">The design it's built from - the design, or a raised design's copy on the ground</param>
+		/// <param name="design">The design it was planned as</param>
+		/// <param name="footprint">Where it stands, its middle at the height its lowest floor or base stands at</param>
+		/// <param name="mode">How the farm is being placed</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <param name="how">How its spot was picked, for the log, or ""</param>
+		private static void BuildAt(DungeonGenerator generator, VillageBlueprints.Design built, VillageBlueprints.Design design, Footprint footprint, ZoneSystem.SpawnMode mode, int biome, string how)
+		{
+			Vector3 point = footprint.Center;
+			VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(built, point, footprint.Rotation, mode, biome));
+			VillageBlueprints.RecordHouse(generator, point, built.Raised);
+			FarmSpawns.AddFarmhouse(point, built.Half, footprint.Rotation.eulerAngles.y);
+			blueprintHouses.Add(footprint);
+			Plugin.Log.LogInfo("Built the house blueprint " + built.Name + " at " + point.ToString("F0") + ((built != design) ? " on the ground, without its stilts" : "") + how);
+		}
+
+		/// <summary>
+		/// Builds a farmhouse from the design planned for it, or when it finds no room, or none was planned, from another
+		/// design instead (see BuildFallback)
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="design">The design planned, or null</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
+		/// <param name="mode">How the farm is being placed</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>True when one found room and was built</returns>
+		private static bool BuildPlanned(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
+		{
+			return((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biome)) || BuildFallback(generator, design, middle, far, reach, mode, biome));
 		}
 
 		/// <summary>
@@ -648,8 +721,29 @@ namespace VikingVillages
 		/// <returns>False when the ground rises and falls too much under it</returns>
 		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, float lowestGround, out VillageBlueprints.Design built, out float ground)
 		{
-			float low = float.MaxValue;
-			float high = float.MinValue;
+			SampleGround(footprint, out float low, out float high, out float average);
+			built = design;
+			if (design.Raised && BlueprintPlan.StandsOnGround(low, high, average, lowestGround, ZoneSystem.instance.m_waterLevel))
+			{
+				built = BlueprintGround.Grounded(design);
+				ground = average;
+				return(true);
+			}
+			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : average);
+			return(BlueprintPlan.GroundFits(low, high, design.Raised));
+		}
+
+		/// <summary>
+		/// Reads the ground under a footprint - under its middle, corners and the middles of its sides
+		/// </summary>
+		/// <param name="footprint">The footprint</param>
+		/// <param name="low">Set to the lowest ground under it</param>
+		/// <param name="high">Set to the highest</param>
+		/// <param name="average">Set to the average</param>
+		private static void SampleGround(Footprint footprint, out float low, out float high, out float average)
+		{
+			low = float.MaxValue;
+			high = float.MinValue;
 			float sum = 0f;
 			int count = 0;
 			for (int x = -1; x <= 1; x++)
@@ -664,16 +758,7 @@ namespace VikingVillages
 					count++;
 				}
 			}
-			float average = sum / count;
-			built = design;
-			if (design.Raised && BlueprintPlan.StandsOnGround(low, high, average, lowestGround, ZoneSystem.instance.m_waterLevel))
-			{
-				built = BlueprintGround.Grounded(design);
-				ground = average;
-				return(true);
-			}
-			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : average);
-			return(BlueprintPlan.GroundFits(low, high, design.Raised));
+			average = sum / count;
 		}
 
 		/// <summary>

@@ -1450,7 +1450,6 @@ namespace VikingVillages
 			}
 			view.GetZDO().Set(VillagePaths.BonfireKey, true);
 			RecordFire(nearest);
-			VillageCooking.FireMoved(this, record.Position);
 			VillageSeats.FireMoved(this, record.Position);
 			Plugin.Log.LogInfo("Village at " + Farm.ToString("F0") + " took up the " + Utils.GetPrefabName(nearest.gameObject) + " at " + nearest.transform.position.ToString("F1") + " as its fire");
 			return(nearest);

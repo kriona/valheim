@@ -75,6 +75,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a biome's cookhouse is put up first, in any case, and its other station buildings by name
+		/// </summary>
+		[Fact]
+		public void PutsTheCookhouseFirst()
+		{
+			Assert.Equal(new List<string> { "Cookhouse", "Forge", "Workbench" }, BlueprintPlan.StationOrder(new[] { "Workbench", "Forge", "Cookhouse" }));
+			Assert.Equal(new List<string> { "cookhouse", "Alchemy", "Forge" }, BlueprintPlan.StationOrder(new[] { "Forge", "cookhouse", "Alchemy" }));
+			Assert.Equal(new List<string> { "Forge", "Workbench" }, BlueprintPlan.StationOrder(new[] { "Workbench", "Forge" }));
+		}
+
+		/// <summary>
+		/// Checks that higher ground scores better, and so does even ground over ground standing as high at its lowest
+		/// </summary>
+		[Fact]
+		public void ScoresDryEvenGroundBest()
+		{
+			Assert.True(BlueprintPlan.GroundScore(31f, 31.5f) > BlueprintPlan.GroundScore(30f, 30.5f));
+			Assert.True(BlueprintPlan.GroundScore(31f, 31.2f) > BlueprintPlan.GroundScore(31f, 32.5f));
+			Assert.Equal(30f, BlueprintPlan.GroundScore(30f, 30f), 4);
+		}
+
+		/// <summary>
+		/// Checks that a village with fewer farmhouses than station folders, planned with as many as it has folders, gets
+		/// a building from each, its cookhouse first
+		/// </summary>
+		[Fact]
+		public void PlansEveryStationBuilding()
+		{
+			List<List<VillageBlueprints.Design>> stations = new List<List<VillageBlueprints.Design>>
+			{
+				new List<VillageBlueprints.Design> { Design("Cookhouse 1A", 'A') },
+				new List<VillageBlueprints.Design> { Design("Forge 1A", 'A') },
+				new List<VillageBlueprints.Design> { Design("Workbench 1A", 'A') }
+			};
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { Design("House 1A", 'A') };
+			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(Mathf.Max(2, stations.Count), stations, houses, (int count) => 0);
+			Assert.Equal(new[] { "Cookhouse 1A", "Forge 1A", "Workbench 1A" }, plan.Select((VillageBlueprints.Design design) => design.Name));
+		}
+
+		/// <summary>
 		/// Checks that a design's biome and folder are read from its path, and a path not two folders deep isn't
 		/// </summary>
 		[Fact]

@@ -15,11 +15,14 @@ Each biome has a folder named for it - `Meadows`, `Black Forest`, `Swamp`, `Moun
 
 - `Houses` - the houses Vikings live in
 - A folder per station building, like `Workbench` - and `Forge` from the Black Forest on. A village builds one design from each, and gets only the crafting stations these buildings have
+- `Cookhouse` from the Black Forest on - the fire, cauldron and cooking stations the Vikings cook at. A village builds its cookhouse before its other station buildings
 - `Template` - designs to start new ones from, which aren't built into the DLL
 
 A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `vv_blueprints` and not used.
 
-A biome with no `Houses` folder builds the Meadows' houses. One with no station folders gets the workbench and forge every village gets, put up in its houses or under a shelter, rather than station buildings.
+A biome with no `Houses` folder builds the Meadows' houses. One with no station folders gets the workbench and forge every village gets, put up in its houses or under a shelter, rather than station buildings. One past the Meadows with no `Cookhouse` folder builds the cookhouse of the hardest easier biome that has one.
+
+A Swamp design whose fire stands on the ground, like a cookhouse with its fire in a gap in its floor, is built on the highest and most even ground of 60 spots, so its fire is as far out of the water as the farm allows.
 
 ## Setting Up
 
@@ -64,7 +67,7 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
 
 ## How a Village Is Built
 
-- Every farmhouse is built from a design of the village's biome - its station buildings first, one from each station folder, then houses, the Meadows' when it has none - its doors turned toward the farm's middle as near as the game's 22.5-degree building steps allow, so what's built beside it lines up with it. It stands in the farmhouses' ring around the bonfire, or past it as far as keeps its front clear of the open ground around the bonfire - so how deep it is from its doors' side to its back decides how far out it stands, and a design with its doors on a long side or a corner needs a bigger farm, its back inside the fence. A station building that finds no room, or is too deep for the farm, is swapped for another design of its station folder, smallest first, so the village keeps the building. A house that finds no room, or a station building none of whose folder's designs does, is swapped for a tier A house, and only when none finds room is it built as the game's own farmhouse, furnished by the mod, in the Meadows. Past the Meadows the game's farmhouses are never built, and the farmhouse is left out. A farm left with no farmhouses at all stays an abandoned farm, with no village
+- Every farmhouse is built from a design of the village's biome - its station buildings first, its cookhouse leading and then one from each other station folder, then houses, the Meadows' when it has none - its doors turned toward the farm's middle as near as the game's 22.5-degree building steps allow, so what's built beside it lines up with it. It stands in the farmhouses' ring around the bonfire, or past it as far as keeps its front clear of the open ground around the bonfire - so how deep it is from its doors' side to its back decides how far out it stands, and a design with its doors on a long side or a corner needs a bigger farm, its back inside the fence. A station building that finds no room, or is too deep for the farm, is swapped for another design of its station folder, smallest first, so the village keeps the building. A house that finds no room, or a station building none of whose folder's designs does, is swapped for a tier A house, and only when none finds room is it built as the game's own farmhouse, furnished by the mod, in the Meadows. Past the Meadows the game's farmhouses are never built, and the farmhouse is left out. A farm left with no farmhouses at all stays an abandoned farm, with no village
 - Each abandoned house the village takes in is torn down and built again where it stood as a tier A house, its doors toward the farm's middle the same way. When the design would crowd another house or an oak, or the ground is too uneven, each other tier A house is tried in its place, and only when none fits is it left standing and furnished
 - The tiers it uses go by its number of farmhouses, station buildings included:
   - up to 3 - tier A
@@ -74,7 +77,7 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
   The tier it needs can be a station building or a house
 - Houses don't repeat until every one of the allowed tiers has been built, then come round again
 - A design stands in the farmhouses' ring around the bonfire, its lowest floor at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it. A raised design stands where the ground under it needs the least raising or lowering, on ground that needs no more than 3 meters, and can stand in the water as long as its lowest floor is at least a meter above it
-- A station building's station is built with the upgrades that take it to its level in the biome before the village's, and each of its other upgrades one time in three. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
+- A station building's station is built with the upgrades that take it to its level in the biome before the village's, and each of its other upgrades one time in three. A cookhouse's cauldron is built with every extension the design has. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
 - Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses
 
