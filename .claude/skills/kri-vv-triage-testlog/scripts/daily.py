@@ -565,6 +565,9 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays):
 			game = str(len(snapshots)) + ' snapshots, ' + ((fps + ' fps on average') if fps is not None else 'no frame rate') + ', slowest frame ' + str(max(int(match.group(2)) for match in snapshots)) + 'ms, ' + str(hitches) + ' hitches written, ' + str(min(vikings)) + ' to ' + str(max(vikings)) + ' vikings loaded'
 			if perf:
 				game += ', the vikings\' AI ' + amount(sum(float(match.group(1)) for match in perf) / len(perf)) + 'ms a frame on average and ' + amount(max(float(match.group(2)) for match in perf)) + 'ms at most'
+				perSecond = [float(match.group(4)) for match in perf if match.group(4) is not None]
+				if perSecond:
+					game += ', ' + amount(sum(perSecond) / len(perSecond)) + 'ms a second'
 			print('- **Game:** ' + game)
 		print()
 		if dayWorkdays:

@@ -47,6 +47,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The meads a viking may drink and how much each heals, gathered by DrinkIfHurt on every fight update while it's
+		/// badly hurt, kept between calls so they make no garbage
+		/// </summary>
+		private static readonly List<ItemDrop.ItemData> meadsFound = new List<ItemDrop.ItemData>();
+		private static readonly List<float> healsFound = new List<float>();
+
+		/// <summary>
 		/// Has a viking in a fight drink a healing mead when it's badly hurt (see MeadRules.Hurt) - one of its own or
 		/// one it carries for a quest, picked by MeadRules.Pick, while no mead's effect is on it - the way a player
 		/// drinks one (see Player.ConsumeItem), with the game's effect healing it
@@ -59,8 +66,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<ItemDrop.ItemData> meads = new List<ItemDrop.ItemData>();
-			List<float> heals = new List<float>();
+			List<ItemDrop.ItemData> meads = meadsFound;
+			List<float> heals = healsFound;
+			meads.Clear();
+			heals.Clear();
 			foreach (ItemDrop.ItemData item in viking.GetInventory().GetAllItems())
 			{
 				float heal = HealOf(item);

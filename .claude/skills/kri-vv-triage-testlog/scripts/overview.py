@@ -114,8 +114,9 @@ goldCountPattern = re.compile(r'^coins now (\d+)(?:, ([+-]?\d+) since the last c
 goldFlowPattern = re.compile(r'^Gold flow on day (\d+) at (.+?): (in .*)$')
 
 # The vikings' AI in a snapshot's Perf lines, which starts the snapshot's block of them, like "Perf: the vikings' AI
-# took 16.24ms a frame on average and 86.62ms at most, over 305 frames"
-perfAIPattern = re.compile(r'^Perf: the vikings\' AI took ([\d.]+)ms a frame on average and ([\d.]+)ms at most, over (\d+) frames')
+# took 16.24ms a frame on average and 86.62ms at most, over 305 frames, 140.50ms a second" - a run from an older build
+# leaves out the milliseconds a second
+perfAIPattern = re.compile(r'^Perf: the vikings\' AI took ([\d.]+)ms a frame on average and ([\d.]+)ms at most, over (\d+) frames(?:, ([\d.]+)ms a second)?')
 
 # The garbage collections and the managed heap in a snapshot's Perf lines, like "Perf: 13 garbage collections, one
 # every 2.6s - the managed heap grew by 315MB in all, 9.32MB a second, and stands at 1377MB in use of 2472MB"
@@ -130,7 +131,7 @@ perfSectionPattern = re.compile(r'^Perf: (?!allocated by )([A-Z][A-Za-z ]*?): (.
 perfAllocationPattern = re.compile(r'^Perf: allocated by ([A-Z][A-Za-z ]*?): (.+) - ([\d.]+)MB a second, ([\d.]+)KB a call on average$')
 
 # The groups of sections the mod times inside the game's own lists and updates (see PerfLog in the mod)
-modGroups = ('Viking', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
+modGroups = ('Viking', 'Before the AI', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
 
 # A single object's slow update, like "Slow: the AI update of Gunnlaug at (-4898, 57, -1904) - job: Rest on bed, on the
 # way took 11.1ms, ... - its slowest parts, which nest: Viking: village life 11.10ms, Pick job: RestJob 9.80ms"
@@ -605,9 +606,9 @@ def readPerfBlocks(entries):
 
 	@param entries The entries
 	@return The blocks in order, each a dict of the entry its block starts at, the real seconds it covers, the snapshot's
-		numbers (a match of snapshotPattern, or None), the vikings' AI's average and longest milliseconds a frame and its
-		frames, its garbage collections (a match of perfCollectionsPattern, or None), its sections by group and name, each
-		milliseconds a second, calls, average and longest milliseconds a call and megabytes allocated a second, and its
+		numbers (a match of snapshotPattern, or None), the vikings' AI's average and longest milliseconds a frame, its
+		frames and its milliseconds a second (None from an older build), its garbage collections (a match of
+		perfCollectionsPattern, or None), its sections by group and name, each milliseconds a second, calls, average and longest milliseconds a call and megabytes allocated a second, and its
 		allocations by group and name, each megabytes a second and kilobytes a call
 	"""
 	blocks = []
@@ -627,6 +628,7 @@ def readPerfBlocks(entries):
 				'aiAverage': float(match.group(1)),
 				'aiMost': float(match.group(2)),
 				'frames': int(match.group(3)),
+				'aiPerSecond': (float(match.group(4)) if match.group(4) is not None else None),
 				'collections': None,
 				'sections': {},
 				'allocations': {}
@@ -664,20 +666,21 @@ def sectionName(key):
 
 def printPerfSnapshots(blocks):
 	"""
-	Prints each snapshot's frame rate, hitches, what was loaded, the vikings' AI's milliseconds a frame, the garbage
-	collections and the managed heap, a row each, so a slide or a climb through the run shows
+	Prints each snapshot's frame rate, hitches, what was loaded, the vikings' AI's milliseconds a frame and a second, the
+	garbage collections and the managed heap, a row each, so a slide or a climb through the run shows
 
 	@param blocks The blocks of Perf lines (see readPerfBlocks)
 	"""
 	print('## By snapshot')
-	print('line | real time | game time | fps | slowest ms | hitches | vikings loaded | objects loaded | vikings\' AI ms a frame, average | at most | garbage collections | one every | heap grew MB a second | heap MB in use of size')
+	print('The vikings\' AI updates at a fixed rate, so its ms a second is the work it does, and its ms a frame climbs with the same work as the frame rate falls')
+	print('line | real time | game time | fps | slowest ms | hitches | vikings loaded | objects loaded | vikings\' AI ms a frame, average | at most | ms a second | garbage collections | one every | heap grew MB a second | heap MB in use of size')
 	for block in blocks:
 		entry = block['entry']
 		snapshot = block['snapshot']
 		collected = block['collections']
 		cells = [str(entry.lineNumber), realClock(entry.elapsed), entry.gameTime()]
 		cells += ([snapshot.group(1), snapshot.group(2), snapshot.group(3), snapshot.group(7), snapshot.group(5)] if snapshot is not None else ['-'] * 5)
-		cells += [amountText(block['aiAverage']), amountText(block['aiMost'])]
+		cells += [amountText(block['aiAverage']), amountText(block['aiMost']), (amountText(block['aiPerSecond']) if block['aiPerSecond'] is not None else '-')]
 		cells += ([collected.group(1), ((collected.group(2) + 's') if collected.group(2) else '-'), collected.group(4), collected.group(5) + ' of ' + collected.group(6)] if collected is not None else ['-'] * 4)
 		print(' | '.join(cells))
 	print()
@@ -696,7 +699,7 @@ def printPerfSections(blocks):
 	ranked = sorted(keys, key=lambda key: -sum(block['sections'].get(key, (0.0,))[0] for block in blocks))
 	picked = spread(list(range(len(blocks))), samplesShown)
 	print('## Costliest sections, ms a second averaged over all ' + str(len(blocks)) + ' snapshots')
-	print('Each snapshot lists only its 30 costliest, so a "-" was below them. Sections nest - a job\'s tick inside the viking\'s village life, inside its AI update, inside the game\'s list - so their times overlap, and the innermost name the cause. (game) marks the game\'s own lists and updates, which hold the vikings\' updates too')
+	print('Each snapshot lists only its 30 costliest and every "Before the AI" part, so a "-" was below them. Sections nest - a job\'s tick inside the viking\'s village life, inside its AI update, inside the game\'s list - so their times overlap, and the innermost name the cause. (game) marks the game\'s own lists and updates, which hold the vikings\' updates too')
 	print('section | listed in | ms a second at ' + ', '.join(blocks[index]['entry'].gameTime() for index in picked) + ' | average ms a second | calls a second | ms a call | worst ms | MB a second')
 	for key in ranked[:perfSectionsListed]:
 		listed = [block for block in blocks if key in block['sections']]
@@ -749,13 +752,14 @@ def printPerfClimbing(blocks):
 
 	def vikings(part):
 		"""
-		Averages the vikings loaded and the vikings' AI's milliseconds a frame over some of the snapshots
+		Averages the vikings loaded and the vikings' AI's milliseconds a frame and a second over some of the snapshots
 
 		@param part The snapshots' blocks
-		@return The words, like "61 vikings, 9.5ms a frame"
+		@return The words, like "61 vikings, 9.5ms a frame, 140ms a second"
 		"""
 		loaded = [int(block['snapshot'].group(7)) for block in part if block['snapshot'] is not None]
-		return((amountText(sum(loaded) / len(loaded)) if loaded else '?') + ' vikings, ' + amountText(sum(block['aiAverage'] for block in part) / len(part)) + 'ms a frame')
+		perSecond = [block['aiPerSecond'] for block in part if block['aiPerSecond'] is not None]
+		return((amountText(sum(loaded) / len(loaded)) if loaded else '?') + ' vikings, ' + amountText(sum(block['aiAverage'] for block in part) / len(part)) + 'ms a frame' + ((', ' + amountText(sum(perSecond) / len(perSecond)) + 'ms a second') if perSecond else ''))
 
 	print('Vikings loaded and their AI, on average: ' + vikings(first) + ' -> ' + vikings(last))
 	climbing = []

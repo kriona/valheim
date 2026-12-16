@@ -2409,31 +2409,31 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			// Its parts are timed for the test log's PerfLog - the fight's, which ends in many places, isn't on its own
+			// Its parts are timed for the test log's PerfLog, each written in every snapshot whatever its cost
 			long partStart = PerfLog.Start();
 			UpdateRaid();
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "raid", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "raid", partStart);
 			UpdateTooFewFighting();
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "too few fighting", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "too few fighting", partStart);
 			UpdateClearWay();
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "clearing the way for the Farmers and quests", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "clearing the way for the Farmers and quests", partStart);
 			VikingDoors.Update(humanoid, EscortsEnvoy());
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "doors", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "doors", partStart);
 			bool hopping = UpdateHop();
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "hops", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "hops", partStart);
 			if (hopping)
 			{
 				return(true);
 			}
 			bool escaping = (UpdateFlames(dt) || UpdatePoison() || UpdateStings() || UpdateRoots());
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "flames, poison, stings and roots", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "flames, poison, stings and roots", partStart);
 			if (escaping)
 			{
 				return(true);
 			}
 			UpdateRisen();
 			bool douses = UpdateDousing(dt);
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "the risen and dousing", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "the risen and dousing", partStart);
 			if (douses)
 			{
 				return(true);
@@ -2445,7 +2445,7 @@ namespace VikingVillages
 			{
 				ai.m_targetCreature = null;
 			}
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "leash", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "leash", partStart);
 			// A viking swimming in a fight swims ashore from its enemy and holds it off (see UpdateSwimAshore) - one the
 			// leash has just let go of too, like an enemy out in deep water it can't reach
 			Character swamFrom = ai.m_targetCreature;
@@ -2454,7 +2454,7 @@ namespace VikingVillages
 				swamFrom = fought;
 			}
 			bool ashore = UpdateSwimAshore(dt, swamFrom);
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "swimming ashore", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "swimming ashore", partStart);
 			if (ashore)
 			{
 				return(true);
@@ -2470,7 +2470,7 @@ namespace VikingVillages
 			if (Peaceful())
 			{
 				ShelterMove shelter = UpdateShelter(dt, target);
-				partStart = PerfLog.Next(PerfLog.LifeGroup, "sheltering", partStart);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "sheltering", partStart);
 				if (shelter == ShelterMove.Handled)
 				{
 					return(true);
@@ -2482,7 +2482,7 @@ namespace VikingVillages
 				}
 			}
 			bool fled = UpdateFlee(dt, target);
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "fleeing", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "fleeing", partStart);
 			if (fled)
 			{
 				return(true);
@@ -2492,7 +2492,7 @@ namespace VikingVillages
 			NoteFought(target);
 			NoteNightFight(target);
 			UpdateKillPickup(dt);
-			PerfLog.End(PerfLog.LifeGroup, "noting the fight", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "noting the fight", partStart);
 			if (target != null)
 			{
 				lastFightAt = Time.time;
@@ -2504,7 +2504,10 @@ namespace VikingVillages
 				SetDulled(false);
 				returning = false;
 				cityReturning = false;
-				if (UpdateChase(dt, target))
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: stopping its job", partStart);
+				bool chasing = UpdateChase(dt, target);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: chase", partStart);
+				if (chasing)
 				{
 					return(true);
 				}
@@ -2514,9 +2517,13 @@ namespace VikingVillages
 				}
 				CallOut(target);
 				Scold(target);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
 				body.Powers.UpdateFight();
 				VikingMeads.DrinkIfHurt(humanoid);
-				if (UpdateIceSpells(target))
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
+				bool casting = UpdateIceSpells(target);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: ice spells", partStart);
+				if (casting)
 				{
 					return(true);
 				}
@@ -2526,9 +2533,7 @@ namespace VikingVillages
 					ai.LookAt(target.GetCenterPoint());
 					return(true);
 				}
-				long turnStart = PerfLog.Start();
 				SwitchToNearerAttacker();
-				PerfLog.End(PerfLog.LifeGroup, "turning on nearer attackers", turnStart);
 				target = ai.m_targetCreature;
 				// A zombie still getting up can't be hurt, so the viking fights another enemy it can, or else stands
 				// ready by the zombie and strikes once it's up
@@ -2538,29 +2543,38 @@ namespace VikingVillages
 					if (other == null)
 					{
 						WaitForRise(dt, target);
+						PerfLog.End(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
 						return(true);
 					}
 					ai.m_targetCreature = other;
 				}
-				return(UpdateKite(dt, ai.m_targetCreature) || UpdateShotLine(dt, ai.m_targetCreature));
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
+				bool kiting = UpdateKite(dt, ai.m_targetCreature);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
+				if (kiting)
+				{
+					return(true);
+				}
+				bool shooting = UpdateShotLine(dt, ai.m_targetCreature);
+				PerfLog.End(PerfLog.BeforeGroup, "fight: shot line", partStart);
+				return(shooting);
 			}
-			partStart = PerfLog.Start();
 			bool moved = UpdateMakeWay(dt);
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "making way", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "making way", partStart);
 			if (!moved)
 			{
 				moved = UpdateOutOfPen(dt);
-				partStart = PerfLog.Next(PerfLog.LifeGroup, "out of a pen", partStart);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "out of a pen", partStart);
 			}
 			if (!moved)
 			{
 				moved = UpdateOffRoof(dt);
-				partStart = PerfLog.Next(PerfLog.LifeGroup, "off a roof", partStart);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "off a roof", partStart);
 			}
 			if (!moved)
 			{
 				moved = UpdateOutOfWater(dt);
-				partStart = PerfLog.Next(PerfLog.LifeGroup, "out of water", partStart);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "out of water", partStart);
 			}
 			if (moved)
 			{
@@ -2600,10 +2614,10 @@ namespace VikingVillages
 					return(true);
 				}
 			}
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "straying", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "straying", partStart);
 			// A city viking outside where its profession keeps it walks back
 			bool cityReturn = UpdateCityReturn(dt);
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "city return", partStart);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "city return", partStart);
 			if (cityReturn)
 			{
 				return(true);
@@ -2611,7 +2625,7 @@ namespace VikingVillages
 			lastTarget = null;
 			SetDulled(job != null && job.Resting());
 			bool facing = UpdateGreeting();
-			PerfLog.End(PerfLog.LifeGroup, "greeting", partStart);
+			PerfLog.End(PerfLog.BeforeGroup, "greeting", partStart);
 			return(facing);
 		}
 

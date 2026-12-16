@@ -100,9 +100,43 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, lines.Count);
 			Assert.Equal(PerfLog.LifeGroup + ": walk - 300.00ms a second, 1 calls, 600.00ms on average, 600.00ms at most, allocating 0.00MB a second", lines[0]);
 			Assert.Equal(PerfLog.TickGroup + ": HuntJob - 200.00ms a second, 2 calls, 200.00ms on average, 300.00ms at most, allocating 2.00MB a second", lines[1]);
-			Assert.Equal("1 more sections, each under 200.00ms a second", lines[2]);
+			Assert.Equal("1 more sections, each 25.00ms a second or less", lines[2]);
 			Assert.Equal(3, PerfLog.Lines(PerfLog.Sections, 2.0, 1000L, 10).Count);
 			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
+		/// Checks that every section of the group always described is, past the most described, in its place among the
+		/// rest, with only the others counted on the last line
+		/// </summary>
+		[Fact]
+		public void AlwaysDescribesTheBeforeAIParts()
+		{
+			PerfLog.Sections.Clear();
+			PerfLog.Add(PerfLog.LifeGroup, "walk", 600L, 0L);
+			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 400L, 0L);
+			PerfLog.Add(PerfLog.BeforeGroup, "fight: chase", 100L, 0L);
+			PerfLog.Add(PerfLog.ChoiceGroup, "IdleJob", 50L, 0L);
+			PerfLog.Add(PerfLog.BeforeGroup, "fight: kiting", 10L, 0L);
+			List<string> lines = PerfLog.Lines(PerfLog.Sections, 2.0, 1000L, 1, PerfLog.BeforeGroup);
+			Assert.Equal(4, lines.Count);
+			Assert.StartsWith(PerfLog.LifeGroup + ": walk - ", lines[0]);
+			Assert.StartsWith(PerfLog.BeforeGroup + ": fight: chase - 50.00ms a second", lines[1]);
+			Assert.StartsWith(PerfLog.BeforeGroup + ": fight: kiting - 5.00ms a second", lines[2]);
+			Assert.Equal("2 more sections, each 200.00ms a second or less", lines[3]);
+			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
+		/// Checks that the vikings' AI is described in milliseconds a frame on average and at most, and in milliseconds
+		/// a second, which stays the same for the same work at a lower frame rate
+		/// </summary>
+		[Fact]
+		public void DescribesTheVikingsAIAFrameAndASecond()
+		{
+			// 1000 ticks a second: 140 ticks over 20 frames in 1 second, its costliest frame 30 ticks
+			Assert.Equal("the vikings' AI took 7.00ms a frame on average and 30.00ms at most, over 20 frames, 140.00ms a second", PerfLog.AILine(140L, 30L, 20, 1.0, 1000.0));
+			Assert.Equal("the vikings' AI took 0.00ms a frame on average and 0.00ms at most, over 0 frames, 0.00ms a second", PerfLog.AILine(0L, 0L, 0, 0.0, 1000.0));
 		}
 
 		/// <summary>

@@ -33,6 +33,7 @@ namespace VikingVillages
 		internal const string FixedGroup = "Fixed update";
 		internal const string GameGroup = "Game";
 		internal const string LifeGroup = "Viking";
+		internal const string BeforeGroup = "Before the AI";
 		internal const string ChoiceGroup = "Pick job";
 		internal const string BeginGroup = "Begin job";
 		internal const string TickGroup = "Job tick";
@@ -41,7 +42,8 @@ namespace VikingVillages
 		internal const string EnvoyGroup = "Envoy";
 
 		/// <summary>
-		/// How many sections a snapshot writes at most, the costliest
+		/// How many sections a snapshot writes at most, the costliest - and those of BeforeGroup, the parts of a viking's
+		/// update before its AI, whatever their cost (see Lines)
 		/// </summary>
 		private const int ReportMost = 30;
 
@@ -452,18 +454,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the time since the last snapshot - how much of each frame went on the vikings' AI, and then the
-		/// costliest sections - to the run's file alone (see TestLog.WriteInfo), and starts adding up from nothing again
+		/// Writes the time since the last snapshot - how much of each frame and each second went on the vikings' AI, and
+		/// then the costliest sections - to the run's file alone (see TestLog.WriteInfo), and starts adding up from
+		/// nothing again
 		/// </summary>
 		public static void Report()
 		{
 			long now = Stopwatch.GetTimestamp();
 			double seconds = (double)(now - since) / Stopwatch.Frequency;
-			double frequency = Stopwatch.Frequency;
-			double average = ((vikingFrames > 0) ? vikingTicks / frequency / vikingFrames : 0.0);
-			TestLog.WriteInfo("Perf: the vikings' AI took " + Milliseconds(average) + "ms a frame on average and " + Milliseconds(vikingWorstFrame / frequency) + "ms at most, over " + vikingFrames + " frames");
+			TestLog.WriteInfo("Perf: " + AILine(vikingTicks, vikingWorstFrame, vikingFrames, seconds, Stopwatch.Frequency));
 			TestLog.WriteInfo("Perf: " + CollectionsLine(System.GC.CollectionCount(0) - collectionsSince, seconds, heapGrowth, Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong()));
-			foreach (string line in Lines(sections, seconds, Stopwatch.Frequency, ReportMost))
+			foreach (string line in Lines(sections, seconds, Stopwatch.Frequency, ReportMost, BeforeGroup))
 			{
 				TestLog.WriteInfo("Perf: " + line);
 			}
@@ -476,30 +477,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes how much the vikings' AI took - milliseconds a frame on average and in the costliest frame, and
+		/// milliseconds a second, which holds steady when the frame rate falls with the same work, since the AI updates at
+		/// a fixed rate
+		/// </summary>
+		/// <param name="ticks">Stopwatch ticks the vikings' AI took in all</param>
+		/// <param name="worst">Stopwatch ticks it took in its costliest frame</param>
+		/// <param name="frames">How many frames it was timed over</param>
+		/// <param name="seconds">How long it was timed over, in seconds</param>
+		/// <param name="frequency">Stopwatch ticks a second</param>
+		/// <returns>The line, without its "Perf: "</returns>
+		internal static string AILine(long ticks, long worst, int frames, double seconds, double frequency)
+		{
+			double total = ticks / frequency;
+			double average = ((frames > 0) ? total / frames : 0.0);
+			double perSecond = ((seconds > 0.0) ? total / seconds : 0.0);
+			return("the vikings' AI took " + Milliseconds(average) + "ms a frame on average and " + Milliseconds(worst / frequency) + "ms at most, over " + frames + " frames, " + Milliseconds(perSecond) + "ms a second");
+		}
+
+		/// <summary>
 		/// Describes the costliest sections, one a line - how many milliseconds a second each took, how many calls and how
-		/// long they took on average and at most
+		/// long they took on average and at most - and every section of a group that's always described, whatever its
+		/// cost, in its place among the rest
 		/// </summary>
 		/// <param name="all">The sections, by group and name</param>
 		/// <param name="seconds">How long they were added up over, in seconds</param>
 		/// <param name="frequency">Stopwatch ticks a second</param>
 		/// <param name="most">How many sections to describe at most, leaving out the rest with a line counting them</param>
+		/// <param name="always">The group whose sections are all described, or null</param>
 		/// <returns>The lines, the costliest first</returns>
-		internal static List<string> Lines(Dictionary<(string Group, string Name), Section> all, double seconds, long frequency, int most)
+		internal static List<string> Lines(Dictionary<(string Group, string Name), Section> all, double seconds, long frequency, int most, string always = null)
 		{
 			List<KeyValuePair<(string Group, string Name), Section>> sorted = new List<KeyValuePair<(string Group, string Name), Section>>(all);
 			sorted.Sort((KeyValuePair<(string Group, string Name), Section> a, KeyValuePair<(string Group, string Name), Section> b) => b.Value.Ticks.CompareTo(a.Value.Ticks));
 			List<string> lines = new List<string>();
 			double perSecond = ((seconds > 0.0) ? 1.0 / seconds : 0.0);
-			for (int i = 0; i < sorted.Count && i < most; i++)
+			int left = 0;
+			long leftMost = 0L;
+			for (int i = 0; i < sorted.Count; i++)
 			{
+				if (i >= most && sorted[i].Key.Group != always)
+				{
+					left++;
+					leftMost = System.Math.Max(leftMost, sorted[i].Value.Ticks);
+					continue;
+				}
 				Section section = sorted[i].Value;
 				double total = (double)section.Ticks / frequency;
 				double average = ((section.Calls > 0) ? total / section.Calls : 0.0);
 				lines.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " - " + Milliseconds(total * perSecond) + "ms a second, " + section.Calls + " calls, " + Milliseconds(average) + "ms on average, " + Milliseconds((double)section.Worst / frequency) + "ms at most, allocating " + MegabytesFine(section.Bytes * perSecond) + "MB a second");
 			}
-			if (most > 0 && sorted.Count > most)
+			if (left > 0)
 			{
-				lines.Add((sorted.Count - most) + " more sections, each under " + Milliseconds((double)sorted[most - 1].Value.Ticks / frequency * perSecond) + "ms a second");
+				lines.Add(left + " more sections, each " + Milliseconds((double)leftMost / frequency * perSecond) + "ms a second or less");
 			}
 			return(lines);
 		}
