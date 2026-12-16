@@ -94,8 +94,8 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] WolfNames =
 		{
-			"Sköll", "Freki", "Larentia", "Moro", "Nymeria", "Grey Wind", "White Fang", "Akela", "Gmork", "Maugrim", "Lupo",
-			"Kiba", "Wendell", "Hati", "Mánagarmr", "Varg", "Kveldúlf", "Gráfeldr"
+			"Akela", "Ashitaka", "Freki", "Gmork", "Gráfeldr", "Gråvind", "Hati", "Hvittann", "Kiba", "Kveldúlf", "Larentia",
+			"Lupo", "Mánagarmr", "Maugrim", "Mononoke", "Moro", "Nymeria", "San", "Sköll", "Varg", "Wendell"
 		};
 
 		/// <summary>
@@ -103,8 +103,8 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] LoxNames =
 		{
-			"Auðumbla", "Hjortron", "Krusbär", "Jordgubbe", "Smultron", "Honung", "Torstein", "Bergdis", "Järnben", "Gråsten",
-			"Brynja", "Torvald", "Heidrun", "Gjalp", "Greip"
+			"Auðumbla", "Bergdis", "Brynja", "Gjalp", "Gråsten", "Greip", "Heidrun", "Hjortron", "Honung", "Järnben",
+			"Jordgubbe", "Krusbär", "Nago", "Okkoto", "Smultron", "Torstein", "Torvald"
 		};
 
 		/// <summary>
@@ -112,7 +112,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] AsksvinNames =
 		{
-			"Ikdnøkke", "Ildnäkki", "Ildmanden", "Bäckahästen", "Bålmanden", "Flammegrimen", "Kvernknurr", "Ildnix", "Glødemanden"
+			"Bäckahästen", "Bålmanden", "Flammegrimen", "Glødemanden", "Ikdnøkke", "Ildmanden", "Ildnäkki", "Ildnix", "Kvernknurr"
 		};
 
 		/// <summary>
