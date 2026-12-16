@@ -534,25 +534,86 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking wants an item lying around the village - when a chest has room for any of it, since
-		/// it puts in as much as fits (see PutLoot), or it's something the vikings don't use, which it drops outside the
-		/// village when no chest takes it and it may leave
+		/// Checks whether a viking wants an item lying around the village - when the chests have room for any of it, since
+		/// it puts in as much as fits (see PutLoot), past what it already carries of it for wood and food, which it puts
+		/// down where it stands when no chest takes it - or it's something the vikings don't use, which it drops outside
+		/// the village when no chest takes it and it may leave
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
+		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
 		/// <returns>True when it wants it</returns>
-		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave)
+		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, int carried)
+		{
+			StoreKind kind = KindOf(item);
+			int taken = ((kind == StoreKind.Other) ? 0 : carried);
+			if (LootRoom(item, chests, taken + 1) > taken)
+			{
+				return(true);
+			}
+			return(mayLeave && kind == StoreKind.Other);
+		}
+
+		/// <summary>
+		/// Works out how many of an item the village's chests the viking may use take in all (see ChestRoom), stopping
+		/// once they take as many as are asked about
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="most">How many are asked about</param>
+		/// <returns>How many they take, up to most or a little past it</returns>
+		private static int LootRoom(ItemDrop.ItemData item, List<Container> chests, int most)
 		{
 			int villageStacks = -1;
+			int room = 0;
 			foreach (Container chest in chests)
 			{
-				if (ChestRoom(chest, item, chests, ref villageStacks) > 0)
+				room += ChestRoom(chest, item, chests, ref villageStacks);
+				if (room >= most)
 				{
-					return(true);
+					break;
 				}
 			}
-			return(mayLeave && KindOf(item) == StoreKind.Other);
+			return(room);
+		}
+
+		/// <summary>
+		/// Works out how many of a pile of loot a viking takes to put away - of wood or food, which it puts down where it
+		/// stands when no chest takes it, only what the chests have room for past what it already carries of it, so the
+		/// rest is left lying for when they have room, and of anything else the whole pile, since what no chest takes it
+		/// carries out of the village
+		/// </summary>
+		/// <param name="kind">What kind of thing the loot is</param>
+		/// <param name="stack">How many lie in the pile</param>
+		/// <param name="chestRoom">How many of it the chests take</param>
+		/// <param name="carried">How many of it the viking carries as loot</param>
+		/// <returns>How many it takes, from none to the whole pile</returns>
+		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried)
+		{
+			if (kind == StoreKind.Other)
+			{
+				return(stack);
+			}
+			return(Mathf.Clamp(chestRoom - carried, 0, stack));
+		}
+
+		/// <summary>
+		/// Works out how many of a pile of loot the viking takes to put away (see LootTake) - all of it when a missing
+		/// piece takes it to build back (see NeededToRebuild)
+		/// </summary>
+		/// <param name="item">The loot</param>
+		/// <param name="stack">How many lie in the pile</param>
+		/// <returns>How many it takes</returns>
+		private int LootAmount(ItemDrop.ItemData item, int stack)
+		{
+			StoreKind kind = KindOf(item);
+			if (kind == StoreKind.Other || NeededToRebuild(item))
+			{
+				return(stack);
+			}
+			int carried = CarriedLootOf(item);
+			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried), carried));
 		}
 
 		/// <summary>

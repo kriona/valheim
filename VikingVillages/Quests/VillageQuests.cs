@@ -1118,7 +1118,7 @@ namespace VikingVillages
 					return(hunt);
 				}
 			}
-			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(chests))
+			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(chests, holdings))
 			{
 				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, plant.Key, plant.Value));
 				if (forage != null)

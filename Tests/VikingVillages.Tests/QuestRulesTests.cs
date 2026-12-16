@@ -218,6 +218,28 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, QuestRules.ForagePicks(activeSeconds));
 		}
 
+		/// <summary>
+		/// Checks that foragers pick enough plants for what the village wants at the least each gives, never fewer than
+		/// the least a forage picks nor more than they have time for
+		/// </summary>
+		/// <param name="amount">How many the village wants</param>
+		/// <param name="foragers">How many forage</param>
+		/// <param name="perPick">The least each plant gives</param>
+		/// <param name="most">The most each has time to pick</param>
+		/// <param name="expected">How many plants each picks</param>
+		[Theory]
+		[InlineData(1100, 2, 15, 12, 12)]
+		[InlineData(300, 2, 15, 12, 10)]
+		[InlineData(301, 2, 15, 12, 11)]
+		[InlineData(60, 2, 15, 12, 4)]
+		[InlineData(1, 1, 1, 12, 4)]
+		[InlineData(300, 2, 15, 6, 6)]
+		[InlineData(30, 0, 0, 12, 12)]
+		public void ForagersPickOnlyWhatTheVillageWants(int amount, int foragers, int perPick, int most, int expected)
+		{
+			Assert.Equal(expected, QuestRules.ForagePicksFor(amount, foragers, perPick, most));
+		}
+
 		[Fact]
 		public void EverydayQuestsAreHomeByNight()
 		{

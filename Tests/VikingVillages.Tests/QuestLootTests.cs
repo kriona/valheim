@@ -546,5 +546,21 @@ namespace VikingVillages.Tests
 			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage));
 			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.RaidCrypts));
 		}
+
+		/// <summary>
+		/// Checks that a haul is cut down to what the village wants of an item, leaving the rest of it as it is
+		/// </summary>
+		[Fact]
+		public void CapsTheHaulAtWhatTheVillageWants()
+		{
+			Dictionary<string, int> found = new Dictionary<string, int> { { "Cloudberry", 405 }, { "Wood", 10 } };
+			Assert.Equal(345, QuestLoot.CapHaul(found, "Cloudberry", 60));
+			Assert.Equal(60, found["Cloudberry"]);
+			Assert.Equal(10, found["Wood"]);
+			Assert.Equal(0, QuestLoot.CapHaul(found, "Cloudberry", 100));
+			Assert.Equal(60, found["Cloudberry"]);
+			Assert.Equal(0, QuestLoot.CapHaul(found, "Raspberry", 10));
+			Assert.False(found.ContainsKey("Raspberry"));
+		}
 	}
 }

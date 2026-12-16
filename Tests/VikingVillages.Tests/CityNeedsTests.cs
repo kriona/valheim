@@ -46,5 +46,26 @@ namespace VikingVillages.Tests
 			CityNeeds.Want(wanted, "Tankard", 10, 4);
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Tankard", 10) }, wanted);
 		}
+
+		/// <summary>
+		/// Checks that the Foragers go for what the chests keep less all the city has of a plant, lying about and carried
+		/// included, and not for less than one forager's least haul
+		/// </summary>
+		/// <param name="kept">The most the chests keep</param>
+		/// <param name="held">How many the city has</param>
+		/// <param name="leastHaul">How many one forager brings home at the least</param>
+		/// <param name="expected">How many they go for</param>
+		[Theory]
+		[InlineData(1200, 100, 60, 1100)]
+		[InlineData(1200, 1140, 60, 60)]
+		[InlineData(1200, 1164, 60, 0)]
+		[InlineData(1200, 1731, 60, 0)]
+		[InlineData(200, 196, 4, 4)]
+		[InlineData(200, 197, 4, 0)]
+		[InlineData(200, 199, 0, 1)]
+		public void ForagesForWhatTheCityLacks(int kept, int held, int leastHaul, int expected)
+		{
+			Assert.Equal(expected, CityNeeds.ForageRoom(kept, held, leastHaul));
+		}
 	}
 }

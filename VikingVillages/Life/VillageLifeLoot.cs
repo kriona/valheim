@@ -35,7 +35,8 @@ namespace VikingVillages
 		/// <summary>
 		/// For KillPickupTime after a kill, has the viking pick up loot within GrabRange of it the way Player.AutoPickup
 		/// does for a player - pulling each item it wants and has room for toward its middle at PullSpeed and picking it
-		/// up once it's within PickupNear, as loot it carries, which it puts away later (see FindLootWork) - fighting or
+		/// up once it's within PickupNear, as much as the chests take (see LootAmount), as loot it carries, which it puts
+		/// away later (see FindLootWork) - fighting or
 		/// not, anywhere, on its owner. An item another viking is after, set out as a piece, a fish, one a viking dropped
 		/// outside the village, feed for the hens, one stuck in tar or one that doesn't pick itself up for a player is
 		/// left alone, and another game's item is asked for and pulled in once it's this client's
@@ -71,7 +72,7 @@ namespace VikingVillages
 				{
 					chests = UsableChests();
 				}
-				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true))
+				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true, CarriedLootOf(drop.m_itemData)))
 				{
 					continue;
 				}
@@ -84,7 +85,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (PullItem(drop, middle, dt) && PickUpDrop(view))
+				if (PullItem(drop, middle, dt) && PickUpDrop(view, "Looted from kills", true))
 				{
 					TakeUpGear();
 				}
@@ -112,8 +113,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a viking going about its job grab loot it passes - within GrabRange of it, lying in or near the village,
 		/// that no other viking is after and that it wants and has room for (see WantsLoot and NeededToRebuild) - picking
-		/// it up at once as loot it carries, which it puts away later (see FindLootWork), every GrabInterval seconds on its
-		/// owner. Not while there's danger near, it's seated or swimming, or it's lightening its load
+		/// up at once as much of it as the chests take (see LootAmount) as loot it carries, which it puts away later (see
+		/// FindLootWork), every GrabInterval seconds on its owner. Not while there's danger near, it's seated or swimming,
+		/// or it's lightening its load
 		/// </summary>
 		private void UpdateGrab()
 		{
@@ -146,7 +148,7 @@ namespace VikingVillages
 					chests = UsableChests();
 					mayLeave = MayLeave();
 				}
-				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave) && !NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave, CarriedLootOf(item)) && !NeededToRebuild(item)))
 				{
 					continue;
 				}
@@ -156,7 +158,7 @@ namespace VikingVillages
 					RequestItem(view);
 					continue;
 				}
-				if (PickUpLoot(view))
+				if (PickUpLoot(view, true))
 				{
 					TestLog.Count("Looted", "grabbed going by");
 				}
@@ -276,7 +278,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true))
+				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true, CarriedLootOf(drop.m_itemData)))
 				{
 					continue;
 				}
@@ -332,8 +334,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
-		/// one of the village's chests has room for it, it's something the vikings don't use to drop outside the village
-		/// (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
+		/// the village's chests have room for it past what it already carries of it, it's something the vikings don't use
+		/// to drop outside the village (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
 		/// the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), and never
 		/// lying in a fire's flames or FlameStep past them, lit or not, or down in a city's moat, where the vikings'
 		/// paths don't go
@@ -381,7 +383,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = drop.m_itemData;
-				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave) || NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 				}
@@ -497,11 +499,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks up loot the viking has reached, as much of it as its inventory has room for
+		/// Picks up loot the viking has reached, as much of it as its inventory has room for - and when it's for the
+		/// chests, no more than they take (see LootAmount), leaving the rest lying
 		/// </summary>
 		/// <param name="view">The loot</param>
+		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpLoot(ZNetView view)
+		private bool PickUpLoot(ZNetView view, bool forChests = false)
 		{
 			if (view == null || !IsLoot(view))
 			{
@@ -516,7 +520,8 @@ namespace VikingVillages
 			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
 			Vector3 lay = drop.transform.position;
-			int taken = Carry(item, stack, CarryLoot);
+			int amount = (forChests ? LootAmount(item, stack) : stack);
+			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
 				return(false);
@@ -944,12 +949,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks up an item from a hunter's kill, or one pulled in the way a player's autopickup pulls it, whether or not
-		/// it has come to rest - as much of it as the viking has room for
+		/// it has come to rest - as much of it as the viking has room for, and when it's for the chests, no more than they
+		/// take (see LootAmount), leaving the rest lying
 		/// </summary>
 		/// <param name="view">The item</param>
 		/// <param name="countAs">The test log total it's counted in</param>
+		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills")
+		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false)
 		{
 			if (view == null || !IsKillDrop(view))
 			{
@@ -963,7 +970,8 @@ namespace VikingVillages
 			drop.Load();
 			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
-			int taken = Carry(item, stack, CarryLoot);
+			int amount = (forChests ? LootAmount(item, stack) : stack);
+			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
 				return(false);

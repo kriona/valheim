@@ -312,6 +312,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many plants each forager picks to bring home as many of what they're after as the village wants -
+		/// enough for all of it between them at the least each plant gives, but never fewer than ForagePicksLeast nor more
+		/// than they have time for
+		/// </summary>
+		/// <param name="amount">How many the village wants</param>
+		/// <param name="foragers">How many forage</param>
+		/// <param name="perPick">The least each plant picked gives</param>
+		/// <param name="most">The most each has time to pick</param>
+		/// <returns>How many plants each picks</returns>
+		public static int ForagePicksFor(int amount, int foragers, int perPick, int most)
+		{
+			int each = System.Math.Max(1, foragers) * System.Math.Max(1, perPick);
+			int needed = (System.Math.Max(0, amount) + each - 1) / each;
+			return(System.Math.Min(most, System.Math.Max(ForagePicksLeast, needed)));
+		}
+
+		/// <summary>
 		/// How long the work of each quest takes once the vikings are there, the way a player would take, in seconds -
 		/// mining and chopping trees are worked out from what the vikings can carry and their tools instead (see
 		/// QuestSim.Gather), this being what's left for finding the ore or trees

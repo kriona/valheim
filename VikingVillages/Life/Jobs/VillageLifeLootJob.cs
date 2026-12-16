@@ -199,8 +199,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the loot and picks it up, while a chest still has room for it and it isn't lying in a fire's flames
-			/// or FlameStep past them - checked every RoomCheckInterval on the way, and the room again once it's there -
+			/// Walks to the loot and picks it up, while the chests still have room for it past what the viking carries of it
+			/// and it isn't lying in a fire's flames or FlameStep past them - checked every RoomCheckInterval on the way, and
+			/// the room again once it's there, when it takes only what the chests take of wood or food (see LootAmount) -
 			/// then goes for the next lying near it, as it does when the loot is
 			/// gone before it got there, grabbed going by or taken by another. When its walk there gets stuck within
 			/// GrabRange of it, it pulls it in instead (see Pull)
@@ -228,7 +229,7 @@ namespace VikingVillages
 						return(false);
 					}
 					actAt = -1f;
-					life.PickUpLoot(loot);
+					life.PickUpLoot(loot, true);
 					Release();
 					loot = null;
 					PickNext();
@@ -248,7 +249,7 @@ namespace VikingVillages
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = loot.GetComponent<ItemDrop>().m_itemData;
 					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
-					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave()) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
+					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item)) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
 					{
 						Release();
 						loot = null;
@@ -307,8 +308,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Pulls in the loot the viking couldn't walk up to, the way Player.AutoPickup does (see PullItem), standing
-			/// where it got to, and picks it up once it's there - asking another game that owns it to hand it over first -
-			/// then goes for the next lying near it. It's left alone when it ends up out of reach
+			/// where it got to, and picks up as much of it as the chests take once it's there (see LootAmount) - asking
+			/// another game that owns it to hand it over first - then goes for the next lying near it. It's left alone when
+			/// it ends up out of reach
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it's gone, or out of reach, and it carries nothing to put away</returns>
@@ -334,7 +336,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if (life.PickUpDrop(loot, "Looted"))
+				if (life.PickUpDrop(loot, "Looted", true))
 				{
 					life.TakeUpGear();
 				}

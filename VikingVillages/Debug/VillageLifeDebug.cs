@@ -258,7 +258,7 @@ namespace VikingVillages
 			string key = LootWantKey(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_name, item.m_quality, item.m_worldLevel, mayLeave);
 			if (!wants.TryGetValue(key, out bool want))
 			{
-				want = WantsLoot(item, chests, mayLeave);
+				want = WantsLoot(item, chests, mayLeave, 0);
 				wants[key] = want;
 			}
 			return(want);

@@ -170,6 +170,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a forage picks only as many of what it's after as the village wants (see
+		/// QuestRules.ForagePicksFor and QuestLoot.CapHaul) - every forage for a plant, but a stranded village's forage
+		/// for wood, which brings home all the branches it finds, the stone axe's wood being the least it wants
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <returns>True when it does</returns>
+		internal static bool CapsForage(QuestRecord record)
+		{
+			return(record.Kind == QuestKind.Forage && record.Item.Length > 0 && record.Item != QuestLoot.BranchWood && record.Amount > 0);
+		}
+
+		/// <summary>
 		/// Works out a quest as it sets out - for one that takes a tool, how much of its item the vikings can carry home
 		/// between them and how long their tools take to get it, wearing each tool; and what else it brings back (see
 		/// QuestLoot), leaving behind what the village wouldn't keep (see LeaveUnwanted), and not going at all when
@@ -244,6 +256,10 @@ namespace VikingVillages
 			else if (record.Kind == QuestKind.Forage)
 			{
 				most = Mathf.Max(QuestRules.ForagePicksLeast, (byNight ? QuestRules.ForagePicksBeforeNight(toNight, there, back) : QuestRules.ForagePicksMost));
+				if (CapsForage(record))
+				{
+					most = QuestRules.ForagePicksFor(record.Amount, members.Count, QuestLoot.FruitPerPick(record.Item)[0], most);
+				}
 			}
 			// Yagluth's power raises the Farming that what foraging finds goes by, for the share of the work it's on them
 			float farmingLevels = 0f;
@@ -254,6 +270,14 @@ namespace VikingVillages
 				farmingLevels = share * SkillLevelsOf(VikingPowers.Yagluth, Skills.SkillType.Farming);
 			}
 			int taken = QuestLoot.Roll(village, record, members, roomy, most, found, roadBiome, farmingLevels);
+			if (CapsForage(record))
+			{
+				int cut = QuestLoot.CapHaul(found, record.Item, record.Amount);
+				if (cut > 0)
+				{
+					TestLog.Count("Left behind on quests", record.Item, cut);
+				}
+			}
 			LeaveUnwanted(village, record, found);
 			// A quest that would bring home nothing the village wants isn't needed - but for a trade, worked out from what
 			// its vikings take along

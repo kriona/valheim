@@ -51,17 +51,20 @@ namespace VikingVillages
 		internal static readonly string[] Foraged = { "Cloudberry", "Raspberry", "Dandelion" };
 
 		/// <summary>
-		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, each with how
-		/// many more they take. A city's vikings pick nothing past its ground, so these quests are all its Foragers' work
+		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
+		/// city already has of them lying about or carried, each with how many more they take - only when that's at least
+		/// what one forager brings home from the fewest plants a forage picks (see ForageRoom). A city's vikings pick
+		/// nothing past its ground, so these quests are all its Foragers' work
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
+		/// <param name="holdings">What the city has, in its chests, carried by its vikings and lying in it</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
-		internal static List<KeyValuePair<string, int>> Forage(List<Container> chests)
+		internal static List<KeyValuePair<string, int>> Forage(List<Container> chests, VillageHoldings holdings)
 		{
 			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>>();
 			foreach (string item in Foraged)
 			{
-				int room = KeptRoom(chests, item);
+				int room = ForageRoom(KeptLimit(chests, item), holdings.Count(item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
 				if (room > 0)
 				{
 					wanted.Add(new KeyValuePair<string, int>(item, room));
@@ -71,13 +74,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many more of an item the chests that keep it by name take, from the most each keeps (see
-		/// CityChests.Limit) less what they hold - leaving out a chest that keeps it only as overflow or on its way
+		/// Works out how many more of a plant a city's Foragers go for - what the chests keep of it less what the city has
+		/// of it, or none when that's less than one forager's least haul, which isn't worth the trip
+		/// </summary>
+		/// <param name="kept">The most the chests keep of it (see KeptLimit)</param>
+		/// <param name="held">How many the city has of it, in its chests, carried and lying in it</param>
+		/// <param name="leastHaul">How many one forager brings home at the least</param>
+		/// <returns>How many, or 0</returns>
+		internal static int ForageRoom(int kept, int held, int leastHaul)
+		{
+			int room = kept - held;
+			return((room >= System.Math.Max(1, leastHaul)) ? room : 0);
+		}
+
+		/// <summary>
+		/// Works out the most of an item the chests that keep it by name keep in all (see CityChests.Limit) - leaving out
+		/// a chest that keeps it only as overflow or on its way
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>How many, or 0 when the game has no such item or no chest keeps it</returns>
-		private static int KeptRoom(List<Container> chests, string item)
+		private static int KeptLimit(List<Container> chests, string item)
 		{
 			UnityEngine.GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
@@ -87,7 +104,7 @@ namespace VikingVillages
 			}
 			CityChests.Facts facts = CityChests.FactsOf(drop.m_itemData);
 			facts.Prefab = item;
-			int room = 0;
+			int limit = 0;
 			foreach (Container chest in chests)
 			{
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
@@ -97,9 +114,9 @@ namespace VikingVillages
 					continue;
 				}
 				Inventory store = chest.GetInventory();
-				room += System.Math.Max(0, CityChests.Limit(keeps, kept, store.m_width * store.m_height, facts.MaxStack) - CityChests.Held(chest, item));
+				limit += CityChests.Limit(keeps, kept, store.m_width * store.m_height, facts.MaxStack);
 			}
-			return(room);
+			return(limit);
 		}
 
 		/// <summary>

@@ -1024,6 +1024,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Cuts what a quest finds of an item down to as many as the village wants
+		/// </summary>
+		/// <param name="found">What it finds, by prefab name, cut down</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="amount">How many the village wants</param>
+		/// <returns>How many were cut</returns>
+		internal static int CapHaul(Dictionary<string, int> found, string item, int amount)
+		{
+			if (!found.TryGetValue(item, out int count) || count <= amount)
+			{
+				return(0);
+			}
+			found[item] = amount;
+			return(count - amount);
+		}
+
+		/// <summary>
 		/// Works out how much more one of a quest's vikings finds by its skill (see QuestSim.SkillBonus)
 		/// </summary>
 		/// <param name="members">The quest's vikings</param>
