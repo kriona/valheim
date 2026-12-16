@@ -121,22 +121,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a viking named Elsa, by her first name whatever its case and byname, scolds an enemy as
-		/// Marshmallow, and only a stone golem
+		/// Checks that only a viking named Elsa, by her first name whatever its case and byname, scolds a stone golem as
+		/// Marshmallow
 		/// </summary>
 		/// <param name="viking">The viking's name</param>
-		/// <param name="enemy">The enemy's prefab</param>
 		/// <param name="expected">True when she scolds it</param>
 		[Theory]
-		[InlineData("Elsa", "StoneGolem", true)]
-		[InlineData("elsa the Cold", "StoneGolem", true)]
-		[InlineData("Elsa", "Troll", false)]
-		[InlineData("Anna", "StoneGolem", false)]
-		[InlineData("Elsabet", "StoneGolem", false)]
-		[InlineData(null, "StoneGolem", false)]
-		public void ElsaScoldsStoneGolems(string viking, string enemy, bool expected)
+		[InlineData("Elsa", true)]
+		[InlineData("elsa the Cold", true)]
+		[InlineData("Anna", false)]
+		[InlineData("Elsabet", false)]
+		[InlineData("", false)]
+		[InlineData(null, false)]
+		public void OnlyElsaScolds(string viking, bool expected)
 		{
-			Assert.Equal(expected, VikingFrozenSpeech.Scolds(viking, enemy));
+			Assert.Equal(expected, VikingFrozenSpeech.IsScolder(viking));
+		}
+
+		/// <summary>
+		/// Checks that only a stone golem, by its prefab's hash, is scolded as Marshmallow
+		/// </summary>
+		/// <param name="enemy">The enemy's prefab</param>
+		/// <param name="expected">True when it's scolded</param>
+		[Theory]
+		[InlineData("StoneGolem", true)]
+		[InlineData("Troll", false)]
+		[InlineData("Lox", false)]
+		[InlineData("stonegolem", false)]
+		public void OnlyStoneGolemsAreScolded(string enemy, bool expected)
+		{
+			Assert.Equal(expected, VikingFrozenSpeech.IsGolem(enemy.GetStableHashCode()));
 		}
 
 		/// <summary>

@@ -2665,13 +2665,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking scolds an enemy as Marshmallow
+		/// Checks whether the viking scolds an enemy as Marshmallow - a stone golem, when the viking is an Elsa (see
+		/// VikingFrozenSpeech). The enemy's prefab is checked first, since this runs on every update of a fight and
+		/// reading the viking's name is the costly part
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it does</returns>
 		private bool ScoldsAt(Character enemy)
 		{
-			return(enemy != null && VikingFrozenSpeech.Scolds(VikingNames.Get(humanoid), Utils.GetPrefabName(enemy.gameObject)));
+			if (enemy == null || enemy.m_nview == null || !enemy.m_nview.IsValid() || !VikingFrozenSpeech.IsGolem(enemy.m_nview.GetZDO().GetPrefab()))
+			{
+				return(false);
+			}
+			return(VikingFrozenSpeech.IsScolder(VikingNames.Get(humanoid)));
 		}
 
 		/// <summary>

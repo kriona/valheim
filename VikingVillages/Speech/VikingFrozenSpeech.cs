@@ -22,6 +22,11 @@ namespace VikingVillages
 		private const string GolemPrefab = "StoneGolem";
 
 		/// <summary>
+		/// The stone golem's prefab, as a ZDO's prefab hash
+		/// </summary>
+		private static readonly int GolemHash = GolemPrefab.GetStableHashCode();
+
+		/// <summary>
 		/// The fewest and most seconds a viking fighting a stone golem waits before scolding it again, picked at random
 		/// between the two
 		/// </summary>
@@ -141,15 +146,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking scolds an enemy it fights as Marshmallow - a viking named Elsa, by her first name,
-		/// fighting a stone golem
+		/// Checks whether an enemy is one a viking named Elsa scolds as Marshmallow - a stone golem
+		/// </summary>
+		/// <param name="enemyPrefab">The enemy's prefab, as its ZDO's prefab hash</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsGolem(int enemyPrefab)
+		{
+			return(enemyPrefab == GolemHash);
+		}
+
+		/// <summary>
+		/// Checks whether a viking scolds a stone golem it fights as Marshmallow - a viking named Elsa, by her first name
 		/// </summary>
 		/// <param name="viking">The viking's name, with any byname after it, or null</param>
-		/// <param name="enemyPrefab">The enemy's prefab's name</param>
 		/// <returns>True when it does</returns>
-		internal static bool Scolds(string viking, string enemyPrefab)
+		internal static bool IsScolder(string viking)
 		{
-			return(enemyPrefab == GolemPrefab && string.Equals(VikingLoreSpeech.FirstName(viking), ScolderName, System.StringComparison.OrdinalIgnoreCase));
+			return(string.Equals(VikingLoreSpeech.FirstName(viking), ScolderName, System.StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
