@@ -62,9 +62,17 @@ Tingwall, Tønsberg, Trelleborg, Truso, Uppåkra, Uppsala, Valsgärde, Vedrafjor
 
 ### Others
 
-Arendelle, Bjallabrekka, Bjarnarøy, Bjornstead, Driftgarth, Eirikrheim, Fjelldal, Frostfjord, Frostvik,
+Bjallabrekka, Bjarnarøy, Bjornstead, Driftgarth, Eirikrheim, Fjelldal, Frostfjord, Frostvik,
 Gråbergsby, Gullstrand, Hagagaror, Hakonarhella, Hrafntún, Hringdalir, Ingolfsfell, Ironfjell, Kongsvik,
 Lindhavn, Maelifellsa, Mogilsa, Northuldra, Ravenfell, Sealskerry, Skalavik, Skaldford, Southuldra, Stormnes, Tømmerby
+
+### Frozen
+
+Arendelle
+
+### Skyrim
+
+Dawnstar, Falkreath, Markarth, Morthal, Riften, Solitude, Whiterun, Windhelm, Winterhold
 
 ### -by
 

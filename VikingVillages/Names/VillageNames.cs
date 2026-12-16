@@ -53,7 +53,7 @@ namespace VikingVillages
 		/// The names a village no player has named is given, picked at random among those no other village in the world
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
-		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland)
+		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the cities of Skyrim
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -89,7 +89,8 @@ namespace VikingVillages
 			"Magnuskirk", "Haraldskirk", "Knudskirk", "Erlingskirk", "Sigurdskirk",
 			"Arnarness", "Skarfness", "Lundaness", "Thernaness", "Aedarness", "Mavaness", "Drangness", "Skerness",
 			"Brimness", "Rifness", "Bodaness", "Myrkness", "Isaness", "Hrimness", "Graenaness", "Horgness", "Vardaness",
-			"Skipaness", "Naustaness", "Kirkness", "Skegness", "Flokaness", "Hjalmarsness"
+			"Skipaness", "Naustaness", "Kirkness", "Skegness", "Flokaness", "Hjalmarsness",
+			"Dawnstar", "Falkreath", "Markarth", "Morthal", "Riften", "Solitude", "Whiterun", "Windhelm", "Winterhold"
 		};
 
 		/// <summary>
