@@ -10,6 +10,7 @@ namespace VikingVillages
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 	[BepInDependency(VillageNameHud.ClockGuid, BepInDependency.DependencyFlags.SoftDependency)]
+	[BepInDependency(PlanBuildReload.Guid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
 		public const string PluginGuid = "kriona.VikingVillages";

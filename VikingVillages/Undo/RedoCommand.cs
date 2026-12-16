@@ -1,8 +1,8 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// The vv_redo console command, which redoes the placement, hammer removal or leveling the local player last
-	/// undid with vv_undo (see UndoHistory)
+	/// The vv_redo console command, which redoes the placement, hammer removal, leveling or PlanBuild blueprint rune
+	/// action the local player last undid with vv_undo (see UndoHistory)
 	/// </summary>
 	internal static class RedoCommand
 	{
@@ -16,7 +16,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "- redoes the last building piece or leveling you undid with vv_undo, and running it again goes on through what you undid, until you place or take down a piece or level ground. A piece you placed is built back, taking back what it dropped from the ground or your inventory, and one you took down comes down again, dropping what it's built of. In debug mode with no build cost, nothing is dropped or taken back. A leveling levels the same square again", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "- redoes the last building piece, leveling or PlanBuild blueprint rune action you undid with vv_undo, and running it again goes on through what you undid, until you place or take down a piece, level ground or use the blueprint rune. A piece you placed is built back, taking back what it dropped from the ground or your inventory, and one you took down comes down again, dropping what it's built of. In debug mode with no build cost, nothing is dropped or taken back. A leveling levels the same square again. PlanBuild redoes its own actions, as its bp.redo does", Run, isCheat: true);
 		}
 
 		/// <summary>

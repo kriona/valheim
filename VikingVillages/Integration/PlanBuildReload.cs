@@ -41,7 +41,7 @@ namespace VikingVillages
 		/// <summary>
 		/// PlanBuild's GUID, and the section and key of its search directory setting
 		/// </summary>
-		private const string Guid = "marcopogo.PlanBuild";
+		internal const string Guid = "marcopogo.PlanBuild";
 		private const string DirectorySection = "Directories";
 		private const string DirectoryKey = "Search directory";
 

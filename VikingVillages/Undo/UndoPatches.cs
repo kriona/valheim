@@ -1,7 +1,105 @@
+using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 
 namespace VikingVillages
 {
+	/// <summary>
+	/// Notes each action PlanBuild adds to its undo queue in Jötunn's UndoManager, for vv_undo's history (see
+	/// PlanBuildUndo)
+	/// </summary>
+	[HarmonyPatch]
+	public static class PlanBuildUndoAddPatch
+	{
+		/// <summary>
+		/// Checks that PlanBuild and Jötunn's undo queue are there
+		/// </summary>
+		/// <returns>False to leave the patch out</returns>
+		private static bool Prepare()
+		{
+			return(PlanBuildUndo.Hooked());
+		}
+
+		/// <summary>
+		/// Gets the queue's Add
+		/// </summary>
+		/// <returns>The method</returns>
+		private static MethodBase TargetMethod()
+		{
+			return(AccessTools.Method(PlanBuildUndo.QueueType(), "Add"));
+		}
+
+		/// <summary>
+		/// Notes whether the queue is running one of its actions, when it adds nothing
+		/// </summary>
+		/// <param name="__instance">The queue</param>
+		/// <param name="__state">Set to whether it is</param>
+		private static void Prefix(object __instance, out bool __state)
+		{
+			__state = PlanBuildUndo.Executing(__instance);
+		}
+
+		/// <summary>
+		/// Notes the action added, when the queue is PlanBuild's
+		/// </summary>
+		/// <param name="__instance">The queue</param>
+		/// <param name="__state">Whether it was running one of its actions</param>
+		private static void Postfix(object __instance, bool __state)
+		{
+			if (!__state)
+			{
+				PlanBuildUndo.Added(__instance);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Moves the matching step of vv_undo's history when PlanBuild's bp.undo or bp.redo undoes or redoes an action of
+	/// its queue (see PlanBuildUndo)
+	/// </summary>
+	[HarmonyPatch]
+	public static class PlanBuildUndoMovePatch
+	{
+		/// <summary>
+		/// Checks that PlanBuild and Jötunn's undo queue are there
+		/// </summary>
+		/// <returns>False to leave the patch out</returns>
+		private static bool Prepare()
+		{
+			return(PlanBuildUndo.Hooked());
+		}
+
+		/// <summary>
+		/// Gets the queue's Undo and Redo
+		/// </summary>
+		/// <returns>The methods</returns>
+		private static IEnumerable<MethodBase> TargetMethods()
+		{
+			yield return(AccessTools.Method(PlanBuildUndo.QueueType(), "Undo"));
+			yield return(AccessTools.Method(PlanBuildUndo.QueueType(), "Redo"));
+		}
+
+		/// <summary>
+		/// Notes the queue's position before it moves
+		/// </summary>
+		/// <param name="__instance">The queue</param>
+		/// <param name="__state">Set to its position</param>
+		private static void Prefix(object __instance, out int __state)
+		{
+			__state = PlanBuildUndo.Index(__instance);
+		}
+
+		/// <summary>
+		/// Moves the matching step once the queue has moved
+		/// </summary>
+		/// <param name="__instance">The queue</param>
+		/// <param name="__state">Its position before</param>
+		private static void Postfix(object __instance, int __state)
+		{
+			PlanBuildUndo.Moved(__instance, __state);
+		}
+	}
+
 	/// <summary>
 	/// Notes that the local player is placing a piece, for vv_undo's history (see UndoHistory)
 	/// </summary>

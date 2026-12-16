@@ -4,7 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The local player's last placements, hammer removals and vv_levelground runs, up to UndoRules.MostSteps, and
+	/// The local player's last placements, hammer removals, vv_levelground runs and PlanBuild blueprint rune actions
+	/// (see PlanBuildUndo), up to UndoRules.MostSteps, and
 	/// undoing and redoing them for the vv_undo and vv_redo console commands (see UndoCommand and RedoCommand) -
 	/// a placement taken down the way the hammer does it, a removal built back as it was, chest contents and all, taking
 	/// back what taking it down dropped, and a leveling put back as it was (see GroundUndo)
@@ -86,6 +87,12 @@ namespace VikingVillages
 			/// For a vv_levelground run rather than a piece, what it changed, or null
 			/// </summary>
 			public GroundUndo Ground;
+
+			/// <summary>
+			/// Whether it's an action of PlanBuild's blueprint rune, undone and redone by PlanBuild's own undo queue (see
+			/// PlanBuildUndo), with Name describing it
+			/// </summary>
+			public bool PlanBuild;
 		}
 
 		/// <summary>
@@ -164,6 +171,49 @@ namespace VikingVillages
 		internal static void NoteGround(GroundUndo ground)
 		{
 			Note(new Step { Ground = ground, Name = "ground leveled", Position = ground.Center });
+		}
+
+		/// <summary>
+		/// Notes an action the local player has just taken with PlanBuild's blueprint rune
+		/// </summary>
+		/// <param name="description">What it did, the way PlanBuild describes it</param>
+		internal static void NotePlanBuild(string description)
+		{
+			Note(new Step { PlanBuild = true, Name = description });
+		}
+
+		/// <summary>
+		/// Moves the last PlanBuild step of the history to what can be redone, once PlanBuild's bp.undo has undone it
+		/// </summary>
+		internal static void PlanBuildUndone()
+		{
+			List<Step> steps = History();
+			int last = steps.FindLastIndex((Step step) => step.PlanBuild);
+			if (last >= 0)
+			{
+				Step step = steps[last];
+				steps.RemoveAt(last);
+				UndoRules.Push(undone, step);
+			}
+		}
+
+		/// <summary>
+		/// Moves the last PlanBuild step undone back to the history, once PlanBuild's bp.redo has redone it, or notes it
+		/// as a new step when it was let go of
+		/// </summary>
+		/// <param name="description">What it did, the way PlanBuild describes it</param>
+		internal static void PlanBuildRedone(string description)
+		{
+			List<Step> steps = Undone();
+			int last = steps.FindLastIndex((Step step) => step.PlanBuild);
+			if (last < 0)
+			{
+				NotePlanBuild(description);
+				return;
+			}
+			Step redone = steps[last];
+			steps.RemoveAt(last);
+			UndoRules.Push(history, redone);
 		}
 
 		/// <summary>
@@ -276,7 +326,7 @@ namespace VikingVillages
 			List<Step> steps = History();
 			if (steps.Count == 0)
 			{
-				return("Nothing to undo - place a piece, take one down with the hammer or level ground with vv_levelground first");
+				return("Nothing to undo - place a piece, take one down with the hammer, level ground with vv_levelground or use PlanBuild's blueprint rune first");
 			}
 			string message = Move(player, steps, Undone(), true);
 			return(message + " - " + steps.Count + " more to undo");
@@ -292,7 +342,7 @@ namespace VikingVillages
 			List<Step> steps = Undone();
 			if (steps.Count == 0)
 			{
-				return("Nothing to redo - undo a piece you placed or took down, or ground you leveled, with vv_undo first");
+				return("Nothing to redo - undo a piece you placed or took down, ground you leveled or a PlanBuild blueprint rune action with vv_undo first");
 			}
 			string message = Move(player, steps, History(), false);
 			return(message + " - " + steps.Count + " more to redo");
@@ -313,7 +363,11 @@ namespace VikingVillages
 			bool free = (Player.m_debugMode && player.NoCostCheat());
 			Result result;
 			string message;
-			if (step.Ground != null)
+			if (step.PlanBuild)
+			{
+				message = RunPlanBuild(step, undo, out result);
+			}
+			else if (step.Ground != null)
 			{
 				message = (undo ? UnlevelGround(step, out result) : LevelGroundAgain(player, step, out result));
 			}
@@ -334,6 +388,25 @@ namespace VikingVillages
 				UndoRules.Push(to, step);
 			}
 			return(message);
+		}
+
+		/// <summary>
+		/// Has PlanBuild undo or redo a step of its blueprint rune, through its own undo queue, letting go of the step
+		/// when the queue has nothing left to undo or redo
+		/// </summary>
+		/// <param name="step">The step</param>
+		/// <param name="undo">Whether it's being undone, rather than redone</param>
+		/// <param name="result">Set to what came of it</param>
+		/// <returns>What it did, or why it couldn't</returns>
+		private static string RunPlanBuild(Step step, bool undo, out Result result)
+		{
+			if (!PlanBuildUndo.Run(undo))
+			{
+				result = Result.LetGo;
+				return("PlanBuild has nothing left to " + (undo ? "undo" : "redo") + " for the " + step.Name);
+			}
+			result = Result.Done;
+			return((undo ? "Undid the " : "Redid the ") + step.Name);
 		}
 
 		/// <summary>
