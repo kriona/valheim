@@ -299,6 +299,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every piece of the walls standing within a stone's height of the ground - each wall piece's, gate's,
+		/// tower's and stairs' - lies where the jobs of a city viking kept inside the walls may take it (see CityRange), a
+		/// tower's outer corner pillar included, so the Vikings who keep to the city build them back. A tower's upper
+		/// storey juts out past that, over the stakes
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="threeGates">True for a city with 3 gates (see ThreeGates), false for 4</param>
+		[Theory]
+		[InlineData(1, false)]
+		[InlineData(2, false)]
+		[InlineData(7, false)]
+		[InlineData(42, false)]
+		[InlineData(1, true)]
+		[InlineData(3, true)]
+		public void KeepsEveryWallPieceInTheCitysRange(int seed, bool threeGates)
+		{
+			CityDesigns designs = Designs();
+			CityPlan plan = CityPlan.Make(designs, seed, IsDoor, (string crop) => Spacing, (threeGates ? ThreeGates : null));
+			Assert.NotEmpty(plan.Walls.Pieces);
+			List<string> outside = new List<string>();
+			foreach (CityWalls.Placed placed in plan.Walls.Pieces)
+			{
+				VillageBlueprints.Design design = CityPlan.WallDesign(designs, placed.Kind);
+				if (placed.Mirrored)
+				{
+					design = BlueprintMirror.Mirrored(design);
+				}
+				foreach (VillageBlueprints.Part part in design.Parts)
+				{
+					Vector3 position = CityPlan.Place(part.Position, placed.Position, placed.Yaw, 0f);
+					if (position.y < CityParts.StoneHeight && !CityRange.Allows(plan, CityRange.Range.City, new Vector2(position.x, position.z)))
+					{
+						outside.Add("the " + part.Prefab + " of the " + placed.Kind + " at " + placed.Position + " lies at " + position);
+					}
+				}
+			}
+			Assert.True(outside.Count == 0, "Seed " + seed + ", the walls' line running from " + plan.Walls.Line.Min + " to " + plan.Walls.Line.Max + " and the range " + plan.MoatFrom + "m past it: " + string.Join("; ", outside));
+		}
+
+		/// <summary>
 		/// Checks that the 1x1 wood floors in a design's ground marker layer are taken out as dirt markers and the higher
 		/// ones stay, and that once laid out turned, the squares they mark are painted dirt where they land and nowhere
 		/// else

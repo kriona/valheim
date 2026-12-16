@@ -32,7 +32,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: wood in the chests", start);
 			Job job = FirstRebuild(missing, moreWood, carried);
 			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
 			{
 				job = new RebuildJob(this, dummy, false);
 			}
@@ -211,8 +211,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
-		/// carried when there's none to get for now, what it takes besides wood at hand (see HasRebuildNeeds), outside
-		/// any ward, and claiming it from the other vikings
+		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches), what
+		/// it takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it from the other vikings
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <param name="moreWood">Whether there's more wood to get</param>
@@ -220,7 +220,7 @@ namespace VikingVillages
 		/// <returns>True when it does, with the piece claimed</returns>
 		private bool MayRebuild(PieceRecord record, bool moreWood, int carried)
 		{
-			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
+			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && CityReaches(record.Position) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
 		}
 
 		/// <summary>
