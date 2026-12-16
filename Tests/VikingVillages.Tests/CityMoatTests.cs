@@ -186,6 +186,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only the moat between the plan's banks counts as its floor, under the drawbridge too - not the
+		/// ground past its far bank that the heightmap's far bank takes in, where paths around a corner of the moat run
+		/// on ground level with its floor
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 46f, true)]
+		[InlineData(0f, 46f, true)]
+		[InlineData(-58.4f, 0f, true)]
+		[InlineData(55f, 48.4f, true)]
+		[InlineData(55f, 48.9f, false)]
+		[InlineData(58.9f, 30f, false)]
+		[InlineData(10f, 43.9f, false)]
+		[InlineData(0f, 0f, false)]
+		public void FindsTheFloorBetweenThePlansBanks(float x, float z, bool onFloor)
+		{
+			Assert.Equal(onFloor, CityMoat.OnFloor(Line, From, To, new Vector2(x, z)));
+		}
+
+		/// <summary>
+		/// Checks that a point on the heightmap's last cell past the plan's far bank, which the barrier takes in, isn't
+		/// on the moat's floor
+		/// </summary>
+		[Fact]
+		public void LeavesTheFarCellOffTheFloor()
+		{
+			Vector2 origin = new Vector2(3357.35f, -425.8f);
+			CityLayout.Box far = CityMoat.GroundFar(Far, origin);
+			// North of the city, 0.2m past the plan's far bank at -377.3 in the world, inside the heightmap's at -377
+			Vector2 past = new Vector2(0f, -377.1f - origin.y);
+			Assert.True(far.Contains(past));
+			Assert.False(CityMoat.OnFloor(Line, From, To, past));
+		}
+
+		/// <summary>
 		/// Checks that the gate stands on the north side and a point off the line on none
 		/// </summary>
 		[Fact]

@@ -195,7 +195,7 @@ namespace VikingVillages
 					continue;
 				}
 				Vector2 point = new Vector2(position.x - site.Origin.x, position.z - site.Origin.z);
-				if (!site.Far.Contains(point) || site.Near.Contains(point))
+				if (!OnFloor(plan.Walls.Line, plan.MoatFrom, plan.MoatTo, point))
 				{
 					continue;
 				}
@@ -208,6 +208,22 @@ namespace VikingVillages
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point in a city's coordinates lies over its moat's floor - between the plan's banks, where the
+		/// navmesh marks the moat (see Strips), drawbridges and all. The heightmap's far bank lies up to a cell farther
+		/// out, where the ground climbs the moat's side, or, where the world lies low, runs on level with the floor, with
+		/// the vikings' paths around the moat crossing it
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnFloor(CityLayout.Box line, float moatFrom, float moatTo, Vector2 point)
+		{
+			return(line.Grow(moatTo).Contains(point) && !line.Grow(moatFrom).Contains(point));
 		}
 
 		/// <summary>
