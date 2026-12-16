@@ -126,6 +126,7 @@ Creatures that do not turn into zombies:
 - The Deep North's skeletons and shadows
 - Bosses
 - Creatures killed by spirit damage (e.g., silver or silver-lined weapons, or dvergr mages' spells)
+- Tamed creatures slaughtered with a butcher knife
 - Creatures that took at least 25% of their damage as fire (e.g., burning, fire arrows or a fire staff), counted after their resistances. Healing takes damage off each kind in proportion, and a creature that heals back to full health starts over
 - Summons, stone golems or creatures that leave no corpse to get up from, like seekers, ticks, serpents, surtlings and deathsquitos
 

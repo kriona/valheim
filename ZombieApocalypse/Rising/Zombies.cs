@@ -65,8 +65,8 @@ namespace ZombieApocalypse
 
 		/// <summary>
 		/// Decides whether a creature that's dying rises as a zombie, rolling RiseChance for one that can - never on a
-		/// server without the mod, inside the safe circle, when it was killed by spirit damage, or when it took
-		/// FireStaysDead of its damage as fire
+		/// server without the mod, inside the safe circle, when it was killed by spirit damage or a butcher knife, or when
+		/// it took FireStaysDead of its damage as fire
 		/// </summary>
 		/// <param name="character">The dying creature</param>
 		/// <returns>True when it rises</returns>
@@ -107,7 +107,7 @@ namespace ZombieApocalypse
 			{
 				return(false);
 			}
-			if (SpiritKills.LastHitWasSpirit(character) || FireKills.Burned(character))
+			if (SpiritKills.LastHitWasSpirit(character) || ButcherKills.LastHitWasButcher(character) || FireKills.Burned(character))
 			{
 				return(false);
 			}

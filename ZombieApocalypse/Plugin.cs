@@ -152,6 +152,7 @@ namespace ZombieApocalypse
 			SilverShield.EndBlock();
 			FireKills.Forget();
 			SpiritKills.Forget();
+			ButcherKills.Forget();
 			VikingSpawns.RemoveFromBodyPiles();
 			VikingSpawns.RemoveFromSpawnLists();
 			SilverHint.Remove();

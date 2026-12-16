@@ -159,21 +159,23 @@ namespace ZombieApocalypse
 	}
 
 	/// <summary>
-	/// Notes whether each hit that becomes a creature's last dealt spirit damage, so a creature killed by one stays
-	/// dead, and counts the fire each hit deals, so a creature burned enough stays dead too
+	/// Notes whether each hit that becomes a creature's last dealt spirit damage or was a butcher knife's, so a
+	/// creature killed by one stays dead, and counts the fire each hit deals, so a creature burned enough stays dead too
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
-	public static class SpiritHitPatch
+	public static class LastHitPatch
 	{
 		/// <summary>
-		/// Reads the hit's spirit damage before the creature's resistances take it away, and counts its fire
+		/// Reads the hit's spirit damage before the creature's resistances take it away, whether it was a butcher knife's,
+		/// and counts its fire
 		/// </summary>
 		/// <param name="__instance">The creature being hit</param>
 		/// <param name="hit">The hit</param>
-		/// <param name="__state">The creature's last hit before this one, and whether this one deals spirit damage</param>
-		private static void Prefix(Character __instance, HitData hit, out (HitData lastHit, bool spirit) __state)
+		/// <param name="__state">The creature's last hit before this one, whether this one deals spirit damage and whether
+		/// it was a butcher knife's</param>
+		private static void Prefix(Character __instance, HitData hit, out (HitData lastHit, bool spirit, bool butcher) __state)
 		{
-			__state = (__instance.m_lastHit, hit != null && hit.m_damage.m_spirit > 0f);
+			__state = (__instance.m_lastHit, hit != null && hit.m_damage.m_spirit > 0f, ButcherKills.IsButcherHit(hit));
 			if (__instance.m_nview != null && __instance.m_nview.IsValid() && __instance.m_nview.IsOwner() && !__instance.IsDead())
 			{
 				FireKills.Count(__instance, hit);
@@ -181,15 +183,18 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
-		/// Keeps whether the hit dealt spirit damage when the game made it the creature's last
+		/// Keeps whether the hit dealt spirit damage and whether it was a butcher knife's when the game made it the
+		/// creature's last
 		/// </summary>
 		/// <param name="__instance">The creature that was hit</param>
-		/// <param name="__state">The creature's last hit before this one, and whether this one deals spirit damage</param>
-		private static void Postfix(Character __instance, (HitData lastHit, bool spirit) __state)
+		/// <param name="__state">The creature's last hit before this one, whether this one deals spirit damage and whether
+		/// it was a butcher knife's</param>
+		private static void Postfix(Character __instance, (HitData lastHit, bool spirit, bool butcher) __state)
 		{
 			if (__instance.m_lastHit != __state.lastHit)
 			{
 				SpiritKills.SetLastHit(__instance, __state.spirit);
+				ButcherKills.SetLastHit(__instance, __state.butcher);
 			}
 		}
 	}
