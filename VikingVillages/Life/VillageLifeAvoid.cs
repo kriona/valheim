@@ -63,6 +63,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why a try whose walk was kept inside where the viking's profession keeps it says nothing about the thing it
+		/// walked to, for the log and the totals (see Avoid)
+		/// </summary>
+		private const string WalkKeptInside = "the walk kept inside where its profession keeps it";
+
+		/// <summary>
+		/// Works out why the viking's failed walk to a chest says nothing about the chest, for Avoid - its walk was kept
+		/// inside where its profession keeps it (see CityRefuses)
+		/// </summary>
+		/// <returns>Why, or null when the walk got stuck</returns>
+		private string ChestWalkNotCounted()
+		{
+			return(cityRefused ? WalkKeptInside : null);
+		}
+
+		/// <summary>
 		/// Notes in a list of the things the viking leaves alone that it couldn't get to a chest, loot or piece (see
 		/// Avoid)
 		/// </summary>

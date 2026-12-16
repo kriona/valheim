@@ -171,9 +171,7 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			public bool DeliversFarmTool()
 			{
-				ItemDrop.ItemData carried = life.CarriedLoot();
-				string role = ((chest != null) ? CityChests.RoleNameOf(chest) : null);
-				return(carried != null && carried.m_dropPrefab != null && CityTools.PerFarm(carried.m_dropPrefab.name) > 0 && role != null && role.StartsWith(CityDesigns.FarmhouseName + ":"));
+				return(FarmToolChest(life.CarriedLoot(), chest));
 			}
 
 			/// <summary>
@@ -204,7 +202,7 @@ namespace VikingVillages
 			/// </summary>
 			private void PickNext()
 			{
-				ZNetView next = life.FindLoot(out Vector3 stand);
+				ZNetView next = life.FindLoot(out Vector3 stand, life.PutsAnywhere());
 				if (next == null || Utils.DistanceXZ(next.transform.position, life.transform.position) > LootBatchReach || !life.ClaimWork(next.GetZDO().m_uid))
 				{
 					return;
@@ -247,7 +245,7 @@ namespace VikingVillages
 						return(false);
 					}
 					actAt = -1f;
-					life.PickUpLoot(loot, true);
+					life.PickUpLoot(loot, true, life.PutsAnywhere());
 					Release();
 					loot = null;
 					PickNext();
@@ -267,7 +265,7 @@ namespace VikingVillages
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = loot.GetComponent<ItemDrop>().m_itemData;
 					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
-					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item)) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
+					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item), life.PutInCheck(item, life.PutsAnywhere())) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
 					{
 						Release();
 						loot = null;
@@ -354,7 +352,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if (life.PickUpDrop(loot, "Looted", true))
+				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere()))
 				{
 					life.TakeUpGear();
 				}
@@ -472,7 +470,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						life.Avoid(chest.m_nview);
+						life.Avoid(chest.m_nview, AvoidTime, life.ChestWalkNotCounted());
 						chest = null;
 					}
 					return(false);

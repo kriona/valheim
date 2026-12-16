@@ -85,7 +85,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (PullItem(drop, middle, dt) && PickUpDrop(view, "Looted from kills", true))
+				if (PullItem(drop, middle, dt) && PickUpDrop(view, "Looted from kills", true, true))
 				{
 					TakeUpGear();
 				}
@@ -148,7 +148,7 @@ namespace VikingVillages
 					chests = UsableChests();
 					mayLeave = MayLeave();
 				}
-				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave, CarriedLootOf(item)) && !NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, false)) && !NeededToRebuild(item)))
 				{
 					continue;
 				}
@@ -190,7 +190,7 @@ namespace VikingVillages
 				return((Time.time >= dumpAgainAt) ? new LootJob(this, null, fight, false, false) : null);
 			}
 			dumpNowhereSince = -1f;
-			ZNetView loot = FindLoot(out Vector3 stand);
+			ZNetView loot = FindLoot(out Vector3 stand, fight);
 			if (loot != null && ClaimWork(loot.GetZDO().m_uid))
 			{
 				UpdateOuting(!village.Contains(loot.transform.position));
@@ -340,8 +340,10 @@ namespace VikingVillages
 		/// paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
+		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
+		/// counts, and otherwise only the room in the chests it may put it in (see MayPutIn)</param>
 		/// <returns>The loot, or null when there's none</returns>
-		private ZNetView FindLoot(out Vector3 stand)
+		private ZNetView FindLoot(out Vector3 stand, bool anywhere)
 		{
 			stand = Vector3.zero;
 			List<Container> chests = UsableChests();
@@ -382,7 +384,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = drop.m_itemData;
-				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item)) || NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, anywhere)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 				}
@@ -503,8 +505,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="view">The loot</param>
 		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere, so every chest's room
+		/// counts (see MayPutIn)</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpLoot(ZNetView view, bool forChests = false)
+		private bool PickUpLoot(ZNetView view, bool forChests = false, bool anywhere = false)
 		{
 			if (view == null || !IsLoot(view))
 			{
@@ -519,7 +523,7 @@ namespace VikingVillages
 			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
 			Vector3 lay = drop.transform.position;
-			int amount = (forChests ? LootAmount(item, stack) : stack);
+			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
@@ -954,8 +958,10 @@ namespace VikingVillages
 		/// <param name="view">The item</param>
 		/// <param name="countAs">The test log total it's counted in</param>
 		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere, so every chest's room
+		/// counts (see MayPutIn)</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false)
+		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false)
 		{
 			if (view == null || !IsKillDrop(view))
 			{
@@ -969,7 +975,7 @@ namespace VikingVillages
 			drop.Load();
 			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
-			int amount = (forChests ? LootAmount(item, stack) : stack);
+			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{

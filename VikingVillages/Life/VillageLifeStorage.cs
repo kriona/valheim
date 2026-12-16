@@ -386,19 +386,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest to put an item in, among the village's chests the viking may use - the nearest of those ranked
 		/// first (see ChestRankFor), so a chest that takes all of it comes before one that takes part, and a part goes to
-		/// top up an unfinished stack of it first
+		/// top up an unfinished stack of it first - only those it may put the item in (see MayPutIn)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The chest, or null when none has room for any of it</returns>
 		private Container FindChestFor(ItemDrop.ItemData item)
 		{
 			List<Container> chests = UsableChests();
+			bool anywhere = PutsAnywhere();
 			Container best = null;
 			int bestRank = int.MaxValue;
 			float bestDistance = float.MaxValue;
 			int villageStacks = -1;
 			foreach (Container chest in chests)
 			{
+				if (!MayPutIn(chest, item, anywhere))
+				{
+					continue;
+				}
 				bool holdsItem = chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData stored) => SameStack(stored, item));
 				int rank = ChestRankFor(ChestRoom(chest, item, chests, ref villageStacks), StackRoom(chest, item), holdsItem, item.m_stack);
 				if (rank < 0)
@@ -421,6 +426,59 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether the viking may put an item in a chest - any chest when it puts things away for a job that takes
+		/// it anywhere (see PutsAnywhere), a Farmhouse's chest for one of the farm tools it keeps, which takes the viking
+		/// out to the farm (see FarmToolChest), and otherwise only one where its profession lets it walk (see
+		/// CityReaches)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The item</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <returns>True when it may</returns>
+		private bool MayPutIn(Container chest, ItemDrop.ItemData item, bool anywhere)
+		{
+			return(anywhere || FarmToolChest(item, chest) || CityReaches(chest.transform.position));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's job takes it anywhere (see CityFreeJob), so it may put things in any of the
+		/// village's chests (see MayPutIn)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool PutsAnywhere()
+		{
+			return(job != null && CityFreeJob(job));
+		}
+
+		/// <summary>
+		/// Gets which of the village's chests the viking may put an item in (see MayPutIn), for the room the chests have
+		/// for it as loot (see LootRoom)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <returns>The check, or null when it may put the item in any of them</returns>
+		private System.Predicate<Container> PutInCheck(ItemDrop.ItemData item, bool anywhere)
+		{
+			if (anywhere || !KeptToCity())
+			{
+				return(null);
+			}
+			return((Container chest) => MayPutIn(chest, item, false));
+		}
+
+		/// <summary>
+		/// Checks whether a chest is a Farmhouse's and an item one of the farm tools each farm keeps (see CityTools)
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <param name="chest">The chest, or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool FarmToolChest(ItemDrop.ItemData item, Container chest)
+		{
+			string role = ((chest != null) ? CityChests.RoleNameOf(chest) : null);
+			return(item != null && item.m_dropPrefab != null && CityTools.PerFarm(item.m_dropPrefab.name) > 0 && role != null && role.StartsWith(CityDesigns.FarmhouseName + ":"));
 		}
 
 		/// <summary>
@@ -543,12 +601,14 @@ namespace VikingVillages
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
 		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
+		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
+		/// them</param>
 		/// <returns>True when it wants it</returns>
-		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, int carried)
+		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, int carried, System.Predicate<Container> mayPutIn = null)
 		{
 			StoreKind kind = KindOf(item);
 			int taken = ((kind == StoreKind.Other) ? 0 : carried);
-			if (LootRoom(item, chests, taken + 1) > taken)
+			if (LootRoom(item, chests, taken + 1, mayPutIn) > taken)
 			{
 				return(true);
 			}
@@ -556,19 +616,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item the village's chests the viking may use take in all (see ChestRoom), stopping
-		/// once they take as many as are asked about
+		/// Works out how many of an item the village's chests the viking may put it in take in all (see ChestRoom),
+		/// stopping once they take as many as are asked about
 		/// </summary>
 		/// <param name="item">The item</param>
-		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="chests">The village's chests the viking may use, all of which count the village's stacks of
+		/// it</param>
 		/// <param name="most">How many are asked about</param>
+		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
+		/// them</param>
 		/// <returns>How many they take, up to most or a little past it</returns>
-		private static int LootRoom(ItemDrop.ItemData item, List<Container> chests, int most)
+		private static int LootRoom(ItemDrop.ItemData item, List<Container> chests, int most, System.Predicate<Container> mayPutIn = null)
 		{
 			int villageStacks = -1;
 			int room = 0;
 			foreach (Container chest in chests)
 			{
+				if (mayPutIn != null && !mayPutIn(chest))
+				{
+					continue;
+				}
 				room += ChestRoom(chest, item, chests, ref villageStacks);
 				if (room >= most)
 				{
@@ -600,12 +667,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of a pile of loot the viking takes to put away (see LootTake) - all of it when a missing
-		/// piece takes it to build back (see NeededToRebuild)
+		/// piece takes it to build back (see NeededToRebuild) - counting the room only in the chests it may put it in (see
+		/// MayPutIn)
 		/// </summary>
 		/// <param name="item">The loot</param>
 		/// <param name="stack">How many lie in the pile</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
 		/// <returns>How many it takes</returns>
-		private int LootAmount(ItemDrop.ItemData item, int stack)
+		private int LootAmount(ItemDrop.ItemData item, int stack, bool anywhere)
 		{
 			StoreKind kind = KindOf(item);
 			if (kind == StoreKind.Other || NeededToRebuild(item))
@@ -613,7 +682,7 @@ namespace VikingVillages
 				return(stack);
 			}
 			int carried = CarriedLootOf(item);
-			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried), carried));
+			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried, PutInCheck(item, anywhere)), carried));
 		}
 
 		/// <summary>

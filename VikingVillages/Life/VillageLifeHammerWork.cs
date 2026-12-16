@@ -321,12 +321,6 @@ namespace VikingVillages
 		private const float GiveUpFlameReach = 10f;
 
 		/// <summary>
-		/// Why a try at hammer work whose walk was kept inside where the viking's profession keeps it says nothing about
-		/// the piece, for the log and the totals (see Avoid)
-		/// </summary>
-		private const string WalkKeptInside = "the walk kept inside where its profession keeps it";
-
-		/// <summary>
 		/// Checks whether the walk to hammer work that failed was kept inside where the viking's profession keeps it (see
 		/// CityRefuses), rather than getting stuck
 		/// </summary>

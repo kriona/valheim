@@ -96,7 +96,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						life.Avoid(chest.m_nview);
+						life.Avoid(chest.m_nview, AvoidTime, life.ChestWalkNotCounted());
 						chest = null;
 					}
 					return(false);

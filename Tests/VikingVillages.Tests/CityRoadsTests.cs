@@ -131,8 +131,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks where a city's vikings' jobs may take them - inside the walls for all, the farms only for those that go
-		/// out to them, and anywhere for the Hunters
+		/// Checks where a city's vikings' jobs may take them - inside the walls for all, the farms and their farmhouses'
+		/// chests only for those that go out to them, and anywhere for the Hunters
 		/// </summary>
 		[Fact]
 		public void KeepsJobsInRange()
@@ -144,6 +144,10 @@ namespace VikingVillages.Tests
 				Assert.True(CityRange.Allows(plan, CityRange.Range.City, Vector2.zero));
 				Assert.False(CityRange.Allows(plan, CityRange.Range.City, farm.Box.Center));
 				Assert.True(CityRange.Allows(plan, CityRange.Range.CityAndFarm, farm.Box.Center));
+				CityFarms.Thing farmhouse = farm.Things.Find((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse);
+				Assert.NotNull(farmhouse);
+				Assert.False(CityRange.Allows(plan, CityRange.Range.City, farmhouse.Box.Center));
+				Assert.True(CityRange.Allows(plan, CityRange.Range.CityAndFarm, farmhouse.Box.Center));
 				Assert.True(CityRange.Allows(plan, CityRange.Range.CityAndFarm, CityRoads.FarmPathEnd(farm)));
 				Assert.False(CityRange.Allows(plan, CityRange.Range.CityAndFarm, far));
 				Assert.True(CityRange.Allows(plan, CityRange.Range.Anywhere, far));
