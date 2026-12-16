@@ -199,11 +199,12 @@ namespace VikingVillages
 		private float keptClearHealth;
 
 		/// <summary>
-		/// The tough monster the viking last let go (see LetGo), and until when it leaves it alone, in Time.time seconds
-		/// (see LetsGoOf)
+		/// The tough monster the viking last let go (see LetGo), until when it leaves it alone, in Time.time seconds, and
+		/// whether it let it go for being too far off to take cover from (see CoverByDistance and LetsGoOf)
 		/// </summary>
 		private Character letGo;
 		private float letGoUntil;
+		private bool letGoAfar;
 
 		/// <summary>
 		/// How long after a monster's attack ends a viking holding it off behind its shield takes for a swing, while
@@ -222,6 +223,12 @@ namespace VikingVillages
 		internal const string ShotDecision = "keeps clear while it's shot";
 		internal const string CoverDecision = "takes cover";
 		internal const string FightDecision = "fights it anyway, with too few and no one to shoot it";
+
+		/// <summary>
+		/// What a viking does about a tough monster it would take cover from that's too far off to take cover from and
+		/// after no viking (see CoverByDistance) - it lets the monster go
+		/// </summary>
+		internal const string AfarDecision = "lets it go, too far off to take cover from and after no viking";
 
 		/// <summary>
 		/// How far past a tough monster's reach a fellow counts as gathered against it, in meters - as far out as the
@@ -341,7 +348,8 @@ namespace VikingVillages
 		/// same monster, and how many of its village's PC vikings are loaded to fight it - whether it can be kited (see
 		/// Kitable), whether the viking can block its hits (see VikingCore.WhyCantBlock) better than any fellow within
 		/// call, so it holds it off behind its shield, or a fellow does - and checks whether it keeps clear of the monster
-		/// for now (see ToughDecision). Only a fellow that can come counts as gathered or within call (see Answers), and a
+		/// for now (see ToughDecision), letting it go at once when it would take cover from one too far off and after no
+		/// viking (see CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and a
 		/// viking with no village counts only itself. A flying monster is never held off
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
@@ -410,6 +418,7 @@ namespace VikingVillages
 			bool shotAt = (flings || heldOff || (!Charges(needed, gathered, charging) && needed <= fighters && called < needed));
 			bool shooters = (shotAt && (kitable || heldOff) && ShootersNear(monster));
 			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff);
+			decision = CoverByDistance(decision, Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster));
 			// Only checked when it would take cover, since it goes through all of the village's vikings
 			if (decision == CoverDecision)
 			{
@@ -426,12 +435,58 @@ namespace VikingVillages
 				string block = (blocks ? ", blocks it with " + TestLog.ItemName(blockShield) : ", can't block it - " + cantBlock);
 				LogTough(monster, needed, own, gathered, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
-			if (GivesUpOn(monster, decision, gathered))
+			if (decision == AfarDecision || GivesUpOn(monster, decision, gathered))
 			{
 				LetGo(monster, decision, gathered, needed);
 				return(false);
 			}
 			return(KeepsClear(decision));
+		}
+
+		/// <summary>
+		/// Works out what a viking does about a tough monster it would take cover from by how far off it is - it takes
+		/// cover only when it's near enough or after a viking (see TakesCoverAt), and lets it go otherwise, so a monster
+		/// idling at the far edge of a city doesn't send its vikings indoors from across it. Anything else it does stays
+		/// </summary>
+		/// <param name="decision">What it does (see ToughDecision)</param>
+		/// <param name="distance">How far the monster is from the viking, in meters</param>
+		/// <param name="afterViking">Whether the monster is after a viking (see AfterViking)</param>
+		/// <returns>What it does</returns>
+		internal static string CoverByDistance(string decision, float distance, bool afterViking)
+		{
+			if (decision == CoverDecision && !TakesCoverAt(distance, afterViking))
+			{
+				return(AfarDecision);
+			}
+			return(decision);
+		}
+
+		/// <summary>
+		/// Checks whether a viking takes cover from a tough monster - one within DefendRange of it, where its shouts for
+		/// help reach, or one after a viking, wherever it is
+		/// </summary>
+		/// <param name="distance">How far the monster is from the viking, in meters</param>
+		/// <param name="afterViking">Whether the monster is after a viking (see AfterViking)</param>
+		/// <returns>True when it does</returns>
+		internal static bool TakesCoverAt(float distance, bool afterViking)
+		{
+			return(distance <= DefendRange || afterViking);
+		}
+
+		/// <summary>
+		/// Checks whether a monster is after a viking - a PC, NPC or Dvergr viking. One no game runs (see RunByNobody) is
+		/// after no one, whatever its AI last held, as it stands frozen
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it is</returns>
+		private static bool AfterViking(Character monster)
+		{
+			BaseAI theirs = monster.GetBaseAI();
+			if (theirs == null || RunByNobody(monster))
+			{
+				return(false);
+			}
+			return(VikingCore.IsLivingViking(theirs.GetTargetCreature()));
 		}
 
 		/// <summary>
@@ -519,24 +574,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lets a tough monster the viking gave up waiting on go (see GivesUpOn) - forgetting it as its target, calming
-		/// down and going back to its life, and leaving the monster alone for LetGoTime seconds unless it comes after
-		/// someone (see LetsGoOf)
+		/// Lets a tough monster go that the viking gave up waiting on (see GivesUpOn), or would take cover from too far off
+		/// (see CoverByDistance) - forgetting it as its target, calming down and going back to its life, and leaving the
+		/// monster alone for LetGoTime seconds unless it comes after someone, or for one let go from afar, until it's near
+		/// enough to take cover from or after a viking (see LetsGoOf)
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
-		/// <param name="decision">What the viking was doing about it (see ToughDecision)</param>
+		/// <param name="decision">What the viking was doing about it (see ToughDecision), or AfarDecision</param>
 		/// <param name="gathered">How many have gathered against it, the viking among them</param>
 		/// <param name="needed">How many vikings it takes to fight it hand to hand together, as the group goes by</param>
 		private void LetGo(Character monster, string decision, int gathered, int needed)
 		{
+			bool afar = (decision == AfarDecision);
 			if (TestLog.On || Player.m_debugMode)
 			{
 				float distance = Utils.DistanceXZ(monster.transform.position, transform.position);
-				Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(monster) + " go, " + distance.ToString("F0") + "m off - it " + decision + " for " + (Time.time - keptClearSince).ToString("F0") + "s with " + gathered + " of the " + needed + " it takes gathered, the monster after no one - and leaves it alone for " + LetGoTime.ToString("F0") + "s");
+				string why = (afar ? "too far off to take cover from, the monster after no viking" : "it " + decision + " for " + (Time.time - keptClearSince).ToString("F0") + "s with " + gathered + " of the " + needed + " it takes gathered, the monster after no one");
+				Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(monster) + " go, " + distance.ToString("F0") + "m off - " + why + " - and leaves it alone for " + LetGoTime.ToString("F0") + "s");
 				TestLog.Count("Tough monsters let go, by what the vikings did", decision);
 			}
 			letGo = monster;
 			letGoUntil = Time.time + LetGoTime;
+			letGoAfar = afar;
 			keptClearOf = null;
 			gathering = false;
 			takingCover = false;
@@ -552,31 +611,35 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking leaves a monster it let go alone (see LetGo) - for LetGoTime seconds after, while the
-		/// monster is after no one
+		/// monster is after no one, or for one let go from afar, while it's still too far off to take cover from and after
+		/// no viking (see TakesCoverAt)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it does</returns>
 		private bool LetsGoOf(Character monster)
 		{
-			if (monster == null)
+			if (monster == null || monster != letGo)
 			{
 				return(false);
 			}
-			return(LetsGoOf(monster == letGo, letGoUntil, Time.time, AfterSomeone(monster)));
+			bool drawsBack = (letGoAfar ? TakesCoverAt(Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster)) : AfterSomeone(monster));
+			return(LetsGoOf(true, letGoUntil, Time.time, drawsBack));
 		}
 
 		/// <summary>
 		/// Checks whether a viking leaves a monster alone - the one it let go, until it stops leaving it alone, while the
-		/// monster is after no one
+		/// monster doesn't draw it back
 		/// </summary>
 		/// <param name="isLetGo">Whether the monster is the one it let go</param>
 		/// <param name="until">Until when it leaves that monster alone, in seconds</param>
 		/// <param name="now">The time now, in seconds</param>
-		/// <param name="afterSomeone">Whether the monster is after anyone or anything (see AfterSomeone)</param>
+		/// <param name="drawsBack">Whether the monster draws the viking back - it's after anyone or anything (see
+		/// AfterSomeone), or for one let go from afar, it's near enough to take cover from or after a viking (see
+		/// TakesCoverAt)</param>
 		/// <returns>True when it does</returns>
-		internal static bool LetsGoOf(bool isLetGo, float until, float now, bool afterSomeone)
+		internal static bool LetsGoOf(bool isLetGo, float until, float now, bool drawsBack)
 		{
-			return(isLetGo && now < until && !afterSomeone);
+			return(isLetGo && now < until && !drawsBack);
 		}
 
 		/// <summary>

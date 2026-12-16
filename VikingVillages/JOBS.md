@@ -276,7 +276,7 @@ A monster is tough when it would take more of a Viking's swings to bring it down
 - They shout for help
 - One coming at a Viking - within 25 meters and after them - or hurting them, more than 3 meters nearer than the monster they're after, is turned on in its place
 
-A monster that shoots or throws, or runs more than 5% faster than the Viking - a flyer at its fast flight - isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
+A monster that shoots or throws, or runs more than 5% faster than the Viking - a flyer at its fast flight - isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded. They only take cover from one within 30 meters of them or after a Viking. Any other they let go for 10 minutes, until it comes that near or goes after a Viking.
 
 Once enough have gathered, they all charge, and keep on while they're no more than one short, unless they're badly hurt. With neither enough fellows nor an archer who can shoot it, against one they could lure, they fight it anyway.
 

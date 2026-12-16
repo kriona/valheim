@@ -1244,8 +1244,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking waits on a tough monster only while it keeps clear as its fellows gather, keeps clear
-		/// while it's shot or takes cover - never while it charges it, holds it off, fights it anyway or stands by a
-		/// city's farm
+		/// while it's shot or takes cover - never while it charges it, holds it off, fights it anyway, stands by a city's
+		/// farm or lets it go for being too far off to take cover from
 		/// </summary>
 		[Fact]
 		public void WaitsOnlyWhileKeepingClear()
@@ -1257,6 +1257,7 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.WaitsOn(VillageLife.HoldOffDecision));
 			Assert.False(VillageLife.WaitsOn(VillageLife.FightDecision));
 			Assert.False(VillageLife.WaitsOn(VillageLife.FarmStandDecision));
+			Assert.False(VillageLife.WaitsOn(VillageLife.AfarDecision));
 		}
 
 		/// <summary>
@@ -1304,6 +1305,31 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.LetsGoOf(true, 700f, 700f, false));
 			Assert.False(VillageLife.LetsGoOf(true, 700f, 100f, true));
 			Assert.False(VillageLife.LetsGoOf(false, 700f, 100f, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking takes cover only from a tough monster within 30 meters of it or after a viking, letting
+		/// any other go, and that whatever else it does about a monster far off stays as it is
+		/// </summary>
+		/// <param name="decision">What it would do (see ToughDecision)</param>
+		/// <param name="distance">How far off the monster is, in meters</param>
+		/// <param name="afterViking">Whether the monster is after a viking</param>
+		/// <param name="expected">What it does</param>
+		[Theory]
+		[InlineData(VillageLife.CoverDecision, 5f, false, VillageLife.CoverDecision)]
+		[InlineData(VillageLife.CoverDecision, 30f, false, VillageLife.CoverDecision)]
+		[InlineData(VillageLife.CoverDecision, 31f, false, VillageLife.AfarDecision)]
+		[InlineData(VillageLife.CoverDecision, 194f, false, VillageLife.AfarDecision)]
+		[InlineData(VillageLife.CoverDecision, 194f, true, VillageLife.CoverDecision)]
+		[InlineData(VillageLife.GatherDecision, 194f, false, VillageLife.GatherDecision)]
+		[InlineData(VillageLife.ShotDecision, 194f, false, VillageLife.ShotDecision)]
+		[InlineData(VillageLife.ChargeDecision, 194f, false, VillageLife.ChargeDecision)]
+		[InlineData(VillageLife.HoldOffDecision, 194f, false, VillageLife.HoldOffDecision)]
+		[InlineData(VillageLife.FightDecision, 194f, false, VillageLife.FightDecision)]
+		public void TakesCoverOnlyFromAMonsterNearOrAfterAViking(string decision, float distance, bool afterViking, string expected)
+		{
+			Assert.Equal(expected, VillageLife.CoverByDistance(decision, distance, afterViking));
+			Assert.Equal(distance <= 30f || afterViking, VillageLife.TakesCoverAt(distance, afterViking));
 		}
 
 		/// <summary>
