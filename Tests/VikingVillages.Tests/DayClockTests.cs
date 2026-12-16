@@ -61,5 +61,43 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(0f, DayClock.Fraction(1234.0, 0L));
 		}
+
+		/// <summary>
+		/// Checks that undoing the game's rescaling for the sun puts the clock's 6:00 and 18:00 at the world's 15% and 85%
+		/// of the day, and midnight and noon where they are
+		/// </summary>
+		/// <param name="clock">The time of day on the clock</param>
+		/// <param name="expected">How far through the day the world's time is</param>
+		[Theory]
+		[InlineData(0f, 0f)]
+		[InlineData(0.25f, 0.15f)]
+		[InlineData(0.5f, 0.5f)]
+		[InlineData(0.75f, 0.85f)]
+		[InlineData(1f, 1f)]
+		[InlineData(0.125f, 0.075f)]
+		public void UnscalesTheClock(float clock, float expected)
+		{
+			Assert.Equal(expected, DayClock.Unscaled(clock), 4);
+		}
+
+		/// <summary>
+		/// Checks that an hour by day lasts 105 seconds of an 1800-second day and one by night 45, and that a span past
+		/// midnight adds up across it
+		/// </summary>
+		/// <param name="fromHour">The hour on the clock it starts at</param>
+		/// <param name="hours">How many of the clock's hours</param>
+		/// <param name="expected">The seconds</param>
+		[Theory]
+		[InlineData(16f, 1f, 105f)]
+		[InlineData(16.5f, 0.5f, 52.5f)]
+		[InlineData(2f, 1f, 45f)]
+		[InlineData(17f, 2f, 150f)]
+		[InlineData(23f, 2f, 90f)]
+		[InlineData(10f, 0f, 0f)]
+		[InlineData(0f, 24f, 1800f)]
+		public void CountsTheSecondsUntilLaterOnTheClock(float fromHour, float hours, float expected)
+		{
+			Assert.Equal(expected, DayClock.SecondsUntil(fromHour, hours, DayLength), 2);
+		}
 	}
 }

@@ -158,7 +158,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking cooks a raw food at a station - any outside a city, and in a city only one that cooks
-		/// into a food its profession makes, while that food's chest has room (see CityMakes)
+		/// into a food its profession makes, while that food's chest has room (see CityMakes), and that's done before its
+		/// work ends (see CooksBeforeWorkEnds)
 		/// </summary>
 		/// <param name="station">The station</param>
 		/// <param name="raw">The raw food</param>
@@ -171,7 +172,64 @@ namespace VikingVillages
 				return(true);
 			}
 			CookingStation.ItemConversion conversion = station.GetItemConversion(PrefabNames.Of(raw.m_dropPrefab));
-			return(conversion != null && conversion.m_to != null && CityMakes(conversion.m_to.gameObject.name, chests));
+			return(conversion != null && conversion.m_to != null && CityMakes(conversion.m_to.gameObject.name, chests) && CooksBeforeWorkEnds(station, conversion));
+		}
+
+		/// <summary>
+		/// How long before its work ends a city's cook has to have food done by, in seconds, to take it off and put it
+		/// away before it leaves
+		/// </summary>
+		private const float CookWorkEndMargin = 10f;
+
+		/// <summary>
+		/// Checks whether food put on a station now is done with time to take it off before a cook's work ends - since
+		/// no other viking of a city looks at the stations, food left on them burns
+		/// </summary>
+		/// <param name="secondsLeft">How long until its work ends, in seconds</param>
+		/// <param name="cookTime">How long the food takes to cook, in seconds</param>
+		/// <returns>True when it is</returns>
+		internal static bool CookFitsWork(float secondsLeft, float cookTime)
+		{
+			return(secondsLeft >= cookTime + CookWorkEndMargin);
+		}
+
+		/// <summary>
+		/// The game day the viking last wrote that it put no more of a food on before its work ends, so it's written once
+		/// a day (see CooksBeforeWorkEnds)
+		/// </summary>
+		private int workEndCookDay = -1;
+
+		/// <summary>
+		/// Checks whether a city's cook puts a raw food on a station with its work ending - only when it's done before
+		/// then (see CookFitsWork), and writing once a day when it isn't. A viking whose profession doesn't cook isn't
+		/// held to it
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="conversion">What the station cooks the food into, and how long it takes</param>
+		/// <returns>True when it does</returns>
+		private bool CooksBeforeWorkEnds(CookingStation station, CookingStation.ItemConversion conversion)
+		{
+			if (EnvMan.instance == null || !TendsStations())
+			{
+				return(true);
+			}
+			float left = DayClock.SecondsUntil(DayClock.Now() * 24f, CitySchedule.UntilPartEndNow(nview.GetZDO()), EnvMan.instance.m_dayLengthSec);
+			if (CookFitsWork(left, conversion.m_cookTime))
+			{
+				return(true);
+			}
+			int day = EnvMan.instance.GetDay();
+			if (day != workEndCookDay)
+			{
+				workEndCookDay = day;
+				string food = ((conversion.m_from != null) ? conversion.m_from.gameObject.name : "food");
+				TestLog.Count("Raw food left off the stations as work ends, by food", food);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Cook: " + TestLog.Name(humanoid) + " puts no more " + food + " on " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " - its work ends in " + left.ToString("F0") + "s, and it takes " + conversion.m_cookTime.ToString("F0") + "s to cook");
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

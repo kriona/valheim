@@ -39,5 +39,43 @@ namespace VikingVillages
 			}
 			return(EnvMan.instance.RescaleDayFraction(Fraction(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec)));
 		}
+
+		/// <summary>
+		/// Works out how far through its day the world's time is at a time of day on the clock - undoing the game's
+		/// rescaling for the sun (see EnvMan.RescaleDayFraction), which gives the clock's 6:00-18:00 the world's middle
+		/// 70% of the day and the night hours the rest
+		/// </summary>
+		/// <param name="clock">The time of day on the clock, from 0 at midnight to 1</param>
+		/// <returns>How far through the day the world's time is, from 0 at midnight to 1</returns>
+		internal static float Unscaled(float clock)
+		{
+			if (clock >= 0.25f && clock <= 0.75f)
+			{
+				return(0.15f + (clock - 0.25f) / 0.5f * 0.7f);
+			}
+			if (clock < 0.25f)
+			{
+				return(clock / 0.25f * 0.15f);
+			}
+			return(0.85f + (clock - 0.75f) / 0.25f * 0.15f);
+		}
+
+		/// <summary>
+		/// Works out how many seconds pass from an hour on the clock until a number of the clock's hours later - longer
+		/// for an hour by day than one by night (see Unscaled)
+		/// </summary>
+		/// <param name="fromHour">The hour on the clock, from 0 to 24</param>
+		/// <param name="hours">How many of the clock's hours later</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>The seconds</returns>
+		internal static float SecondsUntil(float fromHour, float hours, float dayLength)
+		{
+			float from = Mathf.Repeat(fromHour, 24f);
+			float to = from + Mathf.Max(0f, hours);
+			float days = Mathf.Floor(to / 24f);
+			float start = Unscaled(from / 24f);
+			float end = days + Unscaled((to - days * 24f) / 24f);
+			return((end - start) * dayLength);
+		}
 	}
 }

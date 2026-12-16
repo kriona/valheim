@@ -2118,6 +2118,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's cook puts food on only when it's done 10 seconds or more before its work ends
+		/// </summary>
+		/// <param name="secondsLeft">How long until its work ends</param>
+		/// <param name="cookTime">How long the food takes to cook</param>
+		/// <param name="expected">Whether it puts it on</param>
+		[Theory]
+		[InlineData(600f, 60f, true)]
+		[InlineData(70f, 60f, true)]
+		[InlineData(69f, 60f, false)]
+		[InlineData(30f, 60f, false)]
+		[InlineData(0f, 0f, false)]
+		public void CookPutsFoodOnOnlyIfDoneBeforeWorkEnds(float secondsLeft, float cookTime, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CookFitsWork(secondsLeft, cookTime));
+		}
+
+		/// <summary>
 		/// Checks that a cook that never left its stations for a chest says so, with how long it has held them
 		/// </summary>
 		[Fact]
