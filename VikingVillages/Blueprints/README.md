@@ -50,6 +50,8 @@ A biome with no `Houses` folder builds the Meadows' houses. One with no station 
 3. Select it and save it again under the same name
 4. Copy it over the old file here and rebuild the mod
 
+Saving a design again rewrites its first 4 lines, its name, creator, description and category. `keep-blueprint-headers.bat` in this folder puts back the lines from the last commit in every changed design.
+
 ## How Every Design Is Built
 
 - Its pieces are made new, so a design saved from damaged pieces is built undamaged
