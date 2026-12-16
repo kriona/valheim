@@ -108,6 +108,22 @@ namespace VikingVillages
 		internal const float MaxUnevenness = 2f;
 
 		/// <summary>
+		/// The most the ground can rise and fall under a design standing on its floors in the Mountains, in meters, where a
+		/// farm stands on ground more uneven than any other biome's (see VillageSiteRules.MountainsLooseDelta)
+		/// </summary>
+		internal const float MountainsUnevenness = 4f;
+
+		/// <summary>
+		/// Gets the most the ground can rise and fall under a design standing on its floors in a biome
+		/// </summary>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>MountainsUnevenness in the Mountains, and MaxUnevenness elsewhere, in meters</returns>
+		internal static float Unevenness(int biome)
+		{
+			return((biome == ResourceBook.Mountain) ? MountainsUnevenness : MaxUnevenness);
+		}
+
+		/// <summary>
 		/// For a raised design, how far below its lowest floor its stilts reach, which is as low as the ground under it
 		/// can be, and how far below that floor the ground has to stay, in meters - the ground under it is raised or
 		/// lowered into that band as the village is set up (see VillagePaths.Grid.FitToRaised)
@@ -130,9 +146,24 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool GroundFits(float low, float high, bool raised)
 		{
+			return(GroundFits(low, high, raised, MaxUnevenness));
+		}
+
+		/// <summary>
+		/// Checks whether the ground under a design is even enough for it - rising and falling no more than a design on its
+		/// floors takes, or for a raised design, needing no more than MaxRaisedMove of raising or lowering (see RaisedMove)
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="raised">Whether it's raised</param>
+		/// <param name="unevenness">The most the ground can rise and fall under a design on its floors (see Unevenness),
+		/// in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool GroundFits(float low, float high, bool raised, float unevenness)
+		{
 			if (!raised)
 			{
-				return(high - low <= MaxUnevenness);
+				return(high - low <= unevenness);
 			}
 			return(RaisedMove(low, high) <= MaxRaisedMove);
 		}

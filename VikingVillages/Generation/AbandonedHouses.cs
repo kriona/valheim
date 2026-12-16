@@ -149,7 +149,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			if (!FarmLayout.GroundUnder(footprint, design, float.MinValue, out built, out float ground))
+			if (!FarmLayout.GroundUnder(footprint, design, float.MinValue, VillageCooking.BiomeAt(farm), out built, out float ground))
 			{
 				why = "would stand on ground too uneven for it";
 				return(false);

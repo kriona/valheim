@@ -503,6 +503,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - A stake wall around it, with its pens backed against it (see [Farms](LOGIC.md#farms))
+- Its buildings stand on ground rising and falling up to 4 meters under them, rather than 2, which is leveled under their floors
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
@@ -718,6 +719,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | --- | --- |
 | Ground raised out of the water, with fields and pens taking ground as much as 3 meters under it | Swamp, Plains |
 | A stake wall around the village, with the pens backed against it | Mountains, Plains |
+| Buildings on ground rising and falling up to 4 meters under them, rather than 2 | Mountains |
 | No woodpiles, leaving their room to the fields and pens | Swamp on |
 | Grausten bridges, 4 grausten from the chests for each floor | Ashlands, Deep North |
 | Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |

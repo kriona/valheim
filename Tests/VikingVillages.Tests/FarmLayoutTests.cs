@@ -359,6 +359,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design with no room in its band looks past it out to where its back reaches the farm's reach,
+		/// and that one whose band already reaches that far has nowhere past it to look
+		/// </summary>
+		[Fact]
+		public void LooksPastTheBandOutToTheReach()
+		{
+			Vector2 half = new Vector2(4f, 3f);
+			Vector3 doors = new Vector3(0f, 0f, 1f);
+			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
+			Assert.True(FarmLayout.OuterBand(half, doors, farthest, 31f, out float outermost));
+			Assert.Equal(28f, outermost, 3);
+			Assert.True(outermost > farthest);
+			Vector2 deep = new Vector2(9f, 7f);
+			Vector3 side = new Vector3(1f, 0f, 0f);
+			Assert.True(FarmLayout.BlueprintBand(deep, side, 15f, 25f, out float _, out float deepFarthest));
+			Assert.False(FarmLayout.OuterBand(deep, side, deepFarthest, 25f, out float _));
+		}
+
+		/// <summary>
 		/// Checks that a design with its doors on a long side, turned toward the middle the way it's built, covers the
 		/// plaza wherever it stands 15 meters out, the end of a small farm's farmhouses' band, and keeps clear of it
 		/// at the farthest its band allows, however far off its turn is from facing the middle straight

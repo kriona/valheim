@@ -331,6 +331,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design on its floors in the Mountains takes ground rising and falling up to MountainsUnevenness,
+		/// and in any other biome only up to MaxUnevenness
+		/// </summary>
+		[Fact]
+		public void FitsMountainsDesignsToRougherGround()
+		{
+			float mountains = BlueprintPlan.Unevenness(ResourceBook.Mountain);
+			Assert.Equal(BlueprintPlan.MountainsUnevenness, mountains);
+			Assert.Equal(BlueprintPlan.MaxUnevenness, BlueprintPlan.Unevenness(ResourceBook.Meadows));
+			Assert.Equal(BlueprintPlan.MaxUnevenness, BlueprintPlan.Unevenness(ResourceBook.Plains));
+			Assert.True(BlueprintPlan.GroundFits(7f, 11f, false, mountains));
+			Assert.False(BlueprintPlan.GroundFits(6.9f, 11f, false, mountains));
+			Assert.False(BlueprintPlan.GroundFits(7f, 11f, false, BlueprintPlan.Unevenness(ResourceBook.Meadows)));
+		}
+
+		/// <summary>
 		/// Checks that the ground under a raised design moves nowhere while it rises and falls no more than the band
 		/// between its stilts' feet and RaisedClearance under its floor, and past that as much at its lowest as at its
 		/// highest

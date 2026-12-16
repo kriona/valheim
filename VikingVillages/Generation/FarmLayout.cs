@@ -15,7 +15,8 @@ namespace VikingVillages
 	/// clear of the rooms already placed, the oaks around (see VillageOaks) and the game's locations standing there (see
 	/// FarmNearbyLocations), then the fence around them - except that
 	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle - or one built from a
-	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand) - then
+	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand), or one with
+	/// no room there, out to the farm's reach (see OuterBand) - then
 	/// the fields, nearest the farmhouses first (see FarmPlots.SpotsOutward), and the rest, then the village's own pens
 	/// and windmill, also nearest the farmhouses first - and no room covers the open ground within PlazaRadius of the
 	/// middle, where the bonfire goes. The game's pens, rooms with an animal spawner in them, are left out. It runs with
@@ -422,6 +423,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far past its band a house built from a design can stand when it finds no room in the band (see
+		/// BlueprintBand), turned with its doors toward the middle - out to where its back reaches the farm's reach
+		/// </summary>
+		/// <param name="half">Half the design's size across and deep, before it's turned</param>
+		/// <param name="doors">Which way its doors face, unturned, level and of length 1</param>
+		/// <param name="farthest">The farthest its middle can stand in its band, in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
+		/// <param name="outermost">Set to the farthest its middle can stand past the band, in meters</param>
+		/// <returns>False when the band already reaches that far</returns>
+		internal static bool OuterBand(Vector2 half, Vector3 doors, float farthest, float reach, out float outermost)
+		{
+			float depth = Mathf.Abs(doors.x) * half.x + Mathf.Abs(doors.z) * half.y;
+			outermost = reach - depth;
+			return(outermost > farthest);
+		}
+
+		/// <summary>
 		/// Finds the ground at a spot and how it slopes, the way the generator does - from the terrain where it's loaded,
 		/// and from the world's own heights where it isn't (see GroundHeight)
 		/// </summary>
@@ -533,7 +551,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a house from a design in the farm's house band - or as far past it as keeps the design's front clear of
-		/// the plaza (see BlueprintBand) - on ground even enough for it, clear of the rooms placed, the farm's middle, the
+		/// the plaza (see BlueprintBand), and when the band has no room for it, past the band out to the farm's reach (see
+		/// OuterBand) - on ground even enough for it, clear of the rooms placed, the farm's middle, the
 		/// branches of the oaks around and the game's locations standing there (see FarmNearbyLocations), with its doors
 		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
 		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. It takes the first spot that fits, but
@@ -574,12 +593,20 @@ namespace VikingVillages
 			// than the first that fits, so its fire stands as far out of the water as the farm allows
 			bool bestGround = (biome == ResourceBook.Swamp && design.Parts.Exists((VillageBlueprints.Part part) => part.IsFire && !part.OnFloor));
 			int spots = (bestGround ? TriesPerRoom * BlueprintPlan.BestGroundTries : TriesPerRoom);
+			// With no room in its band, it tries as many spots again past it, out to the farm's reach
+			bool beyond = OuterBand(design.Half, design.DoorDirection, farthest, reach, out float outermost);
+			int allSpots = spots + (beyond ? spots : 0);
 			float bestScore = float.MinValue;
 			Footprint best = new Footprint();
 			VillageBlueprints.Design bestBuilt = null;
-			for (int tries = 0; tries < spots; tries++)
+			for (int tries = 0; tries < allSpots; tries++)
 			{
-				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, farthest);
+				if (tries == spots && bestBuilt != null)
+				{
+					break;
+				}
+				bool past = (tries >= spots);
+				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * (past ? Random.Range(farthest, outermost) : Random.Range(near, farthest));
 				Quaternion rotation = Quaternion.Euler(0f, FacingYaw(design.DoorDirection, point, middle), 0f);
 				Footprint footprint = new Footprint { Center = point, Rotation = rotation, Half = design.Half };
 				if (CoversPlaza(footprint, middle))
@@ -608,7 +635,7 @@ namespace VikingVillages
 					continue;
 				}
 				float lowestGround = generator.m_minAltitude + AltitudeOffset;
-				if (!GroundUnder(footprint, design, lowestGround, out VillageBlueprints.Design built, out float ground))
+				if (!GroundUnder(footprint, design, lowestGround, biome, out VillageBlueprints.Design built, out float ground))
 				{
 					uneven++;
 					continue;
@@ -622,7 +649,7 @@ namespace VikingVillages
 				footprint.Center = point;
 				if (!bestGround)
 				{
-					BuildAt(generator, built, design, footprint, mode, biome, "");
+					BuildAt(generator, built, design, footprint, mode, biome, (past ? ", past the farmhouses' band" : ""));
 					return(true);
 				}
 				SampleGround(footprint, out float lowest, out float highest, out float _);
@@ -641,7 +668,7 @@ namespace VikingVillages
 			}
 			if (logging)
 			{
-				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out" + (beyond ? " and " + spots + " more out to " + outermost.ToString("F1") + "m" : "") + " - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
 			}
 			return(false);
 		}
@@ -716,17 +743,18 @@ namespace VikingVillages
 		/// Finds the height a house built from a blueprint stands at over its footprint - the average of the ground under
 		/// its middle, corners and the middles of its sides, or for a raised design, where the ground under those needs
 		/// the least raising or lowering (see BlueprintPlan.RaisedBase) - when the ground is even enough for it (see
-		/// BlueprintPlan.GroundFits). A raised design on dry, even ground is built on the ground instead, without its
-		/// stilts (see BlueprintPlan.StandsOnGround)
+		/// BlueprintPlan.GroundFits), which is less even in the Mountains (see BlueprintPlan.Unevenness). A raised design on
+		/// dry, even ground is built on the ground instead, without its stilts (see BlueprintPlan.StandsOnGround)
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <param name="design">The house's design</param>
 		/// <param name="lowestGround">The lowest a raised design can stand on the ground instead</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
 		/// <param name="built">Set to the design it's built from - the raised design's copy on the ground (see
 		/// BlueprintGround), or the design itself</param>
 		/// <param name="ground">The height its lowest floor stands at, or a raised design's base</param>
 		/// <returns>False when the ground rises and falls too much under it</returns>
-		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, float lowestGround, out VillageBlueprints.Design built, out float ground)
+		internal static bool GroundUnder(Footprint footprint, VillageBlueprints.Design design, float lowestGround, int biome, out VillageBlueprints.Design built, out float ground)
 		{
 			SampleGround(footprint, out float low, out float high, out float average);
 			built = design;
@@ -737,7 +765,7 @@ namespace VikingVillages
 				return(true);
 			}
 			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : average);
-			return(BlueprintPlan.GroundFits(low, high, design.Raised));
+			return(BlueprintPlan.GroundFits(low, high, design.Raised, BlueprintPlan.Unevenness(biome)));
 		}
 
 		/// <summary>
