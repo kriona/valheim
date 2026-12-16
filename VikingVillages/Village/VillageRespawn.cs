@@ -294,6 +294,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				CityPlanCheck.Check(village);
 				List<ZDO> vikings = Census(village);
 				if (!Populated(village, vikings))
 				{

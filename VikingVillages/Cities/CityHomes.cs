@@ -142,7 +142,7 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			foreach (CityPlan.Building building in plan.Buildings)
 			{
-				string file = ((building.Design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(building.Design.File) : building.Design.Name);
+				string file = DesignName(building);
 				Vector3 center = anchor + new Vector3(building.Placed.Center.x, 0f, building.Placed.Center.y);
 				foreach (VillagePaths.House house in village.Houses)
 				{
@@ -154,6 +154,16 @@ namespace VikingVillages
 				}
 			}
 			return(places);
+		}
+
+		/// <summary>
+		/// Gets the file name of a city's building's design, or its name when it has no file
+		/// </summary>
+		/// <param name="building">The building</param>
+		/// <returns>The name, like "Smithy"</returns>
+		internal static string DesignName(CityPlan.Building building)
+		{
+			return((building.Design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(building.Design.File) : building.Design.Name);
 		}
 
 		/// <summary>

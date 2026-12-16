@@ -90,6 +90,7 @@ namespace VikingVillages
 			VillageSites.Forget();
 			VillageMapCommand.Forget();
 			CityBuilder.Forget();
+			CityPlanCheck.Forget();
 			CitySetupQueue.Forget();
 			CityHub.Forget();
 			CityGates.Forget();
