@@ -416,8 +416,7 @@ namespace VikingVillages
 		/// of the plaza</returns>
 		internal static bool BlueprintBand(Vector2 half, Vector3 doors, float far, float reach, out float near, out float farthest)
 		{
-			// How far the footprint reaches from its middle along the way its doors face, which is turned toward the middle
-			float depth = Mathf.Abs(doors.x) * half.x + Mathf.Abs(doors.z) * half.y;
+			float depth = Depth(half, doors);
 			near = PlazaRadius + depth;
 			farthest = Mathf.Min(Mathf.Max(far, near + BandSlack), reach - depth);
 			return(farthest >= near);
@@ -435,9 +434,32 @@ namespace VikingVillages
 		/// <returns>False when the band already reaches that far</returns>
 		internal static bool OuterBand(Vector2 half, Vector3 doors, float farthest, float reach, out float outermost)
 		{
-			float depth = Mathf.Abs(doors.x) * half.x + Mathf.Abs(doors.z) * half.y;
-			outermost = reach - depth;
+			outermost = reach - Depth(half, doors);
 			return(outermost > farthest);
+		}
+
+		/// <summary>
+		/// Works out how far a house built from a design reaches from its middle along the way its doors face, which is
+		/// turned toward the farm's middle
+		/// </summary>
+		/// <param name="half">Half the design's size across and deep, before it's turned</param>
+		/// <param name="doors">Which way its doors face, unturned, level and of length 1</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float Depth(Vector2 half, Vector3 doors)
+		{
+			return(Mathf.Abs(doors.x) * half.x + Mathf.Abs(doors.z) * half.y);
+		}
+
+		/// <summary>
+		/// Works out the least reach a farm needs for a house built from a design to stand around its plaza, with its
+		/// front clear of the plaza, its back within the reach, and BandSlack between for it to move along the band
+		/// </summary>
+		/// <param name="half">Half the design's size across and deep, before it's turned</param>
+		/// <param name="doors">Which way its doors face, unturned, level and of length 1</param>
+		/// <returns>The reach, in meters</returns>
+		internal static float HouseFitReach(Vector2 half, Vector3 doors)
+		{
+			return(PlazaRadius + 2f * Depth(half, doors) + BandSlack);
 		}
 
 		/// <summary>

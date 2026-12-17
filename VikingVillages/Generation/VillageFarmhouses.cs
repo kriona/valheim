@@ -170,7 +170,7 @@ namespace VikingVillages
 			own.RadiusMax = generator.m_campRadiusMax;
 			own.Sections = generator.m_perimeterSections;
 			own.ZoneSize = generator.m_zoneSize;
-			FarmSize size = Size(generator.GetSeed(), NearHarderBiome(generator.transform.position), own.RadiusMin, own.RadiusMax, own.Sections);
+			FarmSize size = Size(generator.GetSeed(), NearHarderBiome(generator.transform.position), FenceFloor(generator.transform.position), own.RadiusMin, own.RadiusMax, own.Sections);
 			int biome = VillageCooking.BiomeAt(generator.transform.position);
 			float extra = FarmPlots.ExtraArea(CropUse.Wanted(biome)) + FarmPens.ExtraArea(Livestock.Wanted(biome)) + FarmMill.ExtraArea(biome);
 			size = Grow(size, extra, own.RadiusMin, own.RadiusMax, own.Sections);
@@ -202,25 +202,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the least distance a farm's fence can stand from its middle for its biome's tier A houses, which its
+		/// farmhouses fall back on (see BlueprintPlan.Fallbacks), to stand around its bonfire - the reach the deepest of
+		/// them needs (see FarmLayout.HouseFitReach)
+		/// </summary>
+		/// <param name="middle">The farm's middle</param>
+		/// <returns>The distance, in meters, or 0 when its biome has no blueprints</returns>
+		private static float FenceFloor(Vector3 middle)
+		{
+			float floor = 0f;
+			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(middle), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> houses))
+			{
+				return(floor);
+			}
+			foreach (VillageBlueprints.Design design in houses)
+			{
+				if (design.Tier == 'A')
+				{
+					floor = Mathf.Max(floor, FarmLayout.HouseFitReach(design.Half, design.DoorDirection));
+				}
+			}
+			return(floor);
+		}
+
+		/// <summary>
 		/// Works out a widened farm's size from its seed, so it's the same each time the farm is generated - its fence at
 		/// a size picked between FenceRadiusMin and FenceRadiusMax, from the top of that range in or by a biome harder
-		/// than the Meadows, with as many more fence sections as it's longer than the game's, rounded up, and as many more
-		/// rooms as it takes in more ground, up to RoomScaleMax times
+		/// than the Meadows, and never nearer than a floor, with as many more fence sections as it's longer than the
+		/// game's, rounded up, and as many more rooms as it takes in more ground, up to RoomScaleMax times
 		/// </summary>
 		/// <param name="seed">The farm generator's seed</param>
 		/// <param name="nearHarder">Whether the farm is in or by a biome harder than the Meadows (see NearHarderBiome)</param>
+		/// <param name="floor">The least distance its fence can stand from its middle (see FenceFloor), in meters, up to
+		/// FenceRadiusMax</param>
 		/// <param name="ownRadiusMin">The least distance the game's own fence stands from the middle, in meters</param>
 		/// <param name="ownRadiusMax">The most distance the game's own fence stands from the middle, in meters</param>
 		/// <param name="ownSections">The game's own number of fence sections</param>
 		/// <returns>The size</returns>
-		internal static FarmSize Size(int seed, bool nearHarder, float ownRadiusMin, float ownRadiusMax, int ownSections)
+		internal static FarmSize Size(int seed, bool nearHarder, float floor, float ownRadiusMin, float ownRadiusMax, int ownSections)
 		{
 			// Its own random numbers, so the generator's rolls come out as they would
 			System.Random rolls = new System.Random(seed);
-			float smallest = (nearHarder ? Mathf.Lerp(FenceRadiusMin, FenceRadiusMax, HardSizeFloor) : FenceRadiusMin);
+			float least = Mathf.Clamp(floor, FenceRadiusMin, FenceRadiusMax);
+			float smallest = Mathf.Max(least, (nearHarder ? Mathf.Lerp(FenceRadiusMin, FenceRadiusMax, HardSizeFloor) : FenceRadiusMin));
 			float picked = Mathf.Lerp(smallest, FenceRadiusMax, (float)rolls.NextDouble());
 			FarmSize size = new FarmSize();
-			size.RadiusMin = Mathf.Max(FenceRadiusMin, picked - FenceSpread);
+			size.RadiusMin = Mathf.Max(least, picked - FenceSpread);
 			size.RadiusMax = Mathf.Min(FenceRadiusMax, picked + FenceSpread);
 			float longer = (size.RadiusMin + size.RadiusMax) / Mathf.Max(1f, ownRadiusMin + ownRadiusMax);
 			size.Sections = Mathf.CeilToInt(ownSections * longer);

@@ -31,8 +31,8 @@ namespace VikingVillages.Tests
 		[InlineData(-98765)]
 		public void SameSeedGivesTheSameSize(int seed)
 		{
-			VillageFarmhouses.FarmSize first = VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections);
-			VillageFarmhouses.FarmSize second = VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			VillageFarmhouses.FarmSize first = VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			VillageFarmhouses.FarmSize second = VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections);
 			Assert.Equal(first.RadiusMin, second.RadiusMin);
 			Assert.Equal(first.RadiusMax, second.RadiusMax);
 			Assert.Equal(first.Sections, second.Sections);
@@ -48,7 +48,7 @@ namespace VikingVillages.Tests
 			HashSet<float> sizes = new HashSet<float>();
 			for (int seed = 0; seed < 20; seed++)
 			{
-				sizes.Add(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin);
+				sizes.Add(VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin);
 			}
 			Assert.True(sizes.Count > 10);
 		}
@@ -62,7 +62,7 @@ namespace VikingVillages.Tests
 		{
 			for (int seed = 0; seed < 500; seed++)
 			{
-				VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections);
+				VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections);
 				Assert.True(size.RadiusMin >= VillageFarmhouses.FenceRadiusMin);
 				Assert.True(size.RadiusMax <= VillageFarmhouses.FenceRadiusMax);
 				Assert.InRange(size.RadiusMax - size.RadiusMin, 2f - Tolerance, 4f + Tolerance);
@@ -79,16 +79,54 @@ namespace VikingVillages.Tests
 			bool smaller = false;
 			for (int seed = 0; seed < 200; seed++)
 			{
-				VillageFarmhouses.FarmSize forest = VillageFarmhouses.Size(seed, true, OwnRadiusMin, OwnRadiusMax, OwnSections);
+				VillageFarmhouses.FarmSize forest = VillageFarmhouses.Size(seed, true, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections);
 				Assert.True(forest.RadiusMin >= 24.4f - Tolerance);
 				Assert.True(forest.RadiusMax >= 28.4f - Tolerance);
 				Assert.True(forest.RadiusMax <= VillageFarmhouses.FenceRadiusMax);
-				if (VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin < 24.4f)
+				if (VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin < 24.4f)
 				{
 					smaller = true;
 				}
 			}
 			Assert.True(smaller);
+		}
+
+		/// <summary>
+		/// Checks that a farm's fence never stands nearer than its floor, wherever its size is picked, and that a floor
+		/// past the largest size keeps it at the largest
+		/// </summary>
+		[Fact]
+		public void FenceKeepsToItsFloor()
+		{
+			bool varies = false;
+			float first = VillageFarmhouses.Size(0, false, 26.6f, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin;
+			for (int seed = 0; seed < 500; seed++)
+			{
+				foreach (bool nearHarder in new bool[] { false, true })
+				{
+					VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(seed, nearHarder, 26.6f, OwnRadiusMin, OwnRadiusMax, OwnSections);
+					Assert.True(size.RadiusMin >= 26.6f - Tolerance);
+					Assert.True(size.RadiusMax <= VillageFarmhouses.FenceRadiusMax);
+					Assert.True(size.RadiusMax >= size.RadiusMin);
+					varies |= (size.RadiusMin != first);
+				}
+				VillageFarmhouses.FarmSize largest = VillageFarmhouses.Size(seed, false, 40f, OwnRadiusMin, OwnRadiusMax, OwnSections);
+				Assert.Equal(VillageFarmhouses.FenceRadiusMax, largest.RadiusMin);
+				Assert.Equal(VillageFarmhouses.FenceRadiusMax, largest.RadiusMax);
+			}
+			Assert.True(varies);
+		}
+
+		/// <summary>
+		/// Checks that a house needs the plaza, its depth on either side of its middle and room to move along its band -
+		/// 26.6 meters for a Meadows tier A house 8.3 meters deep, whichever way its doors face
+		/// </summary>
+		[Fact]
+		public void HouseFitReachTakesItsDepthTwice()
+		{
+			Assert.Equal(26.6f, FarmLayout.HouseFitReach(new Vector2(6f, 8.3f), Vector3.forward), 3);
+			Assert.Equal(26.6f, FarmLayout.HouseFitReach(new Vector2(8.3f, 6f), Vector3.right), 3);
+			Assert.Equal(8.3f, FarmLayout.Depth(new Vector2(6f, 8.3f), Vector3.back), 3);
 		}
 
 		/// <summary>
@@ -101,11 +139,11 @@ namespace VikingVillages.Tests
 			for (int seed = 0; seed < 50; seed++)
 			{
 				// Far larger than the game's own, so its rooms are capped at three times as many
-				Assert.Equal(3f, VillageFarmhouses.Size(seed, false, 10f, 10f, OwnSections).RoomScale);
+				Assert.Equal(3f, VillageFarmhouses.Size(seed, false, 0f, 10f, 10f, OwnSections).RoomScale);
 				// Far smaller, so it keeps the game's own count
-				Assert.Equal(1f, VillageFarmhouses.Size(seed, false, 100f, 100f, OwnSections).RoomScale);
+				Assert.Equal(1f, VillageFarmhouses.Size(seed, false, 0f, 100f, 100f, OwnSections).RoomScale);
 				// Up to (32 + 30) / (18 + 32) longer, so up to 1.54 times the ground
-				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).RoomScale, 1f, 1.54f);
+				Assert.InRange(VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).RoomScale, 1f, 1.54f);
 			}
 		}
 
@@ -118,10 +156,10 @@ namespace VikingVillages.Tests
 		{
 			for (int seed = 0; seed < 50; seed++)
 			{
-				Assert.Equal(1, VillageFarmhouses.Size(seed, false, 500f, 500f, 1).Sections);
-				Assert.Equal(0, VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, 0).Sections);
+				Assert.Equal(1, VillageFarmhouses.Size(seed, false, 0f, 500f, 500f, 1).Sections);
+				Assert.Equal(0, VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, 0).Sections);
 				// Between 38 / 50 and 62 / 50 times as long
-				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).Sections, 8, 13);
+				Assert.InRange(VillageFarmhouses.Size(seed, false, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).Sections, 8, 13);
 			}
 		}
 
@@ -132,7 +170,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FieldsGrowTheFarm()
 		{
-			VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(7, true, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(7, true, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections);
 			Assert.Equal(size.RadiusMin, VillageFarmhouses.Grow(size, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin);
 			VillageFarmhouses.FarmSize grown = VillageFarmhouses.Grow(size, 500f, OwnRadiusMin, OwnRadiusMax, OwnSections);
 			float radius = (size.RadiusMin + size.RadiusMax) / 2f;
