@@ -840,7 +840,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The prefab's name</param>
 		/// <returns>The ZDOs</returns>
-		private static List<ZDO> AllWithPrefab(string prefab)
+		internal static List<ZDO> AllWithPrefab(string prefab)
 		{
 			List<ZDO> found = new List<ZDO>();
 			int index = 0;

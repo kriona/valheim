@@ -15,28 +15,38 @@ namespace VikingVillages
 	internal static class TraderMaps
 	{
 		/// <summary>
-		/// What a map marks - the game's locations, the leviathans that haven't sunk, the biome after the village's, or
-		/// the world's cities (see CitySites)
+		/// What a map marks - the game's locations, the leviathans that haven't sunk, the biome after the village's, the
+		/// world's cities (see CitySites) or the villages near the trader's
 		/// </summary>
 		internal enum Kind
 		{
 			Places,
 			Leviathan,
 			NextBiome,
-			City
+			City,
+			Village
 		}
 
 		/// <summary>
 		/// The pin a map puts on the buyer's map - the boss's for a boss, the game's own icon of a trader's camp for a
-		/// trader, the city's icon for a city (see CityMapIcon), the small dot for anything else
+		/// trader, the city's icon for a city (see CityMapIcon), the Home pin for a village (see VillageMapPins), the small
+		/// dot for anything else
 		/// </summary>
 		internal enum Pin
 		{
 			Dot,
 			Boss,
 			Trader,
-			City
+			City,
+			Village
 		}
+
+		/// <summary>
+		/// How far from the trader's village a village a map of villages marks can stand, and how near it one has to stand
+		/// to be the trader's village itself, in meters - farms stand at least VillageSites.FarmGap apart
+		/// </summary>
+		internal const float VillageReach = 2000f;
+		internal const float OwnVillageReach = 250f;
 
 		/// <summary>
 		/// One map - its ID, the name it's sold as after "Map: ", what each place is called on the buyer's map, what it
@@ -142,6 +152,7 @@ namespace VikingVillages
 			Places("fulingvillages", "Fuling Villages", "Fuling Village", 2, TraderStock.Plains, TraderStock.Plains, Pin.Dot, 80, "GoblinCamp2"),
 			Places("tarpits", "Tar Pits", "Tar Pit", 2, TraderStock.Plains, TraderStock.Plains, Pin.Dot, 60, "TarPit1", "TarPit2", "TarPit3"),
 			new Offer { Id = "city", Name = "City", PinName = "City", Kind = Kind.City, Count = 1, Locations = new string[0], EasiestBiome = TraderStock.Meadows, HardestBiome = TraderStock.DeepNorth, Pin = Pin.City, Price = 100 },
+			new Offer { Id = "village", Name = "Village", PinName = "Village", Kind = Kind.Village, Count = 1, Locations = new string[0], EasiestBiome = TraderStock.Meadows, HardestBiome = TraderStock.DeepNorth, Pin = Pin.Village, Price = 50 },
 			Places("dvergroutpost", "Dvergr Outpost", "Dvergr Outpost", 1, TraderStock.Mistlands, TraderStock.Mistlands, Pin.Dot, 100, "Mistlands_GuardTower1_new", "Mistlands_GuardTower2_new", "Mistlands_GuardTower3_new", "Mistlands_Lighthouse1_new"),
 			Places("infestedmine", "Infested Mine", "Infested Mine", 1, TraderStock.Mistlands, TraderStock.Mistlands, Pin.Dot, 120, "Mistlands_DvergrTownEntrance1", "Mistlands_DvergrTownEntrance2"),
 			Places("putridhole", "Putrid Hole", "Putrid Hole", 1, TraderStock.Ashlands, TraderStock.Ashlands, Pin.Dot, 120, "MorgenHole1", "MorgenHole2", "MorgenHole3"),
@@ -193,31 +204,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the name a map is sold as for the places it marks - a city's map by the city's name, with "(City)" after
-		/// it, or plain "City" while the city has no name
+		/// Checks whether a map marks a place by its name - a city or a village
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <returns>True when it does</returns>
+		private static bool Named(Offer offer)
+		{
+			return(offer.Kind == Kind.City || offer.Kind == Kind.Village);
+		}
+
+		/// <summary>
+		/// Gets the name a map is sold as for the places it marks - a city's or village's map by its name, with "(City)"
+		/// or "(Village)" after it, or plain "City" or "Village" while it has no name
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <param name="placeName">The name of the place it marks, or "" or null when it has none</param>
 		/// <returns>The name</returns>
 		internal static string TitleFor(Offer offer, string placeName)
 		{
-			if (offer.Kind != Kind.City || string.IsNullOrEmpty(placeName))
+			if (!Named(offer) || string.IsNullOrEmpty(placeName))
 			{
 				return(offer.Title);
 			}
-			return(Prefix + placeName + " (City)");
+			return(Prefix + placeName + " (" + offer.Name + ")");
 		}
 
 		/// <summary>
-		/// Gets what a place a map marks is called on the buyer's map - a city by its name, or the map's own name for its
-		/// places
+		/// Gets what a place a map marks is called on the buyer's map - a city or village by its name, or the map's own
+		/// name for its places
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <param name="placeName">The name of the place, or "" or null when it has none</param>
 		/// <returns>The pin's name</returns>
 		internal static string PinNameFor(Offer offer, string placeName)
 		{
-			return((offer.Kind == Kind.City && !string.IsNullOrEmpty(placeName)) ? placeName : offer.PinName);
+			return((Named(offer) && !string.IsNullOrEmpty(placeName)) ? placeName : offer.PinName);
+		}
+
+		/// <summary>
+		/// Checks whether a village is one a map of villages can mark - within VillageReach of the trader's village, and
+		/// not the trader's village itself
+		/// </summary>
+		/// <param name="distance">How far the village stands from the trader's, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool InVillageReach(float distance)
+		{
+			return(distance > OwnVillageReach && distance <= VillageReach);
 		}
 
 		/// <summary>

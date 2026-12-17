@@ -80,6 +80,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village's map is sold in every biome, one copy a visit, by the village's name with "(Village)"
+		/// after it, pinning it by its name with the house, and that the server looks for it among the world's villages
+		/// </summary>
+		[Fact]
+		public void AVillagesMapIsSoldInEveryBiome()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				TraderMaps.Offer village = TraderMaps.Find(biome, "village");
+				Assert.NotNull(village);
+				Assert.Equal(1, village.Count);
+				Assert.True(TraderMaps.IsOneCopy(village));
+			}
+			TraderMaps.Offer map = TraderMaps.Find(TraderStock.Swamp, "village");
+			Assert.Equal(TraderMaps.Pin.Village, map.Pin);
+			Assert.Equal("Map: Hedeby (Village)", TraderMaps.TitleFor(map, "Hedeby"));
+			Assert.Equal("Hedeby", TraderMaps.PinNameFor(map, "Hedeby"));
+			Assert.Equal("Map: Village", TraderMaps.TitleFor(map, ""));
+			Assert.Equal("Village", TraderMaps.PinNameFor(map, null));
+			Assert.Equal(3, TraderMapSearch.SearchFor(TraderMaps.Kind.Village));
+			Assert.DoesNotContain(TraderMaps.ShopMaps(), (TraderMaps.Offer offer) => offer.Kind == TraderMaps.Kind.Village);
+		}
+
+		/// <summary>
+		/// Checks that a village's map marks villages within 2000 meters of the trader's, leaving out the trader's own
+		/// </summary>
+		[Fact]
+		public void AVillagesMapReachesTwoThousandMeters()
+		{
+			Assert.False(TraderMaps.InVillageReach(0f));
+			Assert.False(TraderMaps.InVillageReach(200f));
+			Assert.True(TraderMaps.InVillageReach(500f));
+			Assert.True(TraderMaps.InVillageReach(2000f));
+			Assert.False(TraderMaps.InVillageReach(2001f));
+		}
+
+		/// <summary>
 		/// Checks that a map of the next biome is named after it and isn't sold from the Mistlands on
 		/// </summary>
 		[Fact]

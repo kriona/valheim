@@ -125,7 +125,7 @@ namespace VikingVillages
 				{
 					TakeOff(village.Farm, was);
 				}
-				// A city's map from a merchant pins it the same way, which is kept rather than doubled
+				// A city's or village's map from a merchant pins it the same way, which is kept rather than doubled
 				if (Find(key, hash) == null)
 				{
 					Minimap.PinData pin = Minimap.instance.AddPin(village.Farm, Minimap.PinType.Icon1, name, true, false);
@@ -313,12 +313,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the pin put down for a city from its map the player bought, so it's kept on their map the way a village's
-		/// is, with the city's icon
+		/// Notes the pin put down for a village or city from its map the player bought, so it's kept on their map the way
+		/// one put down as it loads is, with the city's icon for a city
 		/// </summary>
-		/// <param name="place">Where the city's anchor stands</param>
+		/// <param name="place">Where the village's farm or the city's anchor stands</param>
 		/// <param name="name">The pin's name</param>
-		public static void Note(Vector3 place, string name)
+		/// <param name="city">Whether it's a city's</param>
+		public static void Note(Vector3 place, string name, bool city)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null || ZNet.instance == null)
@@ -328,6 +329,10 @@ namespace VikingVillages
 			Dictionary<string, int> pinned = Read(player);
 			pinned[Key(place)] = name.GetStableHashCode();
 			Write(player, pinned);
+			if (!city)
+			{
+				return;
+			}
 			HashSet<string> cities = ReadCities(player);
 			if (cities.Add(Key(place)))
 			{

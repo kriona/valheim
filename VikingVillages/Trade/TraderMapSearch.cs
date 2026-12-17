@@ -7,10 +7,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Finds the places a wandering merchant's maps mark for a player - the server lists the nearest of each map's
-	/// locations to the village, the leviathans that haven't sunk or the cities, since only it knows them all, and the
-	/// player's own game keeps those still to be found (see TraderMaps.Pick). The next biome's nearest spot is found on
-	/// the player's own game, from the world's shape. Buying a trader's map has the server place the camp it marks first
-	/// (see PlaceCamp), so it's the one camp of theirs the world keeps
+	/// locations to the village, the leviathans that haven't sunk, the cities or the villages, since only it knows them
+	/// all, and the player's own game keeps those still to be found (see TraderMaps.Pick). The next biome's nearest spot
+	/// is found on the player's own game, from the world's shape. Buying a trader's map has the server place the camp it
+	/// marks first (see PlaceCamp), so it's the one camp of theirs the world keeps
 	/// </summary>
 	internal static class TraderMapSearch
 	{
@@ -28,11 +28,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the server looks through for a map's places, as a player asks for them - the world's locations, its
-		/// leviathans or its cities
+		/// leviathans, its cities or its villages
 		/// </summary>
 		private const int SearchLocations = 0;
 		private const int SearchLeviathans = 1;
 		private const int SearchCities = 2;
+		private const int SearchVillages = 3;
 
 		/// <summary>
 		/// How near a pin of the player's has to be to a place for it to count as found, in meters
@@ -89,8 +90,8 @@ namespace VikingVillages
 		private static int nextAsk = 1;
 
 		/// <summary>
-		/// The names of the places the server's answers held that have one - the cities - filtered for whoever gave
-		/// each, by where it stands
+		/// The names of the places the server's answers held that have one - the cities and villages - filtered for
+		/// whoever gave each, by where it stands
 		/// </summary>
 		private static readonly Dictionary<Vector3, string> placeNames = new Dictionary<Vector3, string>();
 
@@ -110,7 +111,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the name of a place the server sent - a city's
+		/// Gets the name of a place the server sent - a city's or village's
 		/// </summary>
 		/// <param name="place">Where it stands</param>
 		/// <returns>The name, or "" when it has none</returns>
@@ -306,12 +307,16 @@ namespace VikingVillages
 		/// Works out what the server looks through for the places of a kind of map
 		/// </summary>
 		/// <param name="kind">The kind of map</param>
-		/// <returns>SearchLocations, SearchLeviathans or SearchCities</returns>
+		/// <returns>SearchLocations, SearchLeviathans, SearchCities or SearchVillages</returns>
 		internal static int SearchFor(TraderMaps.Kind kind)
 		{
 			if (kind == TraderMaps.Kind.Leviathan)
 			{
 				return(SearchLeviathans);
+			}
+			if (kind == TraderMaps.Kind.Village)
+			{
+				return(SearchVillages);
 			}
 			return((kind == TraderMaps.Kind.City) ? SearchCities : SearchLocations);
 		}
@@ -338,7 +343,7 @@ namespace VikingVillages
 				string offer = package.ReadString();
 				int search = package.ReadInt();
 				HashSet<string> names = new HashSet<string>(package.ReadString().Split(','));
-				List<Vector3> places = ((search == SearchLeviathans) ? Leviathans(names) : ((search == SearchCities) ? Cities(named) : Locations(names)));
+				List<Vector3> places = Search(search, names, village, named);
 				places.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(a, village).CompareTo(Utils.DistanceXZ(b, village)));
 				if (places.Count > PlacesSent)
 				{
@@ -473,6 +478,83 @@ namespace VikingVillages
 				{
 					places.Add(location.m_position);
 				}
+			}
+			return(places);
+		}
+
+		/// <summary>
+		/// Lists the places a map asks the server for
+		/// </summary>
+		/// <param name="search">What the server looks through (see SearchFor)</param>
+		/// <param name="names">The game's names of the locations or prefabs the map marks</param>
+		/// <param name="village">The trader's village's middle</param>
+		/// <param name="named">Each place's name and who gave it, by where it stands, added to</param>
+		/// <returns>Where they are</returns>
+		private static List<Vector3> Search(int search, HashSet<string> names, Vector3 village, Dictionary<Vector3, KeyValuePair<string, string>> named)
+		{
+			if (search == SearchLeviathans)
+			{
+				return(Leviathans(names));
+			}
+			if (search == SearchCities)
+			{
+				return(Cities(named));
+			}
+			return((search == SearchVillages) ? Villages(village, named) : Locations(names));
+		}
+
+		/// <summary>
+		/// Lists the villages within reach of a trader's village (see TraderMaps.InVillageReach) - every farm the world
+		/// plans whose village isn't left abandoned, where its generator stands once it's generated, and every village a
+		/// player started - noting each one's name, or for a farm not set up yet the name settled for it (see
+		/// VillagePlannedNames). Cities have a map of their own
+		/// </summary>
+		/// <param name="village">The trader's village's middle</param>
+		/// <param name="named">Each village's name and who gave it, by where it stands, added to</param>
+		/// <returns>Where they are</returns>
+		private static List<Vector3> Villages(Vector3 village, Dictionary<Vector3, KeyValuePair<string, string>> named)
+		{
+			List<Vector3> places = new List<Vector3>();
+			List<ZDO> generators = TravelPlanner.AllWithPrefab(VillagePaths.GeneratorPrefab);
+			foreach (Vector3 farm in FarmSpawns.PlannedFarms())
+			{
+				ZDO generator = generators.Find((ZDO zdo) => Utils.DistanceXZ(zdo.GetPosition(), farm) <= TravelPlanner.FarmMatch);
+				if (generator != null && generator.GetBool(VillagePaths.AbandonedKey))
+				{
+					continue;
+				}
+				// A village's Home pin stands at its generator, so a bought one is kept rather than doubled
+				Vector3 place = ((generator != null) ? generator.GetPosition() : farm);
+				if (!TraderMaps.InVillageReach(Utils.DistanceXZ(place, village)))
+				{
+					continue;
+				}
+				if (generator != null && VillageNames.At(generator, out string name, out string author))
+				{
+					named[place] = new KeyValuePair<string, string>(name, author);
+				}
+				else
+				{
+					string planned = VillagePlannedNames.For(farm);
+					if (planned != null)
+					{
+						named[place] = new KeyValuePair<string, string>(planned, "");
+					}
+				}
+				places.Add(place);
+			}
+			foreach (ZDO anchor in TravelPlanner.AllWithPrefab(VillageFounding.PrefabName))
+			{
+				Vector3 place = anchor.GetPosition();
+				if (!TraderMaps.InVillageReach(Utils.DistanceXZ(place, village)))
+				{
+					continue;
+				}
+				if (VillageNames.At(anchor, out string name, out string author))
+				{
+					named[place] = new KeyValuePair<string, string>(name, author);
+				}
+				places.Add(place);
 			}
 			return(places);
 		}
@@ -649,8 +731,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the game's pin type a map's places are pinned with - the boss pin, the house the mod pins villages' names
-		/// with (see VillageMapPins), or the small dot
+		/// Gets the game's pin type a map's places are pinned with - the boss pin, the house the mod pins villages' and
+		/// cities' names with (see VillageMapPins), or the small dot
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <returns>The pin type</returns>
@@ -660,7 +742,7 @@ namespace VikingVillages
 			{
 				return(Minimap.PinType.Boss);
 			}
-			return((offer.Pin == TraderMaps.Pin.City) ? Minimap.PinType.Icon1 : Minimap.PinType.Icon3);
+			return((offer.Pin == TraderMaps.Pin.City || offer.Pin == TraderMaps.Pin.Village) ? Minimap.PinType.Icon1 : Minimap.PinType.Icon3);
 		}
 
 		/// <summary>
@@ -765,7 +847,11 @@ namespace VikingVillages
 				if (offer.Kind == TraderMaps.Kind.City)
 				{
 					CityMapIcon.Apply(pin);
-					VillageMapPins.Note(place, name);
+					VillageMapPins.Note(place, name, true);
+				}
+				else if (offer.Kind == TraderMaps.Kind.Village)
+				{
+					VillageMapPins.Note(place, name, false);
 				}
 			}
 		}

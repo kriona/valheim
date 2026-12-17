@@ -22,7 +22,7 @@ What a wandering trader trades, and for how much. [EVENTS.md](EVENTS.md#wanderin
 
 ## Maps
 
-A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog, with no pin of yours within 30 meters of it. A trader's or boss's map goes by its marker alone, whether you've been there or not: it's for sale while the nearest has no marker of its kind on your map within 30 meters - the trader's camp icon, which the game shows for everyone once anyone has come near the camp, or the boss pin, as from a Vegvisir. The places are the ones nearest the village. Each player buys their own trader's and boss's maps, and buying one marks it and takes it off sale for you. Every other map - a dungeon's, the Fuling Villages, Tar Pits, a city's, the next biome's and the rest - is different: a wandering trader carries one copy of each a visit, and once any player has bought it, it's sold out for everyone until the next wandering trader comes. Two players buying the last copy at once each pay, and the one who was second gets their coins back.
+A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog, with no pin of yours within 30 meters of it. A trader's or boss's map goes by its marker alone, whether you've been there or not: it's for sale while the nearest has no marker of its kind on your map within 30 meters - the trader's camp icon, which the game shows for everyone once anyone has come near the camp, or the boss pin, as from a Vegvisir. The places are the ones nearest the village. Each player buys their own trader's and boss's maps, and buying one marks it and takes it off sale for you. Every other map - a dungeon's, the Fuling Villages, Tar Pits, a city's, a village's, the next biome's and the rest - is different: a wandering trader carries one copy of each a visit, and once any player has bought it, it's sold out for everyone until the next wandering trader comes. Two players buying the last copy at once each pay, and the one who was second gets their coins back.
 
 | Map | Village biomes | Marks | Price |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ A map marks places on your own map, and is only for sale while it has something 
 | Map: Fuling Villages | Plains | The 2 nearest you haven't found | 80 |
 | Map: Tar Pits | Plains | The 2 nearest you haven't found | 60 |
 | Map: *name* (City) | Every biome | The nearest of the world's 3 [cities](CITIES.md) you haven't found, built yet or not, sold by its name and pinned with its name and the city's icon, as a city is once you find it - a city not named yet is named as the map is offered, as it would be once it's built. Buying it has the city built in the background, so it's ready when you get there (see [Where Cities Stand](LOGIC.md#where-cities-stand)) | 100 |
+| Map: *name* (Village) | Every biome | The nearest village within 2000 meters you haven't found, other than the trader's own, sold by its name and pinned with its name and the Home pin, as a village is once you find it | 50 |
 | Map: Dvergr Outpost | Mistlands | The nearest you haven't found | 100 |
 | Map: Infested Mine | Mistlands | The nearest you haven't found | 120 |
 | Map: Putrid Hole | Ashlands | The nearest you haven't found | 120 |
@@ -61,7 +62,7 @@ A map marks places on your own map, and is only for sale while it has something 
 
 The game plans several camps for each trader and keeps only the first one that's placed - laid out as a player comes near it - taking away the rest. So buying a trader's map has the server lay out the ground around the camp it marks, out of anyone's sight, the way it does around every player, which places that camp for good. The game then shows its icon to every player, the way it does once a camp's found - with no name, and not one you can remove. When another of the trader's camps was placed first, you get your coins back and the map's off sale.
 
-Every other pin is the small dot but a boss's, named after the place, and like any pin you can remove it.
+A city's or village's pin is the one it gets once you find it, which you can't remove. Every other pin is the small dot but a boss's, named after the place, and like any pin you can remove it.
 
 ## What They Trade
 
