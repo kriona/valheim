@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// height or more from the last one it kept, so it gets one link a floor, but it goes through the hits in the order
 	/// the physics engine gives them, which isn't from the top down - so the ground under a house's raised floor can
 	/// come before the floor and keep it out, leaving the floor joined only where the hits happen to come in order, like
-	/// a barracks' ground floor joined only at one wall. FindGround does the same from the top down
+	/// a barracks' ground floor joined only at one wall. FindGround does the same from the top down, and leaves out a
+	/// floor with a wall standing on it at the edge (see Walled)
 	/// </summary>
 	internal static class NavmeshStitch
 	{
@@ -76,13 +77,48 @@ namespace VikingVillages
 					continue;
 				}
 				last = point.y;
-				if (((1 << found[i].collider.gameObject.layer) & water) != 0)
+				bool wet = (((1 << found[i].collider.gameObject.layer) & water) != 0);
+				if (wet)
 				{
 					point.y -= settings.m_swimDepth;
+				}
+				else if (Walled(point, pathfinding.m_layers.value))
+				{
+					continue;
 				}
 				hits.Add(point);
 			}
 		}
+
+		/// <summary>
+		/// Checks whether something solid stands on a floor where the tiles would be joined, like a wall or a shut door
+		/// built across the edge between them - the game would join the tiles right through it, under the navmesh each
+		/// side keeps back from it, so a creature's path would lead into the wall
+		/// </summary>
+		/// <param name="floor">The point on the floor</param>
+		/// <param name="layers">The layers the navmesh is built from</param>
+		/// <returns>True when something stands there</returns>
+		private static bool Walled(Vector3 floor, int layers)
+		{
+			if (terrainLayer < 0)
+			{
+				terrainLayer = LayerMask.NameToLayer("terrain");
+			}
+			int solid = ((terrainLayer >= 0) ? layers & ~(1 << terrainLayer) : layers);
+			return(Physics.CheckBox(floor + Vector3.up * WallLookLift, WallLookHalf, Quaternion.identity, solid, QueryTriggerInteraction.Ignore));
+		}
+
+		/// <summary>
+		/// The terrain's layer, left out of what counts as standing on a floor, or -1 until it's looked up
+		/// </summary>
+		private static int terrainLayer = -1;
+
+		/// <summary>
+		/// How far above a floor, and in a box how big, something has to stand to keep the tiles from being joined there,
+		/// in meters - from knee to head height, a little to either side of the edge
+		/// </summary>
+		private const float WallLookLift = 1f;
+		private static readonly Vector3 WallLookHalf = new Vector3(0.1f, 0.5f, 0.1f);
 
 		/// <summary>
 		/// Checks whether a surface hit looking down is kept as a floor to join the tiles at - a creature's height or

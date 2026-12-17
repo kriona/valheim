@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a Mountains or Plains village's stake wall is laid out - a ring with no gaps but its openings, open
+	/// Tests how a Mountains or Plains village's stake wall is laid out - a ring with no gaps, with a pair of gates
 	/// where paths cross it and at least every quarter of the way around, and straight along the backs of the pens
 	/// against it
 	/// </summary>
@@ -58,50 +58,95 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a wall with no paths through it still has at least four openings, with stake walls no more than
-		/// their length apart everywhere else
+		/// Gets the middle of each way in, between its two gates
+		/// </summary>
+		/// <param name="pieces">The stake walls and gates</param>
+		/// <returns>Each way in's middle, in order around the ring</returns>
+		private static List<Vector2> Ways(List<VillageStakeWall.Piece> pieces)
+		{
+			List<Vector2> gates = pieces.Where((VillageStakeWall.Piece piece) => piece.Gate).Select((VillageStakeWall.Piece piece) => piece.Center).OrderBy((Vector2 center) => VillageStakeWall.Angle(center)).ToList();
+			List<Vector2> ways = new List<Vector2>();
+			foreach (Vector2 gate in gates)
+			{
+				Vector2 partner = gates.Where((Vector2 other) => other != gate).OrderBy((Vector2 other) => Vector2.Distance(gate, other)).First();
+				Vector2 middle = (gate + partner) / 2f;
+				if (!ways.Exists((Vector2 way) => Vector2.Distance(way, middle) < 0.01f))
+				{
+					ways.Add(middle);
+				}
+			}
+			return(ways);
+		}
+
+		/// <summary>
+		/// Checks that a wall with no paths through it still has at least four ways in, each a pair of gates, with the
+		/// ring's stake walls and gates no more than a stake wall's length apart all around
 		/// </summary>
 		[Fact]
 		public void WallsWithoutPathsHaveFourWaysIn()
 		{
-			List<float> gaps = Gaps(LayWall(new List<VillageStakeWall.PenBack>()));
-			int openings = gaps.Count((float gap) => gap > VillageStakeWall.PieceLength + 0.01f);
-			Assert.True(openings >= 4, openings + " openings");
-			Assert.All(gaps.Where((float gap) => gap <= VillageStakeWall.PieceLength + 0.01f), (float gap) => Assert.True(gap > 1f));
+			List<VillageStakeWall.Piece> pieces = LayWall(new List<VillageStakeWall.PenBack>());
+			Assert.Equal(0, pieces.Count((VillageStakeWall.Piece piece) => piece.Gate) % 2);
+			Assert.True(Ways(pieces).Count >= 4, Ways(pieces).Count + " ways in");
+			Assert.All(Gaps(pieces), (float gap) => Assert.True(gap > 1f && gap <= VillageStakeWall.PieceLength + 0.01f, gap + " meters"));
 		}
 
 		/// <summary>
-		/// Checks that no stretch of wall runs more than a quarter of the way around between two openings
+		/// Checks that the ways in are never more than a quarter of the way around apart
 		/// </summary>
 		[Fact]
 		public void NoStretchRunsPastAQuarter()
 		{
-			List<VillageStakeWall.Piece> pieces = LayWall(new List<VillageStakeWall.PenBack>());
-			List<float> angles = pieces.Select((VillageStakeWall.Piece piece) => VillageStakeWall.Angle(piece.Center) * Mathf.Rad2Deg).OrderBy((float angle) => angle).ToList();
-			float run = 0f;
-			float longest = 0f;
-			for (int i = 0; i < angles.Count * 2; i++)
+			List<float> angles = Ways(LayWall(new List<VillageStakeWall.PenBack>())).Select((Vector2 way) => VillageStakeWall.Angle(way) * Mathf.Rad2Deg).OrderBy((float angle) => angle).ToList();
+			for (int i = 0; i < angles.Count; i++)
 			{
-				float step = angles[(i + 1) % angles.Count] - angles[i % angles.Count];
-				step = ((step < 0f) ? step + 360f : step);
-				run = ((step * Mathf.Deg2Rad * Radius > VillageStakeWall.PieceLength * 1.5f) ? 0f : run + step);
-				longest = Mathf.Max(longest, run);
+				float step = angles[(i + 1) % angles.Count] - angles[i];
+				step = ((step <= 0f) ? step + 360f : step);
+				Assert.True(step <= VillageStakeWall.MaxStretch + 0.01f, step + " degrees");
 			}
-			Assert.True(longest <= VillageStakeWall.MaxStretch + 1f, longest + " degrees");
 		}
 
 		/// <summary>
-		/// Checks that a path out of the village has no stake wall within PathClear of it, with the wall standing on
-		/// either side of it
+		/// Checks that a path out of the village runs through a way in, with no stake wall across it
 		/// </summary>
 		[Fact]
-		public void PathsRunThroughOpenings()
+		public void PathsRunThroughGates()
 		{
 			List<List<Vector2>> paths = new List<List<Vector2>> { new List<Vector2> { Vector2.zero, new Vector2(0f, Radius * 2f) } };
 			List<VillageStakeWall.Piece> pieces = VillageStakeWall.Lay(Radius, new List<VillageStakeWall.PenBack>(), paths, () => 0f);
-			Assert.All(pieces, (VillageStakeWall.Piece piece) => Assert.True(VillageStakeWall.DistanceToSegment(piece.Center, paths[0][0], paths[0][1]) >= VillageStakeWall.PathClear));
-			Assert.Contains(pieces, (VillageStakeWall.Piece piece) => piece.Center.y > 0f && piece.Center.x > 0f && piece.Center.x < VillageStakeWall.PathClear + VillageStakeWall.PieceLength);
-			Assert.Contains(pieces, (VillageStakeWall.Piece piece) => piece.Center.y > 0f && piece.Center.x < 0f && piece.Center.x > -VillageStakeWall.PathClear - VillageStakeWall.PieceLength);
+			Assert.Contains(Ways(pieces), (Vector2 way) => Mathf.Abs(way.x) < 0.01f && way.y > 0f);
+			Assert.All(pieces.Where((VillageStakeWall.Piece piece) => !piece.Gate), (VillageStakeWall.Piece piece) => Assert.True(VillageStakeWall.DistanceToSegment(piece.Center, paths[0][0], paths[0][1]) >= VillageStakeWall.GateWidth / 2f, piece.Center + " is on the path"));
+		}
+
+		/// <summary>
+		/// Checks that a path is found crossing the ring once for each time it runs through it, at where it does
+		/// </summary>
+		[Fact]
+		public void FindsWherePathsCrossTheRing()
+		{
+			List<Vector2> through = new List<Vector2> { new Vector2(-Radius * 2f, 0f), new Vector2(0f, 0f), new Vector2(Radius * 2f, 0f) };
+			List<Vector2> inside = new List<Vector2> { new Vector2(-5f, 0f), new Vector2(5f, 3f) };
+			List<float> crossings = VillageStakeWall.Crossings(Radius, new List<List<Vector2>> { through, inside });
+			Assert.Equal(2, crossings.Count);
+			Assert.Contains(crossings, (float angle) => Mathf.Abs(angle - Mathf.PI) < 0.001f);
+			Assert.Contains(crossings, (float angle) => angle < 0.001f || angle > 2f * Mathf.PI - 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that each pair of gates has its posts on its outer sides, so their leaves meet in the middle
+		/// </summary>
+		[Fact]
+		public void GatePostsStandOnTheOuterSides()
+		{
+			List<VillageStakeWall.Piece> gates = LayWall(new List<VillageStakeWall.PenBack>()).Where((VillageStakeWall.Piece piece) => piece.Gate).ToList();
+			foreach (VillageStakeWall.Piece gate in gates)
+			{
+				VillageStakeWall.Piece partner = gates.Where((VillageStakeWall.Piece other) => other.Center != gate.Center).OrderBy((VillageStakeWall.Piece other) => Vector2.Distance(gate.Center, other.Center)).First();
+				Assert.Equal(VillageStakeWall.GateWidth / 2f, Vector2.Distance(gate.Center, partner.Center), 2);
+				Vector3 post = FarmPlots.Turn(new Vector3(1f, 0f, 0f), gate.Yaw);
+				Vector2 outward = gate.Center - partner.Center;
+				Assert.True(post.x * outward.x + post.z * outward.y > 0f, "the gate at " + gate.Center + " has its post toward its partner");
+			}
 		}
 
 		/// <summary>
@@ -150,6 +195,8 @@ namespace VikingVillages.Tests
 			VillageStakeWall.PenBack pen = PenAt(0f, new Vector2(6f, 6f));
 			List<VillageStakeWall.Piece> pieces = LayWall(new List<VillageStakeWall.PenBack> { pen });
 			Assert.Equal(6, pieces.Count((VillageStakeWall.Piece piece) => piece.PenBack));
+			float corner = Mathf.Asin(6f / Radius) * Mathf.Rad2Deg;
+			Assert.DoesNotContain(pieces, (VillageStakeWall.Piece piece) => piece.Gate && Mathf.Abs(Mathf.DeltaAngle(VillageStakeWall.Angle(piece.Center) * Mathf.Rad2Deg, 0f)) < corner);
 		}
 
 		/// <summary>
@@ -158,7 +205,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StakeWallsTurnAlongTheRing()
 		{
-			foreach (VillageStakeWall.Piece piece in LayWall(new List<VillageStakeWall.PenBack>()))
+			foreach (VillageStakeWall.Piece piece in LayWall(new List<VillageStakeWall.PenBack>()).Where((VillageStakeWall.Piece wall) => !wall.Gate))
 			{
 				Vector3 inward = FarmPlots.Turn(new Vector3(0f, 0f, 1f), piece.Yaw);
 				Vector2 toMiddle = -piece.Center.normalized;

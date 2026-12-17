@@ -6,10 +6,10 @@ namespace VikingVillages
 	/// <summary>
 	/// The stake wall around a Mountains or Plains village, in place of the game's scattered fence sections - a ring of
 	/// stake walls where its fence stands, running straight along the back of each pen put up against it (see
-	/// FarmPens.PlaceAgainstWall), which has no fence of its own there. It's open wherever a path runs through it, and
-	/// at the least every quarter of the way around, so the Vikings, their carts and anyone coming to the village have a
-	/// way in. It's built along with the village's paths, and the Vikings repair and rebuild it as one of the village's
-	/// own pieces
+	/// FarmPens.PlaceAgainstWall), which has no fence of its own there. A pair of wooden gates, standing open, closes
+	/// each way in - wherever a path runs through it, and at the least every quarter of the way around - so the
+	/// Vikings, their carts and anyone coming to the village can get in. It's built along with the village's paths, and
+	/// the Vikings repair and rebuild it as one of the village's own pieces
 	/// </summary>
 	internal static class VillageStakeWall
 	{
@@ -21,21 +21,28 @@ namespace VikingVillages
 		internal const float HalfThickness = 0.2f;
 
 		/// <summary>
-		/// How far a stake wall's middle has to be from a path for it to be put up, in meters - leaving an opening four
-		/// meters wide where a path crosses the wall
+		/// The wooden gate the wall's ways in are closed with, two side by side, each with its post on its outer side, how
+		/// wide the pair is, and how far above the ground its middle stands, in meters
 		/// </summary>
-		internal const float PathClear = 2f;
+		internal const string GatePrefab = FarmFields.WallGatePrefab;
+		internal const float GateWidth = 4f;
+		private const float GateLift = 1f;
 
 		/// <summary>
-		/// The most of the way around, in degrees, the wall runs between two openings - an opening is made in the middle
-		/// of any longer stretch, so the village has at least four ways in
+		/// The most of the way around, in degrees, between the middles of two ways in - one is made in the middle of any
+		/// longer stretch, so the village has at least four
 		/// </summary>
 		internal const float MaxStretch = 90f;
 
 		/// <summary>
-		/// How far an opening made in a long stretch reaches either side of its middle, in meters
+		/// The least room between two ways in, in meters - two closer than that are made one, halfway between them
 		/// </summary>
-		internal const float OpeningHalf = 2f;
+		private const float GateSpacing = GateWidth + PieceLength;
+
+		/// <summary>
+		/// The most times a way in is moved past a pen's back, or the stretches are looked over for one too long
+		/// </summary>
+		private const int MaxTries = 16;
 
 		/// <summary>
 		/// How far below the lowest ground under a stake wall it's set, in meters, so it stands in the ground all along
@@ -52,14 +59,16 @@ namespace VikingVillages
 		private const float ClearLift = 0.4f;
 
 		/// <summary>
-		/// A stake wall to put up - where its middle stands, in meters east and north of the village's middle, which way
-		/// it's turned, in degrees about the vertical, and whether it's along the back of a pen, which is never left out
+		/// A stake wall or gate to put up - where its middle stands, in meters east and north of the village's middle,
+		/// which way it's turned, in degrees about the vertical, whether it's along the back of a pen, which is never left
+		/// out, and whether it's one of the two gates of a way in
 		/// </summary>
 		internal struct Piece
 		{
 			public Vector2 Center;
 			public float Yaw;
 			public bool PenBack;
+			public bool Gate;
 		}
 
 		/// <summary>
@@ -105,20 +114,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out the stake walls of a village's wall - along the back of each pen against it, and around the rest of
-		/// the ring in pieces no longer than PieceLength apart, leaving out those within PathClear of a path and enough
-		/// more that it never runs more than MaxStretch between openings. A pen's are never left out
+		/// Lays out the stake walls and gates of a village's wall - stake walls along the back of each pen against it, a
+		/// way in of two gates wherever a path crosses the ring and in the middle of any stretch longer than MaxStretch,
+		/// and stake walls around the rest of the ring no more than PieceLength apart. A way in that would fall on a pen's
+		/// back moves just past the pen
 		/// </summary>
 		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
 		/// <param name="pens">The pens against the wall</param>
 		/// <param name="paths">The village's paths, each a line of points in meters east and north of its middle</param>
-		/// <param name="openingAt">Picks where around the wall the first opening goes, when no path crosses it, in radians
+		/// <param name="openingAt">Picks where around the wall the first way in goes, when no path crosses it, in radians
 		/// counterclockwise from the east</param>
-		/// <returns>The stake walls</returns>
+		/// <returns>The stake walls and gates</returns>
 		internal static List<Piece> Lay(float radius, List<PenBack> pens, List<List<Vector2>> paths, System.Func<float> openingAt)
 		{
 			List<Piece> pieces = new List<Piece>();
-			List<Span> taken = new List<Span>();
+			List<Span> penSpans = new List<Span>();
+			List<Span> penBacks = new List<Span>();
 			foreach (PenBack pen in pens)
 			{
 				int count = Mathf.Max(1, Mathf.RoundToInt(2f * pen.Half.y / PieceLength));
@@ -139,7 +150,26 @@ namespace VikingVillages
 					a = b;
 					b = swap;
 				}
-				AddSpan(taken, a, b);
+				AddSpan(penSpans, a, b);
+				penBacks.Add(new Span { From = a, To = b });
+			}
+			float gateHalf = Mathf.Asin(Mathf.Min(1f, GateWidth / 2f / radius));
+			float spacing = GateSpacing / radius;
+			List<float> ways = new List<float>();
+			foreach (float crossing in Crossings(radius, paths))
+			{
+				AddWay(ways, ClearOfPens(crossing, gateHalf, penBacks), spacing);
+			}
+			if (ways.Count == 0)
+			{
+				ways.Add(ClearOfPens(Wrap(openingAt()), gateHalf, penBacks));
+			}
+			SplitLongStretches(ways, gateHalf, spacing, penBacks);
+			List<Span> taken = new List<Span>(penSpans);
+			foreach (float way in ways)
+			{
+				AddSpan(taken, Wrap(way - gateHalf), Wrap(way + gateHalf));
+				pieces.AddRange(Gates(radius, way, gateHalf));
 			}
 			foreach (Span free in Complement(taken))
 			{
@@ -157,135 +187,161 @@ namespace VikingVillages
 					pieces.Add(new Piece { Center = center, Yaw = -angle * Mathf.Rad2Deg - 90f });
 				}
 			}
-			pieces.RemoveAll((Piece piece) => !piece.PenBack && NearPath(piece.Center, paths));
-			OpenLongStretches(pieces, radius, openingAt);
 			return(pieces);
 		}
 
 		/// <summary>
-		/// Leaves out the stake walls in the middle of each stretch of the wall that runs more than MaxStretch between
-		/// openings, as many times as it takes - or, when the wall has no opening at all, at the spot openingAt picks
-		/// first. An opening that would fall on a pen's back moves just past the pen
+		/// Finds where a village's paths cross its wall's ring
 		/// </summary>
-		/// <param name="pieces">The stake walls, which those left out are taken from</param>
 		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
-		/// <param name="openingAt">Picks where the first opening goes, in radians counterclockwise from the east</param>
-		private static void OpenLongStretches(List<Piece> pieces, float radius, System.Func<float> openingAt)
+		/// <param name="paths">The paths, each a line of points in meters east and north of the middle</param>
+		/// <returns>Each crossing's angle around the ring, in radians counterclockwise from the east</returns>
+		internal static List<float> Crossings(float radius, List<List<Vector2>> paths)
 		{
-			// Stake walls stand at most PieceLength apart, so a wider step between two is an opening
-			float spacing = PieceLength * 1.5f / radius;
-			// Each pass opens the wall once - the first opening, then halving the longest stretch each time
-			int passes = Mathf.CeilToInt(360f / MaxStretch) + 1;
-			for (int pass = 0; pass < passes && pieces.Count > 0; pass++)
-			{
-				List<float> angles = pieces.ConvertAll((Piece piece) => Angle(piece.Center));
-				angles.Sort();
-				float at;
-				if (!WidestStretch(angles, spacing, out float from, out float length))
-				{
-					at = openingAt();
-				}
-				else if (length <= MaxStretch * Mathf.Deg2Rad)
-				{
-					return;
-				}
-				else
-				{
-					at = from + length / 2f;
-				}
-				Open(pieces, radius, at);
-			}
-		}
-
-		/// <summary>
-		/// Finds the longest stretch of the wall between two openings - gaps between stake walls wider than spacing
-		/// </summary>
-		/// <param name="angles">Each stake wall's angle around the ring, sorted, in radians</param>
-		/// <param name="spacing">The widest step between two stake walls that isn't an opening, in radians</param>
-		/// <param name="from">Set to where the longest stretch starts, in radians</param>
-		/// <param name="length">Set to how far around it runs, in radians</param>
-		/// <returns>False when the wall has no opening</returns>
-		private static bool WidestStretch(List<float> angles, float spacing, out float from, out float length)
-		{
-			from = 0f;
-			length = 0f;
-			List<int> gaps = new List<int>();
-			for (int i = 0; i < angles.Count; i++)
-			{
-				float next = ((i + 1 < angles.Count) ? angles[i + 1] : angles[0] + 2f * Mathf.PI);
-				if (next - angles[i] > spacing)
-				{
-					gaps.Add(i);
-				}
-			}
-			if (gaps.Count == 0)
-			{
-				return(false);
-			}
-			for (int g = 0; g < gaps.Count; g++)
-			{
-				// From the stake wall just past this opening to the last before the next
-				int start = (gaps[g] + 1) % angles.Count;
-				int end = gaps[(g + 1) % gaps.Count];
-				float startAngle = angles[start];
-				float endAngle = angles[end];
-				float run = endAngle - startAngle;
-				while (run < 0f)
-				{
-					run += 2f * Mathf.PI;
-				}
-				if (run > length)
-				{
-					length = run;
-					from = startAngle;
-				}
-			}
-			return(true);
-		}
-
-		/// <summary>
-		/// Leaves out the stake walls within OpeningHalf of a spot on the wall, moving the spot just past a pen's back
-		/// when it falls on one, since a pen's are never left out
-		/// </summary>
-		/// <param name="pieces">The stake walls</param>
-		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
-		/// <param name="at">The spot, in radians counterclockwise from the east</param>
-		private static void Open(List<Piece> pieces, float radius, float at)
-		{
-			float reach = (OpeningHalf + PieceLength / 2f) / radius;
-			for (int tries = 0; tries < pieces.Count; tries++)
-			{
-				int pen = pieces.FindIndex((Piece piece) => piece.PenBack && Mathf.Abs(Mathf.DeltaAngle(Angle(piece.Center) * Mathf.Rad2Deg, at * Mathf.Rad2Deg)) * Mathf.Deg2Rad < reach);
-				if (pen < 0)
-				{
-					break;
-				}
-				at += reach;
-			}
-			pieces.RemoveAll((Piece piece) => !piece.PenBack && Mathf.Abs(Mathf.DeltaAngle(Angle(piece.Center) * Mathf.Rad2Deg, at * Mathf.Rad2Deg)) * Mathf.Deg2Rad < reach);
-		}
-
-		/// <summary>
-		/// Checks whether a point is within PathClear of any of a village's paths
-		/// </summary>
-		/// <param name="point">The point, in meters east and north of the village's middle</param>
-		/// <param name="paths">The paths, each a line of points</param>
-		/// <returns>True when it is</returns>
-		private static bool NearPath(Vector2 point, List<List<Vector2>> paths)
-		{
+			List<float> crossings = new List<float>();
 			foreach (List<Vector2> path in paths)
 			{
-				for (int i = 0; i < path.Count; i++)
+				for (int i = 0; i + 1 < path.Count; i++)
 				{
 					Vector2 a = path[i];
-					Vector2 b = ((i + 1 < path.Count) ? path[i + 1] : a);
-					if (DistanceToSegment(point, a, b) < PathClear)
+					Vector2 d = path[i + 1] - a;
+					float qa = Vector2.Dot(d, d);
+					float qb = 2f * Vector2.Dot(a, d);
+					float qc = Vector2.Dot(a, a) - radius * radius;
+					float discriminant = qb * qb - 4f * qa * qc;
+					if (qa <= 0f || discriminant < 0f)
 					{
-						return(true);
+						continue;
+					}
+					float root = Mathf.Sqrt(discriminant);
+					foreach (float t in new float[] { (-qb - root) / (2f * qa), (-qb + root) / (2f * qa) })
+					{
+						// A crossing right at a point between two stretches is the next stretch's, so it's found once
+						if (t >= 0f && t < 1f)
+						{
+							crossings.Add(Angle(a + d * t));
+						}
 					}
 				}
 			}
-			return(false);
+			return(crossings);
+		}
+
+		/// <summary>
+		/// Adds a way in to the wall, or makes it one with a way in already within spacing of it, halfway between them
+		/// </summary>
+		/// <param name="ways">The ways in, each its middle's angle around the ring, in radians</param>
+		/// <param name="at">The new way in's angle, in radians</param>
+		/// <param name="spacing">The least room between two ways in, in radians</param>
+		private static void AddWay(List<float> ways, float at, float spacing)
+		{
+			for (int i = 0; i < ways.Count; i++)
+			{
+				float delta = Mathf.DeltaAngle(ways[i] * Mathf.Rad2Deg, at * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+				if (Mathf.Abs(delta) < spacing)
+				{
+					ways[i] = Wrap(ways[i] + delta / 2f);
+					return;
+				}
+			}
+			ways.Add(at);
+		}
+
+		/// <summary>
+		/// Moves a way in that would fall on a pen's back just past the pen, on whichever side it's nearer
+		/// </summary>
+		/// <param name="at">The way in's angle around the ring, in radians</param>
+		/// <param name="gateHalf">How far the way in reaches either side of its middle, in radians</param>
+		/// <param name="penBacks">The stretch of the ring along each pen's back, whole, ending before it starts when it
+		/// runs past the east</param>
+		/// <returns>Its angle clear of the pens, in radians</returns>
+		private static float ClearOfPens(float at, float gateHalf, List<Span> penBacks)
+		{
+			for (int tries = 0; tries < MaxTries; tries++)
+			{
+				bool moved = false;
+				foreach (Span span in penBacks)
+				{
+					float length = Wrap(span.To - span.From);
+					float middle = Wrap(span.From + length / 2f);
+					float reach = length / 2f + gateHalf;
+					float delta = Mathf.DeltaAngle(middle * Mathf.Rad2Deg, at * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+					if (Mathf.Abs(delta) < reach)
+					{
+						at = Wrap(middle + ((delta >= 0f) ? reach + 0.001f : -reach - 0.001f));
+						moved = true;
+					}
+				}
+				if (!moved)
+				{
+					break;
+				}
+			}
+			return(at);
+		}
+
+		/// <summary>
+		/// Adds a way in to the middle of each stretch of the ring longer than MaxStretch between two ways in, as many
+		/// times as it takes
+		/// </summary>
+		/// <param name="ways">The ways in, at least one, each its middle's angle around the ring, in radians</param>
+		/// <param name="gateHalf">How far a way in reaches either side of its middle, in radians</param>
+		/// <param name="spacing">The least room between two ways in, in radians</param>
+		/// <param name="penBacks">The stretch of the ring along each pen's back, whole (see ClearOfPens)</param>
+		private static void SplitLongStretches(List<float> ways, float gateHalf, float spacing, List<Span> penBacks)
+		{
+			for (int tries = 0; tries < MaxTries; tries++)
+			{
+				ways.Sort();
+				float longest = 0f;
+				float from = 0f;
+				for (int i = 0; i < ways.Count; i++)
+				{
+					float next = ((i + 1 < ways.Count) ? ways[i + 1] : ways[0] + 2f * Mathf.PI);
+					if (next - ways[i] > longest)
+					{
+						longest = next - ways[i];
+						from = ways[i];
+					}
+				}
+				if (longest <= MaxStretch * Mathf.Deg2Rad)
+				{
+					return;
+				}
+				AddWay(ways, ClearOfPens(Wrap(from + longest / 2f), gateHalf, penBacks), spacing);
+			}
+		}
+
+		/// <summary>
+		/// Lays out the two gates of a way in, side by side across it, each with its post on its outer side so their
+		/// leaves meet in the middle
+		/// </summary>
+		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
+		/// <param name="at">The way in's middle, in radians counterclockwise from the east</param>
+		/// <param name="gateHalf">How far it reaches either side of its middle, in radians</param>
+		/// <returns>The gates</returns>
+		private static List<Piece> Gates(float radius, float at, float gateHalf)
+		{
+			Vector2 from = new Vector2(Mathf.Cos(at - gateHalf), Mathf.Sin(at - gateHalf)) * radius;
+			Vector2 to = new Vector2(Mathf.Cos(at + gateHalf), Mathf.Sin(at + gateHalf)) * radius;
+			float yaw = -at * Mathf.Rad2Deg - 90f;
+			// A gate's post is on its own right, which the gate nearer from is turned around to put on its outer side
+			return(new List<Piece>
+			{
+				new Piece { Center = Vector2.Lerp(from, to, 0.25f), Yaw = yaw + 180f, Gate = true },
+				new Piece { Center = Vector2.Lerp(from, to, 0.75f), Yaw = yaw, Gate = true }
+			});
+		}
+
+		/// <summary>
+		/// Brings an angle around the ring into 0 to two pi radians
+		/// </summary>
+		/// <param name="angle">The angle, in radians</param>
+		/// <returns>The same angle, from 0 to two pi</returns>
+		private static float Wrap(float angle)
+		{
+			float full = 2f * Mathf.PI;
+			return(((angle % full) + full) % full);
 		}
 
 		/// <summary>
@@ -371,8 +427,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts up a village's stake wall once its ground is reshaped and its pens built (see Lay) - each stake wall set
-		/// into the ground under it, those but a pen's left out where they'd stand in the water or in a building, and
-		/// the log saying what each building in the way was
+		/// into the ground under it, and each gate standing on it, open into the village so the Vikings, their carts and
+		/// visitors walk through. Those but a pen's are left out where they'd stand in the water or in a building, and
+		/// the log says what each building in the way was
 		/// </summary>
 		/// <param name="farm">The village's middle</param>
 		/// <param name="radius">How far its wall stands from its middle, in meters</param>
@@ -381,9 +438,10 @@ namespace VikingVillages
 		public static void Build(Vector3 farm, float radius, List<FarmPens.Pen> pens, List<List<Vector3>> legs)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(Prefab);
-			if (prefab == null)
+			GameObject gatePrefab = ZNetScene.instance.GetPrefab(GatePrefab);
+			if (prefab == null || gatePrefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + Prefab + " prefab to wall the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + Prefab + " or " + GatePrefab + " prefab to wall the village at " + farm.ToString("F0"));
 				return;
 			}
 			if (radius <= 0f)
@@ -403,6 +461,7 @@ namespace VikingVillages
 			List<Piece> pieces = Lay(radius, backs, paths, () => Random.Range(0f, 2f * Mathf.PI));
 			float water = ZoneSystem.instance.m_waterLevel;
 			int built = 0;
+			int gates = 0;
 			int wet = 0;
 			Dictionary<string, int> blockedBy = new Dictionary<string, int>();
 			foreach (Piece piece in pieces)
@@ -426,6 +485,12 @@ namespace VikingVillages
 						continue;
 					}
 				}
+				if (piece.Gate)
+				{
+					OpenInward(Object.Instantiate(gatePrefab, new Vector3(center.x, ground + GateLift, center.z), rotation), farm);
+					gates++;
+					continue;
+				}
 				VillageRecords.MarkBuilt(Object.Instantiate(prefab, center, rotation));
 				built++;
 			}
@@ -436,7 +501,24 @@ namespace VikingVillages
 				blocked += entry.Value;
 				blockers.Add(entry.Value + " by " + entry.Key);
 			}
-			Plugin.Log.LogInfo("Put up " + built + " stake walls " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
+			Plugin.Log.LogInfo("Put up " + built + " stake walls and " + gates + " gates " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
+		}
+
+		/// <summary>
+		/// Notes a gate of the wall as the village's own and opens it, swinging into the village the way the game opens a
+		/// door away from someone standing outside it
+		/// </summary>
+		/// <param name="gate">The gate, just put up</param>
+		/// <param name="farm">The village's middle</param>
+		private static void OpenInward(GameObject gate, Vector3 farm)
+		{
+			VillageRecords.MarkBuilt(gate);
+			Door door = gate.GetComponent<Door>();
+			if (door == null || door.m_nview == null || !door.m_nview.IsValid())
+			{
+				return;
+			}
+			door.m_nview.GetZDO().Set(ZDOVars.s_state, CityGates.SwingInState(gate.transform.forward, gate.transform.position, farm));
 		}
 
 		/// <summary>
@@ -445,8 +527,8 @@ namespace VikingVillages
 		private static int blockMask;
 
 		/// <summary>
-		/// Finds the building piece standing where a stake wall would go - but not another stake wall or a piece of a
-		/// pen's fence, wall or gate, which the wall meets at a pen's back corners
+		/// Finds the building piece standing where a stake wall or gate would go - but not another of the wall's stake
+		/// walls or gates, or a piece of a pen's fence, wall or gate, which the wall meets at a pen's back corners
 		/// </summary>
 		/// <param name="foot">Where the stake wall's foot would stand</param>
 		/// <param name="rotation">Which way it would be turned</param>
@@ -463,7 +545,7 @@ namespace VikingVillages
 				ZNetView view = collider.GetComponentInParent<ZNetView>();
 				GameObject root = ((view != null) ? view.gameObject : collider.gameObject);
 				string name = Utils.GetPrefabName(root);
-				if (name == Prefab || pens.Exists((FarmPens.Pen pen) => FarmPens.OnFence(pen, root.transform.position)))
+				if (name == Prefab || name == GatePrefab || pens.Exists((FarmPens.Pen pen) => FarmPens.OnFence(pen, root.transform.position)))
 				{
 					continue;
 				}

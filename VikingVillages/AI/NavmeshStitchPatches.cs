@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Has the game find the floors it joins two navmesh tiles at from the top down, so a house's raised floor isn't
-	/// left unjoined by the ground under it (see NavmeshStitch)
+	/// left unjoined by the ground under it, and never under a wall (see NavmeshStitch)
 	/// </summary>
 	[HarmonyPatch(typeof(Pathfinding), nameof(Pathfinding.FindGround))]
 	public static class NavmeshStitchPatch
