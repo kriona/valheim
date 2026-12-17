@@ -190,8 +190,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works on the camps players asked to settle, on the server - answering each once it's placed, or once it can't
-		/// be: taken away for another of its trader's camps, or its zone not laid out within PlaceTimeout
+		/// Works on the camps players asked to settle, on the server - answering each once it's placed, and showing it on
+		/// every player's map (see CampIcons.Reveal), or once it can't be: taken away for another of its trader's camps,
+		/// or its zone not laid out within PlaceTimeout
 		/// </summary>
 		public static void Update()
 		{
@@ -204,7 +205,11 @@ namespace VikingVillages
 					continue;
 				}
 				placing.RemoveAt(i);
-				if (placed != true)
+				if (placed == true)
+				{
+					CampIcons.Reveal(camp.Place);
+				}
+				else
 				{
 					Plugin.Log.LogWarning("Trader: " + camp.Name + " at " + camp.Place.ToString("F0") + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
 				}
@@ -659,8 +664,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Shows a trader's camp on the local player's map until the game shows its own icon there, which it does for
-		/// every player once the server says the camp is placed - the camp's icon at double size, with no name, and not
-		/// saved with their map, like the game's own
+		/// every player once the server says the camp is found, as buying its map does (see CampIcons) - the camp's icon
+		/// at double size, with no name, and not saved with their map, like the game's own
 		/// </summary>
 		/// <param name="location">The game's name of the camp's location</param>
 		/// <param name="place">Where it is</param>

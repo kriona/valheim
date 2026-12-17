@@ -101,7 +101,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Ends what the mod had going and takes away what it showed and added - its windows closed, with what was handed
-		/// over for a trade still waiting on its answer given back, everything it shows on screen and on the map, its
+		/// over for a trade still waiting on its answer given back, everything it shows on screen and on the map, the
+		/// trader camps it kept off the map shown again (see CampIcons), its
 		/// villages' player base areas, its parts on the game's players, animals, portals, boats and carts, its lines in
 		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires, the hover
 		/// text and the fog and mist (see MistCommand), and the Viking by the main menu's fire (see MenuViking) - stops
@@ -128,6 +129,7 @@ namespace VikingVillages
 			VillageMapPins.HideAll();
 			TravelMapPins.Clear();
 			TraderMapSearch.RemoveShownCamps();
+			CampIcons.Resend();
 			VikingPvpTip.RemoveAll();
 			VillageBases.RemoveAll();
 			VillageFireSound.ReleaseAll();
@@ -170,8 +172,8 @@ namespace VikingVillages
 		/// Finds again what loaded while the mod was off and sets it up as its patches would have as it loaded - its parts
 		/// on the game's players, animals, portals, boats and carts, what lets a player talk to the Dvergr, its lines in
 		/// the traders' and Dvergr's talk and Hugin's tips, the fires, doors, beds, objects the vikings look through (see LoadedObjects), corpses and leviathans it
-		/// keeps track of, and the local player's name,
-		/// which no viking takes. The rest comes back through the plugin's Update
+		/// keeps track of, the trader camps no player has found taken off the map again (see CampIcons), and the local
+		/// player's name, which no viking takes. The rest comes back through the plugin's Update
 		/// </summary>
 		private static void TurnOn()
 		{
@@ -192,6 +194,7 @@ namespace VikingVillages
 			DvergrTraderLook.AddToLoaded();
 			TraderSpeech.AddToLoaded();
 			VikingPvpTip.PutBack();
+			CampIcons.Resend();
 			if (Player.m_localPlayer != null)
 			{
 				VikingNames.NotePlayer(Player.m_localPlayer);

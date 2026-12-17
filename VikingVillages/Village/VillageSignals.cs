@@ -129,6 +129,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZDOID, ZDOID, int>(ForageBonusRpc, OnForageBonus);
 			lastDistress.Clear();
 			lastPieceDistress.Clear();
+			CampIcons.Forget();
 			ThreatHeard.Clear();
 			QuietMonsters.Clear();
 		}
