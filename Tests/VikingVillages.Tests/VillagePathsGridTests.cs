@@ -785,5 +785,25 @@ namespace VikingVillages.Tests
 			Assert.True(grid.TryGetChange(new Vector3(30f, 0f, 45f), out float outside));
 			Assert.Equal(0f, outside, 3);
 		}
+
+		/// <summary>
+		/// Checks that the log of why no spot is open for a fire says what ruled the spots out - the water when the ground
+		/// is all under it, and the ground rising and falling too far on a steady slope, with how far at the flattest
+		/// </summary>
+		[Fact]
+		public void SaysWhyNoSpotIsOpen()
+		{
+			VillagePaths.Grid flooded = Ground(20, (float x, float z) => Wet);
+			Assert.False(flooded.FindOpenSpot(new Vector3(10f, 0f, 10f), 2.5f, 0f, 30f, 2f, out Vector3 _, out float _));
+			string wet = flooded.WhyNoOpenSpot(new Vector3(10f, 0f, 10f), 2.5f, 0f, 30f, 2f);
+			Assert.Contains("in the water", wet);
+			Assert.DoesNotContain("uneven", wet);
+			VillagePaths.Grid slope = Ground(20, (float x, float z) => x + 1f);
+			Assert.False(slope.FindOpenSpot(new Vector3(10f, 0f, 10f), 2.5f, 0f, 30f, 2f, out Vector3 _, out float _));
+			string steep = slope.WhyNoOpenSpot(new Vector3(10f, 0f, 10f), 2.5f, 0f, 30f, 2f);
+			Assert.Contains("on uneven ground", steep);
+			Assert.Contains("rising and falling 6.00m", steep);
+			Assert.DoesNotContain("in the water", steep);
+		}
 	}
 }

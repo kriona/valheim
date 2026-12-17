@@ -929,7 +929,7 @@ namespace VikingVillages
 			bool flatten = false;
 			if (!hasFire && !FindFireSpot(grid, farm, out fireSpot, out flatten))
 			{
-				Abandon(zdo, farm, min, max);
+				Abandon(zdo, farm, min, max, grid.WhyNoOpenSpot(farm, BonfireRadius, 0f, BonfireSearch, FlattenLimit));
 				yield break;
 			}
 			yield return(true);
@@ -1169,7 +1169,8 @@ namespace VikingVillages
 		/// <param name="farm">Where the generator stands</param>
 		/// <param name="min">The lowest corner of the area its paths would have been laid across</param>
 		/// <param name="max">The highest corner of it</param>
-		private static void Abandon(ZDO generator, Vector3 farm, Vector3 min, Vector3 max)
+		/// <param name="why">Why no ground was open for its bonfire, for the log (see Grid.WhyNoOpenSpot)</param>
+		private static void Abandon(ZDO generator, Vector3 farm, Vector3 min, Vector3 max, string why)
 		{
 			generator.Set(AbandonedKey, true);
 			List<ZDO> zdos = new List<ZDO>();
@@ -1195,7 +1196,7 @@ namespace VikingVillages
 				}
 				removed++;
 			}
-			Plugin.Log.LogWarning("Found no open ground for a bonfire near " + farm.ToString("F0") + ", so the farm stays abandoned - took away its " + removed + " vikings");
+			Plugin.Log.LogWarning("Found no open ground for a bonfire near " + farm.ToString("F0") + ", so the farm stays abandoned - took away its " + removed + " vikings. Ground ruled out, " + why);
 		}
 
 		/// <summary>

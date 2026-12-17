@@ -1011,11 +1011,43 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			private bool IsOpen(int cell, int reach, float flatness, out float level)
 			{
+				return(Openness(cell, reach, flatness, out level, out float _) == SpotTrouble.None);
+			}
+
+			/// <summary>
+			/// What keeps the ground around a cell from being open and flat enough (see IsOpen), the first one found
+			/// </summary>
+			internal enum SpotTrouble
+			{
+				None,
+				Water,
+				Built,
+				Crowding,
+				Clutter,
+				Path,
+				Uneven,
+				Fenced,
+				TooClose
+			}
+
+			/// <summary>
+			/// Works out what keeps the ground around a cell from being open and flat enough, if anything - water, what
+			/// stands there or is kept clear, the room kept around it, clutter, a path, or ground rising and falling too far
+			/// </summary>
+			/// <param name="cell">The cell</param>
+			/// <param name="reach">How many cells around it to check</param>
+			/// <param name="flatness">The most the ground can rise and fall, in meters</param>
+			/// <param name="level">Halfway between the ground's highest and lowest points</param>
+			/// <param name="rise">How far the ground rises and falls there, in meters, or 0 when something else is in the way</param>
+			/// <returns>What's in the way, or SpotTrouble.None when it's open</returns>
+			private SpotTrouble Openness(int cell, int reach, float flatness, out float level, out float rise)
+			{
 				int cx = cell % width;
 				int cz = cell / width;
 				float low = float.MaxValue;
 				float high = float.MinValue;
 				level = heights[cell];
+				rise = 0f;
 				for (int z = cz - reach; z <= cz + reach; z++)
 				{
 					for (int x = cx - reach; x <= cx + reach; x++)
@@ -1025,16 +1057,124 @@ namespace VikingVillages
 							continue;
 						}
 						int index = z * width + x;
-						if (blocked[index] || extra[index] > 0f || onPath[index])
+						if (wet[index] && blocked[index])
 						{
-							return(false);
+							return(SpotTrouble.Water);
+						}
+						if (blocked[index])
+						{
+							return(SpotTrouble.Built);
+						}
+						if (extra[index] >= ClearanceCost)
+						{
+							return(SpotTrouble.Crowding);
+						}
+						if (extra[index] > 0f)
+						{
+							return(SpotTrouble.Clutter);
+						}
+						if (onPath[index])
+						{
+							return(SpotTrouble.Path);
 						}
 						low = Mathf.Min(low, heights[index]);
 						high = Mathf.Max(high, heights[index]);
 					}
 				}
 				level = (low + high) / 2f;
-				return(high - low <= flatness);
+				rise = high - low;
+				return((rise <= flatness) ? SpotTrouble.None : SpotTrouble.Uneven);
+			}
+
+			/// <summary>
+			/// Says why no spot near a point has the open ground FindOpenSpot looks for, for the log - how many of the spots
+			/// it looked at each thing ruled out, the least the ground rose and fell at a spot ruled out only by that, and the
+			/// ground at the point itself against the water
+			/// </summary>
+			/// <param name="near">The point</param>
+			/// <param name="radius">How much room it needs around it, in meters</param>
+			/// <param name="least">How far from the point it stands at the least, in meters</param>
+			/// <param name="search">How far from the point to look, in meters</param>
+			/// <param name="flatness">The most the ground there can rise and fall, in meters</param>
+			/// <returns>The words for it</returns>
+			public string WhyNoOpenSpot(Vector3 near, float radius, float least, float search, float flatness)
+			{
+				int center = Cell(near);
+				if (center < 0)
+				{
+					return("the point is off the ground measured");
+				}
+				int reach = Mathf.CeilToInt(radius / CellSize);
+				int limit = Mathf.CeilToInt(search / CellSize);
+				int cx = center % width;
+				int cz = center / width;
+				Dictionary<SpotTrouble, int> counts = new Dictionary<SpotTrouble, int>();
+				float flattest = float.MaxValue;
+				for (int z = Mathf.Max(reach, cz - limit); z <= Mathf.Min(depth - 1 - reach, cz + limit); z++)
+				{
+					for (int x = Mathf.Max(reach, cx - limit); x <= Mathf.Min(width - 1 - reach, cx + limit); x++)
+					{
+						int candidate = z * width + x;
+						SpotTrouble trouble;
+						if (Distance(candidate, center) * CellSize < least)
+						{
+							trouble = SpotTrouble.TooClose;
+						}
+						else
+						{
+							trouble = Openness(candidate, reach, flatness, out float _, out float rise);
+							if (trouble == SpotTrouble.Uneven)
+							{
+								flattest = Mathf.Min(flattest, rise);
+							}
+							else if (trouble == SpotTrouble.None && Village.FencedIn(Position(x, z, heights[candidate])))
+							{
+								trouble = SpotTrouble.Fenced;
+							}
+						}
+						counts.TryGetValue(trouble, out int count);
+						counts[trouble] = count + 1;
+					}
+				}
+				int total = 0;
+				List<string> parts = new List<string>();
+				foreach (KeyValuePair<SpotTrouble, int> each in counts)
+				{
+					total += each.Value;
+					parts.Add(each.Value + " " + SpotTroubleName(each.Key));
+				}
+				string flattestNote = ((flattest < float.MaxValue) ? ", the flattest uneven one rising and falling " + flattest.ToString("F2") + "m" : "");
+				return("of the " + total + " spots within " + search.ToString("F0") + "m, " + string.Join(", ", parts) + flattestNote + " - the ground at the middle stands at " + heights[center].ToString("F2") + ", with the water at " + waterLevel.ToString("F2"));
+			}
+
+			/// <summary>
+			/// Names what keeps a spot from being open, for the log
+			/// </summary>
+			/// <param name="trouble">What keeps it from being open</param>
+			/// <returns>The words for it</returns>
+			internal static string SpotTroubleName(SpotTrouble trouble)
+			{
+				switch (trouble)
+				{
+					case SpotTrouble.None:
+						return("open");
+					case SpotTrouble.Water:
+						return("in the water");
+					case SpotTrouble.Built:
+						return("under something built or kept clear");
+					case SpotTrouble.Crowding:
+						return("crowding something built");
+					case SpotTrouble.Clutter:
+						return("in clutter");
+					case SpotTrouble.Path:
+						return("on a path");
+					case SpotTrouble.Uneven:
+						return("on uneven ground");
+					case SpotTrouble.Fenced:
+						return("in a field or pen");
+					default:
+						return("too close");
+				}
 			}
 
 			/// <summary>
