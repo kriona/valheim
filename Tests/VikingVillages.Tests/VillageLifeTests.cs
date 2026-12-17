@@ -1333,6 +1333,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's stillness counts from whichever came last - standing where it is, resting or working
+		/// there - so a lookout who stood at its post for 1000 seconds before an alarm called it off isn't stuck
+		/// </summary>
+		/// <param name="stillSince">Since when it has stood where it is, in seconds</param>
+		/// <param name="restedAt">When it last rested, in seconds</param>
+		/// <param name="workedAt">When it last worked where it stands, in seconds, or -1 when it hasn't</param>
+		/// <param name="expected">How long it has stood still, in seconds</param>
+		[Theory]
+		[InlineData(0f, 0f, 1000f, 7f)]
+		[InlineData(0f, 0f, -1f, 1007f)]
+		[InlineData(0f, 900f, 500f, 107f)]
+		[InlineData(950f, 0f, 900f, 57f)]
+		public void StandsStillSinceItLastStoodRestedOrWorked(float stillSince, float restedAt, float workedAt, float expected)
+		{
+			Assert.Equal(expected, VillageLife.StillFor(1007f, stillSince, restedAt, workedAt));
+		}
+
+		/// <summary>
 		/// Checks that the viking best able to block a tough monster's hits holds it off behind its shield, even one that
 		/// outruns it, throws vikings far or takes more than the village has, rather than keep clear or take cover - but
 		/// a group strong enough to charge one that doesn't throw them still charges

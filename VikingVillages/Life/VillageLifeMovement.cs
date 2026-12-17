@@ -159,7 +159,7 @@ namespace VikingVillages
 				return;
 			}
 			stillWorkedAt = Mathf.Max(stillWorkedAt, job.WorkedAt);
-			float still = Time.time - Mathf.Max(Mathf.Max(stillSince, stillRestedAt), stillWorkedAt);
+			float still = StillFor(Time.time, stillSince, stillRestedAt, stillWorkedAt);
 			if (job == loggedStuck || still < StuckLogTime)
 			{
 				return;
@@ -171,6 +171,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how long a viking has stood still for being stuck - since it stood where it is, last rested there or
+		/// last did a piece of a job's work there (see Job.WorkedAt), whichever came last
+		/// </summary>
+		/// <param name="now">The time now, in seconds</param>
+		/// <param name="stillSince">Since when it has stood where it is, in seconds</param>
+		/// <param name="restedAt">When it last rested, sat, lay or gathered at a fire, in seconds</param>
+		/// <param name="workedAt">When it last did a piece of a job's work where it stands, in seconds, or below 0 when it
+		/// hasn't</param>
+		/// <returns>How long it has stood still, in seconds</returns>
+		internal static float StillFor(float now, float stillSince, float restedAt, float workedAt)
+		{
+			return(now - Mathf.Max(Mathf.Max(stillSince, restedAt), workedAt));
+		}
+
+		/// <summary>
 		/// The tough monster the viking was last logged as stuck keeping clear of, so each is only logged once
 		/// </summary>
 		private Character loggedStuckFrom;
@@ -179,7 +194,9 @@ namespace VikingVillages
 		/// Writes to the log when the viking, with no job, has stood still for StuckLogTime keeping clear of the tough
 		/// monster it's after while it waits on its fellows or on someone shooting it, or taking cover from it (see
 		/// WaitsOn) - which it lets go once it gets nowhere against a monster that's after no one (see GivesUpOn), so a
-		/// wait that goes on anyway can be found - once for each monster
+		/// wait that goes on anyway can be found - once for each monster. Its stillness counts from the last piece of work
+		/// done where it stands too (see StillFor), so a lookout called off its post by an alarm isn't taken for being
+		/// stuck the moment it keeps clear
 		/// </summary>
 		private void LogIfStuckKeepingClear()
 		{
@@ -188,7 +205,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			float still = Time.time - Mathf.Max(stillSince, stillRestedAt);
+			float still = StillFor(Time.time, stillSince, stillRestedAt, stillWorkedAt);
 			if (still < StuckLogTime)
 			{
 				return;
