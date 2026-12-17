@@ -82,11 +82,9 @@ namespace VikingVillages
 		private const float LevelSmoothPower = 3f;
 
 		/// <summary>
-		/// The terrain operation that paints the ground under a house's floor pieces the way the hoe's path does, so no
-		/// grass grows through them, without moving the ground under them - its radius, in meters, and the part of the
-		/// name of every floor piece
+		/// How far from a house's floor piece's middle the ground under it is painted at the least, so no grass grows
+		/// through it, in meters - reaching the corners of a 2 meter floor - and the part of the name of every floor piece
 		/// </summary>
-		private const string FloorOpName = "kriona_VikingVillages_villageFloor";
 		private const float FloorPaintRadius = 1.5f;
 		private const string FloorName = "floor";
 
@@ -121,7 +119,6 @@ namespace VikingVillages
 
 		private static GameObject pathOp;
 		private static GameObject levelOp;
-		private static GameObject floorOp;
 		private static GameObject snowOp;
 		private static GameObject circleOp;
 		private static GameObject opHolder;

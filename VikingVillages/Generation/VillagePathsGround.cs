@@ -384,22 +384,6 @@ namespace VikingVillages
 				level.m_settings = settings;
 				level.m_spawnOnPlaced = null;
 			}
-			if (floorOp == null && path != null)
-			{
-				floorOp = CopyOp(path, FloorOpName);
-				TerrainOp floor = floorOp.GetComponent<TerrainOp>();
-				TerrainOp.Settings settings = new TerrainOp.Settings();
-				settings.m_level = false;
-				settings.m_raise = false;
-				settings.m_smooth = false;
-				settings.m_paintCleared = true;
-				settings.m_paintType = path.m_settings.m_paintType;
-				settings.m_paintRadius = FloorPaintRadius;
-				settings.m_paintStrength = SolidPaintStrength;
-				settings.m_paintCurve = path.m_settings.m_paintCurve;
-				floor.m_settings = settings;
-				floor.m_spawnOnPlaced = null;
-			}
 			if (snowOp == null && path != null)
 			{
 				snowOp = CopyOp(path, SnowOpName);
@@ -433,7 +417,6 @@ namespace VikingVillages
 			}
 			Register(db, pathOp, PathOpName);
 			Register(db, levelOp, LevelOpName);
-			Register(db, floorOp, FloorOpName);
 			Register(db, snowOp, SnowOpName);
 			Register(db, circleOp, CircleOpName);
 		}

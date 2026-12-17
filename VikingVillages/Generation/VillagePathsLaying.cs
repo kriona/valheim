@@ -405,33 +405,61 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Paints a village's paths the game's dirt, as the hoe's path does, leaving out where they cross water - each
-		/// square meter of a zone's ground paint within PathPaintRadius of a stretch of path, written into the paint the
-		/// way vv_levelground paints, so each path is one solid band, on the Mountains' snow too
+		/// A patch of ground painted solid dirt (see PaintDirt) - the box it lies in, seen from above, and which spots of
+		/// the box it covers
+		/// </summary>
+		private struct DirtPatch
+		{
+			public Vector2 Low;
+			public Vector2 High;
+			public System.Func<Vector2, bool> Covers;
+		}
+
+		/// <summary>
+		/// Paints a village's paths the game's dirt, as the hoe's path does, leaving out where they cross water - the
+		/// ground within PathPaintRadius of each stretch of path, so each path is one solid band, on the Mountains' snow too
 		/// </summary>
 		/// <param name="legs">The paths, each a line of points</param>
 		/// <returns>How many square meters of paint it changed</returns>
 		private static int Paint(List<List<Vector3>> legs)
 		{
-			List<KeyValuePair<Vector2, Vector2>> stretches = new List<KeyValuePair<Vector2, Vector2>>();
+			List<DirtPatch> patches = new List<DirtPatch>();
 			foreach (List<Vector3> leg in legs)
 			{
-				stretches.AddRange(DryStretches(leg, ZoneSystem.instance.m_waterLevel + WetHeight));
+				foreach (KeyValuePair<Vector2, Vector2> stretch in DryStretches(leg, ZoneSystem.instance.m_waterLevel + WetHeight))
+				{
+					Vector2 from = stretch.Key;
+					Vector2 to = stretch.Value;
+					patches.Add(new DirtPatch { Low = Vector2.Min(from, to) - Vector2.one * PathPaintRadius, High = Vector2.Max(from, to) + Vector2.one * PathPaintRadius, Covers = (Vector2 cell) => (VillageStakeWall.DistanceToSegment(cell, from, to) <= PathPaintRadius) });
+				}
 			}
-			if (stretches.Count == 0)
+			return(PaintDirt(patches));
+		}
+
+		/// <summary>
+		/// Paints patches of ground the game's dirt, which no grass grows on - each square meter of a zone's ground paint
+		/// a patch covers, written into the paint whole the way vv_levelground paints, so the patch is solid to its edge
+		/// rather than fading out like a hoe's stroke
+		/// </summary>
+		/// <param name="patches">The patches</param>
+		/// <returns>How many square meters of paint it changed</returns>
+		private static int PaintDirt(List<DirtPatch> patches)
+		{
+			if (patches.Count == 0)
 			{
 				return(0);
 			}
-			Vector2 low = stretches[0].Key;
-			Vector2 high = low;
-			foreach (KeyValuePair<Vector2, Vector2> stretch in stretches)
+			Vector2 low = patches[0].Low;
+			Vector2 high = patches[0].High;
+			foreach (DirtPatch patch in patches)
 			{
-				low = Vector2.Min(low, Vector2.Min(stretch.Key, stretch.Value));
-				high = Vector2.Max(high, Vector2.Max(stretch.Key, stretch.Value));
+				low = Vector2.Min(low, patch.Low);
+				high = Vector2.Max(high, patch.High);
 			}
 			Vector2 middle = (low + high) / 2f;
+			float reach = (high - low).magnitude / 2f;
 			List<Heightmap> maps = new List<Heightmap>();
-			Heightmap.FindHeightmap(new Vector3(middle.x, 0f, middle.y), (high - low).magnitude / 2f + PathPaintRadius, maps);
+			Heightmap.FindHeightmap(new Vector3(middle.x, 0f, middle.y), reach, maps);
 			Color dirt = Heightmap.m_paintMaskDirt;
 			int painted = 0;
 			foreach (Heightmap map in maps)
@@ -445,11 +473,9 @@ namespace VikingVillages
 				int half = (map.m_width + 1) / 2;
 				Vector3 zone = map.transform.position;
 				bool changed = false;
-				foreach (KeyValuePair<Vector2, Vector2> stretch in stretches)
+				foreach (DirtPatch patch in patches)
 				{
-					Vector2 from = Vector2.Min(stretch.Key, stretch.Value) - Vector2.one * PathPaintRadius;
-					Vector2 to = Vector2.Max(stretch.Key, stretch.Value) + Vector2.one * PathPaintRadius;
-					if (!LevelGroundRules.MaskCellSpan(from.x, to.x, zone.x, half, map.m_scale, size, out int firstColumn, out int lastColumn) || !LevelGroundRules.MaskCellSpan(from.y, to.y, zone.z, half, map.m_scale, size, out int firstRow, out int lastRow))
+					if (!LevelGroundRules.MaskCellSpan(patch.Low.x, patch.High.x, zone.x, half, map.m_scale, size, out int firstColumn, out int lastColumn) || !LevelGroundRules.MaskCellSpan(patch.Low.y, patch.High.y, zone.z, half, map.m_scale, size, out int firstRow, out int lastRow))
 					{
 						continue;
 					}
@@ -458,7 +484,7 @@ namespace VikingVillages
 						for (int j = firstColumn; j <= lastColumn; j++)
 						{
 							Vector2 cell = new Vector2(zone.x + LevelGroundRules.MaskCellOffset(j, half, map.m_scale), zone.z + LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
-							if (VillageStakeWall.DistanceToSegment(cell, stretch.Key, stretch.Value) > PathPaintRadius)
+							if (!patch.Covers(cell))
 							{
 								continue;
 							}
@@ -484,7 +510,7 @@ namespace VikingVillages
 				}
 				if (changed)
 				{
-					TerrainBatch.NotePainted(terrain, new Vector3(middle.x, 0f, middle.y), (high - low).magnitude / 2f + PathPaintRadius);
+					TerrainBatch.NotePainted(terrain, new Vector3(middle.x, 0f, middle.y), reach);
 				}
 			}
 			return(painted);
@@ -548,9 +574,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Paints the ground under each floor piece of the village's houses the way the hoe's path does, so no grass
-		/// grows through the floors - leaving the ground where it is, and the ground under a raised blueprint house, like
-		/// a Swamp house on stilts, as it grows (see VillageBlueprints.IsRaisedHouse)
+		/// Paints the ground under each floor piece of the village's houses solid dirt (see PaintDirt), so no grass grows
+		/// through the floors - leaving the ground where it is, and the ground under a raised blueprint house, like a
+		/// Swamp house on stilts, as it grows (see VillageBlueprints.IsRaisedHouse)
 		/// </summary>
 		/// <param name="zdo">The farm generator's ZDO</param>
 		/// <param name="houses">The village's houses</param>
@@ -559,12 +585,7 @@ namespace VikingVillages
 		private static int PaintFloors(ZDO zdo, List<House> houses, List<Blocker> blockers)
 		{
 			List<House> grounded = houses.FindAll((House house) => !VillageBlueprints.IsRaisedHouse(zdo, house));
-			if (floorOp == null)
-			{
-				Plugin.Log.LogWarning("Couldn't find the hoe's path to paint under the village's houses with");
-				return(0);
-			}
-			int painted = 0;
+			List<DirtPatch> patches = new List<DirtPatch>();
 			foreach (Blocker blocker in blockers)
 			{
 				if (!blocker.Structure || blocker.View == null || !blocker.View.IsValid())
@@ -576,77 +597,58 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A floor piece is up to 2 meters square, which one paint just covers to its corners
-				Vector3 point = blocker.Center;
-				point.y = ZoneSystem.instance.GetGroundHeight(point);
-				TerrainBatch.Apply(floorOp, point);
-				painted++;
+				// A circle reaching the floor's corners, however it's turned
+				Vector2 center = new Vector2(blocker.Center.x, blocker.Center.z);
+				float radius = Mathf.Max(FloorPaintRadius, blocker.Radius);
+				patches.Add(new DirtPatch { Low = center - Vector2.one * radius, High = center + Vector2.one * radius, Covers = (Vector2 cell) => ((cell - center).sqrMagnitude <= radius * radius) });
 			}
-			return(painted);
+			PaintDirt(patches);
+			return(patches.Count);
 		}
 
 		/// <summary>
-		/// How far apart the spots painted across the inside of a blueprint building are at the most, in meters - one
-		/// paint of FloorPaintRadius covers a square this size to its corners
-		/// </summary>
-		private const float InsidePaintStep = 2f;
-
-		/// <summary>
-		/// Paints the ground across the inside of each blueprint building standing on its floors the way the hoe's path
-		/// does, so no grass grows on the open ground leveled with its floors, like the gap a hearth stands in - the same
-		/// ground the leveling counts as inside its walls (see Grid.FitToFloors). A raised blueprint house, like a Swamp
-		/// house on stilts, is left as it grows
+		/// Paints the ground across the inside of each blueprint building standing on its floors solid dirt (see
+		/// PaintDirt), so no grass grows on the open ground leveled with its floors, like the gap a hearth stands in - the
+		/// same ground the leveling counts as inside its walls (see Grid.FitToFloors). A raised blueprint house, like a
+		/// Swamp house on stilts, is left as it grows
 		/// </summary>
 		/// <param name="zdo">The farm generator's ZDO</param>
 		/// <param name="houses">The village's houses</param>
 		/// <returns>How many buildings it painted inside</returns>
 		private static int PaintInsides(ZDO zdo, List<House> houses)
 		{
-			if (floorOp == null)
-			{
-				return(0);
-			}
-			int painted = 0;
+			List<DirtPatch> patches = new List<DirtPatch>();
 			foreach (House house in houses)
 			{
 				if (!VillageBlueprints.IsBlueprintHouse(zdo, house) || VillageBlueprints.IsRaisedHouse(zdo, house))
 				{
 					continue;
 				}
-				foreach (Vector2 local in InsideSpots(Village.HouseHalf(house), InsidePaintStep))
-				{
-					Vector3 point = VillageBarrels.HouseWorld(house, local);
-					point.y = ZoneSystem.instance.GetGroundHeight(point);
-					TerrainBatch.Apply(floorOp, point);
-				}
-				painted++;
+				FootprintBox(house, out Vector2 low, out Vector2 high);
+				House inside = house;
+				patches.Add(new DirtPatch { Low = low, High = high, Covers = (Vector2 cell) => Village.InHouse(inside, new Vector3(cell.x, 0f, cell.y), 0f) });
 			}
-			return(painted);
+			PaintDirt(patches);
+			return(patches.Count);
 		}
 
 		/// <summary>
-		/// Works out the spots a paint is put down at to cover a building's inside - the middles of a grid of equal cells
-		/// across it, each no more than a step wide either way
+		/// Works out the box a house's walls lie in, seen from above, as the house is turned
 		/// </summary>
-		/// <param name="half">How far the building's walls reach across it (x) and along it (y) from its middle, in
-		/// meters</param>
-		/// <param name="step">The most a cell can measure either way, in meters</param>
-		/// <returns>The spots, seen from the building's middle as it's turned</returns>
-		internal static List<Vector2> InsideSpots(Vector2 half, float step)
+		/// <param name="house">The house</param>
+		/// <param name="low">The box's least corner, x and z</param>
+		/// <param name="high">The box's greatest corner, x and z</param>
+		internal static void FootprintBox(House house, out Vector2 low, out Vector2 high)
 		{
-			List<Vector2> spots = new List<Vector2>();
-			int across = Mathf.Max(1, Mathf.CeilToInt(half.x * 2f / step));
-			int along = Mathf.Max(1, Mathf.CeilToInt(half.y * 2f / step));
-			float width = half.x * 2f / across;
-			float depth = half.y * 2f / along;
-			for (int x = 0; x < across; x++)
+			Vector2 half = Village.HouseHalf(house);
+			low = new Vector2(float.MaxValue, float.MaxValue);
+			high = new Vector2(float.MinValue, float.MinValue);
+			foreach (Vector2 corner in new[] { new Vector2(half.x, half.y), new Vector2(-half.x, half.y), new Vector2(half.x, -half.y), new Vector2(-half.x, -half.y) })
 			{
-				for (int y = 0; y < along; y++)
-				{
-					spots.Add(new Vector2(-half.x + width * (x + 0.5f), -half.y + depth * (y + 0.5f)));
-				}
+				Vector3 point = VillageBarrels.HouseWorld(house, corner);
+				low = Vector2.Min(low, new Vector2(point.x, point.z));
+				high = Vector2.Max(high, new Vector2(point.x, point.z));
 			}
-			return(spots);
 		}
 
 		/// <summary>

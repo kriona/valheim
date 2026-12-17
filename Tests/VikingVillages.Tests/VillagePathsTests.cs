@@ -455,25 +455,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the spots painted across a building's inside cover it to its walls - every corner of every cell
-		/// within the paint's reach of its spot - and stay inside its walls
+		/// Checks that the box painted across a building's inside holds its walls whether it's turned or not, so every
+		/// spot inside them is painted
 		/// </summary>
 		[Fact]
 		public void PaintsAcrossABuildingsInside()
 		{
-			Vector2 half = new Vector2(4.5f, 3f);
-			List<Vector2> spots = VillagePaths.InsideSpots(half, 2f);
-			Assert.Equal(15, spots.Count);
-			foreach (Vector2 spot in spots)
-			{
-				Assert.True(Mathf.Abs(spot.x) < half.x && Mathf.Abs(spot.y) < half.y);
-			}
-			// The corners of the building are each within 1.5 meters, one paint's reach, of a spot
-			foreach (Vector2 corner in new[] { new Vector2(half.x, half.y), new Vector2(-half.x, half.y), new Vector2(half.x, -half.y), new Vector2(-half.x, -half.y) })
-			{
-				Assert.Contains(spots, (Vector2 spot) => Vector2.Distance(spot, corner) <= 1.5f);
-			}
-			Assert.Single(VillagePaths.InsideSpots(new Vector2(0.5f, 0.5f), 2f));
+			VillagePaths.House square = new VillagePaths.House { Center = new Vector3(10f, 5f, -3f), HalfSize = 4.5f, Half = new Vector2(4.5f, 3f), Yaw = 0f };
+			VillagePaths.FootprintBox(square, out Vector2 low, out Vector2 high);
+			Assert.Equal(5.5f, low.x, 3);
+			Assert.Equal(-6f, low.y, 3);
+			Assert.Equal(14.5f, high.x, 3);
+			Assert.Equal(0f, high.y, 3);
+			// Turned 45 degrees, its corners reach out to half its diagonal across both ways
+			VillagePaths.House turned = new VillagePaths.House { Center = Vector3.zero, HalfSize = 4.5f, Half = new Vector2(4.5f, 3f), Yaw = 45f };
+			VillagePaths.FootprintBox(turned, out low, out high);
+			float reach = (4.5f + 3f) / Mathf.Sqrt(2f);
+			Assert.Equal(reach, high.x, 3);
+			Assert.Equal(reach, high.y, 3);
+			Assert.Equal(-reach, low.x, 3);
+			Assert.Equal(-reach, low.y, 3);
 		}
 	}
 }
