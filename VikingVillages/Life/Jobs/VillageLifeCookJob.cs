@@ -29,6 +29,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// For the test log, says why a cook's job ended with nothing done, cooking or to put on its stations - dusk or
+		/// night, no lit station with room, or what went wrong on its last trip for raw food
+		/// </summary>
+		/// <param name="evening">Whether it's dusk or night</param>
+		/// <param name="room">Whether a lit station of its has room</param>
+		/// <param name="fetchMiss">What went wrong on its last trip for raw food, or null when nothing did</param>
+		/// <returns>Why</returns>
+		internal static string CookEnding(bool evening, bool room, string fetchMiss)
+		{
+			if (evening)
+			{
+				return("its stations empty at dusk or night");
+			}
+			if (!room)
+			{
+				return("no lit station with room");
+			}
+			return(fetchMiss ?? "nothing more to cook");
+		}
+
+		/// <summary>
 		/// How far from a city cook's stations the chests lie that it makes a meal from while its food cooks, and puts
 		/// what it carries in between rounds, in meters - its own building's, so it's never far when food is done
 		/// </summary>
@@ -190,6 +211,13 @@ namespace VikingVillages
 			private bool chestTried;
 
 			/// <summary>
+			/// For the test log, how the job ended, or null while it hasn't (see End), and what went wrong on its last trip
+			/// for raw food, or null when nothing did (see CookEnding)
+			/// </summary>
+			private string ending;
+			private string fetchMiss;
+
+			/// <summary>
 			/// The meal a city's cook makes while its food cooks (see WorksOnSideMeal), or null, and whether it's paused
 			/// while the cook sees to its stations
 			/// </summary>
@@ -295,6 +323,7 @@ namespace VikingVillages
 				stations.RemoveAll((CookingStation cooker) => cooker == null || cooker.m_nview == null || !cooker.m_nview.IsValid());
 				if (stations.Count == 0)
 				{
+					ending = "its stations gone";
 					return(true);
 				}
 				if (Time.time >= nextRenew)
@@ -319,6 +348,7 @@ namespace VikingVillages
 				CookingStation done = stations.Find((CookingStation cooker) => cooker.HaveDoneItem());
 				if (takeOffOnly && done == null)
 				{
+					ending = "took the done food off";
 					return(true);
 				}
 				int room = 0;
@@ -359,9 +389,15 @@ namespace VikingVillages
 						}
 					}
 					chestTried = true;
+					fetchMiss = null;
 					List<Container> chests = life.UsableChests();
 					chest = life.Nearest(chests.FindAll((Container candidate) => life.FetchesRawFrom(candidate, roomy, chests)));
-					if (chest != null)
+					if (chest == null)
+					{
+						fetchMiss = "no chest held raw food it cooks";
+						LogNoRawChest(roomy, chests);
+					}
+					else
 					{
 						PauseSideMeal("fetching raw food");
 						fetchFor = roomy;
@@ -381,6 +417,7 @@ namespace VikingVillages
 				}
 				if (done == null && raw == null && cooking == null)
 				{
+					ending = CookEnding(IsDusk() || IsNight(), roomy != null, fetchMiss);
 					return(true);
 				}
 				PauseSideMeal((done != null) ? "done food" : "raw food to put on");
@@ -404,6 +441,7 @@ namespace VikingVillages
 						life.moveFailed = false;
 						LogGiveUp(target, spot);
 						life.Avoid(target.m_nview);
+						ending = "couldn't get to a station";
 						return(true);
 					}
 					return(false);
@@ -768,6 +806,7 @@ namespace VikingVillages
 				}
 				if (!life.Usable(chest))
 				{
+					fetchMiss = "the chest it went to became unusable";
 					EndTrip();
 					return(false);
 				}
@@ -785,6 +824,7 @@ namespace VikingVillages
 					{
 						life.moveFailed = false;
 						life.Avoid(chest.m_nview);
+						fetchMiss = "couldn't get to the chest";
 						EndTrip();
 					}
 					return(false);
@@ -807,19 +847,64 @@ namespace VikingVillages
 				{
 					room += ((cooker != null && VillageCooking.IsLit(cooker)) ? VillageCooking.FreeSlots(cooker) : 0);
 				}
-				if (fetchFor != null)
+				if (fetchFor != null && life.TakeRaw(chest, fetchFor, room) <= 0)
 				{
-					life.TakeRaw(chest, fetchFor, room);
+					fetchMiss = "took no raw food from the chest it went to";
 				}
 				EndTrip();
 				return(false);
 			}
 
 			/// <summary>
-			/// Lets go of its stations, and ends the meal it was making while its food cooked
+			/// Writes a city's cook finding no chest to fetch raw food from for a station, in a test run or debug mode - for
+			/// each raw food the station cooks that the village's chests hold, how many they hold, how many of those are in
+			/// chests it may use and no viking failed to reach lately (see ChestOutOfReach), how many the chests hold back
+			/// for meals (see MealHeld) and how much room the chest the cooked food is delivered from has (see SourceRoom)
+			/// </summary>
+			/// <param name="station">The station it would fetch for</param>
+			/// <param name="chests">The village's chests it may use</param>
+			private void LogNoRawChest(CookingStation station, List<Container> chests)
+			{
+				if (station == null || life.village == null || !life.village.IsCity() || (!TestLog.On && !Player.m_debugMode))
+				{
+					return;
+				}
+				List<Container> all = VillageChests(life.village);
+				List<Container> reachable = chests.FindAll((Container candidate) => !ChestOutOfReach(candidate));
+				List<string> foods = new List<string>();
+				foreach (CookingStation.ItemConversion conversion in station.m_conversion)
+				{
+					if (conversion.m_from == null || conversion.m_to == null)
+					{
+						continue;
+					}
+					string name = conversion.m_from.gameObject.name;
+					int held = Stored(name, all);
+					if (held <= 0)
+					{
+						continue;
+					}
+					string made = conversion.m_to.gameObject.name;
+					int room = SourceRoom(made, chests);
+					string roomText = ((room == int.MaxValue) ? "has no chest of its own loaded" : "has room for " + room + " in its chest");
+					foods.Add(name + " " + held + ", " + Stored(name, reachable) + " of them in chests it may use and reach, " + life.MealHeld(name) + " held back for meals, " + made + " " + roomText);
+				}
+				string what = ((foods.Count > 0) ? string.Join("; ", foods) : "the village's chests hold no raw food it cooks");
+				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid) + " (" + Describe() + ") finds no chest to fetch raw food from for " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + what);
+			}
+
+			/// <summary>
+			/// Lets go of its stations, ends the meal it was making while its food cooked, and counts for the test log how
+			/// the job ended
 			/// </summary>
 			public override void End()
 			{
+				if (TestLog.On)
+				{
+					string who = ((life.village != null && life.village.IsCity()) ? CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())) + ": " : "");
+					string how = ending ?? ("stopped for " + (life.stoppingFor ?? "other work"));
+					TestLog.Count("Cook jobs, by how they ended", who + (takeOffOnly ? "taking food off only, " : "") + how);
+				}
 				if (sideMeal != null)
 				{
 					sideMeal.End();

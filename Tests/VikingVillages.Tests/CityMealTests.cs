@@ -3,7 +3,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts)
+	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
+	/// much barley or flax goes in a windmill or spinning wheel (see VillageLife.MillLoad)
 	/// </summary>
 	public class CityMealTests
 	{
@@ -69,6 +70,29 @@ namespace VikingVillages.Tests
 		public void MealWaitsForBusyChestUpToItsLimit(bool busyFound, float waited, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.MealWaitsForBusyChest(busyFound, waited));
+		}
+
+		/// <summary>
+		/// Checks that a windmill or spinning wheel is loaded with what the chests want past what it has queued, no more
+		/// than the chests spare beyond the fields' share and no more than it has room for - a city's flour chest wanting
+		/// far more than a village's MillKeep - and never less than none
+		/// </summary>
+		/// <param name="wanted">How many more the chests want</param>
+		/// <param name="queued">How many the station has queued</param>
+		/// <param name="spare">How many the chests spare</param>
+		/// <param name="stationRoom">How many more the station holds</param>
+		/// <param name="expected">How many it puts in</param>
+		[Theory]
+		[InlineData(VillageLife.MillKeep, 0, 1000, 50, VillageLife.MillKeep)]
+		[InlineData(VillageLife.MillKeep, 15, 1000, 35, 5)]
+		[InlineData(1150, 10, 1000, 40, 40)]
+		[InlineData(1150, 0, 12, 50, 12)]
+		[InlineData(1150, 0, -30, 50, 0)]
+		[InlineData(5, 10, 1000, 40, 0)]
+		[InlineData(-20, 0, 1000, 50, 0)]
+		public void MillLoadTakesTheFewestLimit(int wanted, int queued, int spare, int stationRoom, int expected)
+		{
+			Assert.Equal(expected, VillageLife.MillLoad(wanted, queued, spare, stationRoom));
 		}
 	}
 }

@@ -2200,6 +2200,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cook's job ending with nothing left on its stations is put down to dusk first, then to having no
+		/// lit station with room, then to what went wrong on its last trip for raw food, and otherwise to nothing more to
+		/// cook
+		/// </summary>
+		/// <param name="evening">Whether it's dusk or night</param>
+		/// <param name="room">Whether a lit station has room</param>
+		/// <param name="fetchMiss">What went wrong on its last trip, or null</param>
+		/// <param name="expected">Why the job ended</param>
+		[Theory]
+		[InlineData(true, true, "no chest held raw food it cooks", "its stations empty at dusk or night")]
+		[InlineData(false, false, "no chest held raw food it cooks", "no lit station with room")]
+		[InlineData(false, true, "no chest held raw food it cooks", "no chest held raw food it cooks")]
+		[InlineData(false, true, null, "nothing more to cook")]
+		public void CookEndingNamesTheFirstReason(bool evening, bool room, string fetchMiss, string expected)
+		{
+			Assert.Equal(expected, VillageLife.CookEnding(evening, room, fetchMiss));
+		}
+
+		/// <summary>
 		/// Checks that a city's cook puts food on only when it's done 10 seconds or more before its work ends
 		/// </summary>
 		/// <param name="secondsLeft">How long until its work ends</param>

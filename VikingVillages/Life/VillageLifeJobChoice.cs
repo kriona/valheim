@@ -668,10 +668,11 @@ namespace VikingVillages
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
 		/// burning, until the weather clears, then a missing piece of a pen's fence to build back (see
 		/// FindPenFenceWork), then putting away loot it already carries, then loot lying around the
-		/// village to put in a chest, then for a city's Chef a fetch from the farm for a Cookhouse chest that has run short
-		/// (see FindFetchWork), then cooking the raw food it carries or the chests hold at a cooking station, then a
-		/// meal at the cauldron (see FindMealWork), then for a city's Brewer the fermenters, mead bases and a round of the
-		/// beehives (see FindBrewerHoneyWork), then gear in the
+		/// village to put in a chest - which a city's Chef and Baker leave to others in their work time - then for a
+		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
+		/// the raw food it carries or the chests hold at a cooking station, then a meal at the cauldron (see
+		/// FindMealWork), then for a city's Brewer the fermenters, mead bases and a round of the beehives (see
+		/// FindBrewerHoneyWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
 		/// slaughter for it (see FindFoodWork), then for a city's Forager a full beehive's honey (see FindCityHoneyWork),
@@ -749,9 +750,11 @@ namespace VikingVillages
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
 			// The village's chores are left to an NPC viking with nothing better to do (see NPCFirst) - but loot a PC
-			// viking already carries it puts away itself
+			// viking already carries it puts away itself. A city's Chef and Baker leave the loot lying about to the rest of
+			// the city in their work time, so their cooking comes first, and only put away what they carry
 			bool carrying = (CarriedLoot() != null);
-			Job lootWork = (own ? FindLootWork(false) : null);
+			bool leavesLoot = (!carrying && village.IsCity() && CityLets(CityChores.Chore.Cook));
+			Job lootWork = ((own && !leavesLoot) ? FindLootWork(false) : null);
 			if (!carrying)
 			{
 				lootWork = NPCFirst(lootWork, "Loot");

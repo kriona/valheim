@@ -23,14 +23,21 @@ namespace VikingVillages
 		private const float MillCheckInterval = 20f;
 
 		/// <summary>
+		/// The flour a city grinds for its Baker, and the Bakery's chest that keeps it, by its role's name (see
+		/// CityChests.RoleName) - a city grinds until that chest is full rather than up to MillKeep
+		/// </summary>
+		private const string CityFlour = "BarleyFlour";
+		private const string CityFlourChest = "Bakery:1";
+
+		/// <summary>
 		/// When the viking next looks at the village's windmill, spinning wheel and oven, by Time.time
 		/// </summary>
 		private float nextMillCheck;
 
 		/// <summary>
 		/// Finds work at the village's Plains stations by day, one viking at a time along with smelting - fuel for an oven
-		/// running low, then barley to grind or flax to spin while the chests hold fewer than MillKeep of what they make
-		/// and more of it than the fields hold back for planting (see FieldHeld)
+		/// running low, then barley to grind or flax to spin while the chests want more of what they make (see MillWanted)
+		/// and hold more of it than the fields hold back for planting (see FieldHeld), as much as the station holds
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do at them</returns>
 		private Job FindMillWork()
@@ -57,9 +64,9 @@ namespace VikingVillages
 						continue;
 					}
 					string from = conversion.m_from.gameObject.name;
-					int wanted = MillKeep - Stored(conversion.m_to.gameObject.name, chests) - mill.GetQueueSize();
+					int queued = mill.GetQueueSize();
 					int spare = Stored(from, chests) - FieldHeld(village, from);
-					int load = Mathf.Min(Mathf.Min(wanted, spare), mill.m_maxOre - mill.GetQueueSize());
+					int load = MillLoad(MillWanted(conversion.m_to.gameObject.name, chests), queued, spare, mill.m_maxOre - queued);
 					if (load > 0 && ClaimObject(mill.m_nview))
 					{
 						return(new SmeltJob(this, mill, from, load, null, 0));
@@ -67,6 +74,42 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Works out how many more of what a windmill or spinning wheel makes the village wants in its chests - in a city,
+		/// as much flour as the Bakery's barley flour chest has room for, so the Baker has enough to bake with, and
+		/// otherwise, or while that chest isn't loaded, up to MillKeep
+		/// </summary>
+		/// <param name="made">The prefab name of what the station makes</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many, which may be 0 or less</returns>
+		private int MillWanted(string made, List<Container> chests)
+		{
+			if (village.IsCity() && made == CityFlour)
+			{
+				int room = RoleRoom(CityFlourChest, made, chests);
+				if (room != int.MaxValue)
+				{
+					return(room);
+				}
+			}
+			return(MillKeep - Stored(made, chests));
+		}
+
+		/// <summary>
+		/// Works out how much a viking puts in a windmill or spinning wheel - what the chests want more of past what the
+		/// station already has queued, no more than the chests hold beyond what the fields hold back, and no more than the
+		/// station has room for
+		/// </summary>
+		/// <param name="wanted">How many more of what it makes the chests want (see MillWanted)</param>
+		/// <param name="queued">How many the station already has queued</param>
+		/// <param name="spare">How many of what it takes the chests hold beyond what the fields hold back</param>
+		/// <param name="stationRoom">How many more the station holds</param>
+		/// <returns>How many, or 0</returns>
+		internal static int MillLoad(int wanted, int queued, int spare, int stationRoom)
+		{
+			return(Mathf.Max(0, Mathf.Min(Mathf.Min(wanted - queued, spare), stationRoom)));
 		}
 
 		/// <summary>

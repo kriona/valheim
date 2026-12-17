@@ -588,7 +588,7 @@ Loot they carry goes to the chest that takes it best - one whose part-stacks tak
 
 Better gear among it is put on at once.
 
-Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. Done food is still taken off a cooking station before it burns, by a Viking at loot work too. By day, raw meat they carry goes to a lit cooking station with room first, and into a chest when no Viking can cook at one. In a [city](CITIES.md#chef), the stations are left to the Chef and Baker in their work time, so the rest put raw meat in a chest and never take food off a station.
+Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. Done food is still taken off a cooking station before it burns, by a Viking at loot work too. By day, raw meat they carry goes to a lit cooking station with room first, and into a chest when no Viking can cook at one. In a [city](CITIES.md#chef), the stations are left to the Chef and Baker in their work time, so the rest put raw meat in a chest and never take food off a station. The Chef and Baker leave the loot lying about to the rest of the city in their work time, so their cooking comes first, and only put away what they carry.
 
 ### Pick Up Loot
 
@@ -914,7 +914,7 @@ A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work tim
 From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:
 
 1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
-2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot
+2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 
