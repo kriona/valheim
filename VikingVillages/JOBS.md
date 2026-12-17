@@ -34,6 +34,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
 | [Bring food after a respawn](#bring-food-after-a-respawn) | A city's Jarl, a PC Viking in their free time or a Watch Viking patrolling the streets, when a player respawns in the Player House after a death that drained their skills, day or night, next | Fetch food and potions, wait at the house's door and throw them to the player, then put back what's left and restock their own | Yes - only an NPC Jarl |
 | [Take out a wild beehive](#take-out-a-wild-beehive) | Day, next | Shoot or strike a wild beehive they see near home, and bring its queen bee back | No - they [step away](#step-away-from-wild-beehives) from its stings |
+| [Take out a spawner](#take-out-a-spawner) | Day or night, next | Shoot or strike a greydwarf nest, body pile or other spawner of monsters they see near home | No |
 | [Celebrate in the plaza](#celebrate-in-the-plaza) | A city's Vikings and guests on the Harvest Festival's evening, from 21:00 to 22:00, and on a wedding's day from 17:00 to 18:20, next | Stand about the plaza's fire and mingle, and see the speech or ceremony and the fireworks | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
 | [Wait for the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl in their work or free time while a Dvergr envoy is expected, next | Wait inside the gate | Yes |
@@ -118,10 +119,11 @@ A Viking does one job at a time, and picks the next once it's done. A Viking who
 3. [Pick up kill loot](#pick-up-kill-loot) for 45 seconds after an enemy they fought dies
 4. [Put away what a quest brought home](#put-away-what-a-quest-brought-home)
 5. By day, [take out a wild beehive](#take-out-a-wild-beehive) they see near home
-6. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
-7. At dusk: [take food off the cooking stations](#cook), [put away](#put-away-loot) what they carry when food for a chest is among it, so the village can eat it that night, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
-8. By day: the first of the [day's work](#day-work) they can do, in order
-9. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
+6. [Take out a spawner](#take-out-a-spawner) of monsters they see near home
+7. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
+8. At dusk: [take food off the cooking stations](#cook), [put away](#put-away-loot) what they carry when food for a chest is among it, so the village can eat it that night, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
+9. By day: the first of the [day's work](#day-work) they can do, in order
+10. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
 
 On top of all of this come the things they do [whatever their job](#whatever-their-job) - running out of flames, fighting, running home and the like - which drop the job they're on. Once a fight is over, they pick a job again from the top.
 
@@ -135,6 +137,7 @@ They look again while they're at a job:
 - Every 5 seconds, by day, a Viking who's freezing at any job but eating, resting, keeping watch or lightening their load drops it to [keep warm](#keep-warm)
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds, by day, a PC Viking at a job they'd drop for loot after a fight, or foraging, looks for a wild beehive near home to [take out](#take-out-a-wild-beehive)
+- Every 5 seconds, day or night, a PC Viking at a job they'd drop for loot after a fight, or foraging, looks for a spawner of monsters near home to [take out](#take-out-a-spawner)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power) - and a city's Vikings with nothing to do in their free time whatever the hour
 
 Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
@@ -529,7 +532,7 @@ They wake 1-61 seconds after dawn - most within about 16 - and half of them stre
 
 ## Day Work
 
-By day, a Viking does the first of these they can, in this order - but for lightening the load, picking up kill loot and putting away what a quest brought home, which come before any job, day or night, and taking out a wild beehive, which comes before them by day.
+By day, a Viking does the first of these they can, in this order - but for lightening the load, picking up kill loot and putting away what a quest brought home, which come before any job, day or night, and taking out a wild beehive or a spawner, which come before them.
 
 ### Leave on a Quest
 
@@ -698,6 +701,16 @@ By day, a PC Viking who sees a wild beehive within 20 meters of them, and within
 - Without a bow, they walk under it and hit it with their weapon until it falls, stung all the while
 - Once it falls, they pick up its queen bee and whatever else it dropped, the way they pick up [kill loot](#pick-up-kill-loot), and put it away. In a village where bees live, a Viking then [builds a beehive](#build-a-beehive) with it
 - They give up on a hive they can't get to, or haven't hurt for 20 seconds - one hung too high for their weapon, say - and leave it alone for a while, keeping out of its bees' reach. They also give up at dusk, or once they're below three quarters of their health, stepping out of the bees' reach
+
+### Take Out a Spawner
+
+Day or night, a PC Viking who sees a greydwarf nest, body pile or other spawner of monsters within their view range of 50 meters, and within 40 meters of their village's edge, is alerted and takes it out. They take it up ahead of any day work or their jobs at dusk and night, and drop for it anything they'd drop for loot after a fight, or foraging, looking every 5 seconds. A Viking below three quarters of their health, an NPC Viking or a traveler leaves it alone. So does every Viking with a spawner of animals, or of the Bog Witch's Kvastur, which leave players alone.
+
+- An archer shoots it from where they can see it within 15 meters, an arrow every 2.5 seconds. Out of arrows, they go in with their weapon
+- Without a bow, they walk up to it and hit it with their weapon until it falls
+- They fight what it sends at them like any enemy, then go back to it
+- Once it falls, they pick up what it dropped, the way they pick up [kill loot](#pick-up-kill-loot), and put it away
+- They give up on a spawner they can't get to, or haven't hurt for 20 seconds, and leave it alone for a while. They also give up once they're below three quarters of their health
 
 ### Put Away What a Quest Brought Home
 

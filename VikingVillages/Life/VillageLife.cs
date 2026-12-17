@@ -3054,6 +3054,12 @@ namespace VikingVillages
 				{
 					work = FindWildHiveWork();
 				}
+				// A PC viking that sees a spawner of monsters near home, by day or night, is alerted and takes it out, dropping
+				// what it would drop for loot
+				if (work == null && (job == null || job is ForageJob || YieldsToLoot()))
+				{
+					work = FindSpawnerWork();
+				}
 				if (work == null && AfterFight() && YieldsToLoot())
 				{
 					work = FindLootWork(true);

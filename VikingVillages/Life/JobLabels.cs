@@ -49,6 +49,7 @@ namespace VikingVillages
 			{ "SeeOffEnvoyJob", "see the Dvergr envoy out" },
 			{ "HiveJob", "build beehive" },
 			{ "WildHiveJob", "wild beehive" },
+			{ "SpawnerJob", "take out spawner" },
 			{ "HuntJob", "hunt" },
 			{ "IdleJob", "" },
 			{ "KeepByJob", "guard trader" },

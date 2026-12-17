@@ -157,6 +157,12 @@ namespace VikingVillages
 					return(wildHive);
 				}
 			}
+			// A PC viking that sees a spawner of monsters near home, by day or night, takes it out before anything else
+			Job spawner = FindSpawnerWork();
+			if (spawner != null)
+			{
+				return(spawner);
+			}
 			// A city viking whose wake-up was cut short by a fight or an alarm does its wake-up jobs first, eating straight
 			// away
 			Job owed = FindOwedWakeUpWork();
