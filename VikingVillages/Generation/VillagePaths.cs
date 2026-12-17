@@ -883,7 +883,7 @@ namespace VikingVillages
 				yield break;
 			}
 			// The paths and the bonfire's spot are worked out before the ground is reshaped or anything is built or
-			// painted, so a farm with no room for its bonfire gets none of it
+			// painted, so a farm with no room for its bonfire gets none of it but the ground under its buildings
 			List<List<Vector3>> legs = new List<List<Vector3>>();
 			List<Vector3> path = new List<Vector3>();
 			List<Bridge> bridges = new List<Bridge>();
@@ -929,8 +929,21 @@ namespace VikingVillages
 			bool flatten = false;
 			if (!hasFire && !FindFireSpot(grid, farm, out fireSpot, out flatten))
 			{
-				Abandon(zdo, farm, min, max, grid.WhyNoOpenSpot(farm, BonfireRadius, 0f, BonfireSearch, FlattenLimit));
-				yield break;
+				// With no open ground left, the fire goes where the ground takes the least leveling, so a farm whose houses
+				// are built still becomes a village
+				string why = grid.WhyNoOpenSpot(farm, BonfireRadius, 0f, BonfireSearch, FlattenLimit);
+				if (levelOp == null || !grid.FindLevelableSpot(farm, BonfireRadius, BonfireSearch, out fireSpot))
+				{
+					// Its buildings stand on the ground fitted to them, like a Swamp house's stilts, which would break
+					// without it
+					Reshape(grid, min, max, blockers);
+					LevelBlueprintFloors(groundFloors);
+					Abandon(zdo, farm, min, max, why);
+					yield break;
+				}
+				flatten = true;
+				TestLog.Count("Troubles", "village bonfire on leveled ground with no open ground left");
+				Plugin.Log.LogWarning("Found no open ground for a bonfire near " + farm.ToString("F0") + ", so it's built at " + fireSpot.ToString("F1") + ", " + Utils.DistanceXZ(fireSpot, farm).ToString("F1") + "m out, on ground leveled for it. Ground ruled out, " + why);
 			}
 			yield return(true);
 			layingStep = "finding the sites and lights";
@@ -1161,7 +1174,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves a farm with no open ground for its bonfire as an abandoned farm - marking its generator so it's no
+		/// Leaves a farm with no ground for its bonfire as an abandoned farm - marking its generator so it's no
 		/// village, its paths are never laid and no other village's path leads to it, and taking away any PC vikings
 		/// that came to it before it was found to have no room
 		/// </summary>
@@ -1196,7 +1209,7 @@ namespace VikingVillages
 				}
 				removed++;
 			}
-			Plugin.Log.LogWarning("Found no open ground for a bonfire near " + farm.ToString("F0") + ", so the farm stays abandoned - took away its " + removed + " vikings. Ground ruled out, " + why);
+			Plugin.Log.LogWarning("Found no ground for a bonfire near " + farm.ToString("F0") + ", even leveled, so the farm stays abandoned - took away its " + removed + " vikings. Ground ruled out, " + why);
 		}
 
 		/// <summary>

@@ -1148,6 +1148,126 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// How many meters of leveling a spot one meter farther from the point is worth, when looking for the ground
+			/// that takes the least leveling (see FindLevelableSpot)
+			/// </summary>
+			private const float LevelableDistanceCost = 0.05f;
+
+			/// <summary>
+			/// Finds the ground near a point that takes the least leveling for something that has to stand there when no
+			/// open ground is left (see FindOpenSpot) - leveled halfway between its highest and lowest ground, and raised
+			/// to WaterClearance above the water when that's lower, favoring spots nearer the point a little. It stays off
+			/// what's built and what's kept clear, like fields and pens, but can stand on a path, by clutter, close to a
+			/// building or in shallow water
+			/// </summary>
+			/// <param name="near">The point</param>
+			/// <param name="radius">How much room it needs around it, in meters</param>
+			/// <param name="search">How far from the point to look, in meters</param>
+			/// <param name="spot">The spot found, at the height to level the ground to</param>
+			/// <returns>False when there's no such spot that close</returns>
+			public bool FindLevelableSpot(Vector3 near, float radius, float search, out Vector3 spot)
+			{
+				spot = near;
+				int center = Cell(near);
+				if (center < 0)
+				{
+					return(false);
+				}
+				int reach = Mathf.CeilToInt(radius / CellSize);
+				int limit = Mathf.CeilToInt(search / CellSize);
+				int cx = center % width;
+				int cz = center / width;
+				float bestCost = float.MaxValue;
+				for (int z = Mathf.Max(reach, cz - limit); z <= Mathf.Min(depth - 1 - reach, cz + limit); z++)
+				{
+					for (int x = Mathf.Max(reach, cx - limit); x <= Mathf.Min(width - 1 - reach, cx + limit); x++)
+					{
+						int candidate = z * width + x;
+						float distance = Distance(candidate, center) * CellSize;
+						if (distance > search || !Levelable(candidate, reach, out float low, out float high))
+						{
+							continue;
+						}
+						float level = LevelableHeight(low, high, waterLevel);
+						float cost = LevelingCost(low, high, level) + distance * LevelableDistanceCost;
+						if (cost >= bestCost)
+						{
+							continue;
+						}
+						Vector3 found = Position(x, z, level);
+						if (Village.FencedIn(found))
+						{
+							continue;
+						}
+						bestCost = cost;
+						spot = found;
+					}
+				}
+				return(bestCost < float.MaxValue);
+			}
+
+			/// <summary>
+			/// Checks whether the ground around a cell can be leveled for something to stand on - nothing built and nothing
+			/// kept clear within its reach - and reads how high and low the ground there is
+			/// </summary>
+			/// <param name="cell">The cell</param>
+			/// <param name="reach">How many cells around it to check</param>
+			/// <param name="low">Set to the lowest ground there</param>
+			/// <param name="high">Set to the highest ground there</param>
+			/// <returns>True when it can</returns>
+			private bool Levelable(int cell, int reach, out float low, out float high)
+			{
+				int cx = cell % width;
+				int cz = cell / width;
+				low = float.MaxValue;
+				high = float.MinValue;
+				for (int z = cz - reach; z <= cz + reach; z++)
+				{
+					for (int x = cx - reach; x <= cx + reach; x++)
+					{
+						if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > reach * reach)
+						{
+							continue;
+						}
+						int index = z * width + x;
+						if (solid[index] || kept[index])
+						{
+							return(false);
+						}
+						low = Mathf.Min(low, heights[index]);
+						high = Mathf.Max(high, heights[index]);
+					}
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Works out the height ground is leveled to for something that has to stand on it (see FindLevelableSpot) -
+			/// halfway between its highest and lowest, so it's cut and filled evenly, or WaterClearance above the water
+			/// when that's higher, so it stands dry
+			/// </summary>
+			/// <param name="low">The lowest ground there</param>
+			/// <param name="high">The highest ground there</param>
+			/// <param name="waterLevel">The water's height</param>
+			/// <returns>The height</returns>
+			internal static float LevelableHeight(float low, float high, float waterLevel)
+			{
+				return(Mathf.Max((low + high) / 2f, waterLevel + WaterClearance));
+			}
+
+			/// <summary>
+			/// Works out how much leveling ground takes - the most any of it is raised or dug to the height it's leveled to
+			/// </summary>
+			/// <param name="low">The lowest ground there</param>
+			/// <param name="high">The highest ground there</param>
+			/// <param name="level">The height it's leveled to</param>
+			/// <returns>How far, in meters</returns>
+			internal static float LevelingCost(float low, float high, float level)
+			{
+				return(Mathf.Max(level - low, high - level));
+			}
+
+			/// <summary>
 			/// Names what keeps a spot from being open, for the log
 			/// </summary>
 			/// <param name="trouble">What keeps it from being open</param>

@@ -805,5 +805,18 @@ namespace VikingVillages.Tests
 			Assert.Contains("rising and falling 6.00m", steep);
 			Assert.DoesNotContain("in the water", steep);
 		}
+
+		/// <summary>
+		/// Checks that ground leveled for a fire with no open ground left is cut and filled evenly, or raised out of the
+		/// water when it's lower, and that its cost is the most any of it moves
+		/// </summary>
+		[Fact]
+		public void LevelsGroundEvenlyOrOutOfTheWater()
+		{
+			Assert.Equal(12f, VillagePaths.Grid.LevelableHeight(10f, 14f, Water), 3);
+			Assert.Equal(Water + 0.5f, VillagePaths.Grid.LevelableHeight(-3f, -1f, Water), 3);
+			Assert.Equal(2f, VillagePaths.Grid.LevelingCost(10f, 14f, 12f), 3);
+			Assert.Equal(3.5f, VillagePaths.Grid.LevelingCost(-3f, -1f, Water + 0.5f), 3);
+		}
 	}
 }
