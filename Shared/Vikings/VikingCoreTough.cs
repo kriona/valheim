@@ -118,8 +118,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks whether the viking hangs on to an item of its own when it lightens its load - what it wears or has on
-		/// its back, its shield, its best melee weapon and bow, the ammo its bow shoots, its torch, and its dverger
-		/// circlet, crown and the helmet it wears when they're off
+		/// its back, its shield, its best melee weapon and bow, the ammo its bow shoots, its torch, its dverger circlet,
+		/// crown and the helmet it wears when they're off, and a tool a mod has it keep (see KeepsTool)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it does</returns>
@@ -139,7 +139,17 @@ namespace Kriona.Vikings
 			{
 				return(true);
 			}
-			return(item == bow || item == BestOfKind(false, null));
+			bool tool = false;
+			KeepsTool(item, ref tool);
+			return(tool || item == bow || item == BestOfKind(false, null));
 		}
+
+		/// <summary>
+		/// Lets a mod have a viking hang on to a tool of its own when it lightens its load - like the hammer a village's
+		/// viking builds with
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="keeps">Set to true to keep it</param>
+		partial void KeepsTool(ItemDrop.ItemData item, ref bool keeps);
 	}
 }

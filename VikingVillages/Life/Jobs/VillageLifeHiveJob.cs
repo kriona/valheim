@@ -10,7 +10,8 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a beehive for the viking to build - when the village's biome keeps them (see VillageHives.AllowedIn),
+		/// Finds a beehive for the viking to build - when it has a hammer that works (see HasHammer), the village's biome
+		/// keeps them (see VillageHives.AllowedIn),
 		/// it has fewer than VillageHives.HivesMax, no other
 		/// viking is building one, there's a queen bee it carries or can take from a chest, wood it can get, and a spot
 		/// for one
@@ -18,7 +19,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's no hive to build</returns>
 		private Job FindHiveWork()
 		{
-			if (!VillageHives.AllowedIn(VillageCooking.VillageBiome(village)) || OtherDoing(HiveKey) || VillageHives.Count(village) >= VillageHives.HivesMax)
+			if (!HasHammer() || !VillageHives.AllowedIn(VillageCooking.VillageBiome(village)) || OtherDoing(HiveKey) || VillageHives.Count(village) >= VillageHives.HivesMax)
 			{
 				return(null);
 			}

@@ -142,7 +142,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds cart work for the viking, every CartCheckInterval seconds - putting away what a cart brought home from a
 		/// quest, taking down an old cart of the village's, fetching the village's cart back from outside it, or building
-		/// one when the village has none - each claimed so only one viking does it
+		/// one when the village has none - taking down and building only with a hammer that works (see HasHammer) - each
+		/// claimed so only one viking does it
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindCartWork()
@@ -161,7 +162,9 @@ namespace VikingVillages
 					return(new CartUnloadJob(this, full));
 				}
 			}
-			foreach (Vagon extra in status.Extras)
+			// Taking a cart down or building one takes a hammer, while fetching one back doesn't
+			bool hammer = HasHammer();
+			foreach (Vagon extra in (hammer ? status.Extras : new List<Vagon>()))
 			{
 				ZNetView view = ((extra != null) ? extra.m_nview : null);
 				if (view != null && view.IsValid() && !Warded(extra.transform.position) && !HammerAvoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
@@ -173,7 +176,7 @@ namespace VikingVillages
 			{
 				return(new CartFetchJob(this, status.Cart));
 			}
-			if (status.State == CartRules.CartState.Missing && VillageCarts.MayBuild(village) && ClaimWork(CartBuildKey(village)))
+			if (hammer && status.State == CartRules.CartState.Missing && VillageCarts.MayBuild(village) && ClaimWork(CartBuildKey(village)))
 			{
 				return(new CartBuildJob(this));
 			}

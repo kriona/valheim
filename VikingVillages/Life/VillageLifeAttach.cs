@@ -152,20 +152,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives the viking a hammer to hold for show, or takes away whatever it holds for show
+		/// Has the viking take out its own hammer (see OwnHammer), or else, for the work on the road that takes none of
+		/// its own, a hammer to hold for show - or puts its own away and takes away whatever it holds for show
 		/// </summary>
 		/// <param name="hold">True to hold a hammer</param>
 		private void HoldHammer(bool hold)
 		{
-			if (hold)
-			{
-				HoldProp(HammerPrefab);
-				return;
-			}
 			if (humanoid == null)
 			{
 				return;
 			}
+			ItemDrop.ItemData own = OwnHammer();
+			if (hold)
+			{
+				if (own == null)
+				{
+					HoldProp(HammerPrefab);
+					return;
+				}
+				if (GearHeld())
+				{
+					return;
+				}
+				DropProp();
+				if (!humanoid.IsItemEquiped(own))
+				{
+					humanoid.EquipItem(own, false);
+				}
+				return;
+			}
+			if (own != null && humanoid.IsItemEquiped(own))
+			{
+				humanoid.UnequipItem(own, false);
+			}
+			DropProp();
+		}
+
+		/// <summary>
+		/// Takes away whatever the viking holds for show
+		/// </summary>
+		private void DropProp()
+		{
 			Inventory inventory = humanoid.GetInventory();
 			ItemDrop.ItemData prop = inventory.GetAllItems().Find((ItemDrop.ItemData item) => VikingItems.IsProp(item));
 			if (prop == null)

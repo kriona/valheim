@@ -75,7 +75,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a path for the viking to make with a hoe - from a house added to the village for a player's bed to the
 		/// rest of the village, when no other viking is making one and the village has a workbench, with a hoe of its own
-		/// or in a chest, or what one takes to craft. A path partway made is carried on from where it was left, without
+		/// or in a chest, or what one takes to craft, and while a bridge is left to build, a hammer that works (see
+		/// HasHammer). A path partway made is carried on from where it was left, without
 		/// waiting to plan one (see pathProgress). When the village is short of something a hoe takes, like stone, it
 		/// goes out for it instead (see GatherFor)
 		/// </summary>
@@ -137,6 +138,11 @@ namespace VikingVillages
 				started = new PathProgress();
 				started.Plan = plan;
 				pathProgress[id] = started;
+			}
+			// A path with a bridge left to hammer up waits for a viking with a hammer
+			if (started.BridgeNext < started.Plan.Bridges.Count && !HasHammer())
+			{
+				return(null);
 			}
 			if (craft != null && craft.Station != null && !ClaimObject(craft.Station.GetComponent<ZNetView>()))
 			{

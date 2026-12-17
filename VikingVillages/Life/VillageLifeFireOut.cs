@@ -31,7 +31,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job that sees to the village's fire when it's out, every FireOutCheckInterval seconds - building it
-		/// back with nothing when it was destroyed, unless a ward keeps the vikings from building there, or stacking it
+		/// back with nothing when it was destroyed, with a hammer that works (see HasHammer) and unless a ward keeps the
+		/// vikings from building there, or stacking it
 		/// with wood when it has burnt out, while there's wood to get - unless it's filled from the chests, which relight
 		/// it on their next round (see UpdateAutoFill). One viking at a time sees to it, and none that's
 		/// asleep, already seeing to it, or at a job a raid can't take it from (see RaidCritical). The viking drops what
@@ -52,7 +53,7 @@ namespace VikingVillages
 			}
 			if (village.FireMissing(out PieceRecord record))
 			{
-				if (Warded(record.Position) || !WorkFree(RecordKey(record)) || !HasRebuildNeeds(record))
+				if (!HasHammer() || Warded(record.Position) || !WorkFree(RecordKey(record)) || !HasRebuildNeeds(record))
 				{
 					return(null);
 				}

@@ -119,15 +119,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a torch for the viking to add by the door of one of the village's houses that has no light, or else along
-		/// one of its paths that runs far from every light (see VillageLighting.FindUnlitSpot) - when no other viking is
-		/// adding one, what it takes besides wood is carried or in the village's chests, and there's wood it can get
+		/// one of its paths that runs far from every light (see VillageLighting.FindUnlitSpot) - when it has a hammer that
+		/// works (see HasHammer), no other viking is adding one, what it takes besides wood is carried or in the village's
+		/// chests, and there's wood it can get
 		/// </summary>
 		/// <param name="missing">Set to what the torch takes besides wood when there's none, or null</param>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindLightBuildWork(out string missing)
 		{
 			missing = null;
-			if (OtherDoing(LightBuildKey))
+			if (!HasHammer() || OtherDoing(LightBuildKey))
 			{
 				return(null);
 			}

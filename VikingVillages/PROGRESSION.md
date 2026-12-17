@@ -31,6 +31,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
 - No trinket - none is of the Meadows
+- 50% a hammer - always for a village's first Viking, and for one who comes to a village where no Viking has a hammer
 - Hunts boar, necks, deer (archers only) and greylings for their resin, only on Meadows ground
 - A wandering trader's party from the Meadows is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the simple undyed dress or tunic, 50% with the simple red or purple cap or the headband, and no cape, carrying a flint knife
@@ -45,6 +46,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
 - 10% a trinket - Heart of the Forest, the only one they can prefer
+- A level 2 hammer
 - Hunts greylings for anything they drop, not only their resin, on ground no harder than the Black Forest
 - A wandering trader's party from the Black Forest is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
@@ -59,6 +61,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
 - 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
+- A level 3 hammer
 - Adds draugr and leeches (archers only) to their prey
 - A wandering trader's party from the Swamp is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the Black Forest's clothes and carry its copper knife, since the Swamp has none of its own
@@ -72,6 +75,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 50% a Dverger circlet in place of a torch
 - 60% a strength belt
 - 70% a trinket - the one they prefer of those up to the Mountains'
+- A level 3 hammer
 - 20% wider pockets
 - With Zombie Apocalypse, 25% silver-lined weapons
 - Adds wolves and drakes (archers only) to their prey
@@ -87,6 +91,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 70% a Dverger circlet in place of a torch
 - 80% a strength belt
 - Always a trinket - the one they prefer of those up to the Plains'
+- A level 3 hammer
 - 40% wider pockets
 - With Zombie Apocalypse, 50% silver-lined weapons
 - Adds lox and deathsquitos (archers only) to their prey, and hunts as a party of 3-4 for anything an archer doesn't hunt alone
@@ -102,6 +107,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
 - Always a trinket - the one they prefer of those up to the Mistlands'
+- A level 3 hammer
 - 60% wider pockets, and 20% deeper pockets as well
 - With Zombie Apocalypse, 75% silver-lined weapons
 - Adds hares to their prey, hunting as a party
@@ -118,6 +124,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of those up to the Ashlands'
+- A level 3 hammer
 - 80% wider pockets, and 40% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds Asksvin and voltures (archers only) to their prey, hunting as a party
@@ -134,6 +141,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of them all
+- A level 3 hammer
 - Always wider pockets, and 60% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds moose and seals to their prey, hunting as a party
@@ -148,6 +156,7 @@ One in every five of a village's Vikings is an NPC Viking - a peaceful villager,
 - Knowing no forsaken power, and never learning one
 - With a torch and never a Dverger circlet - only a city's Jarl has one (see [Light](#light))
 - With a wisp light in the Mistlands, a strength belt and pockets by their biome's odds, the same as a PC Viking - but a village's PC Vikings have the belts and pockets first
+- With a hammer by their biome's odds, the same as a PC Viking (see [Hammer](#hammer))
 
 ### Dvergr Vikings
 
@@ -330,6 +339,21 @@ A PC Viking of each biome starts with a Dverger circlet by these odds, and a PC 
 | Deep North | Always | No |
 
 From the Black Forest on, a village buys circlets from Haldor for every PC Viking still using torches and a city's Jarl without one, as many as its coins and treasure pay for on one trip (see [Quests by Biome](#quests-by-biome)). A spare circlet in its chests goes only to a PC Viking or a city's Jarl without one, and a spare strength belt to a PC Viking without one before any NPC Viking.
+
+### Hammer
+
+A PC or NPC Viking builds, repairs and takes down with a hammer of their own. One without a hammer that works gets one before that work (see [Get a Hammer](JOBS.md#get-a-hammer) in JOBS.md). A better hammer lasts longer before it needs repairing, as yours does. A village's first Viking always starts with one, and so does one who comes to a village where no Viking has a hammer.
+
+| Biome | Starts with one |
+| --- | --- |
+| Meadows | 50%, level 1 |
+| Black Forest | Always, level 2 |
+| Swamp | Always, level 3 |
+| Mountains | Always, level 3 |
+| Plains | Always, level 3 |
+| Mistlands | Always, level 3 |
+| Ashlands | Always, level 3 |
+| Deep North | Always, level 3 |
 
 ### Strength Belt
 

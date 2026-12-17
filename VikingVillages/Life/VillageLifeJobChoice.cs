@@ -667,9 +667,10 @@ namespace VikingVillages
 		/// FindQuestWork), then when it's wounded, eating from a chest and then resting by the
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
-		/// burning, until the weather clears, then a missing piece of a pen's fence to build back (see
-		/// FindPenFenceWork), then for a city's Brewer not carrying loot a round of the beehives once one is ripe (see
-		/// FindBrewerHoneyWork), then putting away loot it already carries, then loot lying around the
+		/// burning, until the weather clears, then with no hammer that works getting one (see FindHammerWork), then a
+		/// missing piece of a pen's fence to build back (see FindPenFenceWork) - this and all the work that builds,
+		/// repairs or takes down a piece only with a hammer that works (see HasHammer) - then for a city's Brewer not
+		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then putting away loot it already carries, then loot lying around the
 		/// village to put in a chest - which a city's Chef and Baker leave to others in their work time - then for a
 		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
 		/// the raw food it carries or the chests hold at a cooking station, then a meal at the cauldron (see
@@ -734,6 +735,13 @@ namespace VikingVillages
 			if (own && VikingWeather.FreezingFor(humanoid))
 			{
 				return(new GatherJob(this, false, true));
+			}
+			// With no hammer that works, it gets one ahead of the work that takes one
+			Job hammer = (own ? FindHammerWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "hammer", start);
+			if (hammer != null)
+			{
+				return(hammer);
 			}
 			// A gap in a pen's fence lets its animals out, so it's built back ahead of the loot and the other chores
 			Job penFence = (CityLets(CityChores.Chore.PenFence) ? FindPenFenceWork() : null);
@@ -920,7 +928,7 @@ namespace VikingVillages
 			}
 			// In the Deep North, heavy snow on a piece wears it down, so it's cleared off once it builds up
 			bool snowLeft = false;
-			bool snow = CityLets(CityChores.Chore.Snow);
+			bool snow = (CityLets(CityChores.Chore.Snow) && HasHammer());
 			foreach (WearNTear piece in (snow ? VillageSnow.Snowy(village, transform.position) : new List<WearNTear>()))
 			{
 				if (!snowLeft && LeavesToNPC("Snow"))
@@ -955,13 +963,13 @@ namespace VikingVillages
 			// The village's fire is built back ahead of the rest, once what it's built from is at hand - what it dropped
 			// as it broke, picked up from where it lay. A ward keeps the vikings from building in it, the same as it keeps
 			// out players it doesn't permit
-			if (CityLets(CityChores.Chore.Fire) && village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
+			if (CityLets(CityChores.Chore.Fire) && HasHammer() && village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
 			{
 				return(new RebuildJob(this, fireRecord, true));
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "fire", start);
 			// The sitting logs left by an old fire come down for their wood, which builds them around the new one
-			foreach (Vector3 spot in (CityLets(CityChores.Chore.TakeDown) ? VillageSeats.TakeDowns(village) : new List<Vector3>()))
+			foreach (Vector3 spot in ((CityLets(CityChores.Chore.TakeDown) && HasHammer()) ? VillageSeats.TakeDowns(village) : new List<Vector3>()))
 			{
 				ZNetView log = (Warded(spot) ? null : VillageSeats.StandingLog(spot));
 				if (log != null && !LeavesToNPC("Logs") && ClaimWork(log.GetZDO().m_uid))
@@ -1166,7 +1174,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a damaged piece of the village for the viking to repair, the nearest first, that it hasn't given up on
+		/// Finds a damaged piece of the village for the viking to repair with its hammer (see HasHammer), the nearest
+		/// first, that it hasn't given up on
 		/// reaching, no other viking is repairing and, in a city, its profession lets it walk to (see CityReaches), with
 		/// no enemy near it outside the walls for an NPC viking (see AvoidsWorkAt)
 		/// </summary>
@@ -1174,6 +1183,10 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindRepairWork(bool npcFirst)
 		{
+			if (!HasHammer())
+			{
+				return(null);
+			}
 			List<WearNTear> damaged = DamagedByDistance();
 			if (damaged.Count == 0 || (npcFirst && LeavesToNPC("Repair")))
 			{

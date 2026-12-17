@@ -40,7 +40,8 @@ namespace Kriona.Vikings
 		/// Rolls a new NPC viking's look, health and skills for its village's biome the way a PC viking's are (see
 		/// Generate) - but with none of the skills it would fight with, a little in its fists and knife and more in
 		/// Farming, Cooking, Crafting and Fishing, or a city's in its profession's work (see NPCVikings.Skill) - dressed in its biome's clothes and cape (see NPCVikings.Outfit),
-		/// with its biome's knife (see NPCVikings.KnifeFor) and no other weapon or shield, and with a torch or dverger circlet, a wisp light in the Mistlands, a strength belt and
+		/// with its biome's knife (see NPCVikings.KnifeFor) and no other weapon or shield, a hammer by a PC viking's odds
+		/// (see VikingHammers.Give), and with a torch or dverger circlet, a wisp light in the Mistlands, a strength belt and
 		/// pockets by the same odds as a PC viking's - or a city's with its profession's gear (see CityGear) - fed and
 		/// carrying food like a PC viking (see VikingStartFood), and
 		/// names it, with the looks its name comes with. A merchant is of the biome it comes from, with a name no viking of
@@ -79,6 +80,8 @@ namespace Kriona.Vikings
 			{
 				rolled.WeaponSlot = knife.m_gridPos;
 			}
+			// Its hammer by the same odds as a PC viking's
+			VikingHammers.Give(nview.GetZDO(), gear, index, Random.value);
 			CityGear.AddLight(gear, CityGear.LightFor(profession, true, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
 			CityGear.AddCape(gear, profession, VillageFarm(), nview.GetZDO().m_uid.GetHashCode());
 			if (VikingGear.PCWisp(index))

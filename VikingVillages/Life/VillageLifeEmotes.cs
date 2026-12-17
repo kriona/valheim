@@ -665,13 +665,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a damaged piece is one the viking repairs - its village's, outside any ward, damaged, and
-		/// not one it has given up on (see VillageRecords.Damaged)
+		/// not one it has given up on (see VillageRecords.Damaged), while it has a hammer that works (see HasHammer)
 		/// </summary>
 		/// <param name="piece">The piece</param>
 		/// <returns>True when it is</returns>
 		private bool Repairable(WearNTear piece)
 		{
-			if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || village == null || piece.GetHealthPercentage() >= 1f)
+			if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || village == null || piece.GetHealthPercentage() >= 1f || !HasHammer())
 			{
 				return(false);
 			}

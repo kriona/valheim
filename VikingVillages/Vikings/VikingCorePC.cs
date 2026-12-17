@@ -112,7 +112,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Rolls a new PC viking's look, health, skill, power, gear, trinket (see AdrenalineTrinkets.Give) and food (see
+		/// Rolls a new PC viking's look, health, skill, power, gear, trinket (see AdrenalineTrinkets.Give), hammer (see
+		/// VikingHammers.Give) and food (see
 		/// VikingStartFood) for its village's biome (see
 		/// VillageCooking.BiomeAt), or a traveler's for the biome it comes from (see Traveler), with a name no viking of
 		/// the village it visits goes by, wherever around the village it appears - or out in the wild with no village, the
@@ -161,6 +162,8 @@ namespace Kriona.Vikings
 			VikingSilver.Arm(gear, index);
 			// With its skills and gear rolled, it may wear the trinket it prefers by them, more often the harder its biome
 			AdrenalineTrinkets.Give(gear, rolled, index);
+			// It starts with a hammer by its biome's odds, and always when no viking of its village has one
+			VikingHammers.Give(nview.GetZDO(), gear, index, Random.value);
 			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome - a
 			// city's always with a circlet, and its Jarl with the Midsummer Crown too
 			CityGear.AddLight(gear, CityGear.LightFor(profession, false, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
@@ -259,6 +262,20 @@ namespace Kriona.Vikings
 		partial void KeepsWorn(ItemDrop.ItemData.ItemType type, ItemDrop.ItemData worn, ref bool keeps)
 		{
 			if (type == ItemDrop.ItemData.ItemType.Shoulder && nview != null && nview.IsValid() && CityGear.KeepsCape(CityProfessions.Of(nview.GetZDO()), worn))
+			{
+				keeps = true;
+			}
+		}
+
+		/// <summary>
+		/// Has a viking hang on to its own hammer when it lightens its load, since it builds and repairs with it (see
+		/// VikingHammers)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="keeps">Set to true to keep it</param>
+		partial void KeepsTool(ItemDrop.ItemData item, ref bool keeps)
+		{
+			if (VikingHammers.IsHammer(item) && !VikingItems.IsProp(item))
 			{
 				keeps = true;
 			}

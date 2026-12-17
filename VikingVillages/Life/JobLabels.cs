@@ -37,6 +37,7 @@ namespace VikingVillages
 			{ "GearJob", "repair gear" },
 			{ "GearUpgradeJob", "upgrade gear" },
 			{ "GuardJob", "guard" },
+			{ "HammerJob", "get a hammer" },
 			{ "CityRaidJob", "defend the city" },
 			{ "GreetGuestJob", "welcome a traveler" },
 			{ "GreetDvergrGuestJob", "welcome a Dvergr traveler" },

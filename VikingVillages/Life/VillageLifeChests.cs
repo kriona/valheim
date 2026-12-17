@@ -48,13 +48,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a chest for the viking to build, while the village is looking at its chests' room (see NoteChestCheck)
 		/// and its own chests - every chest its vikings use, whoever built it - have fewer than ChestFreeLow free slots
-		/// between them - one viking of the village at a time, beside a chest of a house of its core with fewer than
-		/// ChestsPerHouse, or else in one with none (see VillageFurnishing.ChestSpotNear), when there's wood to get
+		/// between them - one viking of the village at a time with a hammer that works (see HasHammer), beside a chest of
+		/// a house of its core with fewer than ChestsPerHouse, or else in one with none (see
+		/// VillageFurnishing.ChestSpotNear), when there's wood to get
 		/// </summary>
 		/// <returns>The job, or null when the chests have room enough or there's nowhere for one</returns>
 		private Job FindChestWork()
 		{
-			if (Time.time < nextChestCheck || NetTime.Now() >= village.Zdo.GetLong(ChestCheckUntilKey, 0L))
+			if (Time.time < nextChestCheck || !HasHammer() || NetTime.Now() >= village.Zdo.GetLong(ChestCheckUntilKey, 0L))
 			{
 				return(null);
 			}

@@ -12,10 +12,11 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), the
-		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack,
-		/// then one of its other fires that burn wood that's burnt down to half (see Village.OtherFires) to restock, but
-		/// for a fire filled from the chests (see FilledFromChests) - each part timed for the test log's PerfLog
+		/// Finds work that takes wood - with a hammer that works (see HasHammer), the lowest missing piece whose other
+		/// needs are at hand (see HasRebuildNeeds) and the village's training dummy when it's destroyed, then the
+		/// village's fire or one of its gathering fires to stack, then one of its other fires that burn wood that's burnt
+		/// down to half (see Village.OtherFires) to restock, but for a fire filled from the chests (see FilledFromChests) -
+		/// each part timed for the test log's PerfLog
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -31,9 +32,11 @@ namespace VikingVillages
 			bool moreWood = (Time.time >= noWoodUntil || FindWoodChest() != null);
 			int carried = CarriedWood();
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: wood in the chests", start);
-			Job job = FirstRebuild(missing, moreWood, carried);
+			// Building a piece back takes a hammer, while stacking a fire doesn't
+			bool hammer = HasHammer();
+			Job job = (hammer ? FirstRebuild(missing, moreWood, carried) : null);
 			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (job == null && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && !RebuildGivenUp(dummy) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			if (job == null && hammer && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && !RebuildGivenUp(dummy) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
 			{
 				job = new RebuildJob(this, dummy, false);
 			}
@@ -47,7 +50,7 @@ namespace VikingVillages
 			List<PieceRecord> ruins = VillageRecords.MissingInRuins(village);
 			ruins.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: missing pieces", start);
-			job = FirstRebuild(ruins, moreWood, carried);
+			job = (hammer ? FirstRebuild(ruins, moreWood, carried) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: pieces to build back", start);
 			if (job != null)
 			{
@@ -129,11 +132,11 @@ namespace VikingVillages
 		/// failed in the last PenFenceAvoidTime, the way the other missing pieces are taken on (see FindWoodWork), and left
 		/// to a free NPC viking first (see NPCFirst)
 		/// </summary>
-		/// <returns>The job, or null when no pen's fence is missing a piece the viking can build back, or it's left to an
-		/// NPC viking</returns>
+		/// <returns>The job, or null when no pen's fence is missing a piece the viking can build back, it has no hammer
+		/// that works, or it's left to an NPC viking</returns>
 		private Job FindPenFenceWork()
 		{
-			if (village == null || village.Pens.Count == 0 || (Time.time < noWoodUntil && CarriedWood() <= 0 && FindWoodChest() == null))
+			if (village == null || village.Pens.Count == 0 || !HasHammer() || (Time.time < noWoodUntil && CarriedWood() <= 0 && FindWoodChest() == null))
 			{
 				return(null);
 			}

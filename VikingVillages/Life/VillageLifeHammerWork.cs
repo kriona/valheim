@@ -159,7 +159,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer - or,
+			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer, its last
+			/// swing wearing the hammer down (see WearHammer) - or,
 			/// swimming there when it may not swing a tool in water (see WaterTools), gives up as though it couldn't get
 			/// there, setting moveFailed. Each time it gets nearer the spot than it has been (see HammerHeadway), its time to
 			/// get there starts over (see OutOfTime)
@@ -202,6 +203,10 @@ namespace VikingVillages
 				VikingPoses.Swing(life.humanoid);
 				swings++;
 				nextSwing = Time.time + ((swings >= count) ? SwingHitTime : SwingInterval);
+				if (swings >= count)
+				{
+					life.WearHammer();
+				}
 				return(false);
 			}
 		}

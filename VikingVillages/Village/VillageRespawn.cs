@@ -1786,7 +1786,8 @@ namespace VikingVillages
 		/// viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
 		/// NPCVikings.NextIsNPC), or in a city its Jarl first and then its NPC vikings spread through the rest (see
 		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked to be given a ranged weapon when no viking
-		/// of the village has one, and named for its place among
+		/// of the village has one, marked to start with a hammer when no viking of the village has one (see
+		/// VikingHammers.NeedsKey), and named for its place among
 		/// the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1831,6 +1832,11 @@ namespace VikingVillages
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.HasRanged(other)))
 			{
 				zdo.Set(VikingCore.NeedsRangedKey, true);
+			}
+			// The first viking of a village, and a new one of a village none of whose vikings has a hammer, starts with one
+			if (!returned && !vikings.Exists((ZDO other) => VikingHammers.Has(other)))
+			{
+				zdo.Set(VikingHammers.NeedsKey, true);
 			}
 			// The vikings a village starts with come in order, and the first of some villages' have names of their own
 			if (!returned && !village.Zdo.GetBool(PopulatedKey))

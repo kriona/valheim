@@ -56,6 +56,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Rest by the fire](#rest-by-the-fire) | Day 2, and in a city free time after dark | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
 | [Keep warm](#keep-warm) | Day 4, and in a city free time after dark | Sit by a fire or go inside in freezing weather | Yes |
+| [Get a hammer](#get-a-hammer) | Day, after keeping warm, with no hammer that works | Repair theirs, or take one from the chests, or craft one | Yes |
 | [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
 | [Go round the ripe beehives](#brew) | In a city, before putting away loot, once a beehive holds 3 honey | Take the honey from the beehives, the ripe ones first | Only a city's Brewer |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
@@ -568,6 +569,10 @@ A [city's](CITIES.md#food) Vikings keep their foods up whatever the chests hold,
 ### Keep Warm
 
 In freezing weather, unless their gear resists frost, they sit in the warmth of the gathering fire nearest their home with room, until the weather clears. With no fire burning, still freezing 10 seconds after they get to it, or within a minute of failing to warm up there, they stand inside their house instead. They stop at dusk - in a city, once their free time ends, since it goes on into the dark (see [Free Time](CITIES.md#free-time) in CITIES.md).
+
+### Get a Hammer
+
+Building, repairing or taking down anything takes a hammer of their own, which each piece wears down as it wears yours. They start with one by their biome (see [Hammer](PROGRESSION.md#hammer) in PROGRESSION.md). A Viking with no hammer that works leaves that work to the others, and every 20 seconds looks at getting one: they repair a broken one at the workbench, or else take one from the nearest chest that holds one, or else craft one, gathering what the village is short of for it. A broken one they couldn't repair goes in a chest once they have another. They stop at dusk.
 
 ### Orders for the Smith
 
