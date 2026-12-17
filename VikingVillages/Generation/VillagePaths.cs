@@ -160,12 +160,14 @@ namespace VikingVillages
 		private const float ZoneCheckSpacing = 32f;
 
 		/// <summary>
-		/// How far a path keeps from what it steers around, how far from it its clutter is cleared, and how far apart
-		/// its painted spots are, in meters
+		/// How far a path keeps from what it steers around, how far from it its clutter is cleared, how far apart the
+		/// spots a Viking paints a new house's path at are, and how far either side of its line a path is painted - the
+		/// hoe's path's reach - in meters
 		/// </summary>
 		private const float PathClearance = 1f;
 		private const float ClearRadius = 1.5f;
 		private const float PaintSpacing = 1.5f;
+		internal const float PathPaintRadius = 2f;
 
 		/// <summary>
 		/// How the ground around a village is flattened - fully out to the core distance from the farm's middle and
@@ -1022,10 +1024,7 @@ namespace VikingVillages
 				// Before the paths, so their paint goes on over the cleared ground
 				snow = ClearSnow(zdo, farm, houses, min, max);
 				layingParts?.Lap("clearing the snow");
-				foreach (List<Vector3> leg in legs)
-				{
-					Paint(leg);
-				}
+				Paint(legs);
 				foreach (Vector3 neighbor in linked)
 				{
 					Plugin.Log.LogInfo("Laid a path from the village at " + farm.ToString("F0") + " to the farmhouse at " + neighbor.ToString("F0"));

@@ -111,6 +111,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes a terrain compiler whose paint was written directly, so it's saved and repainted with the batch's other
+		/// changes as it ends - or at once outside a batch - and the grass grows again where it was painted
+		/// </summary>
+		/// <param name="terrain">The terrain compiler, owned by this client</param>
+		/// <param name="center">The middle of the ground painted</param>
+		/// <param name="radius">How far from it the painting reached, in meters</param>
+		internal static void NotePainted(TerrainComp terrain, Vector3 center, float radius)
+		{
+			if (depth == 0)
+			{
+				terrain.Save(true);
+				terrain.m_hmap.Poke(1, true);
+				if (ClutterSystem.instance != null)
+				{
+					ClutterSystem.instance.ResetGrass(center, radius);
+				}
+				return;
+			}
+			if (!paintOnly.ContainsKey(terrain))
+			{
+				paintOnly[terrain] = true;
+				changed.Add(terrain);
+			}
+			spots.Add(new Spot { Center = center, Radius = radius });
+		}
+
+		/// <summary>
 		/// Closes a batch, and once none is open saves each terrain compiler it changed and has its heightmap rebuilt
 		/// later in the frame, repainting it alone when every operation on it only painted, and grows the grass again
 		/// where each operation was applied - what TerrainComp.DoOperation does after each operation

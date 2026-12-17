@@ -335,6 +335,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a path is painted along each stretch between two points out of the water, leaving out every
+		/// stretch with an end in the water, and that a lone point out of the water is painted where it stands
+		/// </summary>
+		[Fact]
+		public void PaintsTheDryStretches()
+		{
+			List<KeyValuePair<Vector2, Vector2>> stretches = VillagePaths.DryStretches(East(1f, 1f, -1f, 1f, 1f, 1f), 0f);
+			Assert.Equal(new List<float> { 0f, 3f, 4f }, stretches.ConvertAll((KeyValuePair<Vector2, Vector2> stretch) => stretch.Key.x));
+			Assert.All(stretches, (KeyValuePair<Vector2, Vector2> stretch) => Assert.Equal(stretch.Key.x + 1f, stretch.Value.x));
+			Assert.Single(VillagePaths.DryStretches(East(1f), 0f));
+			Assert.Empty(VillagePaths.DryStretches(East(-1f), 0f));
+			Assert.Empty(VillagePaths.DryStretches(new List<Vector3>(), 0f));
+		}
+
+		/// <summary>
 		/// Checks how many floors a bridge is laid of - none when it's too short to build, at least one on each bank,
 		/// and one more for each 1.9 meters it reaches
 		/// </summary>

@@ -404,24 +404,114 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Paints a village's path paint (see PathOpName) along a path, leaving out where it crosses water
+		/// Paints a village's paths the game's dirt, as the hoe's path does, leaving out where they cross water - each
+		/// square meter of a zone's ground paint within PathPaintRadius of a stretch of path, written into the paint the
+		/// way vv_levelground paints, so each path is one solid band, on the Mountains' snow too
+		/// </summary>
+		/// <param name="legs">The paths, each a line of points</param>
+		/// <returns>How many square meters of paint it changed</returns>
+		private static int Paint(List<List<Vector3>> legs)
+		{
+			List<KeyValuePair<Vector2, Vector2>> stretches = new List<KeyValuePair<Vector2, Vector2>>();
+			foreach (List<Vector3> leg in legs)
+			{
+				stretches.AddRange(DryStretches(leg, ZoneSystem.instance.m_waterLevel + WetHeight));
+			}
+			if (stretches.Count == 0)
+			{
+				return(0);
+			}
+			Vector2 low = stretches[0].Key;
+			Vector2 high = low;
+			foreach (KeyValuePair<Vector2, Vector2> stretch in stretches)
+			{
+				low = Vector2.Min(low, Vector2.Min(stretch.Key, stretch.Value));
+				high = Vector2.Max(high, Vector2.Max(stretch.Key, stretch.Value));
+			}
+			Vector2 middle = (low + high) / 2f;
+			List<Heightmap> maps = new List<Heightmap>();
+			Heightmap.FindHeightmap(new Vector3(middle.x, 0f, middle.y), (high - low).magnitude / 2f + PathPaintRadius, maps);
+			Color dirt = Heightmap.m_paintMaskDirt;
+			int painted = 0;
+			foreach (Heightmap map in maps)
+			{
+				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				{
+					continue;
+				}
+				int size = terrain.m_width + 1;
+				int half = (map.m_width + 1) / 2;
+				Vector3 zone = map.transform.position;
+				bool changed = false;
+				foreach (KeyValuePair<Vector2, Vector2> stretch in stretches)
+				{
+					Vector2 from = Vector2.Min(stretch.Key, stretch.Value) - Vector2.one * PathPaintRadius;
+					Vector2 to = Vector2.Max(stretch.Key, stretch.Value) + Vector2.one * PathPaintRadius;
+					if (!LevelGroundRules.MaskCellSpan(from.x, to.x, zone.x, half, map.m_scale, size, out int firstColumn, out int lastColumn) || !LevelGroundRules.MaskCellSpan(from.y, to.y, zone.z, half, map.m_scale, size, out int firstRow, out int lastRow))
+					{
+						continue;
+					}
+					for (int i = firstRow; i <= lastRow; i++)
+					{
+						for (int j = firstColumn; j <= lastColumn; j++)
+						{
+							Vector2 cell = new Vector2(zone.x + LevelGroundRules.MaskCellOffset(j, half, map.m_scale), zone.z + LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
+							if (VillageStakeWall.DistanceToSegment(cell, stretch.Key, stretch.Value) > PathPaintRadius)
+							{
+								continue;
+							}
+							int index = i * size + j;
+							Color paint = terrain.m_paintMask[index];
+							if (terrain.m_modifiedPaint[index] && paint.r == dirt.r && paint.g == dirt.g && paint.b == dirt.b)
+							{
+								continue;
+							}
+							if (!changed && !terrain.m_nview.IsOwner())
+							{
+								terrain.m_nview.ClaimOwnership();
+							}
+							paint.r = dirt.r;
+							paint.g = dirt.g;
+							paint.b = dirt.b;
+							terrain.m_paintMask[index] = paint;
+							terrain.m_modifiedPaint[index] = true;
+							changed = true;
+							painted++;
+						}
+					}
+				}
+				if (changed)
+				{
+					TerrainBatch.NotePainted(terrain, new Vector3(middle.x, 0f, middle.y), (high - low).magnitude / 2f + PathPaintRadius);
+				}
+			}
+			return(painted);
+		}
+
+		/// <summary>
+		/// Lists the stretches of a path between two neighboring points that are both out of the water, which are
+		/// painted, seen from above - a path of one point out of the water is a stretch of no length there
 		/// </summary>
 		/// <param name="path">The path's points</param>
-		private static void Paint(List<Vector3> path)
+		/// <param name="water">The height a point under water is below</param>
+		/// <returns>Each stretch's ends, east and north</returns>
+		internal static List<KeyValuePair<Vector2, Vector2>> DryStretches(List<Vector3> path, float water)
 		{
-			if (pathOp == null)
+			List<KeyValuePair<Vector2, Vector2>> stretches = new List<KeyValuePair<Vector2, Vector2>>();
+			if (path.Count == 1 && path[0].y >= water)
 			{
-				Plugin.Log.LogWarning("Couldn't find the hoe's path to paint village paths with");
-				return;
+				Vector2 only = new Vector2(path[0].x, path[0].z);
+				stretches.Add(new KeyValuePair<Vector2, Vector2>(only, only));
 			}
-			if (path.Count == 0)
+			for (int i = 1; i < path.Count; i++)
 			{
-				return;
+				if (path[i - 1].y >= water && path[i].y >= water)
+				{
+					stretches.Add(new KeyValuePair<Vector2, Vector2>(new Vector2(path[i - 1].x, path[i - 1].z), new Vector2(path[i].x, path[i].z)));
+				}
 			}
-			foreach (int i in PaintSteps(path, PaintSpacing, ZoneSystem.instance.m_waterLevel + WetHeight))
-			{
-				TerrainBatch.Apply(pathOp, path[i]);
-			}
+			return(stretches);
 		}
 
 		/// <summary>

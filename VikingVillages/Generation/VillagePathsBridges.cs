@@ -54,7 +54,7 @@ namespace VikingVillages
 				List<Bridge> crossings = grid.FindBridges(leg);
 				if (crossings.Count > 0)
 				{
-					Paint(leg);
+					Paint(new List<List<Vector3>> { leg });
 					bridges.AddRange(crossings);
 				}
 			}
