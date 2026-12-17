@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The gear a city viking's profession comes with as it's rolled up (see CITIES.md's Gear) - a dverger circlet for
-	/// every PC viking and the Jarl in place of a torch, no light at all for the other NPC vikings, the Jarl's Midsummer
+	/// every PC viking and the Jarl in place of a torch, no light at all for the other NPC vikings, who never have a
+	/// circlet in a village either (see WantsCirclet), the Jarl's Midsummer
 	/// Crown, a strength belt for the Merchant and the Smith, wider pockets for the Merchant, and harvester clothes for
 	/// the Farmers and no one else
 	/// </summary>
@@ -27,7 +28,9 @@ namespace VikingVillages
 		internal const string CrownPrefab = VikingGear.CrownPrefab;
 
 		/// <summary>
-		/// Works out the light a viking carries - its city profession's, or what was rolled for it when it has none
+		/// Works out the light a viking carries - its city profession's, or what was rolled for it when it has none. An NPC
+		/// viking other than a city's Jarl never has a circlet (see WantsCirclet), carrying a torch in a village and no
+		/// light at all in a city
 		/// </summary>
 		/// <param name="profession">Its profession</param>
 		/// <param name="npc">Whether it's an NPC viking</param>
@@ -35,11 +38,27 @@ namespace VikingVillages
 		/// <returns>The light</returns>
 		internal static Light LightFor(CityProfessions.Profession profession, bool npc, bool rolledCirclet)
 		{
+			if (!WantsCirclet(npc, profession))
+			{
+				return((profession == CityProfessions.Profession.None) ? Light.Torch : Light.None);
+			}
 			if (profession == CityProfessions.Profession.None)
 			{
 				return(rolledCirclet ? Light.Circlet : Light.Torch);
 			}
-			return((!npc || profession == CityProfessions.Profession.Jarl) ? Light.Circlet : Light.None);
+			return(Light.Circlet);
+		}
+
+		/// <summary>
+		/// Checks whether a viking ever has a dverger circlet - every PC viking, and of the NPC vikings only a city's Jarl -
+		/// so it's bought, handed out and taken up only for them
+		/// </summary>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="profession">Its city profession, or None outside a city</param>
+		/// <returns>True when it does</returns>
+		internal static bool WantsCirclet(bool npc, CityProfessions.Profession profession)
+		{
+			return(!npc || profession == CityProfessions.Profession.Jarl);
 		}
 
 		/// <summary>

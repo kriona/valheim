@@ -1447,7 +1447,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a trip to Haldor to buy the Dverger circlets and strength belts a village wants (see Wanting), all at
 		/// once - as many as its coins and treasure pay for, circlets first (see HaldorTrade.Shopping) - which the one
-		/// carrying the purse hands out to the vikings who lack them once it's home (see VillageLife.HandOutBought)
+		/// carrying the purse hands out to the vikings who lack them once it's home (see VillageLife.HandOutBought) - a
+		/// circlet only for a PC viking or a city's Jarl (see Lacks)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -1516,8 +1517,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking lacks what a quest to Haldor buys - a Dverger circlet or strength belt of its own, or
-		/// the wider or deeper pockets it could be sewn (see VikingUpgrades.CanTakePockets)
+		/// Checks whether a viking lacks what a quest to Haldor buys - a Dverger circlet of its own, which only PC vikings
+		/// and a city's Jarl ever have (see CityGear.WantsCirclet), a strength belt of its own, or the wider or deeper
+		/// pockets it could be sewn (see VikingUpgrades.CanTakePockets)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="humanoid">The viking</param>
@@ -1527,6 +1529,8 @@ namespace VikingVillages
 			switch (kind)
 			{
 				case QuestKind.BuyCirclet:
+					ZDO zdo = ((humanoid.m_nview != null) ? humanoid.m_nview.GetZDO() : null);
+					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), CityProfessions.Of(zdo)) && !HasOwn(humanoid, ResourceBook.Circlet));
 				case QuestKind.BuyBelt:
 					return(!HasOwn(humanoid, ResourceBook.Bought(kind)));
 				case QuestKind.BuyWiderPockets:

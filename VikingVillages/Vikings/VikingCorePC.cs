@@ -265,6 +265,20 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Keeps an NPC viking other than a city's Jarl from taking up a dverger circlet, which it never has (see
+		/// CityGear.WantsCirclet)
+		/// </summary>
+		/// <param name="wants">Whether it would take one up, set to false to keep it from it</param>
+		partial void WantsCirclet(ref bool wants)
+		{
+			ZDO zdo = ((nview != null && nview.IsValid()) ? nview.GetZDO() : null);
+			if (!CityGear.WantsCirclet(IsNPCViking(humanoid), CityProfessions.Of(zdo)))
+			{
+				wants = false;
+			}
+		}
+
+		/// <summary>
 		/// Raises the PC or NPC viking's skills faster while it's rested, the way a player's do
 		/// </summary>
 		/// <param name="skill">The skill</param>

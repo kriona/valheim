@@ -401,10 +401,10 @@ namespace Kriona.Vikings
 		/// prefers when it doesn't wear it (see WantsTrinket), or a
 		/// weapon better than its best of the same kind. In a biome whose
 		/// weather freezes, armor that resists frost comes first while nothing else it wears does, whatever its armor. A
-		/// dverger circlet it would take up only when it has none, for its light, and a crown never. An NPC viking keeps
-		/// to the clothes it was rolled with (see Viking Villages' NPCVikings.Outfit), taking up only a circlet, a
-		/// utility item like a strength belt, or a better knife than its own. A mod can have a viking keep what it wears
-		/// in a slot whatever comes along (see KeepsWorn)
+		/// dverger circlet it would take up only when it has none, for its light, and a mod says it ever has one (see
+		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
+		/// NPCVikings.Outfit), taking up only a circlet, a utility item like a strength belt, or a better knife than its
+		/// own. A mod can have a viking keep what it wears in a slot whatever comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
 		/// <returns>True when it would</returns>
@@ -418,10 +418,12 @@ namespace Kriona.Vikings
 			{
 				return(false);
 			}
-			// A dverger circlet is wanted for its light, by a viking with none, rather than for its armor
+			// A dverger circlet is wanted for its light, by a viking with none that ever has one, rather than for its armor
 			if (IsCirclet(item))
 			{
-				return(FindCirclet(item) == null);
+				bool wantsCirclet = (FindCirclet(item) == null);
+				WantsCirclet(ref wantsCirclet);
+				return(wantsCirclet);
 			}
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
 			if (IsCrown(item) || (IsNPCViking(humanoid) && type != ItemDrop.ItemData.ItemType.Utility && !IsKnife(item)))
@@ -486,6 +488,13 @@ namespace Kriona.Vikings
 		/// <param name="item">The trinket</param>
 		/// <param name="wants">Set to true when it would</param>
 		partial void WantsTrinket(ItemDrop.ItemData item, ref bool wants);
+
+		/// <summary>
+		/// Lets a mod keep a viking from taking up a dverger circlet it has none of, like Viking Villages' NPC vikings,
+		/// who never have one
+		/// </summary>
+		/// <param name="wants">Whether it would take one up, set to false to keep it from it</param>
+		partial void WantsCirclet(ref bool wants);
 
 		/// <summary>
 		/// Checks whether the viking would take up a piece of armor over what it wears in that slot - one with more armor,

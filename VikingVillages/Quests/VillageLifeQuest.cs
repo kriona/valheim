@@ -1124,7 +1124,8 @@ namespace VikingVillages
 				// A circlet bought for one still using torches is theirs to wear, in place of a torch, and a strength belt
 				// bought for one without is theirs to put on (see VillageLife.UpdatePutOn), or to carry in the Mistlands,
 				// where its wisp light takes the belt's slot
-				// An NPC viking who carried the purse hands what it bought out to the PC vikings first (see HandOutBought)
+				// An NPC viking who carried the purse hands what it bought out - circlets to the PC vikings and a city's
+				// Jarl, belts to the PC vikings first (see HandOutBought)
 				int count = found.Value;
 				bool own = ((found.Key == ResourceBook.Circlet || found.Key == ResourceBook.Belt) && !Peaceful());
 				if (own && OwnTool(found.Key) == null && inventory.AddItem(found.Key, 1, 1, 0, 0L, "", false) != null)
@@ -1156,8 +1157,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Hands out the Dverger circlets and strength belts the viking bought from Haldor and brought home - one each to
 		/// the village's vikings this client runs who lack them, PC vikings first (see VillageQuests.Lacks), the viking
-		/// itself among them when it lacks one too. What's left over it puts away in a chest, where a viking who lacks it
-		/// takes it up
+		/// itself among them when it lacks one too. A circlet goes only to a PC viking or a city's Jarl. What's left over
+		/// it puts away in a chest, where a viking who lacks it takes it up
 		/// </summary>
 		private void HandOutBought()
 		{

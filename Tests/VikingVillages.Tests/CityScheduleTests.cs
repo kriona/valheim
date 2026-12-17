@@ -290,8 +290,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks each profession's gear - circlets for every PC viking and the Jarl and no light for the other NPC
-		/// vikings, belts for the Merchant and Smith, wider pockets for the Merchant, and the dice left alone for a viking
-		/// with no profession
+		/// vikings, belts for the Merchant and Smith, wider pockets for the Merchant, and the dice left alone for a PC
+		/// viking with no profession, while a village's NPC viking always gets a torch
 		/// </summary>
 		[Fact]
 		public void GivesProfessionGear()
@@ -300,11 +300,27 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityGear.Light.Circlet, CityGear.LightFor(Profession.Jarl, true, false));
 			Assert.Equal(CityGear.Light.None, CityGear.LightFor(Profession.Baker, true, true));
 			Assert.Equal(CityGear.Light.Torch, CityGear.LightFor(Profession.None, false, false));
+			Assert.Equal(CityGear.Light.Circlet, CityGear.LightFor(Profession.None, false, true));
+			Assert.Equal(CityGear.Light.Torch, CityGear.LightFor(Profession.None, true, true));
 			Assert.True(CityGear.BeltFor(Profession.Smith, false));
 			Assert.False(CityGear.BeltFor(Profession.Weaver, false));
 			Assert.Equal(VikingUpgrades.WiderRows, CityGear.RowsFor(Profession.Merchant, VikingUpgrades.PlainRows));
 			Assert.Equal(VikingUpgrades.DeeperRows, CityGear.RowsFor(Profession.Merchant, VikingUpgrades.DeeperRows));
 			Assert.Equal(VikingUpgrades.PlainRows, CityGear.RowsFor(Profession.Chef, VikingUpgrades.PlainRows));
+		}
+
+		/// <summary>
+		/// Checks who ever has a dverger circlet - every PC viking, and of the NPC vikings only a city's Jarl
+		/// </summary>
+		[Fact]
+		public void WantsCircletOnlyForPCVikingsAndTheJarl()
+		{
+			Assert.True(CityGear.WantsCirclet(false, Profession.None));
+			Assert.True(CityGear.WantsCirclet(false, Profession.Farmer));
+			Assert.True(CityGear.WantsCirclet(true, Profession.Jarl));
+			Assert.False(CityGear.WantsCirclet(true, Profession.Farmer));
+			Assert.False(CityGear.WantsCirclet(true, Profession.Merchant));
+			Assert.False(CityGear.WantsCirclet(true, Profession.None));
 		}
 
 		/// <summary>

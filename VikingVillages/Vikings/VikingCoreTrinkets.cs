@@ -5,11 +5,10 @@ using VikingVillages;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// Something a village's PC vikings get before its NPC vikings - a dverger circlet, a strength belt or pockets
+	/// Something a village's PC vikings get before its NPC vikings - a strength belt or pockets
 	/// </summary>
 	internal enum Trinket
 	{
-		Circlet,
 		Belt,
 		Pockets
 	}
@@ -60,10 +59,11 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Shares out a village's dverger circlets and strength belts as a PC or NPC viking is rolled up, so its PC
-		/// vikings have them before its NPC vikings - a PC viking rolled without one takes an NPC viking's, and an NPC
-		/// viking rolled with one hands it to a PC viking without. Pockets, which are sewn in, only change hands between
-		/// the vikings a village starts with, as they're rolled up together, while the rows they'd take are empty
+		/// Shares out a village's strength belts as a PC or NPC viking is rolled up, so its PC vikings have them before its
+		/// NPC vikings - a PC viking rolled without one takes an NPC viking's, and an NPC viking rolled with one hands it
+		/// to a PC viking without. Pockets, which are sewn in, only change hands between the vikings a village starts
+		/// with, as they're rolled up together, while the rows they'd take are empty. Dverger circlets aren't shared, since
+		/// no NPC viking but a city's Jarl has one (see CityGear.WantsCirclet)
 		/// </summary>
 		/// <remarks>
 		/// Only the village's vikings this client has loaded and owns take part, which as a village is first populated is
@@ -86,7 +86,7 @@ namespace Kriona.Vikings
 				}
 			}
 			bool starter = nview.GetZDO().GetBool(VillageRespawn.StarterKey);
-			foreach (Trinket trinket in new[] { Trinket.Circlet, Trinket.Belt, Trinket.Pockets })
+			foreach (Trinket trinket in new[] { Trinket.Belt, Trinket.Pockets })
 			{
 				List<VikingCore> sharing = ((trinket == Trinket.Pockets) ? fellows.FindAll((VikingCore other) => starter && other.nview.GetZDO().GetBool(VillageRespawn.StarterKey)) : fellows);
 				List<TrinketHolder> holders = sharing.ConvertAll((VikingCore other) => other.Holder(trinket));
@@ -112,11 +112,7 @@ namespace Kriona.Vikings
 		private TrinketHolder Holder(Trinket trinket)
 		{
 			TrinketHolder holder = new TrinketHolder { NPC = IsNPCViking(humanoid), Movable = true };
-			if (trinket == Trinket.Circlet)
-			{
-				holder.Has = (FindCirclet(null) != null);
-			}
-			else if (trinket == Trinket.Belt)
+			if (trinket == Trinket.Belt)
 			{
 				holder.Has = (OwnBelt() != null);
 			}
@@ -147,9 +143,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Hands a trinket over to another of the village's vikings - a circlet for the torch the other carries, when it
-		/// has one and this viking would go without light, a belt to wear where the other's utility slot is free, or the
-		/// rows its pockets add
+		/// Hands a trinket over to another of the village's vikings - a belt to wear where the other's utility slot is
+		/// free, or the rows its pockets add
 		/// </summary>
 		/// <param name="trinket">The trinket</param>
 		/// <param name="taker">The viking it goes to</param>
@@ -163,7 +158,7 @@ namespace Kriona.Vikings
 				LogHandOver(trinket, taker);
 				return;
 			}
-			ItemDrop.ItemData item = ((trinket == Trinket.Circlet) ? FindCirclet(null) : OwnBelt());
+			ItemDrop.ItemData item = OwnBelt();
 			if (item == null)
 			{
 				return;
@@ -182,22 +177,9 @@ namespace Kriona.Vikings
 			given.m_equipped = false;
 			inventory.RemoveItem(item);
 			takerInventory.AddItem(given);
-			if (trinket == Trinket.Belt && taker.humanoid.m_utilityItem == null)
+			if (taker.humanoid.m_utilityItem == null)
 			{
 				taker.humanoid.EquipItem(given, false);
-			}
-			// The one who gave up a circlet takes the torch the other no longer needs, so it isn't left in the dark
-			ItemDrop.ItemData torch = ((trinket == Trinket.Circlet && FindTorch() == null) ? taker.FindTorch() : null);
-			if (torch != null && inventory.HaveEmptySlot())
-			{
-				if (taker.humanoid.IsItemEquiped(torch))
-				{
-					taker.humanoid.UnequipItem(torch, false);
-				}
-				ItemDrop.ItemData lit = torch.Clone();
-				lit.m_equipped = false;
-				takerInventory.RemoveItem(torch);
-				inventory.AddItem(lit);
 			}
 			SaveInventory();
 			taker.SaveInventory();

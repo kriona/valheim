@@ -146,7 +146,8 @@ One in every five of a village's Vikings is an NPC Viking - a peaceful villager,
 - With none of the skills they'd fight with - every weapon's but the knife's, Blocking, both magics and Dodge - 1-5 in Unarmed and Knives, and 20 more in Farming, Cooking, Crafting and Fishing than their biome's range, up to 100 - a city's only in their profession's work (see [Skills](#skills)). Every other skill is their biome's
 - Wearing their biome's clothes, or the nearest biome's below it with some (see [Gear](#gear)), with their biome's knife and never another weapon or a shield
 - Knowing no forsaken power, and never learning one
-- With a torch or Dverger circlet, a wisp light in the Mistlands, a strength belt and pockets by their biome's odds, the same as a PC Viking - but a village's PC Vikings have the circlets, belts and pockets first (see [Light](#light))
+- With a torch and never a Dverger circlet - only a city's Jarl has one (see [Light](#light))
+- With a wisp light in the Mistlands, a strength belt and pockets by their biome's odds, the same as a PC Viking - but a village's PC Vikings have the belts and pockets first
 
 ### Dvergr Vikings
 
@@ -315,7 +316,7 @@ A shield is only given with a one-handed weapon - beside the melee weapon of a V
 
 ### Light
 
-A PC or NPC Viking of each biome starts with a Dverger circlet by these odds. A village's PC Vikings have the circlets first: a PC Viking rolled up without one takes an NPC Viking's, handing over their torch for it, and an NPC Viking rolled up with one gives it to a PC Viking without one - the same for a strength belt. Pockets, which are sewn in, only change hands this way between the Vikings a village starts with, rolled up together.
+A PC Viking of each biome starts with a Dverger circlet by these odds, and a PC or NPC Viking with a wisp light. An NPC Viking never has a circlet, carrying a torch in its place - only a city's Jarl has one (see [Gear](CITIES.md#gear)). A village's PC Vikings have the strength belts first: a PC Viking rolled up without one takes an NPC Viking's, and an NPC Viking rolled up with one gives it to a PC Viking without one. Pockets, which are sewn in, only change hands this way between the Vikings a village starts with, rolled up together.
 
 | Biome | Dverger circlet, in place of a torch | Wisp light |
 | --- | --- | --- |
@@ -328,7 +329,7 @@ A PC or NPC Viking of each biome starts with a Dverger circlet by these odds. A 
 | Ashlands | Always | No |
 | Deep North | Always | No |
 
-From the Black Forest on, a village buys circlets from Haldor for every Viking still using torches, as many as its coins and treasure pay for on one trip, and hands them out to PC Vikings before NPC Vikings (see [Quests by Biome](#quests-by-biome)), and a spare circlet or strength belt in its chests goes to a PC Viking without one before any NPC Viking.
+From the Black Forest on, a village buys circlets from Haldor for every PC Viking still using torches and a city's Jarl without one, as many as its coins and treasure pay for on one trip (see [Quests by Biome](#quests-by-biome)). A spare circlet in its chests goes only to a PC Viking or a city's Jarl without one, and a spare strength belt to a PC Viking without one before any NPC Viking.
 
 ### Strength Belt
 
@@ -824,7 +825,7 @@ Each at most once every 7 game days, but barrel hoops whenever destroyed barrels
 
 | Purchase | Biome from | Price | For a Viking with |
 | --- | --- | --- | --- |
-| Dverger circlet | Black Forest | 620 | Only torches |
+| Dverger circlet | Black Forest | 620 | Only torches - a PC Viking, or a city's Jarl |
 | Strength belt | Black Forest | 950 | No strength belt, for each one the chests hold no spare for |
 | Wider pockets | Mountains | 1000 | No pockets |
 | Deeper pockets | Mistlands | 2000 | Wider pockets only |

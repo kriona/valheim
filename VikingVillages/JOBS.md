@@ -66,7 +66,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
-| [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
+| [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a strength belt no PC Viking wants, and a circlet for a city's Jarl |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
 | [Take the honey](#forage) | In a city, after getting food | A city's Foragers take the honey from a full beehive | First |
@@ -730,7 +730,7 @@ A chest holding gear better than their own - never broken - they put on, carryin
 - A shield that blocks more - or any shield when they have none - unless their best melee weapon takes both hands
 - A weapon that does more damage than their best of its kind, melee or ranged
 - A utility item with a worn effect, for an empty utility slot
-- A Dverger circlet, when they have none
+- A Dverger circlet, when a PC Viking or a city's Jarl has none
 - The trinket they prefer, by their gear and skills as they are now, when they don't wear it already (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)) - their old one going in a chest for whoever prefers it
 
 ### Fill Their Quiver
