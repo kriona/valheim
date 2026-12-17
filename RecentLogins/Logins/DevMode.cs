@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace RecentLogins.Logins
 {
 	/// <summary>
@@ -7,7 +9,8 @@ namespace RecentLogins.Logins
 	/// </summary>
 	/// <remarks>
 	/// The command is found by its name in the game's console, so this needs nothing from Viking Villages and does
-	/// nothing without it. Cheats only work in a world the player hosts, so dev mode is only started there
+	/// nothing without it. The game allows cheats only in a world the player hosts, but a mod like Server Devcommands
+	/// allows them to a server's admins, so on a server dev mode is started once cheats are allowed
 	/// </remarks>
 	internal static class DevMode
 	{
@@ -18,10 +21,22 @@ namespace RecentLogins.Logins
 		private const string CheatsCommand = "devcommands";
 
 		/// <summary>
+		/// How long after the character spawns dev mode waits for cheats to be allowed, in seconds - a server's admin
+		/// may get them a moment later
+		/// </summary>
+		private const float CheatsWait = 10f;
+
+		/// <summary>
 		/// Whether vv_dev has been run in this game, and whether the character has spawned in it yet
 		/// </summary>
 		private static bool ran;
 		private static bool spawned;
+
+		/// <summary>
+		/// Whether dev mode is waiting to start again, and until when, by the unscaled clock
+		/// </summary>
+		private static bool pending;
+		private static float pendingUntil;
 
 		/// <summary>
 		/// Whether the character is in dev mode - vv_dev was run in this game and god mode is on
@@ -57,8 +72,8 @@ namespace RecentLogins.Logins
 
 		/// <summary>
 		/// Starts dev mode again the first time the character spawns in a game, when their login was in it - turning on
-		/// the game's cheats first when they're off, as the player did before running vv_dev. Respawning after dying
-		/// leaves it as it is
+		/// the game's dev commands first when they're off, as the player did before running vv_dev, then running it as
+		/// soon as cheats are allowed (see Update). Respawning after dying leaves it as it is
 		/// </summary>
 		/// <param name="login">The login just recorded</param>
 		public static void Spawned(Login login)
@@ -68,24 +83,56 @@ namespace RecentLogins.Logins
 				return;
 			}
 			spawned = true;
-			if (!login.DevMode || !login.IsLocal || Console.instance == null || ZNet.instance == null || !ZNet.instance.IsServer() || !Terminal.commands.ContainsKey(Command) || Player.m_localPlayer == null || Player.m_localPlayer.InGodMode())
+			if (!login.DevMode || Console.instance == null || !Terminal.commands.ContainsKey(Command) || Player.m_localPlayer == null || Player.m_localPlayer.InGodMode())
 			{
 				return;
 			}
-			if (!Console.instance.IsCheatsEnabled())
+			if (!Terminal.m_cheat)
 			{
 				Console.instance.TryRunCommand(CheatsCommand);
 			}
-			Console.instance.TryRunCommand(Command);
+			pending = true;
+			pendingUntil = Time.unscaledTime + CheatsWait;
+			Update();
 		}
 
 		/// <summary>
-		/// Forgets the game being left, so the next starts with vv_dev not run and the character not spawned
+		/// Runs vv_dev once cheats are allowed, while dev mode is waiting to start again, giving up after CheatsWait
+		/// seconds - when the player isn't a server's admin, or no mod allows a server's admins cheats
+		/// </summary>
+		public static void Update()
+		{
+			if (!pending)
+			{
+				return;
+			}
+			if (Console.instance == null || Player.m_localPlayer == null || Player.m_localPlayer.InGodMode())
+			{
+				pending = false;
+				return;
+			}
+			if (Console.instance.IsCheatsEnabled())
+			{
+				pending = false;
+				Console.instance.TryRunCommand(Command);
+				return;
+			}
+			if (Time.unscaledTime > pendingUntil)
+			{
+				pending = false;
+				Plugin.Log.LogWarning("Couldn't start Viking Villages' dev mode again, since cheats aren't allowed here");
+			}
+		}
+
+		/// <summary>
+		/// Forgets the game being left, so the next starts with vv_dev not run, the character not spawned and dev mode not
+		/// waiting to start
 		/// </summary>
 		public static void Ended()
 		{
 			ran = false;
 			spawned = false;
+			pending = false;
 		}
 	}
 }

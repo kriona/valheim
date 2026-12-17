@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Kriona.Shared;
+using RecentLogins.Logins;
 using RecentLogins.Menu;
 
 namespace RecentLogins
@@ -59,11 +60,16 @@ namespace RecentLogins
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved
+		/// Reads the config file again once it has been saved, and starts Viking Villages' dev mode again once cheats are
+		/// allowed for a login that was in it (see DevMode)
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
+			if (ModSwitch.IsOn)
+			{
+				DevMode.Update();
+			}
 		}
 
 		/// <summary>
