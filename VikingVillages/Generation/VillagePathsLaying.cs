@@ -585,6 +585,70 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far apart the spots painted across the inside of a blueprint building are at the most, in meters - one
+		/// paint of FloorPaintRadius covers a square this size to its corners
+		/// </summary>
+		private const float InsidePaintStep = 2f;
+
+		/// <summary>
+		/// Paints the ground across the inside of each blueprint building standing on its floors the way the hoe's path
+		/// does, so no grass grows on the open ground leveled with its floors, like the gap a hearth stands in - the same
+		/// ground the leveling counts as inside its walls (see Grid.FitToFloors). A raised blueprint house, like a Swamp
+		/// house on stilts, is left as it grows
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="houses">The village's houses</param>
+		/// <returns>How many buildings it painted inside</returns>
+		private static int PaintInsides(ZDO zdo, List<House> houses)
+		{
+			if (floorOp == null)
+			{
+				return(0);
+			}
+			int painted = 0;
+			foreach (House house in houses)
+			{
+				if (!VillageBlueprints.IsBlueprintHouse(zdo, house) || VillageBlueprints.IsRaisedHouse(zdo, house))
+				{
+					continue;
+				}
+				foreach (Vector2 local in InsideSpots(Village.HouseHalf(house), InsidePaintStep))
+				{
+					Vector3 point = VillageBarrels.HouseWorld(house, local);
+					point.y = ZoneSystem.instance.GetGroundHeight(point);
+					TerrainBatch.Apply(floorOp, point);
+				}
+				painted++;
+			}
+			return(painted);
+		}
+
+		/// <summary>
+		/// Works out the spots a paint is put down at to cover a building's inside - the middles of a grid of equal cells
+		/// across it, each no more than a step wide either way
+		/// </summary>
+		/// <param name="half">How far the building's walls reach across it (x) and along it (y) from its middle, in
+		/// meters</param>
+		/// <param name="step">The most a cell can measure either way, in meters</param>
+		/// <returns>The spots, seen from the building's middle as it's turned</returns>
+		internal static List<Vector2> InsideSpots(Vector2 half, float step)
+		{
+			List<Vector2> spots = new List<Vector2>();
+			int across = Mathf.Max(1, Mathf.CeilToInt(half.x * 2f / step));
+			int along = Mathf.Max(1, Mathf.CeilToInt(half.y * 2f / step));
+			float width = half.x * 2f / across;
+			float depth = half.y * 2f / along;
+			for (int x = 0; x < across; x++)
+			{
+				for (int y = 0; y < along; y++)
+				{
+					spots.Add(new Vector2(-half.x + width * (x + 0.5f), -half.y + depth * (y + 0.5f)));
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
 		/// Works out how far from a farm's middle the trees, bushes, rocks and logs are cleared - FarmClearMargin past
 		/// its fence, or past the largest fence a farm gets when its generator didn't note its own
 		/// </summary>

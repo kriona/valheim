@@ -453,5 +453,27 @@ namespace VikingVillages.Tests
 			Assert.True(VillagePaths.InClearing(new Vector3(2f, 0f, 56f), Vector3.zero, 50f, houses));
 			Assert.False(VillagePaths.InClearing(new Vector3(0f, 0f, 58f), Vector3.zero, 50f, houses));
 		}
+
+		/// <summary>
+		/// Checks that the spots painted across a building's inside cover it to its walls - every corner of every cell
+		/// within the paint's reach of its spot - and stay inside its walls
+		/// </summary>
+		[Fact]
+		public void PaintsAcrossABuildingsInside()
+		{
+			Vector2 half = new Vector2(4.5f, 3f);
+			List<Vector2> spots = VillagePaths.InsideSpots(half, 2f);
+			Assert.Equal(15, spots.Count);
+			foreach (Vector2 spot in spots)
+			{
+				Assert.True(Mathf.Abs(spot.x) < half.x && Mathf.Abs(spot.y) < half.y);
+			}
+			// The corners of the building are each within 1.5 meters, one paint's reach, of a spot
+			foreach (Vector2 corner in new[] { new Vector2(half.x, half.y), new Vector2(-half.x, half.y), new Vector2(half.x, -half.y), new Vector2(-half.x, -half.y) })
+			{
+				Assert.Contains(spots, (Vector2 spot) => Vector2.Distance(spot, corner) <= 1.5f);
+			}
+			Assert.Single(VillagePaths.InsideSpots(new Vector2(0.5f, 0.5f), 2f));
+		}
 	}
 }

@@ -1028,6 +1028,7 @@ namespace VikingVillages
 			int built = 0;
 			int walks = 0;
 			int floors = 0;
+			int insides = 0;
 			int cleared = 0;
 			// The terrain operations are applied as they come and each zone's terrain saved once they're all in, so the
 			// ground and everything built on it comes out as if each were saved on its own
@@ -1048,6 +1049,7 @@ namespace VikingVillages
 				walks = BuildBoardwalks(farm, boardwalks);
 				layingParts?.Lap("building the boardwalks");
 				floors = PaintFloors(zdo, houses, blockers);
+				insides = PaintInsides(zdo, houses);
 				layingParts?.Lap("painting under the floors");
 				cleared = Clear(blockers, path);
 				layingParts?.Lap("clearing the paths");
@@ -1113,7 +1115,7 @@ namespace VikingVillages
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)
 			FarmSupport.NoteLaid(zdo);
-			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
+			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces and across the insides of " + insides + " blueprint buildings, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
 		}
 
 		/// <summary>
