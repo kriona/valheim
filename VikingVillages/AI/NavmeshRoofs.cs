@@ -14,8 +14,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Each tile's roof colliders are built into a navmesh area of their own with a high cost. Roofs stay walkable, so a
-	/// creature still climbs one when that's the only way to its target - except a PC viking out of a fight, whose
-	/// AI leaves the roof area out altogether (see StartAvoiding). Every agent but the fish walks any area, and
+	/// creature still climbs one when that's the only way to its target - except a village's PC viking out of a fight,
+	/// whose AI leaves the roof area out altogether (see StartAvoiding and VikingCore.AvoidsRoofs). Every agent but the fish walks any area, and
 	/// the fish's areas leave this one out, but a creature that can't walk has its sources built as not walkable, which
 	/// is left alone
 	/// </remarks>
@@ -133,7 +133,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Leaves navmesh areas out of the paths, valid spots and path checks of every humanoid walking as a viking does,
 		/// and lets others in, until StopAvoiding - for a viking's AI update, so it keeps off the lava, the boiling sea
-		/// (see DangerousGround) and fires' flames and, while it's out of a fight, off roofs, rather than only preferring
+		/// (see DangerousGround) and fires' flames and, in a village while it's out of a fight, off roofs, rather than only preferring
 		/// to, and climbs the ladders no other humanoid does (see LadderLinks)
 		/// </summary>
 		/// <remarks>

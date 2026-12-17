@@ -681,12 +681,12 @@ namespace VikingVillages
 		/// Writes the viking getting onto a roof, checked every LogRoofInterval while the test log or debug mode is on -
 		/// once each time it newly stands on one, with its job, what moved it there, its target, whether it's alerted and
 		/// whether it was hurt in the last LogRoofHurtTime seconds - and counts it by whether it was fighting, alerted,
-		/// hurt or calm, and what moved it
+		/// hurt or calm, and what moved it - left out in a city, whose vikings walk its roofs (see VikingCore.AvoidsRoofs)
 		/// </summary>
 		/// <param name="moved">What moved the viking this AI update</param>
 		private void LogOnRoof(string moved)
 		{
-			if (!(TestLog.On || Player.m_debugMode) || Time.time < logRoofCheckAt || ai == null)
+			if (!(TestLog.On || Player.m_debugMode) || Time.time < logRoofCheckAt || ai == null || OfCity())
 			{
 				return;
 			}

@@ -19,7 +19,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Run home](#run-home) | Always | Run to the village's core when losing a fight or in danger outside | No - they [shelter](#shelter) instead |
 | [Fight](#fight) | Always | Go after threats and help fellows who are attacked | No - they [shelter](#shelter), fighting back with their knife only when caught |
 | [Wait for the dead](#wait-for-the-dead) | Always | Stand ready by a corpse about to rise | No |
-| [Get off a roof](#get-off-a-roof) | Always | Walk or climb down to the ground | Yes |
+| [Get off a roof](#get-off-a-roof) | Always | In a village, walk or climb down to the ground | Yes |
 | [Get out of a pen](#get-out-of-a-pen) | Always | Leave a pen they have no work in | Yes |
 | [Get out of the water](#get-out-of-the-water) | Always | Walk to dry ground | Yes |
 | [Walk back](#walk-back) | Always | Return when more than 75 m past the village's edge | Yes |
@@ -302,7 +302,7 @@ With nothing to fight and awake, a corpse about to rise within 25 meters - and n
 
 ### Get Off a Roof
 
-Out of a fight - with no enemy as their target, not waiting for the dead, not aiming at a bird or prey, not ready for a raid and with no deathsquito after them, even while alerted or just hurt - a Viking on a roof heads for the nearest ground within 10 meters, however far below them, that's out of any pen, clear of fires, open to the sky rather than under the roof and has a way to the village's open ground, checked every second. When it's within a meter of them seen from above, or 1.5 meters or more below them within 3 meters, they climb straight down to it; otherwise they stop what they're doing and walk there, climbing down to it when walking leaves them still on the roof - standing over it, or getting no nearer for 10 seconds. With no such ground, they give up for 15 seconds.
+Out of a fight - with no enemy as their target, not waiting for the dead, not aiming at a bird or prey, not ready for a raid and with no deathsquito after them, even while alerted or just hurt - a village's Viking on a roof heads for the nearest ground within 10 meters, however far below them, that's out of any pen, clear of fires, open to the sky rather than under the roof and has a way to the village's open ground, checked every second. When it's within a meter of them seen from above, or 1.5 meters or more below them within 3 meters, they climb straight down to it; otherwise they stop what they're doing and walk there, climbing down to it when walking leaves them still on the roof - standing over it, or getting no nearer for 10 seconds. With no such ground, they give up for 15 seconds. A [city's](CITIES.md) Vikings walk its roofs, so they never need to get off one.
 
 ### Get Out of a Pen
 

@@ -587,7 +587,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 Whatever their profession - still kept to PC or NPC Vikings as today:
 
-- Keep clear of roots, run out of flames, step away from poison, put themselves out, drop what slows them, run home, fight, wait for the dead, get off a roof, get out of a pen, get out of the water, walk back, mourn the dead
+- Keep clear of roots, run out of flames, step away from poison, put themselves out, drop what slows them, run home, fight, wait for the dead, get out of a pen, get out of the water, walk back, mourn the dead
 - Lighten the load, pick up kill loot, put away what a quest brought home, leave on a quest
 - Eat, keep their foods up, keep warm, sleep, talk
 - Gather at the tavern (everyone but the Watch on duty at the time and the Tavernkeepers, who mind the tavern instead), rest in the tavern

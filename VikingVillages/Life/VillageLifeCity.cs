@@ -110,6 +110,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking's village is a city
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool OfCity()
+		{
+			return(village != null && village.IsCity());
+		}
+
+		/// <summary>
 		/// Checks whether a city viking gathering at a fire would rather be in a tavern - it's its evening at the tavern,
 		/// and the city has one
 		/// </summary>

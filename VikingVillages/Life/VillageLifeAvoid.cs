@@ -228,13 +228,14 @@ namespace VikingVillages
 		private const float OwnNavmeshReach = 1f;
 
 		/// <summary>
-		/// Checks whether the viking stands off its navmesh - on a roof, or with none within OwnNavmeshReach - where it
-		/// can't walk anywhere from
+		/// Checks whether the viking stands off its navmesh - on a roof in a village, or with none within OwnNavmeshReach -
+		/// where it can't walk anywhere from. A city's vikings walk its roofs (see VikingCore.AvoidsRoofs), so a roof is
+		/// on their navmesh
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool OffItsNavmesh()
 		{
-			if (NavmeshRoofs.OnRoof(transform.position))
+			if (!OfCity() && NavmeshRoofs.OnRoof(transform.position))
 			{
 				return(true);
 			}

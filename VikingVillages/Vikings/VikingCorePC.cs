@@ -362,7 +362,8 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Has the PC viking keep out of the water while it has an enemy or is hunting and isn't on fire - its paths
 		/// leave the water out, so a chase into it ends at the shore and a hunter shoots prey in the water, like a leech,
-		/// from the bank - and walk the usual paths otherwise, which are the ones kept off roofs (see NavmeshRoofs)
+		/// from the bank - and walk the usual paths otherwise, which in a village are the ones kept off roofs (see
+		/// AvoidsRoofs)
 		/// </summary>
 		public void UpdatePathing()
 		{
@@ -377,14 +378,15 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether the PC viking keeps off roofs - unless it's in a fight, as it only walks over a roof to get
-		/// at an enemy: it has a target, is wary (see IVikingLife.IsWary) or has a deathsquito after it. Being alerted or
-		/// hurt a moment ago with no enemy to fight doesn't take it onto a roof
+		/// Checks whether the PC viking keeps off roofs - in a village, unless it's in a fight, as it only walks over a
+		/// roof to get at an enemy: it has a target, is wary (see IVikingLife.IsWary) or has a deathsquito after it. Being
+		/// alerted or hurt a moment ago with no enemy to fight doesn't take it onto a roof. A city's vikings walk its
+		/// roofs like any other ground, since a city's roofs can't be walked onto from the ground the way a village's can
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool AvoidsRoofs()
 		{
-			return(!Fighting());
+			return(!Fighting() && !(life is VillageLife own && own.OfCity()));
 		}
 
 		/// <summary>

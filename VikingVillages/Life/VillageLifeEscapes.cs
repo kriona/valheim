@@ -191,7 +191,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the viking off a roof it finds itself on out of a fight, to the nearest ground within RoofExitSearch
+		/// Gets the viking off a roof it finds itself on in a village out of a fight (see VikingCore.AvoidsRoofs), to the
+		/// nearest ground within RoofExitSearch
 		/// with a way to the village's open ground (see FreeSpot) - climbing straight down when that's right below it or
 		/// beside it, or else stopping what it's doing and walking there, and climbing down to it when walking doesn't
 		/// get it off. With no such ground, it gives up for a while, leaving it to climb down to its path (see
