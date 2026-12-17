@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -188,6 +189,19 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<Door>> doorsKept = new Dictionary<ZDOID, List<Door>>();
 
 		/// <summary>
+		/// For each city whose gates this client has seen all open, by its anchor, when the anchor last said whether they
+		/// should be open (see WantedAtKey), in ZNet time ticks, and when this client first saw them all open after that,
+		/// in Time.time seconds (see ReadyForQuests)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<long, float>> openSince = new Dictionary<ZDOID, KeyValuePair<long, float>>();
+
+		/// <summary>
+		/// How far around each of a city's gate pieces the navmesh has to be built again since the gates opened before its
+		/// quests work out their way out through them, in meters - past the end of a lowered drawbridge's deck
+		/// </summary>
+		private const float QuestTileReach = 10f;
+
+		/// <summary>
 		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
 		/// use
 		/// </summary>
@@ -218,6 +232,7 @@ namespace VikingVillages
 			heldBack.Clear();
 			keptOpenFor.Clear();
 			doorsKept.Clear();
+			openSince.Clear();
 		}
 
 		/// <summary>
@@ -565,6 +580,55 @@ namespace VikingVillages
 			waited = (ZNet.instance.GetTime() - new System.DateTime(at)).TotalSeconds;
 			List<Door> doors = DoorsOf(zdo, plan);
 			return(doors != null && !AllAre(doors, open));
+		}
+
+		/// <summary>
+		/// Checks whether a city's quests can work out their way out through its gates - every piece open, and the navmesh
+		/// within QuestTileReach of each built again since this client first saw them all open, poking the tiles that
+		/// haven't been so the game builds them. A city whose pieces aren't all loaded, as when one is broken, is ready,
+		/// so its way out is worked out from the navmesh as it stands
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="why">Set to why it isn't ready, like "shut", or null when it is</param>
+		/// <returns>True when it is</returns>
+		internal static bool ReadyForQuests(Village city, out string why)
+		{
+			why = null;
+			ZDO zdo = ((city != null) ? city.Zdo : null);
+			CityPlan plan = ((zdo != null) ? CityBuilder.PlanOf(zdo) : null);
+			List<Door> doors = ((plan != null) ? DoorsOf(zdo, plan) : null);
+			if (doors == null)
+			{
+				return(true);
+			}
+			if (!AllAre(doors, true))
+			{
+				openSince.Remove(zdo.m_uid);
+				why = "shut";
+				return(false);
+			}
+			// The anchor notes a new time whenever the gates are to close or open, so with a new one they may have closed and
+			// opened again unseen, and count as opened when they're first seen open after it
+			long wantedAt = zdo.GetLong(WantedAtKey);
+			if (!openSince.TryGetValue(zdo.m_uid, out KeyValuePair<long, float> seen) || seen.Key != wantedAt)
+			{
+				seen = new KeyValuePair<long, float>(wantedAt, Time.time);
+				openSince[zdo.m_uid] = seen;
+			}
+			int stale = 0;
+			foreach (Door door in doors)
+			{
+				if (!NavmeshPoints.TilesBuiltSince(door.transform.position, QuestTileReach, seen.Value, Pathfinding.AgentType.Humanoid))
+				{
+					stale++;
+				}
+			}
+			if (stale > 0)
+			{
+				why = "open " + (Time.time - seen.Value).ToString("F0") + "s, with the navmesh around " + stale + " of their " + doors.Count + " pieces not built since";
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>

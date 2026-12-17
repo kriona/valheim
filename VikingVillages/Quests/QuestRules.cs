@@ -189,6 +189,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a city waits by day for its gates to open, and for the navmesh through them to catch up, before its way
+		/// out is worked out with them as they are, in seconds - longer than the guard on the wall takes to come down and
+		/// work them when the one on the ground doesn't (see CityGates.BackupAfter)
+		/// </summary>
+		public const float GateWait = 180f;
+
+		/// <summary>
+		/// Whether a city whose gates aren't open yet by day waits to look again rather than working out its way out with
+		/// them shut - until it has waited GateWait
+		/// </summary>
+		/// <param name="since">When it started waiting, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>Whether to wait</returns>
+		public static bool WaitForGates(float since, float now)
+		{
+			return(now - since < GateWait);
+		}
+
+		/// <summary>
 		/// How foraging goes - the fewest and most plants each forager picks and how long each takes, in seconds - and the
 		/// least time chopping trees is worth going for, past finding them, in seconds
 		/// </summary>

@@ -81,6 +81,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// A city whose gates aren't open yet by day waits to look again until it has waited GateWait, then works out its
+		/// way out with them as they are
+		/// </summary>
+		/// <param name="waited">How long it has waited, in seconds</param>
+		/// <param name="expected">Whether it still waits</param>
+		[Theory]
+		[InlineData(0f, true)]
+		[InlineData(QuestRules.GateWait - 1f, true)]
+		[InlineData(QuestRules.GateWait, false)]
+		[InlineData(QuestRules.GateWait + 100f, false)]
+		public void WaitForGatesUntilGateWait(float waited, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.WaitForGates(500f, 500f + waited));
+		}
+
+		/// <summary>
 		/// A wait to know the way out goes on from when it started while the village keeps looking, and starts over when
 		/// none was noted or the last look was more than ExitWaitGap ago
 		/// </summary>

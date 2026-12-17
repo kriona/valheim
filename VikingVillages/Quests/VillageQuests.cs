@@ -361,6 +361,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, KeyValuePair<float, float>> exitUnknown = new Dictionary<ZDOID, KeyValuePair<float, float>>();
 
 		/// <summary>
+		/// Since when each city waiting for its gates before working out its way out has waited, and when it last looked,
+		/// by Time.time, by its ZDO (see WaitsForGates)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, float>> gateUnknown = new Dictionary<ZDOID, KeyValuePair<float, float>>();
+
+		/// <summary>
 		/// Reads a village's quests, in the order they were picked - a city can have several out at once (see
 		/// QuestRules.MostAtOnce)
 		/// </summary>
@@ -466,6 +472,7 @@ namespace VikingVillages
 			runSince.Clear();
 			exits.Clear();
 			exitUnknown.Clear();
+			gateUnknown.Clear();
 			routesAsked.Clear();
 			passedOver.Clear();
 			notPicked.Clear();
@@ -2201,13 +2208,19 @@ namespace VikingVillages
 		/// from its middle, or when there's none, the spot nearest its edge they can reach - kept for TrappedKeep
 		/// seconds. When no spot outside was found while some of those tried couldn't be judged yet, as their zones
 		/// hadn't settled or their navmesh wasn't built, the way out isn't known yet, and nothing is kept, so it's looked
-		/// at again - for up to QuestRules.ExitWait, after which the village counts as trapped
+		/// at again - for up to QuestRules.ExitWait, after which the village counts as trapped. A city's way out isn't
+		/// known yet either while it waits for its gates (see WaitsForGates)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The spot, whether the village is trapped, and whether that's known yet</returns>
 		private static Exit ExitOf(Village village)
 		{
 			ZDOID id = village.Zdo.m_uid;
+			// Shut gates wall a city in on the navmesh, so its way out is only worked out through open ones
+			if (village.IsCity() && WaitsForGates(village))
+			{
+				return(new Exit { At = Time.time, Spot = village.RallyPoint(), Trapped = true, Known = false });
+			}
 			if (exits.TryGetValue(id, out Exit known) && Time.time - known.At < TrappedKeep)
 			{
 				return(known);
@@ -2279,6 +2292,56 @@ namespace VikingVillages
 			}
 			exits[id] = exit;
 			return(exit);
+		}
+
+		/// <summary>
+		/// Checks whether a city waits for its gates before working out its way out - while they're shut, or open with the
+		/// navmesh through them not caught up yet (see CityGates.ReadyForQuests) - all night, and by day for up to
+		/// QuestRules.GateWait, after which its way out is worked out with them as they are. Writes to the log as a wait
+		/// starts and as one by day runs out
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>True when it waits</returns>
+		private static bool WaitsForGates(Village city)
+		{
+			ZDOID id = city.Zdo.m_uid;
+			if (CityGates.ReadyForQuests(city, out string why))
+			{
+				gateUnknown.Remove(id);
+				return(false);
+			}
+			bool noted = gateUnknown.TryGetValue(id, out KeyValuePair<float, float> wait);
+			bool fresh = (!noted || Time.time - wait.Value > QuestRules.ExitWaitGap);
+			bool night = EnvMan.IsNight();
+			if (fresh)
+			{
+				TestLog.Count("Trapped villages, by why a way out failed", "city gates not open yet, waited");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Quest: whether the city at " + Coords.Of(city.Farm) + " is trapped waits for its gates, " + why + ", " + (night ? "until the morning" : "for up to " + QuestRules.GateWait.ToString("F0") + "s"));
+				}
+			}
+			// The wait by day counts from the first look in daylight, however long the gates were shut overnight
+			if (night)
+			{
+				gateUnknown[id] = new KeyValuePair<float, float>(Time.time, Time.time);
+				return(true);
+			}
+			float since = QuestRules.ExitWaitStart(noted, wait.Key, wait.Value, Time.time);
+			gateUnknown[id] = new KeyValuePair<float, float>(since, Time.time);
+			if (QuestRules.WaitForGates(since, Time.time))
+			{
+				return(true);
+			}
+			if (noted && QuestRules.WaitForGates(wait.Key, wait.Value))
+			{
+				TestLog.Count("Trapped villages, by why a way out failed", "city gates not open after the wait");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Quest: the city at " + Coords.Of(city.Farm) + " waited " + QuestRules.GateWait.ToString("F0") + "s for its gates, so its way out is worked out with them as they are - " + why);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
