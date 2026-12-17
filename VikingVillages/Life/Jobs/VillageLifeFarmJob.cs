@@ -401,6 +401,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a scythe's swing clears away a plant so its spot can be planted again - one in the village's
+		/// fields that isn't healthy, in a city only in today's quarter of its fields (see CityFields). A plant with no
+		/// room to grow is left, since a crop grown beside it crowds it until that crop is picked, and the game's status
+		/// is only looked at again every 10 seconds, after the swing that picked it (see Plant.SUpdate)
+		/// </summary>
+		/// <param name="look">What was seen of the village's fields</param>
+		/// <param name="plant">The plant</param>
+		/// <param name="crowded">Set to true for an unhealthy plant in the fields left because it has no room to grow</param>
+		/// <returns>True when it clears it</returns>
+		private bool ClearsUnhealthy(FieldLook look, global::Plant plant, out bool crowded)
+		{
+			crowded = false;
+			global::Plant.Status status = plant.GetStatus();
+			Vector3 point = plant.transform.position;
+			bool city = village.IsCity();
+			if (status == global::Plant.Status.Healthy || !InFields(look, point, city) || (city && CityFields.LeftToday(village, point, false, false)))
+			{
+				return(false);
+			}
+			crowded = (status == global::Plant.Status.NoSpace);
+			return(!crowded);
+		}
+
+		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
 		/// city, the Farmers harvest, the Weaver its flax, and one who took up Farmer for the day only once the Farmers'
@@ -1062,8 +1086,8 @@ namespace VikingVillages
 			/// Finishes a swing of the scythe, the way the game's scythe harvests for a player (see Attack.DoMeleeAttack) -
 			/// around where it lands, out to its harvest radius at the viking's Farming skill, picking every crop a scythe
 			/// harvests that's ready and the viking harvests (see VillageLife.Harvests), each the way it picks one by hand
-			/// (see VillageLife.Pick), and taking away every plant in the fields that isn't healthy, so the spot can be
-			/// planted again. A swing that harvests anything wears the scythe down the way a player's swing that hits
+			/// (see VillageLife.Pick), and taking away the plants in the fields that aren't healthy, so their spots can be
+			/// planted again (see VillageLife.ClearsUnhealthy). A swing that harvests anything wears the scythe down the way a player's swing that hits
 			/// does, and one that misses what it was harvesting leaves it to be picked by hand
 			/// </summary>
 			/// <param name="scythe">The scythe</param>
@@ -1107,16 +1131,25 @@ namespace VikingVillages
 						continue;
 					}
 					global::Plant plant = scytheHits[i].GetComponentInParent<global::Plant>();
-					if (plant != null && seen.Add(plant.gameObject) && plant.m_nview != null && plant.m_nview.IsValid() && plant.GetStatus() != global::Plant.Status.Healthy && life.InFields(look, plant.transform.position, life.village.IsCity()))
+					if (plant == null || !seen.Add(plant.gameObject) || plant.m_nview == null || !plant.m_nview.IsValid())
 					{
-						Destructible destructible = plant.GetComponent<Destructible>();
-						if (destructible != null)
+						continue;
+					}
+					if (!life.ClearsUnhealthy(look, plant, out bool crowded))
+					{
+						if (crowded)
 						{
-							plant.m_nview.ClaimOwnership();
-							destructible.Destroy();
-							cleared++;
-							TestLog.Count("Unhealthy plants cleared with a scythe", plant.m_name);
+							TestLog.Count("Crowded plants a scythe's swing left", plant.m_name);
 						}
+						continue;
+					}
+					Destructible destructible = plant.GetComponent<Destructible>();
+					if (destructible != null)
+					{
+						TestLog.Count("Unhealthy plants cleared with a scythe, by why", plant.m_name + " (" + plant.GetStatus() + ")");
+						plant.m_nview.ClaimOwnership();
+						destructible.Destroy();
+						cleared++;
 					}
 				}
 				if (picked > 0 && scythe.m_shared.m_useDurability)

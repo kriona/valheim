@@ -152,15 +152,21 @@ namespace VikingVillages
 			{
 				growth.Yield = crop.VineYield;
 			}
+			float growRadius = plant.m_growRadius;
+			float widest = Widest(plant);
 			if (crop.SeedSapling != null)
 			{
-				ReadSapling(crop.SeedSapling, out growth.SeedCost, out growth.SeedCostAmount, out growth.SeedYield);
+				Plant seedPlant = ReadSapling(crop.SeedSapling, out growth.SeedCost, out growth.SeedCostAmount, out growth.SeedYield);
+				if (seedPlant != null)
+				{
+					growRadius = Mathf.Max(growRadius, seedPlant.m_growRadius);
+					widest = Mathf.Max(widest, Widest(seedPlant));
+				}
 			}
 			growth.Grows = plant.m_biome;
 			growth.Heat = plant.m_tolerateHeat;
 			growth.Cold = plant.m_tolerateCold;
-			float radius = Mathf.Max(ColliderRadius(plant.gameObject), (plant.m_grownPrefabs != null && plant.m_grownPrefabs.Length > 0) ? ColliderRadius(plant.m_grownPrefabs[0]) : 0f);
-			growth.Spacing = plant.m_growRadius + radius + SpacingMargin;
+			growth.Spacing = SpacingFor(growRadius, widest);
 			growths[crop.Key] = growth;
 			return(growth);
 		}
@@ -197,6 +203,57 @@ namespace VikingVillages
 				yield = pickable.m_itemPrefab.name;
 			}
 			return(plant);
+		}
+
+		/// <summary>
+		/// Works out how far apart a crop's plants stand - far enough that each sapling's room to grow stays clear of its
+		/// neighbors at their widest, since a grown crop or seed plant isn't a plant and crowds a sapling whatever its
+		/// health (see Plant.HaveGrowSpace)
+		/// </summary>
+		/// <param name="growRadius">The most room any of its saplings needs to grow, in meters</param>
+		/// <param name="widest">How far the widest of its saplings and what they grow into reaches out from its middle, at
+		/// its largest (see Widest), in meters</param>
+		/// <returns>The spacing, in meters</returns>
+		internal static float SpacingFor(float growRadius, float widest)
+		{
+			return(growRadius + widest + SpacingMargin);
+		}
+
+		/// <summary>
+		/// Works out how far a sapling, or what it grows into, reaches out from its middle at its largest - what it grows
+		/// into scaled up as far as the game grows it (see Plant.Grow)
+		/// </summary>
+		/// <param name="saplingRadius">How far the sapling reaches, in meters</param>
+		/// <param name="grownRadii">How far each thing it grows into reaches at its own size, in meters</param>
+		/// <param name="maxScale">The most the game scales what it grows into by</param>
+		/// <returns>The farthest, in meters</returns>
+		internal static float Widest(float saplingRadius, IEnumerable<float> grownRadii, float maxScale)
+		{
+			float widest = saplingRadius;
+			foreach (float grown in grownRadii)
+			{
+				widest = Mathf.Max(widest, grown * maxScale);
+			}
+			return(widest);
+		}
+
+		/// <summary>
+		/// Works out how far a sapling, or what it grows into, reaches out from its middle at its largest (see the other
+		/// Widest), from its prefab
+		/// </summary>
+		/// <param name="plant">The sapling's plant</param>
+		/// <returns>The farthest, in meters</returns>
+		private static float Widest(Plant plant)
+		{
+			List<float> grown = new List<float>();
+			if (plant.m_grownPrefabs != null)
+			{
+				foreach (GameObject prefab in plant.m_grownPrefabs)
+				{
+					grown.Add(ColliderRadius(prefab));
+				}
+			}
+			return(Widest(ColliderRadius(plant.gameObject), grown, plant.m_maxScale));
 		}
 
 		/// <summary>

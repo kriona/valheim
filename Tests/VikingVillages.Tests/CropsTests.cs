@@ -62,6 +62,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that onions stand far enough apart for a grown seed onion, the widest thing an onion bed grows, to leave
+		/// its neighbors' saplings their room to grow, with the game's numbers - a 0.5m room to grow, saplings 0.18m
+		/// across, onions 0.14m and seed onions 0.3m, scaled up to 1.1 times as they grow - six to a bed's row
+		/// </summary>
+		[Fact]
+		public void GrownSeedPlantsLeaveTheirNeighborsRoom()
+		{
+			float onion = Crops.Widest(0.18f, new List<float> { 0.14f }, 1.1f);
+			float seedOnion = Crops.Widest(0.18f, new List<float> { 0.3f }, 1.1f);
+			Assert.Equal(0.33f, seedOnion, 3);
+			float spacing = Crops.SpacingFor(0.5f, Mathf.Max(onion, seedOnion));
+			Assert.True(spacing - seedOnion > 0.5f);
+			Assert.Equal(36, Crops.RowSpots(FarmPlots.BedSize, spacing).Count);
+			Assert.Equal(0.18f, Crops.Widest(0.18f, new List<float>(), 1.1f), 3);
+		}
+
+		/// <summary>
 		/// Checks that every crop has a key of its own and a biome from the Black Forest on
 		/// </summary>
 		[Fact]
