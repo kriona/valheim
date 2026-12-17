@@ -202,16 +202,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the least distance a farm's fence can stand from its middle for its biome's tier A houses, which its
-		/// farmhouses fall back on (see BlueprintPlan.Fallbacks), to stand around its bonfire - the reach the deepest of
-		/// them needs (see FarmLayout.HouseFitReach)
+		/// Works out the least distance a farm's fence can stand from its middle for its buildings to stand around its
+		/// bonfire (see FarmLayout.HouseFitReach) - the reach the deepest of its biome's tier A houses needs, which its
+		/// farmhouses fall back on (see BlueprintPlan.Fallbacks), or the shallowest design of a station folder needs when
+		/// that's farther, since each station building tries every design of its folder
 		/// </summary>
 		/// <param name="middle">The farm's middle</param>
 		/// <returns>The distance, in meters, or 0 when its biome has no blueprints</returns>
 		private static float FenceFloor(Vector3 middle)
 		{
 			float floor = 0f;
-			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(middle), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> houses))
+			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(middle), out List<List<VillageBlueprints.Design>> stationFolders, out List<VillageBlueprints.Design> houses))
 			{
 				return(floor);
 			}
@@ -220,6 +221,18 @@ namespace VikingVillages
 				if (design.Tier == 'A')
 				{
 					floor = Mathf.Max(floor, FarmLayout.HouseFitReach(design.Half, design.DoorDirection));
+				}
+			}
+			foreach (List<VillageBlueprints.Design> folder in stationFolders)
+			{
+				float shallowest = float.MaxValue;
+				foreach (VillageBlueprints.Design design in folder)
+				{
+					shallowest = Mathf.Min(shallowest, FarmLayout.HouseFitReach(design.Half, design.DoorDirection));
+				}
+				if (folder.Count > 0)
+				{
+					floor = Mathf.Max(floor, shallowest);
 				}
 			}
 			return(floor);

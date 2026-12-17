@@ -247,14 +247,15 @@ namespace VikingVillages
 		internal const float RequiredGroundMove = 8f;
 
 		/// <summary>
-		/// Checks whether every village built from blueprints has a design's building - its cookhouse, whose cauldron
-		/// cooks only over its own fire - so with no ground that fits as it is, the ground is raised or dug to it
+		/// Checks whether every village built from blueprints has a design's building - each station building, since its
+		/// stations come only in it, and the cookhouse's cauldron cooks only over its own fire - so with no ground that
+		/// fits as it is, the ground is raised or dug to it
 		/// </summary>
 		/// <param name="kind">The design's station folder, or the houses' folder</param>
 		/// <returns>True when it does</returns>
 		internal static bool IsRequired(string kind)
 		{
-			return(string.Equals(kind, CookhouseFolder, System.StringComparison.OrdinalIgnoreCase));
+			return(!string.IsNullOrEmpty(kind) && !string.Equals(kind, HousesFolder, System.StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>

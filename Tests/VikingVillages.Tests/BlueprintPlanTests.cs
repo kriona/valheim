@@ -564,16 +564,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only the cookhouse is required, and that a required building on ground that doesn't fit it stands
-		/// at the ground's average height, or out of the water and no lower than the farm's rooms when that's higher, with
-		/// the ground moving as far as its farthest point from the floor
+		/// Checks that every station building is required and a house isn't, and that a required building on ground that
+		/// doesn't fit it stands at the ground's average height, or out of the water and no lower than the farm's rooms
+		/// when that's higher, with the ground moving as far as its farthest point from the floor
 		/// </summary>
 		[Fact]
 		public void RaisesTheGroundToARequiredBuildingsFloor()
 		{
 			Assert.True(BlueprintPlan.IsRequired("Cookhouse"));
-			Assert.False(BlueprintPlan.IsRequired("Workbench"));
+			Assert.True(BlueprintPlan.IsRequired("Workbench"));
+			Assert.True(BlueprintPlan.IsRequired("Forge"));
 			Assert.False(BlueprintPlan.IsRequired(BlueprintPlan.HousesFolder));
+			Assert.False(BlueprintPlan.IsRequired(null));
 			Assert.Equal(34f, BlueprintPlan.RequiredFloor(34f, 31f, 30f), 3);
 			Assert.Equal(30f + BlueprintPlan.DryClearance, BlueprintPlan.RequiredFloor(28.5f, 0f, 30f), 3);
 			Assert.Equal(31f, BlueprintPlan.RequiredFloor(28.5f, 31f, 30f), 3);

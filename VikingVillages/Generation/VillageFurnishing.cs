@@ -47,18 +47,17 @@ namespace VikingVillages
 		private static readonly string[] PlainsStationPrefabs = new[] { VillageCooking.PrepTablePrefab, CropUse.OvenPrefab, VillageLife.SpinningWheelPrefab };
 
 		/// <summary>
-		/// Lists the crafting stations a village has, by its biome - or for a village built from blueprints, those its
-		/// station buildings bring, so it gets only those, put up here only when a building found no room (see
+		/// Lists the crafting stations put up in a village's houses or under shelters of their own, by its biome - none for
+		/// a village built from blueprints, whose stations come only in its station buildings (see
 		/// VillageBlueprints.PlannedStations)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The stations' prefabs</returns>
 		private static List<string> StationsFor(Village village)
 		{
-			List<string> planned = VillageBlueprints.PlannedStations(village.Zdo);
-			if (planned != null)
+			if (VillageBlueprints.PlannedStations(village.Zdo) != null)
 			{
-				return(planned);
+				return(new List<string>());
 			}
 			List<string> stations = new List<string>(StationPrefabs);
 			if (VillageCooking.VillageBiome(village) >= ResourceBook.Plains)
