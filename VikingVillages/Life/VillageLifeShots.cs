@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -140,7 +141,7 @@ namespace VikingVillages
 				shotNoSpot = !hasShotSpot;
 				// One keeping clear of the monster holds where it stands rather than closing in
 				string noSpot = (Kites(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
-				LogShot(target, (hasShotSpot ? "moves to " + shotSpot.ToString("F1") + " for a clear shot" : noSpot));
+				LogShot(target, (hasShotSpot ? "moves to " + Coords.Of(shotSpot, "F1") + " for a clear shot" : noSpot));
 			}
 			if (hasShotSpot)
 			{

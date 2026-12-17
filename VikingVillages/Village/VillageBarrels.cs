@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -246,7 +247,7 @@ namespace VikingVillages
 				}
 			}
 			VillageRecords.Add(village, placed);
-			Plugin.Log.LogInfo("Put up " + placed.Count + " barrels in " + clusters + " clusters beside the houses of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Put up " + placed.Count + " barrels in " + clusters + " clusters beside the houses of the village at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>

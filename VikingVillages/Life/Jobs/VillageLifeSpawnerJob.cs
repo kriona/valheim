@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -122,7 +123,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Take out " + Utils.GetPrefabName(spawner.gameObject) + " at " + body.center.ToString("F0") + (bow ? " with a bow" : ""));
+				return("Take out " + Utils.GetPrefabName(spawner.gameObject) + " at " + Coords.Of(body.center) + (bow ? " with a bow" : ""));
 			}
 
 			/// <summary>
@@ -259,7 +260,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Spawner: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the " + ((spawner != null) ? Utils.GetPrefabName(spawner.gameObject) : "spawner") + " at " + body.center.ToString("F1"));
+					Plugin.Log.LogInfo("Spawner: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the " + ((spawner != null) ? Utils.GetPrefabName(spawner.gameObject) : "spawner") + " at " + Coords.Of(body.center, "F1"));
 				}
 			}
 

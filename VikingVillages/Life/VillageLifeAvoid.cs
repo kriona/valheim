@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -107,7 +108,7 @@ namespace VikingVillages
 			TestLog.Count("Couldn't reach, by job", ((job != null) ? LogJobName() : "choosing a job"));
 			// A chest is counted with its place, since a village has several and the one out of reach is worth knowing - and
 			// counted apart when the viking was held up at another house, which says nothing about the chest
-			string thingKey = (chest ? name + " at " + view.transform.position.ToString("F0") : name);
+			string thingKey = (chest ? name + " at " + Coords.Of(view.transform.position) : name);
 			if (chest && TestLog.On && HeldUpAtOtherHouse(view.transform.position, out VillagePaths.House _))
 			{
 				TestLog.Count("Couldn't reach, held up at another house, by thing", thingKey);
@@ -170,7 +171,7 @@ namespace VikingVillages
 				TestLog.Count("Given up on by a viking alone", name);
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Given up: " + LogName() + " (" + LogJobName() + ") leaves " + name + " at " + view.transform.position.ToString("F1") + " alone for " + (own / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries of its own failed to reach it");
+					Plugin.Log.LogInfo("Given up: " + LogName() + " (" + LogJobName() + ") leaves " + name + " at " + Coords.Of(view.transform.position, "F1") + " alone for " + (own / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries of its own failed to reach it");
 				}
 			}
 			float shared = giveUps.Fail(thing, nview.GetZDO().m_uid, Time.time);
@@ -181,7 +182,7 @@ namespace VikingVillages
 			TestLog.Count("Given up on by every viking", name);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Given up: the vikings leave " + name + " at " + view.transform.position.ToString("F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
+				Plugin.Log.LogInfo("Given up: the vikings leave " + name + " at " + Coords.Of(view.transform.position, "F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
 			}
 		}
 
@@ -419,7 +420,7 @@ namespace VikingVillages
 			}
 			if (Utils.DistanceXZ(stand, point) > PickReach)
 			{
-				why = "the nearest navmesh, at " + stand.ToString("F1") + ", is " + Utils.DistanceXZ(stand, point).ToString("F1") + "m from it";
+				why = "the nearest navmesh, at " + Coords.Of(stand, "F1") + ", is " + Utils.DistanceXZ(stand, point).ToString("F1") + "m from it";
 				return(false);
 			}
 			if (VikingDoors.WayThroughDoor(humanoid, stand))
@@ -429,7 +430,7 @@ namespace VikingVillages
 			if (!PathSearch.HavePath(transform.position, stand))
 			{
 				bool onMesh = NavmeshPoints.FindValidPoint(out Vector3 from, transform.position, 1f, Pathfinding.AgentType.Humanoid);
-				why = "no whole path from the viking to " + stand.ToString("F1") + (onMesh ? "" : " - the viking isn't on the navmesh itself") + ((TestLog.On || Player.m_debugMode) ? " - " + ZonesLoadedNote(stand, "the spot's", true) : "");
+				why = "no whole path from the viking to " + Coords.Of(stand, "F1") + (onMesh ? "" : " - the viking isn't on the navmesh itself") + ((TestLog.On || Player.m_debugMode) ? " - " + ZonesLoadedNote(stand, "the spot's", true) : "");
 				noPath = true;
 				return(false);
 			}
@@ -467,7 +468,7 @@ namespace VikingVillages
 				return;
 			}
 			float seconds = (avoided.TryGetValue(view.GetZDO().m_uid, out float until) ? until - Time.time : AvoidTime);
-			Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + view.transform.position.ToString("F1") + " alone for " + seconds.ToString("F0") + "s - " + why);
+			Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position, "F1") + " alone for " + seconds.ToString("F0") + "s - " + why);
 		}
 
 		/// <summary>

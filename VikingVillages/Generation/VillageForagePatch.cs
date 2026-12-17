@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -109,7 +110,7 @@ namespace VikingVillages
 			GameObject prefab = ZNetScene.instance.GetPrefab(plan.Prefab);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + plan.Prefab + " prefab for the forage patch of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + plan.Prefab + " prefab for the forage patch of the village at " + Coords.Of(farm));
 				return;
 			}
 			List<Vector3> spots = PlantSpots(plan.Spot, Random.Range(0f, 360f));
@@ -123,7 +124,7 @@ namespace VikingVillages
 				}
 				Object.Instantiate(prefab, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 			}
-			Plugin.Log.LogInfo("Planted " + spots.Count + " " + plan.Prefab + " in the forage patch of the village at " + farm.ToString("F0"));
+			Plugin.Log.LogInfo("Planted " + spots.Count + " " + plan.Prefab + " in the forage patch of the village at " + Coords.Of(farm));
 		}
 	}
 }

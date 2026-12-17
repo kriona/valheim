@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -61,7 +62,7 @@ namespace VikingVillages
 		/// <returns>How many creatures it removed</returns>
 		internal static int ClearWalls(Village city)
 		{
-			return(ClearCreatures((Vector3 at) => CityBounds.Inside(city, at), "inside the walls of the city at " + city.Farm.ToString("F0") + " before its Vikings moved in"));
+			return(ClearCreatures((Vector3 at) => CityBounds.Inside(city, at), "inside the walls of the city at " + Coords.Of(city.Farm) + " before its Vikings moved in"));
 		}
 
 		/// <summary>
@@ -76,7 +77,7 @@ namespace VikingVillages
 		/// <returns>How many creatures it removed</returns>
 		internal static int ClearSite(Vector3 anchor, CityPlan plan, string before)
 		{
-			return(ClearCreatures((Vector3 at) => plan.InSite(new Vector2(at.x - anchor.x, at.z - anchor.z)), "the ground of the city at " + anchor.ToString("F0") + " before " + before + " went up"));
+			return(ClearCreatures((Vector3 at) => plan.InSite(new Vector2(at.x - anchor.x, at.z - anchor.z)), "the ground of the city at " + Coords.Of(anchor) + " before " + before + " went up"));
 		}
 
 		/// <summary>
@@ -150,7 +151,7 @@ namespace VikingVillages
 					if (inLocation)
 					{
 						Remove(zdo);
-						parts.Add(ZNetScene.instance.GetPrefab(prefab).name + " at " + position.ToString("F0"));
+						parts.Add(ZNetScene.instance.GetPrefab(prefab).name + " at " + Coords.Of(position));
 					}
 					continue;
 				}
@@ -169,10 +170,10 @@ namespace VikingVillages
 				}
 			}
 			int creatures = VillagePaths.ClearCreatures(anchor, reach);
-			Plugin.Log.LogInfo("City: cleared " + grown + " trees, rocks and plants, " + built + " pieces, spawners and chests, " + tar + " pools of tar and " + creatures + " creatures from the city's ground at " + anchor.ToString("F0"));
+			Plugin.Log.LogInfo("City: cleared " + grown + " trees, rocks and plants, " + built + " pieces, spawners and chests, " + tar + " pools of tar and " + creatures + " creatures from the city's ground at " + Coords.Of(anchor));
 			if (locations.Count > 0)
 			{
-				Plugin.Log.LogInfo("City: took away the " + locations.Count + " locations reaching into the city's ground at " + anchor.ToString("F0") + ": " + string.Join(", ", locations.ConvertAll((Footprint location) => location.Name + " at " + location.Center.ToString("F0") + ", " + location.Radius.ToString("F0") + "m around")) + ((parts.Count > 0) ? ", with the " + parts.Count + " of their parts that shape the ground: " + string.Join(", ", parts) : ""));
+				Plugin.Log.LogInfo("City: took away the " + locations.Count + " locations reaching into the city's ground at " + Coords.Of(anchor) + ": " + string.Join(", ", locations.ConvertAll((Footprint location) => location.Name + " at " + Coords.Of(location.Center) + ", " + location.Radius.ToString("F0") + "m around")) + ((parts.Count > 0) ? ", with the " + parts.Count + " of their parts that shape the ground: " + string.Join(", ", parts) : ""));
 			}
 		}
 

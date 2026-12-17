@@ -165,7 +165,7 @@ namespace VikingVillages
 			{
 				player.GetSEMan().RemoveStatusEffect(SEMan.s_statusEffectBurning, true);
 			}
-			Plugin.Log.LogInfo("Moved the player " + Utils.DistanceXZ(spot, from).ToString("F1") + "m from " + from.ToString("F1") + " to " + spot.ToString("F1") + " in the village at " + watch.Farm.ToString("F0") + ", as they were " + trouble);
+			Plugin.Log.LogInfo("Moved the player " + Utils.DistanceXZ(spot, from).ToString("F1") + "m from " + Coords.Of(from, "F1") + " to " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(watch.Farm) + ", as they were " + trouble);
 		}
 
 		/// <summary>
@@ -328,7 +328,7 @@ namespace VikingVillages
 			if (!server)
 			{
 				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), SpawnRpc, center, yaw, name);
-				args.Context.AddString("Asked the server to spawn a village at " + center.ToString("F0") + ((name.Length > 0) ? ", called " + name : ""));
+				args.Context.AddString("Asked the server to spawn a village at " + Coords.Of(center) + ((name.Length > 0) ? ", called " + name : ""));
 				return;
 			}
 			args.Context.AddString(Spawn(center, yaw, name, false, out bool named) + ", and you're moved a little if it's built on you");
@@ -374,7 +374,7 @@ namespace VikingVillages
 			{
 				ZoneSystem.instance.RegisterLocation(location, center, true);
 			}
-			string where = center.ToString("F0");
+			string where = Coords.Of(center);
 			Plugin.Log.LogInfo("Spawned the farm " + Name(location) + " at " + where + " with " + Command + (planned ? ", adding it to the world's plan" : ", leaving it out of the world's plan, whose zone already has a location"));
 			return("Spawned " + Name(location) + " at " + where + ((name.Length > 0) ? ", called " + name : "") + (planned ? "" : ", not added to the world's plan since its zone already has a location") + " - its village is set up over the next few seconds");
 		}
@@ -396,7 +396,7 @@ namespace VikingVillages
 			string trouble = SpawnAskedTrouble(sender, center, name);
 			if (trouble != null)
 			{
-				Plugin.Log.LogInfo("Refused to spawn a village at " + center.ToString("F0") + " for peer " + sender + ": " + trouble);
+				Plugin.Log.LogInfo("Refused to spawn a village at " + Coords.Of(center) + " for peer " + sender + ": " + trouble);
 				ZRoutedRpc.instance.InvokeRoutedRPC(sender, SpawnedRpc, false, trouble);
 				return;
 			}

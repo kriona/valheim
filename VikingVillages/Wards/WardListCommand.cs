@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -59,7 +60,7 @@ namespace VikingVillages
 			{
 				if (WardDebug.FindNear(centers, position) < 0)
 				{
-					lines.Add("  Loaded but not run: " + position.ToString("F0") + " - " + Utils.DistanceXZ(from, position).ToString("F0") + " m away (the server finds a new ward within 10 seconds)");
+					lines.Add("  Loaded but not run: " + Coords.Of(position) + " - " + Utils.DistanceXZ(from, position).ToString("F0") + " m away (the server finds a new ward within 10 seconds)");
 				}
 			}
 			if (ZNet.instance.IsServer())
@@ -85,7 +86,7 @@ namespace VikingVillages
 		private static void AddWardLines(List<string> lines, int number, Vector3 center, Vector3 from, List<Vector3> loaded)
 		{
 			string ward = ((WardDebug.FindNear(loaded, center) >= 0) ? "ward loaded" : "ward not loaded");
-			lines.Add("  " + number + ". " + center.ToString("F0") + " - " + Utils.DistanceXZ(from, center).ToString("F0") + " m away, " + ward + " - " + WardDebug.AreaLine(center));
+			lines.Add("  " + number + ". " + Coords.Of(center) + " - " + Utils.DistanceXZ(from, center).ToString("F0") + " m away, " + ward + " - " + WardDebug.AreaLine(center));
 			lines.Add("     Vikings: " + WardDebug.VikingsLine(center));
 		}
 

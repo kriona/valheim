@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -168,7 +169,7 @@ namespace VikingVillages
 				startedTestLog = true;
 				log = ", with a test run log saved to " + TestLog.BeginRun(null, middle);
 			}
-			return("The server runs the village around " + middle.ToString("F0") + " whenever no player is within " + ParkMargin.ToString("F0") + "m of it" + log);
+			return("The server runs the village around " + Coords.Of(middle) + " whenever no player is within " + ParkMargin.ToString("F0") + "m of it" + log);
 		}
 
 		/// <summary>
@@ -191,7 +192,7 @@ namespace VikingVillages
 				log = ", and ended its test run log, saved to " + TestLog.RunFile;
 				TestLog.EndRun(how);
 			}
-			return("The server stopped running the village around " + middle.ToString("F0") + log);
+			return("The server stopped running the village around " + Coords.Of(middle) + log);
 		}
 
 		/// <summary>
@@ -204,7 +205,7 @@ namespace VikingVillages
 			{
 				return("The server isn't running a village - " + Command + " start, in a village, has it run that one");
 			}
-			return("The server runs the village around " + middle.ToString("F0") + ", " + (parked ? "letting go of it while a player is near" : "running it now") + (TestLog.On ? " - " + TestLog.Status() : ""));
+			return("The server runs the village around " + Coords.Of(middle) + ", " + (parked ? "letting go of it while a player is near" : "running it now") + (TestLog.On ? " - " + TestLog.Status() : ""));
 		}
 
 		/// <summary>
@@ -227,7 +228,7 @@ namespace VikingVillages
 			if (near != parked)
 			{
 				parked = near;
-				Plugin.Log.LogInfo("Server run: " + (near ? "let go of the village around " + middle.ToString("F0") + ", as a player came within " + ParkMargin.ToString("F0") + "m of it" : "running the village around " + middle.ToString("F0") + " again, with no player near it"));
+				Plugin.Log.LogInfo("Server run: " + (near ? "let go of the village around " + Coords.Of(middle) + ", as a player came within " + ParkMargin.ToString("F0") + "m of it" : "running the village around " + Coords.Of(middle) + " again, with no player near it"));
 			}
 			ZNet.instance.SetReferencePosition(parked ? Vector3.zero : middle);
 		}

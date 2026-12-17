@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -704,7 +705,7 @@ namespace VikingVillages
 				string mesh = "no navmesh within " + GiveUpMeshRange.ToString("F0") + "m of it";
 				if (NavmeshPoints.FindValidPoint(out Vector3 point, spot, GiveUpMeshRange, Pathfinding.AgentType.Humanoid))
 				{
-					mesh = "the navmesh nearest it at " + point.ToString("F1") + ", " + Utils.DistanceXZ(point, spot).ToString("F2") + "m from it";
+					mesh = "the navmesh nearest it at " + Coords.Of(point, "F1") + ", " + Utils.DistanceXZ(point, spot).ToString("F2") + "m from it";
 				}
 				Vector3 center = spot + (life.humanoid.GetCenterPoint() - life.transform.position);
 				if (besideMask == 0)
@@ -723,7 +724,7 @@ namespace VikingVillages
 					beside.Add(name + " " + Utils.DistanceXZ(collider.bounds.ClosestPoint(center), center).ToString("F2") + "m");
 				}
 				string around = ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "nothing within " + GiveUpBeside.ToString("F1") + "m of it");
-				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + target.transform.position.ToString("F1") + " alone for " + AvoidTime.ToString("F0") + "s - it got no nearer on its way there, stopping " + off.ToString("F2") + "m from where it cooks from at " + spot.ToString("F1") + ", " + mesh + ", " + around);
+				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + Coords.Of(target.transform.position, "F1") + " alone for " + AvoidTime.ToString("F0") + "s - it got no nearer on its way there, stopping " + off.ToString("F2") + "m from where it cooks from at " + Coords.Of(spot, "F1") + ", " + mesh + ", " + around);
 			}
 
 			/// <summary>

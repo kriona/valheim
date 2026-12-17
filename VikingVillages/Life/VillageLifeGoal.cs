@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -420,7 +421,7 @@ namespace VikingVillages
 			string said = ((step != null) ? step.Describe() : "");
 			if (prefab != village.Zdo.GetString(GoalKey, "") || quality != village.Zdo.GetInt(GoalQualityKey, 1))
 			{
-				Plugin.Log.LogInfo("Goal: the village at " + village.Farm.ToString("F0") + ((prefab.Length > 0) ? " works toward " + prefab + " at quality " + quality + " - " + said : " has nothing to work toward"));
+				Plugin.Log.LogInfo("Goal: the village at " + Coords.Of(village.Farm) + ((prefab.Length > 0) ? " works toward " + prefab + " at quality " + quality + " - " + said : " has nothing to work toward"));
 			}
 			village.Zdo.Set(GoalKey, prefab);
 			village.Zdo.Set(GoalQualityKey, quality);

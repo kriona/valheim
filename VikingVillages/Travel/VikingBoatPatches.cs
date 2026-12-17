@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -220,7 +221,7 @@ namespace VikingVillages
 			else
 			{
 				ship.m_nview.ClaimOwnership();
-				Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took a Vikings' ship at " + ship.transform.position.ToString("F0"));
+				Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took a Vikings' ship at " + Coords.Of(ship.transform.position));
 			}
 			VikingVehicles.SetCreator(ship.GetComponent<Piece>(), player);
 			VikingVehicles.Forget(ship.m_nview);

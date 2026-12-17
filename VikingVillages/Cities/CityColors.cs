@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -230,16 +231,16 @@ namespace VikingVillages
 					}
 					int color = PickFor(other, anchors);
 					other.Set(CityAnchor.ColorKey, color);
-					Plugin.Log.LogInfo("City: the city at " + other.GetPosition().ToString("F0") + " is " + Schemes[color].Name + ", leaving green to " + name);
+					Plugin.Log.LogInfo("City: the city at " + Coords.Of(other.GetPosition()) + " is " + Schemes[color].Name + ", leaving green to " + name);
 				}
-				Plugin.Log.LogInfo("City: the city at " + own.GetPosition().ToString("F0") + " is named " + name + ", so it's green");
+				Plugin.Log.LogInfo("City: the city at " + Coords.Of(own.GetPosition()) + " is named " + name + ", so it's green");
 				return;
 			}
 			if (own.GetInt(CityAnchor.ColorKey, -1) == Green && anchors.Exists((ZDO other) => other != own && NamedGreen(other)))
 			{
 				int color = PickFor(own, anchors);
 				own.Set(CityAnchor.ColorKey, color);
-				Plugin.Log.LogInfo("City: the city at " + own.GetPosition().ToString("F0") + " is " + Schemes[color].Name + ", leaving green to " + GreenCity);
+				Plugin.Log.LogInfo("City: the city at " + Coords.Of(own.GetPosition()) + " is " + Schemes[color].Name + ", leaving green to " + GreenCity);
 			}
 		}
 

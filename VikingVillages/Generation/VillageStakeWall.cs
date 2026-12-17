@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -500,12 +501,12 @@ namespace VikingVillages
 			GameObject gatePrefab = ZNetScene.instance.GetPrefab(GatePrefab);
 			if (prefab == null || gatePrefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + Prefab + " or " + GatePrefab + " prefab to wall the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + Prefab + " or " + GatePrefab + " prefab to wall the village at " + Coords.Of(farm));
 				return;
 			}
 			if (radius <= 0f)
 			{
-				Plugin.Log.LogWarning("The village at " + farm.ToString("F0") + " has no fence distance noted to put its stake wall at");
+				Plugin.Log.LogWarning("The village at " + Coords.Of(farm) + " has no fence distance noted to put its stake wall at");
 				return;
 			}
 			List<PenBack> backs = new List<PenBack>();
@@ -560,7 +561,7 @@ namespace VikingVillages
 				blocked += entry.Value;
 				blockers.Add(entry.Value + " by " + entry.Key);
 			}
-			Plugin.Log.LogInfo("Put up " + built + " stake walls and " + gates + " gates " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
+			Plugin.Log.LogInfo("Put up " + built + " stake walls and " + gates + " gates " + radius.ToString("F0") + "m around the village at " + Coords.Of(farm) + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
 		}
 
 		/// <summary>

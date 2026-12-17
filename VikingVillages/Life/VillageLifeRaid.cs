@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -320,7 +321,7 @@ namespace VikingVillages
 				return;
 			}
 			string why = (killer ? "as its killer, which it goes after first" : "to strike once it's up");
-			Plugin.Log.LogInfo("Rise: " + LogName() + " waits " + distance.ToString("F1") + "m from the corpse at " + corpse.Position.ToString("F0") + " about to rise as " + corpse.Prefab + " - its reach " + corpse.Reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "-" + (standOff + WaitBand).ToString("F1") + "m off, " + why);
+			Plugin.Log.LogInfo("Rise: " + LogName() + " waits " + distance.ToString("F1") + "m from the corpse at " + Coords.Of(corpse.Position) + " about to rise as " + corpse.Prefab + " - its reach " + corpse.Reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "-" + (standOff + WaitBand).ToString("F1") + "m off, " + why);
 			TestLog.Count("Stood ready for the dead", "by a corpse about to rise, " + why);
 		}
 	}

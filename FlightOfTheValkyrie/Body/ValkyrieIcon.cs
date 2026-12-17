@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
@@ -145,7 +146,7 @@ namespace FlightOfTheValkyrie
 						drawn++;
 					}
 				}
-				Plugin.Log.LogInfo("Valkyrie: her icon has " + drawn + " of " + pixels.Length + " pixels drawn, framed " + (half * 2f).ToString("0.00") + " m high around " + (center - Studio).ToString("F2") + " from her feet");
+				Plugin.Log.LogInfo("Valkyrie: her icon has " + drawn + " of " + pixels.Length + " pixels drawn, framed " + (half * 2f).ToString("0.00") + " m high around " + Coords.Of(center - Studio, "F2") + " from her feet");
 				if (drawn == 0)
 				{
 					return(null);

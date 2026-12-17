@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -734,7 +735,7 @@ namespace VikingVillages
 			LoadRoad(zdo);
 			road = Road.Travelling;
 			nextRoadLine = Time.time + Random.Range(RoadLineMin, RoadLineMax) / 3f;
-			Plugin.Log.LogInfo(LogName() + " set out for the village at " + answer.Destination.ToString("F0") + ", " + answer.Length.ToString("F0") + "m by road");
+			Plugin.Log.LogInfo(LogName() + " set out for the village at " + Coords.Of(answer.Destination) + ", " + answer.Length.ToString("F0") + "m by road");
 		}
 
 		/// <summary>
@@ -778,11 +779,11 @@ namespace VikingVillages
 				TestLog.Count("Travel", "roads planned again from past their end");
 				if (OutInWater())
 				{
-					Plugin.Log.LogInfo(LogName() + " is past the end of its road in the water at " + transform.position.ToString("F0") + ", " + toVillage.ToString("F0") + "m from the village it's going to, and makes for the nearest boat or land");
+					Plugin.Log.LogInfo(LogName() + " is past the end of its road in the water at " + Coords.Of(transform.position) + ", " + toVillage.ToString("F0") + "m from the village it's going to, and makes for the nearest boat or land");
 					StartSwim(zdo, Crossing.Wrecked, Vector3.zero);
 					return(true);
 				}
-				Plugin.Log.LogInfo(LogName() + " is past the end of its road at " + transform.position.ToString("F0") + ", " + toVillage.ToString("F0") + "m from the village it's going to, and plans its road again");
+				Plugin.Log.LogInfo(LogName() + " is past the end of its road at " + Coords.Of(transform.position) + ", " + toVillage.ToString("F0") + "m from the village it's going to, and plans its road again");
 				PlanRoadAgain(zdo);
 				return(true);
 			}
@@ -820,7 +821,7 @@ namespace VikingVillages
 				legFailures++;
 				if (legFailures >= LegFailuresMax)
 				{
-					Plugin.Log.LogInfo(LogName() + " couldn't get along its road at " + transform.position.ToString("F0") + ", and plans it again");
+					Plugin.Log.LogInfo(LogName() + " couldn't get along its road at " + Coords.Of(transform.position) + ", and plans it again");
 					AskRoad(true);
 					return(true);
 				}
@@ -926,7 +927,7 @@ namespace VikingVillages
 				NoteChestCheck(here);
 				village = here;
 				road = Road.None;
-				Plugin.Log.LogInfo(LogName() + " came off the road into the village at " + here.Farm.ToString("F0"));
+				Plugin.Log.LogInfo(LogName() + " came off the road into the village at " + Coords.Of(here.Farm));
 				return(false);
 			}
 			if (road != Road.Waiting)
@@ -975,7 +976,7 @@ namespace VikingVillages
 			{
 				VillageTravel.SetSail(zdo);
 				VikingSpeech.Say(humanoid, VikingRoadSpeech.Sail(TravelTime.BoatName(VillageTravel.BoatBiome(zdo))), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				Plugin.Log.LogInfo(LogName() + " reached the sea at " + transform.position.ToString("F0") + ", and sets sail in a " + TravelTime.BoatName(VillageTravel.BoatBiome(zdo)));
+				Plugin.Log.LogInfo(LogName() + " reached the sea at " + Coords.Of(transform.position) + ", and sets sail in a " + TravelTime.BoatName(VillageTravel.BoatBiome(zdo)));
 			}
 			Face(travelRoad.Points[roadLeg]);
 			return(true);
@@ -1017,7 +1018,7 @@ namespace VikingVillages
 			{
 				VillageTravel.EnterPortal(zdo);
 				VikingSpeech.Say(humanoid, VikingRoadSpeech.Portal(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				Plugin.Log.LogInfo(LogName() + " reached a portal at " + entry.ToString("F0") + ", and steps through it to " + travelRoad.Points[roadLeg].ToString("F0"));
+				Plugin.Log.LogInfo(LogName() + " reached a portal at " + Coords.Of(entry) + ", and steps through it to " + Coords.Of(travelRoad.Points[roadLeg]));
 			}
 			return(true);
 		}
@@ -1033,7 +1034,7 @@ namespace VikingVillages
 			deadEnds.Add(destination);
 			road = Road.Travelling;
 			roadGoal = (random ? TravelPlanner.Goal.Random : TravelPlanner.Goal.Soonest);
-			Plugin.Log.LogInfo(LogName() + " found no one at the village at " + destination.ToString("F0") + ", and looks for " + (random ? "another at random" : "another"));
+			Plugin.Log.LogInfo(LogName() + " found no one at the village at " + Coords.Of(destination) + ", and looks for " + (random ? "another at random" : "another"));
 			TestLog.Count("Travel", "vikings that found their village gone");
 			AskRoad(true);
 		}
@@ -1078,7 +1079,7 @@ namespace VikingVillages
 				LoadRoad(zdo);
 				road = Road.Travelling;
 				VikingSpeech.Say(humanoid, VikingRoadSpeech.HomeAgain(answer.Spoken()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				Plugin.Log.LogInfo(LogName() + " reached the village at " + destination.ToString("F0") + " and turns around for home at " + answer.Destination.ToString("F0") + ", started again at its bonfire, " + answer.Length.ToString("F0") + "m by " + TravelPlanner.DescribeRoad(answer.Road));
+				Plugin.Log.LogInfo(LogName() + " reached the village at " + Coords.Of(destination) + " and turns around for home at " + Coords.Of(answer.Destination) + ", started again at its bonfire, " + answer.Length.ToString("F0") + "m by " + TravelPlanner.DescribeRoad(answer.Road));
 				TestLog.Count("Travel", "vikings turned around for home");
 				return(true);
 			}
@@ -1121,7 +1122,7 @@ namespace VikingVillages
 			humanoid.GetInventory().Save(inventory);
 			zdo.Set(VikingCore.InventoryKey, inventory.GetArray());
 			VillageDeparted.AddReturning(here, new List<byte[]> { VillageDeparted.SnapshotOf(zdo) });
-			Plugin.Log.LogInfo(LogName() + " came home to the village started again at " + fire.ToString("F0") + ", and waits for its beds");
+			Plugin.Log.LogInfo(LogName() + " came home to the village started again at " + Coords.Of(fire) + ", and waits for its beds");
 			TestLog.Count("Travel", "vikings home to the beds of a village started again");
 			nview.Destroy();
 			return(true);
@@ -1651,7 +1652,7 @@ namespace VikingVillages
 			LoadRoad(zdo);
 			road = Road.Travelling;
 			nextRoadLine = Time.time + Random.Range(RoadLineMin, RoadLineMax) / 3f;
-			Plugin.Log.LogInfo(LogName() + " set out from the disbanded village at " + middle.ToString("F0") + " for the village at " + answer.Destination.ToString("F0"));
+			Plugin.Log.LogInfo(LogName() + " set out from the disbanded village at " + Coords.Of(middle) + " for the village at " + Coords.Of(answer.Destination));
 			return(true);
 		}
 
@@ -1732,7 +1733,7 @@ namespace VikingVillages
 			{
 				string name = VillageTravel.DestinationName(zdo);
 				int biome = VillageTravel.BoatBiome(zdo);
-				line += " to " + ((name.Length > 0) ? name + " " : "") + "at " + zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero).ToString("F0") + ", " + travelRoad.Meters(roadLeg, transform.position).ToString("F0") + "m and " + travelRoad.Seconds(roadLeg, transform.position, TravelTime.BoatSpeed(biome)).ToString("F0") + "s left by " + TravelPlanner.DescribeRoad(travelRoad) + ", " + VillageTravel.PartyOf(zdo).Describe() + ", waypoint " + roadLeg + " of " + travelRoad.Count + (zdo.GetBool(VillageTravel.SailingKey) ? ", setting sail" : "") + (zdo.GetBool(VillageTravel.PortalKey) ? ", stepping through a portal" : "");
+				line += " to " + ((name.Length > 0) ? name + " " : "") + "at " + Coords.Of(zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero)) + ", " + travelRoad.Meters(roadLeg, transform.position).ToString("F0") + "m and " + travelRoad.Seconds(roadLeg, transform.position, TravelTime.BoatSpeed(biome)).ToString("F0") + "s left by " + TravelPlanner.DescribeRoad(travelRoad) + ", " + VillageTravel.PartyOf(zdo).Describe() + ", waypoint " + roadLeg + " of " + travelRoad.Count + (zdo.GetBool(VillageTravel.SailingKey) ? ", setting sail" : "") + (zdo.GetBool(VillageTravel.PortalKey) ? ", stepping through a portal" : "");
 			}
 			text.Append(line + "\n");
 			string crossingLine = DescribeCrossing();

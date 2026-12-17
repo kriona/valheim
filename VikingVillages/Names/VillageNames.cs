@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -267,7 +268,7 @@ namespace VikingVillages
 		{
 			zdo.Set(NameZdoKey, name);
 			VillageNameList.Note(name, "");
-			Plugin.Log.LogInfo("The village at " + farm.ToString("F0") + " is called " + name);
+			Plugin.Log.LogInfo("The village at " + Coords.Of(farm) + " is called " + name);
 		}
 
 		/// <summary>
@@ -574,7 +575,7 @@ namespace VikingVillages
 			}
 			generator.Set(NameZdoKey, VikingNames.Clip(name, MaxLength));
 			generator.Set(AuthorKey, author);
-			Plugin.Log.LogInfo("The village at " + farm.ToString("F0") + " is now called " + name);
+			Plugin.Log.LogInfo("The village at " + Coords.Of(farm) + " is now called " + name);
 		}
 
 		/// <summary>

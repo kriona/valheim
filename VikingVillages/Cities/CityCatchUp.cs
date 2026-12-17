@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Areas;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -291,7 +292,7 @@ namespace VikingVillages
 				}
 			}
 			string fields = CatchUpFields(anchor, from, now, crops);
-			Plugin.Log.LogInfo("City catch-up: the city at " + middle.ToString("F0") + " runs again after " + (gone / (double)System.TimeSpan.TicksPerSecond / CityBrewing.DayLength * 24.0).ToString("F1") + " game hours with no player near - " + vikings + " vikings start where their schedule has them, " + cooking + " cooking stations and ovens and " + fires + " fires were paused, " + loaded + " of its objects were already loaded and left as they are, and " + fields);
+			Plugin.Log.LogInfo("City catch-up: the city at " + Coords.Of(middle) + " runs again after " + (gone / (double)System.TimeSpan.TicksPerSecond / CityBrewing.DayLength * 24.0).ToString("F1") + " game hours with no player near - " + vikings + " vikings start where their schedule has them, " + cooking + " cooking stations and ovens and " + fires + " fires were paused, " + loaded + " of its objects were already loaded and left as they are, and " + fields);
 		}
 
 		/// <summary>

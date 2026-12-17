@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -30,7 +31,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			Plugin.Log.LogInfo("Left the farm " + location.m_prefabName + " at " + pos.ToString("F0") + " out of the world, too close to its start location");
+			Plugin.Log.LogInfo("Left the farm " + location.m_prefabName + " at " + Coords.Of(pos) + " out of the world, too close to its start location");
 			return(false);
 		}
 	}

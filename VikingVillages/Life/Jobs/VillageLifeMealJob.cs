@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -672,7 +673,7 @@ namespace VikingVillages
 					else if (life.OpenByOther(held))
 					{
 						open += count;
-						holders.Add(Utils.GetPrefabName(held.gameObject) + " at " + held.transform.position.ToString("F1") + " with " + count + ", " + life.ChestHolder(held, out string _));
+						holders.Add(Utils.GetPrefabName(held.gameObject) + " at " + Coords.Of(held.transform.position, "F1") + " with " + count + ", " + life.ChestHolder(held, out string _));
 					}
 				}
 				string where = ((open > 0) ? " in a chest another has open" : ((leftAlone > 0) ? " in chests it has left alone" : ((notFrom > 0) ? " in chests it doesn't fetch from for this meal" : " gone from the chests")));
@@ -709,7 +710,7 @@ namespace VikingVillages
 					{
 						string holder = life.ChestHolder(busy, out string holderKind);
 						TestLog.Count("Busy chests written to the log, by who had them open", holderKind);
-						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", for the " + ingredient + " it still needs - no chest it may use holds any, having waited " + busyWaited.ToString("F0") + "s by busy chests in this job");
+						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + Coords.Of(busy.transform.position, "F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", for the " + ingredient + " it still needs - no chest it may use holds any, having waited " + busyWaited.ToString("F0") + "s by busy chests in this job");
 					}
 				}
 				busyWaited += dt;

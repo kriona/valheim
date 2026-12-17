@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -101,7 +102,7 @@ namespace VikingVillages
 			TestLog.Count("Work done", "gear repaired");
 			float max = item.GetMaxDurability();
 			string share = ((max > 0f) ? Mathf.RoundToInt(item.m_durability / max * 100f) + "%" : "?");
-			Plugin.Log.LogInfo("Repair: " + LogName() + " repaired its " + Localization.instance.Localize(item.m_shared.m_name) + " from " + share + " at the " + Utils.GetPrefabName(bench.gameObject) + " at " + bench.transform.position.ToString("F1"));
+			Plugin.Log.LogInfo("Repair: " + LogName() + " repaired its " + Localization.instance.Localize(item.m_shared.m_name) + " from " + share + " at the " + Utils.GetPrefabName(bench.gameObject) + " at " + Coords.Of(bench.transform.position, "F1"));
 		}
 
 		/// <summary>
@@ -166,7 +167,7 @@ namespace VikingVillages
 			else if (needed != null)
 			{
 				string station = needed.gameObject.name + " level " + recipe.m_minStationLevel;
-				text += ((best != null) ? " - " + station + " needed, the village's at " + best.transform.position.ToString("F1") + " is level " + best.GetLevel() : " - " + station + " needed");
+				text += ((best != null) ? " - " + station + " needed, the village's at " + Coords.Of(best.transform.position, "F1") + " is level " + best.GetLevel() : " - " + station + " needed");
 			}
 			return(text);
 		}

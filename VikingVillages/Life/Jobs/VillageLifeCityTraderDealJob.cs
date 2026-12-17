@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -278,7 +279,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
-							life.LogDealDropped("they couldn't find a way back into their shop", " from " + life.transform.position.ToString("F0"));
+							life.LogDealDropped("they couldn't find a way back into their shop", " from " + Coords.Of(life.transform.position));
 							return(true);
 						}
 						return(false);
@@ -300,7 +301,7 @@ namespace VikingVillages
 					{
 						if (Time.time >= giveUpAt)
 						{
-							life.LogDealDropped("the trader didn't come when called", " within " + TraderCallTime.ToString("F0") + " seconds, still " + Vector3.Distance(life.transform.position, at).ToString("F1") + "m away at " + at.ToString("F0"));
+							life.LogDealDropped("the trader didn't come when called", " within " + TraderCallTime.ToString("F0") + " seconds, still " + Vector3.Distance(life.transform.position, at).ToString("F1") + "m away at " + Coords.Of(at));
 							return(true);
 						}
 						return(false);

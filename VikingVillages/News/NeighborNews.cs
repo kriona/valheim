@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -345,7 +346,7 @@ namespace VikingVillages
 			Add(events, happened, NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec * KeepDays));
 			byte[] bytes = Encode(events);
 			record.Set(EventsKey, bytes);
-			Plugin.Log.LogInfo("Neighbor news: " + happened.Kind + " at the village at " + happened.Farm.ToString("F0") + ((happened.Village.Length > 0) ? " (" + happened.Village + ")" : "") + ((happened.Detail.Length > 0) ? ", " + happened.Detail : ""));
+			Plugin.Log.LogInfo("Neighbor news: " + happened.Kind + " at the village at " + Coords.Of(happened.Farm) + ((happened.Village.Length > 0) ? " (" + happened.Village + ")" : "") + ((happened.Detail.Length > 0) ? ", " + happened.Detail : ""));
 			TestLog.Count("Neighbor news", happened.Kind);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, StateRpc, new ZPackage(bytes));
 		}
@@ -394,7 +395,7 @@ namespace VikingVillages
 			List<string> kinds = new List<string>();
 			foreach (NeighborEvent happened in events)
 			{
-				kinds.Add(happened.Kind + " at " + ((happened.Village.Length > 0) ? happened.Village : happened.Farm.ToString("F0")));
+				kinds.Add(happened.Kind + " at " + ((happened.Village.Length > 0) ? happened.Village : Coords.Of(happened.Farm)));
 			}
 			return(events.Count + " things the villages heard of each other: " + string.Join(", ", kinds));
 		}

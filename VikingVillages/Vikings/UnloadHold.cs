@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -166,7 +167,7 @@ namespace VikingVillages
 				return;
 			}
 			standingOn = view.GetZDO().m_uid;
-			standingOnName = Utils.GetPrefabName(view.gameObject) + " at " + view.transform.position.ToString("F1");
+			standingOnName = Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position, "F1");
 		}
 
 		/// <summary>
@@ -214,7 +215,7 @@ namespace VikingVillages
 			TestLog.Count("Unload holds", "let go: " + reason);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hold: " + TestLog.Name(body, "F1") + " lets go after " + (Time.time - heldSince).ToString("F1") + "s held at " + heldAt.ToString("F1") + " - " + reason);
+				Plugin.Log.LogInfo("Hold: " + TestLog.Name(body, "F1") + " lets go after " + (Time.time - heldSince).ToString("F1") + "s held at " + Coords.Of(heldAt, "F1") + " - " + reason);
 			}
 		}
 	}

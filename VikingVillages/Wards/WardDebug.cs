@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -73,7 +74,7 @@ namespace VikingVillages
 			List<string> villages = new List<string>();
 			foreach (KeyValuePair<Vector3, float> circle in WardSimulation.LocalExcluded())
 			{
-				villages.Add("the village around " + circle.Key.ToString("F0") + ", " + circle.Value.ToString("F0") + "m out");
+				villages.Add("the village around " + Coords.Of(circle.Key) + ", " + circle.Value.ToString("F0") + "m out");
 			}
 			return((villages.Count > 0) ? string.Join(", ", villages) : "no villages");
 		}

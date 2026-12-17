@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -126,10 +127,10 @@ namespace VikingVillages
 					zdo.Set(SpotKey, point);
 					zdo.Set(YawKey, yaw);
 				}
-				Plugin.Log.LogInfo("Planned the windmill of the farm at " + middle.ToString("F0") + " at " + point.ToString("F0"));
+				Plugin.Log.LogInfo("Planned the windmill of the farm at " + Coords.Of(middle) + " at " + Coords.Of(point));
 				return;
 			}
-			Plugin.Log.LogWarning("Found no room for a windmill in the farm at " + middle.ToString("F0"));
+			Plugin.Log.LogWarning("Found no room for a windmill in the farm at " + Coords.Of(middle));
 		}
 
 		/// <summary>
@@ -179,7 +180,7 @@ namespace VikingVillages
 				return;
 			}
 			generator.Set(SpotKey, spot);
-			Plugin.Log.LogInfo("Built a windmill on a stone base at " + spot.ToString("F1") + " in the village at " + farm.ToString("F0"));
+			Plugin.Log.LogInfo("Built a windmill on a stone base at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(farm));
 		}
 
 		/// <summary>
@@ -269,7 +270,7 @@ namespace VikingVillages
 			}
 			GameObject made = PutUp(mill, spot, yaw);
 			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = made.transform.position, Rotation = made.transform.rotation, Wood = VillageRecords.WoodCost(hash) } });
-			Plugin.Log.LogInfo("Put the windmill back on its stone base at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Put the windmill back on its stone base at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(village.Farm));
 		}
 	}
 }

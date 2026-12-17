@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -144,7 +145,7 @@ namespace VikingVillages
 			}
 			Envoy.NoteVisit(village, leaveAt);
 			TestLog.Count("Events", "Dvergr Envoy");
-			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues" + ((ambassadorName.Length > 0) ? ", Ambassador " + ambassadorName : "") + ") came to " + VillageNames.Get(village) + " at " + spot.ToString("F0"));
+			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues" + ((ambassadorName.Length > 0) ? ", Ambassador " + ambassadorName : "") + ") came to " + VillageNames.Get(village) + " at " + Coords.Of(spot));
 			return(true);
 		}
 

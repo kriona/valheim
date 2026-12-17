@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -285,14 +286,14 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string run = "the run of " + note.Ladders + " from " + note.Run.Foot.ToString("F1") + " up to " + note.Run.Head.ToString("F1");
+				string run = "the run of " + note.Ladders + " from " + Coords.Of(note.Run.Foot, "F1") + " up to " + Coords.Of(note.Run.Head, "F1");
 				if (note.Why != null)
 				{
-					runs.Add(run + " is unlinked, with " + note.Why + " - looked for at " + note.Below.ToString("F1") + " and " + note.Above.ToString("F1"));
+					runs.Add(run + " is unlinked, with " + note.Why + " - looked for at " + Coords.Of(note.Below, "F1") + " and " + Coords.Of(note.Above, "F1"));
 					continue;
 				}
 				string sunk = ((note.Sunk > 0f) ? ", its foot sunk " + note.Sunk.ToString("F1") + "m under the floor at " + note.Below.y.ToString("F1") + ", so it starts where its steps come up out of it" : "");
-				runs.Add(run + " is linked from " + note.Below.ToString("F1") + " to " + note.Above.ToString("F1") + sunk + ", " + note.Made + " of " + NavmeshRoofs.VikingAgents.Length + " links taken - its foot " + MeetsNavmesh(note.Below, settings) + ", its head " + MeetsNavmesh(note.Above, settings));
+				runs.Add(run + " is linked from " + Coords.Of(note.Below, "F1") + " to " + Coords.Of(note.Above, "F1") + sunk + ", " + note.Made + " of " + NavmeshRoofs.VikingAgents.Length + " links taken - its foot " + MeetsNavmesh(note.Below, settings) + ", its head " + MeetsNavmesh(note.Above, settings));
 			}
 			if (runs.Count == 0)
 			{
@@ -314,7 +315,7 @@ namespace VikingVillages
 			{
 				return("has no navmesh within " + LadderNavmeshReach.ToString("F1") + "m");
 			}
-			return("has the navmesh " + Utils.DistanceXZ(hit.position, end).ToString("F1") + "m across and " + (hit.position.y - end.y).ToString("+0.0;-0.0") + "m up from it, at " + hit.position.ToString("F1"));
+			return("has the navmesh " + Utils.DistanceXZ(hit.position, end).ToString("F1") + "m across and " + (hit.position.y - end.y).ToString("+0.0;-0.0") + "m up from it, at " + Coords.Of(hit.position, "F1"));
 		}
 
 		/// <summary>

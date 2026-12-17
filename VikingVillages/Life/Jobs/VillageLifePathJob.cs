@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -328,7 +329,7 @@ namespace VikingVillages
 				{
 					if (!life.HasBuildNeeds(bridge.Others, new List<KeyValuePair<string, int>>()))
 					{
-						Plugin.Log.LogInfo("Paths: " + TestLog.Name(life.humanoid, "F0") + " leaves out a bridge from " + bridge.Start.ToString("F0") + " to " + bridge.End.ToString("F0") + " - the village's chests are short of what it takes");
+						Plugin.Log.LogInfo("Paths: " + TestLog.Name(life.humanoid, "F0") + " leaves out a bridge from " + Coords.Of(bridge.Start) + " to " + Coords.Of(bridge.End) + " - the village's chests are short of what it takes");
 						NextBridge();
 						return;
 					}

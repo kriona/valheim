@@ -463,7 +463,7 @@ namespace VikingVillages
 			{
 				StoreGui.instance.m_buyEffects.Create(StoreGui.instance.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its pieces, " + stocked);
+			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its pieces, " + stocked);
 			return(true);
 		}
 
@@ -932,7 +932,7 @@ namespace VikingVillages
 				}
 			}
 			village.Zdo.Set(SignsSoldKey, true);
-			Plugin.Log.LogInfo("City: marked " + down.Count + " sale signs and posts of the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " sold to " + ownerName + ", leaving them to them");
+			Plugin.Log.LogInfo("City: marked " + down.Count + " sale signs and posts of the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " sold to " + ownerName + ", leaving them to them");
 			return(down.Count);
 		}
 
@@ -968,7 +968,7 @@ namespace VikingVillages
 			}
 			int forgotten = VillageRecords.Remove(village, (PieceRecord record) => Village.InHouse(house, record.Position, PiecePadding));
 			village.Zdo.Set(LeftToOwnerKey, true);
-			Plugin.Log.LogInfo("City: left the sold Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " to its owner, taking its " + forgotten + " pieces out of those the Vikings build back");
+			Plugin.Log.LogInfo("City: left the sold Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " to its owner, taking its " + forgotten + " pieces out of those the Vikings build back");
 			return(forgotten);
 		}
 

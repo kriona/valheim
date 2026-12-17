@@ -159,7 +159,7 @@ namespace VikingVillages
 			{
 				placing = false;
 			}
-			Plugin.Log.LogInfo("City ground audit: left the ground markers of the city at " + anchor.ToString("F0") + " - by zone: " + string.Join(", ", left));
+			Plugin.Log.LogInfo("City ground audit: left the ground markers of the city at " + Coords.Of(anchor) + " - by zone: " + string.Join(", ", left));
 			return(placed);
 		}
 
@@ -446,8 +446,8 @@ namespace VikingVillages
 				zdo.Set(CityAnchor.SeedKey, seed);
 				zdo.Set(CityAnchor.LevelKey, level);
 				missing++;
-				string others = string.Join(", ", markers.ConvertAll((ZDO marker) => "one of the city at " + marker.GetVec3(AnchorKey, Vector3.zero).ToString("F0") + " at " + marker.GetPosition().ToString("F0")));
-				Plugin.Log.LogWarning("City: the zone " + zone.x + "," + zone.y + " of the city at " + anchor.ToString("F0") + " had none of the city's ground markers, so its ground lay as the world made it - left one at " + zdo.GetPosition().ToString("F0") + ((markers.Count > 0) ? ", beside " + others : ""));
+				string others = string.Join(", ", markers.ConvertAll((ZDO marker) => "one of the city at " + Coords.Of(marker.GetVec3(AnchorKey, Vector3.zero)) + " at " + Coords.Of(marker.GetPosition())));
+				Plugin.Log.LogWarning("City: the zone " + zone.x + "," + zone.y + " of the city at " + Coords.Of(anchor) + " had none of the city's ground markers, so its ground lay as the world made it - left one at " + Coords.Of(zdo.GetPosition()) + ((markers.Count > 0) ? ", beside " + others : ""));
 			}
 			return(missing);
 		}

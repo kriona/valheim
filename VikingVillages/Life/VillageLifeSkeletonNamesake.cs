@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -63,7 +64,7 @@ namespace VikingVillages
 				}
 				namesakeRemarked[id] = Time.time;
 				VikingSpeech.Say(humanoid, LineMemory.ChooseFor(humanoid, SkeletonNamesakeSpeech.Lines), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				Plugin.Log.LogInfo("Namesake: " + LogName() + " walked past a Skelett named " + tame.GetText() + " at " + other.transform.position.ToString("F1"));
+				Plugin.Log.LogInfo("Namesake: " + LogName() + " walked past a Skelett named " + tame.GetText() + " at " + Coords.Of(other.transform.position, "F1"));
 				return;
 			}
 		}

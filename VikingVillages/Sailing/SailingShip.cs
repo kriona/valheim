@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -210,7 +211,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Sailing: a ship unloaded at " + transform.position.ToString("F0") + ", leaving the world with its crew" + (seen ? "" : ", never seen"));
+			Plugin.Log.LogInfo("Sailing: a ship unloaded at " + Coords.Of(transform.position) + ", leaving the world with its crew" + (seen ? "" : ", never seen"));
 			TestLog.Count("Events", "Sailing ships unloaded");
 			if (!seen && passing)
 			{
@@ -271,7 +272,7 @@ namespace VikingVillages
 				return;
 			}
 			zdo.Set(SeenKey, true);
-			Plugin.Log.LogInfo("Sailing: " + PlayerName() + " saw the ship " + boat.Key + " at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Sailing: " + PlayerName() + " saw the ship " + boat.Key + " at " + Coords.Of(transform.position));
 			TestLog.Count("Events", "Sailing ships seen");
 		}
 
@@ -543,7 +544,7 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			bool seen = zdo.GetBool(SeenKey);
 			int crew = RemoveCrew(zdo, edge);
-			Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " " + why + " at " + transform.position.ToString("F0") + ", taking " + crew + " of its crew with it" + (seen ? "" : ", never seen"));
+			Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " " + why + " at " + Coords.Of(transform.position) + ", taking " + crew + " of its crew with it" + (seen ? "" : ", never seen"));
 			TestLog.Count("Events", (edge ? "Sailing ships over the edge" : "Sailing ships gone"));
 			if (!seen && Kind == SailingEvent.Kind.Pass)
 			{

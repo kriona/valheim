@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -237,12 +238,12 @@ namespace VikingVillages
 					taken.Add(spot);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("City start: " + TestLog.Name(zdo) + " starts " + DescribePlace(place) + " at " + spot.ToString("F2") + " - " + from + " - " + VillageLife.DescribeUnder(spot));
+						Plugin.Log.LogInfo("City start: " + TestLog.Name(zdo) + " starts " + DescribePlace(place) + " at " + Coords.Of(spot, "F2") + " - " + from + " - " + VillageLife.DescribeUnder(spot));
 					}
 				}
 				counts[place] = (counts.TryGetValue(place, out int count) ? count : 0) + 1;
 			}
-			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + village.Farm.ToString("F0") + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them - calling home " + DescribeHomes(places, newcomers));
+			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + Coords.Of(village.Farm) + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them - calling home " + DescribeHomes(places, newcomers));
 		}
 
 		/// <summary>
@@ -262,7 +263,7 @@ namespace VikingVillages
 			{
 				if (counts[i] > 0)
 				{
-					parts.Add("the " + places[i].Design + " at " + places[i].House.Center.ToString("F0") + " " + counts[i]);
+					parts.Add("the " + places[i].Design + " at " + Coords.Of(places[i].House.Center) + " " + counts[i]);
 				}
 			}
 			if (elsewhere > 0)
@@ -449,7 +450,7 @@ namespace VikingVillages
 				found = true;
 				if (logging)
 				{
-					from = "the navmesh " + Vector3.Distance(tried, valid).ToString("F2") + "m from " + tried.ToString("F2") + ", picked on the floor of the house at " + house.Center.ToString("F0") + " on try " + (i + 1) + " of " + FloorTries + ", " + shutIn + " before it with no whole path to the open ground at " + open.ToString("F1") + " - " + misses.Describe();
+					from = "the navmesh " + Vector3.Distance(tried, valid).ToString("F2") + "m from " + Coords.Of(tried, "F2") + ", picked on the floor of the house at " + Coords.Of(house.Center) + " on try " + (i + 1) + " of " + FloorTries + ", " + shutIn + " before it with no whole path to the open ground at " + Coords.Of(open, "F1") + " - " + misses.Describe();
 				}
 				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, valid) < Apart))
 				{

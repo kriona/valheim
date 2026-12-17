@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -150,7 +151,7 @@ namespace VikingVillages
 				List<Vector3> path = grid.FindPath(ends[0], ends[1]);
 				if (path == null)
 				{
-					Plugin.Log.LogWarning("Couldn't find a way for a path from the house at " + house.Center.ToString("F0") + " to the village at " + village.Farm.ToString("F0") + ", so none is made");
+					Plugin.Log.LogWarning("Couldn't find a way for a path from the house at " + Coords.Of(house.Center) + " to the village at " + Coords.Of(village.Farm) + ", so none is made");
 					Pathed(village, house);
 					continue;
 				}

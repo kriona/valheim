@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -96,13 +97,13 @@ namespace VikingVillages
 					houses[i] = house;
 					Record(zdo, house);
 					rebuilt++;
-					Plugin.Log.LogInfo("Rebuilt the abandoned house at " + point.ToString("F0") + " from the house blueprint " + design.Name + ", tearing down its " + torn + " pieces" + ((misses.Count > 0) ? ", as " + string.Join(" and ", misses) : ""));
+					Plugin.Log.LogInfo("Rebuilt the abandoned house at " + Coords.Of(point) + " from the house blueprint " + design.Name + ", tearing down its " + torn + " pieces" + ((misses.Count > 0) ? ", as " + string.Join(" and ", misses) : ""));
 					misses = null;
 					break;
 				}
 				if (misses != null)
 				{
-					Plugin.Log.LogInfo("Left the abandoned house at " + abandoned.ToString("F0") + " as it stands, since none of the " + misses.Count + " tier A house blueprints fits there: " + string.Join(", ", misses));
+					Plugin.Log.LogInfo("Left the abandoned house at " + Coords.Of(abandoned) + " as it stands, since none of the " + misses.Count + " tier A house blueprints fits there: " + string.Join(", ", misses));
 				}
 			}
 			return(rebuilt);
@@ -136,7 +137,7 @@ namespace VikingVillages
 			{
 				if (i != index && FarmLayout.Overlaps(footprint, HouseFootprint(houses[i])))
 				{
-					why = "would crowd the house at " + houses[i].Center.ToString("F0");
+					why = "would crowd the house at " + Coords.Of(houses[i].Center);
 					return(false);
 				}
 			}
@@ -145,7 +146,7 @@ namespace VikingVillages
 			{
 				if (VillageOaks.IsOak(view) && FarmLayout.Overlaps(padded, new FarmLayout.Footprint { Center = view.transform.position, Rotation = Quaternion.identity, Half = Vector2.zero }))
 				{
-					why = "would crowd the oak at " + view.transform.position.ToString("F0");
+					why = "would crowd the oak at " + Coords.Of(view.transform.position);
 					return(false);
 				}
 			}

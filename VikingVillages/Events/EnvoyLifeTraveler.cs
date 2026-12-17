@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1018,7 +1019,7 @@ namespace VikingVillages
 			ArrivedAt = -1f;
 			zdo.Set(TravelerPets.RideInKey, true);
 			SetDoing(Doing.Choose);
-			Plugin.Log.LogInfo(LogName() + " rides in again to " + VillageNames.Get(village) + " from " + start.ToString("F0") + ", for vv_dvergrride");
+			Plugin.Log.LogInfo(LogName() + " rides in again to " + VillageNames.Get(village) + " from " + Coords.Of(start) + ", for vv_dvergrride");
 			return(null);
 		}
 

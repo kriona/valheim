@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -159,7 +160,7 @@ namespace VikingVillages
 					if (ZDOMan.instance.GetZDO(entry.Key) != null)
 					{
 						tooFar = true;
-						return("The ground leveled at " + Center.ToString("F0") + " is too far away to put back - come nearer");
+						return("The ground leveled at " + Coords.Of(Center) + " is too far away to put back - come nearer");
 					}
 					continue;
 				}
@@ -197,7 +198,7 @@ namespace VikingVillages
 				zdo.IncreaseDataRevision();
 				ZNetScene.instance.CreateObject(zdo);
 			}
-			return("Put back the ground leveled at " + Center.ToString("F0") + " - " + points + " ground points, " + removed.Count + " objects built back" + (Floor ? ", " + tornUp + " stone floors taken up" : ""));
+			return("Put back the ground leveled at " + Coords.Of(Center) + " - " + points + " ground points, " + removed.Count + " objects built back" + (Floor ? ", " + tornUp + " stone floors taken up" : ""));
 		}
 
 		/// <summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -191,9 +192,9 @@ namespace VikingVillages
 				TestLog.Count("Watch stops by the fire", ((found < 0) ? "left out" : ((found == 0) ? "due north" : "farther around the ring")));
 				if (TestLog.On || Player.m_debugMode)
 				{
-					string fireNote = ((found >= 0) ? "the fire's at " + stop.ToString("F1") + ", spot " + (found + 1) + " of " + WatchFireSpots + " around its ring from due north" : "no stop by the fire at " + center.ToString("F1") + " - none of the " + WatchFireSpots + " spots around its ring passed");
-					string misses = ((offNavmesh + offRing + inHouse + inRoom + noPath > 0) ? " (left out: " + offNavmesh + " off the navmesh, " + offRing + " off the ring, " + inHouse + " in a house, " + inRoom + " in a house's room, " + noPath + " with no whole path from the open ground at " + rally.ToString("F1") + ")" : "");
-					Plugin.Log.LogInfo("Watch: " + TestLog.Name(life.humanoid, "F1") + " lays out its round - " + stops.Count + " stops by the houses at " + string.Join(", ", stops.ConvertAll((Vector3 each) => each.ToString("F1"))) + ", and " + fireNote + misses);
+					string fireNote = ((found >= 0) ? "the fire's at " + Coords.Of(stop, "F1") + ", spot " + (found + 1) + " of " + WatchFireSpots + " around its ring from due north" : "no stop by the fire at " + Coords.Of(center, "F1") + " - none of the " + WatchFireSpots + " spots around its ring passed");
+					string misses = ((offNavmesh + offRing + inHouse + inRoom + noPath > 0) ? " (left out: " + offNavmesh + " off the navmesh, " + offRing + " off the ring, " + inHouse + " in a house, " + inRoom + " in a house's room, " + noPath + " with no whole path from the open ground at " + Coords.Of(rally, "F1") + ")" : "");
+					Plugin.Log.LogInfo("Watch: " + TestLog.Name(life.humanoid, "F1") + " lays out its round - " + stops.Count + " stops by the houses at " + string.Join(", ", stops.ConvertAll((Vector3 each) => Coords.Of(each, "F1"))) + ", and " + fireNote + misses);
 				}
 				return(found >= 0);
 			}

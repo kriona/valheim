@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -435,7 +436,7 @@ namespace VikingVillages
 			if (zdo.GetBool(CityRaid.SallyKey) != sally)
 			{
 				zdo.Set(CityRaid.SallyKey, sally);
-				Plugin.Log.LogInfo("City: the vikings of the city at " + anchor.ToString("F0") + (sally ? " go out to fight the raid, out of arrows" : " stay inside the walls"));
+				Plugin.Log.LogInfo("City: the vikings of the city at " + Coords.Of(anchor) + (sally ? " go out to fight the raid, out of arrows" : " stay inside the walls"));
 			}
 			bool held = (heldUntil.TryGetValue(zdo.m_uid, out float until) && Time.time < until);
 			// The gates are held open for a player from when they've opened, however long a guard took to get to them
@@ -464,10 +465,10 @@ namespace VikingVillages
 			if (first && HeldBy(village, open) == null)
 			{
 				int moved = SetAll(startDoors, open, anchor);
-				Plugin.Log.LogInfo("City: the gates of the city at " + anchor.ToString("F0") + " start " + (open ? "open" : "shut") + ", moving " + moved + " of their " + startDoors.Count + " pieces");
+				Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " start " + (open ? "open" : "shut") + ", moving " + moved + " of their " + startDoors.Count + " pieces");
 				return;
 			}
-			Plugin.Log.LogInfo("City: the gates of the city at " + anchor.ToString("F0") + " should " + (open ? "open" : "close") + (raid ? " for a raid" : "") + (held ? " for a player" : "") + ", for a gate guard to " + (open ? "open" : "close") + " them");
+			Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " should " + (open ? "open" : "close") + (raid ? " for a raid" : "") + (held ? " for a player" : "") + ", for a gate guard to " + (open ? "open" : "close") + " them");
 		}
 
 		/// <summary>
@@ -589,7 +590,7 @@ namespace VikingVillages
 				Character standing = OnBridge(door);
 				if (standing != null)
 				{
-					string why = TestLog.Name(standing, "F1") + " stands on the drawbridge at " + door.transform.position.ToString("F1");
+					string why = TestLog.Name(standing, "F1") + " stands on the drawbridge at " + Coords.Of(door.transform.position, "F1");
 					HoldBack(zdo.m_uid, anchor, "as they are - " + why);
 					if (standing is Player)
 					{
@@ -609,7 +610,7 @@ namespace VikingVillages
 					Character under = UnderBridge(door);
 					if (under != null)
 					{
-						string why = TestLog.Name(under, "F1") + " stands where the drawbridge at " + door.transform.position.ToString("F1") + " comes down";
+						string why = TestLog.Name(under, "F1") + " stands where the drawbridge at " + Coords.Of(door.transform.position, "F1") + " comes down";
 						HoldBack(zdo.m_uid, anchor, "shut - " + why);
 						return(why);
 					}
@@ -637,7 +638,7 @@ namespace VikingVillages
 			ZDO zdo = city.Zdo;
 			List<Door> doors = DoorsOf(zdo, CityBuilder.PlanOf(zdo));
 			int moved = SetAll(doors, open, zdo.GetPosition());
-			Plugin.Log.LogInfo("City: " + TestLog.Name(guard) + " " + (open ? "opened" : "closed") + " the gates of the city at " + zdo.GetPosition().ToString("F0") + ", moving " + moved + " of their " + doors.Count + " pieces");
+			Plugin.Log.LogInfo("City: " + TestLog.Name(guard) + " " + (open ? "opened" : "closed") + " the gates of the city at " + Coords.Of(zdo.GetPosition()) + ", moving " + moved + " of their " + doors.Count + " pieces");
 			TestLog.Count("City", "Gate guards " + (open ? "opened" : "closed") + " the gates");
 			return(null);
 		}
@@ -653,7 +654,7 @@ namespace VikingVillages
 		{
 			if (heldBack.Add(city))
 			{
-				Plugin.Log.LogInfo("City: holds the gates of the city at " + anchor.ToString("F0") + " " + why);
+				Plugin.Log.LogInfo("City: holds the gates of the city at " + Coords.Of(anchor) + " " + why);
 			}
 		}
 
@@ -679,7 +680,7 @@ namespace VikingVillages
 			}
 			keptOpenFor[city] = outside.m_uid;
 			string why = (raid ? "outside the walls" : "on their way through" + (outside.GetBool(CityLateWork.WorkingLateKey) ? ", working late" : ""));
-			Plugin.Log.LogInfo("City: keeps the gates of the city at " + anchor.ToString("F0") + " open " + (raid ? "through a raid" : "at night") + " for " + TestLog.Name(outside) + " at " + outside.GetPosition().ToString("F1") + ", " + why);
+			Plugin.Log.LogInfo("City: keeps the gates of the city at " + Coords.Of(anchor) + " open " + (raid ? "through a raid" : "at night") + " for " + TestLog.Name(outside) + " at " + Coords.Of(outside.GetPosition(), "F1") + ", " + why);
 		}
 
 		/// <summary>
@@ -1151,7 +1152,7 @@ namespace VikingVillages
 			string why = LetIn(city, gate, player.transform.position, player.GetPlayerName());
 			if (why != null && distance <= WaveLogReach)
 			{
-				Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " waved " + distance.ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0") + ", but " + why);
+				Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " waved " + distance.ToString("F0") + "m from the gate at " + Coords.Of(gate) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + ", but " + why);
 			}
 			return(why == null);
 		}
@@ -1190,7 +1191,7 @@ namespace VikingVillages
 			}
 			string line = ((guards.Count > 1) ? VikingSpeech.Address(CallDown, VikingNames.CallName(guards[1]), "", "", "", "") : OpenAlone);
 			VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-			Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gate, position).ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0") + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
+			Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gate, position).ToString("F0") + "m from the gate at " + Coords.Of(gate) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
 			Open(city);
 			return(null);
 		}

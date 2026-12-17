@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -228,7 +229,7 @@ namespace VikingVillages
 			ready = Dress();
 			if (!ready)
 			{
-				Plugin.Log.LogWarning("A Dvergr trader at " + transform.position.ToString("F0") + " couldn't be dressed in its model - it stays a Dvergr");
+				Plugin.Log.LogWarning("A Dvergr trader at " + Coords.Of(transform.position) + " couldn't be dressed in its model - it stays a Dvergr");
 			}
 		}
 

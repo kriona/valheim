@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -73,7 +74,7 @@ namespace VikingVillages
 			ResetStuck();
 			CitySchedule.Activity activity = CityActivity() ?? CitySchedule.Activity.Free;
 			wakeUpOwed = (activity != CitySchedule.Activity.Sleep && activity != CitySchedule.Activity.WakeUp && WokeWhileGone(zdo.GetLong(CityCatchUp.VikingFromKey, 0L)));
-			Plugin.Log.LogInfo("City catch-up: " + LogName() + ", " + CityProfessions.Name(CityProfessions.Of(zdo)) + ", " + activity + ", starts " + CityStartSpots.DescribePlace(place) + " at " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F0") + "m from where it stood" + (wakeUpOwed ? ", owing its wake-up jobs" : ""));
+			Plugin.Log.LogInfo("City catch-up: " + LogName() + ", " + CityProfessions.Name(CityProfessions.Of(zdo)) + ", " + activity + ", starts " + CityStartSpots.DescribePlace(place) + " at " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F0") + "m from where it stood" + (wakeUpOwed ? ", owing its wake-up jobs" : ""));
 			EndCityCatchUp();
 			return(false);
 		}

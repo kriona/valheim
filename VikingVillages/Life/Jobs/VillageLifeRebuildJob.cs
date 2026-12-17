@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -155,7 +156,7 @@ namespace VikingVillages
 					}
 					foreach (KeyValuePair<string, int> drop in bossDrops)
 					{
-						BossStore.Take(life.village, drop.Key, drop.Value, "to build back its " + RecordName(record) + " at " + record.Position.ToString("F0"));
+						BossStore.Take(life.village, drop.Key, drop.Value, "to build back its " + RecordName(record) + " at " + Coords.Of(record.Position));
 					}
 					life.UseWood(record.Wood);
 					life.NoteWorkDone(EmoteSpeech.BuildWork);
@@ -196,7 +197,7 @@ namespace VikingVillages
 			/// <returns>Its name and the piece, like "Rebuild wood_fence at (...)"</returns>
 			public override string Describe()
 			{
-				return("Rebuild " + RecordName(record) + " at " + record.Position.ToString("F1"));
+				return("Rebuild " + RecordName(record) + " at " + Coords.Of(record.Position, "F1"));
 			}
 
 			/// <summary>

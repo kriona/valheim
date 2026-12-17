@@ -346,7 +346,7 @@ namespace VikingVillages
 			village.View.ClaimOwnership();
 			ZNetScene.instance.Destroy(village.View.gameObject);
 			Village.Drop(village);
-			Plugin.Log.LogInfo("A player disbanded the village at " + position.ToString("F1") + ", and its " + left + " vikings are leaving");
+			Plugin.Log.LogInfo("A player disbanded the village at " + Coords.Of(position, "F1") + ", and its " + left + " vikings are leaving");
 			return(left);
 		}
 
@@ -576,7 +576,7 @@ namespace VikingVillages
 			// VillageTravel.OnRecall)
 			VillageDisband.Clear(fireView.GetZDO());
 			VillageTravel.Recall(position, zdo.GetPosition());
-			Plugin.Log.LogInfo("A player started a village at the bonfire at " + position.ToString("F1") + ((returning > 0) ? ", with " + returning + " vikings that left it coming back" : ""));
+			Plugin.Log.LogInfo("A player started a village at the bonfire at " + Coords.Of(position, "F1") + ((returning > 0) ? ", with " + returning + " vikings that left it coming back" : ""));
 			return(true);
 		}
 	}

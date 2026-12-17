@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -131,7 +132,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
-				string where = (!hasPost ? "with nowhere to stand" : (aroundFire ? "around the fire" : "in the core") + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off");
+				string where = (!hasPost ? "with nowhere to stand" : (aroundFire ? "around the fire" : "in the core") + " at " + Coords.Of(post) + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off");
 				return("Guard " + where + ", " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left" + (VillageRaids.On(life.village) ? "" : ", raid over"));
 			}
 

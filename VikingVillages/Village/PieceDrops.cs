@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -39,7 +40,7 @@ namespace VikingVillages
 			{
 				if (zdo.GetBool(VillageRecords.BuiltKey) || zdo.GetBool(VillagePaths.BonfireKey))
 				{
-					Plugin.Log.LogWarning("Boss drops: a village's " + Utils.GetPrefabName(piece.gameObject) + " at " + position.ToString("F0") + " broke with its village not loaded");
+					Plugin.Log.LogWarning("Boss drops: a village's " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(position) + " broke with its village not loaded");
 				}
 				return(null);
 			}
@@ -67,7 +68,7 @@ namespace VikingVillages
 				}
 				if (requirement.m_recover && requirement.m_amount > 0)
 				{
-					BossStore.Add(village, item, requirement.m_amount, "from its " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F0") + " as it broke");
+					BossStore.Add(village, item, requirement.m_amount, "from its " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position) + " as it broke");
 				}
 			}
 			return(kept.ToArray());

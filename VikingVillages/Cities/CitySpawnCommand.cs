@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -106,7 +107,7 @@ namespace VikingVillages
 				args.Context.AddString("Couldn't find the city's anchor's prefab");
 				return;
 			}
-			string message = "Started a " + (layout ? "city's layout" : "city") + " at " + spot.ToString("F0") + " with seed " + seed + ((problem != null) ? ", though " + problem : "") + " - it's built once all of its ground has loaded, so stay near its middle";
+			string message = "Started a " + (layout ? "city's layout" : "city") + " at " + Coords.Of(spot) + " with seed " + seed + ((problem != null) ? ", though " + problem : "") + " - it's built once all of its ground has loaded, so stay near its middle";
 			Plugin.Log.LogInfo("City: " + message);
 			args.Context.AddString(message);
 		}
@@ -201,7 +202,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return("A city can't go here: the " + (layout ? "city's layout" : "city") + " at " + other.ToString("F0") + " is " + distance.ToString("F0") + " meters away, near enough that a player running either city would run both - move at least " + CitySites.RunGap.ToString("F0") + " meters from it");
+			return("A city can't go here: the " + (layout ? "city's layout" : "city") + " at " + Coords.Of(other) + " is " + distance.ToString("F0") + " meters away, near enough that a player running either city would run both - move at least " + CitySites.RunGap.ToString("F0") + " meters from it");
 		}
 
 		/// <summary>
@@ -223,7 +224,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return("A city can't go here: Hildir's " + location.m_prefabName + " at " + position.ToString("F0") + " is " + distance.ToString("F0") + " meters away, and building the city would take it away with its creatures - move at least " + (SiteRadius + reach + HildirGap).ToString("F0") + " meters from it");
+			return("A city can't go here: Hildir's " + location.m_prefabName + " at " + Coords.Of(position) + " is " + distance.ToString("F0") + " meters away, and building the city would take it away with its creatures - move at least " + (SiteRadius + reach + HildirGap).ToString("F0") + " meters from it");
 		}
 	}
 }

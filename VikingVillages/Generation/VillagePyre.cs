@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -84,7 +85,7 @@ namespace VikingVillages
 			{
 				VillageRecords.Add(village, placed.FindAll((PieceRecord piece) => village.OwnsPiece(piece.Position)));
 			}
-			Plugin.Log.LogInfo("Put up an Eternal Pyre in the village at " + farm.ToString("F0"));
+			Plugin.Log.LogInfo("Put up an Eternal Pyre in the village at " + Coords.Of(farm));
 		}
 	}
 }

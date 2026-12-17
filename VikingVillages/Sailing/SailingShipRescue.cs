@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -216,7 +217,7 @@ namespace VikingVillages
 							nextAsk = Time.time + AskEvery;
 							SayTo(player, SailingSpeech.AskRescue);
 						}
-						Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped with its ladder " + distance.ToString("F1") + "m from " + name + " at " + transform.position.ToString("F0") + " to rescue them");
+						Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped with its ladder " + distance.ToString("F1") + "m from " + name + " at " + Coords.Of(transform.position) + " to rescue them");
 					}
 					return;
 				case Rescue.Waiting:
@@ -270,7 +271,7 @@ namespace VikingVillages
 			}
 			nview.GetZDO().Set(RescueKey, (int)Rescue.None);
 			StopAlong(found);
-			Plugin.Log.LogInfo("Sailing: " + boat.Key + " carries " + player.GetPlayerName() + " to land they're safe in, up to " + Traveler.HomeName(safe) + ", stopping at " + found.Points[found.Points.Count - 1].ToString("F0"));
+			Plugin.Log.LogInfo("Sailing: " + boat.Key + " carries " + player.GetPlayerName() + " to land they're safe in, up to " + Traveler.HomeName(safe) + ", stopping at " + Coords.Of(found.Points[found.Points.Count - 1]));
 		}
 
 		/// <summary>

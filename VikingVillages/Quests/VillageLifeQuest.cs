@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -990,7 +991,7 @@ namespace VikingVillages
 			entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
 			VillageTravel.Queue(entry);
 			TestLog.Count("Vikings", "left on a quest");
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + " left the village at " + ride.Farm.ToString("F0") + " on a quest, " + record.Kind + ((start != Vector3.zero) ? ", from " + start.ToString("F0") + " past the sea" : ""));
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + " left the village at " + Coords.Of(ride.Farm) + " on a quest, " + record.Kind + ((start != Vector3.zero) ? ", from " + Coords.Of(start) + " past the sea" : ""));
 			nview.Destroy();
 		}
 
@@ -1695,7 +1696,7 @@ namespace VikingVillages
 			{
 				if (!FindLaunchToward(life.transform.position, record.Sea.Points[1], out Vector3 launch))
 				{
-					Plugin.Log.LogInfo("Quest: " + record.Kind + " found no water deep enough for a boat by " + life.transform.position.ToString("F0") + ", so its vikings walk out instead");
+					Plugin.Log.LogInfo("Quest: " + record.Kind + " found no water deep enough for a boat by " + Coords.Of(life.transform.position) + ", so its vikings walk out instead");
 					return;
 				}
 				Vector3 facing = record.Sea.Points[1] - launch;
@@ -1735,7 +1736,7 @@ namespace VikingVillages
 						placed++;
 					}
 				}
-				Plugin.Log.LogInfo(life.LogName() + " built " + placed + " boats for the quest " + record.Kind + " at " + launch.ToString("F0"));
+				Plugin.Log.LogInfo(life.LogName() + " built " + placed + " boats for the quest " + record.Kind + " at " + Coords.Of(launch));
 				TestLog.Count("Boats", "built for a quest", placed);
 			}
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -290,12 +291,12 @@ namespace VikingVillages
 				returning.RemoveAt(0);
 				if (values == null)
 				{
-					Plugin.Log.LogWarning("Couldn't read a viking that left the village at " + village.Farm.ToString("F0") + ", so it won't come back");
+					Plugin.Log.LogWarning("Couldn't read a viking that left the village at " + Coords.Of(village.Farm) + ", so it won't come back");
 					continue;
 				}
 				Apply(values, viking);
 				Write(village.Zdo, ReturningKey, returning);
-				Plugin.Log.LogInfo("A viking that left came back to the village at " + village.Farm.ToString("F0") + ", " + returning.Count + " still to come");
+				Plugin.Log.LogInfo("A viking that left came back to the village at " + Coords.Of(village.Farm) + ", " + returning.Count + " still to come");
 				return(true);
 			}
 			Write(village.Zdo, ReturningKey, returning);
@@ -568,7 +569,7 @@ namespace VikingVillages
 			List<byte[]> kept = DecodeKept(bytes);
 			if (kept == null)
 			{
-				Plugin.Log.LogWarning("Couldn't read the vikings kept at " + zdo.GetPosition().ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't read the vikings kept at " + Coords.Of(zdo.GetPosition()));
 				return(new List<byte[]>());
 			}
 			return(kept);

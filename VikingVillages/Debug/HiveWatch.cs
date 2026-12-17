@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Kriona.Shared;
 using Unity.Collections;
 using UnityEngine;
 
@@ -155,7 +156,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string hiveName = "the beehive at " + hive.transform.position.ToString("F1") + " in " + TestLog.VillageLabel(village);
+			string hiveName = "the beehive at " + Coords.Of(hive.transform.position, "F1") + " in " + TestLog.VillageLabel(village);
 			if (problem == null)
 			{
 				Plugin.Log.LogInfo("Hive: " + hiveName + " is making honey again, after being " + state.Problem);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -129,7 +130,7 @@ namespace VikingVillages
 			Character joker = candidates[UnityEngine.Random.Range(0, candidates.Count)];
 			joker.m_nview.GetZDO().Set(JokerKey, true);
 			village.Zdo.Set(HasJokerKey, true);
-			Plugin.Log.LogInfo(VikingNames.Get(joker) + " is the village at " + village.Farm.ToString("F0") + "'s joker");
+			Plugin.Log.LogInfo(VikingNames.Get(joker) + " is the village at " + Coords.Of(village.Farm) + "'s joker");
 		}
 
 		/// <summary>

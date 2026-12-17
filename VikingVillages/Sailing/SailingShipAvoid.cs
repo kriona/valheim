@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -105,12 +106,12 @@ namespace VikingVillages
 			float turn = SailingRules.PickTurn(straight, (float angle) => FreeAhead(Quaternion.AngleAxis(angle, Vector3.up) * way, reach, ref ignored), reach, avoidSide, out float clear);
 			if (turn != 0f && avoidTurn == 0f && ahead != null)
 			{
-				Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + transform.position.ToString("F0") + " steers " + Mathf.Abs(turn).ToString("F0") + " degrees " + ((turn > 0f) ? "right" : "left") + " around " + Utils.GetPrefabName(ahead.transform.root.gameObject) + " " + straight.ToString("F0") + "m ahead");
+				Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + Coords.Of(transform.position) + " steers " + Mathf.Abs(turn).ToString("F0") + " degrees " + ((turn > 0f) ? "right" : "left") + " around " + Utils.GetPrefabName(ahead.transform.root.gameObject) + " " + straight.ToString("F0") + "m ahead");
 			}
 			bool boxed = (clear < BoxedReach && clear < reach);
 			if (boxed && !avoidBoxed)
 			{
-				Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + transform.position.ToString("F0") + " is boxed in" + ((ahead != null) ? " by " + Utils.GetPrefabName(ahead.transform.root.gameObject) : "") + ", and backs off");
+				Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + Coords.Of(transform.position) + " is boxed in" + ((ahead != null) ? " by " + Utils.GetPrefabName(ahead.transform.root.gameObject) : "") + ", and backs off");
 				TestLog.Count("Events", "Sailing ships boxed in");
 			}
 			avoidTurn = turn;

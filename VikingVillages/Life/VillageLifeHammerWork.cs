@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -183,7 +184,7 @@ namespace VikingVillages
 				}
 				if (!WaterTools.MayUseGear(life.humanoid))
 				{
-					Plugin.Log.LogInfo("Hammer: " + TestLog.Name(life.humanoid, "F0") + " can't swing its hammer at " + point.ToString("F0") + " while swimming, so it leaves it");
+					Plugin.Log.LogInfo("Hammer: " + TestLog.Name(life.humanoid, "F0") + " can't swing its hammer at " + Coords.Of(point) + " while swimming, so it leaves it");
 					life.HoldHammer(false);
 					life.moveFailed = true;
 					return(false);
@@ -360,18 +361,18 @@ namespace VikingVillages
 			string spots = "no spot picked to work from";
 			if (hasAim)
 			{
-				spots = "aiming at " + aim.ToString("F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, from " + stand.ToString("F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
+				spots = "aiming at " + Coords.Of(aim, "F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, from " + Coords.Of(stand, "F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
 			}
 			string flames = "no flames within " + GiveUpFlameReach.ToString("F0") + "m";
 			if (FireSafety.FlamesNear(humanoid.GetCenterPoint(), GiveUpFlameReach, out Vector3 middle, out float reach))
 			{
-				flames = "the flames of the fire at " + middle.ToString("F1") + " " + Mathf.Max(0f, Utils.DistanceXZ(middle, transform.position) - reach).ToString("F1") + "m off";
+				flames = "the flames of the fire at " + Coords.Of(middle, "F1") + " " + Mathf.Max(0f, Utils.DistanceXZ(middle, transform.position) - reach).ToString("F1") + "m off";
 				if (hasAim)
 				{
 					flames += ", " + Mathf.Max(0f, Utils.DistanceXZ(middle, aim) - reach).ToString("F1") + "m from the aim";
 				}
 			}
-			Plugin.Log.LogInfo(work + ": " + TestLog.Name(humanoid, "F1") + " gives up on " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") + " as " + why + ", leaving it alone for " + RepairAvoidTime.ToString("F0") + "s - " + spots + ", " + flames + ", moved by " + mover);
+			Plugin.Log.LogInfo(work + ": " + TestLog.Name(humanoid, "F1") + " gives up on " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1") + " as " + why + ", leaving it alone for " + RepairAvoidTime.ToString("F0") + "s - " + spots + ", " + flames + ", moved by " + mover);
 		}
 
 		/// <summary>
@@ -400,7 +401,7 @@ namespace VikingVillages
 				if (Pathfinding.instance.GetPath(from, stand, path, Pathfinding.AgentType.Humanoid, false, false) && path.Count > 0)
 				{
 					Vector3 end = path[path.Count - 1];
-					note = "no whole path to it, the path found ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(end, stand).ToString("F1") + "m short of it";
+					note = "no whole path to it, the path found ending at " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(end, stand).ToString("F1") + "m short of it";
 				}
 				else
 				{
@@ -414,7 +415,7 @@ namespace VikingVillages
 			Vector3 open = PenOpenGround();
 			if (!NavmeshPoints.FindValidPoint(out Vector3 onMesh, open, FreeStep, Pathfinding.AgentType.Humanoid))
 			{
-				return(note + ", the open ground at " + open.ToString("F1") + " off the navmesh");
+				return(note + ", the open ground at " + Coords.Of(open, "F1") + " off the navmesh");
 			}
 			return(note + ", the spot with " + (WayToOpenGround(stand, onMesh) ? "a" : "no") + " whole path to the open ground");
 		}

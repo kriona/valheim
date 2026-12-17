@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -122,7 +123,7 @@ namespace VikingVillages
 					gateShut = false;
 					gateCallGivenUp = gateCallAt;
 					gateCallHeldUntil = Time.time + GateCallRetry;
-					Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, but gives up its walk to call at the gate at " + gateCallAt.ToString("F0") + ", stopping " + fromGate.ToString("F0") + "m from it, too far for the guards to see, so it leaves that gate be for " + GateCallRetry.ToString("F0") + "s");
+					Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, but gives up its walk to call at the gate at " + Coords.Of(gateCallAt) + ", stopping " + fromGate.ToString("F0") + "m from it, too far for the guards to see, so it leaves that gate be for " + GateCallRetry.ToString("F0") + "s");
 					TestLog.Count("City", "Vikings shut out giving up their walk to call at a gate");
 					gaveUp = true;
 					return(true);
@@ -131,7 +132,7 @@ namespace VikingVillages
 				moveFailed = false;
 				atGateCall = true;
 				nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
-				Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, and calls at the gate at " + gateCallAt.ToString("F0"));
+				Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, and calls at the gate at " + Coords.Of(gateCallAt));
 			}
 			mover = MoverFor("calling at the gate");
 			ai.StopMoving();
@@ -145,7 +146,7 @@ namespace VikingVillages
 				TestLog.Count("City", ((why == null) ? "Vikings shut out let in at a gate" : "Vikings shut out calling at a gate unanswered"));
 				if (why != null && why != lastGateRefusal)
 				{
-					Plugin.Log.LogInfo("City: " + LogName() + " calls at the gate at " + gateCallAt.ToString("F0") + ", but " + why);
+					Plugin.Log.LogInfo("City: " + LogName() + " calls at the gate at " + Coords.Of(gateCallAt) + ", but " + why);
 				}
 				lastGateRefusal = why;
 			}
@@ -333,7 +334,7 @@ namespace VikingVillages
 				// It waits where it got to
 				moveFailed = false;
 				atGateWait = true;
-				Plugin.Log.LogInfo("City: " + LogName() + " is shut in at night, and waits at the gate at " + gateCallAt.ToString("F0") + " to go out");
+				Plugin.Log.LogInfo("City: " + LogName() + " is shut in at night, and waits at the gate at " + Coords.Of(gateCallAt) + " to go out");
 				TestLog.Count("City", "Vikings shut in waiting at a gate to go out");
 			}
 			mover = MoverFor("waiting at the gate to go out");

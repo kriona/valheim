@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -158,7 +159,7 @@ namespace VikingVillages
 				Job job = NPCFirst(new RebuildJob(this, record, false), "Wood");
 				if (job != null && (TestLog.On || Player.m_debugMode))
 				{
-					Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " builds back the " + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + PenOf(record).Animal + " pen, ahead of its other work");
+					Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " builds back the " + RecordName(record) + " at " + Coords.Of(record.Position, "F1") + " in the fence of the " + PenOf(record).Animal + " pen, ahead of its other work");
 				}
 				return(job);
 			}
@@ -184,7 +185,7 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				string what = (escaped ? " got out of a pen before building back the " : " couldn't get to the ");
-				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + what + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + pen.Animal + " pen, leaving it to its turn with the other missing pieces for " + PenFenceAvoidTime.ToString("F0") + "s");
+				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + what + RecordName(record) + " at " + Coords.Of(record.Position, "F1") + " in the fence of the " + pen.Animal + " pen, leaving it to its turn with the other missing pieces for " + PenFenceAvoidTime.ToString("F0") + "s");
 			}
 		}
 
@@ -219,7 +220,7 @@ namespace VikingVillages
 				TestLog.Count("Given up on by a viking alone", "missing " + name);
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Given up: " + LogName() + " (" + LogJobName() + ") leaves the missing " + name + " at " + record.Position.ToString("F1") + " alone for " + (own / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries of its own failed to reach it");
+					Plugin.Log.LogInfo("Given up: " + LogName() + " (" + LogJobName() + ") leaves the missing " + name + " at " + Coords.Of(record.Position, "F1") + " alone for " + (own / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries of its own failed to reach it");
 				}
 			}
 			if (Time.time >= nextGiveUpPrune)
@@ -235,7 +236,7 @@ namespace VikingVillages
 			TestLog.Count("Given up on by every viking", "missing " + name);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Given up: the vikings leave the missing " + name + " at " + record.Position.ToString("F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
+				Plugin.Log.LogInfo("Given up: the vikings leave the missing " + name + " at " + Coords.Of(record.Position, "F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
 			}
 		}
 
@@ -460,7 +461,7 @@ namespace VikingVillages
 			TestLog.Count("Kept to build back, with no chest for it", TestLog.ItemName(item), item.m_stack);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " keeps " + ((item.m_stack > 1) ? item.m_stack + " " : "") + TestLog.ItemName(item) + " to build back the " + RecordName(needing) + " at " + needing.Position.ToString("F1") + " - no chest has room for it");
+				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " keeps " + ((item.m_stack > 1) ? item.m_stack + " " : "") + TestLog.ItemName(item) + " to build back the " + RecordName(needing) + " at " + Coords.Of(needing.Position, "F1") + " - no chest has room for it");
 			}
 			return(true);
 		}

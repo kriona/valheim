@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -97,13 +98,13 @@ namespace VikingVillages
 			}
 			if (anchor.HasOwner() && !anchor.IsOwner())
 			{
-				Plugin.Log.LogInfo("City: the map of the city at " + place.ToString("F0") + " was bought while a player's game runs it, so it's built there");
+				Plugin.Log.LogInfo("City: the map of the city at " + Coords.Of(place) + " was bought while a player's game runs it, so it's built there");
 				return;
 			}
 			anchor.SetOwner(ZDOMan.GetSessionID());
 			anchor.Set(CityAnchor.WantedKey, true);
 			nextCheck = 0f;
-			Plugin.Log.LogInfo("City: the map of the city at " + place.ToString("F0") + " was bought, so it's built in the background in a quiet player's game");
+			Plugin.Log.LogInfo("City: the map of the city at " + Coords.Of(place) + " was bought, so it's built in the background in a quiet player's game");
 		}
 
 		/// <summary>
@@ -139,7 +140,7 @@ namespace VikingVillages
 					Stop();
 					return;
 				}
-				string where = "the city at " + running.GetPosition().ToString("F0");
+				string where = "the city at " + Coords.Of(running.GetPosition());
 				if (Done(running))
 				{
 					Plugin.Log.LogInfo("City: " + where + " is built and its vikings have come, " + (Time.time - runSince).ToString("F0") + "s after its ground started running in the background");
@@ -170,7 +171,7 @@ namespace VikingVillages
 			current = next.m_uid;
 			runner = session;
 			runSince = Time.time;
-			Plugin.Log.LogInfo("City: started building the city at " + next.GetPosition().ToString("F0") + " in the background, running its ground in the game of a quiet player");
+			Plugin.Log.LogInfo("City: started building the city at " + Coords.Of(next.GetPosition()) + " in the background, running its ground in the game of a quiet player");
 		}
 
 		/// <summary>

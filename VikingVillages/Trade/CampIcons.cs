@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -123,7 +124,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Camp icons: " + instance.m_location.m_prefabName + " at " + instance.m_position.ToString("F0") + " is found, as its map was bought");
+			Plugin.Log.LogInfo("Camp icons: " + instance.m_location.m_prefabName + " at " + Coords.Of(instance.m_position) + " is found, as its map was bought");
 			Save();
 			Resend();
 		}
@@ -241,7 +242,7 @@ namespace VikingVillages
 				{
 					found.Add(instance.Key);
 					noted = true;
-					Plugin.Log.LogInfo("Camp icons: " + instance.Value.m_location.m_prefabName + " at " + instance.Value.m_position.ToString("F0") + " is found, as a player came near it");
+					Plugin.Log.LogInfo("Camp icons: " + instance.Value.m_location.m_prefabName + " at " + Coords.Of(instance.Value.m_position) + " is found, as a player came near it");
 				}
 			}
 			if (noted)

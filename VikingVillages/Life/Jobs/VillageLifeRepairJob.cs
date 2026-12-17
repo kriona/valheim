@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -145,7 +146,7 @@ namespace VikingVillages
 					TestLog.Count("Work done", "pieces repaired from where the walk was held up, " + why);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Repair: " + TestLog.Name(life.humanoid, "F1") + " repairs " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") + " from where it stands as its " + why + ", " + distance.ToString("F1") + "m from its eye, rather than " + Utils.DistanceXZ(stand, here).ToString("F1") + "m on at " + stand.ToString("F1"));
+						Plugin.Log.LogInfo("Repair: " + TestLog.Name(life.humanoid, "F1") + " repairs " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1") + " from where it stands as its " + why + ", " + distance.ToString("F1") + "m from its eye, rather than " + Utils.DistanceXZ(stand, here).ToString("F1") + "m on at " + Coords.Of(stand, "F1"));
 					}
 				}
 				life.ai.StopMoving();
@@ -161,7 +162,7 @@ namespace VikingVillages
 			/// <returns>Its name and the piece, like "Repair stone_wall_4x2 at (...)"</returns>
 			public override string Describe()
 			{
-				return((piece != null) ? "Repair " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") : "Repair");
+				return((piece != null) ? "Repair " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1") : "Repair");
 			}
 
 			/// <summary>

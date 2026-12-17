@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -255,7 +256,7 @@ namespace VikingVillages
 			TravelerPlaces.AskFolk(zdo);
 			TravelerPets.Bring(zdo, animal, from, petSpot, village);
 			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");
-			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (" + Utils.GetPrefabName(instance) + " " + DvergrNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + from.ToString("F0") + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
+			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (" + Utils.GetPrefabName(instance) + " " + DvergrNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + Coords.Of(from) + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
 			return(true);
 		}
 

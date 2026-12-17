@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -80,7 +81,7 @@ namespace VikingVillages
 				ReleaseWork(ChestBuildKey(village));
 				// With no room for one anywhere, it isn't looked at again until more comes in
 				village.Zdo.Set(ChestCheckUntilKey, 0L);
-				Plugin.Log.LogInfo("Chests: the village at " + village.Farm.ToString("F0") + " has " + free + " free slots in its chests, but no room in its houses for another");
+				Plugin.Log.LogInfo("Chests: the village at " + Coords.Of(village.Farm) + " has " + free + " free slots in its chests, but no room in its houses for another");
 				return(null);
 			}
 			return(new ChestBuildJob(this, spot, rotation, wood));
@@ -228,7 +229,7 @@ namespace VikingVillages
 				VillageRecords.Add(life.village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = spot, Rotation = rotation, Wood = wood } });
 				TestLog.Count("Work done", "chests built");
 				life.NoteWorkDone(EmoteSpeech.ChestWork);
-				Plugin.Log.LogInfo("Chests: " + TestLog.Name(life.humanoid, "F0") + " built a chest at " + spot.ToString("F1") + " in the village at " + life.village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo("Chests: " + TestLog.Name(life.humanoid, "F0") + " built a chest at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(life.village.Farm));
 				return(true);
 			}
 

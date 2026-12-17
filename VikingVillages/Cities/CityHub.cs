@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -198,7 +199,7 @@ namespace VikingVillages
 						portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
 						// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
 						VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
-						Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + anchor.ToString("F0") + " leads to " + answer.DestinationName + " in the " + Biomes[index] + " at " + answer.Destination.ToString("F0"));
+						Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + Coords.Of(anchor) + " leads to " + answer.DestinationName + " in the " + Biomes[index] + " at " + Coords.Of(answer.Destination));
 					}
 					else
 					{
@@ -250,7 +251,7 @@ namespace VikingVillages
 			failures[key] = failed;
 			retryAt[key] = Time.time + RetryDelay;
 			string next = ((failed < MaxTries) ? "it's asked about again in " + (RetryDelay / 60f).ToString("F0") + " minutes" : "it's given up on until the world is loaded again");
-			Plugin.Log.LogInfo("City: found no village in the " + Biomes[index] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to, " + failed + " of " + MaxTries + " tries, so " + next);
+			Plugin.Log.LogInfo("City: found no village in the " + Biomes[index] + " for the city at " + Coords.Of(anchor) + "'s portal to lead to, " + failed + " of " + MaxTries + " tries, so " + next);
 		}
 
 		/// <summary>
@@ -328,7 +329,7 @@ namespace VikingVillages
 			portal.ClaimOwnership();
 			zdo.Set(ZDOVars.s_tag, tag);
 			zdo.Set(WaitingNameKey, city);
-			Plugin.Log.LogInfo("City: named the hub portal to the " + Biomes[index] + " at " + zdo.GetPosition().ToString("F0") + " " + tag + " until it's joined");
+			Plugin.Log.LogInfo("City: named the hub portal to the " + Biomes[index] + " at " + Coords.Of(zdo.GetPosition()) + " " + tag + " until it's joined");
 		}
 
 		/// <summary>

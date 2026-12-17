@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -90,7 +91,7 @@ namespace VikingVillages
 					TestLog.Count("Path corners", "walked on past without getting to it");
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Corner: " + TestLog.Name(character, "F1") + " walks on past the corner of its path at " + corner.ToString("F1") + ", still " + toCorner.ToString("F2") + "m off after " + PathCorners.HoldMax.ToString("F0") + "s, its way on to " + past.ToString("F1") + " leaving the navmesh " + along.ToString("F1") + "m on");
+						Plugin.Log.LogInfo("Corner: " + TestLog.Name(character, "F1") + " walks on past the corner of its path at " + Coords.Of(corner, "F1") + ", still " + toCorner.ToString("F2") + "m off after " + PathCorners.HoldMax.ToString("F0") + "s, its way on to " + Coords.Of(past, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on");
 					}
 				}
 				return(true);

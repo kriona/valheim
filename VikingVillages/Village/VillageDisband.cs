@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -191,7 +192,7 @@ namespace VikingVillages
 			entry.BoatBiome = party.Hardest;
 			entry.Unteleportable = party.Unteleportable;
 			VillageTravel.Queue(entry);
-			Plugin.Log.LogInfo("Travel: " + kept.Count + " vikings of the village disbanded at " + fire.GetPosition().ToString("F0") + " that no player was near set out for the village at " + answer.Destination.ToString("F0"));
+			Plugin.Log.LogInfo("Travel: " + kept.Count + " vikings of the village disbanded at " + Coords.Of(fire.GetPosition()) + " that no player was near set out for the village at " + Coords.Of(answer.Destination));
 		}
 
 		/// <summary>

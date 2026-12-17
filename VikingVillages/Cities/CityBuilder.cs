@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -312,9 +313,9 @@ namespace VikingVillages
 					{
 						zdo.Set(CityFields.PlantedDayKey, EnvMan.instance.GetDay());
 					}
-					Plugin.Log.LogInfo("City: cleared the ground of the city at " + anchor.ToString("F0") + " and left the markers that shape the ground of " + zones + " zones, to level it to " + level.ToString("F1"));
+					Plugin.Log.LogInfo("City: cleared the ground of the city at " + Coords.Of(anchor) + " and left the markers that shape the ground of " + zones + " zones, to level it to " + level.ToString("F1"));
 					Plugin.Log.LogInfo("City: " + DescribeGates(plan));
-					Plugin.Log.LogInfo("City timing: clearing the ground of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+					Plugin.Log.LogInfo("City timing: clearing the ground of the city at " + Coords.Of(anchor) + " took " + timer.Describe() + ", in one frame");
 					return(true);
 				}
 				leveling = StartLeveling(anchor, plan);
@@ -350,14 +351,14 @@ namespace VikingVillages
 					BuildFarms(zdo, anchor, level, plan);
 					zdo.Set(CityAnchor.FarmsBuiltKey, true);
 					timer.Lap("building the farms");
-					Plugin.Log.LogInfo("City timing: building the farms of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+					Plugin.Log.LogInfo("City timing: building the farms of the city at " + Coords.Of(anchor) + " took " + timer.Describe() + ", in one frame");
 					nextCheck = 0f;
 					return(true);
 				}
 				ClearUnderPieces(anchor, level, plan, timer);
 				Record(view, plan);
 				timer.Lap("setting it up as a village");
-				Plugin.Log.LogInfo("City timing: finishing the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+				Plugin.Log.LogInfo("City timing: finishing the city at " + Coords.Of(anchor) + " took " + timer.Describe() + ", in one frame");
 				return(true);
 			}
 			return(false);
@@ -466,7 +467,7 @@ namespace VikingVillages
 			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways);
 			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
-			Plugin.Log.LogInfo("City timing: the plan of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
+			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
 			return(plan);
 		}
 
@@ -655,7 +656,7 @@ namespace VikingVillages
 				Heightmap map = work.Maps[work.Map];
 				if (map == null || (work.Row > 0 && work.Terrain == null))
 				{
-					Plugin.Log.LogInfo("City: the ground of the city at " + work.Anchor.ToString("F0") + " unloaded while it was being leveled, so it starts over once it's loaded again");
+					Plugin.Log.LogInfo("City: the ground of the city at " + Coords.Of(work.Anchor) + " unloaded while it was being leveled, so it starts over once it's loaded again");
 					return(false);
 				}
 				if (work.Row == 0 && !StartMap(work, map))
@@ -837,7 +838,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector2s zone = ZoneSystem.GetZone(origin);
-			Plugin.Log.LogWarning("City: the ground of the zone " + zone.x + "," + zone.y + " at " + origin.ToString("F0") + " of the city at " + anchor.ToString("F0") + " doesn't lie the way its markers shape it once it's leveled - " + off + " of the " + points + " ground points checked lie more than " + ShapeSlack.ToString("F1") + "m off, the worst at " + worstAt.ToString("F1") + ", " + worst.ToString("F1") + "m from the city's ground at " + worstWanted.ToString("F1") + " - with " + CityGround.MarkersIn(zone) + " ground markers in its zone, " + CityGround.LoadedNear(origin) + " of them loaded");
+			Plugin.Log.LogWarning("City: the ground of the zone " + zone.x + "," + zone.y + " at " + Coords.Of(origin) + " of the city at " + Coords.Of(anchor) + " doesn't lie the way its markers shape it once it's leveled - " + off + " of the " + points + " ground points checked lie more than " + ShapeSlack.ToString("F1") + "m off, the worst at " + Coords.Of(worstAt, "F1") + ", " + worst.ToString("F1") + "m from the city's ground at " + worstWanted.ToString("F1") + " - with " + CityGround.MarkersIn(zone) + " ground markers in its zone, " + CityGround.LoadedNear(origin) + " of them loaded");
 		}
 
 		/// <summary>
@@ -856,8 +857,8 @@ namespace VikingVillages
 			zdo.Set(CityAnchor.BuiltCountKey, 0);
 			leveledAt[zdo.m_uid] = Time.time;
 			nextCheck = 0f;
-			Plugin.Log.LogInfo("City: leveled the ground of the city at " + work.Anchor.ToString("F0") + " to " + zdo.GetFloat(CityAnchor.LevelKey, work.Anchor.y).ToString("F1") + " and dug its moat, taking what was dug and raised off " + work.Heights + " ground points and paving " + work.Painted + " across " + work.Zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
-			Plugin.Log.LogInfo("City timing: leveling the ground of the city at " + work.Anchor.ToString("F0") + " and saving and rebuilding " + work.Saved + " heightmaps took " + StepTimer.Format(Milliseconds(work.Ticks)) + " over " + work.Frames + " frames, the slowest " + StepTimer.Format(Milliseconds(work.Worst)));
+			Plugin.Log.LogInfo("City: leveled the ground of the city at " + Coords.Of(work.Anchor) + " to " + zdo.GetFloat(CityAnchor.LevelKey, work.Anchor.y).ToString("F1") + " and dug its moat, taking what was dug and raised off " + work.Heights + " ground points and paving " + work.Painted + " across " + work.Zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
+			Plugin.Log.LogInfo("City timing: leveling the ground of the city at " + Coords.Of(work.Anchor) + " and saving and rebuilding " + work.Saved + " heightmaps took " + StepTimer.Format(Milliseconds(work.Ticks)) + " over " + work.Frames + " frames, the slowest " + StepTimer.Format(Milliseconds(work.Worst)));
 			WarnGroundModifiers(work.Anchor, plan);
 		}
 
@@ -881,7 +882,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Plugin.Log.LogWarning("City: a terrain modifier of " + modifier.transform.root.name + " at " + position.ToString("F1") + " still shapes the ground of the city at " + anchor.ToString("F0") + ", reaching " + Mathf.Max(modifier.m_level ? modifier.m_levelRadius : 0f, modifier.m_smooth ? modifier.m_smoothRadius : 0f).ToString("F1") + "m around");
+				Plugin.Log.LogWarning("City: a terrain modifier of " + modifier.transform.root.name + " at " + Coords.Of(position, "F1") + " still shapes the ground of the city at " + Coords.Of(anchor) + ", reaching " + Mathf.Max(modifier.m_level ? modifier.m_levelRadius : 0f, modifier.m_smooth ? modifier.m_smoothRadius : 0f).ToString("F1") + "m around");
 			}
 		}
 
@@ -1092,7 +1093,7 @@ namespace VikingVillages
 				return(true);
 			}
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Pieces);
-			Plugin.Log.LogInfo("City: built the " + order.Count + " pieces, trees and stakes of the city at " + anchor.ToString("F0"));
+			Plugin.Log.LogInfo("City: built the " + order.Count + " pieces, trees and stakes of the city at " + Coords.Of(anchor));
 			// A build cut short and carried on only timed the batches since
 			bool whole = (batchPieces >= order.Count);
 			Plugin.Log.LogInfo("City timing: building the pieces took " + StepTimer.Format(Milliseconds(batchTicks)) + " over " + batches + " frames of up to " + PiecesPerFrame + " pieces, the slowest " + StepTimer.Format(Milliseconds(batchWorst)) + (whole ? "" : " - carried on from a build cut short"));
@@ -1338,7 +1339,7 @@ namespace VikingVillages
 			Plant sapling = Sapling(kind);
 			if (sapling == null || sapling.m_grownPrefabs.Length == 0)
 			{
-				Plugin.Log.LogWarning("City: found no sapling for the " + kind + " tree at " + position.ToString("F1"));
+				Plugin.Log.LogWarning("City: found no sapling for the " + kind + " tree at " + Coords.Of(position, "F1"));
 				return;
 			}
 			List<Beehive> hives = HappyHivesNear(position);
@@ -1394,7 +1395,7 @@ namespace VikingVillages
 			}
 			if (keptUnhappy > 0)
 			{
-				Plugin.Log.LogWarning("City: the " + kind + " tree at " + position.ToString("F1") + " leaves " + keptUnhappy + " beehive" + ((keptUnhappy == 1) ? "" : "s") + " near it too covered for their bees, whichever way it grows");
+				Plugin.Log.LogWarning("City: the " + kind + " tree at " + Coords.Of(position, "F1") + " leaves " + keptUnhappy + " beehive" + ((keptUnhappy == 1) ? "" : "s") + " near it too covered for their bees, whichever way it grows");
 			}
 		}
 
@@ -1500,7 +1501,7 @@ namespace VikingVillages
 			GameObject found = ZNetScene.instance.GetPrefab(prefab);
 			if (found == null)
 			{
-				Plugin.Log.LogWarning("City: found no " + prefab + " to grow at " + position.ToString("F1"));
+				Plugin.Log.LogWarning("City: found no " + prefab + " to grow at " + Coords.Of(position, "F1"));
 				return;
 			}
 			Object.Instantiate(found, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
@@ -1519,7 +1520,7 @@ namespace VikingVillages
 			GameObject found = ZNetScene.instance.GetPrefab(prefab);
 			if (found == null)
 			{
-				Plugin.Log.LogWarning("City: found no " + prefab + " to place at " + position.ToString("F1"));
+				Plugin.Log.LogWarning("City: found no " + prefab + " to place at " + Coords.Of(position, "F1"));
 				return;
 			}
 			Quaternion rotation = Quaternion.Euler(Random.Range(-CityBanks.RockTilt, CityBanks.RockTilt), Random.Range(0f, 360f), Random.Range(-CityBanks.RockTilt, CityBanks.RockTilt));
@@ -1542,7 +1543,7 @@ namespace VikingVillages
 			GameObject found = ZNetScene.instance.GetPrefab(item.Prefab);
 			if (found == null)
 			{
-				Plugin.Log.LogWarning("City: found no " + item.Prefab + " to place at " + position.ToString("F1"));
+				Plugin.Log.LogWarning("City: found no " + item.Prefab + " to place at " + Coords.Of(position, "F1"));
 				return;
 			}
 			GameObject bush = Object.Instantiate(found, position, item.Rotation);
@@ -1609,7 +1610,7 @@ namespace VikingVillages
 			if (CityAnchor.IsLayout(zdo.GetPrefab()))
 			{
 				zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
-				Plugin.Log.LogInfo("City: the layout of the city at " + anchor.ToString("F0") + " is built, with " + plan.Buildings.Count + " buildings and no vikings");
+				Plugin.Log.LogInfo("City: the layout of the city at " + Coords.Of(anchor) + " is built, with " + plan.Buildings.Count + " buildings and no vikings");
 				return;
 			}
 			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
@@ -1640,7 +1641,7 @@ namespace VikingVillages
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
 			Village.RefreshSoon();
 			VillageRespawn.CheckSoon();
-			Plugin.Log.LogInfo("City: the city at " + anchor.ToString("F0") + " is built, with " + houses.Count + " buildings, and its " + Population + " vikings are coming");
+			Plugin.Log.LogInfo("City: the city at " + Coords.Of(anchor) + " is built, with " + houses.Count + " buildings, and its " + Population + " vikings are coming");
 		}
 	}
 }

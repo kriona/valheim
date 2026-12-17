@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -154,7 +155,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Build beehive at " + spot.ToString("F0"));
+				return("Build beehive at " + Coords.Of(spot));
 			}
 
 			/// <summary>

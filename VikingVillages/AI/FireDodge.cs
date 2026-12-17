@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -99,7 +100,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Flames: " + TestLog.Name(character, "F1") + " " + what + " - standing " + Utils.DistanceXZ(character.transform.position, middle).ToString("F2") + "m from the middle of the fire at " + middle.ToString("F1") + ", its flames reaching " + reach.ToString("F1") + "m");
+			Plugin.Log.LogInfo("Flames: " + TestLog.Name(character, "F1") + " " + what + " - standing " + Utils.DistanceXZ(character.transform.position, middle).ToString("F2") + "m from the middle of the fire at " + Coords.Of(middle, "F1") + ", its flames reaching " + reach.ToString("F1") + "m");
 		}
 
 		/// <summary>

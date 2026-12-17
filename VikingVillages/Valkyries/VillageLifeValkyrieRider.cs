@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -53,7 +54,7 @@ namespace VikingVillages
 				}
 				else if (Time.time - flightMountLostSince > FlightMountWait)
 				{
-					Plugin.Log.LogInfo(LogName() + " of a Flight of the Valkyries lost their valkyrie at " + transform.position.ToString("F0") + ", and was taken away");
+					Plugin.Log.LogInfo(LogName() + " of a Flight of the Valkyries lost their valkyrie at " + Coords.Of(transform.position) + ", and was taken away");
 					nview.Destroy();
 				}
 				return(true);

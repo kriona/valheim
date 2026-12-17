@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -78,7 +79,7 @@ namespace VikingVillages
 				if (!Pick(request.Biome, out Vector3 destination, out string how, out string why))
 				{
 					string where = ((request.Biome == Heightmap.Biome.None) ? "in any biome" : ("in the " + request.Biome));
-					Plugin.Log.LogInfo("Found no village " + where + " for the portal of the village at " + request.Farm.ToString("F0") + " to lead to, so it has none - " + why);
+					Plugin.Log.LogInfo("Found no village " + where + " for the portal of the village at " + Coords.Of(request.Farm) + " to lead to, so it has none - " + why);
 					return(true);
 				}
 				link = PutUp(destination, request);
@@ -86,7 +87,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				Plugin.Log.LogInfo("The portal " + link.GetString(ZDOVars.s_tag) + " of the village at " + request.Farm.ToString("F0") + " leads to " + how + " at " + destination.ToString("F0"));
+				Plugin.Log.LogInfo("The portal " + link.GetString(ZDOVars.s_tag) + " of the village at " + Coords.Of(request.Farm) + " leads to " + how + " at " + Coords.Of(destination));
 			}
 			Vector3 farm = link.GetVec3(VillagePortals.VillageKey, VillagePortals.Nowhere);
 			ZDO generator = VillageRespawn.FindGenerator(farm);
@@ -94,7 +95,7 @@ namespace VikingVillages
 			{
 				if (Time.time - request.Since > GiveUpTime || !Generate(farm))
 				{
-					Plugin.Log.LogWarning("Couldn't generate the farm at " + farm.ToString("F0") + " for the portal of the village at " + request.Farm.ToString("F0") + " to lead to, so it has none");
+					Plugin.Log.LogWarning("Couldn't generate the farm at " + Coords.Of(farm) + " for the portal of the village at " + Coords.Of(request.Farm) + " to lead to, so it has none");
 					VillagePortals.TakeDown(link);
 					return(true);
 				}
@@ -152,7 +153,7 @@ namespace VikingVillages
 			{
 				generator.Set(VillagePortals.LinkTagKey, named);
 			}
-			Plugin.Log.LogInfo("Named the portal " + old + " at " + link.GetPosition().ToString("F0") + " " + named + ", after its village");
+			Plugin.Log.LogInfo("Named the portal " + old + " at " + Coords.Of(link.GetPosition()) + " " + named + ", after its village");
 		}
 
 		/// <summary>
@@ -620,7 +621,7 @@ namespace VikingVillages
 			GameObject prefab = ZNetScene.instance.GetPrefab(VillagePortals.WoodPortal);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + VillagePortals.WoodPortal + " prefab to put up a portal at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + VillagePortals.WoodPortal + " prefab to put up a portal at " + Coords.Of(farm));
 				return(null);
 			}
 			List<string> tags = new List<string>();
@@ -722,7 +723,7 @@ namespace VikingVillages
 				}
 			}
 			ZoneSystem.instance.RegisterLocation(location, farm, true);
-			Plugin.Log.LogInfo("Placed the farm " + location.m_prefabName + " at " + farm.ToString("F0") + " on ground already generated, for a portal to lead to");
+			Plugin.Log.LogInfo("Placed the farm " + location.m_prefabName + " at " + Coords.Of(farm) + " on ground already generated, for a portal to lead to");
 			return(true);
 		}
 

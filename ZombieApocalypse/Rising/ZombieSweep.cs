@@ -178,7 +178,7 @@ namespace ZombieApocalypse
 		{
 			if (!VikingCore.ReadPlayerThings(zdo, out VikingData data, out Inventory items))
 			{
-				Plugin.Log.LogWarning("Kept the zombie " + zdo.m_uid + " at " + zdo.GetPosition().ToString("F0") + " hidden - the player's things it carries couldn't all be read");
+				Plugin.Log.LogWarning("Kept the zombie " + zdo.m_uid + " at " + Coords.Of(zdo.GetPosition()) + " hidden - the player's things it carries couldn't all be read");
 				return(false);
 			}
 			if (items.NrOfItems() == 0)
@@ -209,7 +209,7 @@ namespace ZombieApocalypse
 			grave.Set(ZDOVars.s_owner, data.PlayerId);
 			grave.Set(ZDOVars.s_timeOfDeath, ZNet.instance.GetTime().Ticks);
 			grave.Set(ZDOVars.s_spawnPoint, position);
-			Plugin.Log.LogInfo("Left " + data.Name + "'s things from a tombstone zombie viking in a tombstone at " + position.ToString("F0"));
+			Plugin.Log.LogInfo("Left " + data.Name + "'s things from a tombstone zombie viking in a tombstone at " + Coords.Of(position));
 			return(true);
 		}
 

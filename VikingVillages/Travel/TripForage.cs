@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -270,7 +271,7 @@ namespace VikingVillages
 			}
 			if (total > 0)
 			{
-				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings on their way to " + entry.Destination.ToString("F0") + " picked " + total + " things along the road");
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings on their way to " + Coords.Of(entry.Destination) + " picked " + total + " things along the road");
 				TestLog.Count("Travel", "things picked on the road", total);
 			}
 			return(given);

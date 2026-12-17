@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -267,7 +268,7 @@ namespace VikingVillages
 			zdo.Set(VillageKey, Vector3.zero);
 			zdo.Set(UnloadKey, false);
 			VikingVehicles.SetCreator(cart.GetComponent<Piece>(), player);
-			Plugin.Log.LogInfo("Cart: " + player.GetPlayerName() + " took a Vikings' cart at " + cart.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Cart: " + player.GetPlayerName() + " took a Vikings' cart at " + Coords.Of(cart.transform.position));
 		}
 
 		/// <summary>
@@ -303,7 +304,7 @@ namespace VikingVillages
 			ZDOID id = ((noted != null) ? noted.m_uid : ZDOID.None);
 			if (owner && noted != null && !IsVillageCart(noted, village))
 			{
-				Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " was taken by a player");
+				Plugin.Log.LogInfo("Cart: the cart of the village at " + Coords.Of(village.Farm) + " was taken by a player");
 				Forget(village);
 				id = ZDOID.None;
 				recorded = false;
@@ -380,13 +381,13 @@ namespace VikingVillages
 			bool onQuest = (questUntil > 0L && NetTime.Now() < questUntil);
 			if (questUntil > 0L && !onQuest && owner)
 			{
-				Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " never came home from its quest");
+				Plugin.Log.LogInfo("Cart: the cart of the village at " + Coords.Of(village.Farm) + " never came home from its quest");
 				village.Zdo.Set(OnQuestUntilKey, 0L);
 			}
 			status.State = CartRules.Decide(allowed, onQuest, recorded, known != null, lastSeenLoaded, loaded, inside, awaySeconds, day);
 			if (status.State == CartRules.CartState.Missing && recorded && owner)
 			{
-				Plugin.Log.LogInfo("Cart: the village at " + village.Farm.ToString("F0") + " has lost its cart, last seen at " + seen.ToString("F0") + " - " + ((known == null) ? "destroyed" : "gone " + (awaySeconds / 60.0).ToString("F0") + " minutes"));
+				Plugin.Log.LogInfo("Cart: the village at " + Coords.Of(village.Farm) + " has lost its cart, last seen at " + Coords.Of(seen) + " - " + ((known == null) ? "destroyed" : "gone " + (awaySeconds / 60.0).ToString("F0") + " minutes"));
 				Forget(village);
 				status.Id = ZDOID.None;
 				status.Cart = null;
@@ -487,7 +488,7 @@ namespace VikingVillages
 				cart.m_nview.ClaimOwnership();
 				cart.m_nview.Destroy();
 			}
-			Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " went out on a quest");
+			Plugin.Log.LogInfo("Cart: the cart of the village at " + Coords.Of(village.Farm) + " went out on a quest");
 			Refresh(village);
 		}
 
@@ -555,7 +556,7 @@ namespace VikingVillages
 				Record(village, view.GetZDO());
 			}
 			CartHitch.Hitch(cart, puller, behind);
-			Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " came home from a quest with " + load.Count + " kinds of loot");
+			Plugin.Log.LogInfo("Cart: the cart of the village at " + Coords.Of(village.Farm) + " came home from a quest with " + load.Count + " kinds of loot");
 			Refresh(village);
 			return(cart);
 		}
@@ -596,7 +597,7 @@ namespace VikingVillages
 			}
 			if (!FindSpot(village, village.Farm, null, out Vector3 spot, out Quaternion rotation))
 			{
-				Plugin.Log.LogWarning("Cart: found no room for a cart anywhere in the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogWarning("Cart: found no room for a cart anywhere in the village at " + Coords.Of(village.Farm));
 				return;
 			}
 			Spawn(village, spot, rotation);
@@ -619,7 +620,7 @@ namespace VikingVillages
 			ZNetView view = made.m_nview;
 			view.GetZDO().Set(VillageKey, village.Farm);
 			Record(village, view.GetZDO());
-			Plugin.Log.LogInfo("Cart: put up the cart of the village at " + village.Farm.ToString("F0") + " at " + spot.ToString("F1"));
+			Plugin.Log.LogInfo("Cart: put up the cart of the village at " + Coords.Of(village.Farm) + " at " + Coords.Of(spot, "F1"));
 			Refresh(village);
 			return(made);
 		}
@@ -705,7 +706,7 @@ namespace VikingVillages
 				{
 					for (int i = 0; i < houseMisses.Count; i++)
 					{
-						Plugin.Log.LogInfo("Cart room: no room beside the house at " + houses[i].Center.ToString("F0") + " of the village at " + village.Farm.ToString("F0") + " - " + string.Join("; ", houseMisses[i].ConvertAll((CartRules.SpotMisses side) => side.Describe())));
+						Plugin.Log.LogInfo("Cart room: no room beside the house at " + Coords.Of(houses[i].Center) + " of the village at " + Coords.Of(village.Farm) + " - " + string.Join("; ", houseMisses[i].ConvertAll((CartRules.SpotMisses side) => side.Describe())));
 					}
 				}
 				float flatYaw = Random.Range(0f, 360f);
@@ -719,13 +720,13 @@ namespace VikingVillages
 					if (log && houses.Count > 0)
 					{
 						Vector3 facing = turned * Vector3.forward;
-						Plugin.Log.LogInfo("Cart room: the village at " + village.Farm.ToString("F0") + " has no room for its cart beside any house, so it goes on open ground at " + spot.ToString("F1") + ", facing " + CartRules.Compass(new Vector2(facing.x, facing.z)));
+						Plugin.Log.LogInfo("Cart room: the village at " + Coords.Of(village.Farm) + " has no room for its cart beside any house, so it goes on open ground at " + Coords.Of(spot, "F1") + ", facing " + CartRules.Compass(new Vector2(facing.x, facing.z)));
 					}
 					return(true);
 				}
 				if (log)
 				{
-					Plugin.Log.LogInfo("Cart room: no open ground for the cart of the village at " + village.Farm.ToString("F0") + " near " + near.ToString("F0") + " - " + ((openMisses.Tried > 0) ? openMisses.Describe() : "no open ground a viking can reach found"));
+					Plugin.Log.LogInfo("Cart room: no open ground for the cart of the village at " + Coords.Of(village.Farm) + " near " + Coords.Of(near) + " - " + ((openMisses.Tried > 0) ? openMisses.Describe() : "no open ground a viking can reach found"));
 				}
 				return(false);
 			}
@@ -929,7 +930,7 @@ namespace VikingVillages
 			{
 				return("");
 			}
-			string where = ((status.Cart != null) ? " at " + status.Cart.transform.position.ToString("F0") : "");
+			string where = ((status.Cart != null) ? " at " + Coords.Of(status.Cart.transform.position) : "");
 			string extras = ((status.Extras.Count > 0) ? ", " + status.Extras.Count + " old to take down" : "");
 			return("Cart: " + status.State.ToString().ToLowerInvariant() + where + extras + "\n");
 		}

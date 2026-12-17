@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -310,7 +311,7 @@ namespace VikingVillages
 		{
 			askedToken = System.DateTime.UtcNow.Ticks;
 			askedAt = Time.time;
-			Plugin.Log.LogInfo(Name + ": asking " + name + "'s game to send a flight over them at " + at.ToString("F0"));
+			Plugin.Log.LogInfo(Name + ": asking " + name + "'s game to send a flight over them at " + Coords.Of(at));
 			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, askedToken, forced);
 		}
 

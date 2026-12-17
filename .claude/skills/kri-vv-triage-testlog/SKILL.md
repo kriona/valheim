@@ -15,6 +15,7 @@ The user leaves the game running overnight with `vv_testlog start`, often severa
 - Runs are saved in `C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\`, named after the biome of the village, numbered after the first in each biome (`Swamp.log`, `BlackForest-2.log`)
 - Triage the runs the user names. With none named, triage every run in the folder not triaged since it was last written - one with no `triage-<run>-<yyyyMMdd-HHmm>.md` in `scratchpad\VikingVillages\Test Runs\` stamped after the run's file was last written, since a deleted run's name can come back. Leave out a run that may still be going - no `Ended:` line at its end and written to in the last 10 minutes - and say so. With no run left to triage, say so and offer the newest
 - `VikingVillages\Debug\TestLog.cs` says what a run writes. Each line is `[Level] [real time day N game time] Kind: ...`, or `[Level] [real time unknown] Kind: ...` when written outside a world - the run's last lines when it ends as the game closes, which the overview shows as "outside a world" - and lines without a stamp continue the one above (a stuck viking's trace, an exception's stack). Warning lines are the code's own judgment that something went wrong, and Info lines are what happened
+- A position is written as `(x z y)`, the order the game's `goto` command takes, so its first two numbers can be pasted after `goto`. Write every position the same way in what triage writes - the triage file, the daily summary's `## In short` and replies - including a place on the ground alone as `(x z)`
 - Every kind of line is written by code you can find, by grepping `VikingVillages\` for its start (like `"Stuck: "`) - that's where to learn when it's written and what its fields mean. The logging grows all the time, so trust the code over this skill when they disagree
 - A snapshot every 15 minutes is followed by the totals, which count from the start of the run - so the last block covers all of it
 - Some lines are easy to misread. As the code stands, a `Stuck:` line is written once for each job, so a viking whose job keeps starting over writes one each time - 137 of them can be one viking in one spot. A `Hungry:` warning means none of the chests that viking can use holds food it can eat, not that the village has none. And vikings eat only when wounded while the chests hold fewer than three foods for each of them (`SpareMeals` in `VillageLife.cs`), so few meals eaten isn't hunger on its own
@@ -74,7 +75,7 @@ Write it to `scratchpad\VikingVillages\Test Runs\`, named `triage-<run>-<yyyyMMd
 # Triage of Swamp.log
 
 - **Run:** C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\Swamp.log
-- **Village:** Karlsby at (5238, 31, 1639), in the Swamp
+- **Village:** Karlsby at (5238 1639 31), in the Swamp
 - **Ran:** 2026-11-25 07:16 to 18:30, 674 minutes, game day 37 08:04 to day 59 15:48, ended by the command
 - **Mod built:** 2026-11-25 07:14 - commits since: 909c685 Make vikings tire and drown while swimming, ...
 - **Daily summary:** daily-Swamp-20261125-1915.md
@@ -88,8 +89,8 @@ Status: open
 **Suspected issue:** ...
 
 **Evidence:**
-- `Swamp.log:1130` `Stuck: Aldis the Far-Travelled at (5277, 34, 1647) of the village at (5238, 31, 1639) has stood still for 180s at its job: Rest on bed, on the way, ...`
-- 274 of the 322 `Stuck:` warnings are around (5280, 1640), by Aldis the Far-Travelled (141) and Thjodhild (137) - the overview's who and where
+- `Swamp.log:1130` `Stuck: Aldis the Far-Travelled at (5277 1647 34) of the village at (5238 1639 31) has stood still for 180s at its job: Rest on bed, on the way, ...`
+- 274 of the 322 `Stuck:` warnings are around (5280 1640), by Aldis the Far-Travelled (141) and Thjodhild (137) - the overview's who and where
 - Totals: `Stuck, by job: 322 - Loot 179, Eat 137, Rest 4, Repair 1, Torch 1`
 
 **Why it looks off:** ...

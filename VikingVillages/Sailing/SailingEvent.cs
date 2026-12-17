@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -381,7 +382,7 @@ namespace VikingVillages
 			askedPeer = peer;
 			askedAt = Time.time;
 			askedKind = kind;
-			Plugin.Log.LogInfo("Sailing: asking " + name + "'s game to send a ship " + ((kind == Kind.Leviathan) ? "past them on a leviathan" : "to them") + ", near the sea at " + at.ToString("F0"));
+			Plugin.Log.LogInfo("Sailing: asking " + name + "'s game to send a ship " + ((kind == Kind.Leviathan) ? "past them on a leviathan" : "to them") + ", near the sea at " + Coords.Of(at));
 			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, (int)kind, biome, at, askedToken, CityNames());
 		}
 
@@ -436,7 +437,7 @@ namespace VikingVillages
 			}
 			if (why.Length > 0)
 			{
-				Plugin.Log.LogInfo("Sailing: a player stood on a leviathan at " + at.ToString("F0") + ", but no ship comes - " + why);
+				Plugin.Log.LogInfo("Sailing: a player stood on a leviathan at " + Coords.Of(at) + ", but no ship comes - " + why);
 				return;
 			}
 			Players(out Dictionary<long, string> names);

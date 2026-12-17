@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -62,7 +63,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector2s zone = ZoneSystem.GetZone(position);
-			Plugin.Log.LogWarning("City ground audit: the ground marker " + Describe(zdo) + " is moved to " + position.ToString("F0") + " in the zone " + zone.x + "," + zone.y + " - moved from:\n" + Caller());
+			Plugin.Log.LogWarning("City ground audit: the ground marker " + Describe(zdo) + " is moved to " + Coords.Of(position) + " in the zone " + zone.x + "," + zone.y + " - moved from:\n" + Caller());
 		}
 
 		/// <summary>
@@ -74,7 +75,7 @@ namespace VikingVillages
 		{
 			Vector3 position = zdo.GetPosition();
 			Vector2s zone = ZoneSystem.GetZone(position);
-			return(zdo.m_uid + " at " + position.ToString("F0") + " in the zone " + zone.x + "," + zone.y + " of the city at " + zdo.GetVec3(CityGround.AnchorKey, Vector3.zero).ToString("F0"));
+			return(zdo.m_uid + " at " + Coords.Of(position) + " in the zone " + zone.x + "," + zone.y + " of the city at " + Coords.Of(zdo.GetVec3(CityGround.AnchorKey, Vector3.zero)));
 		}
 
 		/// <summary>

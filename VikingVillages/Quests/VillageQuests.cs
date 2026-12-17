@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -295,7 +296,7 @@ namespace VikingVillages
 			if (waiting)
 			{
 				TravelPlanner.ForgetQuestRoute(ask.Id);
-				Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " heard nothing back about the road to " + kind + (!string.IsNullOrEmpty(item) ? " for " + item : "") + " in " + (Time.time - ask.At).ToString("F0") + "s, so it asks the server again");
+				Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " heard nothing back about the road to " + kind + (!string.IsNullOrEmpty(item) ? " for " + item : "") + " in " + (Time.time - ask.At).ToString("F0") + "s, so it asks the server again");
 				TestLog.Count("Quests", "roads asked again");
 			}
 			// Noted before asking, since a host with nowhere for the quest to go answers before AskQuestRoute returns
@@ -527,13 +528,13 @@ namespace VikingVillages
 					{
 						record.Phase = QuestPhase.Away;
 						Write(village, record);
-						Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " has set out, due back " + DuePhrase(record));
+						Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " has set out, due back " + DuePhrase(record));
 					}
 					break;
 				case QuestPhase.Away:
 					if (EnvMan.instance != null && QuestRules.GiveUpOnQuest((now - record.Due) / (double)NetTime.Ticks(1f), EnvMan.instance.m_dayLengthSec, runFor))
 					{
-						Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " never came back, so the village no longer waits for it");
+						Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " never came back, so the village no longer waits for it");
 						TestLog.Count("Quests", record.Kind + " never came back");
 						Remove(village, record.Id);
 						NoteBack(village, record);
@@ -785,7 +786,7 @@ namespace VikingVillages
 					village.Zdo.Set(LastBoughtKey(purchase), now);
 				}
 			}
-			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + " with " + string.Join(", ", record.Names) + (CanSetOutNow(village, record) ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + " with " + string.Join(", ", record.Names) + (CanSetOutNow(village, record) ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
 			if (CanSetOutNow(village, record))
 			{
 				SetOut(village, record);
@@ -879,7 +880,7 @@ namespace VikingVillages
 			}
 			passedOver[key] = now;
 			TestLog.Count("Quests", choice.Kind + " passed over");
-			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " passes over " + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " passes over " + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
 		}
 
 		/// <summary>
@@ -902,7 +903,7 @@ namespace VikingVillages
 			}
 			notPicked[key] = now;
 			TestLog.Count("Quests", count);
-			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " doesn't pick a quest - " + why);
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " doesn't pick a quest - " + why);
 		}
 
 		/// <summary>
@@ -923,7 +924,7 @@ namespace VikingVillages
 			}
 			notPicked[key] = now;
 			TestLog.Count("Quests", "waiting quest held back by an enemy near");
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " doesn't set out yet - " + EnemyPhrase(village, enemy));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " doesn't set out yet - " + EnemyPhrase(village, enemy));
 		}
 
 		/// <summary>
@@ -1885,7 +1886,7 @@ namespace VikingVillages
 			bool cart = (!byPortal && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
 			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), cart, out string why))
 			{
-				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " was given up on, as " + why);
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as " + why);
 				TestLog.Count("Quests", record.Kind + " given up on");
 				Remove(village, record.Id);
 				// A quest that isn't needed counts as the last, so the village rests before picking one again rather than
@@ -1904,7 +1905,7 @@ namespace VikingVillages
 			VillageLife.CallToQuest(village, record);
 			TestLog.Count("Quests", record.Kind + " set out");
 			float seconds = (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f);
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " sets out from " + record.Exit.ToString("F0") + (record.Trapped ? ", inside the village, as it's trapped" : "") + ", " + travel.ToString("F0") + "s there, " + back.ToString("F0") + "s back and " + record.ActiveSeconds.ToString("F0") + "s there, due back in " + seconds.ToString("F0") + "s");
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sets out from " + Coords.Of(record.Exit) + (record.Trapped ? ", inside the village, as it's trapped" : "") + ", " + travel.ToString("F0") + "s there, " + back.ToString("F0") + "s back and " + record.ActiveSeconds.ToString("F0") + "s there, due back in " + seconds.ToString("F0") + "s");
 		}
 
 		/// <summary>
@@ -1964,7 +1965,7 @@ namespace VikingVillages
 			{
 				record.Boats.Add(new QuestBoat { Prefab = built, Owned = false, Crew = crew });
 			}
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " sails from " + sea.Points[0].ToString("F0") + " in " + ownCrews.Count + " of the village's boats and " + builtCrews.Count + " new " + TravelTime.BoatName(biome) + ((builtCrews.Count == 1) ? "" : "s"));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sails from " + Coords.Of(sea.Points[0]) + " in " + ownCrews.Count + " of the village's boats and " + builtCrews.Count + " new " + TravelTime.BoatName(biome) + ((builtCrews.Count == 1) ? "" : "s"));
 			return(true);
 		}
 
@@ -2107,7 +2108,7 @@ namespace VikingVillages
 				}
 				boat.StartHomeward();
 			}
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + village.Farm.ToString("F0") + " in " + placed + " boats, from " + start.ToString("F0"));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + Coords.Of(village.Farm) + " in " + placed + " boats, from " + Coords.Of(start));
 			TestLog.Count("Quests", record.Kind + " sailed home");
 			return(placed > 0);
 		}
@@ -2229,7 +2230,7 @@ namespace VikingVillages
 					exit.Spot = spot;
 					break;
 				}
-				failed.Add(spot.ToString("F0") + ", " + PathFailure(from, spot, path));
+				failed.Add(Coords.Of(spot) + ", " + PathFailure(from, spot, path));
 			}
 			if (exit.Trapped && noSpot && misses.NotKnownYet())
 			{
@@ -2243,7 +2244,7 @@ namespace VikingVillages
 						TestLog.Count("Trapped villages, by why a way out failed", "not known yet, looked at again");
 						if (TestLog.On || Player.m_debugMode)
 						{
-							Plugin.Log.LogInfo("Quest: whether the village at " + village.Farm.ToString("F0") + " is trapped isn't known yet, so it's looked at again for up to " + QuestRules.ExitWait.ToString("F0") + "s - no open spot outside it was found, " + misses.Describe());
+							Plugin.Log.LogInfo("Quest: whether the village at " + Coords.Of(village.Farm) + " is trapped isn't known yet, so it's looked at again for up to " + QuestRules.ExitWait.ToString("F0") + "s - no open spot outside it was found, " + misses.Describe());
 						}
 					}
 					exit.Known = false;
@@ -2262,15 +2263,15 @@ namespace VikingVillages
 				string fallback = "no navmesh";
 				if (Pathfinding.instance != null)
 				{
-					fallback = "no path at all toward " + toward.ToString("F0");
+					fallback = "no path at all toward " + Coords.Of(toward);
 					if (Pathfinding.instance.GetPath(from, toward, path, Pathfinding.AgentType.Humanoid, false) && path.Count > 0)
 					{
 						exit.Spot = path[path.Count - 1];
-						fallback = "the farthest it gets toward " + toward.ToString("F0") + " is " + Utils.DistanceXZ(exit.Spot, toward).ToString("F1") + "m short of it";
+						fallback = "the farthest it gets toward " + Coords.Of(toward) + " is " + Utils.DistanceXZ(exit.Spot, toward).ToString("F1") + "m short of it";
 					}
 				}
-				string why = ((failed.Count > 0) ? failed.Count + " of " + TrappedTries + " spots outside it tried from " + from.ToString("F0") + " had no whole path there - " + string.Join("; ", failed) : "no spot outside it tried from " + from.ToString("F0")) + (noSpot ? ", then no open spot outside it was found, " + misses.Describe() : "");
-				Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " is trapped, so its vikings leave from " + exit.Spot.ToString("F0") + " - " + why + ", and " + fallback);
+				string why = ((failed.Count > 0) ? failed.Count + " of " + TrappedTries + " spots outside it tried from " + Coords.Of(from) + " had no whole path there - " + string.Join("; ", failed) : "no spot outside it tried from " + Coords.Of(from)) + (noSpot ? ", then no open spot outside it was found, " + misses.Describe() : "");
+				Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " is trapped, so its vikings leave from " + Coords.Of(exit.Spot) + " - " + why + ", and " + fallback);
 			}
 			exits[id] = exit;
 			return(exit);
@@ -2469,7 +2470,7 @@ namespace VikingVillages
 			string shown = VikingNames.Filter(name, author).RemoveRichTextTags().Trim();
 			NeighborNews.Report(NeighborEvent.Death, village.Farm, VillageNames.Get(village), shown);
 			TestLog.Count("Quests", "vikings who died on one");
-			Plugin.Log.LogInfo("Quest: " + ((shown.Length > 0) ? shown : "a viking") + " of the village at " + village.Farm.ToString("F0") + " died on it and didn't come home");
+			Plugin.Log.LogInfo("Quest: " + ((shown.Length > 0) ? shown : "a viking") + " of the village at " + Coords.Of(village.Farm) + " died on it and didn't come home");
 		}
 
 		/// <summary>
@@ -2492,7 +2493,7 @@ namespace VikingVillages
 				NeighborNews.Report(NeighborEvent.QuestBack, village.Farm, VillageNames.Get(village), record.Kind + "|" + record.Item);
 			}
 			TestLog.Count("Quests", record.Kind + " came back");
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " came back to the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " came back to the village at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>
@@ -2515,7 +2516,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " is now due back in " + ((due - NetTime.Now()) / (float)NetTime.Ticks(1f)).ToString("F0") + "s, " + ((due - record.Due) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from before");
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " is now due back in " + ((due - NetTime.Now()) / (float)NetTime.Ticks(1f)).ToString("F0") + "s, " + ((due - record.Due) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from before");
 			record.Due = due;
 			Write(village, record);
 		}
@@ -2533,7 +2534,7 @@ namespace VikingVillages
 			ResourceBook book = ResourceBookGame.Get();
 			string goal = village.Zdo.GetString(VillageLife.GoalKey, "");
 			PlanStep step = VillageLife.CurrentGoalStep(village);
-			lines.Add("Village at " + village.Farm.ToString("F0") + (village.IsOwner() ? ", run by this client" : ", run by another client"));
+			lines.Add("Village at " + Coords.Of(village.Farm) + (village.IsOwner() ? ", run by this client" : ", run by another client"));
 			lines.Add("Goal: " + ((goal.Length > 0) ? goal + " at quality " + village.Zdo.GetInt(VillageLife.GoalQualityKey, 1) : "none") + " - next step: " + ((step != null) ? step.Describe() : "none"));
 			List<QuestRecord> records = ReadAll(village);
 			if (records.Count == 0)
@@ -2542,7 +2543,7 @@ namespace VikingVillages
 			}
 			foreach (QuestRecord record in records)
 			{
-				lines.Add(Headline(record, NetTime.Now(), DuePhrase(record)) + " - " + string.Join(", ", record.Names) + ", " + record.Amount + " wanted, " + record.ActiveSeconds.ToString("F0") + "s of work, quest biome " + record.QuestBiome + ", " + record.Wanted + " vikings wanted, leaving from " + record.Exit.ToString("F0") + (record.ByPortal ? " through a portal" : ""));
+				lines.Add(Headline(record, NetTime.Now(), DuePhrase(record)) + " - " + string.Join(", ", record.Names) + ", " + record.Amount + " wanted, " + record.ActiveSeconds.ToString("F0") + "s of work, quest biome " + record.QuestBiome + ", " + record.Wanted + " vikings wanted, leaving from " + Coords.Of(record.Exit) + (record.ByPortal ? " through a portal" : ""));
 				for (int i = 0; i < record.Members.Count; i++)
 				{
 					lines.Add("  " + MemberLine(record, i));
@@ -2553,7 +2554,7 @@ namespace VikingVillages
 				VillageHoldings holdings = VillageLife.HoldingsOf(village);
 				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + ", short for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" + (VillageLife.FoodShortLong(village) ? ", long enough to go for more" : "") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoal +" - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
 				lines.Add("Treasure worth " + TreasureValue(holdings) + " coins, " + holdings.Count(ResourceBook.Coins) + " coins - sells at " + SellAt + " - biome " + holdings.Biome + ", stations: " + string.Join(", ", new List<string>(holdings.Stations.Keys)));
-				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + ExitOf(village).Spot.ToString("F0") : "no"));
+				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + Coords.Of(ExitOf(village).Spot) : "no"));
 				List<string> roads = new List<string>();
 				foreach (QuestKind kind in System.Enum.GetValues(typeof(QuestKind)))
 				{

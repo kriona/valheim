@@ -40,13 +40,14 @@ entryPattern = re.compile(r'^\[(\w+)\] \[(\d\d):(\d\d):(\d\d) (?:day (\d+) (\d\d
 # A kind of line named before its first colon, like "Stuck" or "Given up"
 kindPattern = re.compile(r'^([A-Z][A-Za-z ]{0,30}):')
 
-# Who or what a line is about and where, right after its kind, like "Yrsa the Stout at (5209, 33, 1621)"
-subjectPattern = re.compile(r'^(.+?) at \((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)')
+# Who or what a line is about and where, right after its kind, like "Yrsa the Stout at (5209 1621 33)" - a position
+# is x, z, then the height, the order the game's goto command takes
+subjectPattern = re.compile(r'^(.+?) at \((-?[\d.]+) (-?[\d.]+) (-?[\d.]+)\)')
 
-# A viking named by the lines that say who each viking is, like "New viking: Thorgrim at (5272, 31, 1648)"
+# A viking named by the lines that say who each viking is, like "New viking: Thorgrim at (5272 1648 31)"
 namePattern = re.compile(r'^(?:New viking: |Death: |Snapshot of )(.+?) at \(')
 
-# A position, like " at (5209, 33, 1621)"
+# A position, like " at (5209 1621 33)"
 positionPattern = re.compile(r' at \([^)]*\)')
 
 # A snapshot's numbers
@@ -58,10 +59,10 @@ repeatPattern = re.compile(r'^Snapshot: this exception came up (\d+) more times 
 # A line of the totals, like "Totals - Eaten: 20 - Cooked Fish 10, Deer Stew 10"
 totalPattern = re.compile(r'^Totals - (.+?): (-?[\d.]+)')
 
-# A viking coming to the village, like "New viking: Thorgrim at (5272, 31, 1648), rolled up for the Swamp"
+# A viking coming to the village, like "New viking: Thorgrim at (5272 1648 31), rolled up for the Swamp"
 arrivalPattern = re.compile(r'^New viking: (.+?) at \(')
 
-# A viking's death, like "Death: Thorgrim at (5298, 29, 1665) died - last hit by ZombieViking (EnemyHit, 33.7 damage)"
+# A viking's death, like "Death: Thorgrim at (5298 1665 29) died - last hit by ZombieViking (EnemyHit, 33.7 damage)"
 deathPattern = re.compile(r'^Death: (.+?) at \([^)]*\) died - (?:last hit by (.+?) \((\w+)|(no hit noted))')
 
 # The job a line names, like "at its job: Loot," or "- job: Rest inside"
@@ -70,7 +71,7 @@ jobPattern = re.compile(r'job: ([A-Za-z]+)')
 # A hitch, like "Hitch: a frame took 578ms"
 hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms')
 
-# A village's count of its resources at the start of a game day, like "Resources: the village at (5238, 31, 1639) on
+# A village's count of its resources at the start of a game day, like "Resources: the village at (5238 1639 31) on
 # day 42 06:01, since day 41 06:00 - 135 items of 2 kinds, +15, +5 without players' moves - Stone 20, Wood 115 (+15);
 # players put in Wood 10"
 resourcesPattern = re.compile(r'^Resources: (.+?) on (day \d+ \d\d:\d\d), (?:the first count|since day \d+ \d\d:\d\d) - (\d+) items of \d+ kinds(?:, [+-]?\d+, [+-]?\d+ without players\' moves)? - (.*)$')
@@ -81,7 +82,7 @@ resourceItemPattern = re.compile(r'^(\S+) (\d+)(?: \([+-]?\d+\))?$')
 # How many items are named as falling or rising the most over a village's counts
 resourceTrendsListed = 8
 
-# A city viking's workday, like "Workday: Liv at (5209, 33, 1621), Watch (Night shift), took up Hunter for the day,
+# A city viking's workday, like "Workday: Liv at (5209 1621 33), Watch (Night shift), took up Hunter for the day,
 # day 42 06:00 to day 42 21:30, as it went to bed - 9 minutes at work, 3 of them with no work; at work: Hunt 6, Idle 3"
 workdayPattern = re.compile(r'^Workday: (.+?) at \([^)]*\), (.+?), day (\d+) (\d\d:\d\d) to (?:day \d+ \d\d:\d\d|unknown), (.+?) - ([\d.]+) minutes at work, ([\d.]+) of them with no work(.*)$')
 
@@ -96,12 +97,12 @@ workdayListed = 6
 # the viking took from home for itself
 workdayNotMade = ('at work', 'finished', 'stopped', 'other time', 'restocked')
 
-# Whether a village kept itself fed over a game day, like "Food day: the village at (5238, 31, 1639) on day 42 - food
+# Whether a village kept itself fed over a game day, like "Food day: the village at (5238 1639 31) on day 42 - food
 # made 30, bought 0, other in 2, used 28, other out 0, own net +2; raw made 10, bought 0, other in 0, used 14, other out
 # 0, own net -4 - drawing down its raw food | food now: ..."
 foodDayPattern = re.compile(r'^Food day: (.+?) on day (\d+) - food made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+); raw made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+) - (.+?) \| food now: (.*)$')
 
-# A village's coins over a game day, like "Gold day: Hvitstad at (5238, 31, 1639) on day 42 - in 1200, out 300, net
+# A village's coins over a game day, like "Gold day: Hvitstad at (5238 1639 31) on day 42 - in 1200, out 300, net
 # +900 | coins now 1500, +900 since the last count, not noted 0"
 goldDayPattern = re.compile(r'^Gold day: (.+?) on day (\d+) - in (\d+), out (\d+), net ([+-]?\d+) \| (.*)$')
 
@@ -133,7 +134,7 @@ perfAllocationPattern = re.compile(r'^Perf: allocated by ([A-Z][A-Za-z ]*?): (.+
 # The groups of sections the mod times inside the game's own lists and updates (see PerfLog in the mod)
 modGroups = ('Viking', 'Before the AI', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
 
-# A single object's slow update, like "Slow: the AI update of Gunnlaug at (-4898, 57, -1904) - job: Rest on bed, on the
+# A single object's slow update, like "Slow: the AI update of Gunnlaug at (-4898 -1904 57) - job: Rest on bed, on the
 # way took 11.1ms, ... - its slowest parts, which nest: Viking: village life 11.10ms, Pick job: RestJob 9.80ms"
 slowUpdatePattern = re.compile(r'^Slow: the (AI update|fixed update) of (.+?) took ([\d.]+)ms(.*)$')
 
@@ -517,7 +518,7 @@ def printSubjects(entries):
 		jobs = collections.Counter()
 		reasons = collections.Counter()
 		for match, after in found:
-			place = '(' + str(round(float(match.group(2)) / placeSize) * placeSize) + ', ' + str(round(float(match.group(4)) / placeSize) * placeSize) + ')'
+			place = '(' + str(round(float(match.group(2)) / placeSize) * placeSize) + ' ' + str(round(float(match.group(3)) / placeSize) * placeSize) + ')'
 			subjects[match.group(1)] += 1
 			places[place] += 1
 			pairs[match.group(1) + ' at ' + place] += 1

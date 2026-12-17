@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -180,7 +181,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Take out wild beehive at " + middle.ToString("F0") + (bow ? " with a bow" : ""));
+				return("Take out wild beehive at " + Coords.Of(middle) + (bow ? " with a bow" : ""));
 			}
 
 			/// <summary>
@@ -318,7 +319,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Wild beehive: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the hive at " + middle.ToString("F1"));
+					Plugin.Log.LogInfo("Wild beehive: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the hive at " + Coords.Of(middle, "F1"));
 				}
 			}
 

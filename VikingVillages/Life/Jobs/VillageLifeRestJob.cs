@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -348,8 +349,8 @@ namespace VikingVillages
 				bed = null;
 				Bed next = FindBed();
 				string rests = ((next != null) ? "another bed" : (hasHouse ? "the floor" : "by the fire"));
-				string then = ((next != null) ? "tries the bed at " + next.transform.position.ToString("F0") + " instead" : (hasHouse ? "rests on the floor instead" : "rests out by the fire instead"));
-				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + missed.transform.position.ToString("F0") + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, spot));
+				string then = ((next != null) ? "tries the bed at " + Coords.Of(next.transform.position) + " instead" : (hasHouse ? "rests on the floor instead" : "rests out by the fire instead"));
+				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + Coords.Of(missed.transform.position) + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, spot));
 				TestLog.Count("Beds out of reach, by where the viking rests then", rests);
 				if (next == null)
 				{
@@ -415,7 +416,7 @@ namespace VikingVillages
 				bool roofed = VikingWeather.UnderRoof(position + Vector3.up * IndoorRoofHeight);
 				bool inRoom = (hasDoors && VikingDoors.InRoom(position));
 				string room = (!hasDoors ? "with no doors downstairs" : (inRoom ? "in a door's room" : "in no door's room"));
-				return("on the floor of its home at " + house.Center.ToString("F0") + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from the edge of its bounds - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees - " + (roofed ? "under a roof" : "open to the sky") + ", " + room + (spotIndoors ? "" : ", no spot indoors found") + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
+				return("on the floor of its home at " + Coords.Of(house.Center) + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from the edge of its bounds - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees - " + (roofed ? "under a roof" : "open to the sky") + ", " + room + (spotIndoors ? "" : ", no spot indoors found") + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
 			}
 
 			/// <summary>
@@ -593,7 +594,7 @@ namespace VikingVillages
 				}
 				if (hasOwn && (best == null || !VillageBeds.BedLink.Points(self, best.GetComponent<ZNetView>().GetZDO())))
 				{
-					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(self) +((best != null) ? ", and takes the one at " + best.transform.position.ToString("F0") : ", and has no bed tonight"));
+					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(self) +((best != null) ? ", and takes the one at " + Coords.Of(best.transform.position) : ", and has no bed tonight"));
 				}
 				if (best == null)
 				{
@@ -623,13 +624,13 @@ namespace VikingVillages
 				ZNetView view = ZNetScene.instance.FindInstance(zdo);
 				if (view == null || !view.IsValid())
 				{
-					return("the one at " + zdo.GetPosition().ToString("F0") + " isn't loaded");
+					return("the one at " + Coords.Of(zdo.GetPosition()) + " isn't loaded");
 				}
 				Vector3 position = view.transform.position;
-				string where = "the one at " + position.ToString("F0");
+				string where = "the one at " + Coords.Of(position);
 				if (!life.village.InCoreHouse(position, 0.5f) && !zdo.GetBool(VillageBeds.BroughtKey))
 				{
-					string near = (life.village.NearestCoreHouse(position, out VillagePaths.House core) ? ", " + (-Village.HouseDepth(core, position)).ToString("F1") + "m past the walls of the nearest, at " + core.Center.ToString("F0") : "");
+					string near = (life.village.NearestCoreHouse(position, out VillagePaths.House core) ? ", " + (-Village.HouseDepth(core, position)).ToString("F1") + "m past the walls of the nearest, at " + Coords.Of(core.Center) : "");
 					return(where + " isn't in a house of the village's core" + near);
 				}
 				Bed candidate = view.GetComponent<Bed>();

@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -47,7 +48,7 @@ namespace VikingVillages
 			float outside = village.DistanceOutside(raid.m_pos);
 			string state = (Running(raid) ? "running" : "paused, with no player within " + raid.m_eventRange.ToString("F0") + "m of it");
 			string reach = (Reaches(raid, village) ? "on this village" : "not on this village");
-			return("Raid: " + raid.m_name + " at " + raid.m_pos.ToString("F0") + ", " + outside.ToString("F0") + "m past the village's edge, reaching " + raid.m_eventRange.ToString("F0") + "m, " + raid.m_time.ToString("F0") + "s of " + raid.m_duration.ToString("F0") + "s in, " + state + " - " + reach + (On(village) ? "" : ", so the village pays it no mind") + "\n");
+			return("Raid: " + raid.m_name + " at " + Coords.Of(raid.m_pos) + ", " + outside.ToString("F0") + "m past the village's edge, reaching " + raid.m_eventRange.ToString("F0") + "m, " + raid.m_time.ToString("F0") + "s of " + raid.m_duration.ToString("F0") + "s in, " + state + " - " + reach + (On(village) ? "" : ", so the village pays it no mind") + "\n");
 		}
 
 		/// <summary>

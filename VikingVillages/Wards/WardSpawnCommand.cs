@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -50,7 +51,7 @@ namespace VikingVillages
 			Vector3 spot = player.transform.position + facing * Ahead;
 			spot.y = ZoneSystem.instance.GetGroundHeight(spot);
 			Object.Instantiate(prefab, spot, Quaternion.LookRotation(-facing));
-			string message = "Spawned a Viking ward at " + spot.ToString("F0");
+			string message = "Spawned a Viking ward at " + Coords.Of(spot);
 			Plugin.Log.LogInfo("Ward: " + message);
 			args.Context.AddString(message);
 		}

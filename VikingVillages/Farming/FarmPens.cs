@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -264,7 +265,7 @@ namespace VikingVillages
 			}
 			if (wanted.Count > 0)
 			{
-				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal + (pen.AgainstWall ? " against the wall" : ""))) : "no room for any"));
+				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + Coords.Of(middle) + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal + (pen.AgainstWall ? " against the wall" : ""))) : "no room for any"));
 			}
 		}
 
@@ -430,7 +431,7 @@ namespace VikingVillages
 				}
 			}
 			generator.Set(PensKey, Write(pens));
-			Plugin.Log.LogInfo("Built " + pens.Count + " pens in the village at " + farm.ToString("F0") + ": " + string.Join(", ", pens.Select((Pen pen) => pen.Animal)));
+			Plugin.Log.LogInfo("Built " + pens.Count + " pens in the village at " + Coords.Of(farm) + ": " + string.Join(", ", pens.Select((Pen pen) => pen.Animal)));
 		}
 	}
 }

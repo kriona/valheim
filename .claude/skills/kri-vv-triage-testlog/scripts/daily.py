@@ -61,7 +61,7 @@ dayTotals = (
 )
 
 # Where a list of counts breaks between two things - after a count, before something not starting with a digit or
-# before the "27 more" its end lumps together, so positions like "(4237, 44, 5436)" inside a name stay whole
+# before the "27 more" its end lumps together, so a name with a comma and a count in it stays whole
 countsBreak = re.compile(r'(?<=\d), (?=[^\d\s]|\d+ more )')
 
 # The end of a totals line's list, like "27 more 105" for the 27 smallest things counted, whose count changes between
@@ -109,7 +109,7 @@ def listText(counter, listed):
 
 def parseCounts(text):
 	"""
-	Reads a list of counts, like a totals line's "Lox 14, piece_chest at (4237, 44, 5436) 19", leaving out the smallest
+	Reads a list of counts, like a totals line's "Lox 14, piece_chest at (4237 5436 44) 19", leaving out the smallest
 	things lumped together at its end
 
 	@param text The list

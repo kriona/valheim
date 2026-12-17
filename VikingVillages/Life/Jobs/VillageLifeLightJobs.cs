@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -426,7 +427,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Add a " + prefab + " at " + spot.ToString("F0") + ", " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off");
+				return("Add a " + prefab + " at " + Coords.Of(spot) + ", " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off");
 			}
 
 			/// <summary>

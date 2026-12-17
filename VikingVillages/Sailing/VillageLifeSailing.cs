@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -42,7 +43,7 @@ namespace VikingVillages
 			{
 				if (!FindLaunchToward(transform.position, record.At, out launchSpot))
 				{
-					Plugin.Log.LogInfo(LogName() + " found no water deep enough by the shore at " + transform.position.ToString("F0") + " to build its wrecked ship again, and plans its road");
+					Plugin.Log.LogInfo(LogName() + " found no water deep enough by the shore at " + Coords.Of(transform.position) + " to build its wrecked ship again, and plans its road");
 					SailingWreck.Built(zdo);
 					PlanRoadAgain(zdo);
 					return(true);
@@ -119,7 +120,7 @@ namespace VikingVillages
 			mySeat = Mathf.Max(0, record.Crew.IndexOf(VikingIdentity.Get(zdo)));
 			GetAboard(zdo, "built its wrecked ship again and got");
 			boat.StartHomeward();
-			Plugin.Log.LogInfo(LogName() + " built its wrecked " + TravelTime.BoatName(record.Biome) + " again at " + launchSpot.ToString("F0") + ", and sails back for the rest of its crew at " + record.At.ToString("F0"));
+			Plugin.Log.LogInfo(LogName() + " built its wrecked " + TravelTime.BoatName(record.Biome) + " again at " + Coords.Of(launchSpot) + ", and sails back for the rest of its crew at " + Coords.Of(record.At));
 			TestLog.Count("Events", "Sailing ships built again");
 		}
 
@@ -189,7 +190,7 @@ namespace VikingVillages
 			}
 			StopDefending(false);
 			GetOffBoard();
-			Plugin.Log.LogInfo(LogName() + " lost its Sailing ship at sea at " + transform.position.ToString("F0") + ", and treads water for it to be built again");
+			Plugin.Log.LogInfo(LogName() + " lost its Sailing ship at sea at " + Coords.Of(transform.position) + ", and treads water for it to be built again");
 			VikingSpeech.Say(humanoid, VikingRoadSpeech.Wrecked(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			nextTreadCall = Time.time + VikingSpeech.CallTime + 4f;
 			myBoat = null;

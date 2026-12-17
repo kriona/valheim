@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -394,7 +395,7 @@ namespace ZombieApocalypse
 				return;
 			}
 			SpawnGroup(viking, position, Random.Range(HouseVikingsMin, HouseVikingsMax + 1), mode, ghosts);
-			Plugin.Log.LogInfo("Zombie vikings in " + name + " at " + position.ToString("F0"));
+			Plugin.Log.LogInfo("Zombie vikings in " + name + " at " + Coords.Of(position));
 		}
 
 		/// <summary>

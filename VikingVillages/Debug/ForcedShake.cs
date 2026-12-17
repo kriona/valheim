@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -93,7 +94,7 @@ namespace VikingVillages
 			}
 			VillageLife.MeetingSpots(starter.transform.position, partner.transform.position, HandshakePose.Apart(starter, partner), out Vector3 own, out Vector3 theirs, out string kind);
 			pairs.Add(new Pair { Starter = starter, Partner = partner, StarterSpot = own, PartnerSpot = theirs, StarterNearerAt = Time.time, PartnerNearerAt = Time.time, GiveUpAt = Time.time + GiveUp });
-			where = kind + ", at " + own.ToString("F1") + " and " + theirs.ToString("F1");
+			where = kind + ", at " + Coords.Of(own, "F1") + " and " + Coords.Of(theirs, "F1");
 			Plugin.Log.LogInfo("Shake: " + TestLog.Name(starter) + " and " + TestLog.Name(partner) + " meet to shake hands on command " + where);
 		}
 

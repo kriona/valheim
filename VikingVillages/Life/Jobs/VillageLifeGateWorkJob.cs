@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -143,7 +144,7 @@ namespace VikingVillages
 						TestLog.Count("City", "Gate guards working the gates from where they're held up");
 						if (TestLog.On || Player.m_debugMode)
 						{
-							Plugin.Log.LogInfo("City: " + TestLog.Name(life.humanoid, "F1") + " is held up on its way to its spot at " + spot.ToString("F1") + " to " + (open ? "open" : "close") + " the gates, " + Utils.DistanceXZ(life.transform.position, spot).ToString("F1") + "m from it, so it works them from where it stands");
+							Plugin.Log.LogInfo("City: " + TestLog.Name(life.humanoid, "F1") + " is held up on its way to its spot at " + Coords.Of(spot, "F1") + " to " + (open ? "open" : "close") + " the gates, " + Utils.DistanceXZ(life.transform.position, spot).ToString("F1") + "m from it, so it works them from where it stands");
 						}
 					}
 					else if (!arrived)

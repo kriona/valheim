@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -862,7 +863,7 @@ namespace VikingVillages
 				spot = valid;
 			}
 			farmSpot = spot;
-			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " keeps to the farm at " + spot.ToString("F0") + " of " + VillageNames.Get(village));
+			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " keeps to the farm at " + Coords.Of(spot) + " of " + VillageNames.Get(village));
 			return(true);
 		}
 
@@ -919,7 +920,7 @@ namespace VikingVillages
 			}
 			if (!there)
 			{
-				Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " couldn't get to its den at " + den.ToString("F1") + " in " + HeadInMax.ToString("F0") + "s, and lies down at " + transform.position.ToString("F1"));
+				Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " couldn't get to its den at " + Coords.Of(den, "F1") + " in " + HeadInMax.ToString("F0") + "s, and lies down at " + Coords.Of(transform.position, "F1"));
 			}
 			headingSince = -1f;
 			lieNow = true;
@@ -953,7 +954,7 @@ namespace VikingVillages
 			}
 			zdo.Set(TravelerPets.DenKey, den);
 			zdo.Set(TravelerPets.DenYawKey, yaw);
-			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " lies in the farmhouse at " + den.ToString("F1") + ", facing " + yaw.ToString("F0") + " degrees, of " + VillageNames.Get(village));
+			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " lies in the farmhouse at " + Coords.Of(den, "F1") + ", facing " + yaw.ToString("F0") + " degrees, of " + VillageNames.Get(village));
 			return(true);
 		}
 

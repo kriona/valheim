@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -155,7 +156,7 @@ namespace VikingVillages
 			Vector2Int key = new Vector2Int(Mathf.RoundToInt(village.Farm.x), Mathf.RoundToInt(village.Farm.z));
 			if (!books.TryGetValue(key, out Books found))
 			{
-				found = new Books { Label = "the village at " + village.Farm.ToString("F0") };
+				found = new Books { Label = "the village at " + Coords.Of(village.Farm) };
 				books[key] = found;
 			}
 			return(found);

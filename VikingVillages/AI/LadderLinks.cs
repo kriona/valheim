@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -211,7 +212,7 @@ namespace VikingVillages
 				if (!hasBelow || !hasAbove)
 				{
 					note.Why = ((!hasBelow && !hasAbove) ? "no floor out from its foot or past its head" : (!hasBelow ? "no floor out from its foot" : "no floor past its head"));
-					unlinked.Add("the run from " + run.Foot.ToString("F1") + " up to " + run.Head.ToString("F1") + ", " + note.Why);
+					unlinked.Add("the run from " + Coords.Of(run.Foot, "F1") + " up to " + Coords.Of(run.Head, "F1") + ", " + note.Why);
 					continue;
 				}
 				links.Add(new LadderRuns.Ladder { Foot = note.Below, Head = note.Above });
@@ -548,7 +549,7 @@ namespace VikingVillages
 			note.Since = 0;
 			Vector3 feet = ai.transform.position;
 			string head = ((end == link.Head) ? "head" : "foot");
-			Plugin.Log.LogInfo("Ladder path: " + TestLog.Name(ai.m_character, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + " finds its way to " + target.ToString("F1") + " from the run's " + head + " at " + end.ToString("F1") + (found ? ", " + ai.m_path.Count + " corners" : ", finding none") + again + " - " + GameStartNote(ai, link, feet));
+			Plugin.Log.LogInfo("Ladder path: " + TestLog.Name(ai.m_character, "F1") + " on the rungs of the run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + " finds its way to " + Coords.Of(target, "F1") + " from the run's " + head + " at " + Coords.Of(end, "F1") + (found ? ", " + ai.m_path.Count + " corners" : ", finding none") + again + " - " + GameStartNote(ai, link, feet));
 		}
 
 		/// <summary>
@@ -572,7 +573,7 @@ namespace VikingVillages
 				if (NavMesh.SamplePosition(feet, out NavMeshHit hit, range, filter))
 				{
 					float along = LadderRuns.Along(link, hit.position, out float side);
-					return("the game would have started it at " + hit.position.ToString("F1") + ", " + Vector3.Distance(feet, hit.position).ToString("F1") + "m from its feet, " + along.ToString("F1") + "m along the run's " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side");
+					return("the game would have started it at " + Coords.Of(hit.position, "F1") + ", " + Vector3.Distance(feet, hit.position).ToString("F1") + "m from its feet, " + along.ToString("F1") + "m along the run's " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side");
 				}
 			}
 			return("the game would have found no navmesh within " + SnapRanges[SnapRanges.Length - 1].ToString("F0") + "m to start it from");

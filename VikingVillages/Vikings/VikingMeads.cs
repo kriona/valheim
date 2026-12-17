@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 
 namespace VikingVillages
@@ -122,7 +123,7 @@ namespace VikingVillages
 			TestLog.Count("Meads", "stamina meads drunk swimming");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Water: " + TestLog.Label(viking) + " at " + viking.transform.position.ToString("F0") + " is about to drown, so it drinks " + mead.m_shared.m_name);
+				Plugin.Log.LogInfo("Water: " + TestLog.Label(viking) + " at " + Coords.Of(viking.transform.position) + " is about to drown, so it drinks " + mead.m_shared.m_name);
 			}
 			return(true);
 		}

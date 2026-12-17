@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -278,7 +279,7 @@ namespace VikingVillages
 			{
 				Vector3 spot = new Vector3(spots[i].x, WorldGenerator.instance.GetHeight(spots[i].x, spots[i].y), spots[i].y);
 				ZDO anchor = CityAnchor.Save(spot, Random.Range(1, int.MaxValue));
-				Plugin.Log.LogInfo("Picked the spot at " + spot.ToString("F0") + " for a city, " + why[i] + ((anchor == null) ? ", but couldn't save its anchor" : ""));
+				Plugin.Log.LogInfo("Picked the spot at " + Coords.Of(spot) + " for a city, " + why[i] + ((anchor == null) ? ", but couldn't save its anchor" : ""));
 			}
 			if (existing.Count + spots.Count < CityCount)
 			{

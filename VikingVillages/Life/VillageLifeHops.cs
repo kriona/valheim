@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -314,7 +315,7 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				WearNTear piece = obstacle.collider.GetComponentInParent<WearNTear>();
-				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + obstacle.point.ToString("F1") + " out of a pen, " + why + ", so it climbs over to " + over.ToString("F1"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + Coords.Of(from, "F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + Coords.Of(obstacle.point, "F1") + " out of a pen, " + why + ", so it climbs over to " + Coords.Of(over, "F1"));
 			}
 		}
 
@@ -585,7 +586,7 @@ namespace VikingVillages
 				{
 					if (PenWayNoted("gate", false, target, target) && (TestLog.On || Player.m_debugMode))
 					{
-						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") goes through the gate into the pen to " + target.ToString("F1"));
+						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") goes through the gate into the pen to " + Coords.Of(target, "F1"));
 					}
 					return(false);
 				}
@@ -596,7 +597,7 @@ namespace VikingVillages
 					TestLog.Count("Ways into pens", outcome);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + target.ToString("F1") + " in a pen, so it " + why + " - no gate to go in by: " + VikingDoors.GateNote(target));
+						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + Coords.Of(target, "F1") + " in a pen, so it " + why + " - no gate to go in by: " + VikingDoors.GateNote(target));
 					}
 				}
 			}
@@ -716,7 +717,7 @@ namespace VikingVillages
 				bool hasInside = NavmeshPoints.FindValidPoint(out Vector3 inside, fence.point - direction * PenWayOut, HopLanding, Pathfinding.AgentType.Humanoid);
 				spots.Add(new KeyValuePair<float, Vector3>(Utils.DistanceXZ(outside, transform.position), outside));
 				backOuts[outside] = (hasInside && HopFrom(inside.y, top.point.y));
-				fences[outside] = Utils.GetPrefabName(fence.collider.GetComponentInParent<WearNTear>().gameObject) + " at " + fence.point.ToString("F1") + ", its top " + (top.point.y - outside.y).ToString("F2") + "m above the ground there and " + (hasInside ? (top.point.y - inside.y).ToString("F2") + "m above the ground inside, " + (backOuts[outside] ? "low enough" : "too high") + " to jump back out" : "no ground found inside");
+				fences[outside] = Utils.GetPrefabName(fence.collider.GetComponentInParent<WearNTear>().gameObject) + " at " + Coords.Of(fence.point, "F1") + ", its top " + (top.point.y - outside.y).ToString("F2") + "m above the ground there and " + (hasInside ? (top.point.y - inside.y).ToString("F2") + "m above the ground inside, " + (backOuts[outside] ? "low enough" : "too high") + " to jump back out" : "no ground found inside");
 			}
 			spots.Sort((KeyValuePair<float, Vector3> a, KeyValuePair<float, Vector3> b) => CompareWaysIn(backOuts[a.Value], a.Key, backOuts[b.Value], b.Key));
 			int noPath = 0;
@@ -729,7 +730,7 @@ namespace VikingVillages
 				}
 				spot = entry.Value;
 				backOut = backOuts[spot];
-				why = "walks to " + spot.ToString("F1") + " to jump into it over the " + fences[spot] + ", " + entry.Key.ToString("F1") + "m from the viking";
+				why = "walks to " + Coords.Of(spot, "F1") + " to jump into it over the " + fences[spot] + ", " + entry.Key.ToString("F1") + "m from the viking";
 				return(true);
 			}
 			TestLog.Count("Pen sides not jumped in over, by why", "no navmesh within " + HopLanding.ToString("F0") + "m past it", noNavmesh);
@@ -931,7 +932,7 @@ namespace VikingVillages
 			string detail = "";
 			if (hopRefused == HopRefusedKnees)
 			{
-				detail = ((hopRefusedThing != null) ? " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + " isn't one it jumps" : " - nothing within " + HopReach.ToString("F1") + "m");
+				detail = ((hopRefusedThing != null) ? " - the " + ColliderName(hopRefusedThing) + " at " + Coords.Of(hopRefusedPoint, "F1") + " isn't one it jumps" : " - nothing within " + HopReach.ToString("F1") + "m");
 			}
 			else if (hopRefused == HopRefusedHigh && hopRefusedThing != null)
 			{
@@ -939,18 +940,18 @@ namespace VikingVillages
 				Vector3 probe = hopRefusedPoint + hopRefusedDirection * 0.1f;
 				probe.y = hopRefusedFeet.y + HopHeight + 3f;
 				bool found = PieceTop(hopRefusedThing, probe, HopHeight + 4f, out float top);
-				detail = " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + (found ? ", its top " + (top - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
+				detail = " - the " + ColliderName(hopRefusedThing) + " at " + Coords.Of(hopRefusedPoint, "F1") + (found ? ", its top " + (top - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
 			}
 			else if (hopRefused == HopRefusedDrop)
 			{
-				detail = ((hopRefusedThing != null) ? " - past the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") : "") + ", the ground lies " + hopRefusedDrop.ToString("F1") + "m below its feet, more than the " + HopDropMax.ToString("F1") + "m it jumps down";
+				detail = ((hopRefusedThing != null) ? " - past the " + ColliderName(hopRefusedThing) + " at " + Coords.Of(hopRefusedPoint, "F1") : "") + ", the ground lies " + hopRefusedDrop.ToString("F1") + "m below its feet, more than the " + HopDropMax.ToString("F1") + "m it jumps down";
 			}
 			else if (hopRefused == HopRefusedPath)
 			{
 				detail = VikingDoors.RouteNote(humanoid);
 			}
 			string held = (heldUp ? ", held up for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
-			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + toward.ToString("F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) : ""));
+			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + Coords.Of(toward, "F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) : ""));
 		}
 
 		/// <summary>
@@ -1040,7 +1041,7 @@ namespace VikingVillages
 				return(VikingDoors.BesideNote(humanoid));
 			}
 			way.Normalize();
-			return(" - in front of it toward " + next.ToString("F1") + PathCorners.WayNote(ai, transform.position, next) + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + ", touching " + TouchingNote() + VikingDoors.BesideNote(humanoid));
+			return(" - in front of it toward " + Coords.Of(next, "F1") + PathCorners.WayNote(ai, transform.position, next) + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + ", touching " + TouchingNote() + VikingDoors.BesideNote(humanoid));
 		}
 
 		/// <summary>
@@ -1073,7 +1074,7 @@ namespace VikingVillages
 				}
 				Vector3 nearest = collider.ClosestPointOnBounds(center);
 				Character character = collider.GetComponentInParent<Character>();
-				string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(collider) + " at " + nearest.ToString("F1"));
+				string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(collider) + " at " + Coords.Of(nearest, "F1"));
 				names.Add(name + ((nearest.y <= transform.position.y + TouchSlack) ? " underfoot" : ""));
 			}
 			return((names.Count > 0) ? string.Join(", ", names) : "nothing");
@@ -1107,7 +1108,7 @@ namespace VikingVillages
 			}
 			RaycastHit hit = blockHits[nearest];
 			Character character = hit.collider.GetComponentInParent<Character>();
-			string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(hit.collider) + " at " + hit.point.ToString("F1"));
+			string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(hit.collider) + " at " + Coords.Of(hit.point, "F1"));
 			return(name + ", " + hit.distance.ToString("F1") + "m off");
 		}
 
@@ -1285,7 +1286,7 @@ namespace VikingVillages
 			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", toward " + toward.ToString("F1") + ", finding no path there");
+				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", finding no path there");
 			}
 			return(true);
 		}
@@ -1328,7 +1329,7 @@ namespace VikingVillages
 			TestLog.Count("Fence jumps", "stepped up onto a doorway's sill");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") steps up onto the " + piece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", in the doorway it's walking through, from " + feet.ToString("F1") + " to " + onto.ToString("F1"));
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") steps up onto the " + piece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", in the doorway it's walking through, from " + Coords.Of(feet, "F1") + " to " + Coords.Of(onto, "F1"));
 			}
 			return(true);
 		}
@@ -1543,7 +1544,7 @@ namespace VikingVillages
 				TestLog.Count("Fence jumps", "never jumped");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " ran at the " + hopPiece + " at " + hopPoint.ToString("F1") + " for " + RunUpTime.ToString("F0") + "s without jumping, " + Ahead().ToString("F2") + "m in front of it");
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " ran at the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " for " + RunUpTime.ToString("F0") + "s without jumping, " + Ahead().ToString("F2") + "m in front of it");
 				}
 				return;
 			}
@@ -1559,7 +1560,7 @@ namespace VikingVillages
 				float clearance = hopPeak - hopFenceTop;
 				float posts = hopPostsTop - hopFenceTop;
 				string across = ((posts > 0.05f) ? ", posts up to " + posts.ToString("F2") + "m above that across its width" : ", nothing higher across its width");
-				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + hopPoint.ToString("F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + hopTakeoff.ToString("F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + across + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note);
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + Coords.Of(hopTakeoff, "F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + across + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note);
 			}
 		}
 

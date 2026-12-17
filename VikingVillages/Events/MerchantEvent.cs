@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -247,7 +248,7 @@ namespace VikingVillages
 			if (byPortal)
 			{
 				TestLog.Count("Events", count);
-				Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + who + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ", through the portal from " + portalName);
+				Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + who + " came to " + VillageNames.Get(village) + " at " + Coords.Of(spot) + ", through the portal from " + portalName);
 				return(true);
 			}
 			Vagon cart = VillageCarts.SpawnFree(spot - inward * 2.5f, facing);
@@ -260,7 +261,7 @@ namespace VikingVillages
 				Merchant.CartLink.Set(merchant, cartZdo);
 			}
 			TestLog.Count("Events", count);
-			Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + who + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));
+			Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + who + " came to " + VillageNames.Get(village) + " at " + Coords.Of(spot) + ((cart != null) ? ", pulling a cart" : ""));
 			return(true);
 		}
 

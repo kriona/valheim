@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
@@ -80,7 +81,7 @@ namespace VikingVillages
 			if (!NavMesh.SamplePosition(look.point, out NavMeshHit target, TargetReach, filter))
 			{
 				Remove();
-				context.AddString("No navmesh within " + TargetReach.ToString("F0") + " meter of where you look, at " + look.point.ToString("F1") + " on " + NameOf(look.collider) + " - " + DescribeSpot(look.point, layers, radius, height, tileSize));
+				context.AddString("No navmesh within " + TargetReach.ToString("F0") + " meter of where you look, at " + Coords.Of(look.point, "F1") + " on " + NameOf(look.collider) + " - " + DescribeSpot(look.point, layers, radius, height, tileSize));
 				return;
 			}
 			if (!NavMesh.SamplePosition(player.transform.position, out NavMeshHit start, StartReach, filter))
@@ -92,18 +93,18 @@ namespace VikingVillages
 			NavMesh.CalculatePath(start.position, target.position, filter, path);
 			Vector3[] corners = path.corners;
 			string how = ((path.status == NavMeshPathStatus.PathComplete) ? "whole" : ((path.status == NavMeshPathStatus.PathPartial) ? "partial" : "none at all"));
-			context.AddString("The way from you at " + start.position.ToString("F1") + " to where you look, at " + target.position.ToString("F1") + ": " + how + ", " + NavmeshGrid.PathLength(corners).ToString("F1") + "m long with " + corners.Length + " corners");
+			context.AddString("The way from you at " + Coords.Of(start.position, "F1") + " to where you look, at " + Coords.Of(target.position, "F1") + ": " + how + ", " + NavmeshGrid.PathLength(corners).ToString("F1") + "m long with " + corners.Length + " corners");
 			context.AddString("Where you look: " + DescribeSpot(target.position, layers, radius, height, tileSize));
 			if (path.status != NavMeshPathStatus.PathComplete && corners.Length > 0)
 			{
 				Vector3 end = corners[corners.Length - 1];
 				float rise = target.position.y - end.y;
-				context.AddString("It stops at " + end.ToString("F1") + ", " + Utils.DistanceXZ(end, target.position).ToString("F1") + "m short of it across and " + Mathf.Abs(rise).ToString("F1") + "m " + ((rise >= 0f) ? "below" : "above") + " it - " + DescribeSpot(end, layers, radius, height, tileSize));
+				context.AddString("It stops at " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(end, target.position).ToString("F1") + "m short of it across and " + Mathf.Abs(rise).ToString("F1") + "m " + ((rise >= 0f) ? "below" : "above") + " it - " + DescribeSpot(end, layers, radius, height, tileSize));
 				Vector3 toward = new Vector3(target.position.x, end.y, target.position.z);
 				if (NavMesh.Raycast(end, toward, out NavMeshHit edge, filter))
 				{
 					Vector3 past = edge.position + (toward - end).normalized * radius;
-					context.AddString("Toward it the navmesh ends at " + edge.position.ToString("F1") + " - just past it, " + DescribeSpot(past, layers, radius, height, tileSize));
+					context.AddString("Toward it the navmesh ends at " + Coords.Of(edge.position, "F1") + " - just past it, " + DescribeSpot(past, layers, radius, height, tileSize));
 				}
 			}
 			Draw(corners, target.position);
@@ -168,7 +169,7 @@ namespace VikingVillages
 			Piece piece = collider.GetComponentInParent<Piece>();
 			if (piece != null)
 			{
-				return(Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1"));
+				return(Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1"));
 			}
 			return(collider.gameObject.name);
 		}

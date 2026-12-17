@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -294,7 +295,7 @@ namespace VikingVillages
 				}
 			}
 			Write(village.Zdo, origin, records);
-			Plugin.Log.LogInfo("Noted " + records.Count + " building pieces of the village at " + village.Farm.ToString("F0") + ((leftOut > 0) ? ", " + leftOut + " of them station upgrades its blueprint buildings were built without, for its vikings to build" : ""));
+			Plugin.Log.LogInfo("Noted " + records.Count + " building pieces of the village at " + Coords.Of(village.Farm) + ((leftOut > 0) ? ", " + leftOut + " of them station upgrades its blueprint buildings were built without, for its vikings to build" : ""));
 		}
 
 		/// <summary>
@@ -863,7 +864,7 @@ namespace VikingVillages
 			if ((TestLog.On || Player.m_debugMode) && ZoneSystem.instance != null)
 			{
 				float above = record.Position.y - ZoneSystem.instance.GetGroundHeight(record.Position);
-				Plugin.Log.LogInfo("Missing: the village at " + village.Farm.ToString("F0") + " has lost its " + name + " noted at " + record.Position.ToString("F1") + ", " + above.ToString("F2") + "m above the ground there");
+				Plugin.Log.LogInfo("Missing: the village at " + Coords.Of(village.Farm) + " has lost its " + name + " noted at " + Coords.Of(record.Position, "F1") + ", " + above.ToString("F2") + "m above the ground there");
 			}
 		}
 
@@ -902,7 +903,7 @@ namespace VikingVillages
 				TestLog.Count("Noted pieces hit", name);
 				TestLog.Count("Noted pieces hit, by who hit them", Utils.GetPrefabName(attacker.gameObject));
 				string health = " from " + before.ToString("F0") + " to " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" + ((after > 0f) ? "" : ", destroying it");
-				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + HitAim(attacker, wear) + ") hits the " + name + " at " + position.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + " for " + (before - after).ToString("F0") + " (" + hit.m_hitType + ")," + health);
+				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + HitAim(attacker, wear) + ") hits the " + name + " at " + Coords.Of(position, "F1") + " of the village at " + Coords.Of(village.Farm) + " for " + (before - after).ToString("F0") + " (" + hit.m_hitType + ")," + health);
 				return;
 			}
 		}
@@ -920,7 +921,7 @@ namespace VikingVillages
 			StaticTarget aimed = ((ai is MonsterAI monster) ? monster.GetStaticTarget() : null);
 			if (aimed != null)
 			{
-				return((aimed.gameObject == wear.gameObject) ? "its target" : "not its target - after the " + Utils.GetPrefabName(aimed.gameObject) + " at " + aimed.transform.position.ToString("F1"));
+				return((aimed.gameObject == wear.gameObject) ? "its target" : "not its target - after the " + Utils.GetPrefabName(aimed.gameObject) + " at " + Coords.Of(aimed.transform.position, "F1"));
 			}
 			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
 			return((target != null) ? "not its target - after " + TestLog.Name(target) : "not its target - after nothing");
@@ -1215,7 +1216,7 @@ namespace VikingVillages
 			if (!Matches(record.Position, settled))
 			{
 				ZNetScene.instance.Destroy(instance);
-				LeaveOut(village, record, prefab.name, "would settle away from where it was noted", "as it would settle at " + settled.ToString("F1") + ", " + Vector3.Distance(record.Position, settled).ToString("F2") + "m from where it was noted");
+				LeaveOut(village, record, prefab.name, "would settle away from where it was noted", "as it would settle at " + Coords.Of(settled, "F1") + ", " + Vector3.Distance(record.Position, settled).ToString("F2") + "m from where it was noted");
 				return(false);
 			}
 			MarkBuilt(instance);
@@ -1254,7 +1255,7 @@ namespace VikingVillages
 			TestLog.Count("Pieces not built back, by why", why);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Rebuild: the village at " + village.Farm.ToString("F0") + " doesn't build back its " + name + " at " + record.Position.ToString("F1") + ", " + detail + ", " + (forgotten ? "so it's forgotten among its pieces" : "and it's left noted, as this client doesn't own the village"));
+				Plugin.Log.LogInfo("Rebuild: the village at " + Coords.Of(village.Farm) + " doesn't build back its " + name + " at " + Coords.Of(record.Position, "F1") + ", " + detail + ", " + (forgotten ? "so it's forgotten among its pieces" : "and it's left noted, as this client doesn't own the village"));
 			}
 		}
 
@@ -1801,7 +1802,7 @@ namespace VikingVillages
 			}
 			catch (System.Exception exception)
 			{
-				Plugin.Log.LogWarning("Couldn't read the building pieces noted for the village at " + generator.GetPosition().ToString("F0") + ": " + exception.Message);
+				Plugin.Log.LogWarning("Couldn't read the building pieces noted for the village at " + Coords.Of(generator.GetPosition()) + ": " + exception.Message);
 				records.Clear();
 			}
 			cache[generator.m_uid] = new KeyValuePair<byte[], List<PieceRecord>>(bytes, records);

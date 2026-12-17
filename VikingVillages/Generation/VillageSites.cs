@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using BepInEx.Configuration;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -373,7 +374,7 @@ namespace VikingVillages
 			farms.Add(new Vector2(spot.x, spot.z));
 			search.Left--;
 			search.Placed++;
-			Plugin.Log.LogInfo("Added the farm " + search.Location.m_prefabName + " at " + spot.ToString("F0") + " for a " + BiomeName(search.Biome) + " village" + note + ", after looking at " + search.Tally.Tried + " spots");
+			Plugin.Log.LogInfo("Added the farm " + search.Location.m_prefabName + " at " + Coords.Of(spot) + " for a " + BiomeName(search.Biome) + " village" + note + ", after looking at " + search.Tally.Tried + " spots");
 			if (search.Left <= 0)
 			{
 				queue.Remove(search);

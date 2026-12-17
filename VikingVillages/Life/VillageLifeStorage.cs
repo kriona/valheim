@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -984,7 +985,7 @@ namespace VikingVillages
 					int slots = store.m_width * store.m_height;
 					why = "holds " + CityChests.Held(chest, facts.Prefab) + " of the " + CityChests.Limit(keeps, kept, slots, facts.MaxStack) + " it keeps, " + store.m_inventory.Count + " of its " + slots + " slots used, room for " + CityChests.RoomIn(keeps, chest, item);
 				}
-				notes.Add(zdo.GetString(CityStock.RoleKey) + " at " + chest.transform.position.ToString("F0") + ((kept.Overflow || kept.Passing) ? " (overflow)" : "") + " " + why);
+				notes.Add(zdo.GetString(CityStock.RoleKey) + " at " + Coords.Of(chest.transform.position) + ((kept.Overflow || kept.Passing) ? " (overflow)" : "") + " " + why);
 			}
 			if (notes.Count > 0)
 			{

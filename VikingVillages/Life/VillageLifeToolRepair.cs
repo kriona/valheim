@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -140,7 +141,7 @@ namespace VikingVillages
 			/// <returns>Its prefab name and where it stands</returns>
 			private string StationName()
 			{
-				return(Utils.GetPrefabName(bench.gameObject) + " at " + bench.transform.position.ToString("F1"));
+				return(Utils.GetPrefabName(bench.gameObject) + " at " + Coords.Of(bench.transform.position, "F1"));
 			}
 		}
 	}

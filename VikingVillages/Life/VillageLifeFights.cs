@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -165,7 +166,7 @@ namespace VikingVillages
 			}
 			riseLoggedFor = zombie;
 			string why = (kites ? "keeping clear of it" : (killer ? "as its killer, which it goes after first" : "to strike once it's up"));
-			Plugin.Log.LogInfo("Rise: " + LogName() + " stands ready " + distance.ToString("F1") + "m from " + TestLog.Name(zombie) + " at " + zombie.transform.position.ToString("F0") + ", getting up as a zombie - its reach " + reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "m off, " + why);
+			Plugin.Log.LogInfo("Rise: " + LogName() + " stands ready " + distance.ToString("F1") + "m from " + TestLog.Name(zombie) + " at " + Coords.Of(zombie.transform.position) + ", getting up as a zombie - its reach " + reach.ToString("F1") + "m, so it keeps " + standOff.ToString("F1") + "m off, " + why);
 			TestLog.Count("Stood ready for the dead", "by a zombie getting up, " + why);
 		}
 
@@ -442,7 +443,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				Plugin.Log.LogInfo("Water: " + LogName() + " can't fight " + TestLog.Name(target) + " while swimming, so it swims ashore to " + swimAshoreTo.ToString("F0"));
+				Plugin.Log.LogInfo("Water: " + LogName() + " can't fight " + TestLog.Name(target) + " while swimming, so it swims ashore to " + Coords.Of(swimAshoreTo));
 				Interrupt("swimming in a fight");
 				swimmingAshore = true;
 				ResetStuck();

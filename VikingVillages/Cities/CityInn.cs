@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -272,7 +273,7 @@ namespace VikingVillages
 			{
 				StoreGui.instance.m_buyEffects.Create(player.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + bed.transform.position.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + (paid ? ", paid into the treasury" : ", with the treasury not loaded or full, so the coins went nowhere"));
+			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + Coords.Of(bed.transform.position) + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + (paid ? ", paid into the treasury" : ", with the treasury not loaded or full, so the coins went nowhere"));
 			// Renting it at night is going to bed, so the player lies down straight away when they can sleep
 			if (EnvMan.CanSleep())
 			{
@@ -401,7 +402,7 @@ namespace VikingVillages
 				profile.ClearCustomSpawnPoint();
 			}
 			player.Message(MessageHud.MessageType.TopLeft, NightOver);
-			Plugin.Log.LogInfo("City: the night " + player.GetPlayerName() + " rented a tavern bed for is over, so their spawn point is " + (had ? "back at " + spawn.ToString("F0") : "the world's spawn again"));
+			Plugin.Log.LogInfo("City: the night " + player.GetPlayerName() + " rented a tavern bed for is over, so their spawn point is " + (had ? "back at " + Coords.Of(spawn) : "the world's spawn again"));
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -531,7 +532,7 @@ namespace VikingVillages
 				answer.Length = done.Route.Length;
 				answer.Seconds = done.Route.Seconds;
 			}
-			Plugin.Log.LogInfo("Travel: " + done.Label + " at " + done.From.ToString("F0") + " (" + done.Party.Describe() + ")" + (answer.Found ? " is going to " + ((done.Targets != null) ? "" : "the village at ") + answer.Destination.ToString("F0") + ((answer.Name.Length > 0) ? " (" + answer.Name + ")" : "") + ", " + answer.Length.ToString("F0") + "m away, " + answer.Seconds.ToString("F0") + "s by " + DescribeRoad(answer.Road) + ", the soonest of " + done.Candidates.Count : " found nowhere it can reach, of " + done.Candidates.Count));
+			Plugin.Log.LogInfo("Travel: " + done.Label + " at " + Coords.Of(done.From) + " (" + done.Party.Describe() + ")" + (answer.Found ? " is going to " + ((done.Targets != null) ? "" : "the village at ") + Coords.Of(answer.Destination) + ((answer.Name.Length > 0) ? " (" + answer.Name + ")" : "") + ", " + answer.Length.ToString("F0") + "m away, " + answer.Seconds.ToString("F0") + "s by " + DescribeRoad(answer.Road) + ", the soonest of " + done.Candidates.Count : " found nowhere it can reach, of " + done.Candidates.Count));
 			TestLog.Count("Travel", (answer.Found ? "roads planned" : "roads not found"));
 			if (answer.Road.PortalCount() > 0)
 			{
@@ -917,7 +918,7 @@ namespace VikingVillages
 			List<Vector3> targets = QuestTargets.FindAll(kind, item, from, biome);
 			if (targets.Count == 0)
 			{
-				Plugin.Log.LogInfo("Travel: a quest " + kind + " from the village at " + from.ToString("F0") + " has nowhere to go, so it takes " + QuestRules.DefaultTravel.ToString("F0") + "s each way");
+				Plugin.Log.LogInfo("Travel: a quest " + kind + " from the village at " + Coords.Of(from) + " has nowhere to go, so it takes " + QuestRules.DefaultTravel.ToString("F0") + "s each way");
 				ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, QuestRules.DefaultTravel, QuestRules.DefaultTravel, -1, RoutePackage(new byte[0], new QuestPortal()));
 				return;
 			}
@@ -941,7 +942,7 @@ namespace VikingVillages
 				}
 				if (!outward.Found || outward.Road.PortalCount() == 0 || !home.Unteleportable)
 				{
-					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s each way" + (portal.Found ? ", " + portal.There.ToString("F0") + "s from the portal at " + portal.Entry.ToString("F0") : ""));
+					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(target) + ", " + seconds.ToString("F0") + "s each way" + (portal.Found ? ", " + portal.There.ToString("F0") + "s from the portal at " + Coords.Of(portal.Entry) : ""));
 					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, RoutePackage(sea, portal));
 					return;
 				}
@@ -950,7 +951,7 @@ namespace VikingVillages
 				{
 					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));
 					portal.Back = returning;
-					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s there and " + returning.ToString("F0") + "s back, as no portal on the way takes " + item);
+					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(target) + ", " + seconds.ToString("F0") + "s there and " + returning.ToString("F0") + "s back, as no portal on the way takes " + item);
 					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, returning, reached, RoutePackage(sea, portal));
 				};
 				searches.Enqueue(back);
@@ -977,14 +978,14 @@ namespace VikingVillages
 		/// <param name="home">Who comes home, and what they carry</param>
 		private static void GoOnTo(long sender, long id, string label, Vector3 from, Vector3 first, float seconds, int reached, byte[] sea, QuestPortal portal, List<Vector3> onward, TravelParty home)
 		{
-			Search next = new Search { From = first, Party = home, Targets = onward, Label = label + " going on from " + first.ToString("F0"), Quest = true };
+			Search next = new Search { From = first, Party = home, Targets = onward, Label = label + " going on from " + Coords.Of(first), Quest = true };
 			next.Local = (Answer between) =>
 			{
 				Vector3 second = (between.Found ? between.Destination : onward[0]);
 				float on = (between.Found ? between.Seconds : TravelTime.Seconds(Utils.DistanceXZ(first, second)));
 				int secondBiome = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(second)) : -1);
 				int hardest = Mathf.Max(reached, secondBiome);
-				Search back = new Search { From = second, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home from " + second.ToString("F0"), Quest = true };
+				Search back = new Search { From = second, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home from " + Coords.Of(second), Quest = true };
 				back.Local = (Answer homeward) =>
 				{
 					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(second, from)));
@@ -994,7 +995,7 @@ namespace VikingVillages
 						portal.Back = returning;
 						portal.HomeThrough = false;
 					}
-					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + first.ToString("F0") + " and on to " + second.ToString("F0") + ", " + (seconds + on).ToString("F0") + "s there and " + returning.ToString("F0") + "s back");
+					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(first) + " and on to " + Coords.Of(second) + ", " + (seconds + on).ToString("F0") + "s there and " + returning.ToString("F0") + "s back");
 					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds + on, returning, hardest, RoutePackage(sea, portal));
 				};
 				searches.Enqueue(back);
@@ -1071,7 +1072,7 @@ namespace VikingVillages
 		public static string DescribeSearches()
 		{
 			int waiting = searches.Count + ((running != null) ? 1 : 0);
-			return((waiting > 0) ? waiting + " road searches waiting" + ((running != null) ? ", for " + running.Label + " at " + running.From.ToString("F0") + " running" : "") : "");
+			return((waiting > 0) ? waiting + " road searches waiting" + ((running != null) ? ", for " + running.Label + " at " + Coords.Of(running.From) + " running" : "") : "");
 		}
 	}
 }

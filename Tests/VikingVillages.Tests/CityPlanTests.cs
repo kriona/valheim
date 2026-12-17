@@ -254,9 +254,9 @@ namespace VikingVillages.Tests
 			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(30f, 0.75f, 0f), Rotation = Quaternion.identity });
 			List<string> errors = CityDesigns.PavingErrors(design);
 			Assert.Equal(3, errors.Count);
-			Assert.Contains("(0.50, 0.75, 0.50)", errors[0]);
-			Assert.Contains("(1.00, 0.75, -0.50)", errors[1]);
-			Assert.Contains("(11.30, 0.75, 0.00)", errors[2]);
+			Assert.Contains("(0.50 0.50 0.75)", errors[0]);
+			Assert.Contains("(1.00 -0.50 0.75)", errors[1]);
+			Assert.Contains("(11.30 0.00 0.75)", errors[2]);
 			CityDesigns.TakeGroundMarkers(design);
 			Assert.Empty(CityDesigns.PavingErrors(design));
 		}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -897,7 +898,7 @@ namespace VikingVillages
 			DoorInfo info = GetInfo(gate);
 			int open = gate.m_nview.GetZDO().GetInt(ZDOVars.s_state);
 			// Opened from behind, a door swings away toward the side it faces, and opened from in front, toward behind it
-			string note = "the gate at " + gate.transform.position.ToString("F1") + ((open == 0) ? ", shut" : ", open toward side " + ((open > 0) ? 1 : -1)) + ", the pen's side " + (info.FrontPen ? 1 : -1) + ", " + best.ToString("F1") + "m from it";
+			string note = "the gate at " + Coords.Of(gate.transform.position, "F1") + ((open == 0) ? ", shut" : ", open toward side " + ((open > 0) ? 1 : -1)) + ", the pen's side " + (info.FrontPen ? 1 : -1) + ", " + best.ToString("F1") + "m from it";
 			if (!openers.TryGetValue(gate, out KeyValuePair<string, float> opener))
 			{
 				note += ", opened by no one seen this run";
@@ -1552,8 +1553,8 @@ namespace VikingVillages
 			}
 			if (state.CrossDoor != null)
 			{
-				string lineUp = (state.LinedUp ? "" : ", lining up at " + DoorGeometry.SidePoint(GetInfo(state.CrossDoor), -state.CrossSide).ToString("F1") + " first");
-				return("Door: crossing " + DoorName(state.CrossDoor) + " to " + state.CrossTo.ToString("F1") + lineUp + ", " + (state.CrossUntil - Time.time).ToString("F0") + "s left, on its way to " + state.RouteTarget.ToString("F1") + "\n");
+				string lineUp = (state.LinedUp ? "" : ", lining up at " + Coords.Of(DoorGeometry.SidePoint(GetInfo(state.CrossDoor), -state.CrossSide), "F1") + " first");
+				return("Door: crossing " + DoorName(state.CrossDoor) + " to " + Coords.Of(state.CrossTo, "F1") + lineUp + ", " + (state.CrossUntil - Time.time).ToString("F0") + "s left, on its way to " + Coords.Of(state.RouteTarget, "F1") + "\n");
 			}
 			if (state.RouteDoor == null)
 			{
@@ -1561,9 +1562,9 @@ namespace VikingVillages
 			}
 			if (state.Waiting)
 			{
-				return("Door: waiting " + (Time.time - state.WaitSince).ToString("F0") + "/" + WaitMax.ToString("F0") + "s at " + DoorName(state.RouteDoor) + " for " + BlockerText(state.Blocker, state.BlockerCrossingUntil) + ", on its way to " + state.RouteTarget.ToString("F1") + "\n");
+				return("Door: waiting " + (Time.time - state.WaitSince).ToString("F0") + "/" + WaitMax.ToString("F0") + "s at " + DoorName(state.RouteDoor) + " for " + BlockerText(state.Blocker, state.BlockerCrossingUntil) + ", on its way to " + Coords.Of(state.RouteTarget, "F1") + "\n");
 			}
-			return("Door: heading for " + DoorName(state.RouteDoor) + " from side " + state.RouteSide + ", on its way to " + state.RouteTarget.ToString("F1") + "\n");
+			return("Door: heading for " + DoorName(state.RouteDoor) + " from side " + state.RouteSide + ", on its way to " + Coords.Of(state.RouteTarget, "F1") + "\n");
 		}
 
 		/// <summary>
@@ -1586,7 +1587,7 @@ namespace VikingVillages
 			DoorInfo info = GetInfo(state.RouteDoor);
 			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, state.RouteLane);
 			Vector3 position = viking.transform.position;
-			string text = ", the point before the door at " + near.ToString("F1") + ", " + Utils.DistanceXZ(position, near).ToString("F1") + "m off and " + (near.y - position.y).ToString("+0.0;-0.0") + "m up, the path there over any area ";
+			string text = ", the point before the door at " + Coords.Of(near, "F1") + ", " + Utils.DistanceXZ(position, near).ToString("F1") + "m off and " + (near.y - position.y).ToString("+0.0;-0.0") + "m up, the path there over any area ";
 			if (!SnappedPath(position, near, out NavMeshPathStatus status, out Vector3 reach))
 			{
 				way = "no path";
@@ -1598,7 +1599,7 @@ namespace VikingVillages
 				return(text + "whole");
 			}
 			way = "a path ending short";
-			return(text + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, near).ToString("F1") + "m off it");
+			return(text + "ending at " + Coords.Of(reach, "F1") + ", " + Utils.DistanceXZ(reach, near).ToString("F1") + "m off it");
 		}
 
 		/// <summary>
@@ -1756,10 +1757,10 @@ namespace VikingVillages
 			List<string> targets = new List<string>();
 			foreach (Vector3 each in state.LoopTargets)
 			{
-				targets.Add(each.ToString("F1"));
+				targets.Add(Coords.Of(each, "F1"));
 			}
 			Vector3 position = viking.transform.position;
-			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + target.ToString("F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (skip ? " - so its way there leaves the " + (info.Gate ? "gate" : "door, standing open,") + " out for " + LoopWindow.ToString("F0") + "s" : " - the door shut, so its way there still goes through it"));
+			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + Coords.Of(target, "F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (skip ? " - so its way there leaves the " + (info.Gate ? "gate" : "door, standing open,") + " out for " + LoopWindow.ToString("F0") + "s" : " - the door shut, so its way there still goes through it"));
 		}
 
 		/// <summary>
@@ -1803,14 +1804,14 @@ namespace VikingVillages
 						if (!pen)
 						{
 							Collider block = FirstBlock(inside + Vector3.up * height, point + Vector3.up * height, door, out Vector3 hit);
-							part += ", at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+							part += ", at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + Coords.Of(hit, "F1"));
 							continue;
 						}
 						int ends = DoorGeometry.PenSightEnds(inside, point, height, penEnds);
 						for (int i = 0; i < ends; i++)
 						{
 							Collider block = FirstBlock(inside + Vector3.up * height, penEnds[i], door, out Vector3 hit);
-							part += ", at " + height.ToString("F2") + "m" + ((i > 0) ? " level with the gate" : "") + " " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+							part += ", at " + height.ToString("F2") + "m" + ((i > 0) ? " level with the gate" : "") + " " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + Coords.Of(hit, "F1"));
 						}
 					}
 					parts.Add(part);
@@ -1837,12 +1838,12 @@ namespace VikingVillages
 			List<Vector3> path = new List<Vector3>();
 			if (!Pathfinding.instance.GetPath(state.CrossTo, target, path, Pathfinding.AgentType.Humanoid) || path.Count == 0)
 			{
-				return("no path from " + state.CrossTo.ToString("F1") + " past the door to the target");
+				return("no path from " + Coords.Of(state.CrossTo, "F1") + " past the door to the target");
 			}
 			bool whole = Pathfinding.instance.HavePath(state.CrossTo, target, Pathfinding.AgentType.Humanoid);
 			int back = DoorGeometry.BackOutCorner(info, state.CrossSide, path);
 			Vector3 end = path[path.Count - 1];
-			return((whole ? "a whole" : "only part of a") + " path from " + state.CrossTo.ToString("F1") + " past the door to the target, " + path.Count + " corners, " + ((back >= 0) ? "leading back through the doorway at corner " + (back + 1) + ", " + path[back].ToString("F1") : "not leading back through the doorway") + ", ending " + Utils.DistanceXZ(end, target).ToString("F1") + "m from the target at " + end.ToString("F1"));
+			return((whole ? "a whole" : "only part of a") + " path from " + Coords.Of(state.CrossTo, "F1") + " past the door to the target, " + path.Count + " corners, " + ((back >= 0) ? "leading back through the doorway at corner " + (back + 1) + ", " + Coords.Of(path[back], "F1") : "not leading back through the doorway") + ", ending " + Utils.DistanceXZ(end, target).ToString("F1") + "m from the target at " + Coords.Of(end, "F1"));
 		}
 
 		/// <summary>
@@ -1856,7 +1857,7 @@ namespace VikingVillages
 			Piece piece = block.GetComponentInParent<Piece>();
 			if (piece != null)
 			{
-				return(Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1"));
+				return(Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1"));
 			}
 			return(block.gameObject.name);
 		}
@@ -1868,7 +1869,7 @@ namespace VikingVillages
 		/// <returns>The name</returns>
 		private static string DoorName(Door door)
 		{
-			return((door != null) ? "the door at " + door.transform.position.ToString("F1") : "a door that's gone");
+			return((door != null) ? "the door at " + Coords.Of(door.transform.position, "F1") : "a door that's gone");
 		}
 
 		/// <summary>
@@ -2188,7 +2189,7 @@ namespace VikingVillages
 			state.LadderRouteTurns = 0;
 			Vector3 feet = viking.transform.position;
 			float along = LadderRuns.Along(link, feet, out float side);
-			Plugin.Log.LogInfo("Door route: " + TestLog.Name(viking, "F1") + " on the rungs of the run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + ", " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side, walking to " + target.ToString("F1") + ", turns from " + from + " to " + to + turns + " - " + string.Join("; ", routeNoteList));
+			Plugin.Log.LogInfo("Door route: " + TestLog.Name(viking, "F1") + " on the rungs of the run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + ", " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side, walking to " + Coords.Of(target, "F1") + ", turns from " + from + " to " + to + turns + " - " + string.Join("; ", routeNoteList));
 		}
 
 		/// <summary>
@@ -2245,7 +2246,7 @@ namespace VikingVillages
 			TestLog.Count("Ways in by a house's outer door, the rooms the target was seen in left out", "taken");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + target.ToString("F1") + " goes in by " + DoorName(door) + " - the doors of every room the target was seen in were left out of its way, and the floor inside this one reaches it while the ground outside doesn't");
+				Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " goes in by " + DoorName(door) + " - the doors of every room the target was seen in were left out of its way, and the floor inside this one reaches it while the ground outside doesn't");
 			}
 		}
 
@@ -2276,7 +2277,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "both its sides on another floor than the viking and its target");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + target.ToString("F1") + " on its own floor leaves out " + DoorName(room.Door) + " - the points either side of it, at " + front.ToString("F1") + " and " + back.ToString("F1") + ", are " + (front.y - position.y).ToString("+0.0;-0.0") + "m and " + (back.y - position.y).ToString("+0.0;-0.0") + "m up, on another floor, so it goes another way or the way its path goes");
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " on its own floor leaves out " + DoorName(room.Door) + " - the points either side of it, at " + Coords.Of(front, "F1") + " and " + Coords.Of(back, "F1") + ", are " + (front.y - position.y).ToString("+0.0;-0.0") + "m and " + (back.y - position.y).ToString("+0.0;-0.0") + "m up, on another floor, so it goes another way or the way its path goes");
 				}
 			}
 			return(true);
@@ -2358,7 +2359,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "the path leads back out");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
+					Plugin.Log.LogInfo("Door: the way to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the path from " + Coords.Of(inside, "F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
 				}
 			}
 			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, givenUp, age), Stamp = stamp });
@@ -2409,7 +2410,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "the path past it leads back in");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way out to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + past.ToString("F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
+					Plugin.Log.LogInfo("Door: the way out to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the path from " + Coords.Of(past, "F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
 				}
 			}
 			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, givenUp, age), Stamp = stamp });
@@ -2451,7 +2452,7 @@ namespace VikingVillages
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Vector3 next = ((own.Corners.Count > 1) ? own.Corners[1] : target);
-					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - its own path there, " + own.Corners.Count + " corners, the first after its start at " + next.ToString("F1") + ", leaves the room without going through it, so it walks out the way its path goes");
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - its own path there, " + own.Corners.Count + " corners, the first after its start at " + Coords.Of(next, "F1") + ", leaves the room without going through it, so it walks out the way its path goes");
 				}
 			}
 			return(true);
@@ -2603,7 +2604,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "no way down to the floor inside");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way out from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it below has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (position.y - reach.y).ToString("F1") + "m below it, so the vikings walk off the way their path goes");
+					Plugin.Log.LogInfo("Door: the way out from " + Coords.Of(position, "F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it below has no way up to there, the path from " + Coords.Of(inside, "F1") + " ending at " + Coords.Of(reach, "F1") + ", " + (position.y - reach.y).ToString("F1") + "m below it, so the vikings walk off the way their path goes");
 				}
 			}
 			downPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife), Viking = walker });
@@ -2639,7 +2640,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "no way up from the floor inside");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (target.y - reach.y).ToString("F1") + "m below it, so the vikings walk there the way their path goes, leaving the room when they're in it");
+					Plugin.Log.LogInfo("Door: the way to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it has no way up to there, the path from " + Coords.Of(inside, "F1") + " ending at " + Coords.Of(reach, "F1") + ", " + (target.y - reach.y).ToString("F1") + "m below it, so the vikings walk there the way their path goes, leaving the room when they're in it");
 				}
 			}
 			upPaths.Add(new BackPath { Door = room.Door, Target = target, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
@@ -2679,7 +2680,7 @@ namespace VikingVillages
 				TestLog.Count("Doors left out of the way, by why", "no way to the point before it on another floor");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way in from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the point before it at " + before.ToString("F1") + " is " + (before.y - position.y).ToString("+0.0;-0.0") + "m up, and the path there ends at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, before).ToString("F1") + "m off it, so the vikings go in another way");
+					Plugin.Log.LogInfo("Door: the way in from " + Coords.Of(position, "F1") + " leaves out " + DoorName(room.Door) + " - the point before it at " + Coords.Of(before, "F1") + " is " + (before.y - position.y).ToString("+0.0;-0.0") + "m up, and the path there ends at " + Coords.Of(reach, "F1") + ", " + Utils.DistanceXZ(reach, before).ToString("F1") + "m off it, so the vikings go in another way");
 				}
 			}
 			doorPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife), Viking = walker });
@@ -2831,7 +2832,7 @@ namespace VikingVillages
 			Vector3 point = DoorGeometry.SidePoint(info, side);
 			int hits = Village.EnclosedHits(point, out float reach);
 			bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
-			return("side " + side + " at " + point.ToString("F1") + (Village.InFarmPlot(point) ? " in a pen or field" : " in no pen or field") + ", " + hits + " of " + Village.EnclosureRays + " rays meeting something within " + reach.ToString("F1") + "m (" + Village.EnclosureHits + " needed), " + (Village.Roofed(point) ? "roofed" : "open to the sky") + ", " + (room ? "a room" : "no room"));
+			return("side " + side + " at " + Coords.Of(point, "F1") + (Village.InFarmPlot(point) ? " in a pen or field" : " in no pen or field") + ", " + hits + " of " + Village.EnclosureRays + " rays meeting something within " + reach.ToString("F1") + "m (" + Village.EnclosureHits + " needed), " + (Village.Roofed(point) ? "roofed" : "open to the sky") + ", " + (room ? "a room" : "no room"));
 		}
 
 		/// <summary>
@@ -2965,7 +2966,7 @@ namespace VikingVillages
 		private static string DescribeWayFrom(Vector3 inside, Vector3 spot, out bool whole)
 		{
 			whole = ReachesNear(inside, spot, out NavMeshPathStatus status, out Vector3 reach);
-			string from = "the path from " + inside.ToString("F1") + " to the spot ";
+			string from = "the path from " + Coords.Of(inside, "F1") + " to the spot ";
 			if (status == NavMeshPathStatus.PathInvalid)
 			{
 				return(from + "not found, with no navmesh within " + UpstairsSnap.ToString("F1") + "m of one of them or no path at all");
@@ -2974,7 +2975,7 @@ namespace VikingVillages
 			{
 				return(from + "whole");
 			}
-			return(from + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, spot).ToString("F1") + "m off it and " + (spot.y - reach.y).ToString("F1") + "m below it" + (whole ? ", near enough to reach it" : ""));
+			return(from + "ending at " + Coords.Of(reach, "F1") + ", " + Utils.DistanceXZ(reach, spot).ToString("F1") + "m off it and " + (spot.y - reach.y).ToString("F1") + "m below it" + (whole ? ", near enough to reach it" : ""));
 		}
 
 		/// <summary>
@@ -3032,7 +3033,7 @@ namespace VikingVillages
 			foreach (float height in SightHeights)
 			{
 				Collider block = FirstBlock(from + Vector3.up * height, to + Vector3.up * height, null, out Vector3 hit);
-				parts.Add("at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1")));
+				parts.Add("at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + Coords.Of(hit, "F1")));
 			}
 			return(string.Join(", ", parts));
 		}

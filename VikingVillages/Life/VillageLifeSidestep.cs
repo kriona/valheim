@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -128,7 +129,7 @@ namespace VikingVillages
 				string outcome;
 				if (found)
 				{
-					outcome = "steps to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off, first";
+					outcome = "steps to " + Coords.Of(step, "F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off, first";
 				}
 				else
 				{
@@ -139,11 +140,11 @@ namespace VikingVillages
 					}
 					else
 					{
-						string piece = "the " + ColliderName(pressed) + " it's pressed against at " + contact.ToString("F1") + ", the corner " + Utils.DistanceXZ(corner, contact).ToString("F2") + "m from it";
-						outcome += (slid ? "and slides round " + piece + ", to " + step.ToString("F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
+						string piece = "the " + ColliderName(pressed) + " it's pressed against at " + Coords.Of(contact, "F1") + ", the corner " + Utils.DistanceXZ(corner, contact).ToString("F2") + "m from it";
+						outcome += (slid ? "and slides round " + piece + ", to " + Coords.Of(step, "F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
 					}
 				}
-				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + target.ToString("F1") + ", its way to its path's corner at " + corner.ToString("F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
+				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", its way to its path's corner at " + Coords.Of(corner, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
 			}
 			if (!found && !slid)
 			{
@@ -169,7 +170,7 @@ namespace VikingVillages
 			string under;
 			if (Physics.Raycast(corner + Vector3.up * CornerAbove, Vector3.down, out RaycastHit hit, CornerAbove + CornerBelow, hopMask, QueryTriggerInteraction.Ignore))
 			{
-				under = "on the " + ColliderName(hit.collider) + " at " + hit.point.ToString("F1") + ", " + (corner.y - hit.point.y).ToString("F1") + "m below it";
+				under = "on the " + ColliderName(hit.collider) + " at " + Coords.Of(hit.point, "F1") + ", " + (corner.y - hit.point.y).ToString("F1") + "m below it";
 			}
 			else
 			{

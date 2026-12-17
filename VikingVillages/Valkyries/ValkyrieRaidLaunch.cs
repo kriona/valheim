@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -101,7 +102,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": " + sent + " Vikings of the Mistlands on valkyries set out from " + start.ToString("F0") + " for the " + raid + " raid at " + middle.ToString("F0") + ", " + Utils.DistanceXZ(start, middle).ToString("F0") + "m off");
+			Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": " + sent + " Vikings of the Mistlands on valkyries set out from " + Coords.Of(start) + " for the " + raid + " raid at " + Coords.Of(middle) + ", " + Utils.DistanceXZ(start, middle).ToString("F0") + "m off");
 			TestLog.Count("Events", "Valkyrie raid assists sent");
 			return(true);
 		}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -497,7 +498,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
-				return((raid ? "Raid, " : "Defending, ") + place + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
+				return((raid ? "Raid, " : "Defending, ") + place + " at " + Coords.Of(post) + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
 			}
 
 			/// <summary>

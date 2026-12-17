@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -223,13 +224,13 @@ namespace VikingVillages
 			if (AtCity(raid))
 			{
 				record.Set(StateKey, (int)State.None);
-				Plugin.Log.LogInfo(Name + ": the " + raid.m_name + " raid at " + raid.m_pos.ToString("F0") + " reaches a city, so the valkyries don't come");
+				Plugin.Log.LogInfo(Name + ": the " + raid.m_name + " raid at " + Coords.Of(raid.m_pos) + " reaches a city, so the valkyries don't come");
 				return;
 			}
 			float roll = Random.value;
 			bool happens = ValkyrieRaidRules.Happens(roll);
 			record.Set(StateKey, (int)(happens ? State.Waiting : State.None));
-			Plugin.Log.LogInfo(Name + ": the " + raid.m_name + " raid at " + raid.m_pos.ToString("F0") + " rolled " + EventRules.DescribeRoll(Name, ValkyrieRaidRules.Chance, roll));
+			Plugin.Log.LogInfo(Name + ": the " + raid.m_name + " raid at " + Coords.Of(raid.m_pos) + " rolled " + EventRules.DescribeRoll(Name, ValkyrieRaidRules.Chance, roll));
 			if (happens)
 			{
 				TestLog.Count("Events", "Valkyrie raid assists rolled");
@@ -302,7 +303,7 @@ namespace VikingVillages
 		{
 			askedToken = System.DateTime.UtcNow.Ticks;
 			askedAt = Time.time;
-			Plugin.Log.LogInfo(Name + ": asking " + name + "'s game to send the valkyries to the " + raid.m_name + " raid at " + raid.m_pos.ToString("F0"));
+			Plugin.Log.LogInfo(Name + ": asking " + name + "'s game to send the valkyries to the " + raid.m_name + " raid at " + Coords.Of(raid.m_pos));
 			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, askedToken, raid.m_name, raid.m_pos, raid.m_eventRange);
 		}
 
@@ -431,7 +432,7 @@ namespace VikingVillages
 			{
 				return(Name + ": no drake raid is on");
 			}
-			string text = Name + ": the " + raid.m_name + " raid is on at " + raid.m_pos.ToString("F0");
+			string text = Name + ": the " + raid.m_name + " raid is on at " + Coords.Of(raid.m_pos);
 			if (AtCity(raid))
 			{
 				return(text + ", reaching a city, so the valkyries don't come");

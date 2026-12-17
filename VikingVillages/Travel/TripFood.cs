@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 
 namespace VikingVillages
@@ -43,7 +44,7 @@ namespace VikingVillages
 			}
 			if (eaten > 0)
 			{
-				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings on their way to " + entry.Destination.ToString("F0") + " ate " + eaten + " foods along the road");
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings on their way to " + Coords.Of(entry.Destination) + " ate " + eaten + " foods along the road");
 			}
 		}
 

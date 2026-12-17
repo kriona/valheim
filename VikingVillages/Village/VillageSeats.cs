@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -107,7 +108,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			List<PieceRecord> built = Place(village, fire, logs, wanted);
 			VillageRecords.Add(village, built);
-			Plugin.Log.LogInfo("Placed " + built.Count + " sitting logs around the fire of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Placed " + built.Count + " sitting logs around the fire of the village at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>
@@ -190,7 +191,7 @@ namespace VikingVillages
 			float distance = SeatDistance(VillageLife.FireRing(fire, 0.5f), warmth, flames, halfLength);
 			float apart = halfLength * 2f + SeatGap;
 			List<Vector3> cooks = CookSpots(middle, flames);
-			Plugin.Log.LogInfo("Sitting logs go " + distance.ToString("F1") + "m from the fire at " + middle.ToString("F0") + ", its warmth reaching " + warmth.ToString("F1") + "m and its flames " + flames.ToString("F1") + "m, keeping " + CookRoom.ToString("F1") + "m from the " + cooks.Count + " spots its stations and cauldron are worked from");
+			Plugin.Log.LogInfo("Sitting logs go " + distance.ToString("F1") + "m from the fire at " + Coords.Of(middle) + ", its warmth reaching " + warmth.ToString("F1") + "m and its flames " + flames.ToString("F1") + "m, keeping " + CookRoom.ToString("F1") + "m from the " + cooks.Count + " spots its stations and cauldron are worked from");
 			float start = StartAngle(middle);
 			for (float step = 0f; step < 360f && built.Count < count; step += AngleStep)
 			{
@@ -215,7 +216,7 @@ namespace VikingVillages
 			}
 			if (built.Count < count)
 			{
-				Plugin.Log.LogInfo("Found room for " + built.Count + " of " + count + " sitting logs around the fire at " + middle.ToString("F0"));
+				Plugin.Log.LogInfo("Found room for " + built.Count + " of " + count + " sitting logs around the fire at " + Coords.Of(middle));
 			}
 			return(built);
 		}
@@ -374,7 +375,7 @@ namespace VikingVillages
 				}
 				if (instance.Key.GetLong(ZDOVars.s_creator, 0L) != 0L)
 				{
-					Plugin.Log.LogInfo("Left the sitting logs of the village at " + village.Farm.ToString("F0") + " where they are, since a player built one around its new fire");
+					Plugin.Log.LogInfo("Left the sitting logs of the village at " + Coords.Of(village.Farm) + " where they are, since a player built one around its new fire");
 					return;
 				}
 				logs.Add(instance.Key.GetPosition());
@@ -397,7 +398,7 @@ namespace VikingVillages
 				}
 			}
 			WriteTakeDowns(village, takeDowns);
-			Plugin.Log.LogInfo("Moving " + spots.Count + " sitting logs of the village at " + village.Farm.ToString("F0") + " to its new fire");
+			Plugin.Log.LogInfo("Moving " + spots.Count + " sitting logs of the village at " + Coords.Of(village.Farm) + " to its new fire");
 		}
 
 		/// <summary>

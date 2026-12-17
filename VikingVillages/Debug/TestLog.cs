@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Kriona.Areas;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -195,7 +196,7 @@ namespace VikingVillages
 			Vector3 at = ((village != null) ? village.Farm : position);
 			Heightmap.Biome biome = ((WorldGenerator.instance != null) ? WorldGenerator.instance.GetBiome(at) : Heightmap.Biome.None);
 			runAdopting = (village == null);
-			runVillage = ((village != null) ? VillageLabel(village) : "no village yet, started at " + position.ToString("F0"));
+			runVillage = ((village != null) ? VillageLabel(village) : "no village yet, started at " + Coords.Of(position));
 			runBiome = ((biome != Heightmap.Biome.None) ? biome.ToString() : "Unknown");
 			runStarted = DateTime.Now;
 			runStartedGame = GameTime();
@@ -388,7 +389,7 @@ namespace VikingVillages
 				text += " and " + Utils.DistanceXZ(middle, point).ToString("F0") + "m out on a circle reaching " + (RoundReach * zoneSize).ToString("F0") + "m";
 			}
 			Player player = Player.m_localPlayer;
-			text += ", from " + middle.ToString("F0") + ", the middle of the zone " + ((player != null) ? "of the player at " + player.transform.position.ToString("F0") : "this client runs around");
+			text += ", from " + Coords.Of(middle) + ", the middle of the zone " + ((player != null) ? "of the player at " + Coords.Of(player.transform.position) : "this client runs around");
 			return(text + "; " + DescribeWardArea(point, SquareReach(distance.NearSimulationDistance) * zoneSize) + "; " + DescribeCover(point));
 		}
 
@@ -441,7 +442,7 @@ namespace VikingVillages
 			}
 			float reach = radius + VillageSimulation.CoverMargin;
 			bool covered = VillageSimulation.CoversRun(point, ZNet.instance.GetReferencePosition(), ZDOMan.GetSessionID());
-			return("cover: " + PastOrInside(AreaCircles.DistanceXZ(middle, point) - reach) + " the " + reach.ToString("F0") + "m around the middle of the village the player is in, at " + middle.ToString("F0") + " - " + (covered ? "run here through it" : "not run through it"));
+			return("cover: " + PastOrInside(AreaCircles.DistanceXZ(middle, point) - reach) + " the " + reach.ToString("F0") + "m around the middle of the village the player is in, at " + Coords.Of(middle) + " - " + (covered ? "run here through it" : "not run through it"));
 		}
 
 		/// <summary>
@@ -452,7 +453,7 @@ namespace VikingVillages
 		internal static string VillageLabel(Village village)
 		{
 			string name = VillageNames.Get(village);
-			return(((name.Length > 0) ? name + " at " : "the village at ") + village.Farm.ToString("F0"));
+			return(((name.Length > 0) ? name + " at " : "the village at ") + Coords.Of(village.Farm));
 		}
 
 		/// <summary>
@@ -750,7 +751,7 @@ namespace VikingVillages
 			{
 				return("nothing");
 			}
-			return(Label(character) + " at " + character.transform.position.ToString(format));
+			return(Label(character) + " at " + Coords.Of(character.transform.position, format));
 		}
 
 		/// <summary>
@@ -877,7 +878,7 @@ namespace VikingVillages
 			}
 			float after = Mathf.Max(0f, character.GetHealth());
 			Count("Damage taken by vikings", SourceKey(hit), before - after);
-			life.NoteHit(Source(hit) + " at " + character.transform.position.ToString("F1") + ", " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + character.GetMaxHealth().ToString("F0"));
+			life.NoteHit(Source(hit) + " at " + Coords.Of(character.transform.position, "F1") + ", " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + character.GetMaxHealth().ToString("F0"));
 			if (hit.m_hitType == HitData.HitType.Fall && character is LivingVikingBody body)
 			{
 				life.LogFall(body.LastFall, before, after);
@@ -927,7 +928,7 @@ namespace VikingVillages
 				return;
 			}
 			string where = (village.Contains(position) ? " in" : " near");
-			Plugin.Log.LogInfo("Kill: " + Name(character) + where + " the village at " + village.Farm.ToString("F0") + " - " + cause);
+			Plugin.Log.LogInfo("Kill: " + Name(character) + where + " the village at " + Coords.Of(village.Farm) + " - " + cause);
 			Character killer = hit?.GetAttacker();
 			bool byViking = (killer != null && VikingCore.IsPlayerLikeViking(killer));
 			Count(byViking ? "Killed by vikings" : "Killed near villages by others", Utils.GetPrefabName(character.gameObject));
@@ -1037,7 +1038,7 @@ namespace VikingVillages
 				MonsterAI ai = character.GetBaseAI() as MonsterAI;
 				bool night = (ai != null && ai.DespawnInDay());
 				string where = (village.Contains(position) ? " in" : " near");
-				Plugin.Log.LogInfo("Zombie: " + Name(character) + " came" + where + " the village at " + village.Farm.ToString("F0") + " - " + starred + ", health " + character.GetHealth().ToString("F0") + "/" + character.GetMaxHealth().ToString("F0") + ", wielding " + ZombieWeapon(character) + ", armor " + character.GetBodyArmor().ToString("F0") + ", " + (night ? "a night spawn that leaves at dawn" : "not a night spawn, so it stays past dawn"));
+				Plugin.Log.LogInfo("Zombie: " + Name(character) + " came" + where + " the village at " + Coords.Of(village.Farm) + " - " + starred + ", health " + character.GetHealth().ToString("F0") + "/" + character.GetMaxHealth().ToString("F0") + ", wielding " + ZombieWeapon(character) + ", armor " + character.GetBodyArmor().ToString("F0") + ", " + (night ? "a night spawn that leaves at dawn" : "not a night spawn, so it stays past dawn"));
 				Count("Zombie vikings near villages", night ? "night spawns" : "not night spawns");
 			}
 		}
@@ -1076,7 +1077,7 @@ namespace VikingVillages
 					int vikings = village.Vikings().Count;
 					raids[farm] = new RaidWatch { StartedAt = Time.time, Vikings = vikings };
 					Count("Raids", "started");
-					Plugin.Log.LogWarning("Raid: started on the village at " + farm.ToString("F0") + ", with " + vikings + " vikings loaded - " + Flatten(VillageRaids.Describe(village)));
+					Plugin.Log.LogWarning("Raid: started on the village at " + Coords.Of(farm) + ", with " + vikings + " vikings loaded - " + Flatten(VillageRaids.Describe(village)));
 				}
 				else if (!on && raid != null)
 				{
@@ -1103,7 +1104,7 @@ namespace VikingVillages
 		{
 			raids.Remove(farm);
 			Count("Minutes", "in raids", (Time.time - raid.StartedAt) / 60f);
-			Plugin.Log.LogWarning("Raid: " + how + " on the village at " + farm.ToString("F0") + " after " + (Time.time - raid.StartedAt).ToString("F0") + "s - " + raid.VikingDeaths + " vikings died, " + raid.Kills + " creatures killed in or near it, " + vikings + " vikings loaded now, " + raid.Vikings + " at the start");
+			Plugin.Log.LogWarning("Raid: " + how + " on the village at " + Coords.Of(farm) + " after " + (Time.time - raid.StartedAt).ToString("F0") + "s - " + raid.VikingDeaths + " vikings died, " + raid.Kills + " creatures killed in or near it, " + vikings + " vikings loaded now, " + raid.Vikings + " at the start");
 		}
 
 		/// <summary>
@@ -1144,7 +1145,7 @@ namespace VikingVillages
 			SnapshotClock.Begin(villageParts);
 			foreach (Village village in Village.Loaded())
 			{
-				string line = "Snapshot of the village at " + village.Farm.ToString("F0") + ": " + DescribeVillage(village);
+				string line = "Snapshot of the village at " + Coords.Of(village.Farm) + ": " + DescribeVillage(village);
 				SnapshotClock.Switch(SnapshotClock.VillageWriting);
 				WriteInfo(line);
 				SnapshotClock.Switch(-1);
@@ -1258,7 +1259,7 @@ namespace VikingVillages
 			Vector3 position = player.transform.position;
 			Village village = Village.Find(position);
 			string near = ((village != null) ? ", " + Utils.DistanceXZ(position, village.Farm).ToString("F0") + "m from the middle of " + VillageLabel(village) : "");
-			return("the player at " + position.ToString("F0") + near);
+			return("the player at " + Coords.Of(position) + near);
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -148,7 +149,7 @@ namespace VikingVillages
 			kept[item] = Mathf.Max(0, had + count);
 			zdo.Set(StoreKey, Format(kept));
 			TestLog.Count("Boss drops in village stores", item + ((count > 0) ? " added" : " taken"), Mathf.Abs(count));
-			Plugin.Log.LogInfo("Boss drops: the village at " + zdo.GetPosition().ToString("F0") + ((count > 0) ? " keeps " + count + " more " : " takes " + (-count) + " ") + item + ", " + why + " - it has " + kept[item]);
+			Plugin.Log.LogInfo("Boss drops: the village at " + Coords.Of(zdo.GetPosition()) + ((count > 0) ? " keeps " + count + " more " : " takes " + (-count) + " ") + item + ", " + why + " - it has " + kept[item]);
 		}
 
 		/// <summary>

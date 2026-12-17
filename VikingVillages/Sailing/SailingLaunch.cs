@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -114,7 +115,7 @@ namespace VikingVillages
 			{
 				biome = SailingRules.RescueBiome(VikingGear.IndexOf(player.GetCurrentBiome()), Random.value);
 			}
-			Plugin.Log.LogInfo("Sailing: sending a ship to rescue " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Sailing: sending a ship to rescue " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position));
 			TestLog.Count("Events", "Sailing rescues asked for");
 			Begin(SailingEvent.Kind.Rescue, biome, 0L, player, SailingEvent.KnownCities);
 		}
@@ -132,7 +133,7 @@ namespace VikingVillages
 		{
 			if (!FindPass(player, out Vector3 pass))
 			{
-				Plugin.Log.LogInfo("Sailing: no water deep enough for a ship near " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + Retry(kind));
+				Plugin.Log.LogInfo("Sailing: no water deep enough for a ship near " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position) + Retry(kind));
 				Finish(kind, token, SailingEvent.Outcome.NoRoute);
 				return;
 			}
@@ -146,7 +147,7 @@ namespace VikingVillages
 				Cities = cities,
 				Route = SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
 			};
-			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(biome) + " from " + Traveler.HomeName(biome) + " is coming to " + player.GetPlayerName() + ", passing them at " + pass.ToString("F0") + " - planning its way to the edge of the world");
+			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(biome) + " from " + Traveler.HomeName(biome) + " is coming to " + player.GetPlayerName() + ", passing them at " + Coords.Of(pass) + " - planning its way to the edge of the world");
 		}
 
 		/// <summary>
@@ -202,7 +203,7 @@ namespace VikingVillages
 			sending = null;
 			if (!done.Route.Found)
 			{
-				Plugin.Log.LogInfo("Sailing: no way to the edge of the world from " + done.Pass.ToString("F0") + " after looking at " + done.Route.Looked + " squares of the sea" + Retry(done.Kind));
+				Plugin.Log.LogInfo("Sailing: no way to the edge of the world from " + Coords.Of(done.Pass) + " after looking at " + done.Route.Looked + " squares of the sea" + Retry(done.Kind));
 				Finish(done.Kind, done.Token, SailingEvent.Outcome.NoRoute);
 				return;
 			}
@@ -303,7 +304,7 @@ namespace VikingVillages
 			{
 				boat.Sailing.StartRescue(done.Player);
 			}
-			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(done.Biome) + " with " + ids.Count + " Vikings from " + Traveler.HomeName(done.Biome) + " set out from " + start.ToString("F0") + " to pass " + done.Player.GetPlayerName() + " at " + done.Pass.ToString("F0") + ", " + Vector3.Distance(start, done.Player.transform.position).ToString("F0") + "m from them, and sail " + way.Count + " legs to the edge of the world, in reach for about " + transit.ToString("F0") + "s");
+			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(done.Biome) + " with " + ids.Count + " Vikings from " + Traveler.HomeName(done.Biome) + " set out from " + Coords.Of(start) + " to pass " + done.Player.GetPlayerName() + " at " + Coords.Of(done.Pass) + ", " + Vector3.Distance(start, done.Player.transform.position).ToString("F0") + "m from them, and sail " + way.Count + " legs to the edge of the world, in reach for about " + transit.ToString("F0") + "s");
 			TestLog.Count("Events", "Sailing ships sent");
 			return(SailingEvent.Outcome.Sent);
 		}

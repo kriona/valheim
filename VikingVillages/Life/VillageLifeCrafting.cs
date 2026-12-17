@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -652,7 +653,7 @@ namespace VikingVillages
 			TestLog.Count("Stations worked from behind", Utils.GetPrefabName(station.gameObject));
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Station back: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") works at the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " from behind it, at " + behind.ToString("F1") + " with the navmesh " + behindOff.ToString("F2") + "m from it - the spot in front of it at " + ahead.ToString("F1") + " has no floor within " + StationFrontFloor.ToString("F0") + "m across and " + StationFrontRise.ToString("F1") + "m up or down");
+				Plugin.Log.LogInfo("Station back: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") works at the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " from behind it, at " + Coords.Of(behind, "F1") + " with the navmesh " + behindOff.ToString("F2") + "m from it - the spot in front of it at " + Coords.Of(ahead, "F1") + " has no floor within " + StationFrontFloor.ToString("F0") + "m across and " + StationFrontRise.ToString("F1") + "m up or down");
 			}
 		}
 
@@ -763,7 +764,7 @@ namespace VikingVillages
 		/// between them"</returns>
 		private string StationMissHow(Vector3 front, bool walkFailed, Collider blocker)
 		{
-			string spot = "the spot in front of it at " + front.ToString("F1");
+			string spot = "the spot in front of it at " + Coords.Of(front, "F1");
 			string off = Utils.DistanceXZ(front, transform.position).ToString("F1") + "m";
 			if (walkFailed)
 			{
@@ -775,7 +776,7 @@ namespace VikingVillages
 			}
 			Piece piece = blocker.GetComponentInParent<Piece>();
 			Vector3 at = ((piece != null) ? piece.transform.position : blocker.bounds.center);
-			return("it reached " + spot + ", " + off + " off, with the " + BlockerName(blocker) + " at " + at.ToString("F1") + " between them");
+			return("it reached " + spot + ", " + off + " off, with the " + BlockerName(blocker) + " at " + Coords.Of(at, "F1") + " between them");
 		}
 
 		/// <summary>
@@ -869,7 +870,7 @@ namespace VikingVillages
 				return;
 			}
 			TestLog.Count("Stations out of reach, by station", Utils.GetPrefabName(station.gameObject));
-			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it - " + VillageFurnishing.DescribeStationNavmesh(village, station));
+			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it - " + VillageFurnishing.DescribeStationNavmesh(village, station));
 		}
 
 		/// <summary>
@@ -899,7 +900,7 @@ namespace VikingVillages
 		/// station</returns>
 		private static string StationLeftNote(CraftingStation station)
 		{
-			return((station != null) ? ", leaving the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " it was walking to alone" : "");
+			return((station != null) ? ", leaving the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " it was walking to alone" : "");
 		}
 
 		/// <summary>

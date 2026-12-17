@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -178,7 +179,7 @@ namespace VikingVillages
 			}
 			StringBuilder text = new StringBuilder();
 			text.Append("Field: " + string.Join(", ", plot.Beds));
-			text.Append("\nAt: " + plot.Center.ToString("F1") + ", turned " + plot.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
+			text.Append("\nAt: " + Coords.Of(plot.Center, "F1") + ", turned " + plot.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
 			text.Append("\nSpots: " + spots.Count + " (" + seeds + " for seeds), " + growing + " growing, " + (spots.Count - growing) + " empty, " + untilled + " of them not tilled");
 			return(DebugText.Gray(text.ToString()));
 		}
@@ -230,7 +231,7 @@ namespace VikingVillages
 			}
 			StringBuilder text = new StringBuilder();
 			text.Append("Field: " + field.Crop + ", the city's");
-			text.Append("\nAt: " + field.Center.ToString("F1") + ", turned " + field.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
+			text.Append("\nAt: " + Coords.Of(field.Center, "F1") + ", turned " + field.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
 			text.Append("\nSpots: " + spots + " (" + seeds + " for seeds), " + growing + " growing, " + (spots - growing) + " empty, " + untilled + " of them not tilled");
 			text.Append("\nToday: " + ((ready >= 0) ? "quarter " + ready + " ready - " + readySpots + " spots, " + readyGrowing + " growing, " + (readySpots - readyGrowing) + " empty" : "its crops not planted yet"));
 			return(DebugText.Gray(text.ToString()));
@@ -276,7 +277,7 @@ namespace VikingVillages
 			}
 			StringBuilder text = new StringBuilder();
 			text.Append("Pen: " + pen.Animal + ((kind != null && kind.Calm) ? " (calm, kept while UntameableLivestock is on)" : ""));
-			text.Append("\nAt: " + pen.Center.ToString("F1") + ", turned " + pen.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
+			text.Append("\nAt: " + Coords.Of(pen.Center, "F1") + ", turned " + pen.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
 			text.Append("\nSpawners: " + spawners + " of " + FarmPens.SpawnerSpots(pen.Animal).Count);
 			text.Append("\nAnimals inside: " + animals + ", " + tamed + " tamed, " + livestock + " the village's livestock");
 			return(DebugText.Gray(text.ToString()));

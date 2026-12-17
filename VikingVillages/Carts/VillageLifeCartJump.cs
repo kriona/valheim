@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -90,7 +91,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "jumped out of a cart it stood in");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") stands in the cart at " + frame.position.ToString("F1") + " and jumps out over its side at " + side.ToString("F1") + ", " + top.ToString("F2") + "m high, toward " + toward.ToString("F1") + " - jump " + cartJumps + " of " + CartJumpsMax);
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") stands in the cart at " + Coords.Of(frame.position, "F1") + " and jumps out over its side at " + Coords.Of(side, "F1") + ", " + top.ToString("F2") + "m high, toward " + Coords.Of(toward, "F1") + " - jump " + cartJumps + " of " + CartJumpsMax);
 			}
 			return(true);
 		}
@@ -119,7 +120,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed out of a cart it couldn't jump out of");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " jumped " + CartJumpsMax + " times without getting out of the cart it stood in at " + feet.ToString("F1") + ", so it climbs out to " + down.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " jumped " + CartJumpsMax + " times without getting out of the cart it stood in at " + Coords.Of(feet, "F1") + ", so it climbs out to " + Coords.Of(down, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
 			}
 			return(true);
 		}

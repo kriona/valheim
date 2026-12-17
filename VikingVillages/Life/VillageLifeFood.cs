@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -226,7 +227,7 @@ namespace VikingVillages
 				TestLog.Count("Raw food left off the stations as work ends, by food", food);
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Cook: " + TestLog.Name(humanoid) + " puts no more " + food + " on " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " - its work ends in " + left.ToString("F0") + "s, and it takes " + conversion.m_cookTime.ToString("F0") + "s to cook");
+					Plugin.Log.LogInfo("Cook: " + TestLog.Name(humanoid) + " puts no more " + food + " on " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - its work ends in " + left.ToString("F0") + "s, and it takes " + conversion.m_cookTime.ToString("F0") + "s to cook");
 				}
 			}
 			return(false);

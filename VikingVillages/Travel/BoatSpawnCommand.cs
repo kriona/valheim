@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -161,7 +162,7 @@ namespace VikingVillages
 				}
 			}
 			boat.SetCrew(ids);
-			string message = "Spawned a " + TravelTime.BoatName(biome) + " moored at " + spot.ToString("F0") + " with " + ids.Count + " of its " + crew + " seats taken, out of " + boat.SeatCount + " laid out";
+			string message = "Spawned a " + TravelTime.BoatName(biome) + " moored at " + Coords.Of(spot) + " with " + ids.Count + " of its " + crew + " seats taken, out of " + boat.SeatCount + " laid out";
 			Plugin.Log.LogInfo("Boat: " + message);
 			args.Context.AddString(message);
 		}

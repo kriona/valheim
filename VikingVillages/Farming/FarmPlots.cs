@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -513,7 +514,7 @@ namespace VikingVillages
 				zdo.Set(PlotsKey, Write(plots));
 			}
 			string crops = string.Join(", ", plots.Select((Plot plot) => string.Join(" and ", plot.Beds)));
-			Plugin.Log.LogInfo("Planned " + plots.Count + " fields in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " crops: " + ((plots.Count > 0) ? crops : "no room for any"));
+			Plugin.Log.LogInfo("Planned " + plots.Count + " fields in the farm at " + Coords.Of(middle) + " for its " + wanted.Count + " crops: " + ((plots.Count > 0) ? crops : "no room for any"));
 		}
 
 		/// <summary>

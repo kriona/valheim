@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Areas;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -393,7 +394,7 @@ namespace VikingVillages
 			wasCovering = covering;
 			if (covering)
 			{
-				Plugin.Log.LogInfo("Covering: the player is in the village around " + middle.ToString("F0") + ", so this client runs everything loaded within " + (radius + CoverMargin).ToString("F0") + "m of its middle");
+				Plugin.Log.LogInfo("Covering: the player is in the village around " + Coords.Of(middle) + ", so this client runs everything loaded within " + (radius + CoverMargin).ToString("F0") + "m of its middle");
 			}
 			else
 			{

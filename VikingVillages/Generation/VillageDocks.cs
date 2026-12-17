@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -509,7 +510,7 @@ namespace VikingVillages
 			List<Vector3> leg = grid.FindPath(end, new VillagePaths.House { Center = toward });
 			if (leg == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find a path from the dock at " + plan.Landing.ToString("F0") + " to the rest of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find a path from the dock at " + Coords.Of(plan.Landing) + " to the rest of the village at " + Coords.Of(farm));
 			}
 			return(leg);
 		}
@@ -700,7 +701,7 @@ namespace VikingVillages
 		{
 			if (!MaterialsOf(VillageCooking.VillageBiome(village), out Materials materials) || !Footprint(materials.Floor, out Bounds floor) || !Footprint(materials.LongPole, out Bounds longPole) || !Footprint(materials.ShortPole, out Bounds shortPole))
 			{
-				Plugin.Log.LogWarning("Couldn't find the pieces for the dock of the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the pieces for the dock of the village at " + Coords.Of(village.Farm));
 				return;
 			}
 			Quaternion rotation = Quaternion.LookRotation(plan.Out);
@@ -725,7 +726,7 @@ namespace VikingVillages
 				}
 			}
 			VillageRecords.Add(village, placed);
-			Plugin.Log.LogInfo("Built a " + plan.Length.ToString("F0") + "m dock of " + materials.Floor + " on " + poles + " poles from " + plan.Landing.ToString("F0") + " out to the boat of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Built a " + plan.Length.ToString("F0") + "m dock of " + materials.Floor + " on " + poles + " poles from " + Coords.Of(plan.Landing) + " out to the boat of the village at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>

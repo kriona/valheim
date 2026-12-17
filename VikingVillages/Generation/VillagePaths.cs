@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -454,7 +455,7 @@ namespace VikingVillages
 			ZNetView view = ((generator != null) ? generator.GetComponent<ZNetView>() : null);
 			if (view == null || view.GetZDO() == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + farm.ToString("F0") + " to note its farmhouses for paths");
+				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + Coords.Of(farm) + " to note its farmhouses for paths");
 				return;
 			}
 			view.GetZDO().Set(HousesKey, Village.WriteHouses(houses));
@@ -474,7 +475,7 @@ namespace VikingVillages
 			ZNetView view = ((generator != null) ? generator.GetComponent<ZNetView>() : null);
 			if (view == null || view.GetZDO() == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + farm.ToString("F0") + " to leave it abandoned");
+				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + Coords.Of(farm) + " to leave it abandoned");
 				return;
 			}
 			view.GetZDO().Set(AbandonedKey, true);
@@ -571,7 +572,7 @@ namespace VikingVillages
 				watch.Stop();
 				if (watch.Elapsed.TotalMilliseconds >= TimingLogMin)
 				{
-					Plugin.Log.LogInfo("Timing: bridging the paths of the village at " + view.transform.position.ToString("F0") + " took " + watch.Elapsed.TotalMilliseconds.ToString("F0") + "ms");
+					Plugin.Log.LogInfo("Timing: bridging the paths of the village at " + Coords.Of(view.transform.position) + " took " + watch.Elapsed.TotalMilliseconds.ToString("F0") + "ms");
 				}
 			}
 		}
@@ -633,7 +634,7 @@ namespace VikingVillages
 				}
 				catch (System.Exception error)
 				{
-					Plugin.Log.LogWarning("Laying the paths of the village at " + layingFarm.ToString("F0") + " stopped short at " + layingStep + ": " + error);
+					Plugin.Log.LogWarning("Laying the paths of the village at " + Coords.Of(layingFarm) + " stopped short at " + layingStep + ": " + error);
 					more = false;
 				}
 			}
@@ -649,7 +650,7 @@ namespace VikingVillages
 			}
 			if (layingParts != null && layingParts.Milliseconds >= TimingLogMin)
 			{
-				Plugin.Log.LogInfo("Timing: laying the paths of the village at " + layingFarm.ToString("F0") + ", " + layingStep + " took " + layingParts.Describe() + ", in one frame");
+				Plugin.Log.LogInfo("Timing: laying the paths of the village at " + Coords.Of(layingFarm) + ", " + layingStep + " took " + layingParts.Describe() + ", in one frame");
 			}
 			layingParts = null;
 			if (more)
@@ -660,7 +661,7 @@ namespace VikingVillages
 			bool laid = (layingView != null && layingView.GetZDO() != null && layingView.GetZDO().GetBool(PathsLaidKey));
 			if (layingTotal >= TimingLogMin || laid)
 			{
-				Plugin.Log.LogInfo("Timing: " + (laid ? "laying" : "trying to lay") + " the paths of the village at " + layingFarm.ToString("F0") + " took " + layingTotal.ToString("F0") + "ms over " + layingFrames + " frames, the slowest " + StepTimer.Format(layingWorst) + " - " + layingTimer.Describe(layingTotal) + ((laid && SinceGenerated(layingFarm) >= 0f) ? ", " + SinceGenerated(layingFarm).ToString("F1") + "s after its farm was generated" : ""));
+				Plugin.Log.LogInfo("Timing: " + (laid ? "laying" : "trying to lay") + " the paths of the village at " + Coords.Of(layingFarm) + " took " + layingTotal.ToString("F0") + "ms over " + layingFrames + " frames, the slowest " + StepTimer.Format(layingWorst) + " - " + layingTimer.Describe(layingTotal) + ((laid && SinceGenerated(layingFarm) >= 0f) ? ", " + SinceGenerated(layingFarm).ToString("F1") + "s after its farm was generated" : ""));
 			}
 			layingView = null;
 			if (laid)
@@ -824,14 +825,14 @@ namespace VikingVillages
 			}
 			if (raised > 0)
 			{
-				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + farm.ToString("F0") + " in the " + biome + " out of the water");
+				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + Coords.Of(farm) + " in the " + biome + " out of the water");
 			}
 			// Tar cleared out of the village, like a tar pit's, leaves the hollow it lay in, which is filled in
 			if (tar.Count > 0)
 			{
 				int filled = grid.FillHollows(tar);
 				layingParts?.Lap("filling the tar's hollows");
-				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
+				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + Coords.Of(farm) + ", raising " + filled + " cells of the hollows they lay in");
 			}
 			// The ground around the blueprint buildings is fitted to their ground floors and doors, and under the raised
 			// ones to their stilts, before the paths are found, so they go by it, and what stands on it moves with it - the
@@ -845,13 +846,13 @@ namespace VikingVillages
 			layingParts?.Lap("fitting it to the stilts");
 			if (stilted > 0)
 			{
-				Plugin.Log.LogInfo("Fitted " + stilted + " cells of the ground of the village at " + farm.ToString("F0") + " to the stilts of its " + raisedGrounds.Count + " raised blueprint buildings");
+				Plugin.Log.LogInfo("Fitted " + stilted + " cells of the ground of the village at " + Coords.Of(farm) + " to the stilts of its " + raisedGrounds.Count + " raised blueprint buildings");
 			}
 			int fitted = grid.FitToFloors(groundFloors, floorDoors, outsideBlueprints);
 			layingParts?.Lap("fitting it to the floors");
 			if (fitted > 0)
 			{
-				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + farm.ToString("F0") + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
+				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + Coords.Of(farm) + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
 			}
 			// The dock was planned over the ground as it stood, so it's fitted again to the ground as it'll be
 			if (dock != null)
@@ -860,7 +861,7 @@ namespace VikingVillages
 				layingParts?.Lap("fitting the dock");
 				if (dock == null)
 				{
-					Plugin.Log.LogInfo("The dock of the village at " + farm.ToString("F0") + " no longer reaches its boat over the ground as it's reshaped, so it has none");
+					Plugin.Log.LogInfo("The dock of the village at " + Coords.Of(farm) + " no longer reaches its boat over the ground as it's reshaped, so it has none");
 				}
 			}
 			grid.Mark(blockers);
@@ -894,7 +895,7 @@ namespace VikingVillages
 				List<Vector3> leg = grid.FindPath(houses[edge.Key], houses[edge.Value]);
 				if (leg == null)
 				{
-					Plugin.Log.LogWarning("Couldn't find a path between the houses at " + houses[edge.Key].Center.ToString("F0") + " and " + houses[edge.Value].Center.ToString("F0"));
+					Plugin.Log.LogWarning("Couldn't find a path between the houses at " + Coords.Of(houses[edge.Key].Center) + " and " + Coords.Of(houses[edge.Value].Center));
 					continue;
 				}
 				bridges.AddRange(grid.FindBridges(leg));
@@ -915,7 +916,7 @@ namespace VikingVillages
 				List<Vector3> link = grid.FindPath(own, neighbor);
 				if (link == null)
 				{
-					Plugin.Log.LogWarning("Couldn't find a path from the village at " + farm.ToString("F0") + " to the one at " + neighbor.Center.ToString("F0"));
+					Plugin.Log.LogWarning("Couldn't find a path from the village at " + Coords.Of(farm) + " to the one at " + Coords.Of(neighbor.Center));
 					continue;
 				}
 				bridges.AddRange(grid.FindBridges(link));
@@ -943,7 +944,7 @@ namespace VikingVillages
 				}
 				flatten = true;
 				TestLog.Count("Troubles", "village bonfire on leveled ground with no open ground left");
-				Plugin.Log.LogWarning("Found no open ground for a bonfire near " + farm.ToString("F0") + ", so it's built at " + fireSpot.ToString("F1") + ", " + Utils.DistanceXZ(fireSpot, farm).ToString("F1") + "m out, on ground leveled for it. Ground ruled out, " + why);
+				Plugin.Log.LogWarning("Found no open ground for a bonfire near " + Coords.Of(farm) + ", so it's built at " + Coords.Of(fireSpot, "F1") + ", " + Utils.DistanceXZ(fireSpot, farm).ToString("F1") + "m out, on ground leveled for it. Ground ruled out, " + why);
 			}
 			yield return(true);
 			layingStep = "finding the sites and lights";
@@ -1041,7 +1042,7 @@ namespace VikingVillages
 				Paint(legs);
 				foreach (Vector3 neighbor in linked)
 				{
-					Plugin.Log.LogInfo("Laid a path from the village at " + farm.ToString("F0") + " to the farmhouse at " + neighbor.ToString("F0"));
+					Plugin.Log.LogInfo("Laid a path from the village at " + Coords.Of(farm) + " to the farmhouse at " + Coords.Of(neighbor));
 				}
 				layingParts?.Lap("painting the paths");
 				built = BuildBridges(farm, bridges, BridgePieceAt(farm));
@@ -1115,7 +1116,7 @@ namespace VikingVillages
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)
 			FarmSupport.NoteLaid(zdo);
-			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces and across the insides of " + insides + " blueprint buildings, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
+			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + Coords.Of(farm) + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces and across the insides of " + insides + " blueprint buildings, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
 		}
 
 		/// <summary>
@@ -1211,7 +1212,7 @@ namespace VikingVillages
 				}
 				removed++;
 			}
-			Plugin.Log.LogWarning("Found no ground for a bonfire near " + farm.ToString("F0") + ", even leveled, so the farm stays abandoned - took away its " + removed + " vikings. Ground ruled out, " + why);
+			Plugin.Log.LogWarning("Found no ground for a bonfire near " + Coords.Of(farm) + ", even leveled, so the farm stays abandoned - took away its " + removed + " vikings. Ground ruled out, " + why);
 		}
 
 		/// <summary>

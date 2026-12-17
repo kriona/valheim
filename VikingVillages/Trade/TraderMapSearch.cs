@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -211,7 +212,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					Plugin.Log.LogWarning("Trader: " + camp.Name + " at " + camp.Place.ToString("F0") + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
+					Plugin.Log.LogWarning("Trader: " + camp.Name + " at " + Coords.Of(camp.Place) + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
 				}
 				if (ZRoutedRpc.instance != null)
 				{

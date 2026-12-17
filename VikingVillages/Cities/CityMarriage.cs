@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -153,7 +154,7 @@ namespace VikingVillages
 			{
 				village.Adopt(mover, house.Value);
 			}
-			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", " + CityProfessions.NameWithArticle(CityProfessions.Of(mover)) +", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house at " + house.Value.Center.ToString("F0") : ""));
+			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", " + CityProfessions.NameWithArticle(CityProfessions.Of(mover)) +", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house at " + Coords.Of(house.Value.Center) : ""));
 		}
 
 		/// <summary>

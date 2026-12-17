@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -300,7 +301,7 @@ namespace VikingVillages
 				int prefab = instance.Key.GetPrefab();
 				if (instance.Value != null && (CityAnchor.IsAnchor(prefab) || CityAnchor.IsLayout(prefab)) && instance.Value.IsOwner() && !CityBuilder.IsBuilt(instance.Key))
 				{
-					why = "it's building the city at " + instance.Key.GetPosition().ToString("F0");
+					why = "it's building the city at " + Coords.Of(instance.Key.GetPosition());
 					return(false);
 				}
 			}
@@ -429,11 +430,11 @@ namespace VikingVillages
 			if (request.City)
 			{
 				job.Reply(request, found);
-				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " for " + Describe(request) + ", so it's joined to it now, and the village is set up once no portal waits on its village being found");
+				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + Coords.Of(found.Destination) + " for " + Describe(request) + ", so it's joined to it now, and the village is set up once no portal waits on its village being found");
 			}
 			else
 			{
-				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " for " + Describe(request) + ", which is joined to it once it's set up");
+				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + Coords.Of(found.Destination) + " for " + Describe(request) + ", which is joined to it once it's set up");
 			}
 			Queue(new Setup { Key = working, Request = request, Reply = (request.City ? null : job.Reply), Answer = found });
 		}
@@ -633,7 +634,7 @@ namespace VikingVillages
 		/// <returns>The words</returns>
 		private static string Names(Setup setup)
 		{
-			return(setup.Answer.DestinationName + " at " + setup.Answer.Destination.ToString("F0"));
+			return(setup.Answer.DestinationName + " at " + Coords.Of(setup.Answer.Destination));
 		}
 
 		/// <summary>
@@ -659,7 +660,7 @@ namespace VikingVillages
 		/// <returns>The words</returns>
 		private static string Describe(VillagePortals.Request request)
 		{
-			return(request.City ? ("the " + request.Biome + " hub portal of the city at " + request.Farm.ToString("F0")) : ("the portal of the village at " + request.Farm.ToString("F0")));
+			return(request.City ? ("the " + request.Biome + " hub portal of the city at " + Coords.Of(request.Farm)) : ("the portal of the village at " + Coords.Of(request.Farm)));
 		}
 
 		/// <summary>

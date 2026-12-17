@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -211,7 +212,7 @@ namespace VikingVillages
 						SayTo(player, SailingSpeech.Welcome);
 					}
 					nextTalk = Time.time + Random.Range(TalkMin, TalkMax);
-					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " came aboard " + boat.Key + " at " + transform.position.ToString("F0"));
+					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " came aboard " + boat.Key + " at " + Coords.Of(transform.position));
 					TestLog.Count("Events", "Sailing players aboard");
 				}
 			}
@@ -220,7 +221,7 @@ namespace VikingVillages
 				if (player != null && !now.Contains(player) && LettingOff && !player.IsDead())
 				{
 					SayTo(player, SailingSpeech.Luck);
-					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " got off " + boat.Key + " at " + transform.position.ToString("F0"));
+					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " got off " + boat.Key + " at " + Coords.Of(transform.position));
 					TestLog.Count("Events", "Sailing players let off");
 				}
 			}
@@ -384,7 +385,7 @@ namespace VikingVillages
 					zdo.Set(DivertKey, from);
 					zdo.Set(LandStopKey, stop);
 					landPoints = null;
-					Plugin.Log.LogInfo("Sailing: the last land on " + boat.Key + "'s way the players on board are safe in, up to " + Traveler.HomeName(safe) + ", is off " + stop.ToString("F0") + ", turned for at " + from.ToString("F0"));
+					Plugin.Log.LogInfo("Sailing: the last land on " + boat.Key + "'s way the players on board are safe in, up to " + Traveler.HomeName(safe) + ", is off " + Coords.Of(stop) + ", turned for at " + Coords.Of(from));
 					return;
 				}
 			}
@@ -510,7 +511,7 @@ namespace VikingVillages
 			stopNext = 1;
 			onWay = null;
 			emptySince = -1f;
-			Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + transform.position.ToString("F0") + " turns to stop at " + stop.ToString("F0") + " and let players off");
+			Plugin.Log.LogInfo("Sailing: " + boat.Key + " at " + Coords.Of(transform.position) + " turns to stop at " + Coords.Of(stop) + " and let players off");
 		}
 
 		/// <summary>
@@ -606,7 +607,7 @@ namespace VikingVillages
 			}
 			if (!stopWay.Found)
 			{
-				Plugin.Log.LogInfo("Sailing: " + boat.Key + " found no way to stop at " + stop.ToString("F0") + ", and sails on");
+				Plugin.Log.LogInfo("Sailing: " + boat.Key + " found no way to stop at " + Coords.Of(stop) + ", and sails on");
 				EndStop();
 				return;
 			}
@@ -616,7 +617,7 @@ namespace VikingVillages
 			{
 				zdo.Set(StoppedAtKey, NetTime.Now());
 				SayTo(PlayerAboard(), SailingSpeech.Ashore);
-				Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped at " + transform.position.ToString("F0") + ", " + distance.ToString("F1") + "m from where it stops, to let players off");
+				Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped at " + Coords.Of(transform.position) + ", " + distance.ToString("F1") + "m from where it stops, to let players off");
 				boat.SteerTo(dt, stop, Ship.Speed.Stop);
 				return;
 			}

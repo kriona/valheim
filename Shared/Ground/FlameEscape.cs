@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace Kriona.Ground
@@ -242,7 +243,7 @@ namespace Kriona.Ground
 				escape.Heading = heading;
 				escape.MoveFrom = position;
 				escape.MoveAt = Time.time;
-				Logged?.Invoke(character, who, middle, reach, "is blocked running from the flames, so it turns along their edge toward " + spot.ToString("F1"), "turned along the edge");
+				Logged?.Invoke(character, who, middle, reach, "is blocked running from the flames, so it turns along their edge toward " + Coords.Of(spot, "F1"), "turned along the edge");
 				return(true);
 			}
 			escape.Running = false;

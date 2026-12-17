@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Areas;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -482,14 +483,14 @@ namespace VikingVillages
 			{
 				if (!HasVillage(before.Excluded, circle.Key))
 				{
-					Plugin.Log.LogInfo("Wards: the wards this game reaches would run only part of the village around " + circle.Key.ToString("F0") + ", " + circle.Value.ToString("F0") + "m from its middle to its edge, so they leave all of it out");
+					Plugin.Log.LogInfo("Wards: the wards this game reaches would run only part of the village around " + Coords.Of(circle.Key) + ", " + circle.Value.ToString("F0") + "m from its middle to its edge, so they leave all of it out");
 				}
 			}
 			foreach (KeyValuePair<Vector3, float> circle in before.Excluded)
 			{
 				if (!HasVillage(area.Excluded, circle.Key))
 				{
-					Plugin.Log.LogInfo("Wards: the wards this game reaches no longer leave out the village around " + circle.Key.ToString("F0") + " - they run all of it or none");
+					Plugin.Log.LogInfo("Wards: the wards this game reaches no longer leave out the village around " + Coords.Of(circle.Key) + " - they run all of it or none");
 				}
 			}
 		}

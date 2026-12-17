@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -225,7 +226,7 @@ namespace VikingVillages
 			}
 			Take(viking, cart);
 			CartHitch.Hitch(cart, puller, -puller.transform.forward);
-			Plugin.Log.LogInfo("Cart: " + TestLog.Name(viking) + " came back into the world at " + puller.transform.position.ToString("F0") + " with its cart, holding " + cart.m_container.GetInventory().NrOfItems() + " stacks");
+			Plugin.Log.LogInfo("Cart: " + TestLog.Name(viking) + " came back into the world at " + Coords.Of(puller.transform.position) + " with its cart, holding " + cart.m_container.GetInventory().NrOfItems() + " stacks");
 			return(cart);
 		}
 
@@ -283,7 +284,7 @@ namespace VikingVillages
 				return(null);
 			}
 			VillageCarts.Adopt(village, cart);
-			Plugin.Log.LogInfo("Cart: " + TestLog.Name(viking) + " brought a cart holding " + cart.m_container.GetInventory().NrOfItems() + " stacks into the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Cart: " + TestLog.Name(viking) + " brought a cart holding " + cart.m_container.GetInventory().NrOfItems() + " stacks into the village at " + Coords.Of(village.Farm));
 			return(cart);
 		}
 	}

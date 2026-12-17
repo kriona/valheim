@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -204,7 +205,7 @@ namespace VikingVillages
 			NoteTexts(village, standing);
 			if (put > 0 || slid > 0 || leftovers > 0 || unnoted > 0 || renamed > 0)
 			{
-				Plugin.Log.LogInfo("Put up " + put + " signs in the village at " + village.Farm.ToString("F0") + ", sliding " + slid + " clear of the posts through them, taking away " + leftovers + " blank signposts left by signs and " + unnoted + " noted among its pieces, and renaming " + renamed + " that named a village its portals lead to");
+				Plugin.Log.LogInfo("Put up " + put + " signs in the village at " + Coords.Of(village.Farm) + ", sliding " + slid + " clear of the posts through them, taking away " + leftovers + " blank signposts left by signs and " + unnoted + " noted among its pieces, and renaming " + renamed + " that named a village its portals lead to");
 			}
 		}
 

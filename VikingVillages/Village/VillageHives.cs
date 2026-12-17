@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -200,7 +201,7 @@ namespace VikingVillages
 				piece.m_placeEffect.Create(spot, rotation, instance.transform);
 			}
 			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = HiveHash, Position = spot, Rotation = rotation, Wood = VillageRecords.WoodCost(HiveHash) } });
-			Plugin.Log.LogInfo("A viking built a beehive at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("A viking built a beehive at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(village.Farm));
 		}
 	}
 }

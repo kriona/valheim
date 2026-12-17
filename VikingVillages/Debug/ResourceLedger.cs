@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -84,7 +85,7 @@ namespace VikingVillages
 			Vector2Int key = new Vector2Int(Mathf.RoundToInt(village.Farm.x), Mathf.RoundToInt(village.Farm.z));
 			if (!tallies.TryGetValue(key, out ResourceTally tally))
 			{
-				tally = new ResourceTally { Label = "the village at " + village.Farm.ToString("F0") };
+				tally = new ResourceTally { Label = "the village at " + Coords.Of(village.Farm) };
 				tallies[key] = tally;
 			}
 			return(tally);

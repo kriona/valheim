@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -734,7 +735,7 @@ namespace VikingVillages
 				if (cleared != null)
 				{
 					GameObject found = ZNetScene.instance.GetPrefab(prefab);
-					cleared.Add(found.name + " at " + zdo.GetPosition().ToString("F1"));
+					cleared.Add(found.name + " at " + Coords.Of(zdo.GetPosition(), "F1"));
 				}
 				ZNetView view = ZNetScene.instance.FindInstance(zdo);
 				if (view != null)

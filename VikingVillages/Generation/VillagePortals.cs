@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -543,7 +544,7 @@ namespace VikingVillages
 				zdo.Set(PendingKey, false);
 				if (!answer.Found)
 				{
-					Plugin.Log.LogInfo("Portal: found no village for the portal " + zdo.GetString(LinkTagKey) + " of the village at " + farm.ToString("F0") + " to lead to, so it leads nowhere");
+					Plugin.Log.LogInfo("Portal: found no village for the portal " + zdo.GetString(LinkTagKey) + " of the village at " + Coords.Of(farm) + " to lead to, so it leads nowhere");
 					return;
 				}
 				zdo.Set(LinkTagKey, answer.Tag);
@@ -556,7 +557,7 @@ namespace VikingVillages
 					Name(portal.gameObject, answer.Tag, farm, answer.Destination);
 					NoteSign(zdo, farm, portal.gameObject, answer.DestinationName);
 				}
-				Plugin.Log.LogInfo("Portal: joined the portal of the village at " + farm.ToString("F0") + " to " + answer.DestinationName + " at " + answer.Destination.ToString("F0") + ", naming it " + answer.Tag + ((portal == null) ? " - it's down, so its vikings build it back with that name" : ""));
+				Plugin.Log.LogInfo("Portal: joined the portal of the village at " + Coords.Of(farm) + " to " + answer.DestinationName + " at " + Coords.Of(answer.Destination) + ", naming it " + answer.Tag + ((portal == null) ? " - it's down, so its vikings build it back with that name" : ""));
 				return;
 			}
 			if (!PortalVillageQueue.Ready || !HomeName(zdo, farm, out string name))
@@ -698,7 +699,7 @@ namespace VikingVillages
 			List<Vector3> leg = grid.FindPath(from, target);
 			if (leg == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find a path from the portal at " + spot.ToString("F0") + " to the rest of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find a path from the portal at " + Coords.Of(spot) + " to the rest of the village at " + Coords.Of(farm));
 			}
 			return(new Site { Spot = spot, Flatten = flatten, Rotation = Quaternion.LookRotation(forward), Leg = leg });
 		}
@@ -721,13 +722,13 @@ namespace VikingVillages
 		{
 			if (site == null)
 			{
-				Plugin.Log.LogWarning("Found no open ground for the portal " + plan.Tag + " near " + farm.ToString("F0") + ((plan.Waiting != null) ? ", so it stays at the farm's middle" : ", so the village has none"));
+				Plugin.Log.LogWarning("Found no open ground for the portal " + plan.Tag + " near " + Coords.Of(farm) + ((plan.Waiting != null) ? ", so it stays at the farm's middle" : ", so the village has none"));
 				return;
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab(plan.Prefab);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + plan.Prefab + " prefab to put up the village's portal near " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + plan.Prefab + " prefab to put up the village's portal near " + Coords.Of(farm));
 				return;
 			}
 			if (site.Flatten)
@@ -751,7 +752,7 @@ namespace VikingVillages
 			{
 				generator.Set(PendingKey, true);
 			}
-			Plugin.Log.LogInfo("Put up the portal " + plan.Tag + " at " + site.Spot.ToString("F1") + (site.Flatten ? " on ground flattened for it" : "") + " in the village at " + farm.ToString("F0") + (plan.Pending ? ", leading nowhere until the village on its other side is set up" : ", leading to the village at " + plan.Other.ToString("F0")) + ((site.Leg != null) ? ", with a path to the village's paths" : ""));
+			Plugin.Log.LogInfo("Put up the portal " + plan.Tag + " at " + Coords.Of(site.Spot, "F1") + (site.Flatten ? " on ground flattened for it" : "") + " in the village at " + Coords.Of(farm) + (plan.Pending ? ", leading nowhere until the village on its other side is set up" : ", leading to the village at " + Coords.Of(plan.Other)) + ((site.Leg != null) ? ", with a path to the village's paths" : ""));
 		}
 
 		/// <summary>

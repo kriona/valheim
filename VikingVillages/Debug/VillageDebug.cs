@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -73,8 +74,8 @@ namespace VikingVillages
 			StringBuilder text = new StringBuilder();
 			// The zones go largest first, so the first is the farm's fenced ground or its biggest house
 			int count = village.Zones.Count;
-			string largest = ((count > 0) ? ", the largest " + village.Zones[0].Radius.ToString("F0") + "m at " + village.Zones[0].Center.ToString("F0") : "");
-			text.Append("Village at " + village.Farm.ToString("F0") + ", " + village.Radius.ToString("F0") + "m around all of it - " + ((count == 1) ? "1 zone" : count + " zones") + largest + "\n");
+			string largest = ((count > 0) ? ", the largest " + village.Zones[0].Radius.ToString("F0") + "m at " + Coords.Of(village.Zones[0].Center) : "");
+			text.Append("Village at " + Coords.Of(village.Farm) + ", " + village.Radius.ToString("F0") + "m around all of it - " + ((count == 1) ? "1 zone" : count + " zones") + largest + "\n");
 			text.Append("Owner: " + (village.IsOwner() ? "this client" : "another client") + "\n");
 			if (village.IsCity())
 			{

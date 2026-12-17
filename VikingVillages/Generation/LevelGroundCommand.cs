@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Splatform;
 using UnityEngine;
 
@@ -166,7 +167,7 @@ namespace VikingVillages
 				kinds.Add(kind.Value + " " + kind.Key);
 			}
 			int side = reach * 2;
-			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " stone floors laid" : "");
+			string message = "Leveled " + side + " by " + side + " meters around " + Coords.Of(center) + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " stone floors laid" : "");
 			if (stopped > 0)
 			{
 				message += ". " + stopped + " ground points were more than " + LevelGroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";

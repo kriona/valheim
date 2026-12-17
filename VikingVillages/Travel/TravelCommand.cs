@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -176,7 +177,7 @@ namespace VikingVillages
 				}
 				sent++;
 			}
-			string message = sent + " vikings set out for " + ((answer.Name.Length > 0) ? answer.Spoken() : "the village") + " at " + answer.Destination.ToString("F0") + ", " + answer.Length.ToString("F0") + "m and " + answer.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(answer.Road) + (sim ? ", off the world" : "");
+			string message = sent + " vikings set out for " + ((answer.Name.Length > 0) ? answer.Spoken() : "the village") + " at " + Coords.Of(answer.Destination) + ", " + answer.Length.ToString("F0") + "m and " + answer.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(answer.Road) + (sim ? ", off the world" : "");
 			Plugin.Log.LogInfo("Travel command: " + message);
 			TestLog.Count("Travel", "groups sent by the travel command");
 			if (player != null)

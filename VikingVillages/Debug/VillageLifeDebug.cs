@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -28,7 +29,7 @@ namespace VikingVillages
 				return(text.ToString());
 			}
 			ZDO zdo = nview.GetZDO();
-			text.Append("Village: " + village.Farm.ToString("F0") + ", home " + zdo.GetVec3(Village.HomeKey, Vector3.zero).ToString("F0") + "\n");
+			text.Append("Village: " + Coords.Of(village.Farm) + ", home " + Coords.Of(zdo.GetVec3(Village.HomeKey, Vector3.zero)) + "\n");
 			if (job != null)
 			{
 				text.Append("Job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s\n");

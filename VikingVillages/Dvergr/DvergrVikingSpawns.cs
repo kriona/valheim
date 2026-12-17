@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -174,7 +175,7 @@ namespace VikingVillages
 			nearSince.Remove(location);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Dvergr outpost at " + center.ToString("F0") + " hired " + hired + " dvergr vikings, with " + dvergr.Count + " dvergr there");
+				Plugin.Log.LogInfo("Dvergr outpost at " + Coords.Of(center) + " hired " + hired + " dvergr vikings, with " + dvergr.Count + " dvergr there");
 			}
 		}
 
@@ -259,7 +260,7 @@ namespace VikingVillages
 			Spawn(spawnPoint, 0f, Mathf.Max(SpreadMax, critter.m_groupRadius), SpawnSystem.GetLevelUpChance(spawnPoint, critter), false);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Dvergr patrol at " + spawnPoint.ToString("F0") + " spawned with a dvergr viking");
+				Plugin.Log.LogInfo("Dvergr patrol at " + Coords.Of(spawnPoint) + " spawned with a dvergr viking");
 			}
 		}
 

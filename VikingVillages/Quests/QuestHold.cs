@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -77,7 +78,7 @@ namespace VikingVillages
 				waitedOut.Add(enemyId);
 				if (!hold.WaitedOut.Contains(enemyId))
 				{
-					Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " no longer waits on " + VillageQuests.EnemyPhrase(village, enemy) + " - after no one outside its walls for " + (now - since).ToString("F0") + "s");
+					Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " no longer waits on " + VillageQuests.EnemyPhrase(village, enemy) + " - after no one outside its walls for " + (now - since).ToString("F0") + "s");
 					TestLog.Count("Quests", "enemy after no one outside the walls waited out");
 				}
 			}

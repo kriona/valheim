@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1404,7 +1405,7 @@ namespace VikingVillages
 				viking.EquipWeapon();
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Hold off: " + LogName() + " holds " + TestLog.Name(monster) + " at " + monster.transform.position.ToString("F0") + " off behind its " + ((blockShield != null) ? TestLog.ItemName(blockShield) : "shield") + ", able to take " + ownBlockHits.ToString("F0") + " of its blocked hits - " + LogDoing());
+					Plugin.Log.LogInfo("Hold off: " + LogName() + " holds " + TestLog.Name(monster) + " at " + Coords.Of(monster.transform.position) + " off behind its " + ((blockShield != null) ? TestLog.ItemName(blockShield) : "shield") + ", able to take " + ownBlockHits.ToString("F0") + " of its blocked hits - " + LogDoing());
 					TestLog.Count("Held tough monsters off behind a shield", Utils.GetPrefabName(monster.gameObject));
 				}
 			}
@@ -1480,8 +1481,8 @@ namespace VikingVillages
 		/// <param name="monster">The monster</param>
 		private void LogCover(Character monster)
 		{
-			string where = (hasShelterSpot ? "runs for cover at " + shelterSpot.ToString("F1") : "has nowhere to run, so it stands where it is");
-			Plugin.Log.LogInfo("Cover: " + LogName() + " takes cover from " + TestLog.Name(monster) + " at " + monster.transform.position.ToString("F0") + " and " + where + " - " + LogDoing());
+			string where = (hasShelterSpot ? "runs for cover at " + Coords.Of(shelterSpot, "F1") : "has nowhere to run, so it stands where it is");
+			Plugin.Log.LogInfo("Cover: " + LogName() + " takes cover from " + TestLog.Name(monster) + " at " + Coords.Of(monster.transform.position) + " and " + where + " - " + LogDoing());
 			TestLog.Count("Took cover from tough monsters", "ran for cover");
 		}
 

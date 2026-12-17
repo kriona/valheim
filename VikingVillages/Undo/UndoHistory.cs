@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -437,7 +438,7 @@ namespace VikingVillages
 			if (Heightmap.FindHeightmap(ground.Center) == null)
 			{
 				result = Result.Kept;
-				return("The ground leveled at " + ground.Center.ToString("F0") + " is too far away to level again - come nearer");
+				return("The ground leveled at " + Coords.Of(ground.Center) + " is too far away to level again - come nearer");
 			}
 			result = Result.Done;
 			string message = LevelGroundCommand.Level(player, ground.Center, ground.Reach, ground.Floor, out GroundUndo again);
@@ -464,10 +465,10 @@ namespace VikingVillages
 				if (ZDOMan.instance.GetZDO(step.Piece) != null)
 				{
 					result = Result.Kept;
-					return("The " + step.Name + " " + what + " at " + step.Position.ToString("F0") + " is too far away to take down - come nearer");
+					return("The " + step.Name + " " + what + " at " + Coords.Of(step.Position) + " is too far away to take down - come nearer");
 				}
 				result = Result.LetGo;
-				return("The " + step.Name + " " + what + " at " + step.Position.ToString("F0") + " is already gone");
+				return("The " + step.Name + " " + what + " at " + Coords.Of(step.Position) + " is already gone");
 			}
 			result = Result.Done;
 			ZNetView view = standing.GetComponent<ZNetView>();

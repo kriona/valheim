@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -290,7 +291,7 @@ namespace VikingVillages
 							RequestItem(loot);
 							if (TestLog.On || Player.m_debugMode)
 							{
-								Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") pulls in " + Utils.GetPrefabName(loot.gameObject) + " at " + loot.transform.position.ToString("F1") + " the way a player's autopickup does - it got no nearer on its way there, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
+								Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") pulls in " + Utils.GetPrefabName(loot.gameObject) + " at " + Coords.Of(loot.transform.position, "F1") + " the way a player's autopickup does - it got no nearer on its way there, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
 							}
 							return(false);
 						}
@@ -509,7 +510,7 @@ namespace VikingVillages
 					{
 						string holder = life.ChestHolder(busy, out string holderKind);
 						TestLog.Count("Busy chests written to the log, by who had them open", holderKind);
-						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", to put away " + carried.m_stack + " " + TestLog.ItemName(carried) + " - no chest it may use takes any of it" + life.DescribeKeepers(carried));
+						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + Coords.Of(busy.transform.position, "F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, " + holder + ", to put away " + carried.m_stack + " " + TestLog.ItemName(carried) + " - no chest it may use takes any of it" + life.DescribeKeepers(carried));
 					}
 				}
 				else if (Time.time - busySince >= BusyWaitTime)

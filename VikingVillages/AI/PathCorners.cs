@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -130,7 +131,7 @@ namespace VikingVillages
 				if (NavMesh.SamplePosition(from, out NavMeshHit hit, range, filter))
 				{
 					float distance = Vector3.Distance(from, hit.position);
-					return((distance > StartNoteReach) ? ", starting at the navmesh at " + hit.position.ToString("F1") + ", " + distance.ToString("F1") + "m from the viking" : "");
+					return((distance > StartNoteReach) ? ", starting at the navmesh at " + Coords.Of(hit.position, "F1") + ", " + distance.ToString("F1") + "m from the viking" : "");
 				}
 			}
 			return("");

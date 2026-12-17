@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -278,7 +279,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + settled + " standing torches settled onto it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + Coords.Of(village.Farm) + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + settled + " standing torches settled onto it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -126,7 +127,7 @@ namespace VikingVillages
 			HoldHammer(false);
 			RoadCarts.PackUp(zdo, cart);
 			TestLog.Count("Carts", "taken down to cross");
-			Plugin.Log.LogInfo(LogName() + " took its cart down at " + transform.position.ToString("F0") + " to cross, keeping what it held");
+			Plugin.Log.LogInfo(LogName() + " took its cart down at " + Coords.Of(transform.position) + " to cross, keeping what it held");
 			return(false);
 		}
 
@@ -147,7 +148,7 @@ namespace VikingVillages
 				return(false);
 			}
 			zdo.Set(VillageTravel.UnteleportableKey, true);
-			Plugin.Log.LogInfo(LogName() + " carries what a portal won't take, and plans its road again without the portal at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo(LogName() + " carries what a portal won't take, and plans its road again without the portal at " + Coords.Of(transform.position));
 			return(true);
 		}
 
@@ -268,7 +269,7 @@ namespace VikingVillages
 			LoadIntoCart(cart, (ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot));
 			RoadCarts.Take(zdo, cart);
 			TestLog.Count("Carts", "built back on the road");
-			Plugin.Log.LogInfo(LogName() + " built its broken cart back at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo(LogName() + " built its broken cart back at " + Coords.Of(transform.position));
 		}
 
 		/// <summary>
@@ -377,7 +378,7 @@ namespace VikingVillages
 				lootCart = VillageCartAt(middle);
 				if (lootCart != null)
 				{
-					Plugin.Log.LogInfo(LogName() + " takes the cart of the disbanded village at " + middle.ToString("F0") + " for what's left in its chests");
+					Plugin.Log.LogInfo(LogName() + " takes the cart of the disbanded village at " + Coords.Of(middle) + " for what's left in its chests");
 					return(true);
 				}
 				lootSwing = new HammerWork(this, RebuildSwings);
@@ -559,7 +560,7 @@ namespace VikingVillages
 					moveFailed = false;
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Disbanding: " + TestLog.Name(humanoid, "F0") + " couldn't get to its cart at " + box.transform.position.ToString("F1") + ", so it puts back what it carried for it and is done emptying the chests");
+						Plugin.Log.LogInfo("Disbanding: " + TestLog.Name(humanoid, "F0") + " couldn't get to its cart at " + Coords.Of(box.transform.position, "F1") + ", so it puts back what it carried for it and is done emptying the chests");
 					}
 					TestLog.Count("Disbanding", "carts out of reach to load");
 					PutBackCartLoad();
@@ -668,7 +669,7 @@ namespace VikingVillages
 				return(true);
 			}
 			TestLog.Count("Disbanding", "carts built");
-			Plugin.Log.LogInfo(LogName() + " built a cart beside the fire of the disbanded village at " + middle.ToString("F0") + " for what's left in its chests");
+			Plugin.Log.LogInfo(LogName() + " built a cart beside the fire of the disbanded village at " + Coords.Of(middle) + " for what's left in its chests");
 			return(true);
 		}
 	}

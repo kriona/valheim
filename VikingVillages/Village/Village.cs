@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1451,7 +1452,7 @@ namespace VikingVillages
 			view.GetZDO().Set(VillagePaths.BonfireKey, true);
 			RecordFire(nearest);
 			VillageSeats.FireMoved(this, record.Position);
-			Plugin.Log.LogInfo("Village at " + Farm.ToString("F0") + " took up the " + Utils.GetPrefabName(nearest.gameObject) + " at " + nearest.transform.position.ToString("F1") + " as its fire");
+			Plugin.Log.LogInfo("Village at " + Coords.Of(Farm) + " took up the " + Utils.GetPrefabName(nearest.gameObject) + " at " + Coords.Of(nearest.transform.position, "F1") + " as its fire");
 			return(nearest);
 		}
 
@@ -1560,8 +1561,8 @@ namespace VikingVillages
 			bool hasAnchor = Anchor(out Vector3 anchor);
 			if (misses != null)
 			{
-				misses.Anchor = (hasAnchor ? anchor.ToString("F0") : "none");
-				misses.Core = "within " + CoreRadius.ToString("F0") + "m of " + CoreMiddle.ToString("F0");
+				misses.Anchor = (hasAnchor ? Coords.Of(anchor) : "none");
+				misses.Core = "within " + CoreRadius.ToString("F0") + "m of " + Coords.Of(CoreMiddle);
 			}
 			for (int i = 0; i < SpotTries; i++)
 			{
@@ -1640,8 +1641,8 @@ namespace VikingVillages
 			bool hasAnchor = Anchor(out Vector3 anchor);
 			if (misses != null)
 			{
-				misses.Anchor = (hasAnchor ? anchor.ToString("F0") : "none");
-				misses.Core = "beside the " + CoreHouses.Count + " houses of the core around " + CoreMiddle.ToString("F0");
+				misses.Anchor = (hasAnchor ? Coords.Of(anchor) : "none");
+				misses.Core = "beside the " + CoreHouses.Count + " houses of the core around " + Coords.Of(CoreMiddle);
 			}
 			for (int i = 0; i < SpotTries; i++)
 			{
@@ -1668,8 +1669,8 @@ namespace VikingVillages
 			float fence = (IsFounded() ? Utils.DistanceXZ(Middle, Farm) + Radius : Zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax));
 			if (misses != null)
 			{
-				misses.Anchor = (hasAnchor ? anchor.ToString("F0") : "none");
-				misses.Core = ArrivalMin.ToString("F0") + "-" + ArrivalMax.ToString("F0") + "m past the fence " + fence.ToString("F0") + "m around " + Farm.ToString("F0");
+				misses.Anchor = (hasAnchor ? Coords.Of(anchor) : "none");
+				misses.Core = ArrivalMin.ToString("F0") + "-" + ArrivalMax.ToString("F0") + "m past the fence " + fence.ToString("F0") + "m around " + Coords.Of(Farm);
 			}
 			for (int i = 0; i < SpotTries; i++)
 			{
@@ -1883,7 +1884,7 @@ namespace VikingVillages
 						anchor = side;
 						if (describe)
 						{
-							from = "beside the fire at " + found.transform.position.ToString("F1");
+							from = "beside the fire at " + Coords.Of(found.transform.position, "F1");
 						}
 						return(true);
 					}
@@ -1898,7 +1899,7 @@ namespace VikingVillages
 						anchor = step;
 						if (describe)
 						{
-							from = "a doorstep of the house at " + house.Center.ToString("F0") + ((found != null) ? ", the fire fenced in" : ", no fire loaded");
+							from = "a doorstep of the house at " + Coords.Of(house.Center) + ((found != null) ? ", the fire fenced in" : ", no fire loaded");
 						}
 						return(true);
 					}

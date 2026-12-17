@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -341,7 +342,7 @@ namespace VikingVillages
 				bool alerted = (enemyAi != null && enemyAi.IsAlerted());
 				Character target = ((enemyAi != null) ? enemyAi.GetTargetCreature() : null);
 				Vector3 position = enemy.transform.position;
-				Plugin.Log.LogInfo("Stay up: " + TestLog.Name(humanoid, "F1") + ", woken by " + ((wokenBy.Length > 0) ? wokenBy : "nothing noted") + ", stays up inside for " + kind + " at " + position.ToString("F1") + ", " + village.DistanceOutside(position).ToString("F1") + "m outside the village and " + Utils.DistanceXZ(position, transform.position).ToString("F1") + "m from the viking, faction " + enemy.GetFaction() + ", " + (alerted ? "alerted" : "not alerted") + ", " + ((target != null) ? "after " + TestLog.Name(target, "F1") : "after no one") + (IsNight() ? ", at night" : ""));
+				Plugin.Log.LogInfo("Stay up: " + TestLog.Name(humanoid, "F1") + ", woken by " + ((wokenBy.Length > 0) ? wokenBy : "nothing noted") + ", stays up inside for " + kind + " at " + Coords.Of(position, "F1") + ", " + village.DistanceOutside(position).ToString("F1") + "m outside the village and " + Utils.DistanceXZ(position, transform.position).ToString("F1") + "m from the viking, faction " + enemy.GetFaction() + ", " + (alerted ? "alerted" : "not alerted") + ", " + ((target != null) ? "after " + TestLog.Name(target, "F1") : "after no one") + (IsNight() ? ", at night" : ""));
 			}
 		}
 

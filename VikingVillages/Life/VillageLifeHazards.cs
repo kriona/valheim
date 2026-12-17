@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -336,7 +337,7 @@ namespace VikingVillages
 			}
 			if (flameHeading == Vector3.zero && FlameEscape.TurnHeading(transform.position, center - transform.position, away, middle, reach, FireSafety.Body(humanoid), Pathfinding.AgentType.Humanoid, out Vector3 heading, out Vector3 spot))
 			{
-				LogFlamesStalled(middle, "turned along the edge", "so it turns along their edge toward " + spot.ToString("F1"));
+				LogFlamesStalled(middle, "turned along the edge", "so it turns along their edge toward " + Coords.Of(spot, "F1"));
 				flameHeading = heading;
 				flameMoveFrom = transform.position;
 				flameMoveAt = Time.time;
@@ -344,7 +345,7 @@ namespace VikingVillages
 			}
 			if (flameWayOut == Vector3.zero && FlameWayOut(middle, reach, out Vector3 wayOut))
 			{
-				LogFlamesStalled(middle, "walked a path out", "so it walks a path out of them to " + wayOut.ToString("F1"));
+				LogFlamesStalled(middle, "walked a path out", "so it walks a path out of them to " + Coords.Of(wayOut, "F1"));
 				flameWayOut = wayOut;
 				flameMoveFrom = transform.position;
 				flameMoveAt = Time.time;
@@ -451,7 +452,7 @@ namespace VikingVillages
 			}
 			Vector3 eye = humanoid.m_eye.position;
 			string why = WildHivePassedOver(hive);
-			Plugin.Log.LogInfo("Stings: " + TestLog.Name(humanoid, "F1") + " steps away from the wild beehive at " + WildHives.Middle(hive).ToString("F1") + ", its bees reaching " + WildHives.Reach(hive).ToString("F1") + "m from " + hive.transform.position.ToString("F1") + ", " + Vector3.Distance(humanoid.GetCenterPoint(), hive.transform.position).ToString("F1") + "m off, " + (WildHives.InSight(eye, hive) ? "in its sight" : "out of its sight") + ", " + ((why != null) ? "not taking it out as " + why : "taking it out at its next look for work") + " - " + LogJob());
+			Plugin.Log.LogInfo("Stings: " + TestLog.Name(humanoid, "F1") + " steps away from the wild beehive at " + Coords.Of(WildHives.Middle(hive), "F1") + ", its bees reaching " + WildHives.Reach(hive).ToString("F1") + "m from " + Coords.Of(hive.transform.position, "F1") + ", " + Vector3.Distance(humanoid.GetCenterPoint(), hive.transform.position).ToString("F1") + "m off, " + (WildHives.InSight(eye, hive) ? "in its sight" : "out of its sight") + ", " + ((why != null) ? "not taking it out as " + why : "taking it out at its next look for work") + " - " + LogJob());
 		}
 	}
 }

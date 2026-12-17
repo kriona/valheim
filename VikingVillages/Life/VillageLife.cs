@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -3434,7 +3435,7 @@ namespace VikingVillages
 				}
 				here.Adopt(zdo, newHome);
 				zdo.Set(AwaySinceKey, 0L);
-				Plugin.Log.LogInfo(LogName() + " was away from its village long enough, and joined the village at " + here.Farm.ToString("F0"));
+				Plugin.Log.LogInfo(LogName() + " was away from its village long enough, and joined the village at " + Coords.Of(here.Farm));
 				return(here);
 			}
 			// One a console command just spawned in a village or within sight of one goes straight to it, whatever state
@@ -3447,7 +3448,7 @@ namespace VikingVillages
 					bool outside = !seen.Contains(transform.position);
 					seen.Adopt(zdo, seenHome);
 					zdo.Set(ArrivingKey, outside);
-					Plugin.Log.LogInfo(LogName() + " was spawned " + (outside ? Utils.DistanceXZ(transform.position, seen.Middle).ToString("F0") + "m from" : "in") + " the village at " + seen.Farm.ToString("F0") + " and joined it" + (outside ? ", walking in" : ""));
+					Plugin.Log.LogInfo(LogName() + " was spawned " + (outside ? Utils.DistanceXZ(transform.position, seen.Middle).ToString("F0") + "m from" : "in") + " the village at " + Coords.Of(seen.Farm) + " and joined it" + (outside ? ", walking in" : ""));
 					return(seen);
 				}
 			}

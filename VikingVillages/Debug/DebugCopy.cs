@@ -94,7 +94,7 @@ namespace VikingVillages
 				what = "the Viking ward";
 				ZNetView wardView = ward.GetComponent<ZNetView>();
 				string wardId = ((wardView != null && wardView.IsValid()) ? ", " + wardView.GetZDO().m_uid : "");
-				return(VikingWard.DisplayName + " at " + ward.transform.position.ToString("F1") + wardId + "\n" + DebugText.Plain(WardDebug.Describe(ward.transform.position)));
+				return(VikingWard.DisplayName + " at " + Coords.Of(ward.transform.position, "F1") + wardId + "\n" + DebugText.Plain(WardDebug.Describe(ward.transform.position)));
 			}
 			Fireplace fire =((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
 			Village village = ((fire != null) ? VillageDebug.Of(fire) : null);
@@ -111,7 +111,7 @@ namespace VikingVillages
 				what = "the chest";
 				ZNetView chestView = chest.m_nview;
 				string chestId = ((chestView != null && chestView.IsValid()) ? ", " + chestView.GetZDO().m_uid : "");
-				string chestHeader = Localization.instance.Localize(chest.m_name) + " - " + Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1") + chestId;
+				string chestHeader = Localization.instance.Localize(chest.m_name) + " - " + Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(chest.transform.position, "F1") + chestId;
 				return(chestHeader + "\n" + DebugText.Plain(chestLines).TrimEnd('\n'));
 			}
 			Piece piece = ((hover != null) ? hover.GetComponentInParent<Piece>() : null);
@@ -137,7 +137,7 @@ namespace VikingVillages
 			what = shown.Split('\n')[0];
 			ZNetView view = character.m_nview;
 			string run = ((view != null && view.IsValid()) ? ", " + view.GetZDO().m_uid + ", run by " + (view.IsOwner() ? "this client" : "another client") : "");
-			string header = shown + " - " + Utils.GetPrefabName(character.gameObject) + " at " + character.transform.position.ToString("F1") + run;
+			string header = shown + " - " + Utils.GetPrefabName(character.gameObject) + " at " + Coords.Of(character.transform.position, "F1") + run;
 			return(header + "\n" + DebugText.Plain(core.DebugSummary()).TrimEnd('\n'));
 		}
 	}

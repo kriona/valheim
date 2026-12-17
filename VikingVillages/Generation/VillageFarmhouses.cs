@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -346,10 +347,10 @@ namespace VikingVillages
 						built++;
 					}
 				}
-				Plugin.Log.LogInfo("Built " + built + " more houses from blueprints in the farm at " + generator.transform.position.ToString("F0") + ", which had " + farmhouses + " and " + (houses - farmhouses) + " houses close by them");
+				Plugin.Log.LogInfo("Built " + built + " more houses from blueprints in the farm at " + Coords.Of(generator.transform.position) + ", which had " + farmhouses + " and " + (houses - farmhouses) + " houses close by them");
 				if (houses + built < least)
 				{
-					Plugin.Log.LogWarning("Found no room for " + (least - houses - built) + " more houses in the farm at " + generator.transform.position.ToString("F0"));
+					Plugin.Log.LogWarning("Found no room for " + (least - houses - built) + " more houses in the farm at " + Coords.Of(generator.transform.position));
 				}
 				return;
 			}
@@ -363,7 +364,7 @@ namespace VikingVillages
 			}
 			if (choices.Count == 0)
 			{
-				Plugin.Log.LogWarning("Found no farmhouse rooms to give the farm at " + generator.transform.position.ToString("F0") + " more houses");
+				Plugin.Log.LogWarning("Found no farmhouse rooms to give the farm at " + Coords.Of(generator.transform.position) + " more houses");
 				return;
 			}
 			int inside = 0;
@@ -380,10 +381,10 @@ namespace VikingVillages
 					outside++;
 				}
 			}
-			Plugin.Log.LogInfo("Placed " + inside + " more farmhouses in the farm at " + generator.transform.position.ToString("F0") + " and " + outside + " just outside its fence, which had " + farmhouses + " and " + (houses - farmhouses) + " houses close by them");
+			Plugin.Log.LogInfo("Placed " + inside + " more farmhouses in the farm at " + Coords.Of(generator.transform.position) + " and " + outside + " just outside its fence, which had " + farmhouses + " and " + (houses - farmhouses) + " houses close by them");
 			if (houses + inside + outside < least)
 			{
-				Plugin.Log.LogWarning("Found no room for " + (least - houses - inside - outside) + " more farmhouses around the farm at " + generator.transform.position.ToString("F0"));
+				Plugin.Log.LogWarning("Found no room for " + (least - houses - inside - outside) + " more farmhouses around the farm at " + Coords.Of(generator.transform.position));
 			}
 		}
 

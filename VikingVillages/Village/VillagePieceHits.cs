@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -97,7 +98,7 @@ namespace VikingVillages
 			BaseAI ai = attacker.GetBaseAI();
 			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
 			string after = ((target != null) ? "after " + TestLog.Name(target) : "after no one");
-			Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + job + ", " + after + ") hits the " + name + " at " + piece.transform.position.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + ", which is spared and left whole");
+			Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + job + ", " + after + ") hits the " + name + " at " + Coords.Of(piece.transform.position, "F1") + " of the village at " + Coords.Of(village.Farm) + ", which is spared and left whole");
 		}
 	}
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -756,7 +757,7 @@ namespace VikingVillages
 			{
 				zdo.Set(KeptKey, true);
 			}
-			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + transform.position.ToString("F0") + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
+			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
 			TestLog.Count("Boats", "stuck by their launch, crew walking out");
 			SetPhase(Phase.Landing);
 		}
@@ -1394,7 +1395,7 @@ namespace VikingVillages
 		{
 			nview.GetZDO().Set(PhaseKey, (int)phase);
 			nview.GetZDO().Set(PhaseAtKey, NetTime.Now());
-			Plugin.Log.LogInfo("Boat: the " + Utils.GetPrefabName(gameObject) + " of " + Key + " at " + transform.position.ToString("F0") + " is now " + phase.ToString().ToLowerInvariant() + ", with " + CrewAboard() + " of its " + Crew.Count + " crew on board");
+			Plugin.Log.LogInfo("Boat: the " + Utils.GetPrefabName(gameObject) + " of " + Key + " at " + Coords.Of(transform.position) + " is now " + phase.ToString().ToLowerInvariant() + ", with " + CrewAboard() + " of its " + Crew.Count + " crew on board");
 			TestLog.Count("Boats", phase.ToString().ToLowerInvariant());
 		}
 
@@ -1639,7 +1640,7 @@ namespace VikingVillages
 					// crew off
 					if (stuckTimes >= StuckLimit && Sailing != null && leg < route.Count)
 					{
-						Plugin.Log.LogInfo("Boat: Sailing ship " + Key + " is stuck at " + transform.position.ToString("F0") + ", and makes for the next point of its way");
+						Plugin.Log.LogInfo("Boat: Sailing ship " + Key + " is stuck at " + Coords.Of(transform.position) + ", and makes for the next point of its way");
 						nview.GetZDO().Set(LegKey, leg + 1);
 						stuckTimes = 0;
 						stuckDistance = float.MaxValue;
@@ -1652,7 +1653,7 @@ namespace VikingVillages
 					}
 					if (stuckTimes >= StuckLimit)
 					{
-						Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + transform.position.ToString("F0") + ", and lets its crew off there");
+						Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", and lets its crew off there");
 						SetPhase(Phase.Landing);
 						return;
 					}
@@ -1828,7 +1829,7 @@ namespace VikingVillages
 				{
 					VikingSpeech.SayFirst(caller, VikingRoadSpeech.Overboard(name), VikingSpeech.CallTime, VikingSpeech.CallCull);
 				}
-				Plugin.Log.LogInfo("Boat: " + Key + " at " + transform.position.ToString("F0") + " comes about for " + TestLog.Name(who) + ", overboard " + Utils.DistanceXZ(transform.position, who.transform.position).ToString("F0") + "m away");
+				Plugin.Log.LogInfo("Boat: " + Key + " at " + Coords.Of(transform.position) + " comes about for " + TestLog.Name(who) + ", overboard " + Utils.DistanceXZ(transform.position, who.transform.position).ToString("F0") + "m away");
 				TestLog.Count("Boats", "came about for someone overboard");
 			}
 			// Coming about isn't being stuck, so the road and coming in to shore pick up afresh after
@@ -1989,7 +1990,7 @@ namespace VikingVillages
 		/// </summary>
 		private void Vanish()
 		{
-			Plugin.Log.LogInfo("Boat: " + Key + " sailed away with its quest at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Boat: " + Key + " sailed away with its quest at " + Coords.Of(transform.position));
 			TestLog.Count("Boats", "sailed away on a quest");
 			nview.Destroy();
 		}
@@ -2278,7 +2279,7 @@ namespace VikingVillages
 			}
 			if (HasSuchBoat(village, zdo.GetPrefab(), zdo))
 			{
-				Plugin.Log.LogInfo("Boat: " + Key + " is broken up at " + transform.position.ToString("F0") + ", since the village at " + village.Farm.ToString("F0") + " has a " + Utils.GetPrefabName(gameObject) + " already");
+				Plugin.Log.LogInfo("Boat: " + Key + " is broken up at " + Coords.Of(transform.position) + ", since the village at " + Coords.Of(village.Farm) + " has a " + Utils.GetPrefabName(gameObject) + " already");
 				return;
 			}
 			zdo.Set(KeptKey, true);
@@ -2307,7 +2308,7 @@ namespace VikingVillages
 		/// </summary>
 		private void LeaveBehind()
 		{
-			Plugin.Log.LogInfo("Boat: " + Key + " was left at " + transform.position.ToString("F0") + " for the village its crew came to");
+			Plugin.Log.LogInfo("Boat: " + Key + " was left at " + Coords.Of(transform.position) + " for the village its crew came to");
 			TestLog.Count("Boats", "left for a village");
 			Unmark();
 		}
@@ -2324,7 +2325,7 @@ namespace VikingVillages
 				return;
 			}
 			nview.ClaimOwnership();
-			Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took " + Key + " at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took " + Key + " at " + Coords.Of(transform.position));
 			if (Sailing != null)
 			{
 				Sailing.Kept();
@@ -2378,7 +2379,7 @@ namespace VikingVillages
 		/// </summary>
 		private void Break()
 		{
-			Plugin.Log.LogInfo("Boat: " + Key + " was broken up at " + transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("Boat: " + Key + " was broken up at " + Coords.Of(transform.position));
 			TestLog.Count("Boats", "broken up");
 			WearNTear wear = GetComponent<WearNTear>();
 			if (wear != null)

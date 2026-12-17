@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.AI;
@@ -383,7 +384,7 @@ namespace VikingVillages
 			TestLog.Count("Burnt taken off, by the cook's last trip", (afterTrip ? "after a trip to a chest" : "no trip to a chest"), burnt);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Burnt: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") took " + burnt + ((burnt == 1) ? " burnt piece" : " burnt pieces") + " off " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " - " + trip);
+				Plugin.Log.LogInfo("Burnt: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") took " + burnt + ((burnt == 1) ? " burnt piece" : " burnt pieces") + " off " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + trip);
 			}
 		}
 
@@ -465,7 +466,7 @@ namespace VikingVillages
 			logEscapeAt = Time.time + LogEscapeInterval;
 			float below = transform.position.y - toward.y;
 			string rally = ((rallyFrom != null) ? " - " + RallyNote(toward, rallyFrom) : "");
-			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + toward.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher") + rally + ((note != null) ? "; " + note : ""));
+			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + Coords.Of(toward, "F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher") + rally + ((note != null) ? "; " + note : ""));
 		}
 
 		/// <summary>
@@ -498,7 +499,7 @@ namespace VikingVillages
 			bool fenced = Village.FencedIn(feet);
 			where = PenPaths.WhereItEnds(status != NavMeshPathStatus.PathInvalid, status == NavMeshPathStatus.PathComplete, inPen || fenced, edge);
 			string pen = "the viking " + (inPen ? "in one of the village's pens" : "in none of the village's pens") + " and " + (fenced ? "fenced in" : "not fenced in");
-			return("its path toward the open ground " + StatusName(status) + ", " + where + ", ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(feet, end).ToString("F1") + "m from the viking and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the edge between tile " + near + " (" + NavmeshPoints.DescribeTile(near, Pathfinding.AgentType.Humanoid) + ") and tile " + far + " (" + NavmeshPoints.DescribeTile(far, Pathfinding.AgentType.Humanoid) + "); over the ground within " + FreeReach.ToString("F0") + "m of the viking, " + NavmeshPoints.DescribeTiles(feet, FreeReach, -1f, Pathfinding.AgentType.Humanoid) + "; " + pen + "; " + ZonesLoadedNote(open, "the open ground's", false));
+			return("its path toward the open ground " + StatusName(status) + ", " + where + ", ending at " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(feet, end).ToString("F1") + "m from the viking and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the edge between tile " + near + " (" + NavmeshPoints.DescribeTile(near, Pathfinding.AgentType.Humanoid) + ") and tile " + far + " (" + NavmeshPoints.DescribeTile(far, Pathfinding.AgentType.Humanoid) + "); over the ground within " + FreeReach.ToString("F0") + "m of the viking, " + NavmeshPoints.DescribeTiles(feet, FreeReach, -1f, Pathfinding.AgentType.Humanoid) + "; " + pen + "; " + ZonesLoadedNote(open, "the open ground's", false));
 		}
 
 		/// <summary>
@@ -575,7 +576,7 @@ namespace VikingVillages
 			Vector3 position = transform.position;
 			string held = ((stuckSince > 0f) ? ", no nearer for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
 			string door = (VikingDoors.IsWaiting(humanoid) ? ", waiting at a door" : "");
-			Plugin.Log.LogInfo("Walk back: " + TestLog.Name(humanoid, "F1") + " has walked back toward where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s, from " + cityReturnFrom.ToString("F1") + " to " + cityReturnTo.ToString("F1") + ", " + Utils.DistanceXZ(position, cityReturnTo).ToString("F1") + "m away, moved by " + mover + held + door + " - " + DescribeInWayAhead(position) + "; " + DescribeGateway(position));
+			Plugin.Log.LogInfo("Walk back: " + TestLog.Name(humanoid, "F1") + " has walked back toward where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s, from " + Coords.Of(cityReturnFrom, "F1") + " to " + Coords.Of(cityReturnTo, "F1") + ", " + Utils.DistanceXZ(position, cityReturnTo).ToString("F1") + "m away, moved by " + mover + held + door + " - " + DescribeInWayAhead(position) + "; " + DescribeGateway(position));
 		}
 
 		/// <summary>
@@ -591,7 +592,7 @@ namespace VikingVillages
 				return;
 			}
 			TestLog.Count("Troubles", "walks kept inside the city " + CityRefusalsNoteAfter + " times in a row, " + LogJobName());
-			Plugin.Log.LogInfo("City range: " + TestLog.Name(humanoid, "F1") + " (" + LogJob() + ", moved by " + mover + ") was kept from " + CityRefusalsNoteAfter + " walks in a row, to " + target.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, target).ToString("F1") + "m away, outside where its profession keeps it (" + CityRangeNow() + ")");
+			Plugin.Log.LogInfo("City range: " + TestLog.Name(humanoid, "F1") + " (" + LogJob() + ", moved by " + mover + ") was kept from " + CityRefusalsNoteAfter + " walks in a row, to " + Coords.Of(target, "F1") + ", " + Utils.DistanceXZ(transform.position, target).ToString("F1") + "m away, outside where its profession keeps it (" + CityRangeNow() + ")");
 		}
 
 		/// <summary>
@@ -641,7 +642,7 @@ namespace VikingVillages
 				}
 			}
 			string who = ((standing.Count > 0) ? "in its gateway " + string.Join(", ", standing) : "no one in its gateway");
-			return("the gate at " + gate.ToString("F1") + ", " + Utils.DistanceXZ(position, gate).ToString("F1") + "m away, has " + who);
+			return("the gate at " + Coords.Of(gate, "F1") + ", " + Utils.DistanceXZ(position, gate).ToString("F1") + "m away, has " + who);
 		}
 
 		/// <summary>
@@ -669,7 +670,7 @@ namespace VikingVillages
 			{
 				if (life != null && life.cityReturning)
 				{
-					walking.Add(TestLog.Name(life.humanoid, "F1") + " for " + (Time.time - life.cityReturnSince).ToString("F0") + "s, from " + life.cityReturnFrom.ToString("F1") + " to " + life.cityReturnTo.ToString("F1") + ", moved by " + life.mover);
+					walking.Add(TestLog.Name(life.humanoid, "F1") + " for " + (Time.time - life.cityReturnSince).ToString("F0") + "s, from " + Coords.Of(life.cityReturnFrom, "F1") + " to " + Coords.Of(life.cityReturnTo, "F1") + ", moved by " + life.mover);
 				}
 			}
 			string count = walking.Count + " city vikings walking back into where their profession keeps them";
@@ -705,7 +706,7 @@ namespace VikingVillages
 			bool hurt = (ai.m_timeSinceHurt < LogRoofHurtTime);
 			string state = ((target != null) ? "fighting" : (alerted ? "alerted" : (hurt ? "hurt" : "calm")));
 			TestLog.Count("Got onto a roof, by how", state + ", " + moved);
-			Plugin.Log.LogInfo("Roof: " + TestLog.Name(humanoid, "F1") + " got onto " + RoofPiece(transform.position) + " - job: " + ((job != null) ? job.Describe() : "none") + ", moved by " + moved + ", target: " + ((target != null) ? TestLog.Label(target) + " at " + target.transform.position.ToString("F0") : "none") + ", alerted " + alerted + ", " + (hurt ? "hurt " + ai.m_timeSinceHurt.ToString("F0") + "s ago" : "not hurt in the last " + LogRoofHurtTime.ToString("F0") + "s"));
+			Plugin.Log.LogInfo("Roof: " + TestLog.Name(humanoid, "F1") + " got onto " + RoofPiece(transform.position) + " - job: " + ((job != null) ? job.Describe() : "none") + ", moved by " + moved + ", target: " + ((target != null) ? TestLog.Label(target) + " at " + Coords.Of(target.transform.position) : "none") + ", alerted " + alerted + ", " + (hurt ? "hurt " + ai.m_timeSinceHurt.ToString("F0") + "s ago" : "not hurt in the last " + LogRoofHurtTime.ToString("F0") + "s"));
 		}
 
 		/// <summary>
@@ -716,7 +717,7 @@ namespace VikingVillages
 		private static string RoofPiece(Vector3 point)
 		{
 			WearNTear roof = NavmeshRoofs.RoofUnder(point);
-			return((roof != null) ? Utils.GetPrefabName(roof.gameObject) + " at " + roof.transform.position.ToString("F1") : "a roof");
+			return((roof != null) ? Utils.GetPrefabName(roof.gameObject) + " at " + Coords.Of(roof.transform.position, "F1") : "a roof");
 		}
 
 		/// <summary>
@@ -739,9 +740,9 @@ namespace VikingVillages
 			if (ai.m_path.Count > 0)
 			{
 				Vector3 next = ai.m_path[0];
-				corner = "its path's next corner at " + next.ToString("F1") + ", " + Utils.DistanceXZ(next, middle).ToString("F2") + "m from their middle, the path found " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago";
+				corner = "its path's next corner at " + Coords.Of(next, "F1") + ", " + Utils.DistanceXZ(next, middle).ToString("F2") + "m from their middle, the path found " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago";
 			}
-			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") runs from the flames around " + middle.ToString("F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle with them reaching " + reach.ToString("F1") + "m, moved by " + moved + ", " + corner);
+			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") runs from the flames around " + Coords.Of(middle, "F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle with them reaching " + reach.ToString("F1") + "m, moved by " + moved + ", " + corner);
 		}
 
 		/// <summary>
@@ -759,7 +760,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " is blocked running from the flames around " + middle.ToString("F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle after running " + (Time.time - flameEscapeSince).ToString("F1") + "s, getting no farther for " + (Time.time - flameMoveAt).ToString("F1") + "s, " + what);
+			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " is blocked running from the flames around " + Coords.Of(middle, "F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle after running " + (Time.time - flameEscapeSince).ToString("F1") + "s, getting no farther for " + (Time.time - flameMoveAt).ToString("F1") + "s, " + what);
 		}
 
 		/// <summary>
@@ -787,7 +788,7 @@ namespace VikingVillages
 			string fire = "no fire loaded";
 			if (FireSafety.NearestFire(transform.position, out Fireplace nearest, out float reach))
 			{
-				fire = Utils.DistanceXZ(transform.position, nearest.transform.position).ToString("F1") + "m from the " + (nearest.IsBurning() ? "lit " : "unlit ") + Utils.GetPrefabName(nearest.gameObject) + " at " + nearest.transform.position.ToString("F1") + ", its flames reaching " + reach.ToString("F1") + "m";
+				fire = Utils.DistanceXZ(transform.position, nearest.transform.position).ToString("F1") + "m from the " + (nearest.IsBurning() ? "lit " : "unlit ") + Utils.GetPrefabName(nearest.gameObject) + " at " + Coords.Of(nearest.transform.position, "F1") + ", its flames reaching " + reach.ToString("F1") + "m";
 			}
 			string look = (found ? "finds flames whose middle is " + Utils.DistanceXZ(center, flamesAt).ToString("F1") + "m away" : "finds none");
 			List<string> skips = new List<string>();
@@ -833,7 +834,7 @@ namespace VikingVillages
 			TestLog.Count("Falls, by job", LogJobName());
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Fall: " + TestLog.Name(humanoid, "F1") + " fell " + fall.Height.ToString("F1") + "m after " + fall.AirTime.ToString("F1") + "s in the air, from " + fall.From.ToString("F1") + " on " + DescribeCollider(fall.FromCollider) + ", " + Utils.DistanceXZ(fall.From, transform.position).ToString("F1") + "m away, onto " + DescribeCollider(fall.LandedOn) + " - " + (before - after).ToString("F1") + " damage, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " - " + LogJob() + ", moved by " + mover);
+				Plugin.Log.LogInfo("Fall: " + TestLog.Name(humanoid, "F1") + " fell " + fall.Height.ToString("F1") + "m after " + fall.AirTime.ToString("F1") + "s in the air, from " + Coords.Of(fall.From, "F1") + " on " + DescribeCollider(fall.FromCollider) + ", " + Utils.DistanceXZ(fall.From, transform.position).ToString("F1") + "m away, onto " + DescribeCollider(fall.LandedOn) + " - " + (before - after).ToString("F1") + " damage, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " - " + LogJob() + ", moved by " + mover);
 			}
 		}
 
@@ -919,7 +920,7 @@ namespace VikingVillages
 			}
 			float seconds = Time.time - logFlingAt;
 			float drop = logFlingFrom.y - logFlingFarthestAt.y;
-			Plugin.Log.LogWarning("Flung: " + LogName() + " was thrown " + logFlingFarthest.ToString("F1") + "m across the ground within " + seconds.ToString("F1") + "s of a hit at " + logFlingFrom.ToString("F1") + ", to " + logFlingFarthestAt.ToString("F1") + ", " + ((drop >= 0f) ? drop.ToString("F1") + "m lower" : (-drop).ToString("F1") + "m higher") + " - hit by " + hit + " - " + LogDoing());
+			Plugin.Log.LogWarning("Flung: " + LogName() + " was thrown " + logFlingFarthest.ToString("F1") + "m across the ground within " + seconds.ToString("F1") + "s of a hit at " + Coords.Of(logFlingFrom, "F1") + ", to " + Coords.Of(logFlingFarthestAt, "F1") + ", " + ((drop >= 0f) ? drop.ToString("F1") + "m lower" : (-drop).ToString("F1") + "m higher") + " - hit by " + hit + " - " + LogDoing());
 			TestLog.Count("Flung, by what hit it", logFlingBy);
 		}
 
@@ -967,7 +968,7 @@ namespace VikingVillages
 			logLoadedTime = Time.time;
 			logLoadedAt = transform.position;
 			logLoadedOn = DescribeUnder(logLoadedAt);
-			logLastUnloaded = (logUnloadedAt.TryGetValue(logId, out Vector3 left) ? "last unloaded at " + left.ToString("F2") : "not unloaded before in this game");
+			logLastUnloaded = (logUnloadedAt.TryGetValue(logId, out Vector3 left) ? "last unloaded at " + Coords.Of(left, "F2") : "not unloaded before in this game");
 		}
 
 		/// <summary>
@@ -981,7 +982,7 @@ namespace VikingVillages
 			{
 				return("loaded before the test log started");
 			}
-			return("loaded " + (Time.time - logLoadedTime).ToString("F1") + "s ago at " + logLoadedAt.ToString("F2") + ", " + logLoadedOn + ", " + logLastUnloaded);
+			return("loaded " + (Time.time - logLoadedTime).ToString("F1") + "s ago at " + Coords.Of(logLoadedAt, "F2") + ", " + logLoadedOn + ", " + logLastUnloaded);
 		}
 
 		/// <summary>
@@ -1051,7 +1052,7 @@ namespace VikingVillages
 			}
 			ZNetView view = collider.GetComponentInParent<ZNetView>();
 			GameObject owner = ((view != null) ? view.gameObject : collider.gameObject);
-			return("the " + Utils.GetPrefabName(owner) + " at " + owner.transform.position.ToString("F1"));
+			return("the " + Utils.GetPrefabName(owner) + " at " + Coords.Of(owner.transform.position, "F1"));
 		}
 
 		/// <summary>
@@ -1115,7 +1116,7 @@ namespace VikingVillages
 			}
 			logLastPosition = position;
 			logPositioned = true;
-			string farm = village.Farm.ToString("F0");
+			string farm = Coords.Of(village.Farm);
 			float outside = village.DistanceOutside(position);
 			if (!logOutside && outside > LogLeaveMargin && !LogArriving())
 			{
@@ -1308,7 +1309,7 @@ namespace VikingVillages
 					nearest = chest;
 				}
 			}
-			return(DescribeLeftFood(avoidedChests, heldChests, openChests, ((nearest != null) ? nearest.transform.position.ToString("F0") : "")));
+			return(DescribeLeftFood(avoidedChests, heldChests, openChests, ((nearest != null) ? Coords.Of(nearest.transform.position) : "")));
 		}
 
 		/// <summary>
@@ -1359,13 +1360,13 @@ namespace VikingVillages
 			}
 			if (ridden != null)
 			{
-				text.Append(", riding its " + Utils.GetPrefabName(ridden.gameObject) + " at " + ridden.transform.position.ToString("F1"));
+				text.Append(", riding its " + Utils.GetPrefabName(ridden.gameObject) + " at " + Coords.Of(ridden.transform.position, "F1"));
 			}
 			else if (attachPoint != null)
 			{
 				Piece seat = attachPoint.GetComponentInParent<Piece>();
-				string what = ((seat != null) ? Utils.GetPrefabName(seat.gameObject) + " at " + seat.transform.position.ToString("F1") : "something");
-				text.Append(", " + (inBed ? "in bed on " : "seated on ") + what + ", held at " + attachPoint.position.ToString("F1"));
+				string what = ((seat != null) ? Utils.GetPrefabName(seat.gameObject) + " at " + Coords.Of(seat.transform.position, "F1") : "something");
+				text.Append(", " + (inBed ? "in bed on " : "seated on ") + what + ", held at " + Coords.Of(attachPoint.position, "F1"));
 			}
 			if (fleeing)
 			{
@@ -1406,16 +1407,16 @@ namespace VikingVillages
 			string seat = "on no bed or seat";
 			if (attachPoint != null)
 			{
-				seat = "held at " + attachPoint.position.ToString("F1");
+				seat = "held at " + Coords.Of(attachPoint.position, "F1");
 			}
 			else if (attachColliders != null)
 			{
-				seat = "its bed or seat gone with its colliders still ignored, last held at " + heldAt.ToString("F1");
+				seat = "its bed or seat gone with its colliders still ignored, last held at " + Coords.Of(heldAt, "F1");
 			}
 			Collider collider = humanoid.m_collider;
 			string layer = ((collider != null) ? LayerMask.LayerToName(collider.gameObject.layer) : "no");
 			Rigidbody physics = humanoid.m_body;
-			string moving = ((physics != null) ? "gravity " + (physics.useGravity ? "on" : "off") + ", velocity " + physics.linearVelocity.ToString("F1") : "no body");
+			string moving = ((physics != null) ? "gravity " + (physics.useGravity ? "on" : "off") + ", velocity " + Coords.Of(physics.linearVelocity, "F1") : "no body");
 			return(seat + ", " + (humanoid.IsAttached() ? "attached" : "not attached") + " for the game, on the " + layer + " layer, " + moving + ", its motion last ran " + (Time.time - motionAt).ToString("F1") + "s ago");
 		}
 
@@ -1433,7 +1434,7 @@ namespace VikingVillages
 			StringBuilder text = new StringBuilder();
 			float outside = village.DistanceOutside(transform.position);
 			text.Append("; " + LogDoing());
-			text.Append("; " + ((outside > 0f) ? outside.ToString("F0") + "m outside" : "inside") + " the village at " + village.Farm.ToString("F0"));
+			text.Append("; " + ((outside > 0f) ? outside.ToString("F0") + "m outside" : "inside") + " the village at " + Coords.Of(village.Farm));
 			text.Append("; max health " + humanoid.GetMaxHealth().ToString("F0") + ", eaten: " + body.Food.Describe() + ", rest: " + body.Rest.Describe());
 			text.Append("; gear: " + LogGear());
 			if (logHits.Count > 0)
@@ -1783,10 +1784,10 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData item = drop.m_itemData;
 			string name = TestLog.ItemName(item);
-			string where = ((outside > 0f) ? outside.ToString("F0") + "m outside" : "inside") + " the village at " + village.Farm.ToString("F0");
+			string where = ((outside > 0f) ? outside.ToString("F0") + "m outside" : "inside") + " the village at " + Coords.Of(village.Farm);
 			string why = LootLeftWhy(drop, lives, position, outside, out string reason);
 			LootLeft left = new LootLeft();
-			left.Report = name + " x" + item.m_stack + " at " + position.ToString("F0") + ", " + where + ", after lying " + (drop.GetTimeSinceSpawned() / 60.0).ToString("F0") + " minutes - " + why;
+			left.Report = name + " x" + item.m_stack + " at " + Coords.Of(position) + ", " + where + ", after lying " + (drop.GetTimeSinceSpawned() / 60.0).ToString("F0") + " minutes - " + why;
 			left.Reason = reason;
 			left.Item = name;
 			left.Stack = item.m_stack;
@@ -1891,8 +1892,8 @@ namespace VikingVillages
 				FindChestStand(target, out Vector3 _, out nearest);
 			}
 			bool pastWall = (!hasStand && nearest != target);
-			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it in its room or in sight of it - the nearest navmesh on its floor or under it, at " + nearest.ToString("F1") + ", is past a wall from it (" + VikingDoors.DescribeSight(nearest, ChestAtStand(target, nearest)) + ")" : "has no navmesh on its floor or under it within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it");
-			string standing = (hasStand ? "walks to " + stand.ToString("F1") + " to use it, " + Utils.DistanceXZ(stand, target).ToString("F1") + "m from it and " + (stand.y - target.y).ToString("F1") + "m above its floor" : none + ", so walks at the chest itself");
+			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it in its room or in sight of it - the nearest navmesh on its floor or under it, at " + Coords.Of(nearest, "F1") + ", is past a wall from it (" + VikingDoors.DescribeSight(nearest, ChestAtStand(target, nearest)) + ")" : "has no navmesh on its floor or under it within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it");
+			string standing = (hasStand ? "walks to " + Coords.Of(stand, "F1") + " to use it, " + Utils.DistanceXZ(stand, target).ToString("F1") + "m from it and " + (stand.y - target.y).ToString("F1") + "m above its floor" : none + ", so walks at the chest itself");
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
@@ -1901,7 +1902,7 @@ namespace VikingVillages
 			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, ChestAtStand(target, nearest)) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, (hasStand ? ChestAtStand(target, stand) : target)));
 			string why = "it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage;
 			ChestMisses.Note(chest, TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to it; " + why);
-			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - " + why);
+			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(target, "F1") + " - " + why);
 		}
 
 		/// <summary>
@@ -1929,7 +1930,7 @@ namespace VikingVillages
 			TestLog.Count("Forage out of reach, by what's wrong", ForageMissTrouble(noPath, notBuilt > 0));
 			float since = ((village != null) ? VillagePaths.SinceGenerated(village.Farm) : -1f);
 			string generated = ((since >= 0f) ? "; the village was generated " + since.ToString("F0") + "s ago" : "");
-			Plugin.Log.LogInfo("Forage: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? LogJobName() : "choosing a job") + ") couldn't reach " + Utils.GetPrefabName(pickable.gameObject) + " at " + point.ToString("F1") + " - " + why + "; it's " + distance.ToString("F1") + "m from the viking and " + ForageMissWhere(point) + ", the viking " + ForageMissWhere(position) + "; by it, " + NavmeshPoints.DescribeTiles(point, PickReach, -1f, Pathfinding.AgentType.Humanoid) + "; over the way there, " + NavmeshPoints.DescribeTiles(middle, way, -1f, Pathfinding.AgentType.Humanoid) + generated);
+			Plugin.Log.LogInfo("Forage: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? LogJobName() : "choosing a job") + ") couldn't reach " + Utils.GetPrefabName(pickable.gameObject) + " at " + Coords.Of(point, "F1") + " - " + why + "; it's " + distance.ToString("F1") + "m from the viking and " + ForageMissWhere(point) + ", the viking " + ForageMissWhere(position) + "; by it, " + NavmeshPoints.DescribeTiles(point, PickReach, -1f, Pathfinding.AgentType.Humanoid) + "; over the way there, " + NavmeshPoints.DescribeTiles(middle, way, -1f, Pathfinding.AgentType.Humanoid) + generated);
 		}
 
 		/// <summary>
@@ -2009,7 +2010,7 @@ namespace VikingVillages
 			TestLog.Count("Minding the shop outside, by why", ShopMissTrouble(gaveUp, shopSpotIndoors, !OnHouseFloor(position.y, spot.y), distance > ArriveReach));
 			string standing = (inBounds ? "inside its bounds" : "outside its bounds") + (onRoof ? ", on its roof" : "") + (underRoof ? ", under a roof" : ", not under a roof") + (hasDoors ? (inRoom ? ", in a door's room" : ", not in a door's room") : ", with no doors downstairs");
 			string range = (CityReaches(spot) ? "" : "; the city's range refuses the spot");
-			Plugin.Log.LogInfo("Shop: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ", " + CityProfessions.Of(nview.GetZDO()) + ") " + (gaveUp ? "gave up on the way to its spot, by " + mover : "got to its spot") + " and stands " + standing + ", " + distance.ToString("F1") + "m from the spot and " + rise.ToString("F1") + "m above it; the spot is at " + spot.ToString("F1") + ", picked " + (shopSpotIndoors ? "indoors" : "outdoors") + " " + (Time.time - shopSpotPicked).ToString("F0") + "s ago - " + shopSpotHow + "; the building's middle is at " + shop.Center.ToString("F1") + ", " + Utils.DistanceXZ(position, shop.Center).ToString("F1") + "m away" + range + "; over the building, " + NavmeshPoints.DescribeTiles(shop.Center, shop.HalfSize, -1f, Pathfinding.AgentType.Humanoid));
+			Plugin.Log.LogInfo("Shop: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ", " + CityProfessions.Of(nview.GetZDO()) + ") " + (gaveUp ? "gave up on the way to its spot, by " + mover : "got to its spot") + " and stands " + standing + ", " + distance.ToString("F1") + "m from the spot and " + rise.ToString("F1") + "m above it; the spot is at " + Coords.Of(spot, "F1") + ", picked " + (shopSpotIndoors ? "indoors" : "outdoors") + " " + (Time.time - shopSpotPicked).ToString("F0") + "s ago - " + shopSpotHow + "; the building's middle is at " + Coords.Of(shop.Center, "F1") + ", " + Utils.DistanceXZ(position, shop.Center).ToString("F1") + "m away" + range + "; over the building, " + NavmeshPoints.DescribeTiles(shop.Center, shop.HalfSize, -1f, Pathfinding.AgentType.Humanoid));
 		}
 
 		/// <summary>
@@ -2077,7 +2078,7 @@ namespace VikingVillages
 			}
 			else
 			{
-				string where = Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1");
+				string where = Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(chest.transform.position, "F1");
 				if (Avoided(chest.m_nview.GetZDO().m_uid))
 				{
 					why = "it's leaving the " + where + " that holds the knife alone a while, having failed to use it";
@@ -2130,7 +2131,7 @@ namespace VikingVillages
 			}
 			bool beside = FloorBeside(bed, out Vector3 floor, out int side);
 			string detail = DescribeMiss((beside ? floor : spot), bed.transform.position, out string trouble);
-			string besideText = (beside ? "the floor beside it at " + floor.ToString("F1") + ", " + ((side == 0) ? "on the side facing the viking" : "on side " + side + " of 4, with none on the side facing the viking") + ", is " : "with no navmesh on the floor beside it within " + BedSideProbe.ToString("F1") + "m of " + (BedSides.Out + BedSideProbe).ToString("F1") + "m out from its sides, the spot is ");
+			string besideText = (beside ? "the floor beside it at " + Coords.Of(floor, "F1") + ", " + ((side == 0) ? "on the side facing the viking" : "on side " + side + " of 4, with none on the side facing the viking") + ", is " : "with no navmesh on the floor beside it within " + BedSideProbe.ToString("F1") + "m of " + (BedSides.Out + BedSideProbe).ToString("F1") + "m out from its sides, the spot is ");
 			TestLog.Count("Beds out of reach, by what's wrong", trouble);
 			TestLog.Count("Beds out of reach, by the floor beside them", (beside ? "navmesh beside it" : "no navmesh beside it"));
 			WearNTear piece = bed.GetComponent<WearNTear>();
@@ -2141,7 +2142,7 @@ namespace VikingVillages
 				Vector3 nearest = NearestPoint(piece, feet + Vector3.up * BedEdgeKnee);
 				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking, which lies down within " + BedEdgeReach.ToString("F1") + "m of it";
 			}
-			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge);
+			return(" - it walked to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge);
 		}
 
 		/// <summary>
@@ -2230,9 +2231,9 @@ namespace VikingVillages
 			VillagePaths.House house = new VillagePaths.House();
 			bool hasHouse = (village != null && village.HouseAround(thing, 0f, out house));
 			bool spotInside = (hasHouse && Village.InHouse(house, spot, 0f));
-			string where = (hasHouse ? (spotInside ? "within" : "outside") + " the bounds of the house at " + house.Center.ToString("F0") : "where no house is");
+			string where = (hasHouse ? (spotInside ? "within" : "outside") + " the bounds of the house at " + Coords.Of(house.Center) : "where no house is");
 			bool elsewhere = HeldUpAtOtherHouse(thing, out VillagePaths.House held);
-			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + held.Center.ToString("F0") : "");
+			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + Coords.Of(held.Center) : "");
 			string door = VikingDoors.DebugLine(humanoid).Trim();
 			string approach = VikingDoors.DescribeApproach(humanoid, out string approachWay);
 			if (approachWay != null)
@@ -2296,10 +2297,10 @@ namespace VikingVillages
 			else
 			{
 				string linked = ((run.Why != null) ? "left unlinked, " + run.Why : "linked " + run.Made + " times");
-				ladder = "the " + (head ? "head" : "foot") + " of the ladder run from " + run.Run.Foot.ToString("F1") + " to " + run.Run.Head.ToString("F1") + " " + ladderDistance.ToString("F1") + "m from it, " + linked;
+				ladder = "the " + (head ? "head" : "foot") + " of the ladder run from " + Coords.Of(run.Run.Foot, "F1") + " to " + Coords.Of(run.Run.Head, "F1") + " " + ladderDistance.ToString("F1") + "m from it, " + linked;
 			}
 			TestLog.Count("Spots cut off from the open ground, by where their patch ends", PatchEndKind(true, edge <= PatchEdgeNear, run != null));
-			return(", its own patch reaching toward the open ground as far as " + end.ToString("F1") + ", " + Utils.DistanceXZ(spot, end).ToString("F1") + "m from the spot and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the tile edge at " + (acrossX ? "x" : "z") + " = " + line.ToString("F0") + ", with " + ladder + DescribeHouseRuns(spot));
+			return(", its own patch reaching toward the open ground as far as " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(spot, end).ToString("F1") + "m from the spot and " + Utils.DistanceXZ(end, open).ToString("F1") + "m short of the open ground, " + edge.ToString("F1") + "m from the tile edge at " + (acrossX ? "x" : "z") + " = " + line.ToString("F0") + ", with " + ladder + DescribeHouseRuns(spot));
 		}
 
 		/// <summary>
@@ -2330,14 +2331,14 @@ namespace VikingVillages
 				bool toHead = pathfinding.HavePath(spot, note.Run.Head, Pathfinding.AgentType.Humanoid);
 				reached |= (toFoot || toHead);
 				string linked = ((note.Why != null) ? "left unlinked, " + note.Why : "linked " + note.Made + " times");
-				runs.Add("from " + note.Run.Foot.ToString("F1") + " to " + note.Run.Head.ToString("F1") + ", " + linked + ", the spot with " + (toFoot ? "a" : "no") + " whole path to its foot and " + (toHead ? "a" : "no") + " whole path to its head");
+				runs.Add("from " + Coords.Of(note.Run.Foot, "F1") + " to " + Coords.Of(note.Run.Head, "F1") + ", " + linked + ", the spot with " + (toFoot ? "a" : "no") + " whole path to its foot and " + (toHead ? "a" : "no") + " whole path to its head");
 			}
 			TestLog.Count("Spots cut off from the open ground in a house, by its ladder runs", ((runs.Count == 0) ? "no runs" : (reached ? "a run's end on the spot's patch" : "no run's end on the spot's patch")));
 			if (runs.Count == 0)
 			{
-				return("; the house at " + house.Center.ToString("F0") + " has no ladder run");
+				return("; the house at " + Coords.Of(house.Center) + " has no ladder run");
 			}
-			return("; the ladder runs of the house at " + house.Center.ToString("F0") + ": " + string.Join(" | ", runs));
+			return("; the ladder runs of the house at " + Coords.Of(house.Center) + ": " + string.Join(" | ", runs));
 		}
 
 		/// <summary>
@@ -2377,7 +2378,7 @@ namespace VikingVillages
 		/// ending at (...), 0.2m from where it was looking for"</returns>
 		private string DescribeGamePath()
 		{
-			string search = "the game AI's last search, for " + ai.m_lastFindPathTarget.ToString("F1") + " " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago, ";
+			string search = "the game AI's last search, for " + Coords.Of(ai.m_lastFindPathTarget, "F1") + " " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago, ";
 			if (!ai.m_lastFindPathResult)
 			{
 				return(search + "found no path");
@@ -2387,7 +2388,7 @@ namespace VikingVillages
 				return(search + "found a path, all of it walked");
 			}
 			Vector3 end = ai.m_path[ai.m_path.Count - 1];
-			return(search + "found a path of " + ai.m_path.Count + " corners left ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(end, ai.m_lastFindPathTarget).ToString("F1") + "m from where it was looking for and " + (ai.m_lastFindPathTarget.y - end.y).ToString("F1") + "m below it");
+			return(search + "found a path of " + ai.m_path.Count + " corners left ending at " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(end, ai.m_lastFindPathTarget).ToString("F1") + "m from where it was looking for and " + (ai.m_lastFindPathTarget.y - end.y).ToString("F1") + "m below it");
 		}
 
 		/// <summary>

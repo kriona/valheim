@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -287,7 +288,7 @@ namespace VikingVillages
 			counts[id] = count;
 			if (!known || level != was)
 			{
-				Plugin.Log.LogInfo("City: the food of the city at " + village.Farm.ToString("F0") + " is " + DescribeCount(level, count));
+				Plugin.Log.LogInfo("City: the food of the city at " + Coords.Of(village.Farm) + " is " + DescribeCount(level, count));
 			}
 			return(level);
 		}

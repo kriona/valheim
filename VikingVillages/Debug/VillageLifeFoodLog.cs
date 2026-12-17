@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -58,7 +59,7 @@ namespace VikingVillages
 				Vector2Int key = new Vector2Int(Mathf.RoundToInt(village.Farm.x), Mathf.RoundToInt(village.Farm.z));
 				seen.Add(key);
 				bool was = foodLow.TryGetValue(key, out FoodLowSpell spell);
-				string label = "the village at " + village.Farm.ToString("F0");
+				string label = "the village at " + Coords.Of(village.Farm);
 				if (!VillageRespawn.Settled(village))
 				{
 					if (was)
@@ -123,7 +124,7 @@ namespace VikingVillages
 		{
 			if (village.IsCity() && CityFood.LastCount(village, out CityFood.Level level, out CityFood.Count count))
 			{
-				return("the food of the city at " + village.Farm.ToString("F0") + " is " + CityFood.DescribeCount(level, count) + ", wanting " + CityFood.LowDays.ToString("F1") + " days");
+				return("the food of the city at " + Coords.Of(village.Farm) + " is " + CityFood.DescribeCount(level, count) + ", wanting " + CityFood.LowDays.ToString("F1") + " days");
 			}
 			int food = ChestFoodWithinReach(village, out int outOfReach);
 			int vikings = village.Vikings().Count;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -109,7 +110,7 @@ namespace VikingVillages
 				Vector3 crossed = FarmPens.ToWorld(pen, FenceCrossing(lastLocal, local, half));
 				crossed.y = last.y;
 				TestLog.Count("Livestock out of its pen", pen.Animal);
-				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + pen.Center.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + ", crossing its fence at about " + crossed.ToString("F1") + " from " + last.ToString("F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character));
+				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", crossing its fence at about " + Coords.Of(crossed, "F1") + " from " + Coords.Of(last, "F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character));
 			}
 		}
 
@@ -144,7 +145,7 @@ namespace VikingVillages
 			}
 			TestLog.Count("Livestock up on something in its pen", pen.Animal);
 			string fence = (FarmPens.OnFence(pen, position) ? "on the line of its fence" : "away from its fence");
-			Plugin.Log.LogInfo("Livestock: " + TestLog.Name(animal, "F1") + " stands " + rise.ToString("F1") + "m above the ground in the " + pen.Animal + " pen at " + pen.Center.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + ", " + fence + ", on " + StandsOn(animal) + "; " + Doing(animal));
+			Plugin.Log.LogInfo("Livestock: " + TestLog.Name(animal, "F1") + " stands " + rise.ToString("F1") + "m above the ground in the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", " + fence + ", on " + StandsOn(animal) + "; " + Doing(animal));
 		}
 
 		/// <summary>
@@ -190,7 +191,7 @@ namespace VikingVillages
 			WearNTear piece = nearest.GetComponentInParent<WearNTear>();
 			if (piece != null)
 			{
-				return("the " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1"));
+				return("the " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1"));
 			}
 			return(nearest.name);
 		}

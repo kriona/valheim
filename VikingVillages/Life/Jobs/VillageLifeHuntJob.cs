@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -849,7 +850,7 @@ namespace VikingVillages
 					TestLog.Count("Birds let go, by why", why);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + bird.transform.position.ToString("F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why);
+						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + Coords.Of(bird.transform.position, "F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why);
 					}
 					if (unreachable)
 					{

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -411,7 +412,7 @@ namespace VikingVillages
 				VillageBlueprints.Part marker = layer.Find((VillageBlueprints.Part floor) => UnderMarker(stone, floor));
 				if (marker != null)
 				{
-					errors.Add("the design " + name + " has a 1x1 grausten floor at " + stone.Position.ToString("F2") + " under the 2x2 wood floor at " + marker.Position.ToString("F2") + " that marks its ground - mark ground to pave with a 1x1 wood floor over the grausten");
+					errors.Add("the design " + name + " has a 1x1 grausten floor at " + Coords.Of(stone.Position, "F2") + " under the 2x2 wood floor at " + Coords.Of(marker.Position, "F2") + " that marks its ground - mark ground to pave with a 1x1 wood floor over the grausten");
 				}
 			}
 			return(errors);

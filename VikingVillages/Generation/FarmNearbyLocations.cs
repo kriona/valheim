@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -84,8 +85,8 @@ namespace VikingVillages
 			farmSpots.AddRange(Around(middle, reach, OwnReach, candidates));
 			if (farmSpots.Count > 0)
 			{
-				List<string> named = farmSpots.ConvertAll((Spot spot) => spot.Name + " at " + spot.Position.ToString("F0") + ", " + spot.Radius.ToString("F0") + "m around");
-				Plugin.Log.LogInfo("Keeping the farm at " + middle.ToString("F0") + " off " + farmSpots.Count + " locations standing in or by it: " + string.Join(", ", named));
+				List<string> named = farmSpots.ConvertAll((Spot spot) => spot.Name + " at " + Coords.Of(spot.Position) + ", " + spot.Radius.ToString("F0") + "m around");
+				Plugin.Log.LogInfo("Keeping the farm at " + Coords.Of(middle) + " off " + farmSpots.Count + " locations standing in or by it: " + string.Join(", ", named));
 			}
 		}
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -81,7 +82,7 @@ namespace VikingVillages
 				spot.y = ZoneSystem.instance.GetGroundHeight(spot) + 0.3f;
 				CartHitch.Unhitch(status.Cart);
 				CartHitch.Move(status.Cart, spot, status.Cart.transform.rotation);
-				args.Context.AddString("Moved the village's cart to " + spot.ToString("F0"));
+				args.Context.AddString("Moved the village's cart to " + Coords.Of(spot));
 				return;
 			}
 			args.Context.AddString("Give " + BreakWord + ", " + AstrayWord + " or nothing");

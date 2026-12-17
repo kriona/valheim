@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -411,7 +412,7 @@ namespace VikingVillages
 				return;
 			}
 			TestLog.Count("Troubles", "wilds the first clearing missed");
-			Plugin.Log.LogInfo("Cleared " + cleared.Count + " trees, bushes, rocks and logs around the village at " + village.Farm.ToString("F0") + " again before furnishing it, which the clearing as its paths were laid missed" + ((TestLog.On || Player.m_debugMode) ? ": " + string.Join(", ", cleared) : ""));
+			Plugin.Log.LogInfo("Cleared " + cleared.Count + " trees, bushes, rocks and logs around the village at " + Coords.Of(village.Farm) + " again before furnishing it, which the clearing as its paths were laid missed" + ((TestLog.On || Player.m_debugMode) ? ": " + string.Join(", ", cleared) : ""));
 		}
 
 		/// <summary>
@@ -644,7 +645,7 @@ namespace VikingVillages
 					picked.m_nview.ClaimOwnership();
 				}
 				picked.GetInventory().AddItem(name, stack, 1, 0, 0L, "", false);
-				Plugin.Log.LogInfo("Stocked a chest of the village at " + village.Farm.ToString("F0") + " with " + stack + " " + name);
+				Plugin.Log.LogInfo("Stocked a chest of the village at " + Coords.Of(village.Farm) + " with " + stack + " " + name);
 			}
 		}
 
@@ -742,7 +743,7 @@ namespace VikingVillages
 				layouts.Add(layout);
 				if (layout == null)
 				{
-					Plugin.Log.LogWarning("Couldn't lay out the house at " + houses[i].Center.ToString("F0") + " to furnish it - " + why);
+					Plugin.Log.LogWarning("Couldn't lay out the house at " + Coords.Of(houses[i].Center) + " to furnish it - " + why);
 					continue;
 				}
 				heads[i] = (core.Contains(i) ? VillageRespawn.PlannedHeads(houses[i].Center) : 0);
@@ -827,7 +828,7 @@ namespace VikingVillages
 				if (!PlaceSheltered(village, station, built))
 				{
 					all = false;
-					Plugin.Log.LogWarning("Found no room for a " + station + " anywhere in the village around " + village.Houses[0].Center.ToString("F0") + ", even under a shelter of its own");
+					Plugin.Log.LogWarning("Found no room for a " + station + " anywhere in the village around " + Coords.Of(village.Houses[0].Center) + ", even under a shelter of its own");
 				}
 			}
 			VillageRecords.Add(village, built);
@@ -856,7 +857,7 @@ namespace VikingVillages
 				return;
 			}
 			zdo.Set(StationRetriesKey, tried + 1);
-			Plugin.Log.LogInfo("Trying again to put up the stations the village at " + village.Farm.ToString("F0") + " is missing, try " + (tried + 1) + " of " + StationRetriesMax + ": " + string.Join(", ", MissingStations(village)));
+			Plugin.Log.LogInfo("Trying again to put up the stations the village at " + Coords.Of(village.Farm) + " is missing, try " + (tried + 1) + " of " + StationRetriesMax + ": " + string.Join(", ", MissingStations(village)));
 			if (AddStations(village))
 			{
 				zdo.Set(StationRetriesKey, StationRetriesMax);
@@ -926,7 +927,7 @@ namespace VikingVillages
 			stationReachSince.Remove(zdo.m_uid);
 			if (!ready)
 			{
-				Plugin.Log.LogWarning("Station reach: the navmesh across the houses of the village at " + village.Farm.ToString("F0") + " wasn't built again within " + StationReachWaitMax.ToString("F0") + "s, so its " + housed.Count + " stations in houses are left unchecked where they stand");
+				Plugin.Log.LogWarning("Station reach: the navmesh across the houses of the village at " + Coords.Of(village.Farm) + " wasn't built again within " + StationReachWaitMax.ToString("F0") + "s, so its " + housed.Count + " stations in houses are left unchecked where they stand");
 				return;
 			}
 			Prepare();
@@ -941,14 +942,14 @@ namespace VikingVillages
 				Layout layout = Layout.Measure(house);
 				if (layout == null)
 				{
-					Plugin.Log.LogInfo("Station reach: couldn't lay out the house at " + house.Center.ToString("F0") + " to check its " + name + " at " + position.ToString("F1") + ", so it's left where it stands");
+					Plugin.Log.LogInfo("Station reach: couldn't lay out the house at " + Coords.Of(house.Center) + " to check its " + name + " at " + Coords.Of(position, "F1") + ", so it's left where it stands");
 					continue;
 				}
 				if (layout.StationReached(station, out string how))
 				{
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Station reach: the " + name + " at " + position.ToString("F1") + " in the house at " + house.Center.ToString("F0") + " can be got to - " + how);
+						Plugin.Log.LogInfo("Station reach: the " + name + " at " + Coords.Of(position, "F1") + " in the house at " + Coords.Of(house.Center) + " can be got to - " + how);
 					}
 					continue;
 				}
@@ -961,7 +962,7 @@ namespace VikingVillages
 				}
 				moved.Add(name);
 				TestLog.Count("Stations moved from a house out of reach", name);
-				Plugin.Log.LogWarning("Station reach: the vikings can't get to the " + name + " at " + position.ToString("F1") + " in the house at " + house.Center.ToString("F0") + " - " + how + " - so it's taken down with its " + upgrades + " upgrades, to be put up in another house or under a shelter of its own");
+				Plugin.Log.LogWarning("Station reach: the vikings can't get to the " + name + " at " + Coords.Of(position, "F1") + " in the house at " + Coords.Of(house.Center) + " - " + how + " - so it's taken down with its " + upgrades + " upgrades, to be put up in another house or under a shelter of its own");
 				if (grid != null)
 				{
 					Plugin.Log.LogInfo("Station navmesh: " + grid);
@@ -974,7 +975,7 @@ namespace VikingVillages
 			AddStations(village, skipped);
 			AddUpgrades(village);
 			List<string> missing = MissingStations(village);
-			Plugin.Log.LogInfo("Station reach: put up again elsewhere in the village at " + village.Farm.ToString("F0") + " " + moved.FindAll((string name) => !missing.Contains(name)).Count + " of the " + moved.Count + " stations taken down: " + string.Join(", ", moved));
+			Plugin.Log.LogInfo("Station reach: put up again elsewhere in the village at " + Coords.Of(village.Farm) + " " + moved.FindAll((string name) => !missing.Contains(name)).Count + " of the " + moved.Count + " stations taken down: " + string.Join(", ", moved));
 		}
 
 		/// <summary>
@@ -1123,7 +1124,7 @@ namespace VikingVillages
 				layout = Layout.Measure(village.Houses[houseIndex], out string why);
 				if (layout == null)
 				{
-					Plugin.Log.LogWarning("Couldn't lay out the house at " + village.Houses[houseIndex].Center.ToString("F0") + " to upgrade its " + stationName + " - " + why);
+					Plugin.Log.LogWarning("Couldn't lay out the house at " + Coords.Of(village.Houses[houseIndex].Center) + " to upgrade its " + stationName + " - " + why);
 					return;
 				}
 				foreach (CraftingStation other in stations)
@@ -1146,7 +1147,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + stationName + " at " + position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + ((layout != null) ? " - " + layout.DescribeMisses() : ""));
+					Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + stationName + " at " + Coords.Of(position, "F1") + " in the village at " + Coords.Of(village.Farm) + ((layout != null) ? " - " + layout.DescribeMisses() : ""));
 				}
 			}
 			if (layout != null)
@@ -1154,7 +1155,7 @@ namespace VikingVillages
 				built.AddRange(layout.Build());
 				Physics.SyncTransforms();
 			}
-			Plugin.Log.LogInfo("Upgraded the " + stationName + " at " + position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " with " + placed + " of the " + missing.Count + " upgrades it was missing for level " + StationUpgrades.Level(kind, biome) + ", leaving it at level " + StationUpgrades.Reached(present, placed));
+			Plugin.Log.LogInfo("Upgraded the " + stationName + " at " + Coords.Of(position, "F1") + " in the village at " + Coords.Of(village.Farm) + " with " + placed + " of the " + missing.Count + " upgrades it was missing for level " + StationUpgrades.Level(kind, biome) + ", leaving it at level " + StationUpgrades.Reached(present, placed));
 			// Drawn once every upgrade is laid out, so the grid shows where each one went as well as the room left
 			if (layout != null && (TestLog.On || Player.m_debugMode))
 			{
@@ -1301,10 +1302,10 @@ namespace VikingVillages
 				}
 				spot.y = room.Highest;
 				BuildShelter(spot, rotation, false, prefab, wall, roof, built);
-				Plugin.Log.LogInfo("Put up a " + prefabName + " under a shelter at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + ", with no room for it in its houses");
+				Plugin.Log.LogInfo("Put up a " + prefabName + " under a shelter at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(village.Farm) + ", with no room for it in its houses");
 				return(true);
 			}
-			Plugin.Log.LogWarning("Shelter for a " + prefabName + " in the village at " + village.Farm.ToString("F0") + ": no flat open spot in " + OutsideTries + " tries - " + tries.Describe() + "; " + CoreNavmesh(village) + ". Trying again, flattening the ground and clearing what's in the way");
+			Plugin.Log.LogWarning("Shelter for a " + prefabName + " in the village at " + Coords.Of(village.Farm) + ": no flat open spot in " + OutsideTries + " tries - " + tries.Describe() + "; " + CoreNavmesh(village) + ". Trying again, flattening the ground and clearing what's in the way");
 			Vector3 bestSpot = Vector3.zero;
 			Quaternion bestRotation = Quaternion.identity;
 			Room best = null;
@@ -1336,7 +1337,7 @@ namespace VikingVillages
 			}
 			if (best == null)
 			{
-				Plugin.Log.LogWarning("Shelter for a " + prefabName + " in the village at " + village.Farm.ToString("F0") + ": no open spot outside its houses at all in " + OutsideTries + " more tries - " + relaxed.Describe() + "; " + CoreNavmesh(village));
+				Plugin.Log.LogWarning("Shelter for a " + prefabName + " in the village at " + Coords.Of(village.Farm) + ": no open spot outside its houses at all in " + OutsideTries + " more tries - " + relaxed.Describe() + "; " + CoreNavmesh(village));
 				return(false);
 			}
 			if (!PlaceRaised(village, prefabName, bestSpot, bestRotation, best, prefab, wall, roof, built, relaxed))
@@ -1440,7 +1441,7 @@ namespace VikingVillages
 			}
 			spot.y = top;
 			BuildShelter(spot, rotation, true, prefab, wall, roof, built);
-			Plugin.Log.LogWarning("Put up a " + prefabName + " under a shelter at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + ", on a platform " + (top - room.Lowest).ToString("F1") + "m above the lowest ground under it with " + posts + " posts and " + stairs + " stairs, the flattest spot tried rising " + room.Rise().ToString("F1") + "m - clearing " + room.Clearable.Count + " things and leaving " + Join(room.Blockers) + " in the way - " + tries.Describe());
+			Plugin.Log.LogWarning("Put up a " + prefabName + " under a shelter at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(village.Farm) + ", on a platform " + (top - room.Lowest).ToString("F1") + "m above the lowest ground under it with " + posts + " posts and " + stairs + " stairs, the flattest spot tried rising " + room.Rise().ToString("F1") + "m - clearing " + room.Clearable.Count + " things and leaving " + Join(room.Blockers) + " in the way - " + tries.Describe());
 			return(true);
 		}
 
@@ -1505,7 +1506,7 @@ namespace VikingVillages
 				spot.y = room.Highest;
 			}
 			BuildShelter(spot, rotation, flattened, prefab, wall, roof, built);
-			Plugin.Log.LogWarning("Put up a " + prefabName + " under a shelter at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + ", " + how + (flattened ? "" : ", with no terrain operation to flatten it"));
+			Plugin.Log.LogWarning("Put up a " + prefabName + " under a shelter at " + Coords.Of(spot, "F1") + " in the village at " + Coords.Of(village.Farm) + ", " + how + (flattened ? "" : ", with no terrain operation to flatten it"));
 		}
 
 		/// <summary>
@@ -1926,7 +1927,7 @@ namespace VikingVillages
 				layout = Layout.Measure(house, station.transform.position, "the station", out string stationWhy);
 				if (layout == null)
 				{
-					return("the house at " + house.Center.ToString("F0") + " couldn't be measured - from its middle: " + middleWhy + "; nor from the station: " + stationWhy);
+					return("the house at " + Coords.Of(house.Center) + " couldn't be measured - from its middle: " + middleWhy + "; nor from the station: " + stationWhy);
 				}
 				return("measured from the station's floor, as from its middle it couldn't be: " + middleWhy + " - " + layout.DescribeNavmesh(station));
 			}
@@ -2066,7 +2067,7 @@ namespace VikingVillages
 				}
 				if (placed && VillageBlueprints.IsBlueprintHouse(village, village.Houses[bestHouse]))
 				{
-					Plugin.Log.LogInfo("Station room: put the " + station + " in the house at " + village.Houses[bestHouse].Center.ToString("F0") + ", built from a blueprint, with no room for it in a furnished house of the village at " + village.Farm.ToString("F0"));
+					Plugin.Log.LogInfo("Station room: put the " + station + " in the house at " + Coords.Of(village.Houses[bestHouse].Center) + ", built from a blueprint, with no room for it in a furnished house of the village at " + Coords.Of(village.Farm));
 				}
 				if (core.Count == 0)
 				{
@@ -2124,7 +2125,7 @@ namespace VikingVillages
 			{
 				layout.PlaceAgainstWall(ChestPrefab);
 			}
-			Plugin.Log.LogInfo("Furnished the house at " + layout.House.Center.ToString("F0") + " with " + layout.Placed.Count + " pieces");
+			Plugin.Log.LogInfo("Furnished the house at " + Coords.Of(layout.House.Center) + " with " + layout.Placed.Count + " pieces");
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Furnished floor: " + layout.DescribeGrid());
@@ -2442,7 +2443,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public string DescribeMisses()
 			{
-				string floor = "the house at " + House.Center.ToString("F0") + " (" + grid.Columns + "x" + grid.Rows + " cells, " + grid.CountFree() + " free, " + Placed.Count + " pieces laid out)";
+				string floor = "the house at " + Coords.Of(House.Center) + " (" + grid.Columns + "x" + grid.Rows + " cells, " + grid.CountFree() + " free, " + Placed.Count + " pieces laid out)";
 				if (missNoSize)
 				{
 					return(floor + ": the piece's size couldn't be measured");
@@ -2542,7 +2543,7 @@ namespace VikingVillages
 				string size = "its half size " + house.HalfSize.ToString("F1") + "m";
 				if (!Floor(at, out Vector3 middle))
 				{
-					why = "no floor under " + atName + " at " + at.ToString("F1") + ", looked for from " + FloorSearchUp.ToString("F1") + "m above it down to " + FloorSearchDown.ToString("F1") + "m below that, " + size;
+					why = "no floor under " + atName + " at " + Coords.Of(at, "F1") + ", looked for from " + FloorSearchUp.ToString("F1") + "m above it down to " + FloorSearchDown.ToString("F1") + "m below that, " + size;
 					return(null);
 				}
 				Layout layout = new Layout();
@@ -2993,7 +2994,7 @@ namespace VikingVillages
 					{
 						marks[cell] = mark;
 					}
-					pieces.Add(mark + " " + Placed[i].Prefab + " at " + Placed[i].Position.ToString("F1") + " facing " + Placed[i].Rotation.eulerAngles.y.ToString("F0") + (grid.Reachable(Placed[i].Cells, reached) ? "" : ", out of reach"));
+					pieces.Add(mark + " " + Placed[i].Prefab + " at " + Coords.Of(Placed[i].Position, "F1") + " facing " + Placed[i].Rotation.eulerAngles.y.ToString("F0") + (grid.Reachable(Placed[i].Cells, reached) ? "" : ", out of reach"));
 				}
 				foreach (StandingPiece standing in standingPieces)
 				{
@@ -3004,9 +3005,9 @@ namespace VikingVillages
 							marks[cell] = standing.Mark;
 						}
 					}
-					pieces.Add(standing.Mark + " " + standing.Name + " at " + standing.Position.ToString("F1") + ", already standing" + (grid.Reachable(standing.Cells, reached) ? "" : ", out of reach"));
+					pieces.Add(standing.Mark + " " + standing.Name + " at " + Coords.Of(standing.Position, "F1") + ", already standing" + (grid.Reachable(standing.Cells, reached) ? "" : ", out of reach"));
 				}
-				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear, " + DescribeGrowing() + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
+				string head = "the house at " + Coords.Of(House.Center) + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + Coords.Of(origin, "F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear, " + DescribeGrowing() + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
 				return(head + "\n" + string.Join("\n", grid.Draw(reached, marks)));
 			}
 
@@ -3101,9 +3102,9 @@ namespace VikingVillages
 				{
 					ZNetView view = doorPieces[i].GetComponent<ZNetView>();
 					bool open = (view != null && view.IsValid() && view.GetZDO().GetInt(ZDOVars.s_state) != 0);
-					doorStates.Add("the door at " + doors[i].ToString("F1") + " " + (open ? "open" : "shut"));
+					doorStates.Add("the door at " + Coords.Of(doors[i], "F1") + " " + (open ? "open" : "shut"));
 				}
-				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + ((doorStates.Count > 0) ? string.Join(", ", doorStates) : "no doors") + " - of its " + free + " free cells, " + onNavmesh + " on the navmesh (n), " + low + " off it with under " + height.ToString("F1") + "m of headroom (h) and " + bare + " off it with the headroom (.), the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " on S";
+				string head = "the house at " + Coords.Of(House.Center) + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + Coords.Of(origin, "F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + ((doorStates.Count > 0) ? string.Join(", ", doorStates) : "no doors") + " - of its " + free + " free cells, " + onNavmesh + " on the navmesh (n), " + low + " off it with under " + height.ToString("F1") + "m of headroom (h) and " + bare + " off it with the headroom (.), the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " on S";
 				return(head + "\n" + string.Join("\n", lines));
 			}
 
@@ -3163,7 +3164,7 @@ namespace VikingVillages
 					{
 						if (Pathfinding.instance.GetPath(insides[i], spot, null, Pathfinding.AgentType.Humanoid, true))
 						{
-							how = "a whole path from just inside the door at " + insideDoors[i].ToString("F1") + " to the navmesh at " + spot.ToString("F1") + ", " + Utils.DistanceXZ(position, spot).ToString("F1") + "m from it";
+							how = "a whole path from just inside the door at " + Coords.Of(insideDoors[i], "F1") + " to the navmesh at " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(position, spot).ToString("F1") + "m from it";
 							return(true);
 						}
 					}
@@ -3184,7 +3185,7 @@ namespace VikingVillages
 				{
 					return("");
 				}
-				List<string> names = enteredNear.ConvertAll((Vector3 door) => "the door at " + door.ToString("F1"));
+				List<string> names = enteredNear.ConvertAll((Vector3 door) => "the door at " + Coords.Of(door, "F1"));
 				return(", the way in from " + string.Join(" and ", names) + " starting within " + DoorEntry.ToString("F1") + "m of " + ((enteredNear.Count == 1) ? "it, its lane" : "them, their lanes") + " having no room to stand on");
 			}
 
@@ -3207,7 +3208,7 @@ namespace VikingVillages
 						continue;
 					}
 					GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
-					growing.Add(((prefab != null) ? prefab.name : zdo.GetPrefab().ToString()) + " at " + zdo.GetPosition().ToString("F1"));
+					growing.Add(((prefab != null) ? prefab.name : zdo.GetPrefab().ToString()) + " at " + Coords.Of(zdo.GetPosition(), "F1"));
 				}
 				return((growing.Count > 0) ? "growing in it: " + string.Join(", ", growing) : "nothing growing in it");
 			}
@@ -3478,7 +3479,7 @@ namespace VikingVillages
 					}
 					else if (village != null)
 					{
-						Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + station.Prefab + " at " + station.Position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " - " + DescribeMisses());
+						Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + station.Prefab + " at " + Coords.Of(station.Position, "F1") + " in the village at " + Coords.Of(village.Farm) + " - " + DescribeMisses());
 					}
 				}
 				return(fitted);

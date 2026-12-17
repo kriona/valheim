@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -128,7 +129,7 @@ namespace VikingVillages
 				}
 				provider.m_nview.GetZDO().Set(ProviderKey, true);
 				count--;
-				Plugin.Log.LogInfo(VikingNames.Get(provider) + " is a Provider for the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo(VikingNames.Get(provider) + " is a Provider for the village at " + Coords.Of(village.Farm));
 			}
 		}
 
@@ -149,7 +150,7 @@ namespace VikingVillages
 				}
 				provider.m_nview.GetZDO().Set(ProviderKey, false);
 				count--;
-				Plugin.Log.LogInfo(VikingNames.Get(provider) + " is no longer a Provider for the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo(VikingNames.Get(provider) + " is no longer a Provider for the village at " + Coords.Of(village.Farm));
 			}
 		}
 

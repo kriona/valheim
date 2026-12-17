@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -62,7 +63,7 @@ namespace VikingVillages
 			zdo.Set(BridgedKey, true);
 			if (built > 0)
 			{
-				Plugin.Log.LogInfo("Built " + built + " bridges over the water between the houses of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogInfo("Built " + built + " bridges over the water between the houses of the village at " + Coords.Of(farm));
 			}
 		}
 
@@ -158,7 +159,7 @@ namespace VikingVillages
 				}
 			}
 			VillageRecords.Add(village, pieces.FindAll((PieceRecord built) => village.OwnsPiece(built.Position)));
-			Plugin.Log.LogInfo("A viking built a bridge of " + pieces.Count + " floors from " + span.Start.ToString("F0") + " to " + span.End.ToString("F0") + " on a path in the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("A viking built a bridge of " + pieces.Count + " floors from " + Coords.Of(span.Start) + " to " + Coords.Of(span.End) + " on a path in the village at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>

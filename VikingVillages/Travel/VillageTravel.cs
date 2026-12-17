@@ -444,7 +444,7 @@ namespace VikingVillages
 				if (entry.Returning)
 				{
 					VillageDeparted.AddReturning(village, entry.Vikings);
-					Plugin.Log.LogInfo(entry.Vikings.Count + " vikings that left came back to the village at " + village.Farm.ToString("F0") + "'s beds");
+					Plugin.Log.LogInfo(entry.Vikings.Count + " vikings that left came back to the village at " + Coords.Of(village.Farm) + "'s beds");
 					held.RemoveAt(i);
 					heldWhy.Remove(entry);
 					continue;
@@ -497,7 +497,7 @@ namespace VikingVillages
 			}
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "home from the quest " + (QuestKind)entry.QuestKind : "from the road") + " wait to come into the village at " + village.Farm.ToString("F0") + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + " - " + ((why.Length > 0) ? why : "no reason given"));
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "home from the quest " + (QuestKind)entry.QuestKind : "from the road") + " wait to come into the village at " + Coords.Of(village.Farm) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + " - " + ((why.Length > 0) ? why : "no reason given"));
 			}
 		}
 
@@ -868,7 +868,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings come out of the portal at " + road.Points[1].ToString("F0") + ", a player being near it");
+			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings come out of the portal at " + Coords.Of(road.Points[1]) + ", a player being near it");
 			TestLog.Count("Travel", "groups out of a portal near a player");
 			TravelJourney.Stage through = new TravelJourney.Stage { Road = new TravelRoad() };
 			through.Road.Add(road.Points[0], TravelLeg.Foot);
@@ -951,7 +951,7 @@ namespace VikingVillages
 				through.Add(zdo.m_uid);
 			}
 			PortalArrivals.ExpectVikings(road.Points[1], through);
-			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings came out of the portal at " + road.Points[1].ToString("F0") + " on their way to the village at " + entry.Destination.ToString("F0"));
+			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings came out of the portal at " + Coords.Of(road.Points[1]) + " on their way to the village at " + Coords.Of(entry.Destination));
 		}
 
 		/// <summary>
@@ -1057,7 +1057,7 @@ namespace VikingVillages
 				entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
 			}
 			entry.Due = entry.Unloaded + NetTime.Ticks(entry.Remaining);
-			Plugin.Log.LogInfo("Travel: " + members.Count + " vikings (" + party.Describe() + ") " + how + " on their way to the village at " + entry.Destination.ToString("F0") + ", " + entry.Spent.ToString("F0") + "s into the road, due there in " + entry.Remaining.ToString("F0") + "s");
+			Plugin.Log.LogInfo("Travel: " + members.Count + " vikings (" + party.Describe() + ") " + how + " on their way to the village at " + Coords.Of(entry.Destination) + ", " + entry.Spent.ToString("F0") + "s into the road, due there in " + entry.Remaining.ToString("F0") + "s");
 			TestLog.Count("Travel", "groups taken off the road, " + counted);
 			return(entry);
 		}
@@ -1165,7 +1165,7 @@ namespace VikingVillages
 				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward, Pace = current.Stages[at].Pace };
 				entry.Events |= TravelEntry.ReroutedEvent;
 				entry.Restart(current, now, ticksPerSecond, entry.OnQuest);
-				Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " take " + (answer.Found ? "another road, by " + TravelPlanner.DescribeRoad(replaced) : "the long way straight there, finding no road") + " to " + to.ToString("F0") + " - " + entry.Remaining.ToString("F0") + "s left, " + (entry.Remaining - before).ToString("+0;-0") + "s from before");
+				Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " take " + (answer.Found ? "another road, by " + TravelPlanner.DescribeRoad(replaced) : "the long way straight there, finding no road") + " to " + Coords.Of(to) + " - " + entry.Remaining.ToString("F0") + "s left, " + (entry.Remaining - before).ToString("+0;-0") + "s from before");
 				TestLog.Count("Travel", "groups rerouted past a broken portal");
 				NoteQuestDue(entry);
 				Save();
@@ -1241,7 +1241,7 @@ namespace VikingVillages
 				}
 				queue.RemoveAt(i);
 				changed = true;
-				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "out on a quest " + (QuestKind)entry.QuestKind + " " : "") + "are due at the village at " + entry.Destination.ToString("F0") + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + ((now - entry.Due) / (float)NetTime.Ticks(1f)).ToString("F0") + "s late, after " + (entry.Spent + entry.Remaining).ToString("F0") + "s on the road");
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "out on a quest " + (QuestKind)entry.QuestKind + " " : "") + "are due at the village at " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + ((now - entry.Due) / (float)NetTime.Ticks(1f)).ToString("F0") + "s late, after " + (entry.Spent + entry.Remaining).ToString("F0") + "s on the road");
 				TestLog.Count("Travel", (entry.OnQuest ? "quest groups due home" : (entry.Returning ? "groups due back at a village started again" : "groups due at a village")));
 				ZRoutedRpc.instance.InvokeRoutedRPC(village.GetOwner(), DeliverRpc, new ZPackage(entry.Encode()));
 			}
@@ -1289,7 +1289,7 @@ namespace VikingVillages
 					entry.Destination = answer.Destination;
 					entry.Name = answer.Name;
 					entry.Restart(TravelJourney.Along(answer.Road, TravelTime.BoatSpeed(entry.BoatBiome), entry.Unteleportable), now, NetTime.Ticks(1f), false);
-					Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings that found no one at the village at " + from.ToString("F0") + " go on to " + (disbanded ? "a village picked at random" : "the nearest village") + " at " + answer.Destination.ToString("F0") + ", " + answer.Seconds.ToString("F0") + "s away");
+					Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings that found no one at the village at " + Coords.Of(from) + " go on to " + (disbanded ? "a village picked at random" : "the nearest village") + " at " + Coords.Of(answer.Destination) + ", " + answer.Seconds.ToString("F0") + "s away");
 					TestLog.Count("Travel", "groups rerouted on the road");
 				}
 				Save();
@@ -1322,7 +1322,7 @@ namespace VikingVillages
 					road.Add(anchor, TravelLeg.Foot);
 				}
 				entry.Restart(TravelJourney.Along(road, TravelTime.BoatSpeed(entry.BoatBiome), entry.Unteleportable), now, NetTime.Ticks(1f), false);
-				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings got to the village at " + from.ToString("F0") + " and turn around for home at " + anchor.ToString("F0") + ", started again at their bonfire, " + entry.Remaining.ToString("F0") + "s away");
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings got to the village at " + Coords.Of(from) + " and turn around for home at " + Coords.Of(anchor) + ", started again at their bonfire, " + entry.Remaining.ToString("F0") + "s away");
 				TestLog.Count("Travel", "groups turned around for home");
 				Save();
 			});
@@ -1485,7 +1485,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string label = "the quest " + kind + " from the village at " + home.ToString("F0") + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + entry.QuestStart.ToString("F0") : "");
+			string label = "the quest " + kind + " from the village at " + Coords.Of(home) + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + Coords.Of(entry.QuestStart) : "");
 			TravelParty outward = PartyOf(entry);
 			outward.Unteleportable = false;
 			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, targets, label, (TravelPlanner.Answer there) =>
@@ -1543,8 +1543,8 @@ namespace VikingVillages
 				journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
 				long guessed = entry.Due;
 				entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
-				string onTo = ((next != null) ? " and on to " + next.Destination.ToString("F0") + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
-				Plugin.Log.LogInfo("Travel: " + label + " goes to " + there.Destination.ToString("F0") + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + onTo + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
+				string onTo = ((next != null) ? " and on to " + Coords.Of(next.Destination) + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
+				Plugin.Log.LogInfo("Travel: " + label + " goes to " + Coords.Of(there.Destination) + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + onTo + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
 				TestLog.Count("Travel", "quest trips planned");
 				NoteQuestDue(entry);
 				Save();
@@ -1598,9 +1598,9 @@ namespace VikingVillages
 				if (entry.Journey != null && entry.Due != long.MaxValue)
 				{
 					TravelJourney.Place place = entry.Journey.At(entry.Elapsed(now, tick), entry.From);
-					where = ", at about " + place.Position.ToString("F0") + ((place.Stage < entry.Journey.Stages.Count) ? " on stage " + (place.Stage + 1) + " of " + entry.Journey.Stages.Count + ((entry.Journey.Stages[place.Stage].Road == null) ? " (at work)" : " (" + place.Leg.ToString().ToLowerInvariant() + ")") : "");
+					where = ", at about " + Coords.Of(place.Position) + ((place.Stage < entry.Journey.Stages.Count) ? " on stage " + (place.Stage + 1) + " of " + entry.Journey.Stages.Count + ((entry.Journey.Stages[place.Stage].Road == null) ? " (at work)" : " (" + place.Leg.ToString().ToLowerInvariant() + ")") : "");
 				}
-				lines.Add(entry.Vikings.Count + " vikings " + what + " to " + entry.Destination.ToString("F0") + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + due + where + ", " + PartyOf(entry).Describe() + ((entry.FromName.Length > 0) ? ", from " + entry.FromName : "") + ((entry.OriginFire != Vector3.zero) ? ", left the bonfire at " + entry.OriginFire.ToString("F0") : "") + ((entry.Excluded.Count > 0) ? ", " + entry.Excluded.Count + " villages found empty" : "") + (replanning.Contains(entry) ? ", planning its road again" : ""));
+				lines.Add(entry.Vikings.Count + " vikings " + what + " to " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + due + where + ", " + PartyOf(entry).Describe() + ((entry.FromName.Length > 0) ? ", from " + entry.FromName : "") + ((entry.OriginFire != Vector3.zero) ? ", left the bonfire at " + Coords.Of(entry.OriginFire) : "") + ((entry.Excluded.Count > 0) ? ", " + entry.Excluded.Count + " villages found empty" : "") + (replanning.Contains(entry) ? ", planning its road again" : ""));
 			}
 			string searching = TravelPlanner.DescribeSearches();
 			if (searching.Length > 0)
@@ -1739,7 +1739,7 @@ namespace VikingVillages
 				{
 					left = seconds;
 					string leaving = (zdo.GetBool(SailingKey) ? ", setting sail" : (zdo.GetBool(PortalKey) ? ", stepping into a portal" : ""));
-					arrival.Where = "in the world at " + position.ToString("F0") + ", " + VillageArrivals.Leg(road.LegTo(leg)) + ", " + road.Meters(leg, position).ToString("F0") + "m to go" + leaving;
+					arrival.Where = "in the world at " + Coords.Of(position) + ", " + VillageArrivals.Leg(road.LegTo(leg)) + ", " + road.Meters(leg, position).ToString("F0") + "m to go" + leaving;
 				}
 				string name = VikingNames.Get(zdo);
 				if (name.Length > 0)
@@ -1872,7 +1872,7 @@ namespace VikingVillages
 			if (count > 0)
 			{
 				Save();
-				Plugin.Log.LogInfo("Travel: " + count + " vikings out on a quest of the village disbanded at " + fire.ToString("F0") + (answer.Found ? " go on to the village at " + answer.Destination.ToString("F0") + " instead, " + answer.Seconds.ToString("F0") + "s later" : " have no village to go to yet"));
+				Plugin.Log.LogInfo("Travel: " + count + " vikings out on a quest of the village disbanded at " + Coords.Of(fire) + (answer.Found ? " go on to the village at " + Coords.Of(answer.Destination) + " instead, " + answer.Seconds.ToString("F0") + "s later" : " have no village to go to yet"));
 			}
 		}
 
@@ -1906,7 +1906,7 @@ namespace VikingVillages
 			}
 			if (count > 0)
 			{
-				Plugin.Log.LogInfo("Travel: " + count + " vikings on the road that left the village started again at " + fire.ToString("F0") + " turn around for home once they get where they're going");
+				Plugin.Log.LogInfo("Travel: " + count + " vikings on the road that left the village started again at " + Coords.Of(fire) + " turn around for home once they get where they're going");
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(sender, RecalledRpc, count, latest);
 		}

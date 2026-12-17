@@ -1,4 +1,5 @@
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -110,7 +111,7 @@ namespace VikingVillages
 				TestLog.Count("Freed, by where to", "nowhere, no spot within reach with a way to the open ground, its walk out of a pen given up");
 				if (note != null)
 				{
-					Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", but no spot within " + FreeReach.ToString("F0") + "m of it has a way to the open ground at " + open.ToString("F1") + ", " + Utils.DistanceXZ(from, open).ToString("F1") + "m away, so it stays where it is until it has tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere - " + note);
+					Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", but no spot within " + FreeReach.ToString("F0") + "m of it has a way to the open ground at " + Coords.Of(open, "F1") + ", " + Utils.DistanceXZ(from, open).ToString("F1") + "m away, so it stays where it is until it has tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere - " + note);
 				}
 				return;
 			}
@@ -119,7 +120,7 @@ namespace VikingVillages
 			TestLog.Count("Freed, by where to", "the nearest spot with a way to the open ground, its walk out of a pen given up");
 			if (note != null)
 			{
-				Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away, the nearest spot within " + FreeReach.ToString("F0") + "m with a way to the open ground - " + note);
+				Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", so it's put at " + Coords.Of(freed, "F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away, the nearest spot within " + FreeReach.ToString("F0") + "m with a way to the open ground - " + note);
 			}
 		}
 
@@ -149,7 +150,7 @@ namespace VikingVillages
 		{
 			if (OpenGroundOutsideWalls(out Vector3 outside, out Vector3 gateAt))
 			{
-				from = "outside the city's walls, past the moat by the gate at " + gateAt.ToString("F0");
+				from = "outside the city's walls, past the moat by the gate at " + Coords.Of(gateAt);
 				return(outside);
 			}
 			return(village.RallyPoint(out from));
@@ -270,7 +271,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down off a roof");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " was on a roof " + (from.y - roofExit.y).ToString("F1") + "m above the ground found for it and " + why + ", so it climbs down to " + down.ToString("F1") + ", " + Utils.DistanceXZ(from, down).ToString("F1") + "m away, at its job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + Coords.Of(from, "F1") + " was on a roof " + (from.y - roofExit.y).ToString("F1") + "m above the ground found for it and " + why + ", so it climbs down to " + Coords.Of(down, "F1") + ", " + Utils.DistanceXZ(from, down).ToString("F1") + "m away, at its job: " + ((job != null) ? job.Describe() : "none"));
 			}
 		}
 

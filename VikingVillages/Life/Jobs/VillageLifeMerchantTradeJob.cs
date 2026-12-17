@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -870,7 +871,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
-							life.LogTripDropped("they couldn't find a way to the trader", " at " + at.ToString("F0") + " from " + life.transform.position.ToString("F0"));
+							life.LogTripDropped("they couldn't find a way to the trader", " at " + Coords.Of(at) + " from " + Coords.Of(life.transform.position));
 							return(true);
 						}
 						return(false);
@@ -913,7 +914,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
-							life.LogFetchMissed(fetch, "they couldn't find a way to it at " + drop.transform.position.ToString("F0"));
+							life.LogFetchMissed(fetch, "they couldn't find a way to it at " + Coords.Of(drop.transform.position));
 							next++;
 						}
 						return;
@@ -937,7 +938,7 @@ namespace VikingVillages
 				}
 				if (!life.Usable(fetch.Chest))
 				{
-					life.LogFetchMissed(fetch, "the chest at " + fetch.Chest.transform.position.ToString("F0") + " couldn't be used");
+					life.LogFetchMissed(fetch, "the chest at " + Coords.Of(fetch.Chest.transform.position) + " couldn't be used");
 					next++;
 					actAt = -1f;
 					return;
@@ -950,7 +951,7 @@ namespace VikingVillages
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
-							life.LogFetchMissed(fetch, "they couldn't find a way to the chest at " + fetch.Chest.transform.position.ToString("F0"));
+							life.LogFetchMissed(fetch, "they couldn't find a way to the chest at " + Coords.Of(fetch.Chest.transform.position));
 							next++;
 						}
 						return;

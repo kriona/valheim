@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -243,14 +244,14 @@ namespace VikingVillages
 			// it swam, gets out first - onto the nearest boat or ashore - rather than build a boat in the water
 			if (crossing == Crossing.None && OutInWater())
 			{
-				Plugin.Log.LogInfo(LogName() + " reached the sea out in the water at " + transform.position.ToString("F0") + ", and makes for the nearest boat or land before it crosses");
+				Plugin.Log.LogInfo(LogName() + " reached the sea out in the water at " + Coords.Of(transform.position) + ", and makes for the nearest boat or land before it crosses");
 				StartSwim(zdo, Crossing.Wrecked, Vector3.zero);
 				return(true);
 			}
 			if (crossing == Crossing.None)
 			{
 				SetCrossing(zdo, Crossing.Gathering);
-				Plugin.Log.LogInfo(LogName() + " reached the sea at " + transform.position.ToString("F0") + ", and waits for its group to cross it");
+				Plugin.Log.LogInfo(LogName() + " reached the sea at " + Coords.Of(transform.position) + ", and waits for its group to cross it");
 			}
 			if (crossing == Crossing.Gathering || crossing == Crossing.Building)
 			{
@@ -337,7 +338,7 @@ namespace VikingVillages
 			}
 			if (!FindLaunch(out launchSpot))
 			{
-				Plugin.Log.LogInfo(LogName() + " found no water deep enough for a boat by the shore at " + transform.position.ToString("F0") + ", so its group sets sail out of the world");
+				Plugin.Log.LogInfo(LogName() + " found no water deep enough for a boat by the shore at " + Coords.Of(transform.position) + ", so its group sets sail out of the world");
 				return(SetSail(zdo));
 			}
 			buildCrew.Clear();
@@ -646,7 +647,7 @@ namespace VikingVillages
 		{
 			zdo.Set(QuestAshoreKey, true);
 			walkOffSince = -1f;
-			Plugin.Log.LogInfo(LogName() + " came ashore at " + transform.position.ToString("F0") + " on its way out on its village's quest" + (wrecked ? ", washed up" : ""));
+			Plugin.Log.LogInfo(LogName() + " came ashore at " + Coords.Of(transform.position) + " on its way out on its village's quest" + (wrecked ? ", washed up" : ""));
 			TestLog.Count("Quests", "vikings ashore past the sea" + (wrecked ? ", washed up" : ""));
 			if (!wrecked && myBoat != null && mySeat == 0)
 			{
@@ -791,7 +792,7 @@ namespace VikingVillages
 				Vector3 spot = launchSpot + side * offset;
 				VikingBoat.Build(prefab, spot, facing, group, i, crews[i], route, land, roadLeg, ashore);
 			}
-			Plugin.Log.LogInfo(LogName() + " built " + crews.Count + " " + TravelTime.BoatName(biome) + ((crews.Count == 1) ? "" : "s") + " for " + buildCrew.Count + " vikings at " + launchSpot.ToString("F0") + ", to sail " + route.Count + " waypoints to " + land.ToString("F0"));
+			Plugin.Log.LogInfo(LogName() + " built " + crews.Count + " " + TravelTime.BoatName(biome) + ((crews.Count == 1) ? "" : "s") + " for " + buildCrew.Count + " vikings at " + Coords.Of(launchSpot) + ", to sail " + route.Count + " waypoints to " + Coords.Of(land));
 			TestLog.Count("Boats", "built", crews.Count);
 			return(true);
 		}
@@ -1269,7 +1270,7 @@ namespace VikingVillages
 					return(true);
 				}
 				GetOffBoard();
-				Plugin.Log.LogInfo(LogName() + " went overboard from " + myBoat.Key + " at " + transform.position.ToString("F0"));
+				Plugin.Log.LogInfo(LogName() + " went overboard from " + myBoat.Key + " at " + Coords.Of(transform.position));
 				TestLog.Count("Boats", "vikings overboard");
 				VikingSpeech.SayFirst(humanoid, VikingRoadSpeech.HitWater(), VikingSpeech.CallTime, VikingSpeech.CallCull);
 				// The helm calls out next, as the boat comes about, and only after that does it call out treading water
@@ -1286,7 +1287,7 @@ namespace VikingVillages
 			{
 				StopDefending(false);
 				GetOffBoard();
-				Plugin.Log.LogInfo(LogName() + " lost its boat at sea at " + transform.position.ToString("F0") + ", and swims for the shore");
+				Plugin.Log.LogInfo(LogName() + " lost its boat at sea at " + Coords.Of(transform.position) + ", and swims for the shore");
 				TestLog.Count("Boats", "vikings wrecked");
 				TripStory.Note(zdo, (TripStory story) => story.Wrecked = true);
 				VikingSpeech.Say(humanoid, VikingRoadSpeech.Wrecked(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -1539,7 +1540,7 @@ namespace VikingVillages
 			}
 			if (myBoat == null)
 			{
-				Plugin.Log.LogInfo(LogName() + " lost its boat while overboard at " + transform.position.ToString("F0") + ", and swims for the shore");
+				Plugin.Log.LogInfo(LogName() + " lost its boat while overboard at " + Coords.Of(transform.position) + ", and swims for the shore");
 				StartSwim(zdo, Crossing.Wrecked, Vector3.zero);
 				return(true);
 			}
@@ -1669,7 +1670,7 @@ namespace VikingVillages
 			myBoat = null;
 			zdo.Set(VikingBoat.BoatKey, "");
 			SetCrossing(zdo, Crossing.Passenger);
-			Plugin.Log.LogInfo(LogName() + " climbed onto the " + Utils.GetPrefabName(ship.gameObject) + " at " + ship.transform.position.ToString("F0") + " to ride along on it");
+			Plugin.Log.LogInfo(LogName() + " climbed onto the " + Utils.GetPrefabName(ship.gameObject) + " at " + Coords.Of(ship.transform.position) + " to ride along on it");
 			TestLog.Count("Boats", "vikings riding along on another boat");
 			VikingSpeech.Say(humanoid, VikingRoadSpeech.BackAboard(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
@@ -1729,7 +1730,7 @@ namespace VikingVillages
 			Vector3 toward = shore - transform.position;
 			toward.y = 0f;
 			humanoid.m_body.linearVelocity = toward.normalized * JumpOut + Vector3.up * JumpUp;
-			Plugin.Log.LogInfo(LogName() + " gets off the boat it rode along on at " + transform.position.ToString("F0") + ", near land");
+			Plugin.Log.LogInfo(LogName() + " gets off the boat it rode along on at " + Coords.Of(transform.position) + ", near land");
 			StartSwim(zdo, Crossing.Wrecked, shore);
 			return(true);
 		}
@@ -1854,7 +1855,7 @@ namespace VikingVillages
 			ForgetQuestRide(zdo);
 			if (active)
 			{
-				Plugin.Log.LogInfo(LogName() + " came ashore at " + transform.position.ToString("F0") + " by its village" + (turnedBack ? ", to walk out on its quest" : ""));
+				Plugin.Log.LogInfo(LogName() + " came ashore at " + Coords.Of(transform.position) + " by its village" + (turnedBack ? ", to walk out on its quest" : ""));
 				if (!wrecked && myBoat != null && mySeat == 0 && !myBoat.Kept())
 				{
 					swings = 0;
@@ -1868,20 +1869,20 @@ namespace VikingVillages
 			// The one who builds a wrecked Sailing ship again does so next (see UpdateRebuild)
 			if (wrecked && SailingWreck.Builds(zdo))
 			{
-				Plugin.Log.LogInfo(LogName() + " washed up at " + transform.position.ToString("F0") + ", and builds its wrecked ship again");
+				Plugin.Log.LogInfo(LogName() + " washed up at " + Coords.Of(transform.position) + ", and builds its wrecked ship again");
 				myBoat = null;
 				return;
 			}
 			if (wrecked || myBoat == null)
 			{
-				Plugin.Log.LogInfo(LogName() + " washed up at " + transform.position.ToString("F0") + ", and plans its road again");
+				Plugin.Log.LogInfo(LogName() + " washed up at " + Coords.Of(transform.position) + ", and plans its road again");
 				myBoat = null;
 				PlanRoadAgain(zdo);
 				return;
 			}
 			roadLeg = Mathf.Clamp(myBoat.Ashore, 0, travelRoad.Count);
 			zdo.Set(VillageTravel.LegKey, roadLeg);
-			Plugin.Log.LogInfo(LogName() + " came ashore at " + transform.position.ToString("F0") + " from " + myBoat.Key);
+			Plugin.Log.LogInfo(LogName() + " came ashore at " + Coords.Of(transform.position) + " from " + myBoat.Key);
 			TestLog.Count("Boats", "vikings ashore");
 			// A boat left for the village they came to isn't broken up (see VikingBoat.DecideKept)
 			if (mySeat == 0 && !myBoat.Kept())
@@ -1947,7 +1948,7 @@ namespace VikingVillages
 			string stamina = ((body != null) ? " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" : "");
 			if (crossing == Crossing.Landing || crossing == Crossing.Wrecked)
 			{
-				line += ", swimming to " + swimTo.ToString("F0") + stamina;
+				line += ", swimming to " + Coords.Of(swimTo) + stamina;
 			}
 			else if (crossing == Crossing.Overboard && myBoat != null)
 			{

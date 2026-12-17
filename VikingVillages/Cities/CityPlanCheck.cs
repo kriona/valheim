@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -54,7 +55,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, Vector2>> gates = new List<KeyValuePair<string, Vector2>>();
 			foreach (Vector2 gate in plan.Walls.Gates)
 			{
-				gates.Add(new KeyValuePair<string, Vector2>("the gate at " + new Vector3(anchor.x + gate.x, anchor.y, anchor.z + gate.y).ToString("F0"), gate));
+				gates.Add(new KeyValuePair<string, Vector2>("the gate at " + Coords.Of(new Vector3(anchor.x + gate.x, anchor.y, anchor.z + gate.y)), gate));
 			}
 			List<Vector2> gatePieces = VillageRecords.Find(village, (PieceRecord record) => record.Prefab == CityGates.DarkwoodGateHash).ConvertAll((PieceRecord record) => Local(record.Position, anchor));
 			List<string> missingGates = Missing(gates, gatePieces, GateMatch);
@@ -62,7 +63,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogWarning(Describe(anchor.ToString("F0"), buildings.Count, missingBuildings, gates.Count, missingGates));
+			Plugin.Log.LogWarning(Describe(Coords.Of(anchor), buildings.Count, missingBuildings, gates.Count, missingGates));
 		}
 
 		/// <summary>

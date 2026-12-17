@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -154,7 +155,7 @@ namespace VikingVillages
 				}
 				ZRoutedRpc.instance.InvokeRoutedRPC(peer, VisitRpc, pkg);
 				shown.Add(entry.QuestId);
-				Plugin.Log.LogInfo("Quest: showing the " + (QuestKind)entry.QuestKind + " quest " + entry.QuestId + " where it trades, at " + place.Position.ToString("F0"));
+				Plugin.Log.LogInfo("Quest: showing the " + (QuestKind)entry.QuestKind + " quest " + entry.QuestId + " where it trades, at " + Coords.Of(place.Position));
 			}
 			shown.IntersectWith(queued);
 		}
@@ -255,7 +256,7 @@ namespace VikingVillages
 				zdo.Set(OutKey, off);
 				zdo.Set(UntilKey, until);
 			}
-			Plugin.Log.LogInfo("Quest: put up " + count + " stand-ins for the quest " + quest + " at " + start.ToString("F0") + ", walking in to " + face.ToString("F0"));
+			Plugin.Log.LogInfo("Quest: put up " + count + " stand-ins for the quest " + quest + " at " + Coords.Of(start) + ", walking in to " + Coords.Of(face));
 		}
 
 		/// <summary>

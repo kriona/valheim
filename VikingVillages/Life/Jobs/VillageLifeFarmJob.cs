@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -868,7 +869,7 @@ namespace VikingVillages
 			/// <param name="why">Why, in full</param>
 			private void GiveUpSpot(string key, string why)
 			{
-				string spot = ((planting != null) ? planting.Value.Crop + (planting.Value.Seed ? " seeds" : "") + " spot at " + planting.Value.Position.ToString("F1") : "spot");
+				string spot = ((planting != null) ? planting.Value.Crop + (planting.Value.Seed ? " seeds" : "") + " spot at " + Coords.Of(planting.Value.Position, "F1") : "spot");
 				spotWhy = "the " + spot + " - " + why;
 				Stop(key, spotWhy);
 			}
@@ -1037,7 +1038,7 @@ namespace VikingVillages
 				if (scytheRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(ScythePrefab) == null)
 				{
 					string left = life.ChestLeftOut(scytheChest, out string _);
-					HarvestByHand("couldn't get the scythe", "it didn't get the scythe from " + ((scytheChest != null) ? Utils.GetPrefabName(scytheChest.gameObject) + " at " + scytheChest.transform.position.ToString("F1") : "its chest, now gone") + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed"));
+					HarvestByHand("couldn't get the scythe", "it didn't get the scythe from " + ((scytheChest != null) ? Utils.GetPrefabName(scytheChest.gameObject) + " at " + Coords.Of(scytheChest.transform.position, "F1") : "its chest, now gone") + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed"));
 				}
 			}
 
@@ -1125,7 +1126,7 @@ namespace VikingVillages
 				TestLog.Count("Scythe swings, by crops harvested", ((picked >= 5) ? "5 or more" : picked.ToString()));
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " swings its scythe at " + middle.ToString("F1") + ", " + radius.ToString("F1") + "m around, harvesting " + picked + " and clearing " + cleared + " unhealthy plants" + (reached ? "" : ", missing the " + harvest.m_itemPrefab.name + " at " + harvest.transform.position.ToString("F1") + ", which it picks by hand"));
+					Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " swings its scythe at " + Coords.Of(middle, "F1") + ", " + radius.ToString("F1") + "m around, harvesting " + picked + " and clearing " + cleared + " unhealthy plants" + (reached ? "" : ", missing the " + harvest.m_itemPrefab.name + " at " + Coords.Of(harvest.transform.position, "F1") + ", which it picks by hand"));
 				}
 				if (!reached && harvest != null && harvest.m_nview.IsValid() && harvest.CanBePicked())
 				{
@@ -1183,7 +1184,7 @@ namespace VikingVillages
 						if (TestLog.On || Player.m_debugMode)
 						{
 							string left = life.ChestLeftOut(cultivatorChest, out string _);
-							string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + cultivatorChest.transform.position.ToString("F1") : "its chest, now gone");
+							string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + Coords.Of(cultivatorChest.transform.position, "F1") : "its chest, now gone");
 							Stop("couldn't get the cultivator", "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
 						}
 						return(true);
@@ -1474,7 +1475,7 @@ namespace VikingVillages
 				if (count > 0)
 				{
 					string left = ChestLeftOut(chest, out string _);
-					parts.Add(Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1") + " with " + count + ", " + Utils.DistanceXZ(chest.transform.position, transform.position).ToString("F1") + "m off, " + (left ?? "one it may use"));
+					parts.Add(Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(chest.transform.position, "F1") + " with " + count + ", " + Utils.DistanceXZ(chest.transform.position, transform.position).ToString("F1") + "m off, " + (left ?? "one it may use"));
 				}
 			}
 			return((parts.Count > 0) ? "chests holding it: " + string.Join("; ", parts) : "loaded chests hold none");

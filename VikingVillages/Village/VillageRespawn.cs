@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Areas;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -423,7 +424,7 @@ namespace VikingVillages
 			watch.Stop();
 			if (watch.Elapsed.TotalMilliseconds >= TimingLogMin)
 			{
-				Plugin.Log.LogInfo("Timing: " + step + " in the village at " + village.Farm.ToString("F0") + " took " + watch.Elapsed.TotalMilliseconds.ToString("F0") + "ms");
+				Plugin.Log.LogInfo("Timing: " + step + " in the village at " + Coords.Of(village.Farm) + " took " + watch.Elapsed.TotalMilliseconds.ToString("F0") + "ms");
 			}
 		}
 
@@ -438,7 +439,7 @@ namespace VikingVillages
 			float since = VillagePaths.SinceGenerated(village.Farm);
 			if (since >= 0f)
 			{
-				Plugin.Log.LogInfo("Timing: the village at " + village.Farm.ToString("F0") + " was " + step + " " + since.ToString("F1") + "s after its farm was generated");
+				Plugin.Log.LogInfo("Timing: the village at " + Coords.Of(village.Farm) + " was " + step + " " + since.ToString("F1") + "s after its farm was generated");
 			}
 		}
 
@@ -487,7 +488,7 @@ namespace VikingVillages
 				ZDO spawned = SpawnVillager(village, vikings, spot, null);
 				if (spawned == null)
 				{
-					LogUnpopulated(village, vikings.Count, heads, "the next one couldn't be spawned at " + spot.ToString("F1") + ", as its prefab wasn't found");
+					LogUnpopulated(village, vikings.Count, heads, "the next one couldn't be spawned at " + Coords.Of(spot, "F1") + ", as its prefab wasn't found");
 					return(false);
 				}
 				vikings.Add(spawned);
@@ -516,7 +517,7 @@ namespace VikingVillages
 				return;
 			}
 			unpopulatedLogged[id] = Time.time;
-			Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has " + count + " of the " + heads + " vikings it starts with, as " + reason);
+			Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has " + count + " of the " + heads + " vikings it starts with, as " + reason);
 		}
 
 		/// <summary>
@@ -537,7 +538,7 @@ namespace VikingVillages
 				return;
 			}
 			unsettledLogged[id] = Time.time;
-			Plugin.Log.LogInfo("Unsettled: the village at " + village.Farm.ToString("F0") + " gets the vikings it starts with once all of it has loaded - " + DescribeUnsettled(village));
+			Plugin.Log.LogInfo("Unsettled: the village at " + Coords.Of(village.Farm) + " gets the vikings it starts with once all of it has loaded - " + DescribeUnsettled(village));
 		}
 
 		/// <summary>
@@ -568,7 +569,7 @@ namespace VikingVillages
 			{
 				Vector3 at = ZoneSystem.GetZonePos(first.Value);
 				string state = (ZoneSystem.instance.IsZoneLoaded(first.Value) ? "has been loaded " + (zoneLoadedSince.TryGetValue(first.Value, out float since) ? (Time.time - since).ToString("F0") : "0") + "s of the " + SettleTime.ToString("F0") + " it takes" : "isn't loaded");
-				reason = ", and the zone at " + at.ToString("F0") + " " + state + ", " + Utils.DistanceXZ(at, ZNet.instance.GetReferencePosition()).ToString("F0") + "m from the player";
+				reason = ", and the zone at " + Coords.Of(at) + " " + state + ", " + Utils.DistanceXZ(at, ZNet.instance.GetReferencePosition()).ToString("F0") + "m from the player";
 			}
 			return(settled + " of its " + zones.Count + " zones have settled" + reason);
 		}
@@ -651,7 +652,7 @@ namespace VikingVillages
 			ZDO generator = FindGenerator(farm);
 			if (generator == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + farm.ToString("F0") + " to note its head count");
+				Plugin.Log.LogWarning("Couldn't find the generator of the farm at " + Coords.Of(farm) + " to note its head count");
 				return;
 			}
 			generator.Set(PlannedKey, true);
@@ -763,7 +764,7 @@ namespace VikingVillages
 			death.ByPlayer = byPlayer;
 			InsertByTime(deaths, death);
 			WriteDeaths(generator, deaths);
-			Plugin.Log.LogInfo("A viking of the village at " + farm.ToString("F0") + " died" + (byPlayer ? " by a player's hand" : "") + ", " + deaths.Count + " waiting to come back");
+			Plugin.Log.LogInfo("A viking of the village at " + Coords.Of(farm) + " died" + (byPlayer ? " by a player's hand" : "") + ", " + deaths.Count + " waiting to come back");
 		}
 
 		/// <summary>
@@ -1047,7 +1048,7 @@ namespace VikingVillages
 				if (planned > noted)
 				{
 					zdo.Set(HeadCountKey, planned);
-					Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " now has " + planned + " PC vikings, up from " + noted);
+					Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " now has " + planned + " PC vikings, up from " + noted);
 				}
 				return(true);
 			}
@@ -1066,7 +1067,7 @@ namespace VikingVillages
 			}
 			heads = Mathf.Max(1, heads);
 			zdo.Set(HeadCountKey, heads);
-			Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has " + heads + " vikings");
+			Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has " + heads + " vikings");
 			return(true);
 		}
 
@@ -1243,7 +1244,7 @@ namespace VikingVillages
 			Reconcile(deaths, gap, NetTime.Now());
 			if (gap > 0)
 			{
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " is missing " + gap + " vikings");
+				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " is missing " + gap + " vikings");
 			}
 			WriteDeaths(village.Zdo, deaths);
 		}
@@ -1364,7 +1365,7 @@ namespace VikingVillages
 			TestLog.Count("Came back past enemies", ((came > 1) ? "together" : "alone"), came);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Came back past enemies: " + ((came > 1) ? came + " vikings together" : "1 viking") + " to the village at " + village.Farm.ToString("F0") + ", " + vikings.Count + " in all against " + enemies + " hostiles" + ((heldFor >= 0f) ? " that held them back for " + (heldFor / 60f).ToString("F1") + " minutes" : "") + ", " + deaths.Count + " still waiting");
+				Plugin.Log.LogInfo("Came back past enemies: " + ((came > 1) ? came + " vikings together" : "1 viking") + " to the village at " + Coords.Of(village.Farm) + ", " + vikings.Count + " in all against " + enemies + " hostiles" + ((heldFor >= 0f) ? " that held them back for " + (heldFor / 60f).ToString("F1") + " minutes" : "") + ", " + deaths.Count + " still waiting");
 			}
 		}
 
@@ -1625,18 +1626,18 @@ namespace VikingVillages
 			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
-				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + enemy.transform.position.ToString("F0");
+				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + Coords.Of(enemy.transform.position);
 				return(false);
 			}
 			if (!ZoneSettled(spot))
 			{
-				why = "the ground at " + spot.ToString("F0") + " hasn't finished loading";
+				why = "the ground at " + Coords.Of(spot) + " hasn't finished loading";
 				return(false);
 			}
 			Character near = Village.FindEnemyNear(spot, ArrivalClear);
 			if (near != null)
 			{
-				why = "a hostile " + Utils.GetPrefabName(near.gameObject) + " within " + ArrivalClear.ToString("F0") + "m of " + spot.ToString("F0");
+				why = "a hostile " + Utils.GetPrefabName(near.gameObject) + " within " + ArrivalClear.ToString("F0") + "m of " + Coords.Of(spot);
 				return(false);
 			}
 			why = "";
@@ -1696,7 +1697,7 @@ namespace VikingVillages
 			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
-				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + enemy.transform.position.ToString("F0");
+				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + Coords.Of(enemy.transform.position);
 				return(false);
 			}
 			if (!FindArrivalSpot(village, toward, out spot, out outside))
@@ -1850,7 +1851,7 @@ namespace VikingVillages
 			TestLog.Count("Vikings", (returned ? "came back to a village" : "came to a village"));
 			// Read back after the wedding, which can move it into its spouse's house
 			Vector3 homeCenter = zdo.GetVec3(Village.HomeKey, home.Center);
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + (returned ? " came back" : " came") + " to the village at " + village.Farm.ToString("F0") + ", calling the house at " + homeCenter.ToString("F0") + " home");
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + (returned ? " came back" : " came") + " to the village at " + Coords.Of(village.Farm) + ", calling the house at " + Coords.Of(homeCenter) + " home");
 			return(zdo);
 		}
 
@@ -1935,7 +1936,7 @@ namespace VikingVillages
 			Character enemy = Village.FindEnemyNear(spot, ArrivalClear);
 			if (enemy != null)
 			{
-				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " at " + enemy.transform.position.ToString("F0") + ", within " + ArrivalClear.ToString("F0") + "m of where they come in at " + spot.ToString("F0");
+				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " at " + Coords.Of(enemy.transform.position) + ", within " + ArrivalClear.ToString("F0") + "m of where they come in at " + Coords.Of(spot);
 				return(false);
 			}
 			why = "";
@@ -1969,7 +1970,7 @@ namespace VikingVillages
 			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
 			if (!VillageDeparted.ApplySnapshot(snapshot, zdo))
 			{
-				Plugin.Log.LogWarning("Couldn't read a viking arriving from the road at the village at " + village.Farm.ToString("F0") + ", so a new one came in its place");
+				Plugin.Log.LogWarning("Couldn't read a viking arriving from the road at the village at " + Coords.Of(village.Farm) + ", so a new one came in its place");
 			}
 			VillagePaths.House home = FewestClaimed(village, vikings);
 			if (questHome)
@@ -1994,7 +1995,7 @@ namespace VikingVillages
 			{
 				NeighborNews.Report(NeighborEvent.Newcomer, village.Farm, VillageNames.Get(village), VikingNames.Get(zdo));
 			}
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + village.Farm.ToString("F0") + ", calling the house at " + home.Center.ToString("F0") + " home");
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + Coords.Of(village.Farm) + ", calling the house at " + Coords.Of(home.Center) + " home");
 			return(zdo);
 		}
 

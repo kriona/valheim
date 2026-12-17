@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -230,7 +231,7 @@ namespace VikingVillages
 				zdo.Set(PhaseKey, (int)phase);
 				zdo.Set(LeaveWayKey, ValkyrieRaidRules.LeaveWay(helper.Middle, position, helper.CameIn));
 				zdo.Set(LeftAtKey, NetTime.Now());
-				Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": the raid at " + helper.Middle.ToString("F0") + " is over, and a valkyrie leaves from " + position.ToString("F0"));
+				Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": the raid at " + Coords.Of(helper.Middle) + " is over, and a valkyrie leaves from " + Coords.Of(position));
 			}
 			float fastest = ((valkyrie.m_flyFastSpeed > 0f) ? valkyrie.m_flyFastSpeed : FallbackSpeed) * ValkyrieRaidRules.SpeedShare;
 			Vector3 spot;
@@ -267,7 +268,7 @@ namespace VikingVillages
 				if (phase == Phase.Coming && Utils.DistanceXZ(position, spot) <= ValkyrieRaidRules.ArriveReach)
 				{
 					zdo.Set(PhaseKey, (int)Phase.Fighting);
-					Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": a valkyrie reached the raid at " + helper.Middle.ToString("F0"));
+					Plugin.Log.LogInfo(ValkyrieRaidEvent.Name + ": a valkyrie reached the raid at " + Coords.Of(helper.Middle));
 					TestLog.Count("Events", "Valkyries reaching drake raids");
 					if (helper.Index == 0)
 					{

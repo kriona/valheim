@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -547,9 +548,9 @@ namespace VikingVillages
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cart.m_uid) : null);
 			if (found == null)
 			{
-				return("it isn't loaded, " + Vector3.Distance(cart.GetPosition(), from).ToString("F0") + "m away at " + cart.GetPosition().ToString("F0"));
+				return("it isn't loaded, " + Vector3.Distance(cart.GetPosition(), from).ToString("F0") + "m away at " + Coords.Of(cart.GetPosition()));
 			}
-			return("a player took it, at " + found.transform.position.ToString("F0"));
+			return("a player took it, at " + Coords.Of(found.transform.position));
 		}
 
 		/// <summary>
@@ -619,7 +620,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Plugin.Log.LogInfo("A trader's cart with no guard or trader left to pull it was taken away at " + cart.transform.position.ToString("F0"));
+				Plugin.Log.LogInfo("A trader's cart with no guard or trader left to pull it was taken away at " + Coords.Of(cart.transform.position));
 				cart.m_nview.Destroy();
 			}
 		}
@@ -657,7 +658,7 @@ namespace VikingVillages
 			ZDO cartZdo = cart.m_nview.GetZDO();
 			CartGuardLink.Clear(cartZdo);
 			CartMerchantLink.Clear(cartZdo);
-			Plugin.Log.LogInfo("A trader's cart was left at " + cart.transform.position.ToString("F0") + " with both of the party dead");
+			Plugin.Log.LogInfo("A trader's cart was left at " + Coords.Of(cart.transform.position) + " with both of the party dead");
 		}
 
 		/// <summary>
@@ -747,7 +748,7 @@ namespace VikingVillages
 					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, Traveler.NameOf(zdo));
 				}
 			}
-			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + character.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + Coords.Of(character.transform.position));
 			if (!IsMerchant(zdo))
 			{
 				return;

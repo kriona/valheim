@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -396,7 +397,7 @@ namespace VikingVillages
 					return("Train with a bow, crafting wooden arrows (" + life.TrainingArrows() + " of " + TrainArrows + ")");
 				}
 				string left = ((until >= 0f) ? ", " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left" : "");
-				return("Train " + (bow ? "with a bow" : "hand to hand") + " on the dummy at " + ((dummy != null) ? dummy.transform.position.ToString("F0") : "nowhere") + left);
+				return("Train " + (bow ? "with a bow" : "hand to hand") + " on the dummy at " + ((dummy != null) ? Coords.Of(dummy.transform.position) : "nowhere") + left);
 			}
 
 			/// <summary>
@@ -602,7 +603,7 @@ namespace VikingVillages
 				{
 					life.viking.EquipWeapon();
 				}
-				Plugin.Log.LogInfo("Training: " + life.LogName() + " starts sparring with the dummy at " + at.ToString("F1") + ", " + Utils.DistanceXZ(at, life.transform.position).ToString("F1") + "m from it, wielding " + Wielding() + (bow ? " with " + life.TrainingArrows() + " wooden arrows" : ""));
+				Plugin.Log.LogInfo("Training: " + life.LogName() + " starts sparring with the dummy at " + Coords.Of(at, "F1") + ", " + Utils.DistanceXZ(at, life.transform.position).ToString("F1") + "m from it, wielding " + Wielding() + (bow ? " with " + life.TrainingArrows() + " wooden arrows" : ""));
 			}
 
 			/// <summary>
@@ -783,7 +784,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops training before it got to the dummy, because " + stopped + ", at " + life.transform.position.ToString("F1") + ((dummy != null) ? ", " + Utils.DistanceXZ(dummy.transform.position, life.transform.position).ToString("F1") + "m from the dummy" : ""));
+					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops training before it got to the dummy, because " + stopped + ", at " + Coords.Of(life.transform.position, "F1") + ((dummy != null) ? ", " + Utils.DistanceXZ(dummy.transform.position, life.transform.position).ToString("F1") + "m from the dummy" : ""));
 				}
 				if (bow)
 				{

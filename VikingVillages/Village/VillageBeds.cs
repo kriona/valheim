@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -176,7 +177,7 @@ namespace VikingVillages
 				int heads = Mathf.Max((village.IsFounded() ? 0 : 1), village.Zdo.GetInt(VillageRespawn.HeadCountKey) - released.Count);
 				village.Zdo.Set(VillageRespawn.HeadCountKey, heads);
 				Write(village.Zdo, noted);
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " lost " + released.Count + " beds for its vikings, down to " + heads + " vikings");
+				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " lost " + released.Count + " beds for its vikings, down to " + heads + " vikings");
 			}
 			KeepHouses(village, noted);
 			Invite(village, vikings, noted);
@@ -200,7 +201,7 @@ namespace VikingVillages
 			int unnoted = VillageRecords.RemoveAll(village, IsPropBed);
 			if (unnoted > 0)
 			{
-				Plugin.Log.LogInfo("Took " + unnoted + " prop beds out of the noted pieces of the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo("Took " + unnoted + " prop beds out of the noted pieces of the village at " + Coords.Of(village.Farm));
 			}
 			byte[] houses = HousesBytes(village);
 			if (noPropsIn.TryGetValue(village.Zdo.m_uid, out byte[] swept) && ReferenceEquals(swept, houses))
@@ -242,7 +243,7 @@ namespace VikingVillages
 				{
 					prop.ClaimOwnership();
 					ZNetScene.instance.Destroy(prop.gameObject);
-					Plugin.Log.LogInfo("Took away the prop bed " + name + " at " + at.ToString("F1") + " left standing by the bed put up in its place");
+					Plugin.Log.LogInfo("Took away the prop bed " + name + " at " + Coords.Of(at, "F1") + " left standing by the bed put up in its place");
 					continue;
 				}
 				GameObject real = RealBedFor(name);
@@ -258,7 +259,7 @@ namespace VikingVillages
 				VillageRecords.MarkBuilt(Object.Instantiate(real, position, rotation));
 				int hash = real.name.GetStableHashCode();
 				VillageRecords.Swap(village, from, position, new PieceRecord { Prefab = hash, Position = position, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) });
-				Plugin.Log.LogInfo("Swapped the prop bed " + name + " at " + position.ToString("F1") + " for a " + real.name + " in the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo("Swapped the prop bed " + name + " at " + Coords.Of(position, "F1") + " for a " + real.name + " in the village at " + Coords.Of(village.Farm));
 			}
 		}
 
@@ -517,7 +518,7 @@ namespace VikingVillages
 					continue;
 				}
 				Hold(worker, view);
-				Plugin.Log.LogInfo("Beds: the bed at " + bed.GetPosition().ToString("F0") + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.Of(worker) + " who does");
+				Plugin.Log.LogInfo("Beds: the bed at " + Coords.Of(bed.GetPosition()) + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.Of(worker) + " who does");
 			}
 		}
 
@@ -555,7 +556,7 @@ namespace VikingVillages
 			{
 				bool held = HasBed(viking, village);
 				bool home = village.NearestHouse(viking.GetVec3(Village.HomeKey, viking.GetPosition()), out VillagePaths.House house) && Village.InHouse(house, mine.GetPosition(), 0.5f);
-				own = (held ? "its own" : "noted but not its own any more") + " at " + mine.GetPosition().ToString("F0") + (home ? ", in its home" : ", outside its home");
+				own = (held ? "its own" : "noted but not its own any more") + " at " + Coords.Of(mine.GetPosition()) + (home ? ", in its home" : ", outside its home");
 			}
 			int free = 0;
 			int others = 0;
@@ -816,7 +817,7 @@ namespace VikingVillages
 			{
 				Village.RecordHouses(village.Zdo, houses);
 				village.ReadAgain();
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " grew to take in the building at " + entry.House.Center.ToString("F0") + ", " + (entry.House.HalfSize * 2f).ToString("F0") + "m across" + (village.IsCore(entry.House) ? ", in its core" : ", as an outpost") + ", reaching " + village.Radius.ToString("F0") + "m");
+				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " grew to take in the building at " + Coords.Of(entry.House.Center) + ", " + (entry.House.HalfSize * 2f).ToString("F0") + "m across" + (village.IsCore(entry.House) ? ", in its core" : ", as an outpost") + ", reaching " + village.Radius.ToString("F0") + "m");
 			}
 			bedView.ClaimOwnership();
 			bedView.GetZDO().Set(BroughtKey, true);
@@ -824,7 +825,7 @@ namespace VikingVillages
 			Write(village.Zdo, noted);
 			int count = village.Zdo.GetInt(VillageRespawn.HeadCountKey) + 1;
 			village.Zdo.Set(VillageRespawn.HeadCountKey, count);
-			Plugin.Log.LogInfo("A bed at " + position.ToString("F1") + " brought a viking to the village at " + village.Farm.ToString("F0") + ", up to " + count + " vikings");
+			Plugin.Log.LogInfo("A bed at " + Coords.Of(position, "F1") + " brought a viking to the village at " + Coords.Of(village.Farm) + ", up to " + count + " vikings");
 		}
 
 		/// <summary>
@@ -854,7 +855,7 @@ namespace VikingVillages
 				if (!kept && !own && houses.RemoveAll((VillagePaths.House other) => SameHouse(other, house)) > 0)
 				{
 					changed = true;
-					Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " shrank back from the building at " + house.Center.ToString("F0") + ", which has no beds for its vikings left");
+					Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " shrank back from the building at " + Coords.Of(house.Center) + ", which has no beds for its vikings left");
 				}
 			}
 			SetAddedHouses(village, noted);
@@ -1158,7 +1159,7 @@ namespace VikingVillages
 			if (!TryDecodeBeds(bytes, out List<NotedBed> beds) && !ReferenceEquals(unreadable, bytes))
 			{
 				unreadable = bytes;
-				Plugin.Log.LogWarning("Couldn't read the beds noted for the village at " + generator.GetPosition().ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't read the beds noted for the village at " + Coords.Of(generator.GetPosition()));
 			}
 			return(beds);
 		}

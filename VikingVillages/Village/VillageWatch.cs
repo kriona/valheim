@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -127,7 +128,7 @@ namespace VikingVillages
 			WriteIds(zdo, WatchersKey, watchers);
 			WriteIds(zdo, WatchedKey, watched);
 			WriteIds(zdo, ReliefsKey, reliefs);
-			Plugin.Log.LogInfo(TestLog.Name(ZDOMan.instance.GetZDO(claimant)) + " of the village at " + village.Farm.ToString("F0") + " saw " + TestLog.Name(ZDOMan.instance.GetZDO(dead)) + " die keeping watch and took its place");
+			Plugin.Log.LogInfo(TestLog.Name(ZDOMan.instance.GetZDO(claimant)) + " of the village at " + Coords.Of(village.Farm) + " saw " + TestLog.Name(ZDOMan.instance.GetZDO(dead)) + " die keeping watch and took its place");
 		}
 
 		/// <summary>
@@ -518,7 +519,7 @@ namespace VikingVillages
 			WriteIds(zdo, ReliefsKey, reliefs);
 			zdo.Set(WatchNightKey, night);
 			zdo.Set(WatchShiftKey, shift);
-			Plugin.Log.LogInfo("Watch of the village at " + village.Farm.ToString("F0") + ": " + watchers.Count + " keeping watch, " + reliefs.FindAll((ZDOID id) => id != ZDOID.None).Count + " to be woken to take over, " + watched.Count + " so far tonight, of " + vikings.Count + " vikings");
+			Plugin.Log.LogInfo("Watch of the village at " + Coords.Of(village.Farm) + ": " + watchers.Count + " keeping watch, " + reliefs.FindAll((ZDOID id) => id != ZDOID.None).Count + " to be woken to take over, " + watched.Count + " so far tonight, of " + vikings.Count + " vikings");
 		}
 
 		/// <summary>

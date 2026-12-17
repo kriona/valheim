@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -543,7 +544,7 @@ namespace VikingVillages
 					other.Told(character.transform.position, name);
 				}
 			}
-			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ((dvergrName.Length > 0) ? " " + dvergrName : "") + ") died at " + character.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ((dvergrName.Length > 0) ? " " + dvergrName : "") + ") died at " + Coords.Of(character.transform.position));
 			Village village = Village.ForFarm(farm);
 			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetLong(VisitKey, 0L) == visit)
 			{

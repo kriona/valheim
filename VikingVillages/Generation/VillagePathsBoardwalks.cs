@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -165,7 +166,7 @@ namespace VikingVillages
 			Vector3 start = rowMiddle + outward * (BoardwalkFloor / 2f);
 			if (!grid.FindBoardwalkRoute(start, houses, BoardwalkReach, out List<Vector3> route))
 			{
-				Plugin.Log.LogInfo("No dry ground within " + BoardwalkReach.ToString("F0") + "m of the ladders at " + middle.ToString("F0") + " of the raised house at " + house.Center.ToString("F0") + " for a boardwalk to reach, so it has none");
+				Plugin.Log.LogInfo("No dry ground within " + BoardwalkReach.ToString("F0") + "m of the ladders at " + Coords.Of(middle) + " of the raised house at " + Coords.Of(house.Center) + " for a boardwalk to reach, so it has none");
 				return(null);
 			}
 			boardwalk.Route = route;
@@ -275,7 +276,7 @@ namespace VikingVillages
 			}
 			if (!VillageDocks.MaterialsOf(VillageCooking.BiomeAt(farm), out VillageDocks.Materials materials) || !VillageFurnishing.Footprint(materials.Floor, out Bounds floor) || !VillageFurnishing.Footprint(materials.LongPole, out Bounds longPole) || !VillageFurnishing.Footprint(materials.ShortPole, out Bounds shortPole))
 			{
-				Plugin.Log.LogWarning("Couldn't find the pieces for the boardwalks of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the pieces for the boardwalks of the village at " + Coords.Of(farm));
 				return(0);
 			}
 			List<PieceRecord> placed = new List<PieceRecord>();
@@ -299,7 +300,7 @@ namespace VikingVillages
 						PlaceBoardwalkFloor(materials, floor, longPole, shortPole, spot, rotation, boardwalk.Deck, placed);
 					}
 				}
-				Plugin.Log.LogInfo("Built a boardwalk at " + boardwalk.Deck.ToString("F1") + "m from the ladders at " + boardwalk.Route[0].ToString("F0") + " out to the dry ground at " + boardwalk.Landing().ToString("F0"));
+				Plugin.Log.LogInfo("Built a boardwalk at " + boardwalk.Deck.ToString("F1") + "m from the ladders at " + Coords.Of(boardwalk.Route[0]) + " out to the dry ground at " + Coords.Of(boardwalk.Landing()));
 			}
 			Village village = Village.ForFarm(farm);
 			if (village != null)

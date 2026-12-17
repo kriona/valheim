@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -83,7 +84,7 @@ namespace VikingVillages
 			if (strandedSince < 0f)
 			{
 				strandedSince = Time.time;
-				Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " is stranded at " + player.transform.position.ToString("F0") + ", able to swim " + reach.ToString("F0") + "m with the nearest shore or boat " + ((refuge < float.MaxValue) ? refuge.ToString("F0") + "m away" : "out of sight"));
+				Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " is stranded at " + Coords.Of(player.transform.position) + ", able to swim " + reach.ToString("F0") + "m with the nearest shore or boat " + ((refuge < float.MaxValue) ? refuge.ToString("F0") + "m away" : "out of sight"));
 				return;
 			}
 			if (Time.time - strandedSince < StrandedFor || SailingLaunch.Busy)

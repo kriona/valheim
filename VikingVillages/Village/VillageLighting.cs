@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -405,7 +406,7 @@ namespace VikingVillages
 			{
 				VillageRecords.Add(village, placed.FindAll((PieceRecord piece) => village.OwnsPiece(piece.Position)));
 			}
-			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " by the doors and along the paths of the village at " + farm.ToString("F0"));
+			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " by the doors and along the paths of the village at " + Coords.Of(farm));
 		}
 
 		/// <summary>
@@ -463,7 +464,7 @@ namespace VikingVillages
 					VillageRecords.Swap(village, prefab, from, new PieceRecord { Prefab = prefab, Position = to, Rotation = view.transform.rotation, Wood = VillageRecords.WoodCost(prefab) });
 				}
 				moved.Add(view);
-				Plugin.Log.LogInfo("Moved a " + Utils.GetPrefabName(view.gameObject) + " of the village at " + village.Farm.ToString("F0") + " " + ((change > 0f) ? "up out of" : "down onto") + " the ground by " + Mathf.Abs(change).ToString("F2") + "m, to " + to.ToString("F1"));
+				Plugin.Log.LogInfo("Moved a " + Utils.GetPrefabName(view.gameObject) + " of the village at " + Coords.Of(village.Farm) + " " + ((change > 0f) ? "up out of" : "down onto") + " the ground by " + Mathf.Abs(change).ToString("F2") + "m, to " + Coords.Of(to, "F1"));
 			}
 			if (moved.Count > 0)
 			{
@@ -939,7 +940,7 @@ namespace VikingVillages
 			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = at, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) } });
 			unlit.Remove(village.Zdo.m_uid);
 			lights.Remove(village.Zdo.m_uid);
-			Plugin.Log.LogInfo("A viking added a " + prefabName + " at " + at.ToString("F1") + " by a door or along a path of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("A viking added a " + prefabName + " at " + Coords.Of(at, "F1") + " by a door or along a path of the village at " + Coords.Of(village.Farm));
 		}
 	}
 }

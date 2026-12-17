@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -64,7 +65,7 @@ namespace VikingVillages
 			if (askAt < 0f)
 			{
 				askAt = Time.time + Random.Range(WaitMin, WaitMax);
-				Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " stood on a leviathan at " + player.transform.position.ToString("F0") + ", and asks for a ship in " + (askAt - Time.time).ToString("F0") + "s");
+				Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " stood on a leviathan at " + Coords.Of(player.transform.position) + ", and asks for a ship in " + (askAt - Time.time).ToString("F0") + "s");
 			}
 		}
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -52,7 +53,7 @@ namespace VikingVillages
 			int builder = SailingWreck.PickBuilder(loaded);
 			if (builder < 0)
 			{
-				Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " was wrecked at " + transform.position.ToString("F0") + " with none of its crew loaded");
+				Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " was wrecked at " + Coords.Of(transform.position) + " with none of its crew loaded");
 				RemoveCrew(zdo, true);
 				return;
 			}
@@ -91,7 +92,7 @@ namespace VikingVillages
 				}
 			}
 			members[builder].m_nview.GetZDO().Set(SailingWreck.WreckKey, record.Write());
-			Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " was wrecked at " + transform.position.ToString("F0") + " with " + ship.m_players.Count + " players on board, and " + TestLog.Name(members[builder]) + " swims ashore to build it again");
+			Plugin.Log.LogInfo("Sailing: ship " + boat.Key + " was wrecked at " + Coords.Of(transform.position) + " with " + ship.m_players.Count + " players on board, and " + TestLog.Name(members[builder]) + " swims ashore to build it again");
 			TestLog.Count("Events", "Sailing ships wrecked");
 		}
 

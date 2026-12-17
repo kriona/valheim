@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -196,7 +197,7 @@ namespace VikingVillages
 			animal.SetTamed(true);
 			Guard(animal);
 			Livestock.Settle(animal);
-			Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + animal.transform.position.ToString("F0") + " as a farm's livestock");
+			Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + Coords.Of(animal.transform.position) + " as a farm's livestock");
 		}
 
 		/// <summary>

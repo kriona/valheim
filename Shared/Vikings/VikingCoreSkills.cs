@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace Kriona.Vikings
@@ -120,7 +121,7 @@ namespace Kriona.Vikings
 			{
 				string label = data.Name;
 				NameForLog(ref label);
-				VikingMod.Log.LogInfo("Skill: " + label + " at " + transform.position.ToString("F0") + " reached " + skill + " " + Mathf.Floor(raised));
+				VikingMod.Log.LogInfo("Skill: " + label + " at " + Coords.Of(transform.position) + " reached " + skill + " " + Mathf.Floor(raised));
 			}
 		}
 

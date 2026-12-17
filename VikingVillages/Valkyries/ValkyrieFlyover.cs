@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -330,7 +331,7 @@ namespace VikingVillages
 				}
 				else if (Time.time - since > DvergrMountWait)
 				{
-					Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": a Dvergr rider lost their valkyrie at " + member.transform.position.ToString("F0") + ", and was taken away");
+					Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": a Dvergr rider lost their valkyrie at " + Coords.Of(member.transform.position) + ", and was taken away");
 					dvergrLostSince.Remove(member);
 					members.Remove(member);
 					seen.Remove(member);
@@ -460,7 +461,7 @@ namespace VikingVillages
 					view.Destroy();
 				}
 			}
-			Plugin.Log.LogInfo(eventName + ": a valkyrie " + why + " at " + valkyrie.transform.position.ToString("F0") + ", and was taken away" + ((rider != null) ? " with her rider" : ""));
+			Plugin.Log.LogInfo(eventName + ": a valkyrie " + why + " at " + Coords.Of(valkyrie.transform.position) + ", and was taken away" + ((rider != null) ? " with her rider" : ""));
 			members.Remove(valkyrie);
 			fighters.Remove(valkyrie);
 			valkyrie.m_nview.Destroy();

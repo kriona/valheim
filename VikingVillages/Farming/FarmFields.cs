@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -253,7 +254,7 @@ namespace VikingVillages
 				}
 			}
 			generator.Set(FarmPlots.PlotsKey, FarmPlots.Write(plots));
-			Plugin.Log.LogInfo("Laid " + plots.Count + " fields in the village at " + farm.ToString("F0") + ", with " + sections + " sections of fence and " + planted + " plants");
+			Plugin.Log.LogInfo("Laid " + plots.Count + " fields in the village at " + Coords.Of(farm) + ", with " + sections + " sections of fence and " + planted + " plants");
 		}
 
 		/// <summary>

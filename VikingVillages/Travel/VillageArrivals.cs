@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -282,7 +283,7 @@ namespace VikingVillages
 			{
 				return("out of the world, " + Doing(entry, place));
 			}
-			return("out of the world, " + Doing(entry, place) + " at about " + place.Position.ToString("F0"));
+			return("out of the world, " + Doing(entry, place) + " at about " + Coords.Of(place.Position));
 		}
 
 		/// <summary>

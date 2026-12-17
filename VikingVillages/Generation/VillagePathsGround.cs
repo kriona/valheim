@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -310,7 +311,7 @@ namespace VikingVillages
 			GameObject prefab = ZNetScene.instance.GetPrefab(BonfirePrefab);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + BonfirePrefab + " prefab to build a village's fire at " + spot.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find the " + BonfirePrefab + " prefab to build a village's fire at " + Coords.Of(spot));
 				return;
 			}
 			if (flatten)
@@ -326,7 +327,7 @@ namespace VikingVillages
 			{
 				view.GetZDO().Set(BonfireKey, true);
 			}
-			Plugin.Log.LogInfo("Built a " + BonfirePrefab + " at " + spot.ToString("F1") + (flatten ? " on ground flattened for it" : ""));
+			Plugin.Log.LogInfo("Built a " + BonfirePrefab + " at " + Coords.Of(spot, "F1") + (flatten ? " on ground flattened for it" : ""));
 		}
 
 		/// <summary>

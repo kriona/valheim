@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -77,12 +78,12 @@ namespace VikingVillages
 			System.Func<string, Vector3, bool> fits = (string prefab, Vector3 spot) => VillageDocks.FindFor(prefab, spot, water, VillageShoreBoat.GroundHeight, village.DistanceOutside, out found);
 			if (!VillageShoreBoat.FindSpot(village.Middle, village.Radius, village.DistanceOutside, biome, fits, out Vector3 _, out Vector3 _, out string boat) || found == null)
 			{
-				Plugin.Log.LogInfo("City: no dock reaches a boat by the city at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogInfo("City: no dock reaches a boat by the city at " + Coords.Of(village.Farm));
 				return(false);
 			}
 			found.Boat = boat;
 			VillageDocks.Write(village.Zdo, found);
-			Plugin.Log.LogInfo("City: planned a " + found.Length.ToString("F0") + "m dock from " + found.Landing.ToString("F0") + " out to the " + boat + " of the city at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("City: planned a " + found.Length.ToString("F0") + "m dock from " + Coords.Of(found.Landing) + " out to the " + boat + " of the city at " + Coords.Of(village.Farm));
 			return(true);
 		}
 
@@ -134,14 +135,14 @@ namespace VikingVillages
 			}
 			if (grid.WaterRuns(leg).Count > 0)
 			{
-				Plugin.Log.LogInfo("City: the only way from the gate to the dock at " + dock.Landing.ToString("F0") + " of the city at " + anchor.ToString("F0") + " runs through water, so it has no path");
+				Plugin.Log.LogInfo("City: the only way from the gate to the dock at " + Coords.Of(dock.Landing) + " of the city at " + Coords.Of(anchor) + " runs through water, so it has no path");
 				return;
 			}
 			bridge.y = VillageShoreBoat.GroundHeight(bridge.x, bridge.z);
 			leg.Add(bridge);
 			int cleared = VillagePaths.Clear(blockers, leg);
 			int paved = Pave(leg);
-			Plugin.Log.LogInfo("City: paved a stone path of " + paved + " square meters from the gate at " + bridge.ToString("F0") + " down to the dock at " + dock.Landing.ToString("F0") + " of the city at " + anchor.ToString("F0") + ", clearing " + cleared + " things off it");
+			Plugin.Log.LogInfo("City: paved a stone path of " + paved + " square meters from the gate at " + Coords.Of(bridge) + " down to the dock at " + Coords.Of(dock.Landing) + " of the city at " + Coords.Of(anchor) + ", clearing " + cleared + " things off it");
 		}
 
 		/// <summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -570,7 +571,7 @@ namespace VikingVillages
 			generatingFarm = (farm && !generatingAbandoned);
 			if (generatingAbandoned)
 			{
-				Plugin.Log.LogInfo("Left the farm " + name + " at " + position.ToString("F0") + " abandoned, with no village");
+				Plugin.Log.LogInfo("Left the farm " + name + " at " + Coords.Of(position) + " abandoned, with no village");
 			}
 			generatingOutpost = (name.StartsWith(HousePrefix, System.StringComparison.OrdinalIgnoreCase) && FarmNear(position) && IsEmpty(location));
 		}
@@ -770,7 +771,7 @@ namespace VikingVillages
 			if (farm && houses.Count == 0)
 			{
 				VillagePaths.RecordAbandoned(position);
-				Plugin.Log.LogInfo("Found no farmhouses for PC vikings in " + location.m_prefabName + " at " + position.ToString("F0") + ", so it stays an abandoned farm");
+				Plugin.Log.LogInfo("Found no farmhouses for PC vikings in " + location.m_prefabName + " at " + Coords.Of(position) + ", so it stays an abandoned farm");
 			}
 			if (location == null || ZNetScene.instance == null || (!farm && !outpost) || houses.Count == 0)
 			{
@@ -793,7 +794,7 @@ namespace VikingVillages
 				VillagePaths.RecordVillage(position, villageHouses);
 				VillageRespawn.MarkPlanned(position);
 			}
-			Plugin.Log.LogInfo((farm ? "Farm for PC vikings: " : "Fixed up for PC vikings: ") + name + " at " + position.ToString("F0"));
+			Plugin.Log.LogInfo((farm ? "Farm for PC vikings: " : "Fixed up for PC vikings: ") + name + " at " + Coords.Of(position));
 		}
 
 		/// <summary>
@@ -932,7 +933,7 @@ namespace VikingVillages
 					{
 						hiveSpots[index] = new List<string>();
 					}
-					hiveSpots[index].Add(point.ToString("F1"));
+					hiveSpots[index].Add(Coords.Of(point, "F1"));
 				}
 			}
 			int fixedUp = 0;
@@ -944,7 +945,7 @@ namespace VikingVillages
 				}
 				fixedUp++;
 				string beehives = ((hiveSpots[i] != null) ? ", putting up a beehive outside it at " + string.Join(" and ", hiveSpots[i]) : "");
-				Plugin.Log.LogInfo("Fixed up the abandoned house at " + takenIn[i].Center.ToString("F0") + ", generated before the farm at " + farm.ToString("F0") + " was there: took out " + hives[i] + " wild beehives" + beehives + ", cleared " + vines[i] + " vines and repaired " + repaired[i] + " damaged pieces");
+				Plugin.Log.LogInfo("Fixed up the abandoned house at " + Coords.Of(takenIn[i].Center) + ", generated before the farm at " + Coords.Of(farm) + " was there: took out " + hives[i] + " wild beehives" + beehives + ", cleared " + vines[i] + " vines and repaired " + repaired[i] + " damaged pieces");
 			}
 			return(fixedUp);
 		}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -258,7 +259,7 @@ namespace VikingVillages
 			{
 				generator.PlaceWall(radius, generator.m_perimeterSections, mode);
 			}
-			string summary = "Laid out the farm at " + middle.ToString("F0") + " with its " + (walled ? "stake wall" : "fence") + " " + radius.ToString("F0") + "m out:";
+			string summary = "Laid out the farm at " + Coords.Of(middle) + " with its " + (walled ? "stake wall" : "fence") + " " + radius.ToString("F0") + "m out:";
 			for (int kind = 0; kind < kindNames.Length; kind++)
 			{
 				summary += " " + placed[kind] + "/" + picked[kind] + " " + kindNames[kind] + ((placed[kind] > 0) ? " (nearest " + nearest[kind].ToString("F0") + "m)" : "");
@@ -323,7 +324,7 @@ namespace VikingVillages
 			{
 				VillageBlueprints.RecordStations(generator, stations);
 			}
-			Plugin.Log.LogInfo("Planned the " + farmhouses + " farmhouses of the " + biome + " village at " + generator.transform.position.ToString("F0") + " from blueprints: " + string.Join(", ", plan.ConvertAll((VillageBlueprints.Design design) => (design != null) ? design.Name : "the game's farmhouse")));
+			Plugin.Log.LogInfo("Planned the " + farmhouses + " farmhouses of the " + biome + " village at " + Coords.Of(generator.transform.position) + " from blueprints: " + string.Join(", ", plan.ConvertAll((VillageBlueprints.Design design) => (design != null) ? design.Name : "the game's farmhouse")));
 			return(plan);
 		}
 
@@ -583,7 +584,7 @@ namespace VikingVillages
 			{
 				if (logging)
 				{
-					Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " - it's " + (near - PlazaRadius).ToString("F1") + "m deep from its middle to its doors' side, so its middle stands at least " + near.ToString("F1") + "m out, and its back would pass the farm's reach of " + reach.ToString("F0") + "m");
+					Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + " - it's " + (near - PlazaRadius).ToString("F1") + "m deep from its middle to its doors' side, so its middle stands at least " + near.ToString("F1") + "m out, and its back would pass the farm's reach of " + reach.ToString("F0") + "m");
 				}
 				return(false);
 			}
@@ -692,11 +693,11 @@ namespace VikingVillages
 			}
 			if (required)
 			{
-				Plugin.Log.LogWarning("Found no room for the required blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + ", even moving the ground up to " + BlueprintPlan.RequiredGroundMove.ToString("F0") + "m to meet its floor" + refused);
+				Plugin.Log.LogWarning("Found no room for the required blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + ", even moving the ground up to " + BlueprintPlan.RequiredGroundMove.ToString("F0") + "m to meet its floor" + refused);
 			}
 			else if (logging)
 			{
-				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + refused);
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + refused);
 			}
 			return(false);
 		}
@@ -718,7 +719,7 @@ namespace VikingVillages
 			VillageBlueprints.RecordHouse(generator, point, built.Raised);
 			FarmSpawns.AddFarmhouse(point, built.Half, footprint.Rotation.eulerAngles.y);
 			blueprintHouses.Add(footprint);
-			Plugin.Log.LogInfo("Built the house blueprint " + built.Name + " at " + point.ToString("F0") + ((built != design) ? " on the ground, without its stilts" : "") + how);
+			Plugin.Log.LogInfo("Built the house blueprint " + built.Name + " at " + Coords.Of(point) + ((built != design) ? " on the ground, without its stilts" : "") + how);
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -72,7 +73,7 @@ namespace VikingVillages
 			Draw(vertices, colors);
 			string text = Describe(blocked, rays.Count, hive.m_maxCover) + " - by " + HiveWatch.ListHits(HiveWatch.CountHits(rays), Listed);
 			player.Message(MessageHud.MessageType.TopLeft, text);
-			Plugin.Log.LogInfo("Beehive at " + hive.transform.position.ToString("F1") + ": " + text);
+			Plugin.Log.LogInfo("Beehive at " + Coords.Of(hive.transform.position, "F1") + ": " + text);
 		}
 
 		/// <summary>

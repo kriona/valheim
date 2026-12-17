@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -217,9 +218,9 @@ namespace VikingVillages
 			List<string> fits = flames.ConvertAll((Flame flame) =>
 			{
 				Fit(blocker, flame.Radius, out float radius);
-				return(radius.ToString("F2") + "m around its flames at " + flame.Center.ToString("F1"));
+				return(radius.ToString("F2") + "m around its flames at " + Coords.Of(flame.Center, "F1"));
 			});
-			Plugin.Log.LogInfo("Fire blocker: the " + name + " at " + fire.transform.position.ToString("F1") + " keeps creatures out of " + string.Join(" and ", fits) + ", in place of the game's " + blocker.ToString("F2") + "m, so the floor around it stays open");
+			Plugin.Log.LogInfo("Fire blocker: the " + name + " at " + Coords.Of(fire.transform.position, "F1") + " keeps creatures out of " + string.Join(" and ", fits) + ", in place of the game's " + blocker.ToString("F2") + "m, so the floor around it stays open");
 		}
 
 		/// <summary>

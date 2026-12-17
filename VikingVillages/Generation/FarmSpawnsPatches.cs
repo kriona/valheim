@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -36,7 +37,7 @@ namespace VikingVillages
 				__result.GetZDO().Set(FarmSpawns.LivestockKey, true);
 				animal.SetTamed(true);
 				Livestock.Settle(animal);
-				Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + animal.transform.position.ToString("F0") + " as a farm's livestock");
+				Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + Coords.Of(animal.transform.position) + " as a farm's livestock");
 			}
 		}
 	}

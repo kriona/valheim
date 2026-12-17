@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -179,7 +180,7 @@ namespace VikingVillages
 			site.Leg = grid.FindPath(from, new VillagePaths.House { Center = toward });
 			if (site.Leg == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find a path from the training circle at " + spot.ToString("F0") + " to the rest of the village at " + farm.ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't find a path from the training circle at " + Coords.Of(spot) + " to the rest of the village at " + Coords.Of(farm));
 			}
 			return(site);
 		}
@@ -199,7 +200,7 @@ namespace VikingVillages
 			generator.Set(SpotKey, at);
 			generator.Set(YawKey, site.Yaw);
 			Character dummy = SpawnDummy(farm, at, site.Yaw);
-			Plugin.Log.LogInfo("Laid a training circle at " + site.Center.ToString("F1") + " in the village at " + farm.ToString("F0") + ((dummy != null) ? ", with its training dummy" : ", but couldn't put up its dummy") + ((site.Leg != null) ? " and a path to the village's paths" : ""));
+			Plugin.Log.LogInfo("Laid a training circle at " + Coords.Of(site.Center, "F1") + " in the village at " + Coords.Of(farm) + ((dummy != null) ? ", with its training dummy" : ", but couldn't put up its dummy") + ((site.Leg != null) ? " and a path to the village's paths" : ""));
 		}
 
 		/// <summary>
@@ -526,7 +527,7 @@ namespace VikingVillages
 			{
 				piece.m_placeEffect.Create(dummy.transform.position, dummy.transform.rotation, dummy.transform);
 			}
-			Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + Coords.Of(village.Farm));
 			return(true);
 		}
 

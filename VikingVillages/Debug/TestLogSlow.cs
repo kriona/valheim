@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.Profiling;
 
@@ -313,7 +314,7 @@ namespace VikingVillages
 				VillageLife life = character.GetComponent<VillageLife>();
 				return(TestLog.Name(character) + ((life != null) ? " - " + life.LogJob() : ""));
 			}
-			return(Utils.GetPrefabName(component.gameObject) + " (" + item.GetType().Name + ") at " + component.transform.position.ToString("F0"));
+			return(Utils.GetPrefabName(component.gameObject) + " (" + item.GetType().Name + ") at " + Coords.Of(component.transform.position));
 		}
 	}
 }

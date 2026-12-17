@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -174,14 +175,14 @@ namespace VikingVillages
 					{
 						spot = tried;
 						moved = true;
-						how = "so it mourns from " + tried.ToString("F1") + ", " + offsets[i].magnitude.ToString("F1") + "m from the corpse";
+						how = "so it mourns from " + Coords.Of(tried, "F1") + ", " + offsets[i].magnitude.ToString("F1") + "m from the corpse";
 						break;
 					}
 				}
 				TestLog.Count("Mourning spots moved off a fire", (moved ? "moved" : "none clear"));
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Mourn: " + TestLog.Name(life.humanoid, "F1") + " finds its spot by the corpse of " + VikingNames.Get(Corpse.m_nview.GetZDO()) + " at " + body.ToString("F1") + " by a fire, " + how);
+					Plugin.Log.LogInfo("Mourn: " + TestLog.Name(life.humanoid, "F1") + " finds its spot by the corpse of " + VikingNames.Get(Corpse.m_nview.GetZDO()) + " at " + Coords.Of(body, "F1") + " by a fire, " + how);
 				}
 			}
 

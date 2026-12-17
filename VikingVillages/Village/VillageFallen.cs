@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -144,7 +145,7 @@ namespace VikingVillages
 			List<Fallen> fallen = Read(generator);
 			AddDeath(fallen, death);
 			Write(generator, fallen);
-			Plugin.Log.LogInfo("The village at " + farm.ToString("F0") + " will remember " + name + " for " + MemoryDays.ToString("F0") + " days");
+			Plugin.Log.LogInfo("The village at " + Coords.Of(farm) + " will remember " + name + " for " + MemoryDays.ToString("F0") + " days");
 		}
 
 		/// <summary>
@@ -427,7 +428,7 @@ namespace VikingVillages
 			List<Fallen> decoded = Decode(bytes, since);
 			if (decoded == null)
 			{
-				Plugin.Log.LogWarning("Couldn't read the dead remembered by the village at " + generator.GetPosition().ToString("F0"));
+				Plugin.Log.LogWarning("Couldn't read the dead remembered by the village at " + Coords.Of(generator.GetPosition()));
 				return(fallen);
 			}
 			return(decoded);

@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -98,7 +99,7 @@ namespace VikingVillages
 			float depth = ValkyrieFlightRules.Depth(count);
 			if (!PlanLine(player, depth, out Vector3 start, out Vector3 direction, out float length, out float[] heights))
 			{
-				Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": no line for a flight over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0"));
+				Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": no line for a flight over " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position));
 				return(false);
 			}
 			Character body = valkyriePrefab.GetComponent<Character>();
@@ -132,7 +133,7 @@ namespace VikingVillages
 					flight.Write(mount, index);
 				}
 			}
-			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + (count - dvergr) + " Vikings and " + dvergr + " Dvergr of the Mistlands on valkyries set out from " + start.ToString("F0") + " heading " + direction.ToString("F2") + " over " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
+			Plugin.Log.LogInfo(ValkyrieFlightEvent.Name + ": " + (count - dvergr) + " Vikings and " + dvergr + " Dvergr of the Mistlands on valkyries set out from " + Coords.Of(start) + " heading " + Coords.Of(direction, "F2") + " over " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position) + ", " + (ValkyrieFlightRules.HeightAt(heights, Vector3.Dot(player.transform.position - start, direction)) - player.transform.position.y).ToString("F0") + "m above them, at " + flight.Speed.ToString("F1") + "m/s");
 			TestLog.Count("Events", "Valkyrie flights flown");
 			return(true);
 		}

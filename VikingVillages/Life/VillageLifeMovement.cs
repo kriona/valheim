@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -166,7 +167,7 @@ namespace VikingVillages
 			loggedStuck = job;
 			TestLog.Count("Troubles", "stuck at a job");
 			TestLog.Count("Stuck, by job", LogJobName());
-			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
+			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? Coords.Of(village.Farm) : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
 		}
 
 		/// <summary>
@@ -195,7 +196,7 @@ namespace VikingVillages
 			loggedStuckFrom = monster;
 			string waiting = (takingCover ? CoverDecision : (gathering ? GatherDecision : ShotDecision));
 			TestLog.Count("Troubles", "stuck keeping clear of a tough monster");
-			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s with no job, keeping clear of " + TestLog.Name(monster) + ", " + Utils.DistanceXZ(monster.transform.position, transform.position).ToString("F0") + "m off - it " + waiting + ", getting nowhere against it for " + (Time.time - keptClearSince).ToString("F0") + "s - moved by " + mover + (AfterSomeone(monster) ? ", the monster after someone" : "") + (IsNight() ? ", at night" : ""));
+			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? Coords.Of(village.Farm) : "none") + " has stood still for " + still.ToString("F0") + "s with no job, keeping clear of " + TestLog.Name(monster) + ", " + Utils.DistanceXZ(monster.transform.position, transform.position).ToString("F0") + "m off - it " + waiting + ", getting nowhere against it for " + (Time.time - keptClearSince).ToString("F0") + "s - moved by " + mover + (AfterSomeone(monster) ? ", the monster after someone" : "") + (IsNight() ? ", at night" : ""));
 		}
 
 		/// <summary>
@@ -262,7 +263,7 @@ namespace VikingVillages
 				TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 				if (report != null)
 				{
-					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + open.ToString("F1") + " already, so it drops its job where it stands" + StationLeftNote(left) + "\n" + report);
+					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + Coords.Of(from, "F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + Coords.Of(open, "F1") + " already, so it drops its job where it stands" + StationLeftNote(left) + "\n" + report);
 				}
 				return;
 			}
@@ -280,7 +281,7 @@ namespace VikingVillages
 			TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 			if (report != null)
 			{
-				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + StationLeftNote(station) + "\n" + report);
+				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + Coords.Of(from, "F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + Coords.Of(freed, "F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + StationLeftNote(station) + "\n" + report);
 			}
 			// A job that holds on to its station would only walk back to it from where the viking was put, so it's dropped
 			// for another, which finds the station left alone (see FindStation) - and a Watch viking's on its way up to the
@@ -327,7 +328,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "lifted out of a piece");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Lifted: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " had its feet " + (top - feet.y).ToString("F2") + "m down inside " + DescribeCollider(piece) + ", so it's put on its top at " + lifted.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Lifted: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " had its feet " + (top - feet.y).ToString("F2") + "m down inside " + DescribeCollider(piece) + ", so it's put on its top at " + Coords.Of(lifted, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
 			}
 		}
 
@@ -435,7 +436,7 @@ namespace VikingVillages
 				state = "no navmesh within " + FreeStep.ToString("F1") + "m";
 				return(false);
 			}
-			string at = "its navmesh at " + own.ToString("F1") + ", " + Utils.DistanceXZ(from, own).ToString("F1") + "m away";
+			string at = "its navmesh at " + Coords.Of(own, "F1") + ", " + Utils.DistanceXZ(from, own).ToString("F1") + "m away";
 			if (Village.FencedIn(own))
 			{
 				state = at + ", in a pen";
@@ -448,10 +449,10 @@ namespace VikingVillages
 			}
 			if (!PathSearch.WayOrOpen(own, open))
 			{
-				state = at + ", with no whole way to the open ground at " + open.ToString("F1");
+				state = at + ", with no whole way to the open ground at " + Coords.Of(open, "F1");
 				return(false);
 			}
-			state = at + ", with a way to the open ground at " + open.ToString("F1");
+			state = at + ", with a way to the open ground at " + Coords.Of(open, "F1");
 			return(true);
 		}
 
@@ -756,7 +757,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down from on top of something");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck " + (transform.position.y - next.y).ToString("F1") + "m above its path, so it climbs down to " + down.ToString("F1"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck " + (transform.position.y - next.y).ToString("F1") + "m above its path, so it climbs down to " + Coords.Of(down, "F1"));
 			}
 			Place(down);
 			return(true);
@@ -836,7 +837,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down off furniture it was stuck on top of");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", so it climbs down to the floor beside it at " + down.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", so it climbs down to the floor beside it at " + Coords.Of(down, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
 			}
 			return(true);
 		}
@@ -871,7 +872,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down a ladder it was held up at the head of");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " was held up for " + held.ToString("F0") + "s at the head of the ladder run from " + link.Foot.ToString("F1") + " to " + link.Head.ToString("F1") + ", its path going down it, so it climbs down to its foot at " + down.ToString("F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " was held up for " + held.ToString("F0") + "s at the head of the ladder run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + ", its path going down it, so it climbs down to its foot at " + Coords.Of(down, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
 			}
 			return(true);
 		}
@@ -1002,11 +1003,11 @@ namespace VikingVillages
 			}
 			if (StraightWaypoint(out Vector3 straight))
 			{
-				return("walking straight to " + straight.ToString("F1") + ", " + Utils.DistanceXZ(straight, transform.position).ToString("F1") + "m away, off its path");
+				return("walking straight to " + Coords.Of(straight, "F1") + ", " + Utils.DistanceXZ(straight, transform.position).ToString("F1") + "m away, off its path");
 			}
 			if (ai != null && ai.m_path != null && ai.m_path.Count > 0)
 			{
-				return(ai.m_path.Count + " points left, next " + Utils.DistanceXZ(ai.m_path[0], transform.position).ToString("F1") + "m away at " + ai.m_path[0].ToString("F1"));
+				return(ai.m_path.Count + " points left, next " + Utils.DistanceXZ(ai.m_path[0], transform.position).ToString("F1") + "m away at " + Coords.Of(ai.m_path[0], "F1"));
 			}
 			return("none");
 		}
@@ -1458,7 +1459,7 @@ namespace VikingVillages
 				bool giverLeaving = (giver == this ? leaving : otherLeaving);
 				bool keeperLeaving = (giver == this ? otherLeaving : leaving);
 				string why = ((giverCrossing != keeperCrossing) ? "the other is crossing a doorway" : ((giverLeaving != keeperLeaving) ? (giverLeaving ? "it's on its way out of its room" : "the other is on its way out of its room") : "neither is crossing a doorway or leaving a room before the other"));
-				Plugin.Log.LogInfo("Head-on: " + TestLog.Name(giver.humanoid, "F1") + " (" + giver.LogJobName() + ") steps aside to " + giver.makeWaySpot.ToString("F1") + " for " + TestLog.Name(keeper.humanoid, "F1") + " (" + keeper.LogJobName() + "), the two holding each other up - " + why);
+				Plugin.Log.LogInfo("Head-on: " + TestLog.Name(giver.humanoid, "F1") + " (" + giver.LogJobName() + ") steps aside to " + Coords.Of(giver.makeWaySpot, "F1") + " for " + TestLog.Name(keeper.humanoid, "F1") + " (" + keeper.LogJobName() + "), the two holding each other up - " + why);
 			}
 		}
 
@@ -1652,7 +1653,7 @@ namespace VikingVillages
 				TestLog.Count("Troubles", "walk given up pacing about one spot");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Pacing: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") gives up its walk to " + target.ToString("F1") + ", " + distance.ToString("F1") + "m off - it has kept within " + WalkProgress.Reach.ToString("F0") + "m of " + walkProgress.From.ToString("F1") + " for " + (Time.time - walkProgress.Since).ToString("F0") + "s, never " + WalkProgress.Nearer.ToString("F1") + "m nearer than the " + walkProgress.Best.ToString("F1") + "m it was then, moved by " + mover);
+					Plugin.Log.LogInfo("Pacing: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") gives up its walk to " + Coords.Of(target, "F1") + ", " + distance.ToString("F1") + "m off - it has kept within " + WalkProgress.Reach.ToString("F0") + "m of " + Coords.Of(walkProgress.From, "F1") + " for " + (Time.time - walkProgress.Since).ToString("F0") + "s, never " + WalkProgress.Nearer.ToString("F1") + "m nearer than the " + walkProgress.Best.ToString("F1") + "m it was then, moved by " + mover);
 				}
 				ai.StopMoving();
 				moveFailed = true;
@@ -1888,10 +1889,10 @@ namespace VikingVillages
 			}
 			string why = StuckRestartNote();
 			TestLog.Count("Walks held up for " + HeldLogTime.ToString("F0") + "s, by why they weren't given up", stuckRestart.ToString());
-			string target = (float.IsInfinity(stuckTarget.x) ? "nowhere noted" : stuckTarget.ToString("F1") + ", " + WalkDistance(transform.position, stuckTarget, false).ToString("F1") + "m off");
-			string corner = ((ai.m_path != null && ai.m_path.Count > 0) ? ai.m_path[0].ToString("F1") + ", " + Utils.DistanceXZ(transform.position, ai.m_path[0]).ToString("F2") + "m off, " + ai.m_path.Count + " corners left" : "none");
+			string target = (float.IsInfinity(stuckTarget.x) ? "nowhere noted" : Coords.Of(stuckTarget, "F1") + ", " + WalkDistance(transform.position, stuckTarget, false).ToString("F1") + "m off");
+			string corner = ((ai.m_path != null && ai.m_path.Count > 0) ? Coords.Of(ai.m_path[0], "F1") + ", " + Utils.DistanceXZ(transform.position, ai.m_path[0]).ToString("F2") + "m off, " + ai.m_path.Count + " corners left" : "none");
 			string pacing = ((walkProgress.Since > 0f) ? (Time.time - walkProgress.Since).ToString("F0") + "s, giving up at " + WalkProgress.GiveUpAfter.ToString("F0") + "s" : "not followed");
-			Plugin.Log.LogInfo("Held: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") has tried to walk for " + HeldLogTime.ToString("F0") + "s without getting anywhere, within " + StillReach.ToString("F0") + "m of " + stillAt.ToString("F1") + " - on its way to " + target + ", moved by " + mover + ", its path's next corner " + corner + " - its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + why + ", giving up at " + StuckTime.ToString("F0") + "s, its pacing followed for " + pacing + ", freed at " + FreeAfter.ToString("F0") + "s");
+			Plugin.Log.LogInfo("Held: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") has tried to walk for " + HeldLogTime.ToString("F0") + "s without getting anywhere, within " + StillReach.ToString("F0") + "m of " + Coords.Of(stillAt, "F1") + " - on its way to " + target + ", moved by " + mover + ", its path's next corner " + corner + " - its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + why + ", giving up at " + StuckTime.ToString("F0") + "s, its pacing followed for " + pacing + ", freed at " + FreeAfter.ToString("F0") + "s");
 		}
 
 		/// <summary>

@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -155,7 +156,7 @@ namespace VikingVillages
 			}
 			if (!Find(village, prefab, out Vector3 spot, out Vector3 facing))
 			{
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it with room to moor a " + prefab);
+				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has no water by it with room to moor a " + prefab);
 				return;
 			}
 			Build(village, prefab, spot, facing, false);
@@ -174,7 +175,7 @@ namespace VikingVillages
 		{
 			if (!FindSpot(village.Middle, village.Radius, village.DistanceOutside, VillageCooking.VillageBiome(village), null, out spot, out facing, out prefab))
 			{
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it running on to the sea with room for a " + prefab);
+				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has no water by it running on to the sea with room for a " + prefab);
 				return(false);
 			}
 			return(true);
@@ -322,7 +323,7 @@ namespace VikingVillages
 			Vector3 center = spot + Vector3.up * (ClearHeight / 2f);
 			if (Physics.CheckBox(center, halfSize, rotation, (atDock ? shipMask : clearMask), QueryTriggerInteraction.Ignore))
 			{
-				Plugin.Log.LogInfo("Something stands where the boat of the village at " + village.Farm.ToString("F0") + " would go, at " + spot.ToString("F0"));
+				Plugin.Log.LogInfo("Something stands where the boat of the village at " + Coords.Of(village.Farm) + " would go, at " + Coords.Of(spot));
 				return;
 			}
 			GameObject instance = Object.Instantiate(prefab, spot, rotation);
@@ -331,7 +332,7 @@ namespace VikingVillages
 			{
 				wear.OnPlaced();
 			}
-			Plugin.Log.LogInfo("Moored a " + prefabName + " at " + spot.ToString("F0") + " by the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Moored a " + prefabName + " at " + Coords.Of(spot) + " by the village at " + Coords.Of(village.Farm));
 		}
 	}
 }

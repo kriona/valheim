@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -74,7 +75,7 @@ namespace VikingVillages
 				CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 				who = ((profession == CityProfessions.Profession.FarmGuard) ? "a Farm Guard" : ((profession == CityProfessions.Profession.Adventurer) ? "an Adventurer" : ((DayProfession() == CityProfessions.Profession.Farmer) ? "a Farmer for the day" : "picked for a quest waiting to set out")));
 			}
-			Plugin.Log.LogInfo("Defend: " + LogName() + ", " + who + ", goes after " + TestLog.Name(attacker) + ", which hits a piece of the " + (village.IsCity() ? "city" : "village") + " at " + where.ToString("F0") + " - the piece " + Vector3.Distance(where, transform.position).ToString("F0") + "m off, the monster " + Vector3.Distance(attacker.transform.position, transform.position).ToString("F0") + "m off");
+			Plugin.Log.LogInfo("Defend: " + LogName() + ", " + who + ", goes after " + TestLog.Name(attacker) + ", which hits a piece of the " + (village.IsCity() ? "city" : "village") + " at " + Coords.Of(where) + " - the piece " + Vector3.Distance(where, transform.position).ToString("F0") + "m off, the monster " + Vector3.Distance(attacker.transform.position, transform.position).ToString("F0") + "m off");
 			TestLog.Count("Went after a monster hitting a piece of the village, from past where a call for help is heard, by who", who);
 		}
 	}
