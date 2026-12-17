@@ -82,6 +82,12 @@ namespace VikingVillages
 		private bool partyOutside;
 
 		/// <summary>
+		/// The player who has the trader's wares open, and until when it holds still facing them, in Time.time seconds
+		/// </summary>
+		private Player browsing;
+		private float browseUntil;
+
+		/// <summary>
 		/// Checks whether it's of a merchant's party
 		/// </summary>
 		/// <returns>True when it is</returns>
@@ -243,7 +249,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the trader stand still facing a player who has its wares open, on its owner, for VillageLife.BrowseHold
-		/// seconds - not in danger, nor once the other of its party has died
+		/// seconds, whatever it's doing, even once its time to leave has come, and leaving a talk it's in (see
+		/// UpdateBrowsed) - not in danger, nor once the other of its party has died
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="browser">The player's ZDO</param>
@@ -264,8 +271,40 @@ namespace VikingVillages
 			{
 				return;
 			}
-			facing = player;
-			faceUntil = Mathf.Max(faceUntil, Time.time + VillageLife.BrowseHold);
+			if (talk != null)
+			{
+				EndTalk();
+				SetDoing(Doing.Choose);
+			}
+			browsing = player;
+			browseUntil = Mathf.Max(browseUntil, Time.time + VillageLife.BrowseHold);
+		}
+
+		/// <summary>
+		/// Checks whether a player has the trader's wares open, so it holds still for them
+		/// </summary>
+		/// <returns>True when one has</returns>
+		private bool Browsed()
+		{
+			return(browsing != null && !browsing.IsDead() && Time.time < browseUntil);
+		}
+
+		/// <summary>
+		/// Keeps the trader still, facing the player who has its wares open, in place of the rest of its day
+		/// </summary>
+		/// <returns>True while it faces them</returns>
+		private bool UpdateBrowsed()
+		{
+			if (!Browsed())
+			{
+				browsing = null;
+				return(false);
+			}
+			ai.StopMoving();
+			Vector3 look = browsing.GetEyePoint();
+			look.y = character.m_eye.position.y;
+			ai.LookAt(look);
+			return(true);
 		}
 
 		/// <summary>

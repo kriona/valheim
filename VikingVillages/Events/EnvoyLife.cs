@@ -409,13 +409,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it's free to talk to one of the village's vikings - it has come to its spot, is standing,
-		/// idling or strolling about with nothing to fight, isn't leaving, and this client runs it
+		/// idling or strolling about with nothing to fight, no player has its wares open, it isn't leaving, and this
+		/// client runs it
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool FreeToTalk()
 		{
 			ZDO zdo = Zdo();
-			if (zdo == null || !nview.IsOwner() || character.IsDead() || ai == null || ai.m_targetCreature != null || talk != null)
+			if (zdo == null || !nview.IsOwner() || character.IsDead() || ai == null || ai.m_targetCreature != null || talk != null || Browsed())
 			{
 				return(false);
 			}
@@ -525,7 +526,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs its day (see AfterAI) - once it has loaded a few seconds, it's gone at once when the envoy left while no
 		/// player was near, its giver handing the gift over to one of the village's vikings as it goes - holding still out
-		/// of a fight for a viking shaking its hand (see UpdateShaken) or facing a player it answered (see UpdateFacing).
+		/// of a fight for a viking shaking its hand (see UpdateShaken), a player with a trader's wares open (see
+		/// UpdateBrowsed) or facing a player it answered (see UpdateFacing).
 		/// A Dvergr traveler rides its animal first (see UpdateRiding), and takes up the fight its animal is in
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
@@ -636,7 +638,7 @@ namespace VikingVillages
 				SetDoing(Doing.Choose);
 				return;
 			}
-			bool held = (UpdateShaken() || UpdateFacing());
+			bool held = (UpdateShaken() || UpdateBrowsed() || UpdateFacing());
 			part = PerfLog.Next(PerfLog.EnvoyGroup, "handshakes and facing players", part);
 			if (held)
 			{
