@@ -712,11 +712,49 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			Vector3 from = transform.position;
+			return(!NavMesh.Raycast(from, from + way * SteerEdgeLook, out NavMeshHit _, WalkFilter()));
+		}
+
+		/// <summary>
+		/// How far from the viking the navmesh it walks on is looked for when it checks a way from where it stands (see
+		/// WayOpen), in meters
+		/// </summary>
+		private const float WayStartReach = 1f;
+
+		/// <summary>
+		/// Checks whether a way from the viking stays on the navmesh it walks on for a distance, off the areas its paths
+		/// always leave out - the lava, the boiling sea, a city's moat and the ground stakes hit - looking from the
+		/// navmesh nearest it, since the barrier over a moat can leave it standing just off it
+		/// </summary>
+		/// <param name="way">The way, flat and normalized</param>
+		/// <param name="distance">How far along it, in meters</param>
+		/// <returns>True when it does, or when there's no navmesh near it to check against</returns>
+		private bool WayOpen(Vector3 way, float distance)
+		{
+			if (ai == null || Pathfinding.instance == null)
+			{
+				return(true);
+			}
+			NavMeshQueryFilter filter = WalkFilter();
+			if (!NavMesh.SamplePosition(transform.position, out NavMeshHit start, WayStartReach, filter))
+			{
+				return(true);
+			}
+			return(!NavMesh.Raycast(start.position, start.position + way * distance, out NavMeshHit _, filter));
+		}
+
+		/// <summary>
+		/// Gets the navmesh filter for the viking's agent type that leaves out the areas its paths always leave out - the
+		/// lava, the boiling sea, a city's moat and the ground stakes hit
+		/// </summary>
+		/// <returns>The filter</returns>
+		private NavMeshQueryFilter WalkFilter()
+		{
 			NavMeshQueryFilter filter = new NavMeshQueryFilter();
 			filter.agentTypeID = Pathfinding.instance.GetAgentID(ai.m_pathAgentType);
 			filter.areaMask = NavMesh.AllAreas & ~(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea));
-			Vector3 from = transform.position;
-			return(!NavMesh.Raycast(from, from + way * SteerEdgeLook, out NavMeshHit _, filter));
+			return(filter);
 		}
 
 		/// <summary>

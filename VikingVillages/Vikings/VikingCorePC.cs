@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 using VikingVillages;
 
@@ -303,6 +304,25 @@ namespace Kriona.Vikings
 			{
 				health = body.Food.MaxHealth();
 			}
+		}
+
+		/// <summary>
+		/// Drops a dying viking's things on the bank of a city's moat when it dies over the moat or near the edge of a
+		/// bank (see CityMoat.OffLip), so they don't roll into the moat, where no viking goes after them
+		/// </summary>
+		/// <param name="spot">Where they're dropped, set here</param>
+		partial void DropSpot(ref Vector3 spot)
+		{
+			if (!CityMoat.OffLip(spot, out Vector3 bank))
+			{
+				return;
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Death drop: " + TestLog.Name(humanoid) + " died at " + Coords.Of(spot) + ", by the edge of a city's moat, so its things are dropped on the bank at " + Coords.Of(bank));
+				TestLog.Count("City", "Dead vikings' things dropped on the moat's bank");
+			}
+			spot = bank;
 		}
 
 		/// <summary>

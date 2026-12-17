@@ -55,6 +55,12 @@ namespace VikingVillages
 		internal const float FloorLanding = CityPlan.MoatFenceOut + 1f;
 
 		/// <summary>
+		/// How far onto a bank, from where its ground starts to drop into the moat, a dying viking's things are dropped,
+		/// in meters - far enough that they don't roll in, and past the roundpole fence along a farm's side of it
+		/// </summary>
+		internal const float LipClear = 2f;
+
+		/// <summary>
 		/// How far a gate stands off its side of the walls' line and still counts as on it, in meters
 		/// </summary>
 		private const float GateOnSide = 1f;
@@ -347,6 +353,59 @@ namespace VikingVillages
 				return((inward.sqrMagnitude > 0f) ? onBank + inward.normalized * slack : onBank);
 			}
 			return(OutAcross(far, point, slack));
+		}
+
+		/// <summary>
+		/// Finds where a dying viking's things are dropped so they don't fall into a city's moat - from over the moat, or
+		/// within LipClear of either bank's edge, onto the nearer bank, LipClear in from its edge, a meter above the
+		/// ground there
+		/// </summary>
+		/// <param name="position">Where the viking died</param>
+		/// <param name="spot">Where its things are dropped</param>
+		/// <returns>False when it died away from every moat, so its things are dropped where it died</returns>
+		internal static bool OffLip(Vector3 position, out Vector3 spot)
+		{
+			spot = position;
+			foreach (Site site in Sites())
+			{
+				Vector2 point = new Vector2(position.x - site.Origin.x, position.z - site.Origin.z);
+				Vector2 moved = OffLip(site.Near, site.Far, point, LipClear);
+				if (moved == point)
+				{
+					continue;
+				}
+				spot = new Vector3(moved.x + site.Origin.x, position.y, moved.y + site.Origin.z);
+				if (ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(spot, out float ground))
+				{
+					spot.y = ground + 1f;
+				}
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Moves a point over a moat or within a distance of either bank's edge onto the nearer bank, that distance in from
+		/// its edge - straight in onto the near bank, or straight out across the far bank's nearest side
+		/// </summary>
+		/// <param name="near">The ground inside the moat's near bank</param>
+		/// <param name="far">The ground inside its far bank</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="clear">How far in from a bank's edge the point has to lie, in meters</param>
+		/// <returns>Where the point is put, or the point itself when it's clear of the moat already</returns>
+		internal static Vector2 OffLip(CityLayout.Box near, CityLayout.Box far, Vector2 point, float clear)
+		{
+			CityLayout.Box inside = near.Grow(-clear);
+			CityLayout.Box outside = far.Grow(clear);
+			if (inside.Contains(point) || !outside.Contains(point))
+			{
+				return(point);
+			}
+			if (CityPlan.DistanceOutside(inside, point) <= ToNearestSide(outside, point, out _))
+			{
+				return(Vector2.Max(inside.Min, Vector2.Min(inside.Max, point)));
+			}
+			return(OutAcross(outside, point, 0f));
 		}
 
 		/// <summary>

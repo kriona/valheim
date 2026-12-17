@@ -112,6 +112,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dying viking's things are dropped on the nearer bank, 2 meters in from its edge, when it died over
+		/// the moat or within 2 meters of either bank's edge, at the corners too, and where it died when it's clear of
+		/// the moat
+		/// </summary>
+		[Theory]
+		[InlineData(10f, 30f, 10f, 30f)]
+		[InlineData(10f, 60f, 10f, 60f)]
+		[InlineData(10f, 42f, 10f, 42f)]
+		[InlineData(10f, 50.5f, 10f, 50.5f)]
+		[InlineData(10f, 43f, 10f, 42f)]
+		[InlineData(10f, 49.5f, 10f, 50.5f)]
+		[InlineData(10f, 45f, 10f, 42f)]
+		[InlineData(10f, 47.5f, 10f, 50.5f)]
+		[InlineData(-55f, 0f, -52f, 0f)]
+		[InlineData(54f, 44f, 52f, 42f)]
+		[InlineData(58f, 47f, 60.5f, 47f)]
+		public void DropsOffTheLip(float x, float z, float droppedX, float droppedZ)
+		{
+			Vector2 dropped = CityMoat.OffLip(Near, Far, new Vector2(x, z), CityMoat.LipClear);
+			Assert.Equal(droppedX, dropped.x, 3);
+			Assert.Equal(droppedZ, dropped.y, 3);
+			Assert.True(CityMoat.LipClear - CityPlan.MoatFenceOut >= 0.5f);
+		}
+
+		/// <summary>
 		/// Checks that a creature down at the moat's floor is put out past its far side - straight out across the side
 		/// nearest it, wherever it is in the moat, under the drawbridge too, and FloorLanding past it, clear of a farm's
 		/// fence along it

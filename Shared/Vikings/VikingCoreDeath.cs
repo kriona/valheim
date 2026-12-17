@@ -160,14 +160,16 @@ namespace Kriona.Vikings
 				SaveInventory();
 				return;
 			}
-			VikingItems.DropCarried(humanoid.GetInventory(), humanoid.GetCenterPoint());
+			Vector3 spot = humanoid.GetCenterPoint();
+			DropSpot(ref spot);
+			VikingItems.DropCarried(humanoid.GetInventory(), spot);
 			if (data.Tombstone)
 			{
-				SpawnGrave(humanoid.GetCenterPoint(), transform.rotation, humanoid.GetInventory(), data);
+				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data);
 			}
 			else if (IsPlayerLikeViking(humanoid))
 			{
-				DropEverything();
+				DropEverything(spot);
 			}
 			else
 			{
@@ -177,12 +179,19 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Drops everything a PC or NPC viking that stays dead has on the ground around it - all of its gear and what's in
-		/// its inventory, ammo included, and nothing else, no coins or remains
+		/// Moves where a dying viking's things are dropped, from its middle, to where they won't be lost - off the lip of
+		/// a city's moat in Viking Villages
 		/// </summary>
-		private void DropEverything()
+		/// <param name="spot">Where they're dropped, set here</param>
+		partial void DropSpot(ref Vector3 spot);
+
+		/// <summary>
+		/// Drops everything a PC or NPC viking that stays dead has on the ground around a spot - all of its gear and
+		/// what's in its inventory, ammo included, and nothing else, no coins or remains
+		/// </summary>
+		/// <param name="position">Where it's dropped (see DropSpot)</param>
+		private void DropEverything(Vector3 position)
 		{
-			Vector3 position = humanoid.GetCenterPoint();
 			foreach (ItemDrop.ItemData item in new List<ItemDrop.ItemData>(humanoid.GetInventory().GetAllItems()))
 			{
 				if (item.m_dropPrefab == null)

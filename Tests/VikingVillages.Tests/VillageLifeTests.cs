@@ -1487,6 +1487,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking backing away tries the turn it's taking first, then straight away, then the side it turned
+		/// to last, or the right when it hasn't turned, then the other side - each once
+		/// </summary>
+		[Fact]
+		public void TriesTheWaysBackInOrder()
+		{
+			float[] turns = new float[4];
+			Assert.Equal(3, VillageLife.KiteTurns(0f, 70f, turns));
+			Assert.Equal(new[] { 0f, 70f, -70f }, turns[0..3]);
+			Assert.Equal(3, VillageLife.KiteTurns(-70f, 70f, turns));
+			Assert.Equal(new[] { -70f, 0f, 70f }, turns[0..3]);
+			Assert.Equal(3, VillageLife.KiteTurns(70f, 70f, turns));
+			Assert.Equal(new[] { 70f, 0f, -70f }, turns[0..3]);
+		}
+
+		/// <summary>
 		/// Checks that a monster outruns a viking only when it's more than a little faster - a night zombie viking at 7
 		/// or a troll at 6 outruns a viking at 5, a stone golem at 4 or a brute at 5 doesn't
 		/// </summary>

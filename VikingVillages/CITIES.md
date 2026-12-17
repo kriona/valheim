@@ -141,7 +141,7 @@ What the design takes for granted unless you say otherwise:
 - A strip of ground between the foot of the walls and the moat, set with sharp stakes pointing outward
 - ✅An invisible barrier keeps out the Vikings, the Dvergr and the traveling Vikings' animals - they can't walk in or be pushed in, under a raised drawbridge too, where it would crush them as it comes down. Players and monsters pass it
 - ✅One of them that ends up down in the moat anyway is lifted out onto the ground past its outer side
-- ✅Loot that falls into the moat is left there and despawns after an hour, as outside a base, since no Viking goes in after it (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
+- ✅Loot that falls into the moat is left there and despawns after an hour, as outside a base, since no Viking goes in after it. A Viking who dies at its edge drops their things on the bank (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
 
 ### The Farms
 

@@ -104,10 +104,12 @@ namespace VikingVillages
 		private float toughCheckedAt;
 
 		/// <summary>
-		/// Whether the viking is backing away from a tough monster, and how far off straight away it backs, in degrees
+		/// Whether the viking is backing away from a tough monster, how far off straight away it backs, in degrees, and
+		/// whether every way back was blocked when it last tried (see BackAway)
 		/// </summary>
 		private bool kiteBacking;
 		private float kiteTurn;
+		private bool kiteCornered;
 
 		/// <summary>
 		/// Whether the viking keeps clear of the tough monster it last weighed up while its fellows gather against it,
@@ -1267,7 +1269,8 @@ namespace VikingVillages
 		/// reach rather than walk in. From one that throws vikings far (see Flings), the one it's after keeps SupportKeep
 		/// past its reach too. While they gather against one that shoots or throws, they all keep RangedHangBackDistance
 		/// from it and hold there rather than walk in to shoot, one taking cover from a monster runs inside instead (see
-		/// UpdateCover), and one holding it off behind its shield stands in close instead (see UpdateHoldOff)
+		/// UpdateCover), and one holding it off behind its shield stands in close instead (see UpdateHoldOff). One with
+		/// every way back blocked is cornered and fights it (see BackAway)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The viking's target</param>
@@ -1278,6 +1281,7 @@ namespace VikingVillages
 			{
 				kiteBacking = false;
 				kiteTurn = 0f;
+				kiteCornered = false;
 				EndCover();
 				EndHoldOff();
 				return(false);
@@ -1286,6 +1290,7 @@ namespace VikingVillages
 			{
 				kiteBacking = false;
 				kiteTurn = 0f;
+				kiteCornered = false;
 				EndCover();
 				return(UpdateHoldOff(dt, target));
 			}
@@ -1294,6 +1299,7 @@ namespace VikingVillages
 			{
 				kiteBacking = false;
 				kiteTurn = 0f;
+				kiteCornered = false;
 				return(UpdateCover(dt, target));
 			}
 			EndCover();
@@ -1324,8 +1330,8 @@ namespace VikingVillages
 			if (distance < near || (kiteBacking && distance < far))
 			{
 				kiteBacking = true;
-				BackAway(dt, target);
-				return(true);
+				// Cornered, it's left to the AI's own update, which fights the monster
+				return(BackAway(dt, target));
 			}
 			kiteBacking = false;
 			if (!HasBow(humanoid) || holdOff)
@@ -1487,16 +1493,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Backs the viking away from a monster at a run, turning off to the side when it's cornered and to the other
-		/// side the next time
+		/// Backs the viking away from a monster at a run, KiteStep at a time - keeping to the way it's going while that
+		/// stays on the ground it walks on (see WayOpen), and otherwise going straight away, or turning KiteTurn off to
+		/// the side it turned to last or to the other side (see KiteTurns), so it doesn't back into a city's moat or off
+		/// the navmesh's edge. With every way blocked it's cornered, and stands and fights. A walk that gets nowhere turns
+		/// it to the other side too
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="monster">The monster</param>
-		private void BackAway(float dt, Character monster)
+		/// <returns>True while it backs away, and false when it's cornered</returns>
+		private bool BackAway(float dt, Character monster)
 		{
 			Vector3 away = transform.position - monster.transform.position;
 			away.y = 0f;
 			away = ((away.sqrMagnitude < 0.01f) ? -transform.forward : away.normalized);
+			int count = KiteTurns(kiteTurn, KiteTurn, kiteTurnsTried);
+			float turn = float.NaN;
+			for (int i = 0; i < count; i++)
+			{
+				if (WayOpen(Quaternion.Euler(0f, kiteTurnsTried[i], 0f) * away, KiteStep))
+				{
+					turn = kiteTurnsTried[i];
+					break;
+				}
+			}
+			bool cornered = float.IsNaN(turn);
+			if ((TestLog.On || Player.m_debugMode) && (cornered ? !kiteCornered : turn != kiteTurn))
+			{
+				LogKiteWay(monster, transform.position + Quaternion.Euler(0f, kiteTurn, 0f) * away * KiteStep, turn);
+			}
+			kiteCornered = cornered;
+			if (cornered)
+			{
+				return(false);
+			}
+			kiteTurn = turn;
 			Vector3 heading = Quaternion.Euler(0f, kiteTurn, 0f) * away;
 			Go(dt, transform.position + heading * KiteStep, 1f, true);
 			if (moveFailed)
@@ -1504,6 +1535,63 @@ namespace VikingVillages
 				moveFailed = false;
 				kiteTurn = ((kiteTurn > 0f) ? -KiteTurn : KiteTurn);
 			}
+			return(true);
+		}
+
+		/// <summary>
+		/// The turns BackAway tries, kept between its calls
+		/// </summary>
+		private static readonly float[] kiteTurnsTried = new float[4];
+
+		/// <summary>
+		/// Lists the turns off straight away a viking backing away from a monster tries, in order, each once - the turn
+		/// it's taking, straight away, the side turn toward the side it turned to last, or to the right when it hasn't
+		/// turned, and the side turn toward the other side
+		/// </summary>
+		/// <param name="current">The turn it's taking, in degrees, 0 for straight away</param>
+		/// <param name="side">How far a side turn turns, in degrees</param>
+		/// <param name="turns">Filled with the turns, in degrees, with room for 4</param>
+		/// <returns>How many turns it filled in</returns>
+		internal static int KiteTurns(float current, float side, float[] turns)
+		{
+			float toward = ((current < 0f) ? -side : side);
+			int count = AddKiteTurn(turns, 0, current);
+			count = AddKiteTurn(turns, count, 0f);
+			count = AddKiteTurn(turns, count, toward);
+			return(AddKiteTurn(turns, count, -toward));
+		}
+
+		/// <summary>
+		/// Adds a turn to the turns a viking backing away tries (see KiteTurns), unless it's there already
+		/// </summary>
+		/// <param name="turns">The turns so far</param>
+		/// <param name="count">How many there are</param>
+		/// <param name="turn">The turn, in degrees</param>
+		/// <returns>How many there are now</returns>
+		private static int AddKiteTurn(float[] turns, int count, float turn)
+		{
+			if (System.Array.IndexOf(turns, turn, 0, count) >= 0)
+			{
+				return(count);
+			}
+			turns[count] = turn;
+			return(count + 1);
+		}
+
+		/// <summary>
+		/// Writes that the viking backing away from a monster found the way it was going blocked, and whether it turns or
+		/// is cornered and stands and fights, counted
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <param name="blocked">Where the way it was going led, KiteStep on</param>
+		/// <param name="turn">The turn it takes, in degrees, or NaN when it's cornered</param>
+		private void LogKiteWay(Character monster, Vector3 blocked, float turn)
+		{
+			bool cornered = float.IsNaN(turn);
+			string where = (CityMoat.OverMoat(blocked) ? "over the city's moat" : "off the ground it walks on");
+			string what = (cornered ? ", and every other way back blocked too - so it's cornered and stands and fights it" : " - so it " + ((turn == 0f) ? "backs straight away" : "turns " + Mathf.Abs(turn).ToString("F0") + " degrees to its " + ((turn > 0f) ? "right" : "left")));
+			Plugin.Log.LogInfo("Kite: " + LogName() + " backing away from " + TestLog.Name(monster) + " finds its way back, to " + Coords.Of(blocked) + ", leading " + where + what + " - " + LogDoing());
+			TestLog.Count("Kiting ways blocked, by what the viking did", (cornered ? "cornered, stood and fought" : "turned"));
 		}
 	}
 }

@@ -273,7 +273,7 @@ They call an enemy out by name at most every 15 seconds each - 2 seconds apart f
 
 A monster is tough when it would take more of a Viking's swings to bring it down than of its hardest hits to bring down the Viking, each through the other's armor - a swing with the weapon they'd fight with, a bow counted at 60% for shooting more slowly, and fists only with no weapon - and a monster's bow with the best arrows it carries, and a zombie Viking's hits by its skill and its biome's melee scaling, or by its biome's punch when it fights with its fists. It takes half again as many Vikings as those odds to fight it - rounded up - and those gathered against it all go by the most any of them works out. Until that many PC Vikings of the village who aren't badly hurt, in bed or resting are near it, they keep clear, as long as enough are near enough to come - within 30 meters, or taking cover from it - or an archer can shoot it - one within 30 meters of it whose shot at it, once weighed, isn't blocked with no spot to shoot from:
 
-- The Viking it's after lures it, keeping 1.5-4 meters beyond its reach, backing off at a run and turning 70° aside when cornered
+- The Viking it's after lures it, keeping 1.5-4 meters beyond its reach, backing off at a run and turning 70° aside when the way back leads into a city's moat or off ground they can walk on, or gets them nowhere, and standing to fight when every way back is blocked
 - The rest keep 8 meters beyond its reach, or as far as the lure plus 3 meters, up to 22 - archers shooting, the others facing it
 - Gathering against one that shoots or throws, they all keep at least 20 meters from it, facing it without shooting
 - They shout for help
