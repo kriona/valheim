@@ -3473,6 +3473,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Opens a shut door, and a double door's other wing with it, away from whoever opens it, the way a viking opens
+		/// one in its way - for a creature other than a viking, like a traveler's mount at a stake wall's gate
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="opener">Where whoever opens it stands</param>
+		/// <returns>True when it opened it</returns>
+		internal static bool OpenFor(Door door, Vector3 opener)
+		{
+			if (!IsClosed(door) || !CanSwing(door))
+			{
+				return(false);
+			}
+			AskDoor(door, DoorGeometry.OpenState(door.transform.forward, door.transform.position, opener));
+			return(true);
+		}
+
+		/// <summary>
+		/// Shuts a door, and a double door's other wing with it, once no one and no cart stands in its doorway (see
+		/// IsOccupied)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True once it's shut or gone, false while it's held open</returns>
+		internal static bool ShutWhenClear(Door door)
+		{
+			if (!IsUsable(door) || !AnyWingOpen(door))
+			{
+				return(true);
+			}
+			if (IsWaiting(door) || !CanSwing(door) || IsOccupied(GetInfo(door)))
+			{
+				return(false);
+			}
+			AskDoor(door, 0);
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the middle of a door's doorway on its floor - between a double door's two wings
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>The middle</returns>
+		internal static Vector3 DoorwayFloor(Door door)
+		{
+			return(GetInfo(door).Floor);
+		}
+
+		/// <summary>
 		/// Opens or closes a door, and a double door's other wing with it - opened toward the same side as the first, so
 		/// both swing away from whoever opened them
 		/// </summary>

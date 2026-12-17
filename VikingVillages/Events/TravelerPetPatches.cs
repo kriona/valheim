@@ -242,7 +242,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Moves a traveler's animal where its AI wouldn't take it - carrying its traveler riding it, walking along a path
-	/// to where it takes them, and heading off out of sight once its traveler has gone, the way the game's night monsters
+	/// to where it takes them and through the gates of a village's stake wall in its way (see TravelerPetGates), and
+	/// heading off out of sight once its traveler has gone, the way the game's night monsters
 	/// leave at dawn, gone once no player is near - or for a valkyrie, flying, and coming down to her traveler when they
 	/// call her as they leave. A wolf at a city heads into the farmhouse to its den, turns there and lies still, and
 	/// opens the doors in its way (see TravelerPet)
@@ -282,9 +283,24 @@ namespace VikingVillages
 			}
 			else if (pet.Carrying(out UnityEngine.Vector3 to))
 			{
-				if (!pet.FlyTo(to) && __instance.MoveTo(dt, to, 1f, false))
+				// A mount that walks takes its rider through the gates of a village's stake wall in its way
+				if (!pet.FlyTo(to))
 				{
-					__instance.StopMoving();
+					if (!TravelerPetGates.Steer(__instance.m_character, to, out UnityEngine.Vector3 waypoint, out bool direct))
+					{
+						if (__instance.MoveTo(dt, to, 1f, false))
+						{
+							__instance.StopMoving();
+						}
+					}
+					else if (direct)
+					{
+						__instance.MoveTowards(waypoint - __instance.transform.position, false);
+					}
+					else
+					{
+						__instance.MoveTo(dt, waypoint, 0f, false);
+					}
 				}
 			}
 			else if (pet.Answering(out UnityEngine.Vector3 down))
