@@ -44,8 +44,8 @@ namespace VikingVillages
 		private const float Sink = 0.2f;
 
 		/// <summary>
-		/// Half the size of the box that has to be clear of buildings and rocks for a stake wall to go up, and how far
-		/// above its foot it starts, in meters - a little short of the stake wall itself, so a pen's fence touching it
+		/// Half the size of the box that has to be clear of buildings for a stake wall to go up, and how far
+		/// above its foot it starts, in meters - a little short of the stake wall itself, so what only touches it
 		/// doesn't count
 		/// </summary>
 		private static readonly Vector3 ClearHalf = new Vector3(0.9f, 1.4f, 0.15f);
@@ -371,7 +371,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts up a village's stake wall once its ground is reshaped and its pens built (see Lay) - each stake wall set
-		/// into the ground under it, those but a pen's left out where they'd stand in the water or in a building or rock
+		/// into the ground under it, those but a pen's left out where they'd stand in the water or in a building, and
+		/// the log saying what each building in the way was
 		/// </summary>
 		/// <param name="farm">The village's middle</param>
 		/// <param name="radius">How far its wall stands from its middle, in meters</param>
@@ -401,10 +402,9 @@ namespace VikingVillages
 			List<List<Vector2>> paths = legs.ConvertAll((List<Vector3> leg) => leg.ConvertAll((Vector3 point) => new Vector2(point.x - farm.x, point.z - farm.z)));
 			List<Piece> pieces = Lay(radius, backs, paths, () => Random.Range(0f, 2f * Mathf.PI));
 			float water = ZoneSystem.instance.m_waterLevel;
-			int mask = LayerMask.GetMask("piece", "static_solid");
 			int built = 0;
 			int wet = 0;
-			int blocked = 0;
+			Dictionary<string, int> blockedBy = new Dictionary<string, int>();
 			foreach (Piece piece in pieces)
 			{
 				Vector3 center = farm + new Vector3(piece.Center.x, 0f, piece.Center.y);
@@ -419,16 +419,57 @@ namespace VikingVillages
 						wet++;
 						continue;
 					}
-					if (Physics.CheckBox(center + Vector3.up * (ClearLift + ClearHalf.y), ClearHalf, rotation, mask, QueryTriggerInteraction.Ignore))
+					string blocker = InTheWay(center, rotation, pens);
+					if (blocker != null)
 					{
-						blocked++;
+						blockedBy[blocker] = (blockedBy.TryGetValue(blocker, out int count) ? count : 0) + 1;
 						continue;
 					}
 				}
 				VillageRecords.MarkBuilt(Object.Instantiate(prefab, center, rotation));
 				built++;
 			}
-			Plugin.Log.LogInfo("Put up " + built + " stake walls " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building or rock");
+			int blocked = 0;
+			List<string> blockers = new List<string>();
+			foreach (KeyValuePair<string, int> entry in blockedBy)
+			{
+				blocked += entry.Value;
+				blockers.Add(entry.Value + " by " + entry.Key);
+			}
+			Plugin.Log.LogInfo("Put up " + built + " stake walls " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
+		}
+
+		/// <summary>
+		/// The layer of what keeps a stake wall from going up - building pieces. The wall runs on through rocks
+		/// </summary>
+		private static int blockMask;
+
+		/// <summary>
+		/// Finds the building piece standing where a stake wall would go - but not another stake wall or a piece of a
+		/// pen's fence, wall or gate, which the wall meets at a pen's back corners
+		/// </summary>
+		/// <param name="foot">Where the stake wall's foot would stand</param>
+		/// <param name="rotation">Which way it would be turned</param>
+		/// <param name="pens">The village's pens</param>
+		/// <returns>The prefab name of what's in the way, or null when nothing is</returns>
+		private static string InTheWay(Vector3 foot, Quaternion rotation, List<FarmPens.Pen> pens)
+		{
+			if (blockMask == 0)
+			{
+				blockMask = LayerMask.GetMask("piece");
+			}
+			foreach (Collider collider in Physics.OverlapBox(foot + Vector3.up * (ClearLift + ClearHalf.y), ClearHalf, rotation, blockMask, QueryTriggerInteraction.Ignore))
+			{
+				ZNetView view = collider.GetComponentInParent<ZNetView>();
+				GameObject root = ((view != null) ? view.gameObject : collider.gameObject);
+				string name = Utils.GetPrefabName(root);
+				if (name == Prefab || pens.Exists((FarmPens.Pen pen) => FarmPens.OnFence(pen, root.transform.position)))
+				{
+					continue;
+				}
+				return(name);
+			}
+			return(null);
 		}
 	}
 }
