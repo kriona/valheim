@@ -193,7 +193,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Switches the viking off a broken or empty weapon before it attacks, and wears its weapon down as the attack
-		/// starts, since the game only wears down a player's weapons
+		/// starts, since the game only wears down a player's weapons, noting the attack for its mod (see
+		/// VikingCore.NoteAttack)
 		/// </summary>
 		/// <param name="target">What it attacks</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
@@ -208,6 +209,7 @@ namespace Kriona.Vikings
 			if (started && viking != null)
 			{
 				viking.WearWeapon();
+				viking.NoteAttack();
 			}
 			return(started);
 		}

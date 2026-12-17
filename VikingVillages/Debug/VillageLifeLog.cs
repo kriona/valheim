@@ -1095,7 +1095,8 @@ namespace VikingVillages
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
 		/// coming to it from outside (see LogArriving), being under the ground, its feet sunk into a piece (see SunkPieces),
 		/// when it's held on no bed or seat, swimming, being badly hurt, its gear left
-		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - and adds to a city
+		/// worn, its equipped gear breaking, having eaten nothing with no food in the chests, and the tally of its shots
+		/// at an enemy it's done with (see LogShotTallyCheck) - and adds to a city
 		/// viking's workday (see LogWorkdayTick), on the client that runs its life
 		/// </summary>
 		public void LogCheck()
@@ -1210,6 +1211,7 @@ namespace VikingVillages
 			LogWornGear();
 			LogBrokenGear();
 			LogHunger();
+			LogShotTallyCheck();
 		}
 
 		/// <summary>
@@ -2041,35 +2043,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes to the log why a PC viking of a village that keeps a butcher knife sets about slaughtering without it -
-		/// its knife worn out, another viking holding it, no chest holding one, the chest holding it being avoided or in
-		/// use, or no slot or weight to spare for it - and what it wields instead
+		/// Writes to the log why a viking of a village that keeps a butcher knife sets about slaughtering without it, or
+		/// leaves the slaughter for later while the dead rise - its knife worn out, the chest it went for the knife in
+		/// and why it came away without it, another viking holding it, no chest holding one, the nearest chest holding
+		/// it being avoided or in use, or no slot or weight to spare for it - and what it wields instead. One that
+		/// slaughters with a silver weapon (see SlaughtersWithSilver) isn't written
 		/// </summary>
-		private void LogSlaughterWithoutKnife()
+		/// <param name="tried">The chest its run for the knife went to, or null when it set out for none</param>
+		/// <param name="missed">Why it came away from that chest without the knife (see ItemRun.Missed), or null</param>
+		/// <param name="leaves">Whether it leaves the slaughter for later (see SlaughterWouldRise)</param>
+		private void LogSlaughterWithoutKnife(Container tried, string missed, bool leaves)
 		{
-			if (!(TestLog.On || Player.m_debugMode) || Peaceful() || OwnButcherKnife(true) != null || !KeepsButcherKnife(VillageCooking.BiomeAt(village.Farm)))
+			if (!(TestLog.On || Player.m_debugMode) || OwnButcherKnife(true) != null || !VillageKeepsKnife() || SlaughtersWithSilver())
 			{
 				return;
 			}
 			Container chest = null;
 			ItemDrop.ItemData knife = null;
+			float nearest = float.MaxValue;
 			foreach (Container each in LoadedChests())
 			{
 				if (each == null || !IsVillageChest(village, each))
 				{
 					continue;
 				}
-				knife = each.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsButcherKnife(item) && !VikingItems.IsCarried(item));
-				if (knife != null)
+				ItemDrop.ItemData held = each.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsButcherKnife(item) && !VikingItems.IsCarried(item));
+				float distance = Vector3.Distance(each.transform.position, transform.position);
+				if (held != null && distance < nearest)
 				{
 					chest = each;
-					break;
+					knife = held;
+					nearest = distance;
 				}
 			}
 			string why;
 			if (OwnButcherKnife(false) != null)
 			{
 				why = "the knife it holds is worn out";
+			}
+			else if (tried != null && tried.m_nview != null && tried.m_nview.IsValid())
+			{
+				why = "it went for the knife in the " + Utils.GetPrefabName(tried.gameObject) + " at " + Coords.Of(tried.transform.position, "F1") + " and came away without it - " + (missed ?? "no reason noted");
 			}
 			else if (chest == null)
 			{
@@ -2079,13 +2093,9 @@ namespace VikingVillages
 			else
 			{
 				string where = Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(chest.transform.position, "F1");
-				if (Avoided(chest.m_nview.GetZDO().m_uid))
+				if (!Usable(chest))
 				{
-					why = "it's leaving the " + where + " that holds the knife alone a while, having failed to use it";
-				}
-				else if (!Usable(chest))
-				{
-					why = "the " + where + " that holds the knife is in use or kept from the vikings";
+					why = "the " + where + " that holds the knife isn't free - " + UnusableWhy(chest);
 				}
 				else if (humanoid.GetInventory().FindEmptySlot(false).x < 0)
 				{
@@ -2097,12 +2107,129 @@ namespace VikingVillages
 				}
 				else
 				{
-					why = "it didn't take the knife from the " + where;
+					why = "no chest it may use held the knife as it set out, though the " + where + " holds it now";
 				}
 			}
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
 			string wields = ((weapon != null && weapon.m_dropPrefab != null) ? "holding " + weapon.m_dropPrefab.name : "nothing drawn yet");
-			Plugin.Log.LogInfo("Butcher: " + TestLog.Name(humanoid, "F1") + " slaughters without the village's butcher knife - " + why + " - " + wields);
+			string does = (leaves ? " leaves the slaughter for later, with neither the village's butcher knife nor a silver weapon to keep the animal from rising - " : " slaughters without the village's butcher knife - ");
+			Plugin.Log.LogInfo("Butcher: " + TestLog.Name(humanoid, "F1") + does + why + " - " + wields);
+		}
+
+		/// <summary>
+		/// Describes for the log why the viking may not use a chest (see Usable) - one kept from the vikings, one it's
+		/// leaving alone after failing to use it, or who has it open (see ChestHolder)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>The words, like "it was open by Astrid at (...) (Loot) for 2s"</returns>
+		private string UnusableWhy(Container chest)
+		{
+			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid())
+			{
+				return("it's gone");
+			}
+			if (!IsVillageChest(village, chest))
+			{
+				return("it's kept from the vikings");
+			}
+			if (Avoided(chest.m_nview.GetZDO().m_uid))
+			{
+				return("it's leaving it alone a while, having failed to use it");
+			}
+			return("it was " + ChestHolder(chest, out string _));
+		}
+
+		/// <summary>
+		/// How long a viking goes after the livestock it's slaughtering before the log writes how the slaughter goes (see
+		/// LogLongSlaughter), in seconds, and how far past the animal's size another character counts as beside it, in
+		/// meters
+		/// </summary>
+		private const float SlaughterLogAfter = 30f;
+		private const float SlaughterCrowdReach = 1.5f;
+
+		/// <summary>
+		/// The livestock and the job the viking's slaughter is followed for the log for, when it went after the animal,
+		/// the animal's health then, the swings the viking has started at it and how often the animal lost health since,
+		/// and whether the log has written the slaughter as a long one
+		/// </summary>
+		private Character slaughterAnimal;
+		private Job slaughterJob;
+		private float slaughterSince;
+		private float slaughterStartHealth;
+		private int slaughterSwings;
+		private int slaughterHurts;
+		private bool slaughterLogged;
+
+		/// <summary>
+		/// The characters LogSlaughterSwings looks through for those beside the animal
+		/// </summary>
+		private static readonly List<Character> slaughterCrowd = new List<Character>();
+
+		/// <summary>
+		/// Starts following the viking's slaughter of an animal for the log when it's a new one - another animal, or
+		/// another job
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <param name="health">The animal's health now</param>
+		private void KeepSlaughterLog(Character animal, float health)
+		{
+			if (animal == slaughterAnimal && job == slaughterJob)
+			{
+				return;
+			}
+			slaughterAnimal = animal;
+			slaughterJob = job;
+			slaughterSince = Time.time;
+			slaughterStartHealth = health;
+			slaughterSwings = 0;
+			slaughterHurts = 0;
+			slaughterLogged = false;
+		}
+
+		/// <summary>
+		/// Describes for the log how the viking's slaughter of an animal has gone - how long it has gone after it, the
+		/// swings it started, how often the animal lost health and its health from then to now, what the viking wields
+		/// and its durability, how far off it is, and who stands beside the animal
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <returns>The words</returns>
+		private string LogSlaughterSwings(Character animal)
+		{
+			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			string wields = "nothing drawn";
+			if (weapon != null && weapon.m_dropPrefab != null)
+			{
+				float max = weapon.GetMaxDurability();
+				wields = TestLog.ItemName(weapon) + ((weapon.m_shared.m_useDurability && max > 0f) ? " at " + Mathf.RoundToInt(weapon.m_durability / max * 100f) + "% durability" : "");
+			}
+			slaughterCrowd.Clear();
+			Character.GetCharactersInRange(animal.transform.position, animal.GetRadius() + SlaughterCrowdReach, slaughterCrowd);
+			List<string> beside = new List<string>();
+			foreach (Character other in slaughterCrowd)
+			{
+				if (other != null && other != animal && other != humanoid && !other.IsDead())
+				{
+					beside.Add(TestLog.Name(other));
+				}
+			}
+			float distance = Utils.DistanceXZ(transform.position, animal.transform.position);
+			return("after " + (Time.time - slaughterSince).ToString("F0") + "s, " + slaughterSwings + " swings started, it lost health " + slaughterHurts + " times, from " + slaughterStartHealth.ToString("F0") + " to " + animal.GetHealth().ToString("F0") + " of " + animal.GetMaxHealth().ToString("F0") + ", wielding " + wields + ", " + distance.ToString("F1") + "m off, " + ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "no one else beside it"));
+		}
+
+		/// <summary>
+		/// Writes to the log, once a slaughter, a viking that has gone after the livestock it's slaughtering for
+		/// SlaughterLogAfter seconds without killing it, with how the slaughter has gone (see LogSlaughterSwings)
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		private void LogLongSlaughter(Character animal)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || slaughterLogged || animal != slaughterAnimal || Time.time - slaughterSince < SlaughterLogAfter)
+			{
+				return;
+			}
+			slaughterLogged = true;
+			TestLog.Count("Troubles", "slaughter going long");
+			Plugin.Log.LogWarning("Slaughter: " + LogName() + " hasn't killed " + TestLog.Name(animal) + " yet - " + LogSlaughterSwings(animal) + " - " + LogDoing());
 		}
 
 		/// <summary>

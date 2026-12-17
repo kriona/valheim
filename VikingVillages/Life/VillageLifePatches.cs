@@ -493,4 +493,26 @@ namespace VikingVillages
 			}
 		}
 	}
+
+	/// <summary>
+	/// Tells an archer where its arrow landed, in test or debug mode, for the tally of its shots at an enemy (see
+	/// VillageLife.NoteArrowLanded)
+	/// </summary>
+	[HarmonyPatch(typeof(Projectile), nameof(Projectile.OnHit))]
+	public static class ArrowLandedPatch
+	{
+		/// <summary>
+		/// Hands the collider the arrow struck to the viking that loosed it
+		/// </summary>
+		/// <param name="__instance">The projectile</param>
+		/// <param name="collider">The collider it struck, or null</param>
+		private static void Prefix(Projectile __instance, Collider collider)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || __instance.m_owner == null || !__instance.m_owner.TryGetComponent(out VillageLife life))
+			{
+				return;
+			}
+			life.NoteArrowLanded(collider);
+		}
+	}
 }

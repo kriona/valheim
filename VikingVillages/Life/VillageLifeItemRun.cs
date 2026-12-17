@@ -27,6 +27,13 @@ namespace VikingVillages
 			private float craftUntil = -1f;
 
 			/// <summary>
+			/// The chest the viking set out to take the item from, or null when it crafts it from the start, and why it
+			/// came away from that chest without the item, for the log, or null when it didn't
+			/// </summary>
+			public readonly Container Tried;
+			public string Missed;
+
+			/// <summary>
 			/// Starts getting the item, with the station it's crafted at already claimed when it's crafted
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -38,6 +45,7 @@ namespace VikingVillages
 			{
 				life = owner;
 				source = fromChest;
+				Tried = fromChest;
 				takes = wanted;
 				prefab = craftPrefab;
 				craft = recipe;
@@ -56,7 +64,7 @@ namespace VikingVillages
 				{
 					if (!life.Usable(source))
 					{
-						FromChestFailed(false);
+						FromChestFailed(false, (TestLog.On || Player.m_debugMode) ? life.UnusableWhy(source) : null);
 						return(craft == null);
 					}
 					if (!Reach(dt, source))
@@ -66,7 +74,7 @@ namespace VikingVillages
 					got = life.TakeTool(source, takes);
 					if (got == null)
 					{
-						FromChestFailed(true);
+						FromChestFailed(true, "it took nothing from it");
 						return(craft == null);
 					}
 					source = null;
@@ -84,8 +92,10 @@ namespace VikingVillages
 			/// when the village has what it takes
 			/// </summary>
 			/// <param name="avoid">True to leave the chest alone for a while</param>
-			private void FromChestFailed(bool avoid)
+			/// <param name="why">Why it came away without the item, for the log (see Missed), or null</param>
+			private void FromChestFailed(bool avoid, string why)
 			{
+				Missed = why;
 				if (avoid && source != null)
 				{
 					life.Avoid(source.m_nview);
@@ -221,7 +231,7 @@ namespace VikingVillages
 						life.moveFailed = false;
 						if (target == source)
 						{
-							FromChestFailed(true);
+							FromChestFailed(true, "it couldn't get to it");
 						}
 						else
 						{

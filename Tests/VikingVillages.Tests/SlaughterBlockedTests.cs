@@ -3,16 +3,15 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests when a viking gives up the livestock it's slaughtering because its swings keep landing on the village's
-	/// pieces
+	/// Tests when a viking gives up the livestock it's slaughtering because its swings haven't hurt it
 	/// </summary>
 	public class SlaughterBlockedTests
 	{
 		/// <summary>
-		/// Checks that the swings only count as blocked once one has landed on a piece and SlaughterBlockedTime seconds
-		/// have passed since
+		/// Checks that the swings only count as blocked once one has started without the animal losing health since, and
+		/// SlaughterBlockedTime seconds have passed
 		/// </summary>
-		/// <param name="since">When the first swing landed on a piece, or -1 when none has</param>
+		/// <param name="since">When the first swing since the animal last lost health started, or -1 when none has</param>
 		/// <param name="now">The time now</param>
 		/// <param name="expected">Whether the swings count as blocked</param>
 		[Theory]
@@ -28,7 +27,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking whose swings have only just started landing on pieces keeps going for the animal
+		/// Checks that a viking whose swings have only just started missing the animal keeps going for it
 		/// </summary>
 		[Fact]
 		public void NotBlockedAtFirst()

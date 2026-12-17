@@ -18,8 +18,8 @@ namespace VikingVillages
 		/// with a pen's fence between it and the enemy goes over the fence for up to FenceChaseTime seconds rather than
 		/// swinging through it (see ChaseOverFence). One slaughtering livestock never
 		/// strikes it through a fence, with a bow or not - it keeps going over for SlaughterFenceTime seconds, then gives
-		/// the animal up - and gives it up too when its swings keep landing on the village's pieces without hurting it
-		/// (see SlaughterSwingsBlocked)
+		/// the animal up - and gives it up too when its swings stop hurting it (see SlaughterSwingsBlocked) or it can't
+		/// strike it without the animal rising (see SlaughterLeftToRise)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -34,12 +34,16 @@ namespace VikingVillages
 				nextFenceCheck = 0f;
 			}
 			HuntJob slaughter = ((job is HuntJob hunt && hunt.Slaughters() && hunt.IsPreyOf(target)) ? hunt : null);
-			if (slaughter != null && SlaughterSwingsBlocked(target, (target != chased)))
+			if (slaughter != null && (SlaughterSwingsBlocked(target, (target != chased)) || SlaughterLeftToRise(target)))
 			{
 				chased = target;
 				slaughter.GiveUp();
 				ai.StopMoving();
 				return(true);
+			}
+			if (slaughter != null)
+			{
+				LogLongSlaughter(target);
 			}
 			if ((slaughter != null || Time.time - fenceSince < FenceChaseTime) && FenceBetween(target, (slaughter != null)))
 			{

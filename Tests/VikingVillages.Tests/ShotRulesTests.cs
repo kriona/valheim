@@ -143,5 +143,24 @@ namespace VikingVillages.Tests
 				Assert.True(Vector3.Distance(spot, target) >= 4f);
 			}
 		}
+
+		/// <summary>
+		/// Checks that an archer keeping clear of a monster only shoots from nearer it than it stands when the monster is
+		/// shut away from the spot
+		/// </summary>
+		/// <param name="spotDistance">How far the spot is from the monster</param>
+		/// <param name="standing">How far the archer stands from the monster</param>
+		/// <param name="shutAway">Whether the monster has no way to the spot</param>
+		/// <param name="expected">Whether the archer may shoot from the spot</param>
+		[Theory]
+		[InlineData(20f, 17f, false, true)]
+		[InlineData(17f, 17f, false, true)]
+		[InlineData(8f, 17f, false, false)]
+		[InlineData(8f, 17f, true, true)]
+		[InlineData(20f, 17f, true, true)]
+		public void SpotsNearerOnlyWhenShutAway(float spotDistance, float standing, bool shutAway, bool expected)
+		{
+			Assert.Equal(expected, ShotRules.SpotKeepsClear(spotDistance, standing, shutAway));
+		}
 	}
 }

@@ -7,9 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The butcher knife a village from the Mountains on keeps in its chests for its vikings to slaughter its
 	/// livestock with - taken out for each slaughter and put back after, repaired at the forge first when it's worn,
-	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - the critical hit a viking's blow on its
-	/// own village's livestock always lands as, and the animal it gives up when its swings keep landing on the
-	/// village's pieces
+	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - the silver weapon that takes its place
+	/// while the dead rise, the critical hit a viking's blow on its own village's livestock always lands as, and the
+	/// animal it gives up when its swings stop hurting it or it can't strike without the animal rising
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -69,37 +69,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How long a viking's swings at the livestock it's slaughtering can keep landing on a village's pieces, with the
-		/// animal taking no hit, before it gives the animal up, in seconds - one standing up on its pen's wall, say, which
-		/// every swing meets first (see SlaughterSwingsBlocked)
+		/// How long a viking's swings at the livestock it's slaughtering can go on without the animal losing any health
+		/// before it gives the animal up, in seconds - one standing up on its pen's wall, say, which every swing meets
+		/// first, or one its swings keep missing (see SlaughterSwingsBlocked)
 		/// </summary>
 		internal const float SlaughterBlockedTime = 10f;
 
 		/// <summary>
-		/// When a swing of the viking's at the livestock it's slaughtering first landed on a village's piece since the
-		/// animal last lost health, or -1 when none has, and the animal's health when last looked at
+		/// When the viking first swung at the livestock it's slaughtering since the animal last lost health, or -1 when
+		/// it hasn't, and the animal's health when last looked at
 		/// </summary>
-		private float sparedSince = -1f;
-		private float sparedPreyHealth;
+		private float swungSince = -1f;
+		private float preyHealthSeen;
 
 		/// <summary>
-		/// Notes the viking's hit on a village's piece, which leaves it whole (see VillagePieceHits.SparesPiece), when it
-		/// came while the viking was after the livestock it's slaughtering
+		/// Notes an attack the viking just started - a swing at the livestock it's slaughtering, for when its swings
+		/// stop hurting the animal (see SlaughterSwingsBlocked) and the log of a long slaughter (see LogLongSlaughter),
+		/// or an arrow at the enemy it weighs its shots at, for the log (see NoteArrowLoosed)
 		/// </summary>
-		public void NoteSparedSwing()
+		public void NoteAttackStarted()
 		{
-			if (sparedSince < 0f && ai != null && Slaughtering(ai.m_targetCreature))
+			if (ai == null)
 			{
-				sparedSince = Time.time;
+				return;
 			}
+			Character target = ai.m_targetCreature;
+			if (Slaughtering(target))
+			{
+				if (swungSince < 0f)
+				{
+					swungSince = Time.time;
+				}
+				slaughterSwings++;
+			}
+			NoteArrowLoosed(target);
 		}
 
 		/// <summary>
-		/// Checks whether a viking's swings at the livestock it's slaughtering have kept landing on a village's pieces
-		/// for SlaughterBlockedTime seconds
+		/// Checks whether a viking's swings at the livestock it's slaughtering have gone on for SlaughterBlockedTime
+		/// seconds without hurting it
 		/// </summary>
-		/// <param name="since">When the first of them landed on a piece since the animal last lost health, or -1 when
-		/// none has</param>
+		/// <param name="since">When the first of them was swung since the animal last lost health, or -1 when none
+		/// has been</param>
 		/// <param name="now">The time now</param>
 		/// <returns>True when they have</returns>
 		internal static bool SwingsBlocked(float since, float now)
@@ -108,9 +119,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking's swings at the livestock it's slaughtering have kept landing on a village's pieces
-		/// for SlaughterBlockedTime seconds without the animal losing any health (see SwingsBlocked) - starting the count
-		/// over whenever it loses some, or the viking goes after another
+		/// Checks whether the viking's swings at the livestock it's slaughtering have gone on for SlaughterBlockedTime
+		/// seconds without the animal losing any health (see SwingsBlocked) - landing on a village's piece, which a
+		/// viking's swings leave whole, or missing it - starting the count over whenever it loses some, or the viking
+		/// goes after another
 		/// </summary>
 		/// <param name="animal">The livestock it's slaughtering</param>
 		/// <param name="fresh">True when the viking has just gone after it</param>
@@ -118,21 +130,131 @@ namespace VikingVillages
 		private bool SlaughterSwingsBlocked(Character animal, bool fresh)
 		{
 			float health = animal.GetHealth();
-			if (fresh || health < sparedPreyHealth)
+			KeepSlaughterLog(animal, health);
+			if (fresh)
 			{
-				sparedSince = -1f;
+				swungSince = -1f;
 			}
-			sparedPreyHealth = health;
-			if (!SwingsBlocked(sparedSince, Time.time))
+			else if (health < preyHealthSeen)
+			{
+				swungSince = -1f;
+				slaughterHurts++;
+			}
+			preyHealthSeen = health;
+			if (!SwingsBlocked(swungSince, Time.time))
 			{
 				return(false);
 			}
-			TestLog.Count("Slaughters given up", "swings landing on the village's pieces");
+			TestLog.Count("Slaughters given up", "swings not hurting it");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - its swings have landed on the village's pieces for " + SlaughterBlockedTime.ToString("F0") + "s without hurting it");
+				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - its swings haven't hurt it for " + SlaughterBlockedTime.ToString("F0") + "s - " + LogSlaughterSwings(animal));
 			}
-			sparedSince = -1f;
+			swungSince = -1f;
+			return(true);
+		}
+
+		/// <summary>
+		/// What a viking strikes the livestock it's slaughtering with (see StrikeWith)
+		/// </summary>
+		internal enum SlaughterStrike
+		{
+			Knife,
+			Silver,
+			Own,
+			None
+		}
+
+		/// <summary>
+		/// Works out what a viking strikes the livestock it's slaughtering with - the village's butcher knife while it
+		/// holds a working one, and else, while Zombie Apocalypse raises the dead, a silver weapon, since an animal slain
+		/// by either stays dead. While the dead rise, a viking of a village that keeps a butcher knife strikes with
+		/// nothing else, and otherwise it strikes with its own weapon
+		/// </summary>
+		/// <param name="zombies">Whether Zombie Apocalypse is running</param>
+		/// <param name="keepsKnife">Whether the village keeps a butcher knife (see KeepsButcherKnife)</param>
+		/// <param name="knife">Whether the viking holds a working butcher knife</param>
+		/// <param name="silver">Whether it has a silver weapon it can fight with</param>
+		/// <returns>What it strikes with, or None when it can't strike without the animal rising</returns>
+		internal static SlaughterStrike StrikeWith(bool zombies, bool keepsKnife, bool knife, bool silver)
+		{
+			if (knife)
+			{
+				return(SlaughterStrike.Knife);
+			}
+			if (!zombies)
+			{
+				return(SlaughterStrike.Own);
+			}
+			if (silver)
+			{
+				return(SlaughterStrike.Silver);
+			}
+			return(keepsKnife ? SlaughterStrike.None : SlaughterStrike.Own);
+		}
+
+		/// <summary>
+		/// Checks whether the viking's village keeps a butcher knife (see KeepsButcherKnife)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool VillageKeepsKnife()
+		{
+			return(village != null && KeepsButcherKnife(VillageCooking.BiomeAt(village.Farm)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking slaughters with a silver weapon in place of the village's butcher knife - while
+		/// Zombie Apocalypse is running, with a silver weapon it can fight with (see VikingCore.SilverWeapon)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool SlaughtersWithSilver()
+		{
+			return(viking != null && ZombieLink.Active() && viking.SilverWeapon() != null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking can't strike the livestock it slaughters without the animal rising (see StrikeWith)
+		/// - while the dead rise, in a village that keeps a butcher knife, with no working knife and no silver weapon
+		/// </summary>
+		/// <param name="knife">Whether it holds a working butcher knife, or can take one now</param>
+		/// <returns>True when it can't</returns>
+		private bool SlaughterWouldRise(bool knife)
+		{
+			if (!ZombieLink.Active() || !VillageKeepsKnife())
+			{
+				return(false);
+			}
+			return(StrikeWith(true, true, knife, viking != null && viking.SilverWeapon() != null) == SlaughterStrike.None);
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds a working butcher knife, carries one back to a chest or can take one from a
+		/// chest now
+		/// </summary>
+		/// <returns>True when it does or can</returns>
+		private bool ButcherKnifeAtHand()
+		{
+			return(OwnButcherKnife(true) != null || CarriedButcherKnife() != null || ChestWithCraft(ButcherKnifePrefab) != null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking gives up the livestock it's slaughtering because it can't strike it without the
+		/// animal rising (see SlaughterWouldRise) - its butcher knife broken or never taken, with no silver weapon
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <returns>True when it gives it up</returns>
+		private bool SlaughterLeftToRise(Character animal)
+		{
+			if (!SlaughterWouldRise(OwnButcherKnife(true) != null))
+			{
+				return(false);
+			}
+			string why = ((OwnButcherKnife(false) != null) ? "its butcher knife broke" : "it has no butcher knife");
+			TestLog.Count("Slaughters given up", why + " and no silver weapon, while the dead rise");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - " + why + " and it has no silver weapon, so the animal would rise - " + LogSlaughterSwings(animal));
+			}
 			return(true);
 		}
 
@@ -157,12 +279,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the village's butcher knife for the viking to slaughter with - one it carries for a chest becomes its
-		/// own again, and otherwise it takes one from the nearest chest holding one
+		/// own again, and otherwise it takes one from the nearest chest holding one. A viking that slaughters with a
+		/// silver weapon leaves the knife be (see SlaughtersWithSilver)
 		/// </summary>
-		/// <returns>Its run to the chest, or null when it has one already or no chest holds one</returns>
+		/// <returns>Its run to the chest, or null when it has one already, slaughters with silver or no chest holds
+		/// one</returns>
 		private ItemRun ButcherKnifeRun()
 		{
-			if (OwnButcherKnife(false) != null)
+			if (OwnButcherKnife(false) != null || SlaughtersWithSilver())
 			{
 				return(null);
 			}
@@ -180,7 +304,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How long a PC viking holds off slaughtering while the village's butcher knife is busy, in seconds, and how
+		/// How long a PC viking holds off slaughtering while the village's butcher knife is busy, unless the dead rise
+		/// (see WaitsForButcherKnife), in seconds, and how
 		/// long it goes without finding the knife busy before that wait starts over (see WaitsForButcherKnife)
 		/// </summary>
 		internal const float KnifeWaitLimit = 90f;
@@ -192,14 +317,21 @@ namespace VikingVillages
 		private const string KnifeWaitKey = "ButcherKnife";
 
 		/// <summary>
-		/// Checks whether a PC viking holds off slaughtering for the village's butcher knife, rather than slaughtering with
-		/// its own weapon - while the knife is busy (see ButcherKnifeBusy), for up to KnifeWaitLimit seconds from when it
-		/// first found it busy. Once the wait is up, or with no knife in the village at all, it slaughters with its own
+		/// Checks whether a viking holds off slaughtering for the village's butcher knife, rather than slaughtering with
+		/// its own weapon. While the dead rise, one with no silver weapon holds off for as long as it can't take the
+		/// knife, NPC vikings too, since an animal it slew would rise (see SlaughterWouldRise). Otherwise a PC viking
+		/// holds off while the knife is busy (see ButcherKnifeBusy), for up to KnifeWaitLimit seconds from when it first
+		/// found it busy, and once the wait is up, or with no knife in the village at all, it slaughters with its own
 		/// weapon
 		/// </summary>
 		/// <returns>True while it holds off</returns>
 		private bool WaitsForButcherKnife()
 		{
+			if (SlaughterWouldRise(ButcherKnifeAtHand()))
+			{
+				TestLog.Count("Slaughters put off for the butcher knife", "no knife or silver weapon while the dead rise");
+				return(true);
+			}
 			if (!ButcherKnifeBusy(out string why))
 			{
 				deferred.Remove(KnifeWaitKey);
@@ -221,14 +353,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the village's butcher knife is there but not free for a PC viking about to slaughter to take -
 		/// another viking holds it, or the chest holding it is in use or one the viking is leaving alone. An NPC viking,
-		/// a village that keeps no knife, and a viking that has one or can take one from a chest never find it busy
+		/// a village that keeps no knife, a viking that has one or can take one from a chest and one that slaughters with
+		/// a silver weapon (see SlaughtersWithSilver) never find it busy
 		/// </summary>
 		/// <param name="why">Set to what keeps the knife from it, for the totals</param>
 		/// <returns>True when it's busy</returns>
 		private bool ButcherKnifeBusy(out string why)
 		{
 			why = null;
-			if (Peaceful() || village == null || !KeepsButcherKnife(VillageCooking.BiomeAt(village.Farm)) || OwnButcherKnife(false) != null || CarriedButcherKnife() != null || ChestWithCraft(ButcherKnifePrefab) != null)
+			if (Peaceful() || !VillageKeepsKnife() || OwnButcherKnife(false) != null || CarriedButcherKnife() != null || SlaughtersWithSilver() || ChestWithCraft(ButcherKnifePrefab) != null)
 			{
 				return(false);
 			}

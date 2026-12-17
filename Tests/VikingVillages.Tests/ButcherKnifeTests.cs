@@ -42,5 +42,30 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.WantsButcherKnife(biome, held));
 		}
+
+		/// <summary>
+		/// Checks what a viking strikes the livestock it slaughters with - the knife it holds first, a silver weapon only
+		/// while the dead rise, and nothing at all while they rise in a village that keeps a knife, since the animal would
+		/// rise
+		/// </summary>
+		/// <param name="zombies">Whether Zombie Apocalypse is running</param>
+		/// <param name="keepsKnife">Whether the village keeps a butcher knife</param>
+		/// <param name="knife">Whether the viking holds a working butcher knife</param>
+		/// <param name="silver">Whether it has a silver weapon</param>
+		/// <param name="expected">The name of what it strikes with, since the test can't take the internal enum itself</param>
+		[Theory]
+		[InlineData(false, true, true, false, nameof(VillageLife.SlaughterStrike.Knife))]
+		[InlineData(true, true, true, true, nameof(VillageLife.SlaughterStrike.Knife))]
+		[InlineData(false, true, false, false, nameof(VillageLife.SlaughterStrike.Own))]
+		[InlineData(false, true, false, true, nameof(VillageLife.SlaughterStrike.Own))]
+		[InlineData(false, false, false, false, nameof(VillageLife.SlaughterStrike.Own))]
+		[InlineData(true, true, false, true, nameof(VillageLife.SlaughterStrike.Silver))]
+		[InlineData(true, false, false, true, nameof(VillageLife.SlaughterStrike.Silver))]
+		[InlineData(true, true, false, false, nameof(VillageLife.SlaughterStrike.None))]
+		[InlineData(true, false, false, false, nameof(VillageLife.SlaughterStrike.Own))]
+		public void StrikesWithWhatKeepsItDead(bool zombies, bool keepsKnife, bool knife, bool silver, string expected)
+		{
+			Assert.Equal(expected, VillageLife.StrikeWith(zombies, keepsKnife, knife, silver).ToString());
+		}
 	}
 }

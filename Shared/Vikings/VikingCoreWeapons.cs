@@ -66,6 +66,19 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Notes an attack the viking just started, for a mod that follows its attacks (see AttackStarted)
+		/// </summary>
+		public void NoteAttack()
+		{
+			AttackStarted();
+		}
+
+		/// <summary>
+		/// Notes an attack the viking just started, in a mod that follows its attacks
+		/// </summary>
+		partial void AttackStarted();
+
+		/// <summary>
 		/// Finds the weapon in the viking's hands
 		/// </summary>
 		/// <returns>The weapon, or null when it's fighting with its fists</returns>

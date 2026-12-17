@@ -93,7 +93,8 @@ namespace VikingVillages
 		/// enemy is in bowshot, every ShotCheckInterval seconds - and lets the AI shoot when it's worth it (see
 		/// ShotRules.WorthShooting). When it isn't, it holds its fire and moves to the nearest spot with a clear shot it can
 		/// get to (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still facing the
-		/// enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from (see Kites)
+		/// enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from that isn't shut
+		/// away from it in a pen (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -121,6 +122,7 @@ namespace VikingVillages
 				shotTarget = target;
 				nextShotCheck = Time.time + ShotCheckInterval;
 				shotChance = ShotChance(transform.position, target, setup, false);
+				TallyWeighing(target, ShotRules.WorthShooting(shotChance));
 			}
 			if (ShotRules.WorthShooting(shotChance))
 			{
@@ -139,8 +141,9 @@ namespace VikingVillages
 				nextShotSpotSearch = Time.time + ShotSpotSearchInterval;
 				hasShotSpot = FindShotSpot(target, setup, out shotSpot);
 				shotNoSpot = !hasShotSpot;
-				// One keeping clear of the monster holds where it stands rather than closing in
-				string noSpot = (Kites(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
+				// One keeping clear of the monster holds where it stands rather than closing in, unless the monster is shut
+				// away from it in a pen
+				string noSpot = (HoldsOffFrom(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
 				LogShot(target, (hasShotSpot ? "moves to " + Coords.Of(shotSpot, "F1") + " for a clear shot" : noSpot));
 			}
 			if (hasShotSpot)
@@ -156,7 +159,7 @@ namespace VikingVillages
 				return(true);
 			}
 			mover = "closing in for a clear shot at " + target.GetHoverName();
-			if (Kites(target) || Go(dt, target.transform.position, ShotNearest(target), true) || moveFailed)
+			if (HoldsOffFrom(target) || Go(dt, target.transform.position, ShotNearest(target), true) || moveFailed)
 			{
 				moveFailed = false;
 				mover = "holding its fire at " + target.GetHoverName();
@@ -164,6 +167,18 @@ namespace VikingVillages
 				ai.LookAt(target.GetCenterPoint());
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether an archer with no spot for a clear shot holds its fire where it stands rather than closing in -
+		/// at a monster it keeps clear of (see Kites), unless the monster is shut away from it in a pen (see
+		/// ShutAwayFromHere)
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it holds where it stands</returns>
+		private bool HoldsOffFrom(Character target)
+		{
+			return(Kites(target) && !ShutAwayFromHere(target));
 		}
 
 		/// <summary>
@@ -378,7 +393,7 @@ namespace VikingVillages
 		/// Finds the nearest spot the archer can get to with a clear shot at an enemy - of those it tries around it (see
 		/// ShotRules.Spots), on ground it walks on, out of deep water and in bowshot, no nearer the enemy than
 		/// ShotRules.SpotMinRange past its size, than RootKeepAway from a root, or than the archer already is from a
-		/// monster it's keeping away from (see Kites)
+		/// monster it's keeping away from (see Kites), unless that monster is shut away from the spot (see ShutAway)
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How the archer's shots fly</param>
@@ -391,10 +406,14 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			bool keepsClear = Kites(target);
+			float standing = Utils.DistanceXZ(target.transform.position, transform.position);
+			// Only a monster in a pen can be shut away from a spot, so the paths are looked at for no other
+			bool penned = (keepsClear && Village.Penned(target.transform.position));
 			float minRange = ShotNearest(target);
-			if (Kites(target))
+			if (keepsClear && !penned)
 			{
-				minRange = Mathf.Max(minRange, Utils.DistanceXZ(target.transform.position, transform.position));
+				minRange = Mathf.Max(minRange, standing);
 			}
 			float maxRange = target.GetRadius() + VikingCore.RangedAttackRange * ShotRules.SpotRangeShare;
 			foreach (Vector3 tried in ShotRules.Spots(transform.position, target.transform.position, minRange, maxRange))
@@ -411,10 +430,63 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				float nearness = Utils.DistanceXZ(target.transform.position, ground);
+				if (keepsClear && !ShotRules.SpotKeepsClear(nearness, standing, (nearness < standing && ShutAway(target, ground))))
+				{
+					continue;
+				}
 				spot = ground;
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// How often an archer looks again whether the monster it keeps clear of is shut away from where it stands (see
+		/// ShutAwayFromHere), in seconds
+		/// </summary>
+		private const float ShutAwayCheckInterval = 2f;
+
+		/// <summary>
+		/// The monster the archer last looked at being shut away from where it stands, when it looks again, in Time.time
+		/// seconds, and whether it was
+		/// </summary>
+		private Character shutAwayMonster;
+		private float nextShutAwayCheck;
+		private bool shutAwayHere;
+
+		/// <summary>
+		/// Checks whether a monster is shut away from a spot - standing in a pen (see Village.Penned) with no whole path
+		/// from it to the spot - so a viking there is out of its way however near it stands, like one by the pen's gate
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <param name="spot">The spot, on the ground</param>
+		/// <returns>True when it is</returns>
+		private static bool ShutAway(Character monster, Vector3 spot)
+		{
+			BaseAI monsterAI = ((monster != null) ? monster.GetBaseAI() : null);
+			if (monsterAI == null || Pathfinding.instance == null || !Village.Penned(monster.transform.position))
+			{
+				return(false);
+			}
+			return(!Pathfinding.instance.HavePath(monster.transform.position, spot, monsterAI.m_pathAgentType));
+		}
+
+		/// <summary>
+		/// Checks whether a monster is shut away from where the viking stands (see ShutAway), looked at again every
+		/// ShutAwayCheckInterval seconds
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it is</returns>
+		private bool ShutAwayFromHere(Character monster)
+		{
+			if (monster != shutAwayMonster || Time.time >= nextShutAwayCheck)
+			{
+				shutAwayMonster = monster;
+				nextShutAwayCheck = Time.time + ShutAwayCheckInterval;
+				shutAwayHere = ShutAway(monster, transform.position);
+			}
+			return(shutAwayHere);
 		}
 
 		/// <summary>
@@ -446,6 +518,128 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("Shot: " + LogName() + " weighs a shot at " + TestLog.Name(target) + " - " + (shotChance * 100f).ToString("F0") + "% of its arrows would hit from where it stands - so it " + action + " - " + LogDoing());
 			string counted = (action.StartsWith("moves to") ? "moved for a clear shot" : action);
 			TestLog.Count("Blocked shots, by what the archer did", counted);
+		}
+
+		/// <summary>
+		/// Whether the archer's shots at an enemy are being tallied for the log (see LogShotTally), the enemy, named as it
+		/// stood when the tally began, how often the archer weighed a shot at it and found it clear, the arrows it loosed
+		/// at it, how many hit it, and what the rest struck first, by name
+		/// </summary>
+		private bool tallying;
+		private Character tallyTarget;
+		private string tallyName;
+		private int tallyWeighed;
+		private int tallyClear;
+		private int tallyLoosed;
+		private int tallyHit;
+		private readonly Dictionary<string, int> tallyStruck = new Dictionary<string, int>();
+
+		/// <summary>
+		/// Notes a weighing of the archer's shot at an enemy for the log, writing the last enemy's tally and starting
+		/// another when it's a different one (see LogShotTally)
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <param name="clear">Whether enough of its arrows would hit (see ShotRules.WorthShooting)</param>
+		private void TallyWeighing(Character target, bool clear)
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			if (!tallying || target != tallyTarget)
+			{
+				LogShotTally();
+				tallying = true;
+				tallyTarget = target;
+				tallyName = TestLog.Name(target);
+			}
+			tallyWeighed++;
+			if (clear)
+			{
+				tallyClear++;
+			}
+		}
+
+		/// <summary>
+		/// Notes an arrow the archer loosed at the enemy whose shots it tallies (see TallyWeighing)
+		/// </summary>
+		/// <param name="target">What its attack was at</param>
+		private void NoteArrowLoosed(Character target)
+		{
+			if (!tallying || target == null || target != tallyTarget || !VikingCore.IsRanged(humanoid.GetCurrentWeapon()))
+			{
+				return;
+			}
+			tallyLoosed++;
+		}
+
+		/// <summary>
+		/// Notes where an arrow of the archer's landed, while it tallies its shots at an enemy it's still after (see
+		/// TallyWeighing) - in the enemy, or on what it struck first - counted by which
+		/// </summary>
+		/// <param name="collider">The collider the arrow struck, or null</param>
+		public void NoteArrowLanded(Collider collider)
+		{
+			if (!tallying || tallyLoosed <= 0 || ai == null || ai.m_targetCreature != tallyTarget)
+			{
+				return;
+			}
+			GameObject hit = ((collider != null) ? Projectile.FindHitObject(collider) : null);
+			Character struck = ((hit != null) ? hit.GetComponent<Character>() : null);
+			if (struck != null && struck == tallyTarget)
+			{
+				tallyHit++;
+				TestLog.Count("Arrows at an enemy weighed a shot at", "hit it");
+				return;
+			}
+			string name = ((hit != null) ? Utils.GetPrefabName(hit) : "water");
+			tallyStruck[name] = (tallyStruck.TryGetValue(name, out int before) ? before : 0) + 1;
+			TestLog.Count("Arrows at an enemy weighed a shot at", "struck " + name);
+		}
+
+		/// <summary>
+		/// Writes the tally of the archer's shots at an enemy (see TallyWeighing) when any weighing found its shot blocked
+		/// - how often it weighed a shot and found it clear, the arrows it loosed, how many hit and what the rest struck
+		/// first - and ends the tally
+		/// </summary>
+		private void LogShotTally()
+		{
+			if (!tallying)
+			{
+				return;
+			}
+			tallying = false;
+			if (tallyClear < tallyWeighed && (TestLog.On || Player.m_debugMode))
+			{
+				List<string> struck = new List<string>();
+				int landed = tallyHit;
+				foreach (KeyValuePair<string, int> each in tallyStruck)
+				{
+					struck.Add(each.Key + " " + each.Value);
+					landed += each.Value;
+				}
+				int flown = Mathf.Max(0, tallyLoosed - landed);
+				Plugin.Log.LogInfo("Shots: " + LogName() + " weighed " + tallyWeighed + " shots at " + tallyName + ", " + tallyClear + " of them clear - it loosed " + tallyLoosed + " arrows, " + tallyHit + " of them hit it" + ((struck.Count > 0) ? ", struck first: " + string.Join(", ", struck) : "") + ((flown > 0) ? ", " + flown + " flew past or hadn't landed" : ""));
+			}
+			tallyTarget = null;
+			tallyName = null;
+			tallyWeighed = 0;
+			tallyClear = 0;
+			tallyLoosed = 0;
+			tallyHit = 0;
+			tallyStruck.Clear();
+		}
+
+		/// <summary>
+		/// Writes the tally of the archer's shots at an enemy (see LogShotTally) once it's no longer after it, or the
+		/// enemy is dead or gone
+		/// </summary>
+		private void LogShotTallyCheck()
+		{
+			if (tallying && (tallyTarget == null || tallyTarget.IsDead() || ai == null || ai.m_targetCreature != tallyTarget))
+			{
+				LogShotTally();
+			}
 		}
 	}
 }

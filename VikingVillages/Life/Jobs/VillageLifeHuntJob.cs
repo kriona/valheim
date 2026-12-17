@@ -125,11 +125,13 @@ namespace VikingVillages
 			private float nextPenCheck;
 
 			/// <summary>
-			/// A viking's run to a chest for the village's butcher knife before it slaughters, or null, and whether it's
-			/// been checked for slaughtering without the knife once the run is over (see LogSlaughterWithoutKnife)
+			/// A viking's run to a chest for the village's butcher knife before it slaughters, or null, whether it's
+			/// been checked for slaughtering without the knife once the run is over (see LogSlaughterWithoutKnife), and
+			/// whether it left the slaughter then, since the animal would rise (see SlaughterWouldRise)
 			/// </summary>
 			private ItemRun knifeRun;
 			private bool knifeChecked;
+			private bool leftToRise;
 
 			/// <summary>
 			/// The items around the kill it holds claims on while it gathers them (see VillageLife.ClaimKillDrops)
@@ -353,10 +355,12 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Takes the village's butcher knife from its chest first when the viking is fetching it, then finds prey,
-			/// closes in on it and goes for it, then gathers what drops from the kill
+			/// closes in on it and goes for it, then gathers what drops from the kill. While the dead rise, a viking that
+			/// came away without the knife and has no silver weapon leaves the slaughter (see SlaughterWouldRise)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's gathered what dropped, there's no prey, it's hunted for HuntTime, or it's dusk</returns>
+			/// <returns>True once it's gathered what dropped, there's no prey, it's hunted for HuntTime, it's dusk, or it
+			/// left the slaughter</returns>
 			private bool Hunt(float dt)
 			{
 				if (IsNight() || IsDusk())
@@ -372,19 +376,30 @@ namespace VikingVillages
 					}
 					nextRenew = Time.time + ClaimRenew;
 				}
+				Container knifeTried = null;
+				string knifeMissed = null;
 				if (knifeRun != null)
 				{
 					if (!knifeRun.Tick(dt, out ItemDrop.ItemData _))
 					{
 						return(false);
 					}
+					knifeTried = knifeRun.Tried;
+					knifeMissed = knifeRun.Missed;
 					knifeRun.Release();
 					knifeRun = null;
 				}
 				if (livestock && !knifeChecked)
 				{
 					knifeChecked = true;
-					life.LogSlaughterWithoutKnife();
+					// While the dead rise, a viking with neither the knife nor a silver weapon leaves the slaughter for
+					// later rather than strike an animal that would rise
+					leftToRise = life.SlaughterWouldRise(life.OwnButcherKnife(true) != null);
+					life.LogSlaughterWithoutKnife(knifeTried, knifeMissed, leftToRise);
+					if (leftToRise)
+					{
+						return(true);
+					}
 				}
 				if (collecting)
 				{
@@ -990,8 +1005,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out why the hunt would have brought back nothing, for the test log (see LogFoodRun) - it killed its prey
-			/// but picked nothing up, found no prey, ran out of time, it got dark, the viking fled, or it stopped before a
-			/// kill, as another job or a fight took over
+			/// but picked nothing up, left the slaughter without the knife or a silver weapon while the dead rise, found no
+			/// prey, ran out of time, it got dark, the viking fled, or it stopped before a kill, as another job or a fight
+			/// took over
 			/// </summary>
 			/// <returns>Why</returns>
 			private string WhyNothing()
@@ -999,6 +1015,10 @@ namespace VikingVillages
 				if (killed)
 				{
 					return("killed, but picked nothing up");
+				}
+				if (leftToRise)
+				{
+					return("no knife or silver weapon while the dead rise");
 				}
 				if (preyName.Length == 0 && birdId == ZDOID.None && party == null)
 				{

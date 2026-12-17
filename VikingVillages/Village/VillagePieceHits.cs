@@ -24,9 +24,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a hit on a building piece leaves it whole - a living viking's hit on a piece in a loaded
-		/// village, all but a wild beehive, which PC vikings take out (see WildHiveJob). A viking slaughtering livestock
-		/// notes the hit, so it gives the animal up when its swings keep landing on pieces (see
-		/// VillageLife.NoteSparedSwing). Asked on the client the hit comes from, which runs the viking
+		/// village, all but a wild beehive, which PC vikings take out (see WildHiveJob). Asked on the client the hit comes
+		/// from, which runs the viking
 		/// </summary>
 		/// <param name="piece">The piece hit</param>
 		/// <param name="hit">The hit</param>
@@ -50,10 +49,6 @@ namespace VikingVillages
 					continue;
 				}
 				VillageLife life = attacker.GetComponent<VillageLife>();
-				if (life != null)
-				{
-					life.NoteSparedSwing();
-				}
 				ReportSpared(piece, attacker, life, village);
 				return(true);
 			}

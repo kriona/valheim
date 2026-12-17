@@ -152,6 +152,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an archer keeping clear of a monster may shoot from a spot - one no nearer the monster than it
+		/// already stands, or any spot the monster is shut away from, like one by the gate of the pen it's in
+		/// </summary>
+		/// <param name="spotDistance">How far the spot is from the monster, in meters</param>
+		/// <param name="standing">How far the archer stands from the monster, in meters</param>
+		/// <param name="shutAway">Whether the monster has no way to the spot</param>
+		/// <returns>True when it may</returns>
+		public static bool SpotKeepsClear(float spotDistance, float standing, bool shutAway)
+		{
+			return(spotDistance >= standing || shutAway);
+		}
+
+		/// <summary>
 		/// Checks whether an arrow has flown past its target, so it's no use following it farther - by how far it's gone
 		/// across the ground from where it was loosed
 		/// </summary>

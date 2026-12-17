@@ -1270,7 +1270,8 @@ namespace VikingVillages
 		/// past its reach too. While they gather against one that shoots or throws, they all keep RangedHangBackDistance
 		/// from it and hold there rather than walk in to shoot, one taking cover from a monster runs inside instead (see
 		/// UpdateCover), and one holding it off behind its shield stands in close instead (see UpdateHoldOff). One with
-		/// every way back blocked is cornered and fights it (see BackAway)
+		/// every way back blocked is cornered and fights it (see BackAway). An archer doesn't back away from one shut
+		/// away from it in a pen (see ShutAwayFromHere)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The viking's target</param>
@@ -1327,7 +1328,9 @@ namespace VikingVillages
 			float far = near + (LureFar - LureNear);
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
 			mover = (lure ? "luring " : (gathering ? "gathering against " : "keeping clear of ")) + target.GetHoverName();
-			if (distance < near || (kiteBacking && distance < far))
+			// An archer comes as near as it needs for a clear shot at one shut away from it in a pen (see FindShotSpot)
+			bool backs = (distance < near || (kiteBacking && distance < far));
+			if (backs && !(HasBow(humanoid) && ShutAwayFromHere(target)))
 			{
 				kiteBacking = true;
 				// Cornered, it's left to the AI's own update, which fights the monster
