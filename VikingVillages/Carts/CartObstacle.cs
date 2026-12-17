@@ -90,7 +90,7 @@ namespace VikingVillages
 		/// <param name="root">The object</param>
 		/// <param name="bounds">Set to what they take up, around the object's origin as it's turned</param>
 		/// <returns>False when it has no solid colliders</returns>
-		private static bool LocalBounds(Transform root, out Bounds bounds)
+		internal static bool LocalBounds(Transform root, out Bounds bounds)
 		{
 			bounds = new Bounds();
 			bool found = false;

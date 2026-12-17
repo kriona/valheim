@@ -1607,8 +1607,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
-		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture) or
-		/// down a ladder it's held up at the head of (see ClimbDownLadder), then jumping whatever low thing is in its way,
+		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
+		/// jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's held up at the head of
+		/// (see ClimbDownLadder), then jumping whatever low thing is in its way,
 		/// writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood still for
 		/// HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
@@ -1677,6 +1678,7 @@ namespace VikingVillages
 				doorTried = false;
 				sidestepTried = false;
 				furnitureTried = false;
+				cartTried = false;
 				ladderDownTried = false;
 				return(false);
 			}
@@ -1707,6 +1709,18 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+			}
+			// Standing in a cart's bed, whose sides hold it in where the navmesh under the cart has a way out, it jumps out
+			// over a side - and looks again once it lands, in case it landed back in the bed
+			if (!cartTried && Time.time - stuckSince >= HopAfter)
+			{
+				if (JumpOutOfCart(hopToward))
+				{
+					stuckSince = Time.time;
+					stuckRestart = StuckRestart.TriedWayOut;
+					return(false);
+				}
+				cartTried = true;
 			}
 			// At the head of a ladder its path goes down, it climbs down to the ladder's foot, which starts its walk over
 			// from there
@@ -1773,6 +1787,7 @@ namespace VikingVillages
 			doorTried = false;
 			sidestepTried = false;
 			furnitureTried = false;
+			cartTried = false;
 			ladderDownTried = false;
 			sidestepUntil = -1f;
 			hopRefusedLogged = false;
