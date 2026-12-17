@@ -488,7 +488,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Fits the ground around a village's blueprint buildings to their ground floors - level with a floor's top out
-			/// to FloorLevelMargin past its edge, the lowest floor's where two meet, in front of each door to the outside
+			/// to FloorLevelMargin past its edge, the lowest floor's where two meet, and anywhere else inside a building's
+			/// walls level with its nearest ground floor (see InsideLevel), in front of each door to the outside
 			/// climbing or dropping to its floor no steeper than DoorRampSlope (see FittedToDoor), and past those banking
 			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor). The ground under the floors is left to
 			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
@@ -531,6 +532,10 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					if (level == float.MaxValue)
+					{
+						level = InsideLevel(floors, point);
+					}
 					float height = heights[i];
 					if (level < float.MaxValue)
 					{
@@ -567,6 +572,34 @@ namespace VikingVillages
 					moved++;
 				}
 				return(moved);
+			}
+
+			/// <summary>
+			/// Works out the height of open ground inside a blueprint building's walls - where a piece like a hearth stands
+			/// on the ground in a gap in its floors - as the top of the building's ground floor nearest it, so the ground
+			/// comes up over nothing standing in the building
+			/// </summary>
+			/// <param name="floors">The ground floors</param>
+			/// <param name="point">The spot</param>
+			/// <returns>The height, or float.MaxValue outside every building with a ground floor</returns>
+			private static float InsideLevel(List<GroundFloor> floors, Vector3 point)
+			{
+				float level = float.MaxValue;
+				float nearest = float.MaxValue;
+				foreach (GroundFloor floor in floors)
+				{
+					if (!Village.InHouse(floor.House, point, 0f))
+					{
+						continue;
+					}
+					float outside = floor.Outside(point);
+					if (outside < nearest)
+					{
+						nearest = outside;
+						level = floor.Bounds.max.y;
+					}
+				}
+				return(level);
 			}
 
 			/// <summary>

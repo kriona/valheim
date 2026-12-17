@@ -43,12 +43,14 @@ namespace VikingVillages
 		private const float UnderTolerance = 0.01f;
 
 		/// <summary>
-		/// A ground floor of a village's blueprint building - the space its solid colliders take up, and the colliders
+		/// A ground floor of a village's blueprint building - the space its solid colliders take up, the colliders, and
+		/// the building it's in
 		/// </summary>
 		internal class GroundFloor
 		{
 			public Bounds Bounds;
 			public List<Collider> Colliders;
+			public House House;
 
 			/// <summary>
 			/// Gets how far a spot lies outside the floor, seen from above - by its colliders' own shapes, so a floor
@@ -158,7 +160,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null) });
+					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null), House = house });
 				}
 				foreach (int index in BlueprintPlan.GroundFloors(found.ConvertAll((GroundFloor floor) => floor.Bounds.min.y)))
 				{
