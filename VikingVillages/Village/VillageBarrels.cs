@@ -253,7 +253,7 @@ namespace VikingVillages
 		/// Puts up a cluster of barrels by a side of a house, when it fits - its back row WallGap out from the wall, tried
 		/// at the wall's middle and then ShiftStep at a time to either side along it, every barrel inside the village,
 		/// away from the fire's flames, clear of every door and doorstep, on open ground off the paths (see
-		/// VillageFurnishing.OpenGround), turned the way the house is
+		/// VillageFurnishing.OpenGround) and out of the water (see Dry), turned the way the house is
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="house">The house</param>
@@ -328,13 +328,33 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if (!VillageFurnishing.OpenGround(village, origin, rotation, size, Flatness, false, out float ground))
+				if (!VillageFurnishing.OpenGround(village, origin, rotation, size, Flatness, false, out float ground, out VillageFurnishing.GroundCheck check))
+				{
+					return(false);
+				}
+				if (!Dry(ground - check.Rise, ZoneSystem.instance.m_waterLevel))
 				{
 					return(false);
 				}
 				spots.Add(new Vector3(origin.x, ground, origin.z));
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// How far above the water the lowest ground under a barrel has to be, in meters
+		/// </summary>
+		internal const float WaterClearance = 0.3f;
+
+		/// <summary>
+		/// Checks whether a barrel stands out of the water - the lowest ground under it at least WaterClearance above it
+		/// </summary>
+		/// <param name="lowest">The lowest ground under it</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>True when it does</returns>
+		internal static bool Dry(float lowest, float water)
+		{
+			return(lowest >= water + WaterClearance);
 		}
 
 		/// <summary>

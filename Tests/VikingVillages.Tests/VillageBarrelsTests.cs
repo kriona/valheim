@@ -156,5 +156,17 @@ namespace VikingVillages.Tests
 				Assert.Equal(book.RuleOf(kind).MinBiome, source.MinBiome);
 			}
 		}
+
+		/// <summary>
+		/// Checks that a barrel only stands where the lowest ground under it is clear of the water
+		/// </summary>
+		[Fact]
+		public void BarrelsStayOutOfTheWater()
+		{
+			Assert.True(VillageBarrels.Dry(31f, 30f));
+			Assert.True(VillageBarrels.Dry(30f + VillageBarrels.WaterClearance, 30f));
+			Assert.False(VillageBarrels.Dry(30.1f, 30f));
+			Assert.False(VillageBarrels.Dry(29f, 30f));
+		}
 	}
 }
