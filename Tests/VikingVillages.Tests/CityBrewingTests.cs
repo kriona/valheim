@@ -94,16 +94,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Brewer goes round the beehives once one is full, or once the chests run low on honey and the
-		/// hives hold enough to be worth the walk
+		/// Checks that the Brewer goes round the beehives once one is ripe, once they hold a honey each on average, or once
+		/// the chests run low on honey and the hives hold enough to be worth the walk - a ripe hive named first
 		/// </summary>
 		[Fact]
 		public void GoesRoundTheHivesWhenDue()
 		{
-			Assert.True(VillageLife.HoneyRoundDue(true, 500, 4));
-			Assert.True(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast));
-			Assert.False(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast - 1));
-			Assert.False(VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow, 60));
+			Assert.Equal(VillageLife.HoneyDue.Ripe, VillageLife.HoneyRoundDue(true, 500, 4, 20));
+			Assert.Equal(VillageLife.HoneyDue.Ripe, VillageLife.HoneyRoundDue(true, 0, 40, 20));
+			Assert.Equal(VillageLife.HoneyDue.Plenty, VillageLife.HoneyRoundDue(false, 500, 20, 20));
+			Assert.Equal(VillageLife.HoneyDue.None, VillageLife.HoneyRoundDue(false, 500, 19, 20));
+			Assert.Equal(VillageLife.HoneyDue.Low, VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast, 20));
+			Assert.Equal(VillageLife.HoneyDue.None, VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow - 1, VillageLife.HoneyRoundLeast - 1, 20));
+			Assert.Equal(VillageLife.HoneyDue.None, VillageLife.HoneyRoundDue(false, VillageLife.HoneyLow, 19, 20));
+			Assert.Equal(VillageLife.HoneyDue.None, VillageLife.HoneyRoundDue(false, 500, 0, 0));
+		}
+
+		/// <summary>
+		/// Checks that a beehive is ripe one honey short of full, and at least at 1
+		/// </summary>
+		[Fact]
+		public void RipensOneShortOfFull()
+		{
+			Assert.Equal(3, VillageLife.RipeAt(4));
+			Assert.Equal(1, VillageLife.RipeAt(2));
+			Assert.Equal(1, VillageLife.RipeAt(1));
+		}
+
+		/// <summary>
+		/// Checks that a round takes a ripe beehive before one that isn't, however far, and otherwise the nearer - and
+		/// any hive when none was found yet
+		/// </summary>
+		[Fact]
+		public void TakesRipeHivesFirst()
+		{
+			Assert.True(VillageLife.TakenBefore(true, 150f, false, 5f));
+			Assert.False(VillageLife.TakenBefore(false, 5f, true, 150f));
+			Assert.True(VillageLife.TakenBefore(false, 5f, false, 20f));
+			Assert.False(VillageLife.TakenBefore(true, 20f, true, 5f));
+			Assert.True(VillageLife.TakenBefore(false, 150f, false, float.MaxValue));
+			Assert.True(VillageLife.TakenBefore(false, 150f, true, float.MaxValue));
 		}
 	}
 }

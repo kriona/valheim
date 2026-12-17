@@ -384,7 +384,7 @@ PC. Sleeps in the barracks.
 - The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
 - When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
-- They take the honey from the Brewery's beehives first, as soon as a hive is full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive is full (see [Forage](JOBS.md#forage) in JOBS.md)
+- They take the honey from the beehives first, as soon as a hive holds 3 honey, one short of full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive holds 3 (see [Forage](JOBS.md#forage) in JOBS.md)
 - They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
 ### Baker
@@ -417,7 +417,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 - Work:
   - Get cloudberries from the Bakery - only what the Baker can spare, leaving the cloudberries the Baker will cook with that day
   - Brew meads
-  - Take the honey from the Brewery's beehives and the farms' apiaries, once a hive is full or the honey runs low (see [Brew](JOBS.md#brew) in JOBS.md)
+  - Take the honey from the Brewery's beehives and the farms' apiaries about once a day, once they hold a honey each on average or the honey runs low, and ahead of the rest of their work once a hive holds 3, one short of full (see [Brew](JOBS.md#brew) in JOBS.md)
   - End of shift, and whenever the mead chest fills: deliver mead
 - Fermenters: mead takes 1.33 days to mature, so it's brewed on a 2-day rotation - set to ferment on day 1, taken out on day 2. The Brewery has 4 fermenters; a new city starts with 2 brewing medium healing mead and 2 medium stamina mead, one of each at 0 seconds and the other at 1,800 seconds
 - The Brewer keeps the fermenters alternating - 2 done one day, the other 2 the next - and waits to use a free fermenter when starting it then would break the pattern

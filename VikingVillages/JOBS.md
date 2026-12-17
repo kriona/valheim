@@ -57,6 +57,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
 | [Keep warm](#keep-warm) | Day 4, and in a city free time after dark | Sit by a fire or go inside in freezing weather | Yes |
 | [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
+| [Go round the ripe beehives](#brew) | In a city, before putting away loot, once a beehive holds 3 honey | Take the honey from the beehives, the ripe ones first | Only a city's Brewer |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a lox cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home | Yes |
@@ -69,9 +70,9 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a strength belt no PC Viking wants, and a circlet for a city's Jarl |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
-| [Take the honey](#forage) | In a city, after getting food | A city's Foragers take the honey from a full beehive | First |
+| [Take the honey](#forage) | Day 12, after getting food | Take the honey once a beehive holds 3, that hive first - in a city, only its Foragers | First |
 | [Stock the Storage Hall with wood](#stock-the-chests-with-wood) | In a city, after taking the honey | A city's Woodcutters gather the wood lying about into the Storage Hall's wood chest | First |
-| [Provide food](#provide-food) | Day 12, after getting food | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
+| [Provide food](#provide-food) | Day 12, after taking the honey | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
@@ -844,7 +845,7 @@ Only a [city](CITIES.md#brewer)'s Brewer does this, in their work time, ahead of
 
 With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's mead ketill, the way a meal is made at the cauldron (see [Cook a Meal](#cook-a-meal)) - keeping 2 of each made ahead, one for each fermenter of the pair set each day, while its mead has room left for what the bases already made would ferment into. They take what a base needs from any of the city's chests, the Bakery's cloudberries among them.
 
-With nothing else to brew, by day, the Brewer goes round the city's beehives - the Brewery's and the farms' apiaries - once one of them is full, since a full hive makes no more, or once the city's chests hold fewer than 20 honey and the hives at least 8 between them. They take the honey from each hive that holds any, nearest first, until none is left that they can carry and a chest has room for. Then they put it in the Brewery's honey chest.
+With nothing else to brew, by day, the Brewer goes round the city's beehives - the Brewery's and the farms' apiaries. A round is due once the hives hold a honey each on average, which is about once a day, or once the city's chests hold fewer than 20 honey and the hives at least 8 between them. A hive makes a honey every 16 game hours and holds 4, and a full hive makes no more. So once a hive is ripe, holding 3 honey, the round comes ahead of putting away loot, cooking and brewing. They take the honey from each hive that holds any, the ripe ones first and then the nearest, until none is left that they can carry and a chest has room for. Then they put it in the Brewery's honey chest.
 
 ### Sort the Chests
 
@@ -1031,7 +1032,7 @@ They only pick what they can carry and the chests have room for, jumping into pe
 
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
 
-A [city's](CITIES.md#forager) Foragers forage as work, rather than when it's rolled, as soon as one of its beehives is full, since a full hive makes no more honey until it's taken. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
+A village's Vikings, and a [city's](CITIES.md#forager) Foragers, forage as work, rather than when it's rolled, as soon as one of its beehives is ripe, holding 3 of the 4 honey it holds, since a full hive makes no more honey until it's taken. They take the ripe hive's honey first. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
 
 ### Hunt
 

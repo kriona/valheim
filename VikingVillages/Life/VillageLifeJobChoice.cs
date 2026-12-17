@@ -616,6 +616,7 @@ namespace VikingVillages
 			if (own != null)
 			{
 				NoteMealPassedOver(own);
+				NoteHoneyPutOff(own);
 				return(own);
 			}
 			long start = PerfLog.Start();
@@ -667,7 +668,8 @@ namespace VikingVillages
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
 		/// burning, until the weather clears, then a missing piece of a pen's fence to build back (see
-		/// FindPenFenceWork), then putting away loot it already carries, then loot lying around the
+		/// FindPenFenceWork), then for a city's Brewer not carrying loot a round of the beehives once one is ripe (see
+		/// FindBrewerHoneyWork), then putting away loot it already carries, then loot lying around the
 		/// village to put in a chest - which a city's Chef and Baker leave to others in their work time - then for a
 		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
 		/// the raw food it carries or the chests hold at a cooking station, then a meal at the cauldron (see
@@ -675,7 +677,8 @@ namespace VikingVillages
 		/// FindBrewerHoneyWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
-		/// slaughter for it (see FindFoodWork), then for a city's Forager a full beehive's honey (see FindCityHoneyWork),
+		/// slaughter for it (see FindFoodWork), then for a village's viking or a city's Forager a ripe beehive's honey (see
+		/// FindRipeHoneyWork),
 		/// then for a city's Woodcutter the Storage Hall's wood to stock (see FindCityStockWork), then for a Provider
 		/// until the chests are well stocked its food work (see FindProviderWork), then a path for a house added for a
 		/// player's bed (see FindPathWork), then
@@ -745,6 +748,14 @@ namespace VikingVillages
 			if (order != null)
 			{
 				return(order);
+			}
+			// A ripe beehive sends a city's Brewer round the hives ahead of the loot and the cooking, since a full hive makes
+			// no more until its honey is taken - after putting away any loot it carries
+			Job ripeRound = ((CityLets(CityChores.Chore.Brew) && CarriedLoot() == null) ? FindBrewerHoneyWork(true) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Brewer's ripe honey", start);
+			if (ripeRound != null)
+			{
+				return(ripeRound);
 			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
@@ -817,8 +828,9 @@ namespace VikingVillages
 			{
 				return(brew);
 			}
-			// Then a round of the city's beehives, out on the farms too, once one is full or the honey runs low
-			Job honeyRound = (CityLets(CityChores.Chore.Brew) ? FindBrewerHoneyWork() : null);
+			// Then a round of the city's beehives, out on the farms too, once they hold a honey each on average or the honey
+			// runs low
+			Job honeyRound = (CityLets(CityChores.Chore.Brew) ? FindBrewerHoneyWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "Brewer's honey", start);
 			if (honeyRound != null)
 			{
@@ -859,10 +871,10 @@ namespace VikingVillages
 			{
 				return(food);
 			}
-			// A city's Foragers take a full beehive's honey ahead of the upkeep and of the chores of a profession taken up
-			// for the day, since a full hive makes no more until it's taken
-			Job honey = ((village.IsCity() && CityLets(CityChores.Chore.Forage)) ? FindCityHoneyWork() : null);
-			start = PerfLog.Next(PerfLog.FindGroup, "city honey", start);
+			// A village's vikings and a city's Foragers take a ripe beehive's honey ahead of the upkeep and of the chores of a
+			// profession taken up for the day, since a full hive makes no more until it's taken
+			Job honey = (CityLets(CityChores.Chore.Forage) ? FindRipeHoneyWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "ripe honey", start);
 			if (honey != null)
 			{
 				return(honey);

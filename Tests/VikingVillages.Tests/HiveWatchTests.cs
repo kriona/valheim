@@ -47,5 +47,17 @@ namespace VikingVillages.Tests
 			Assert.Equal("wood_roof 9", HiveWatch.ListHits(new Dictionary<string, int> { { "wood_roof", 9 } }, 3));
 			Assert.Equal("nothing", HiveWatch.ListHits(new Dictionary<string, int>(), 3));
 		}
+
+		/// <summary>
+		/// Checks that a stretch of the network time is put in game hours by the day's length
+		/// </summary>
+		[Fact]
+		public void PutsTimeInGameHours()
+		{
+			Assert.Equal("8.0 game hours", HiveWatch.GameHours(600.0, 1800.0));
+			Assert.Equal("1.0 game hour", HiveWatch.GameHours(75.0, 1800.0));
+			Assert.Equal("64.0 game hours", HiveWatch.GameHours(4800.0, 1800.0));
+			Assert.Equal("0.0 game hours", HiveWatch.GameHours(0.0, 1800.0));
+		}
 	}
 }

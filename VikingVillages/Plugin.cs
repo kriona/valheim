@@ -253,6 +253,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "DebugCopy", start);
 			TestLog.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "TestLog", start);
+			HiveWatch.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "HiveWatch", start);
 			MenuViking.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "MenuViking", start);
 			PlanBuildReload.Update();
