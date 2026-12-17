@@ -264,8 +264,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a navmesh tile from its sources the way the game does, with the roof colliders among them moved into
-		/// the roof area and the pieces to sit on in a village kept a body's width clear of (see ChairBlockers)
+		/// Builds a navmesh tile from its sources the way the game does, with the stake walls' gates left out for the
+		/// Vikings (see WallGatePaths), the roof colliders among them moved into the roof area and the pieces to sit on in
+		/// a village kept a body's width clear of (see ChairBlockers)
 		/// </summary>
 		/// <param name="data">The tile's navmesh data</param>
 		/// <param name="buildSettings">The agent's build settings</param>
@@ -274,6 +275,14 @@ namespace VikingVillages
 		/// <returns>The build in progress</returns>
 		public static AsyncOperation UpdateNavMeshDataAsync(NavMeshData data, NavMeshBuildSettings buildSettings, List<NavMeshBuildSource> sources, Bounds localBounds)
 		{
+			try
+			{
+				WallGatePaths.LeaveOut(sources, buildSettings.agentTypeID);
+			}
+			catch (Exception error)
+			{
+				Plugin.Log.LogWarning("Couldn't let the Vikings' paths through the stake walls' gates in a navmesh tile: " + error);
+			}
 			try
 			{
 				MarkRoofs(sources);

@@ -3668,9 +3668,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a character that's alive stands in a doorway, other than one left out, so the door is left
-		/// open - anyone near the doorway's middle, or at a pen's gate, a person near it or an animal in the gateway
-		/// itself (see DoorGeometry.HoldsDoorway)
+		/// How far from a doorway's middle a cart's middle holds the door open, in meters - its own length past
+		/// DoorwayRadius, so a door doesn't swing shut on a cart pulled through it
+		/// </summary>
+		private const float CartHold = DoorwayRadius + 2f;
+
+		/// <summary>
+		/// Checks whether a character that's alive stands in a doorway, other than one left out, or a cart stands in it,
+		/// so the door is left open - anyone near the doorway's middle, or at a pen's gate, a person near it or an animal
+		/// in the gateway itself (see DoorGeometry.HoldsDoorway)
 		/// </summary>
 		/// <param name="info">The door</param>
 		/// <param name="except">The character left out, or null</param>
@@ -3686,6 +3692,13 @@ namespace VikingVillages
 					{
 						return(true);
 					}
+				}
+			}
+			foreach (Vagon cart in Vagon.m_instances)
+			{
+				if (cart != null && Utils.DistanceXZ(cart.transform.position, info.Floor) < CartHold && Mathf.Abs(cart.transform.position.y - info.Floor.y) < 2f)
+				{
+					return(true);
 				}
 			}
 			return(false);
@@ -4001,6 +4014,14 @@ namespace VikingVillages
 			info.BackScore = 0;
 			if (!upright)
 			{
+				info.SidesFoundShut = false;
+				info.ByOpenGround = false;
+			}
+			else if (VillageStakeWall.IsWallGate(door))
+			{
+				// A stake wall's gate leads into no house or pen, so the vikings only open it in passing, their paths
+				// running through it shut or not (see WallGatePaths)
+				info.ClearHalf = MeasureClearHalf(door, info);
 				info.SidesFoundShut = false;
 				info.ByOpenGround = false;
 			}

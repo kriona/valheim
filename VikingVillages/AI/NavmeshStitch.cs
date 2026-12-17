@@ -82,7 +82,7 @@ namespace VikingVillages
 				{
 					point.y -= settings.m_swimDepth;
 				}
-				else if (Walled(point, pathfinding.m_layers.value))
+				else if (Walled(point, pathfinding.m_layers.value, WallGatePaths.ForVikings(settings.m_build.agentTypeID)))
 				{
 					continue;
 				}
@@ -93,20 +93,35 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether something solid stands on a floor where the tiles would be joined, like a wall or a shut door
 		/// built across the edge between them - the game would join the tiles right through it, under the navmesh each
-		/// side keeps back from it, so a creature's path would lead into the wall
+		/// side keeps back from it, so a creature's path would lead into the wall. For the Vikings, a leaf of a stake
+		/// wall's gate doesn't count (see WallGatePaths)
 		/// </summary>
 		/// <param name="floor">The point on the floor</param>
 		/// <param name="layers">The layers the navmesh is built from</param>
+		/// <param name="vikings">Whether the navmesh is one the Vikings walk on</param>
 		/// <returns>True when something stands there</returns>
-		private static bool Walled(Vector3 floor, int layers)
+		private static bool Walled(Vector3 floor, int layers, bool vikings)
 		{
 			if (terrainLayer < 0)
 			{
 				terrainLayer = LayerMask.NameToLayer("terrain");
 			}
 			int solid = ((terrainLayer >= 0) ? layers & ~(1 << terrainLayer) : layers);
-			return(Physics.CheckBox(floor + Vector3.up * WallLookLift, WallLookHalf, Quaternion.identity, solid, QueryTriggerInteraction.Ignore));
+			int count = Physics.OverlapBoxNonAlloc(floor + Vector3.up * WallLookLift, WallLookHalf, wallHits, Quaternion.identity, solid, QueryTriggerInteraction.Ignore);
+			for (int i = 0; i < count; i++)
+			{
+				if (!vikings || !VillageStakeWall.IsWallGateLeaf(wallHits[i], out Door _))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
+
+		/// <summary>
+		/// The colliders found standing on a floor where the tiles would be joined
+		/// </summary>
+		private static readonly Collider[] wallHits = new Collider[16];
 
 		/// <summary>
 		/// The terrain's layer, left out of what counts as standing on a floor, or -1 until it's looked up

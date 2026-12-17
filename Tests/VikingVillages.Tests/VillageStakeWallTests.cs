@@ -133,6 +133,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every gate laid out stands on the wall's ring, so it's known for one of the wall's gates and its
+		/// leaves are left out of the Vikings' navmesh
+		/// </summary>
+		/// <param name="radius">The wall's distance from the village's middle</param>
+		[Theory]
+		[InlineData(18f)]
+		[InlineData(34f)]
+		public void GatesStandOnTheRing(float radius)
+		{
+			List<VillageStakeWall.Piece> gates = VillageStakeWall.Lay(radius, new List<VillageStakeWall.PenBack>(), new List<List<Vector2>>(), () => 0f).Where((VillageStakeWall.Piece piece) => piece.Gate).ToList();
+			Assert.NotEmpty(gates);
+			Assert.All(gates, (VillageStakeWall.Piece gate) => Assert.True(VillageStakeWall.OnRing(gate.Center.magnitude, radius), gate.Center.magnitude + " meters out"));
+			Assert.False(VillageStakeWall.OnRing(radius - 2f, radius));
+		}
+
+		/// <summary>
 		/// Checks that each pair of gates has its posts on its outer sides, so their leaves meet in the middle
 		/// </summary>
 		[Fact]

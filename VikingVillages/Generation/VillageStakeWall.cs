@@ -6,10 +6,10 @@ namespace VikingVillages
 	/// <summary>
 	/// The stake wall around a Mountains or Plains village, in place of the game's scattered fence sections - a ring of
 	/// stake walls where its fence stands, running straight along the back of each pen put up against it (see
-	/// FarmPens.PlaceAgainstWall), which has no fence of its own there. A pair of wooden gates, standing open, closes
-	/// each way in - wherever a path runs through it, and at the least every quarter of the way around - so the
-	/// Vikings, their carts and anyone coming to the village can get in. It's built along with the village's paths, and
-	/// the Vikings repair and rebuild it as one of the village's own pieces
+	/// FarmPens.PlaceAgainstWall), which has no fence of its own there. A pair of wooden gates closes each way in -
+	/// wherever a path runs through it, and at the least every quarter of the way around - which the Vikings open and
+	/// shut as they go through, like any door (see WallGatePaths). It's built along with the village's paths, and the
+	/// Vikings repair and rebuild it as one of the village's own pieces
 	/// </summary>
 	internal static class VillageStakeWall
 	{
@@ -89,6 +89,66 @@ namespace VikingVillages
 		{
 			public float From;
 			public float To;
+		}
+
+		/// <summary>
+		/// How far a wooden gate can stand from a walled village's ring to be one of its wall's gates, in meters
+		/// </summary>
+		private const float RingSlack = 0.5f;
+
+		/// <summary>
+		/// Checks whether a door is one of the gates in a loaded village's stake wall - a wooden gate on its ring
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsWallGate(Door door)
+		{
+			if (!door || Utils.GetPrefabName(door.gameObject) != GatePrefab)
+			{
+				return(false);
+			}
+			Vector3 at = door.transform.position;
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.Zdo == null || village.IsCity())
+				{
+					continue;
+				}
+				float radius = village.Zdo.GetFloat(VillageFarmhouses.FenceKey, 0f);
+				if (radius > 0f && OnRing(Utils.DistanceXZ(at, village.Farm), radius) && GetsWall(VillageCooking.BiomeAt(village.Farm)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a collider is a leaf of one of the gates in a loaded village's stake wall, the part that swings
+		/// open on its rigidbody, rather than its post (see IsWallGate)
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="door">Set to its gate, or null when it's no door's</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsWallGateLeaf(Collider collider, out Door door)
+		{
+			door = ((collider != null && collider.attachedRigidbody != null) ? collider.GetComponentInParent<Door>() : null);
+			if (door == null)
+			{
+				return(false);
+			}
+			return(IsWallGate(door));
+		}
+
+		/// <summary>
+		/// Checks whether something standing a distance from a village's middle stands on its wall's ring
+		/// </summary>
+		/// <param name="distance">How far it stands from the middle, across the ground, in meters</param>
+		/// <param name="radius">How far the wall stands from the middle, in meters</param>
+		/// <returns>True when it's within RingSlack of the ring</returns>
+		internal static bool OnRing(float distance, float radius)
+		{
+			return(Mathf.Abs(distance - radius) <= RingSlack);
 		}
 
 		/// <summary>
@@ -427,9 +487,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts up a village's stake wall once its ground is reshaped and its pens built (see Lay) - each stake wall set
-		/// into the ground under it, and each gate standing on it, open into the village so the Vikings, their carts and
-		/// visitors walk through. Those but a pen's are left out where they'd stand in the water or in a building, and
-		/// the log says what each building in the way was
+		/// into the ground under it, and each gate standing on it, shut. Those but a pen's are left out where they'd stand
+		/// in the water or in a building, and the log says what each building in the way was
 		/// </summary>
 		/// <param name="farm">The village's middle</param>
 		/// <param name="radius">How far its wall stands from its middle, in meters</param>
@@ -487,7 +546,7 @@ namespace VikingVillages
 				}
 				if (piece.Gate)
 				{
-					OpenInward(Object.Instantiate(gatePrefab, new Vector3(center.x, ground + GateLift, center.z), rotation), farm);
+					VillageRecords.MarkBuilt(Object.Instantiate(gatePrefab, new Vector3(center.x, ground + GateLift, center.z), rotation));
 					gates++;
 					continue;
 				}
@@ -502,23 +561,6 @@ namespace VikingVillages
 				blockers.Add(entry.Value + " by " + entry.Key);
 			}
 			Plugin.Log.LogInfo("Put up " + built + " stake walls and " + gates + " gates " + radius.ToString("F0") + "m around the village at " + farm.ToString("F0") + ", " + backs.Count + " pens backing onto them, leaving out " + wet + " in the water and " + blocked + " in the way of a building" + ((blockers.Count > 0) ? " (" + string.Join(", ", blockers) + ")" : ""));
-		}
-
-		/// <summary>
-		/// Notes a gate of the wall as the village's own and opens it, swinging into the village the way the game opens a
-		/// door away from someone standing outside it
-		/// </summary>
-		/// <param name="gate">The gate, just put up</param>
-		/// <param name="farm">The village's middle</param>
-		private static void OpenInward(GameObject gate, Vector3 farm)
-		{
-			VillageRecords.MarkBuilt(gate);
-			Door door = gate.GetComponent<Door>();
-			if (door == null || door.m_nview == null || !door.m_nview.IsValid())
-			{
-				return;
-			}
-			door.m_nview.GetZDO().Set(ZDOVars.s_state, CityGates.SwingInState(gate.transform.forward, gate.transform.position, farm));
 		}
 
 		/// <summary>
