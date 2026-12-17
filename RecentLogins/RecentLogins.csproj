@@ -13,6 +13,11 @@
 			<HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<!-- For the glyph sizes of the server icon's sprite asset -->
+		<Reference Include="UnityEngine.TextCoreFontEngineModule">
+			<HintPath>$(ManagedPath)\UnityEngine.TextCoreFontEngineModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 		<!-- For the main menu's animator, which QuickStart fades the menu in with in place of the intro cinematic -->
 		<Reference Include="UnityEngine.AnimationModule">
 			<HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath>

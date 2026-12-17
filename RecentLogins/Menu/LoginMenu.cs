@@ -234,7 +234,7 @@ namespace RecentLogins.Menu
 			System.DateTime now = System.DateTime.UtcNow;
 			for (int i = 0; i < cardTexts.Count; i++)
 			{
-				cardTexts[i].text = LoginText.Card(cardLogins[i], now);
+				cardTexts[i].text = LoginText.Card(cardLogins[i], now, cardTexts[i].spriteAsset != null);
 			}
 			nextTextRefresh = Time.unscaledTime + TextRefreshSeconds;
 		}
@@ -437,6 +437,7 @@ namespace RecentLogins.Menu
 			text.color = Color.white;
 			text.textWrappingMode = TextWrappingModes.NoWrap;
 			text.raycastTarget = false;
+			text.spriteAsset = ServerIcon.Get(cardStyle.font);
 			cards.Add(card);
 			cardTexts.Add(text);
 			cardLogins.Add(login);

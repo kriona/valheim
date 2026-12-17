@@ -15,7 +15,7 @@ namespace RecentLogins.Tests
 		public void LocalWorldShowsCharacterThenWorld()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
-			string[] lines = LoginText.Card(login, Now).Split('\n');
+			string[] lines = LoginText.Card(login, Now, false).Split('\n');
 			Assert.Equal(2, lines.Length);
 			Assert.EndsWith("<b><noparse>Kriona</noparse></b>", lines[0]);
 			Assert.Contains("<noparse>Midgard</noparse>", lines[1]);
@@ -26,7 +26,7 @@ namespace RecentLogins.Tests
 		public void EachLineIsLedByItsLabel()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3) };
-			string[] lines = LoginText.Card(login, Now).Split('\n');
+			string[] lines = LoginText.Card(login, Now, false).Split('\n');
 			Assert.Equal(3, lines.Length);
 			Assert.True(lines[0].IndexOf(LoginText.PlayerLabel) >= 0 && lines[0].IndexOf(LoginText.PlayerLabel) < lines[0].IndexOf("Kriona"));
 			Assert.True(lines[1].IndexOf(LoginText.WorldLabel) >= 0 && lines[1].IndexOf(LoginText.WorldLabel) < lines[1].IndexOf("Midgard"));
@@ -37,18 +37,34 @@ namespace RecentLogins.Tests
 		public void LocalWorldWithoutANameShowsItsFile()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard" };
-			Assert.Contains("<noparse>midgard</noparse>", LoginText.Card(login, Now));
+			Assert.Contains("<noparse>midgard</noparse>", LoginText.Card(login, Now, false));
 		}
 
 		[Fact]
 		public void ServerWorldShowsTheServerInPlaceOfTheWorld()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldName = "Dedicated", ServerKey = "Dedicated/1.2.3.4:2456", ServerName = "<b>Our Server" };
-			string[] lines = LoginText.Card(login, Now).Split('\n');
+			string[] lines = LoginText.Card(login, Now, false).Split('\n');
 			Assert.Contains("<noparse><b>Our Server</noparse>", lines[1]);
 			Assert.True(lines[1].IndexOf(LoginText.ServerLabel) >= 0 && lines[1].IndexOf(LoginText.ServerLabel) < lines[1].IndexOf("Our Server"));
 			Assert.DoesNotContain("Dedicated", string.Join("\n", lines));
 			Assert.DoesNotContain(LoginText.WorldLabel, string.Join("\n", lines));
+			Assert.DoesNotContain(LoginText.ServerIconTag, string.Join("\n", lines));
+		}
+
+		/// <summary>
+		/// Checks that the server icon stands between a server's label and its name, outside the tags that keep the name
+		/// from being read, and never on a card for a world of the player's own
+		/// </summary>
+		[Fact]
+		public void ServerIconLeadsTheServersName()
+		{
+			Login server = new Login { CharacterFile = "kriona", CharacterName = "Kriona", ServerKey = "Dedicated/1.2.3.4:2456", ServerName = "Our Server" };
+			string line = LoginText.Card(server, Now, true).Split('\n')[1];
+			int icon = line.IndexOf(LoginText.ServerIconTag);
+			Assert.True(line.IndexOf(LoginText.ServerLabel) < icon && icon < line.IndexOf("<noparse>Our Server"));
+			Login local = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
+			Assert.DoesNotContain(LoginText.ServerIconTag, LoginText.Card(local, Now, true));
 		}
 
 		/// <summary>
@@ -68,7 +84,7 @@ namespace RecentLogins.Tests
 		public void UnknownLastPlayedLeavesItsLineOut()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard" };
-			Assert.DoesNotContain(LoginText.LastPlayedLabel, LoginText.Card(login, Now));
+			Assert.DoesNotContain(LoginText.LastPlayedLabel, LoginText.Card(login, Now, false));
 		}
 
 		[Theory]
@@ -108,12 +124,12 @@ namespace RecentLogins.Tests
 		public void DevModeLineGoesUnderLastPlayed()
 		{
 			Login login = new Login { CharacterFile = "kriona", CharacterName = "Kriona", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3), DevMode = true };
-			string[] lines = LoginText.Card(login, Now).Split('\n');
+			string[] lines = LoginText.Card(login, Now, false).Split('\n');
 			Assert.Equal(4, lines.Length);
 			Assert.Contains(LoginText.LastPlayedLabel, lines[2]);
 			Assert.Contains(LoginText.DevModeLine, lines[3]);
 			login.DevMode = false;
-			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now));
+			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now, false));
 		}
 
 		/// <summary>
