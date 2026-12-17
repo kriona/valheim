@@ -179,21 +179,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far from a whole number of meters along each axis a farm's spot can be and still be a village spot - a
-		/// game's farm, at a random point, lands that near along both axes about once in a quarter of a million
+		/// How far from half a meter past a whole number of meters along each axis a farm's spot can be and still be a
+		/// village spot
 		/// </summary>
 		private const float SpotTolerance = 0.001f;
 
 		/// <summary>
-		/// Checks whether a farm's spot is a village spot - on a whole number of meters along both axes, where this mod
-		/// puts every farm it adds (see VillageSpot). The game puts its own farms at random points, which all but never
-		/// land on whole meters along both, so the server and every player tell the two apart by where they stand
+		/// Checks whether a farm's spot is a village spot - half a meter past a whole number of meters along both axes,
+		/// where this mod puts every farm it adds (see VillageSpot), so the server and every player tell the mod's farms
+		/// from the game's by where they stand
 		/// </summary>
+		/// <remarks>
+		/// A farm's radius fills half its zone, so the game puts every farm of its own at its zone's middle, on whole
+		/// meters, which is never a village spot
+		/// </remarks>
 		/// <param name="spot">The farm's planned spot</param>
 		/// <returns>True when it is</returns>
 		internal static bool IsVillageSpot(Vector3 spot)
 		{
-			return(Mathf.Abs(spot.x - Mathf.Round(spot.x)) <= SpotTolerance && Mathf.Abs(spot.z - Mathf.Round(spot.z)) <= SpotTolerance);
+			return(OnHalfMeter(spot.x) && OnHalfMeter(spot.z));
+		}
+
+		/// <summary>
+		/// Checks whether a distance along one axis is half a meter past a whole number of meters
+		/// </summary>
+		/// <param name="value">The distance, in meters</param>
+		/// <returns>True when it is</returns>
+		private static bool OnHalfMeter(float value)
+		{
+			return(Mathf.Abs(value - Mathf.Floor(value) - 0.5f) <= SpotTolerance);
 		}
 
 		/// <summary>
@@ -219,7 +233,7 @@ namespace VikingVillages
 		/// <returns>The spot</returns>
 		internal static Vector3 VillageSpot(Vector3 point)
 		{
-			return(new Vector3(Mathf.Round(point.x), point.y, Mathf.Round(point.z)));
+			return(new Vector3(Mathf.Floor(point.x) + 0.5f, point.y, Mathf.Floor(point.z) + 0.5f));
 		}
 
 		/// <summary>

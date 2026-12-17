@@ -190,8 +190,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the game's farms, at random points, stay abandoned, and that a farm moved to a village spot gets
-		/// its village, half a meter at most from where it would have stood, at the same height
+		/// Checks that the game's farms, at their zones' middles or at random points, stay abandoned, and that a farm
+		/// moved to a village spot gets its village, half a meter at most from where it would have stood, at the same
+		/// height and in the same zone
 		/// </summary>
 		[Fact]
 		public void OnlyFarmsOnVillageSpotsGetVillages()
@@ -206,8 +207,21 @@ namespace VikingVillages.Tests
 				Assert.Equal(point.y, spot.y);
 				Assert.True(Mathf.Abs(spot.x - point.x) <= 0.5f && Mathf.Abs(spot.z - point.z) <= 0.5f);
 			}
-			Assert.False(FarmSpawns.StaysAbandoned(new Vector3(-1600f, 30f, 0f)));
-			Assert.True(FarmSpawns.StaysAbandoned(new Vector3(-1600f, 30f, 0.5f)));
+			for (int x = -160; x <= 160; x += 7)
+			{
+				for (int z = -160; z <= 160; z += 11)
+				{
+					Vector3 middle = new Vector3(x * 64f, 30f, z * 64f);
+					Assert.True(FarmSpawns.StaysAbandoned(middle), "the game's farm at its zone's middle " + middle + " stays abandoned");
+					Vector3 spot = FarmSpawns.VillageSpot(middle);
+					Assert.False(FarmSpawns.StaysAbandoned(spot));
+					Assert.Equal(Mathf.FloorToInt((middle.x + 32f) / 64f), Mathf.FloorToInt((spot.x + 32f) / 64f));
+					Assert.Equal(Mathf.FloorToInt((middle.z + 32f) / 64f), Mathf.FloorToInt((spot.z + 32f) / 64f));
+				}
+			}
+			Assert.True(FarmSpawns.StaysAbandoned(new Vector3(-256f, 30f, -640f)));
+			Assert.False(FarmSpawns.StaysAbandoned(new Vector3(-1599.5f, 30f, 0.5f)));
+			Assert.True(FarmSpawns.StaysAbandoned(new Vector3(-1599.5f, 30f, 0f)));
 		}
 
 		/// <summary>
