@@ -240,6 +240,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The most the ground under a required building can be raised or dug to its floor when it finds no ground that
+		/// fits as it is (see RequiredFloor), in meters - the most the game lets terrain move from where the world made it
+		/// (see TerrainComp.LevelTerrain)
+		/// </summary>
+		internal const float RequiredGroundMove = 8f;
+
+		/// <summary>
+		/// Checks whether every village built from blueprints has a design's building - its cookhouse, whose cauldron
+		/// cooks only over its own fire - so with no ground that fits as it is, the ground is raised or dug to it
+		/// </summary>
+		/// <param name="kind">The design's station folder, or the houses' folder</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsRequired(string kind)
+		{
+			return(string.Equals(kind, CookhouseFolder, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Works out the height a required building's lowest floor stands at on ground that doesn't fit it as it is - the
+		/// ground's average height, the way any design's does, or the lowest the farm's rooms can stand or DryClearance
+		/// above the water when either is higher, the ground under it being raised to it as the village is set up
+		/// </summary>
+		/// <param name="average">The ground's average height under it</param>
+		/// <param name="lowestGround">The lowest the farm's own rooms can stand</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>The height</returns>
+		internal static float RequiredFloor(float average, float lowestGround, float water)
+		{
+			return(Mathf.Max(average, Mathf.Max(lowestGround, water + DryClearance)));
+		}
+
+		/// <summary>
+		/// Works out how far the ground under a building moves to meet its floor - the most any of it is raised or dug
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="floor">The height its lowest floor stands at</param>
+		/// <returns>How far, in meters</returns>
+		internal static float GroundMove(float low, float high, float floor)
+		{
+			return(Mathf.Max(floor - low, high - floor));
+		}
+
+		/// <summary>
 		/// How far above the water a raised design's lowest floor has to stand, in meters
 		/// </summary>
 		internal const float RaisedWaterClearance = 1f;

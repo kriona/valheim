@@ -562,5 +562,25 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<VillageBlueprints.Design> { house2A }, BlueprintPlan.Fallbacks(houseA, stationFolders, houses));
 			Assert.Equal(new List<VillageBlueprints.Design> { house2A, houseA }, BlueprintPlan.Fallbacks(null, stationFolders, houses));
 		}
+
+		/// <summary>
+		/// Checks that only the cookhouse is required, and that a required building on ground that doesn't fit it stands
+		/// at the ground's average height, or out of the water and no lower than the farm's rooms when that's higher, with
+		/// the ground moving as far as its farthest point from the floor
+		/// </summary>
+		[Fact]
+		public void RaisesTheGroundToARequiredBuildingsFloor()
+		{
+			Assert.True(BlueprintPlan.IsRequired("Cookhouse"));
+			Assert.False(BlueprintPlan.IsRequired("Workbench"));
+			Assert.False(BlueprintPlan.IsRequired(BlueprintPlan.HousesFolder));
+			Assert.Equal(34f, BlueprintPlan.RequiredFloor(34f, 31f, 30f), 3);
+			Assert.Equal(30f + BlueprintPlan.DryClearance, BlueprintPlan.RequiredFloor(28.5f, 0f, 30f), 3);
+			Assert.Equal(31f, BlueprintPlan.RequiredFloor(28.5f, 31f, 30f), 3);
+			// A flat Swamp floor 1.5 meters under the water is raised 2 meters, to half a meter above it
+			float floor = BlueprintPlan.RequiredFloor(28.5f, 0f, 30f);
+			Assert.Equal(2f, BlueprintPlan.GroundMove(28.5f, 28.5f, floor), 3);
+			Assert.Equal(3f, BlueprintPlan.GroundMove(30f, 36f, 33f), 3);
+		}
 	}
 }

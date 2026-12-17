@@ -493,7 +493,8 @@ namespace VikingVillages
 			/// climbing or dropping to its floor no steeper than DoorRampSlope (see FittedToDoor), and past those banking
 			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor). The ground under the floors is left to
 			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
-			/// building piece is left as it is
+			/// building piece is left as it is. Ground raised out of the water is no longer water for the paths, and ground
+			/// lowered into it is
 			/// </summary>
 			/// <param name="floors">The ground floors</param>
 			/// <param name="doors">Their doors to the outside</param>
@@ -570,6 +571,16 @@ namespace VikingVillages
 					changes[i] += change;
 					heights[i] = height;
 					moved++;
+					if (change > 0f && height >= waterLevel + WetHeight - RaisedSlack)
+					{
+						wet[i] = false;
+						blocked[i] = false;
+					}
+					else if (change < 0f && height < waterLevel + WetHeight)
+					{
+						wet[i] = true;
+						blocked[i] = true;
+					}
 				}
 				return(moved);
 			}

@@ -557,7 +557,10 @@ namespace VikingVillages
 		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
 		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. It takes the first spot that fits, but
 		/// for a Swamp design whose fire stands on the ground, which takes the best ground of BestGroundTries times as many
-		/// (see BlueprintPlan.GroundScore). With the test log on, it writes why a design found no room
+		/// (see BlueprintPlan.GroundScore). A required building, like the cookhouse, that finds no ground fitting it as it
+		/// is can stand at the spot refused for its ground that moves the ground least to meet its floor, up to
+		/// BlueprintPlan.RequiredGroundMove (see BlueprintPlan.RequiredFloor). With the test log on, it writes why a design
+		/// found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -566,8 +569,10 @@ namespace VikingVillages
 		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
 		/// <param name="mode">How the farm is being placed</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <param name="moveGround">True to let a design standing on its floors stand where the ground has to be raised or
+		/// dug to meet its floor, when no spot fits it as it is</param>
 		/// <returns>True when it found room and was built</returns>
-		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
+		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome, bool moveGround)
 		{
 			if (Random.value < BlueprintMirror.Chance)
 			{
@@ -599,6 +604,11 @@ namespace VikingVillages
 			float bestScore = float.MinValue;
 			Footprint best = new Footprint();
 			VillageBlueprints.Design bestBuilt = null;
+			// A required building, like the cookhouse, notes the spot refused for its ground that moves the ground least to
+			// meet its floor, for when no spot fits as it is
+			bool required = (moveGround && !design.Raised);
+			float leastMove = float.MaxValue;
+			Footprint raisedTo = new Footprint();
 			for (int tries = 0; tries < allSpots; tries++)
 			{
 				if (tries == spots && bestBuilt != null)
@@ -638,11 +648,19 @@ namespace VikingVillages
 				if (!GroundUnder(footprint, design, lowestGround, biome, out VillageBlueprints.Design built, out float ground))
 				{
 					uneven++;
+					if (required)
+					{
+						NoteRaising(footprint, lowestGround, ref leastMove, ref raisedTo);
+					}
 					continue;
 				}
 				if (!BlueprintPlan.HighEnough(ground, lowestGround, ZoneSystem.instance.m_waterLevel, built.Raised, built.Lift))
 				{
 					low++;
+					if (required)
+					{
+						NoteRaising(footprint, lowestGround, ref leastMove, ref raisedTo);
+					}
 					continue;
 				}
 				point.y = ground;
@@ -666,9 +684,19 @@ namespace VikingVillages
 				BuildAt(generator, bestBuilt, design, best, mode, biome, ", on the best ground of " + spots + " spots");
 				return(true);
 			}
-			if (logging)
+			string refused = " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out" + (beyond ? " and " + spots + " more out to " + outermost.ToString("F1") + "m" : "") + " - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low";
+			if (leastMove <= BlueprintPlan.RequiredGroundMove)
 			{
-				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out" + (beyond ? " and " + spots + " more out to " + outermost.ToString("F1") + "m" : "") + " - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
+				BuildAt(generator, design, design, raisedTo, mode, biome, ", on ground moved up to " + leastMove.ToString("F1") + "m to meet its floor, with no ground fitting it as it is" + refused);
+				return(true);
+			}
+			if (required)
+			{
+				Plugin.Log.LogWarning("Found no room for the required blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + ", even moving the ground up to " + BlueprintPlan.RequiredGroundMove.ToString("F0") + "m to meet its floor" + refused);
+			}
+			else if (logging)
+			{
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + refused);
 			}
 			return(false);
 		}
@@ -707,13 +735,15 @@ namespace VikingVillages
 		/// <returns>True when one found room and was built</returns>
 		private static bool BuildPlanned(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
 		{
-			return((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biome)) || BuildFallback(generator, design, middle, far, reach, mode, biome));
+			return((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biome, false)) || BuildFallback(generator, design, middle, far, reach, mode, biome));
 		}
 
 		/// <summary>
 		/// Builds a farmhouse whose design found no room from another design instead - for a station building, one of
 		/// the other designs of its station folder, and then one of its biome's tier A houses - trying each in turn (see
-		/// BlueprintPlan.Fallbacks)
+		/// BlueprintPlan.Fallbacks). A required building, like the cookhouse, tries each of its folder's designs again
+		/// where the ground has to be raised or dug to meet its floor before a house takes its place (see
+		/// BlueprintPlan.IsRequired)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="failed">The design that found no room, which isn't tried again, or null</param>
@@ -729,9 +759,30 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			foreach (VillageBlueprints.Design design in BlueprintPlan.Fallbacks(failed, stationFolders, houses))
+			List<VillageBlueprints.Design> order = BlueprintPlan.Fallbacks(failed, stationFolders, houses);
+			if (failed != null && BlueprintPlan.IsRequired(failed.Kind))
 			{
-				if (BuildBlueprint(generator, design, middle, far, reach, mode, biome))
+				List<VillageBlueprints.Design> folder = order.FindAll((VillageBlueprints.Design design) => string.Equals(design.Kind, failed.Kind, System.StringComparison.OrdinalIgnoreCase));
+				foreach (VillageBlueprints.Design design in folder)
+				{
+					if (BuildBlueprint(generator, design, middle, far, reach, mode, biome, false))
+					{
+						return(true);
+					}
+				}
+				folder.Insert(0, failed);
+				foreach (VillageBlueprints.Design design in folder)
+				{
+					if (BuildBlueprint(generator, design, middle, far, reach, mode, biome, true))
+					{
+						return(true);
+					}
+				}
+				order.RemoveAll((VillageBlueprints.Design design) => folder.Contains(design));
+			}
+			foreach (VillageBlueprints.Design design in order)
+			{
+				if (BuildBlueprint(generator, design, middle, far, reach, mode, biome, false))
 				{
 					return(true);
 				}
@@ -766,6 +817,30 @@ namespace VikingVillages
 			}
 			ground = (design.Raised ? BlueprintPlan.RaisedBase(low, high, design.Lift) : average);
 			return(BlueprintPlan.GroundFits(low, high, design.Raised, BlueprintPlan.Unevenness(biome)));
+		}
+
+		/// <summary>
+		/// Notes a spot refused for its ground as the one a required building stands at when no spot fits it as it is,
+		/// when it moves the ground less to meet the building's floor than any noted before (see
+		/// BlueprintPlan.RequiredFloor)
+		/// </summary>
+		/// <param name="footprint">The building's footprint at the spot</param>
+		/// <param name="lowestGround">The lowest the farm's own rooms can stand</param>
+		/// <param name="leastMove">The least the ground moves at a spot noted so far, in meters, set to this spot's when
+		/// it's less</param>
+		/// <param name="raisedTo">The spot noted, its middle at its floor's height, set to this spot when it's noted</param>
+		private static void NoteRaising(Footprint footprint, float lowestGround, ref float leastMove, ref Footprint raisedTo)
+		{
+			SampleGround(footprint, out float low, out float high, out float average);
+			float floor = BlueprintPlan.RequiredFloor(average, lowestGround, ZoneSystem.instance.m_waterLevel);
+			float move = BlueprintPlan.GroundMove(low, high, floor);
+			if (move >= leastMove)
+			{
+				return;
+			}
+			leastMove = move;
+			raisedTo = footprint;
+			raisedTo.Center = new Vector3(footprint.Center.x, floor, footprint.Center.z);
 		}
 
 		/// <summary>
