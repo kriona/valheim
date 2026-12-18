@@ -722,7 +722,8 @@ namespace VikingVillages
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
 		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong) or
-		/// it's trapped, chopping trees when it's short of the wood it wants, foraging for
+		/// it's trapped - a city going on its Hunters' and Foragers' quests in place of both (see CityGatherChoice), as
+		/// its low food is its meals - chopping trees when it's short of the wood it wants, foraging for
 		/// wood when it's stranded without a stone axe (see VillageLife.Stranded), going for resin when its
 		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
 		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
@@ -819,7 +820,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a quest for food a village could go on now - hunting and foraging taking turns, the other when the one
-		/// whose turn it is can't go or the village can't spare the vikings for it (see Spared)
+		/// whose turn it is can't go or the village can't spare the vikings for it (see Spared). A city goes on its
+		/// Hunters' and Foragers' quests instead (see CityGatherChoice), so it brings home only what its chests have room
+		/// for
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -827,6 +830,10 @@ namespace VikingVillages
 		/// <returns>The quest, or null when neither can go</returns>
 		private static Choice FoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
+			if (village.IsCity())
+			{
+				return(CityGatherChoice(village, book, holdings));
+			}
 			QuestKind kind = (village.Zdo.GetBool(LastHuntKey) ? QuestKind.Forage : QuestKind.Hunt);
 			return(Spared(village, Possible(book, holdings, kind, "", 0)) ?? Spared(village, Possible(book, holdings, ((kind == QuestKind.Hunt) ? QuestKind.Forage : QuestKind.Hunt), "", 0)));
 		}
@@ -1193,7 +1200,9 @@ namespace VikingVillages
 			// Food that keeps running short goes for more, even while its vikings find some around it to keep up with
 			bool gone = (foodLow && !trapped && VillageLife.FoodGone(village));
 			bool shortLong = (foodLow && !trapped && !gone && VillageLife.FoodShortLong(village));
-			if (foodLow && (trapped || gone || shortLong))
+			// A city's low food is its meals, and its Hunters' and Foragers' quests are picked ahead of its goal (see
+			// CityGatherChoice)
+			if (foodLow && !village.IsCity() && (trapped || gone || shortLong))
 			{
 				string why = (shortLong ? "its chests short of food for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" : "");
 				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
