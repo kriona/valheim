@@ -2695,6 +2695,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city viking outside its range is left to cross that ground only while its job walked it lately
+		/// toward a spot within its range, like from one farm to the other
+		/// </summary>
+		[Fact]
+		public void AJobsWalkCrossesGroundOutsideItsRange()
+		{
+			Assert.True(VillageLife.CrossesOnItsWay(0f, true));
+			Assert.True(VillageLife.CrossesOnItsWay(1f, true));
+			Assert.False(VillageLife.CrossesOnItsWay(1.5f, true));
+			Assert.False(VillageLife.CrossesOnItsWay(-1f, true));
+			Assert.False(VillageLife.CrossesOnItsWay(0f, false));
+		}
+
+		/// <summary>
 		/// Checks that an item's durability is worked out as a share of its most, and that an item with none counts as
 		/// unworn, so it's never taken for repairs
 		/// </summary>

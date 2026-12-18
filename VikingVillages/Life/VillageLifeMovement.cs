@@ -1144,6 +1144,15 @@ namespace VikingVillages
 		private bool cityRefused;
 
 		/// <summary>
+		/// The spot a city viking's job last walked it toward past the city range check (see CityRefuses), the job, and
+		/// when, by Time.time - so it isn't walked back while its way there crosses ground outside its range, like the
+		/// ground between two farms (see JobCrossing)
+		/// </summary>
+		private Vector3 jobWalkTarget;
+		private Job jobWalkFor;
+		private float jobWalkAt = -1f;
+
+		/// <summary>
 		/// Walks the viking toward a spot for Go, which times it for the test log's PerfLog
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -1175,6 +1184,9 @@ namespace VikingVillages
 				return(true);
 			}
 			cityRefusals = 0;
+			jobWalkTarget = target;
+			jobWalkFor = job;
+			jobWalkAt = Time.time;
 			long gateStart = PerfLog.Start();
 			bool calling = CallAtGate(dt, target, out bool gateCallGaveUp);
 			PerfLog.End(PerfLog.LifeGroup, "city gate call", gateStart);

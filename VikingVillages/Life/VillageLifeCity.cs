@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -687,8 +688,76 @@ namespace VikingVillages
 		private const float CityReturnRetryWait = 10f;
 
 		/// <summary>
+		/// How recently a city viking's job has to have walked it toward a spot within its range for it to be crossing
+		/// ground outside its range on the way there, in seconds (see JobCrossing)
+		/// </summary>
+		private const float JobWalkRecent = 1f;
+
+		/// <summary>
+		/// For the log, the job the viking was last let cross ground outside its range for, so each job is counted once
+		/// (see JobCrossing), and what its job was doing as it was walked back (see LogLongCityReturn)
+		/// </summary>
+		private Job crossingCounted;
+		private string cityReturnJobWalk;
+
+		/// <summary>
+		/// Checks whether a viking outside its range is only crossing that ground on its way somewhere within it - its job
+		/// walked it toward the spot lately, and the spot is within its range
+		/// </summary>
+		/// <param name="walkedAgo">How long ago its job last walked it toward the spot, in seconds, or below 0 when it
+		/// hasn't</param>
+		/// <param name="targetAllowed">Whether the spot is within its range</param>
+		/// <returns>True when it's crossing</returns>
+		internal static bool CrossesOnItsWay(float walkedAgo, bool targetAllowed)
+		{
+			return(targetAllowed && walkedAgo >= 0f && walkedAgo <= JobWalkRecent);
+		}
+
+		/// <summary>
+		/// Checks whether the viking's job is walking it toward a spot within its range (see CrossesOnItsWay), like a
+		/// Farmer crossing from one of the city's farms to the other, so it isn't walked back - counting each job let
+		/// across for the test log
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool JobCrossing()
+		{
+			if (job == null || jobWalkFor != job || !CrossesOnItsWay(Time.time - jobWalkAt, CityRange.Allows(village, CityRangeNow(), jobWalkTarget)))
+			{
+				return(false);
+			}
+			if (crossingCounted != job)
+			{
+				crossingCounted = job;
+				TestLog.Count("Job walks let across ground outside where its profession keeps it, by job", LogJobName());
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Notes what the viking's job was doing as it's walked back - walking it toward a spot outside its range, or
+		/// nowhere - counting it for the test log, and keeping it for the walk back's line (see LogLongCityReturn)
+		/// </summary>
+		private void NoteCityReturnJob()
+		{
+			cityReturnJobWalk = null;
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			bool walking = (job != null && jobWalkFor == job && Time.time - jobWalkAt <= JobWalkRecent);
+			TestLog.Count("Walked back from outside where its profession keeps it, by job", LogJobName() + ((job == null) ? "" : (walking ? ", walking to a spot outside its range" : ", not walking")));
+			if (job == null)
+			{
+				cityReturnJobWalk = "with no job";
+				return;
+			}
+			cityReturnJobWalk = "from its job, " + job.Describe() + (walking ? ", which was walking it to " + Coords.Of(jobWalkTarget, "F1") + ", outside its range" : ", which wasn't walking it anywhere");
+		}
+
+		/// <summary>
 		/// Walks a city viking back home once it finds itself outside where its profession keeps it - after a fight, or
-		/// coming home from a quest - unless it's at a job that takes it anywhere (see CityFreeJob)
+		/// coming home from a quest - unless it's at a job that takes it anywhere (see CityFreeJob), or its job is only
+		/// walking it across that ground to a spot within its range (see JobCrossing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it walks back, so nothing else is done</returns>
@@ -706,10 +775,11 @@ namespace VikingVillages
 					return(false);
 				}
 				nextCityRangeCheck = Time.time + CityRangeCheckInterval;
-				if (CityRange.Allows(village, CityRangeNow(), transform.position))
+				if (CityRange.Allows(village, CityRangeNow(), transform.position) || JobCrossing())
 				{
 					return(false);
 				}
+				NoteCityReturnJob();
 				Interrupt("outside where its profession keeps it");
 				cityReturning = true;
 				cityReturnTo = CityReturnSpot();

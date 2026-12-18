@@ -562,7 +562,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes a city viking that has been walking back into where its profession keeps it for CityReturnNoteAfter
-		/// seconds - where it set off from and heads, what moves it, how long it has got no nearer, whether it waits at a
+		/// seconds - where it set off from and heads, the job it was walked back from and where that job was walking it
+		/// (see NoteCityReturnJob), what moves it, how long it has got no nearer, whether it waits at a
 		/// door, the vikings in its way ahead and who stands in the city's gateway nearest it - and counts it among the
 		/// troubles
 		/// </summary>
@@ -576,7 +577,7 @@ namespace VikingVillages
 			Vector3 position = transform.position;
 			string held = ((stuckSince > 0f) ? ", no nearer for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
 			string door = (VikingDoors.IsWaiting(humanoid) ? ", waiting at a door" : "");
-			Plugin.Log.LogInfo("Walk back: " + TestLog.Name(humanoid, "F1") + " has walked back toward where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s, from " + Coords.Of(cityReturnFrom, "F1") + " to " + Coords.Of(cityReturnTo, "F1") + ", " + Utils.DistanceXZ(position, cityReturnTo).ToString("F1") + "m away, moved by " + mover + held + door + " - " + DescribeInWayAhead(position) + "; " + DescribeGateway(position));
+			Plugin.Log.LogInfo("Walk back: " + TestLog.Name(humanoid, "F1") + " has walked back toward where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s, from " + Coords.Of(cityReturnFrom, "F1") + " to " + Coords.Of(cityReturnTo, "F1") + ", " + Utils.DistanceXZ(position, cityReturnTo).ToString("F1") + "m away, moved by " + mover + held + door + " - " + DescribeInWayAhead(position) + "; " + DescribeGateway(position) + ((cityReturnJobWalk != null) ? "; walked back " + cityReturnJobWalk : ""));
 		}
 
 		/// <summary>
