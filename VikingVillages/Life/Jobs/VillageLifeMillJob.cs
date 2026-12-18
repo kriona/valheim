@@ -41,14 +41,24 @@ namespace VikingVillages
 		private const float MillLeastShare = 0.5f;
 
 		/// <summary>
+		/// The bread dough a city's Baker bakes bread from, and how much barley flour a craft of it takes, read from the
+		/// game's recipe on first use, or -1 before it has been (see DoughFlour)
+		/// </summary>
+		private const string BreadDoughPrefab = "BreadDough";
+		private static int doughFlour = -1;
+
+		/// <summary>
 		/// Finds work at the village's Plains stations by day, one viking at each station - fuel for an oven running low,
 		/// then barley to grind or flax to spin while the chests want more of what they make (see MillWanted) than the
 		/// village's stations of the kind already have queued, and hold more of it than the fields hold back for planting
 		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
-		/// it (see MillLoadWorth)
+		/// it (see MillTripWorth). A city's Baker counts the flour a windmill holds ground toward it too, and takes that
+		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob)
 		/// </summary>
+		/// <param name="flourOnly">True to look only at the windmills, for a Baker short of flour to bake with (see
+		/// BakerShortOfFlour)</param>
 		/// <returns>The job, or null when there's nothing to do at them</returns>
-		private Job FindMillWork()
+		private Job FindMillWork(bool flourOnly = false)
 		{
 			if (Time.time < nextMillCheck || IsNight() || IsDusk())
 			{
@@ -60,12 +70,18 @@ namespace VikingVillages
 			{
 				return(fuel);
 			}
+			bool baker = IsCityBaker();
 			List<Container> chests = UsableChests();
 			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
-			mills.AddRange(VillageSmelters(SpinningWheelPrefab));
+			if (!flourOnly)
+			{
+				mills.AddRange(VillageSmelters(SpinningWheelPrefab));
+			}
 			Smelter best = null;
 			string bestFrom = null;
+			string bestMade = null;
 			int bestLoad = 0;
+			int bestWeight = 0;
 			float bestDistance = 0f;
 			foreach (Smelter mill in mills)
 			{
@@ -77,26 +93,32 @@ namespace VikingVillages
 					}
 					string from = conversion.m_from.gameObject.name;
 					int spare = Stored(from, chests) - FieldHeld(village, from);
-					int needed = MillLoad(MillWanted(conversion.m_to.gameObject.name, chests), QueuedFor(mills, from), spare, int.MaxValue);
+					string made = conversion.m_to.gameObject.name;
+					int wanted = MillWanted(made, chests);
+					int needed = MillLoad(wanted, QueuedFor(mills, from), spare, int.MaxValue);
 					int load = Mathf.Min(needed, mill.m_maxOre - mill.GetQueueSize());
+					bool takesOut = (baker && made == CityFlour);
+					int held = (takesOut ? MillHeldTaken(mill.GetProcessedQueueSize(), wanted) : 0);
 					int least = Mathf.Max(1, Mathf.CeilToInt(mill.m_maxOre * MillLeastShare));
-					if (!MillLoadWorth(load, needed, least) || !IsFree(mill.m_nview))
+					if (!MillTripWorth(load, needed, held, least) || !IsFree(mill.m_nview))
 					{
 						continue;
 					}
 					float distance = Vector3.Distance(mill.transform.position, transform.position);
-					if (best == null || load > bestLoad || (load == bestLoad && distance < bestDistance))
+					if (best == null || load + held > bestWeight || (load + held == bestWeight && distance < bestDistance))
 					{
 						best = mill;
 						bestFrom = from;
+						bestMade = (takesOut ? made : null);
 						bestLoad = load;
+						bestWeight = load + held;
 						bestDistance = distance;
 					}
 				}
 			}
 			if (best != null && ClaimObject(best.m_nview))
 			{
-				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0));
+				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0, bestMade));
 			}
 			return(null);
 		}
@@ -113,12 +135,121 @@ namespace VikingVillages
 			int queued = 0;
 			foreach (Smelter mill in mills)
 			{
-				if (mill.m_conversion.Exists((Smelter.ItemConversion conversion) => conversion.m_from != null && conversion.m_from.gameObject.name == from))
+				if (TakesIn(mill, from))
 				{
 					queued += mill.GetQueueSize();
 				}
 			}
 			return(queued);
+		}
+
+		/// <summary>
+		/// Checks whether a windmill or spinning wheel takes an item to grind or spin
+		/// </summary>
+		/// <param name="mill">The station</param>
+		/// <param name="from">The item's prefab name</param>
+		/// <returns>True when it does</returns>
+		private static bool TakesIn(Smelter mill, string from)
+		{
+			foreach (Smelter.ItemConversion conversion in mill.m_conversion)
+			{
+				if (conversion.m_from != null && conversion.m_from.gameObject.name == from)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a trip to a windmill or spinning wheel is worth it - for its load (see MillLoadWorth), or for a
+		/// city's Baker, for what it puts in and the flour the windmill holds ground, which the Baker takes out, coming to
+		/// at least the least a trip fills
+		/// </summary>
+		/// <param name="load">How many it would put in</param>
+		/// <param name="needed">How many the chests want ground or spun and have to spare (see MillLoad)</param>
+		/// <param name="held">How much the station holds ground that the viking takes out - 0 for any but the Baker</param>
+		/// <param name="least">The least a trip fills</param>
+		/// <returns>True when it's worth it</returns>
+		internal static bool MillTripWorth(int load, int needed, int held, int least)
+		{
+			return(MillLoadWorth(load, needed, least) || (held > 0 && load + held >= least));
+		}
+
+		/// <summary>
+		/// Works out how much of what a windmill holds ground a city's Baker counts toward a trip to it - no more than the
+		/// chests want, since what they have no room for would be left lying
+		/// </summary>
+		/// <param name="held">How much the windmill holds ground</param>
+		/// <param name="wanted">How many more the chests want (see MillWanted)</param>
+		/// <returns>How much, or 0</returns>
+		internal static int MillHeldTaken(int held, int wanted)
+		{
+			return(Mathf.Max(0, Mathf.Min(held, wanted)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a city's Baker
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool IsCityBaker()
+		{
+			return(village != null && village.IsCity() && nview != null && nview.IsValid() && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Baker);
+		}
+
+		/// <summary>
+		/// Checks whether a city's Baker goes to the windmills ahead of baking - when the chests hold too little flour for
+		/// a craft of bread dough and the Bakery's flour chest has room (see BakerMillsFirst). It's only worked out when
+		/// the viking would look at the windmills (see MillCheckInterval)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool BakerShortOfFlour()
+		{
+			if (Time.time < nextMillCheck || !IsCityBaker())
+			{
+				return(false);
+			}
+			List<Container> chests = UsableChests();
+			return(BakerMillsFirst(Stored(CityFlour, chests), DoughFlour(), RoleRoom(CityFlourChest, CityFlour, chests)));
+		}
+
+		/// <summary>
+		/// Works out whether a city's Baker goes to the windmills ahead of baking - with less flour in the chests than a
+		/// craft of bread dough takes, while the Bakery's flour chest has room
+		/// </summary>
+		/// <param name="flour">How much flour the chests hold</param>
+		/// <param name="perCraft">How much flour a craft of bread dough takes, 0 when it isn't known</param>
+		/// <param name="room">How much more flour the Bakery's flour chest takes, int.MaxValue when it isn't loaded</param>
+		/// <returns>True when it does</returns>
+		internal static bool BakerMillsFirst(int flour, int perCraft, int room)
+		{
+			return(perCraft > 0 && flour < perCraft && room > 0 && room != int.MaxValue);
+		}
+
+		/// <summary>
+		/// Gets how much barley flour a craft of bread dough takes, from the game's recipe - read once it's there
+		/// </summary>
+		/// <returns>How much, or 0 when the game has no recipe for it yet</returns>
+		private static int DoughFlour()
+		{
+			if (doughFlour >= 0)
+			{
+				return(doughFlour);
+			}
+			Recipe recipe = CraftRecipe(BreadDoughPrefab);
+			if (recipe == null)
+			{
+				return(0);
+			}
+			doughFlour = 0;
+			foreach (Piece.Requirement requirement in recipe.m_resources)
+			{
+				if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == CityFlour)
+				{
+					doughFlour += CraftAmount(requirement, 1);
+				}
+			}
+			return(doughFlour);
 		}
 
 		/// <summary>

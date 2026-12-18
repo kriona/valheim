@@ -245,9 +245,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a station's output point what it made may lie for the viking taking it out to pick it up, in
+		/// meters, how long it waits for what it emptied out to show up, and how long it keeps at picking it up, in seconds
+		/// </summary>
+		private const float MadePickRadius = 4f;
+		private const float MadeDropWait = 3f;
+		private const float MadePickTime = 20f;
+
+		/// <summary>
 		/// Smelting by day - taking the ore and fuel from the village's chests, walking to the smelter, which it has
 		/// claimed, and putting the fuel in, then the ore, a piece at a time, the way a player does. It smelts with what
-		/// it could get when the chests run out or it can carry no more, and what it doesn't put in goes back in a chest
+		/// it could get when the chests run out or it can carry no more, and what it doesn't put in goes back in a chest.
+		/// A viking taking out what the station makes - a city's Baker at a windmill - then empties out what it holds
+		/// made with its empty switch and picks up what lies at its output, carrying it as loot for the chests
 		/// </summary>
 		private class SmeltJob : Job
 		{
@@ -256,10 +266,13 @@ namespace VikingVillages
 			private readonly int oreCount;
 			private readonly string fuel;
 			private readonly int fuelCount;
+			private readonly string made;
 			private Container chest;
 			private bool fetching = true;
 			private int oreAdded;
 			private int fuelAdded;
+			private bool emptied;
+			private float pickUntil = -1f;
 			private float actAt = -1f;
 			private float feedAt;
 			private float nextRenew;
@@ -273,13 +286,15 @@ namespace VikingVillages
 			/// <param name="ores">How much ore</param>
 			/// <param name="fuelPrefab">The fuel it puts in, or null for a smelter that burns none</param>
 			/// <param name="fuels">How much fuel</param>
-			public SmeltJob(VillageLife owner, Smelter target, string orePrefab, int ores, string fuelPrefab, int fuels) : base(owner)
+			/// <param name="madePrefab">What the station makes, for a viking that takes it out afterwards, or null</param>
+			public SmeltJob(VillageLife owner, Smelter target, string orePrefab, int ores, string fuelPrefab, int fuels, string madePrefab = null) : base(owner)
 			{
 				smelter = target;
 				ore = orePrefab;
 				oreCount = ((orePrefab != null) ? ores : 0);
 				fuel = fuelPrefab;
 				fuelCount = ((fuelPrefab != null) ? fuels : 0);
+				made = madePrefab;
 			}
 
 			/// <summary>
@@ -293,18 +308,25 @@ namespace VikingVillages
 			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
-			/// <returns>What it smelts, and how much it has put in</returns>
+			/// <returns>What it smelts, and how much it has put in, or what it takes out</returns>
 			public override string Describe()
 			{
+				string at = ((smelter != null) ? Utils.GetPrefabName(smelter.gameObject) : "a smelter no longer loaded");
+				if (pickUntil >= 0f)
+				{
+					return("Taking " + made + " out of " + at);
+				}
 				string what = ((ore != null) ? oreAdded + "/" + oreCount + " " + ore : fuelAdded + "/" + fuelCount + " " + fuel);
-				return("Smelting " + what + " at " + ((smelter != null) ? Utils.GetPrefabName(smelter.gameObject) : "a smelter no longer loaded"));
+				return("Smelting " + what + " at " + at);
 			}
 
 			/// <summary>
-			/// Fetches the ore and fuel, then walks to the smelter and puts them in
+			/// Fetches the ore and fuel, then walks to the smelter and puts them in, then for a viking taking out what it
+			/// makes, empties it out and picks that up (see EmptyOut and PickUpMade)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has put in all it carries, or can't get to the smelter, or it's dusk</returns>
+			/// <returns>True once it has put in all it carries and taken out what it was to, or can't get to the smelter, or
+			/// it's dusk</returns>
 			public override bool Tick(float dt)
 			{
 				if (IsNight() || IsDusk() || smelter == null || smelter.m_nview == null || !smelter.m_nview.IsValid())
@@ -328,7 +350,11 @@ namespace VikingVillages
 				bool oreLeft = (ore != null && oreAdded < oreCount && life.CarriedCraft(ore) > 0);
 				if (!fuelLeft && !oreLeft)
 				{
-					return(true);
+					if (made == null)
+					{
+						return(true);
+					}
+					return(emptied ? PickUpMade(dt) : EmptyOut(dt));
 				}
 				Vector3 spot = ((smelter.m_addOreSwitch != null) ? smelter.m_addOreSwitch.transform.position : smelter.transform.position);
 				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
@@ -371,6 +397,120 @@ namespace VikingVillages
 					TestLog.Count("Work done", "ore put in smelters", added);
 				}
 				return(false);
+			}
+
+			/// <summary>
+			/// Walks to the station's empty switch and uses it, the way a player does, to have it drop what it holds made at
+			/// its output - when it has a switch and holds any
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True when it can't get to the switch</returns>
+			private bool EmptyOut(float dt)
+			{
+				if (smelter.m_emptyOreSwitch == null || smelter.GetProcessedQueueSize() <= 0)
+				{
+					emptied = true;
+					pickUntil = Time.time;
+					return(false);
+				}
+				Vector3 spot = smelter.m_emptyOreSwitch.transform.position;
+				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
+				{
+					life.Go(dt, spot, SmelterReach, false);
+					return(life.moveFailed);
+				}
+				life.Face(spot);
+				if (Time.time < feedAt)
+				{
+					return(false);
+				}
+				feedAt = Time.time + FeedInterval;
+				VikingPoses.Interact(life.humanoid);
+				smelter.m_nview.InvokeRPC("RPC_EmptyProcessed");
+				emptied = true;
+				pickUntil = Time.time + MadeDropWait;
+				return(false);
+			}
+
+			/// <summary>
+			/// Picks up what the station made lying at its output, one item after another, carrying it as loot for the
+			/// chests - waiting MadeDropWait for what it emptied out to show up, and giving up MadePickTime after that
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once there's none left to pick up, or it has kept at it long enough</returns>
+			private bool PickUpMade(float dt)
+			{
+				ZNetView drop = NearestMade();
+				if (drop == null)
+				{
+					return(Time.time >= pickUntil);
+				}
+				if (Time.time >= pickUntil + MadePickTime)
+				{
+					return(true);
+				}
+				Vector3 at = drop.transform.position;
+				if (Utils.DistanceXZ(at, life.transform.position) > PickReach)
+				{
+					life.Go(dt, at, PickReach, false);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(drop);
+					}
+					return(false);
+				}
+				life.Face(at);
+				if (Time.time < feedAt)
+				{
+					return(false);
+				}
+				feedAt = Time.time + FeedInterval;
+				if (!OwnItem(drop))
+				{
+					RequestItem(drop);
+					return(false);
+				}
+				VikingPoses.Interact(life.humanoid);
+				// Left lying when the chests have no room for it or the viking can carry no more
+				if (!life.PickUpDrop(drop, "Looted", true, life.PutsAnywhere()))
+				{
+					life.Avoid(drop);
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Finds the nearest of what the station made lying within MadePickRadius of its output, leaving out what the
+			/// viking is leaving alone and what another viking has claimed to pick up
+			/// </summary>
+			/// <returns>The item, or null when there's none</returns>
+			private ZNetView NearestMade()
+			{
+				Vector3 output = ((smelter.m_outputPoint != null) ? smelter.m_outputPoint.position : smelter.transform.position);
+				ZNetView nearest = null;
+				float nearestDistance = MadePickRadius;
+				foreach (ItemDrop drop in LoadedDrops())
+				{
+					ZNetView view = ((drop != null) ? drop.m_nview : null);
+					if (view == null || !view.IsValid())
+					{
+						continue;
+					}
+					float distance = Vector3.Distance(view.transform.position, output);
+					if (distance > nearestDistance || drop.m_itemData == null || drop.m_itemData.m_dropPrefab == null || drop.m_itemData.m_dropPrefab.name != made || !IsKillDrop(view))
+					{
+						continue;
+					}
+					ZDOID id = view.GetZDO().m_uid;
+					if (life.Avoided(id) || life.ClaimedByOther(id))
+					{
+						continue;
+					}
+					nearest = view;
+					nearestDistance = distance;
+				}
+				return(nearest);
 			}
 
 			/// <summary>

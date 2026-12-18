@@ -66,6 +66,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, make mead bases and take the beehives' honey | Only a city's Brewer |
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
+| [Fetch flour](#grind-and-spin) | In a city, after cooking and before a meal, while the chests hold too little flour for a bread dough | Fill the windmills and take out the flour they've ground | Only a city's Baker |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a strength belt no PC Viking wants, and a circlet for a city's Jarl |
@@ -920,6 +921,7 @@ From the Plains on, every 20 seconds by day, one Viking at each station:
 
 1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
 2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, less what the windmills or spinning wheels already have in them, and put it in a piece at a time, the way they smelt. They go to the windmill or spinning wheel with room for the most, the nearest of those alike. A trip fills at least half of it, or else all the chests want - so a nearly full windmill waits rather than being topped up a few at a time. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with
+3. In a city, the Baker goes to the windmills right after cooking, ahead of making a meal, when the chests hold less flour than a bread dough takes, and otherwise in this job's turn, as the Farmers do. The Baker also counts the flour a windmill holds ground toward which one to go to. Once they've filled it, they empty it with its switch, the way a player does, and carry the flour to the Bakery's flour chest
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 

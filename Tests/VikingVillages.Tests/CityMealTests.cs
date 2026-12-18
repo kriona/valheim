@@ -4,8 +4,9 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
-	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad
-	/// and MillLoadWorth)
+	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad,
+	/// MillLoadWorth, MillTripWorth and MillHeldTaken), and when the Baker goes to the windmills ahead of baking (see
+	/// BakerMillsFirst)
 	/// </summary>
 	public class CityMealTests
 	{
@@ -120,6 +121,67 @@ namespace VikingVillages.Tests
 		public void MillLoadWorthTakesAFullEnoughLoad(int load, int needed, int least, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.MillLoadWorth(load, needed, least));
+		}
+
+		/// <summary>
+		/// Checks that a trip to a windmill is worth it for its load alone, or for a city's Baker for its load and the flour
+		/// the windmill holds ground coming to the least a trip fills, but not for a little of either
+		/// </summary>
+		/// <param name="load">How many it would put in</param>
+		/// <param name="needed">How many the chests want ground and have to spare</param>
+		/// <param name="held">How much the windmill holds ground that the viking takes out</param>
+		/// <param name="least">The least a trip fills</param>
+		/// <param name="expected">Whether it's worth it</param>
+		[Theory]
+		[InlineData(50, 1000, 0, 25, true)]
+		[InlineData(3, 1000, 0, 25, false)]
+		[InlineData(3, 1000, 30, 25, true)]
+		[InlineData(0, 0, 40, 25, true)]
+		[InlineData(0, 0, 24, 25, false)]
+		[InlineData(10, 1000, 15, 25, true)]
+		[InlineData(0, 0, 0, 25, false)]
+		public void MillTripWorthCountsTheFlourHeld(int load, int needed, int held, int least, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.MillTripWorth(load, needed, held, least));
+		}
+
+		/// <summary>
+		/// Checks that a city's Baker counts no more of the flour a windmill holds ground than the chests want, and none
+		/// when they want none
+		/// </summary>
+		/// <param name="held">How much the windmill holds ground</param>
+		/// <param name="wanted">How many more the chests want</param>
+		/// <param name="expected">How much counts</param>
+		[Theory]
+		[InlineData(30, 200, 30)]
+		[InlineData(30, 12, 12)]
+		[InlineData(30, 0, 0)]
+		[InlineData(30, -5, 0)]
+		[InlineData(0, 200, 0)]
+		public void MillHeldTakenGoesNoFurtherThanTheChestsWant(int held, int wanted, int expected)
+		{
+			Assert.Equal(expected, VillageLife.MillHeldTaken(held, wanted));
+		}
+
+		/// <summary>
+		/// Checks that a city's Baker goes to the windmills ahead of baking only with less flour than a craft of bread
+		/// dough takes while the Bakery's flour chest has room and is loaded, and not before the recipe is known
+		/// </summary>
+		/// <param name="flour">How much flour the chests hold</param>
+		/// <param name="perCraft">How much flour a craft of bread dough takes</param>
+		/// <param name="room">How much more flour the Bakery's flour chest takes</param>
+		/// <param name="expected">Whether the Baker goes</param>
+		[Theory]
+		[InlineData(0, 10, 1200, true)]
+		[InlineData(9, 10, 1200, true)]
+		[InlineData(10, 10, 1190, false)]
+		[InlineData(40, 10, 1160, false)]
+		[InlineData(5, 10, 0, false)]
+		[InlineData(5, 10, int.MaxValue, false)]
+		[InlineData(5, 0, 1200, false)]
+		public void BakerMillsFirstWithTooLittleFlourForADough(int flour, int perCraft, int room, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.BakerMillsFirst(flour, perCraft, room));
 		}
 	}
 }

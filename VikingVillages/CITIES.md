@@ -394,13 +394,13 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - Wakes up at 5:00 (fixed)
 - With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
-  - Go to the farm for barley and cloudberries
+  - Grind the barley at the farm's windmills and carry the flour to the barley flour chest - right after cooking when there's too little flour for a bread dough (see [Grind and Spin](JOBS.md#grind-and-spin) in JOBS.md)
   - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md) - putting nothing in the oven near the end of the shift that wouldn't be done before it ends
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
   - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
-- Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Collect Food From the Farmer, Deliver Food
-- With the food chests full, they still go to the farm for barley, until the barley flour chest is full too - then they stop going
+- Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Collect Food From the Farmer, Deliver Food
+- With the food chests full, they still go to the farm to grind barley, until the barley flour chest is full too - then they stop going
 - Bakery chests:
   - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
   - 1 chest of barley flour (from barley) - starts with 2 stacks
@@ -880,7 +880,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | --- | --- | --- |
 | Onions, onion seeds, barley | Farmhouse, Cookhouse | Farmers |
 | Flax | Farmhouse | Farmers |
-| Barley flour | Bakery | Farmers (grinding) |
+| Barley flour | Bakery | Baker and Farmers (grinding) |
 | Linen thread | Weaver Shop | Weaver (spinning) |
 | Cloudberries | Bakery | PC Forager |
 | Dandelions, raspberries | Brewery | NPC Foragers |

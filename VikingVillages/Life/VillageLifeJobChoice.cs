@@ -673,7 +673,8 @@ namespace VikingVillages
 		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then putting away loot it already carries, then loot lying around the
 		/// village to put in a chest - which a city's Chef and Baker leave to others in their work time - then for a
 		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
-		/// the raw food it carries or the chests hold at a cooking station, then a meal at the cauldron (see
+		/// the raw food it carries or the chests hold at a cooking station, then for a city's Baker short of flour the
+		/// windmills to fill and empty (see BakerShortOfFlour), then a meal at the cauldron (see
 		/// FindMealWork), then for a city's Brewer the fermenters, mead bases and a round of the beehives (see
 		/// FindBrewerHoneyWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
@@ -818,6 +819,14 @@ namespace VikingVillages
 			if (cook != null)
 			{
 				return(cook);
+			}
+			// A city's Baker short of flour for a craft of bread dough fills the windmills and takes out the flour they've
+			// ground before making meals, so the bread doesn't wait on the Farmers' grinding
+			Job flourRun = ((CityLets(CityChores.Chore.Mill) && BakerShortOfFlour()) ? NPCFirst(FindMillWork(true), "Mill") : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Baker's flour", start);
+			if (flourRun != null)
+			{
+				return(flourRun);
 			}
 			// Then a meal at the cauldron, from what the chests hold
 			bool makesMeals = CityLets(CityChores.Chore.Meal);
