@@ -476,9 +476,10 @@ def writeDayFood(foodDays):
 		print('- **Food:** no food day written for it')
 		return
 	for entry, groups in foodDays:
-		label, _, foodMade, foodBought, _, foodUsed, _, foodNet, rawMade, rawBought, _, rawUsed, _, rawNet, verdict, now = groups
+		label, _, foodMade, foodBought, _, foodUsed, _, foodNet, rawMade, rawBought, _, rawUsed, _, rawNet, verdict, without, now = groups
 		shown = (now if len(now) <= overview.exampleLength else now[:overview.exampleLength] + '...')
-		print('- **Food, ' + label + ':** ' + verdict + ' - food made ' + foodMade + ', bought ' + foodBought + ', used ' + foodUsed + ', own net ' + foodNet + '; raw made ' + rawMade + ', bought ' + rawBought + ', used ' + rawUsed + ', own net ' + rawNet + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + shown)
+		withoutText = ((', meals gone without ' + without) if without is not None else '')
+		print('- **Food, ' + label + ':** ' + verdict + ' - food made ' + foodMade + ', bought ' + foodBought + ', used ' + foodUsed + ', own net ' + foodNet + '; raw made ' + rawMade + ', bought ' + rawBought + ', used ' + rawUsed + ', own net ' + rawNet + withoutText + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + shown)
 
 
 def writeDayGold(goldDays):

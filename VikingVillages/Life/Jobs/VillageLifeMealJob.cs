@@ -206,6 +206,10 @@ namespace VikingVillages
 					bestFood = feeds;
 					continue;
 				}
+				if (city && plan == null && missing == CityFlour && (TestLog.On || Player.m_debugMode))
+				{
+					NoteFlourMiss(made, near != null, chests);
+				}
 				if (plan == null && missing != null && feeds > lackingFood)
 				{
 					lacking = prefab + " (no " + missing + ")";
@@ -409,12 +413,56 @@ namespace VikingVillages
 				}
 				string name = requirement.m_resItem.gameObject.name;
 				int held = FieldHeld(village, name);
-				if (held > 0 && Stored(name, chests) - CraftAmount(requirement, 1) < held)
+				if (held <= 0)
 				{
+					continue;
+				}
+				int stored = Stored(name, chests);
+				int perCraft = CraftAmount(requirement, 1);
+				if (stored - perCraft < held)
+				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						NoteHeldBack(recipe.m_item.gameObject.name, name, held, stored, perCraft);
+					}
 					return(name);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// The game day each food was last written up as held back by a village's fields, by the village's label and the
+		/// food (see NoteHeldBack)
+		/// </summary>
+		private static readonly Dictionary<string, int> heldBackDays = new Dictionary<string, int>();
+
+		/// <summary>
+		/// Writes to the log, once a game day for each food and village, that the fields hold a meal back - how much of
+		/// the ingredient they hold back, for how many spots that need planting with it, what the chests hold and what a
+		/// craft takes
+		/// </summary>
+		/// <param name="food">The prefab name of what the recipe makes</param>
+		/// <param name="ingredient">The prefab name of the ingredient held back</param>
+		/// <param name="held">How many of it the fields hold back</param>
+		/// <param name="stored">How many of it the chests hold</param>
+		/// <param name="perCraft">How many of it a craft takes</param>
+		private void NoteHeldBack(string food, string ingredient, int held, int stored, int perCraft)
+		{
+			if (EnvMan.instance == null)
+			{
+				return;
+			}
+			int today = EnvMan.instance.GetDay();
+			string label = TestLog.VillageLabel(village);
+			string key = label + "|" + food;
+			if (heldBackDays.TryGetValue(key, out int day) && day == today)
+			{
+				return;
+			}
+			heldBackDays[key] = today;
+			Plugin.Log.LogInfo("Held back: " + TestLog.Name(humanoid) + " makes no " + food + " at " + label + " - the fields hold back " + held + " " + ingredient + " for " + UnplantedFor(village, ingredient) + " spots that need planting, the chests hold " + stored + " and a craft takes " + perCraft);
+			TestLog.Count("Days the fields held a meal back, by food", food);
 		}
 
 		/// <summary>

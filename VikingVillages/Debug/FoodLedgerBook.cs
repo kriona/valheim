@@ -18,6 +18,23 @@ namespace VikingVillages
 		private readonly Dictionary<string, int> rawOut = new Dictionary<string, int>();
 
 		/// <summary>
+		/// How many meals the vikings went without for want of food (see VillageLife.NoteMealsWithout)
+		/// </summary>
+		public int GoneWithout { get; private set; }
+
+		/// <summary>
+		/// Notes meals the vikings went without for want of food
+		/// </summary>
+		/// <param name="meals">How many - nothing is noted for none</param>
+		public void AddGoneWithout(int meals)
+		{
+			if (meals > 0)
+			{
+				GoneWithout += meals;
+			}
+		}
+
+		/// <summary>
 		/// Notes food or raw food coming in or going out
 		/// </summary>
 		/// <param name="food">True for food, false for raw food</param>
@@ -40,7 +57,7 @@ namespace VikingVillages
 		/// <returns>True when nothing has</returns>
 		public bool Empty()
 		{
-			return(foodIn.Count == 0 && foodOut.Count == 0 && rawIn.Count == 0 && rawOut.Count == 0);
+			return(foodIn.Count == 0 && foodOut.Count == 0 && rawIn.Count == 0 && rawOut.Count == 0 && GoneWithout == 0);
 		}
 
 		/// <summary>
@@ -83,24 +100,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Judges whether the village kept itself fed - self-sustaining when its own work brought in at least as much
-		/// food and raw food as it used up, kept up by buying when what it bought made up the rest, and otherwise drawing
-		/// down its stores of whichever fell short
+		/// Judges whether the village kept itself fed (see Judge)
 		/// </summary>
-		/// <returns>"self-sustaining", "kept up by buying", or like "drawing down its food"</returns>
+		/// <returns>"self-sustaining", "kept up by buying", "going without meals", or like "drawing down its food"</returns>
 		public string Verdict()
 		{
 			int food = Sum(foodIn, MadeFlows) - Sum(foodOut, UsedFlows);
 			int raw = Sum(rawIn, MadeFlows) - Sum(rawOut, UsedFlows);
+			return(Judge(food, raw, food + Sum(foodIn, BoughtFlows), raw + Sum(rawIn, BoughtFlows), GoneWithout));
+		}
+
+		/// <summary>
+		/// Judges whether a village kept itself fed - self-sustaining when its own work brought in at least as much food
+		/// and raw food as it used up, kept up by buying when what it bought made up the rest, and otherwise drawing down
+		/// its stores of whichever fell short. A village whose vikings went without meals is never judged self-sustaining
+		/// or kept up by buying, since it used up less only by eating less
+		/// </summary>
+		/// <param name="food">The food its own work brought in less what it used up</param>
+		/// <param name="raw">The raw food its own work brought in less what it used up</param>
+		/// <param name="foodBought">The food its own work and buying brought in less what it used up</param>
+		/// <param name="rawBought">The raw food its own work and buying brought in less what it used up</param>
+		/// <param name="goneWithout">How many meals its vikings went without for want of food</param>
+		/// <returns>"self-sustaining", "kept up by buying", "going without meals", or like "drawing down its food"</returns>
+		internal static string Judge(int food, int raw, int foodBought, int rawBought, int goneWithout)
+		{
 			if (food >= 0 && raw >= 0)
 			{
-				return("self-sustaining");
+				return((goneWithout > 0) ? "going without meals" : "self-sustaining");
 			}
-			int foodBought = food + Sum(foodIn, BoughtFlows);
-			int rawBought = raw + Sum(rawIn, BoughtFlows);
 			if (foodBought >= 0 && rawBought >= 0)
 			{
-				return("kept up by buying");
+				return((goneWithout > 0) ? "going without meals" : "kept up by buying");
 			}
 			if (foodBought < 0 && rawBought < 0)
 			{
@@ -160,6 +190,7 @@ namespace VikingVillages
 			foodOut.Clear();
 			rawIn.Clear();
 			rawOut.Clear();
+			GoneWithout = 0;
 		}
 
 		/// <summary>

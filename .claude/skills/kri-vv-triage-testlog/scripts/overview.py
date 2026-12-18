@@ -99,8 +99,9 @@ workdayNotMade = ('at work', 'finished', 'stopped', 'other time', 'restocked')
 
 # Whether a village kept itself fed over a game day, like "Food day: the village at (5238 1639 31) on day 42 - food
 # made 30, bought 0, other in 2, used 28, other out 0, own net +2; raw made 10, bought 0, other in 0, used 14, other out
-# 0, own net -4 - drawing down its raw food | food now: ..."
-foodDayPattern = re.compile(r'^Food day: (.+?) on day (\d+) - food made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+); raw made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+) - (.+?) \| food now: (.*)$')
+# 0, own net -4 - drawing down its raw food | meals gone without: 0 | food now: ..." - a run from an older build leaves
+# out the meals gone without
+foodDayPattern = re.compile(r'^Food day: (.+?) on day (\d+) - food made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+); raw made (\d+), bought (\d+), other in (\d+), used (\d+), other out (\d+), own net ([+-]?\d+) - (.+?) \| (?:meals gone without: (\d+) \| )?food now: (.*)$')
 
 # A village's coins over a game day, like "Gold day: Hvitstad at (5238 1639 31) on day 42 - in 1200, out 300, net
 # +900 | coins now 1500, +900 since the last count, not noted 0"
@@ -1252,13 +1253,13 @@ def printFoodDays(entries):
 		return
 	for label, days in villages.items():
 		print(label)
-		print('day | food made | food bought | food used | food own net | raw made | raw bought | raw used | raw own net | verdict | food as the next day began')
+		print('day | food made | food bought | food used | food own net | raw made | raw bought | raw used | raw own net | meals gone without | verdict | food as the next day began')
 		verdicts = collections.Counter()
 		for entry, groups in days:
-			_, day, foodMade, foodBought, _, foodUsed, _, foodNet, rawMade, rawBought, _, rawUsed, _, rawNet, verdict, now = groups
+			_, day, foodMade, foodBought, _, foodUsed, _, foodNet, rawMade, rawBought, _, rawUsed, _, rawNet, verdict, without, now = groups
 			verdicts[verdict] += 1
 			shown = (now if len(now) <= exampleLength else now[:exampleLength] + '...')
-			print(' | '.join((day, foodMade, foodBought, foodUsed, foodNet, rawMade, rawBought, rawUsed, rawNet, verdict, shown)))
+			print(' | '.join((day, foodMade, foodBought, foodUsed, foodNet, rawMade, rawBought, rawUsed, rawNet, (without or '?'), verdict, shown)))
 		print('Days by verdict: ' + counted(verdicts, len(verdicts)))
 		print()
 

@@ -1877,6 +1877,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking finding no food counts each free place once, a place freed later as one more, a place it
+		/// found food for as none, and a place filled and freed again as another
+		/// </summary>
+		[Fact]
+		public void MealsGoneWithoutCountEachFreePlaceOnce()
+		{
+			int noted = 0;
+			Assert.Equal(0, VillageLife.MealsGoneWithout(0, false, ref noted));
+			Assert.Equal(1, VillageLife.MealsGoneWithout(1, false, ref noted));
+			Assert.Equal(0, VillageLife.MealsGoneWithout(1, false, ref noted));
+			Assert.Equal(1, VillageLife.MealsGoneWithout(2, false, ref noted));
+			Assert.Equal(2, noted);
+			Assert.Equal(0, VillageLife.MealsGoneWithout(3, true, ref noted));
+			Assert.Equal(2, noted);
+			Assert.Equal(0, VillageLife.MealsGoneWithout(1, false, ref noted));
+			Assert.Equal(1, noted);
+			Assert.Equal(1, VillageLife.MealsGoneWithout(2, false, ref noted));
+			Assert.Equal(0, VillageLife.MealsGoneWithout(0, true, ref noted));
+			Assert.Equal(0, noted);
+			Assert.Equal(3, VillageLife.MealsGoneWithout(3, false, ref noted));
+		}
+
+		/// <summary>
 		/// Checks that the food the vikings may eat leaves out what the fields hold back of each kind, counting the rest
 		/// of a kind the chests hold more of, and nothing of a kind they hold less of
 		/// </summary>

@@ -595,6 +595,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// For the test log, how many of the viking's free places for a food it has already been counted as going without
+		/// (see NoteMealsWithout)
+		/// </summary>
+		private int mealsWithout;
+
+		/// <summary>
+		/// For the test log, notes the meals the viking goes without for want of food as it looks to keep its foods up -
+		/// each place for a food that has come free and that it found no food to fill, counted once (see
+		/// MealsGoneWithout)
+		/// </summary>
+		/// <param name="found">True when it found food to eat</param>
+		private void NoteMealsWithout(bool found)
+		{
+			if (!TestLog.On)
+			{
+				return;
+			}
+			int missed = MealsGoneWithout(body.Food.FreePlaces(), found, ref mealsWithout);
+			if (missed > 0)
+			{
+				FoodLedger.GoneWithout(village, missed);
+			}
+		}
+
+		/// <summary>
+		/// Works out how many more meals a viking goes without as it looks to keep its foods up - none when it found food,
+		/// and otherwise each free place for a food it hasn't been counted as going without yet. A place filled since it
+		/// was counted is forgotten, so one that comes free again counts again
+		/// </summary>
+		/// <param name="free">How many places it has free for a food</param>
+		/// <param name="found">True when it found food to eat</param>
+		/// <param name="noted">How many of its free places it has been counted as going without, kept up to date</param>
+		/// <returns>How many more</returns>
+		internal static int MealsGoneWithout(int free, bool found, ref int noted)
+		{
+			noted = Mathf.Min(noted, Mathf.Max(0, free));
+			if (found || free <= noted)
+			{
+				return(0);
+			}
+			int missed = free - noted;
+			noted = free;
+			return(missed);
+		}
+
+		/// <summary>
 		/// Counts the food in the chests the vikings may eat - each kind's count less what the fields hold back of it,
 		/// never below none
 		/// </summary>

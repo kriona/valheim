@@ -227,6 +227,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// For the test log, counts a village's spots of the fields that need planting with something (see FieldLook.Empty)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="item">The prefab name of what they're planted with</param>
+		/// <returns>How many</returns>
+		private static int UnplantedFor(Village village, string item)
+		{
+			int count = 0;
+			foreach (FarmPlots.Spot spot in LookAtFields(village).Empty)
+			{
+				if (PlantCost(spot, out int _) == item)
+				{
+					count++;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
 		/// Checks whether the village's chests hold no more of a food than its fields hold back for planting (see
 		/// FieldHeld), so the vikings leave it for the fields rather than eat it or cook with it
 		/// </summary>

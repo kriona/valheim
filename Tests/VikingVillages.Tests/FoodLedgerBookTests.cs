@@ -125,5 +125,49 @@ namespace VikingVillages.Tests
 			Assert.Equal("drawing down its food", book.Verdict());
 			Assert.Equal("food made 20, bought 0, other in 0, used 263, other out 0, own net -243; raw made 456, bought 0, other in 0, used 30, other out 0, own net +426 - drawing down its food", book.DescribeSustain());
 		}
+
+		/// <summary>
+		/// Checks that a village whose vikings went without meals is never judged self-sustaining or kept up by buying,
+		/// while one drawing down its stores is still judged by what fell short
+		/// </summary>
+		/// <param name="food">The food its own work brought in less what it used up</param>
+		/// <param name="raw">The raw food its own work brought in less what it used up</param>
+		/// <param name="foodBought">The food with what it bought, less what it used up</param>
+		/// <param name="rawBought">The raw food with what it bought, less what it used up</param>
+		/// <param name="goneWithout">How many meals its vikings went without</param>
+		/// <param name="expected">The verdict</param>
+		[Theory]
+		[InlineData(2, 5, 2, 5, 0, "self-sustaining")]
+		[InlineData(2, 5, 2, 5, 12, "going without meals")]
+		[InlineData(0, 0, 0, 0, 1, "going without meals")]
+		[InlineData(-3, 5, 4, 5, 0, "kept up by buying")]
+		[InlineData(-3, 5, 4, 5, 7, "going without meals")]
+		[InlineData(-3, 5, -1, 5, 7, "drawing down its food")]
+		[InlineData(-3, -2, -1, -2, 7, "drawing down its food and raw food")]
+		public void GoingWithoutIsNeverSelfSustaining(int food, int raw, int foodBought, int rawBought, int goneWithout, string expected)
+		{
+			Assert.Equal(expected, FoodLedgerBook.Judge(food, raw, foodBought, rawBought, goneWithout));
+		}
+
+		/// <summary>
+		/// Checks that the meals gone without add up on the book, show in its verdict, and are forgotten with the rest
+		/// </summary>
+		[Fact]
+		public void MealsGoneWithoutAddUpAndClear()
+		{
+			FoodLedgerBook book = new FoodLedgerBook();
+			book.Add(true, true, "cooked", 10);
+			book.Add(true, false, "eaten", 4);
+			book.AddGoneWithout(2);
+			book.AddGoneWithout(0);
+			book.AddGoneWithout(3);
+			Assert.Equal(5, book.GoneWithout);
+			Assert.Equal("going without meals", book.Verdict());
+			book.Clear();
+			Assert.Equal(0, book.GoneWithout);
+			Assert.True(book.Empty());
+			book.AddGoneWithout(1);
+			Assert.False(book.Empty());
+		}
 	}
 }

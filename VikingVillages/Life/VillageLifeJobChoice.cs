@@ -458,6 +458,10 @@ namespace VikingVillages
 			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
 			{
 				Container pantry = FindFoodChest(!Wounded());
+				if (!Wounded())
+				{
+					NoteMealsWithout(pantry != null);
+				}
 				if (pantry != null)
 				{
 					return(new EatJob(this, pantry, !Wounded()));
@@ -594,13 +598,11 @@ namespace VikingVillages
 					return(new EatJob(this, pantry, false));
 				}
 			}
-			if (FoodToSpare())
+			Container topUp = (FoodToSpare() ? FindFoodChest(true) : null);
+			NoteMealsWithout(topUp != null);
+			if (topUp != null)
 			{
-				Container pantry = FindFoodChest(true);
-				if (pantry != null)
-				{
-					return(new EatJob(this, pantry, true));
-				}
+				return(new EatJob(this, topUp, true));
 			}
 			return(null);
 		}
@@ -651,9 +653,10 @@ namespace VikingVillages
 			// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each
 			// again once it has nearly run out, on the weakest food that does it good - otherwise the food is left for
 			// the wounded
-			if (Time.time >= eatAgainAt && FoodToSpare())
+			if (Time.time >= eatAgainAt)
 			{
-				Container pantry = FindFoodChest(true);
+				Container pantry = (FoodToSpare() ? FindFoodChest(true) : null);
+				NoteMealsWithout(pantry != null);
 				if (pantry != null)
 				{
 					return(new EatJob(this, pantry, true));

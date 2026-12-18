@@ -89,6 +89,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes meals a village's vikings went without for want of food, while a run is going
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="meals">How many</param>
+		public static void GoneWithout(Village village, int meals)
+		{
+			if (!TestLog.On || village == null || meals <= 0)
+			{
+				return;
+			}
+			BooksOf(village).Day.AddGoneWithout(meals);
+		}
+
+		/// <summary>
 		/// Notes food or raw food moving, while a run is going - leaving out anything else
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -178,8 +192,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what each village's food came in from and went out to over the day just ended, once a new game day
-		/// begins, then whether it kept itself fed (see FoodLedgerBook.DescribeSustain) with the food it has now (see
-		/// VillageLife.DescribeFood), and counts each village's net food and verdict for it
+		/// begins, then whether it kept itself fed (see FoodLedgerBook.DescribeSustain) with the meals its vikings went
+		/// without and the food it has now (see VillageLife.DescribeFood), and counts each village's net food, meals gone
+		/// without and verdict for it
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -209,7 +224,11 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo("Food flow on day " + day + " at " + found.Label + ": " + found.Day.Describe());
 				string stock = (loaded.TryGetValue(found, out Village village) ? TestLog.Flatten(VillageLife.DescribeFood(village)) : "not loaded");
-				Plugin.Log.LogInfo("Food day: " + found.Label + " on day " + day + " - " + found.Day.DescribeSustain() + " | food now: " + stock);
+				Plugin.Log.LogInfo("Food day: " + found.Label + " on day " + day + " - " + found.Day.DescribeSustain() + " | meals gone without: " + found.Day.GoneWithout + " | food now: " + stock);
+				if (found.Day.GoneWithout > 0)
+				{
+					TestLog.Count("Meals gone without, by village and day", found.Label + ", day " + day, found.Day.GoneWithout);
+				}
 				TestLog.Count("Food, net by village and day", found.Label + ", day " + day, found.Day.Net(true));
 				TestLog.Count("Food days, by village and verdict", found.Label + ", " + found.Day.Verdict());
 				found.Day.Clear();

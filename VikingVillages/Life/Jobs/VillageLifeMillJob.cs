@@ -227,6 +227,61 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// For the log, the game hour a city's viking last wrote up a meal it couldn't make for want of flour, counted from
+		/// the first day's (see NoteFlourMiss), or -1 before it has
+		/// </summary>
+		private int flourMissHour = -1;
+
+		/// <summary>
+		/// Writes to the log, once a game hour, that a city's viking couldn't make a meal for want of flour - the flour in
+		/// the chests it may use and in the Bakery's flour chest, what the windmills hold ground and have queued, and the
+		/// flour lying in the city
+		/// </summary>
+		/// <param name="food">The prefab name of the food it couldn't make</param>
+		/// <param name="near">True when it looked only in the chests by its cooking stations</param>
+		/// <param name="chests">The village's chests it may use</param>
+		private void NoteFlourMiss(string food, bool near, List<Container> chests)
+		{
+			if (EnvMan.instance == null)
+			{
+				return;
+			}
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (hour == flourMissHour)
+			{
+				return;
+			}
+			flourMissHour = hour;
+			string bakery = "not loaded";
+			foreach (Container chest in VillageChests(village))
+			{
+				if (CityChests.RoleNameOf(chest) == CityFlourChest)
+				{
+					bakery = CityChests.Held(chest, CityFlour).ToString();
+					break;
+				}
+			}
+			int ground = 0;
+			int queued = 0;
+			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
+			foreach (Smelter mill in mills)
+			{
+				ground += mill.GetProcessedQueueSize();
+				queued += mill.GetQueueSize();
+			}
+			int lying = 0;
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && drop.m_itemData.m_dropPrefab.name == CityFlour && village.Contains(drop.transform.position))
+				{
+					lying += drop.m_itemData.m_stack;
+				}
+			}
+			Plugin.Log.LogInfo("Flour: " + TestLog.Name(humanoid) + " makes no " + food + (near ? " from the chests by its cooking stations" : "") + " for want of " + CityFlour + " - the chests it may use hold " + Stored(CityFlour, chests) + ", the Bakery's flour chest " + bakery + ", " + mills.Count + " windmills hold " + ground + " ground and " + queued + " barley queued, and " + lying + " lies in the city");
+			TestLog.Count("Meals not made for want of flour, by food", food);
+		}
+
+		/// <summary>
 		/// Gets how much barley flour a craft of bread dough takes, from the game's recipe - read once it's there
 		/// </summary>
 		/// <returns>How much, or 0 when the game has no recipe for it yet</returns>

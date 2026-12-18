@@ -184,6 +184,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the places the viking has free for another food, out of MaxMeals
+		/// </summary>
+		/// <returns>How many</returns>
+		public int FreePlaces()
+		{
+			if (viking.m_nview == null || !viking.m_nview.IsValid())
+			{
+				return(0);
+			}
+			return(Mathf.Max(0, MaxMeals - ReadShared(viking.m_nview.GetZDO()).Count));
+		}
+
+		/// <summary>
 		/// Checks whether the viking eats a stamina food to keep its foods up - one that fits beside its others, eaten
 		/// again once it has nearly run out (see TopUpShare), or once it wouldn't last as long as it has to (see
 		/// AgainShare), whatever it does for its max health, the way an NPC viking keeps its foods up (see
