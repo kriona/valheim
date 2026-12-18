@@ -255,8 +255,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a traveler with nothing to fight take up the enemy its animal fights, however far off - a monster or the
-		/// like, since one angry at a player is so already (see TravelerPet)
+		/// Has a traveler with nothing to fight take up the enemy its animal fights, however far off from it - a monster
+		/// or the like, since one angry at a player is so already (see TravelerPet) - unless it's one the traveler lets
+		/// go of (see LetGoReasonFor), like one past its leash or at night outside the walls of a city it's inside
 		/// </summary>
 		/// <param name="zdo">The traveler's ZDO</param>
 		private void TakeUpPetFight(ZDO zdo)
@@ -267,7 +268,7 @@ namespace VikingVillages
 			}
 			TravelerPet pet = TravelerPet.Of(TravelerPets.PetOf(zdo));
 			Character enemy = ((pet != null && !pet.Orphaned()) ? pet.Target() : null);
-			if (enemy != null && !enemy.IsPlayer() && BaseAI.IsEnemy(humanoid, enemy))
+			if (enemy != null && !enemy.IsPlayer() && BaseAI.IsEnemy(humanoid, enemy) && !LetsGoOfTarget(enemy))
 			{
 				ai.m_targetCreature = enemy;
 				ai.SetAlerted(true);

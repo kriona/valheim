@@ -1152,7 +1152,7 @@ The first time a traveler and one of the village's Vikings talk, whoever starts 
 
 A traveler who came on a lox, asksvin or moose arrives riding it, sitting in its saddle while it carries them in, and gets off once it's inside the village - or to fight, with an enemy within 15 meters. One who came with a valkyrie arrives on her back as she flies them in from farther out, and gets off once she's landed with them just outside the village's edge - or, with an enemy within 15 meters, once she's landed where she is, to fight. While they ride, they do nothing else.
 
-Whatever their job, with nothing to fight they take up whatever their animal is fighting, however far off.
+Whatever their job, with nothing to fight they take up whatever their animal is fighting, however far off. They leave it to their animal when it's farther past the village's edge than they'd follow an enemy, or at night outside the walls of a city they're inside.
 
 ### Dvergr Travelers
 

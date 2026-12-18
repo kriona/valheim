@@ -258,13 +258,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets an enemy the viking has picked that's too far past the village's edge to go after - beyond its
-		/// leash, beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that
-		/// throws vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - one out in water
-		/// too deep to fight it in (see OutOfReach), and the village's livestock unless it's the animal the viking is
-		/// slaughtering - one no game runs (see RunByNobody), which it could neither hurt nor reach without standing
-		/// frozen beside it - and at night one outside the walls of a city the viking is inside on the ground (see
-		/// DropsOutsideTarget)
+		/// Why a viking lets go of an enemy (see LetGoReasonFor) - it keeps it, no game runs it, it's the village's
+		/// livestock, it's outside a city's walls at night, or it's past the viking's leash or out of its reach
+		/// </summary>
+		private enum LetGoReason
+		{
+			Kept,
+			RunByNobody,
+			Livestock,
+			OutsideAtNight,
+			OutOfReach
+		}
+
+		/// <summary>
+		/// Forgets an enemy the viking has picked that it lets go of (see LetGoReasonFor)
 		/// </summary>
 		public void LeashTarget()
 		{
@@ -273,7 +280,12 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (RunByNobody(target))
+			LetGoReason reason = LetGoReasonFor(target);
+			if (reason == LetGoReason.Kept)
+			{
+				return;
+			}
+			if (reason == LetGoReason.RunByNobody)
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
@@ -284,20 +296,12 @@ namespace VikingVillages
 				{
 					grudge = null;
 				}
-				ai.m_targetCreature = null;
-				return;
 			}
-			if (FarmSpawns.IsLivestock(target) && !Hunts(humanoid, target))
-			{
-				ai.m_targetCreature = null;
-				return;
-			}
-			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
-			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position), distance, ai.m_timeSinceHurt))
+			else if (reason == LetGoReason.OutsideAtNight)
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + distance.ToString("F0") + "m off outside the city's walls at night - it's inside them on the ground, leaving it to those up on the walls");
+					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + Utils.DistanceXZ(target.transform.position, transform.position).ToString("F0") + "m off outside the city's walls at night - it's inside them on the ground, leaving it to those up on the walls");
 					TestLog.Count("Enemies left outside a city's walls at night", "held as a target");
 				}
 				if (grudge == target)
@@ -306,13 +310,51 @@ namespace VikingVillages
 				}
 				EndHoldOff();
 				EndCover();
-				ai.m_targetCreature = null;
-				return;
+			}
+			ai.m_targetCreature = null;
+		}
+
+		/// <summary>
+		/// Works out whether the viking lets go of an enemy, and why - one no game runs (see RunByNobody), which it
+		/// could neither hurt nor reach without standing frozen beside it, the village's livestock unless it's the
+		/// animal the viking is slaughtering, at night one outside the walls of a city the viking is inside on the
+		/// ground (see DropsOutsideTarget), and one too far past the village's edge to go after - beyond its leash,
+		/// beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that throws
+		/// vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - or out in water too deep
+		/// to fight it in (see OutOfReach)
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>Why it lets go of it, or Kept when it doesn't</returns>
+		private LetGoReason LetGoReasonFor(Character target)
+		{
+			if (RunByNobody(target))
+			{
+				return(LetGoReason.RunByNobody);
+			}
+			if (FarmSpawns.IsLivestock(target) && !Hunts(humanoid, target))
+			{
+				return(LetGoReason.Livestock);
+			}
+			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
+			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position), distance, ai.m_timeSinceHurt))
+			{
+				return(LetGoReason.OutsideAtNight);
 			}
 			if (!FollowsPastEdge(target, HoldsGrudge(target)) || OutOfReach(target))
 			{
-				ai.m_targetCreature = null;
+				return(LetGoReason.OutOfReach);
 			}
+			return(LetGoReason.Kept);
+		}
+
+		/// <summary>
+		/// Checks whether the viking would let go of an enemy as soon as it took it up (see LetGoReasonFor)
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it would</returns>
+		private bool LetsGoOfTarget(Character target)
+		{
+			return(village != null && LetGoReasonFor(target) != LetGoReason.Kept);
 		}
 
 		/// <summary>
