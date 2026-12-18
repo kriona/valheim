@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -219,15 +220,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a kill command spares a creature, while the local player's PvP is off - a PC viking or one of a
-		/// Dvergr envoy that isn't angry at players, or a village's training dummy
+		/// Checks whether a kill command the local player runs spares a creature (see the other Spares)
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it spares it</returns>
 		public static bool Spares(Character character)
 		{
 			Player player = Player.m_localPlayer;
-			if (character == null || (player != null && player.IsPVPEnabled()))
+			return(Spares(character, (player != null && player.IsPVPEnabled())));
+		}
+
+		/// <summary>
+		/// Checks whether a kill command spares a creature, while the PvP of the player running it is off - a PC viking or
+		/// one of a Dvergr envoy that isn't angry at players, or a village's training dummy
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <param name="pvp">Whether the player running the command has PvP on</param>
+		/// <returns>True when it spares it</returns>
+		public static bool Spares(Character character, bool pvp)
+		{
+			if (character == null || pvp)
 			{
 				return(false);
 			}
@@ -271,7 +283,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The least damage a hit from a kill command deals - the commands deal 1E+10
 		/// </summary>
-		private const float KillDamage = 1E+9f;
+		internal const float KillDamage = 1E+9f;
 
 		/// <summary>
 		/// Skips the hit for a PC viking or training dummy the command spares
@@ -286,6 +298,70 @@ namespace VikingVillages
 				return(true);
 			}
 			VikingKillAllPatch.NoteSpared(__instance);
+			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Spares a PC viking or village training dummy from the deadly hit of a kill command another player ran, on the
+	/// machine that owns it, unless that player has PvP on - so the vikings are spared even when the other player's
+	/// copy of the mod didn't spare them (see VikingKillAllPatch)
+	/// </summary>
+	/// <remarks>
+	/// Only a kill command's hit is that strong and comes from no one. The player is found by the peer that sent the hit
+	/// - their character's ZDO is made by their own session, and a server also knows each peer's character - and one
+	/// who can't be found is taken to have PvP off
+	/// </remarks>
+	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+	public static class VikingRemoteKillPatch
+	{
+		/// <summary>
+		/// Skips another player's kill hit on a PC viking or training dummy their command spares
+		/// </summary>
+		/// <param name="__instance">The creature hit</param>
+		/// <param name="sender">The peer that sent the hit</param>
+		/// <param name="hit">The hit</param>
+		/// <returns>False to skip the hit</returns>
+		[HarmonyPriority(Priority.First)]
+		private static bool Prefix(Character __instance, long sender, HitData hit)
+		{
+			if (hit == null || hit.m_damage.m_damage < VikingKillHitPatch.KillDamage || hit.GetAttacker() != null || sender == ZNet.GetUID() || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.m_nview.IsOwner() || __instance.IsDead())
+			{
+				return(true);
+			}
+			bool pvp = SenderPvP(sender, out string name);
+			if (!VikingKillAllPatch.Spares(__instance, pvp))
+			{
+				return(true);
+			}
+			Plugin.Log.LogInfo("Kill: " + TestLog.Name(__instance) + " at " + Coords.Of(__instance.transform.position) + " is spared from a kill command " + name + " ran with PvP off, which their copy of the mod didn't spare it from");
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds whether the player whose peer sent a hit has PvP on
+		/// </summary>
+		/// <param name="sender">The peer</param>
+		/// <param name="name">The player's name, or the peer's ID when they can't be found</param>
+		/// <returns>True when they have PvP on, false when it's off or they can't be found</returns>
+		private static bool SenderPvP(long sender, out string name)
+		{
+			foreach (Player each in Player.GetAllPlayers())
+			{
+				if (each.GetZDOID().UserID == sender)
+				{
+					name = each.GetPlayerName();
+					return(each.IsPVPEnabled());
+				}
+			}
+			ZNetPeer peer = ((ZNet.instance != null) ? ZNet.instance.GetPeer(sender) : null);
+			ZDO zdo = ((peer != null && ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(peer.m_characterID) : null);
+			if (zdo != null)
+			{
+				name = peer.m_playerName;
+				return(zdo.GetBool(ZDOVars.s_pvp));
+			}
+			name = "player " + sender;
 			return(false);
 		}
 	}
