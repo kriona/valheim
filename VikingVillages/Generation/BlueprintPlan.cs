@@ -30,6 +30,37 @@ namespace VikingVillages
 		internal const string CookhouseFolder = "Cookhouse";
 
 		/// <summary>
+		/// The name of a biome's bonfire design, which stands in the biome's own folder rather than one inside it, like
+		/// Mountains/Bonfire.blueprint, and what its folder is read as (see ReadFolders)
+		/// </summary>
+		internal const string BonfireFile = "Bonfire.blueprint";
+		internal const string BonfireKind = "Bonfire";
+
+		/// <summary>
+		/// Checks whether a village design is its biome's bonfire rather than a house or station building, by the folder
+		/// it's read as being in (see ReadFolders)
+		/// </summary>
+		/// <param name="kind">Its folder in its biome's folder</param>
+		/// <returns>True when it's a bonfire</returns>
+		internal static bool IsBonfire(string kind)
+		{
+			return(string.Equals(kind, BonfireKind, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Works out how much open ground a village's bonfire needs around its middle - as far as its design reaches, or
+		/// the room a bonfire alone needs when that's more, but no farther than the ground can be leveled for it
+		/// </summary>
+		/// <param name="half">How far its design reaches out from its middle, or zero for a bonfire alone</param>
+		/// <param name="least">The room a bonfire alone needs, in meters</param>
+		/// <param name="most">How far from its middle the ground can be leveled, in meters</param>
+		/// <returns>The room, in meters</returns>
+		internal static float BonfireRoom(Vector2 half, float least, float most)
+		{
+			return(Mathf.Clamp(Mathf.Max(half.x, half.y), least, most));
+		}
+
+		/// <summary>
 		/// How many times as many spots a design looking for the best ground tries as one that takes the first that fits,
 		/// and how much the ground's rise and fall under it counts against how high its lowest ground stands (see
 		/// GroundScore)
@@ -407,15 +438,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads which biome and folder a village design is in, from its path under Blueprints\Villages
+		/// Reads which biome and folder a village design is in, from its path under Blueprints\Villages - a biome's
+		/// bonfire, in the biome's own folder, read as being in BonfireKind
 		/// </summary>
 		/// <param name="relative">Its path under Blueprints\Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
 		/// <param name="biome">Set to its biome's folder, like Meadows</param>
 		/// <param name="kind">Set to its folder in the biome, like Houses or Workbench</param>
-		/// <returns>False when it isn't in a folder of a biome's folder</returns>
+		/// <returns>False when it isn't in a folder of a biome's folder, or a biome's bonfire</returns>
 		internal static bool ReadFolders(string relative, out string biome, out string kind)
 		{
 			string[] parts = relative.Replace('\\', '/').Split('/');
+			if (parts.Length == 2 && parts[0].Length > 0 && string.Equals(parts[1], BonfireFile, System.StringComparison.OrdinalIgnoreCase))
+			{
+				biome = parts[0];
+				kind = BonfireKind;
+				return(true);
+			}
 			if (parts.Length != 3 || parts[0].Length == 0 || parts[1].Length == 0)
 			{
 				biome = null;

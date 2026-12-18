@@ -128,6 +128,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a biome's Bonfire.blueprint, in the biome's own folder, is read as its bonfire, and one in a folder
+		/// inside it isn't
+		/// </summary>
+		[Fact]
+		public void ReadsABiomesBonfire()
+		{
+			Assert.True(BlueprintPlan.ReadFolders("Mountains/Bonfire.blueprint", out string biome, out string kind));
+			Assert.Equal("Mountains", biome);
+			Assert.True(BlueprintPlan.IsBonfire(kind));
+			Assert.True(BlueprintPlan.ReadFolders("Mountains/Houses/Bonfire.blueprint", out _, out string inHouses));
+			Assert.False(BlueprintPlan.IsBonfire(inHouses));
+			Assert.False(BlueprintPlan.IsBonfire(BlueprintPlan.HousesFolder));
+			Assert.False(BlueprintPlan.IsBonfire(null));
+		}
+
+		/// <summary>
+		/// Checks that a bonfire gets as much open ground as its design reaches, at least a bonfire's own room and no more
+		/// than the ground can be leveled for it
+		/// </summary>
+		/// <param name="halfX">How far its design reaches across</param>
+		/// <param name="halfZ">How far its design reaches along</param>
+		/// <param name="expected">The room it needs</param>
+		[Theory]
+		[InlineData(0f, 0f, 2.5f)]
+		[InlineData(3f, 2f, 3f)]
+		[InlineData(2f, 3.2f, 3.2f)]
+		[InlineData(3.51f, 3.51f, 3.5f)]
+		public void GivesABonfireRoomForItsDesign(float halfX, float halfZ, float expected)
+		{
+			Assert.Equal(expected, BlueprintPlan.BonfireRoom(new Vector2(halfX, halfZ), 2.5f, 3.5f), 4);
+		}
+
+		/// <summary>
 		/// Checks that a biome's folder matches its game name in any case, with or without spaces between its words and
 		/// an s on the end
 		/// </summary>

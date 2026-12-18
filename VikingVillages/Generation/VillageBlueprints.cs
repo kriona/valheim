@@ -63,7 +63,12 @@ namespace VikingVillages
 		/// floor - rather than hearths and lights, like torches, sconces and braziers, which stand where the design puts
 		/// them
 		/// </summary>
-		private static readonly string[] FireNames = { "fire_pit", "bonfire" };
+		private static readonly string[] FireNames = { "fire_pit", BonfirePrefab };
+
+		/// <summary>
+		/// The bonfire's prefab, which a biome's bonfire design has to have (see BonfireFor)
+		/// </summary>
+		private const string BonfirePrefab = "bonfire";
 
 		/// <summary>
 		/// The folders under Blueprints the designs come from - the houses village farms are built with, and the city's
@@ -281,7 +286,7 @@ namespace VikingVillages
 			SortedDictionary<string, List<Design>> byKind = new SortedDictionary<string, List<Design>>(System.StringComparer.OrdinalIgnoreCase);
 			foreach (Design design in All(VillagesFolder))
 			{
-				if (!design.Usable || !BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString()))
+				if (!design.Usable || !BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString()) || BlueprintPlan.IsBonfire(design.Kind))
 				{
 					continue;
 				}
@@ -343,6 +348,21 @@ namespace VikingVillages
 				}
 			}
 			return(borrowed);
+		}
+
+		/// <summary>
+		/// Finds the design a village of a biome builds its bonfire with - the usable Bonfire.blueprint in the biome's
+		/// folder (see BlueprintPlan.BonfireFile)
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>The design, or null when the biome has none, or the game has no prefabs yet</returns>
+		public static Design BonfireFor(Heightmap.Biome biome)
+		{
+			if (ZNetScene.instance == null)
+			{
+				return(null);
+			}
+			return(All(VillagesFolder).Find((Design design) => design.Usable && BlueprintPlan.IsBonfire(design.Kind) && BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString())));
 		}
 
 		/// <summary>
@@ -451,7 +471,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes which biome's folder and which folder in it a village design is in, and its tier, noting it as a problem
-		/// when it's in no biome's folder or has no tier, which leaves it unused
+		/// when it's in no biome's folder or has no tier, which leaves it unused - but for a biome's bonfire, which has
+		/// none
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="relative">Its path under Blueprints/Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
@@ -464,7 +485,11 @@ namespace VikingVillages
 			}
 			else
 			{
-				design.Problems.Add("not in a biome's Houses or station folder, like Meadows/Houses - not used");
+				design.Problems.Add("not in a biome's Houses or station folder, like Meadows/Houses, nor its bonfire - not used");
+			}
+			if (BlueprintPlan.IsBonfire(design.Kind))
+			{
+				return;
 			}
 			design.Tier = BlueprintPlan.TierOf(design.File);
 			if (design.Tier == '\0')
@@ -726,6 +751,15 @@ namespace VikingVillages
 				design.Usable = (design.Parts.Count > 0);
 				return;
 			}
+			if (BlueprintPlan.IsBonfire(design.Kind))
+			{
+				design.Usable = (design.Biome != null && design.Parts.Exists((Part part) => part.IsFire && part.Prefab.StartsWith(BonfirePrefab, System.StringComparison.OrdinalIgnoreCase)));
+				if (!design.Usable)
+				{
+					design.Problems.Add("no bonfire - not used");
+				}
+				return;
+			}
 			if (design.Doors == 0)
 			{
 				design.Problems.Add("no door - not used, since the vikings couldn't get in");
@@ -863,7 +897,7 @@ namespace VikingVillages
 		/// <param name="turn">How it's turned</param>
 		/// <param name="mode">How the farm is being placed</param>
 		/// <returns>The piece</returns>
-		private static GameObject Place(GameObject prefab, Vector3 spot, Quaternion turn, ZoneSystem.SpawnMode mode)
+		internal static GameObject Place(GameObject prefab, Vector3 spot, Quaternion turn, ZoneSystem.SpawnMode mode)
 		{
 			GameObject piece = Object.Instantiate(prefab, spot, turn);
 			VillageRecords.MarkBuilt(piece);

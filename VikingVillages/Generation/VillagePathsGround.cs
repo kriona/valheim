@@ -227,12 +227,13 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="grid">The village's ground, with its paths marked</param>
 		/// <param name="middle">The middle of the farm</param>
+		/// <param name="room">How much open ground it needs around its middle, in meters (see BlueprintPlan.BonfireRoom)</param>
 		/// <param name="spot">Where the bonfire goes - at the height the ground is flattened to, when it is</param>
 		/// <param name="flatten">Whether the ground there is flattened first</param>
 		/// <returns>False when there's no ground for it</returns>
-		private static bool FindFireSpot(Grid grid, Vector3 middle, out Vector3 spot, out bool flatten)
+		private static bool FindFireSpot(Grid grid, Vector3 middle, float room, out Vector3 spot, out bool flatten)
 		{
-			return(FindLevelSpot(grid, middle, BonfireRadius, 0f, BonfireSearch, out spot, out flatten));
+			return(FindLevelSpot(grid, middle, room, 0f, BonfireSearch, out spot, out flatten));
 		}
 
 		/// <summary>
@@ -302,32 +303,69 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a village's bonfire at the spot found for it, flattening the ground there first when it needs it
+		/// Builds a village's bonfire at the spot found for it, flattening the ground there first when it needs it - or
+		/// its biome's bonfire design, turned any way, on ground always flattened for it so each piece stands on the
+		/// ground as it was designed
 		/// </summary>
 		/// <param name="spot">Where it goes (see FindFireSpot)</param>
 		/// <param name="flatten">Whether the ground there is flattened first</param>
-		private static void PlaceBonfire(Vector3 spot, bool flatten)
+		/// <param name="design">The biome's bonfire design, or null for a bonfire alone (see VillageBlueprints.BonfireFor)</param>
+		private static void PlaceBonfire(Vector3 spot, bool flatten, VillageBlueprints.Design design)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(BonfirePrefab);
-			if (prefab == null)
+			if (design == null && prefab == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the " + BonfirePrefab + " prefab to build a village's fire at " + Coords.Of(spot));
 				return;
 			}
+			flatten = (flatten || (design != null && levelOp != null));
 			if (flatten)
 			{
 				TerrainBatch.Apply(levelOp, spot);
 			}
-			// A fire is a building piece, which breaks without support unless it touches the ground
+			Quaternion turn = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+			if (design == null)
+			{
+				MarkBonfire(Object.Instantiate(prefab, FireOnGround(spot), turn));
+				Plugin.Log.LogInfo("Built a " + BonfirePrefab + " at " + Coords.Of(spot, "F1") + (flatten ? " on ground flattened for it" : ""));
+				return;
+			}
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				Vector3 at = spot + turn * part.Position;
+				GameObject piece = VillageBlueprints.Place(part.Resolved, (part.IsFire ? FireOnGround(at) : at), turn * part.Rotation, ZoneSystem.SpawnMode.Full);
+				if (part.IsFire)
+				{
+					MarkBonfire(piece);
+				}
+			}
+			Plugin.Log.LogInfo("Built the bonfire " + design.Name + " (" + design.Biome + "/" + design.File + ") at " + Coords.Of(spot, "F1") + (flatten ? " on ground flattened for it" : ""));
+		}
+
+		/// <summary>
+		/// Sets a fire into the ground at a spot - a fire is a building piece, which breaks without support unless it
+		/// touches the ground
+		/// </summary>
+		/// <param name="spot">The spot, on the ground</param>
+		/// <returns>Where the fire stands</returns>
+		private static Vector3 FireOnGround(Vector3 spot)
+		{
 			spot.y -= FireSink;
-			GameObject instance = Object.Instantiate(prefab, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-			VillageRecords.MarkBuilt(instance);
-			ZNetView view = instance.GetComponent<ZNetView>();
+			return(spot);
+		}
+
+		/// <summary>
+		/// Notes a fire built for a village as its bonfire
+		/// </summary>
+		/// <param name="fire">The fire</param>
+		private static void MarkBonfire(GameObject fire)
+		{
+			VillageRecords.MarkBuilt(fire);
+			ZNetView view = fire.GetComponent<ZNetView>();
 			if (view != null && view.GetZDO() != null)
 			{
 				view.GetZDO().Set(BonfireKey, true);
 			}
-			Plugin.Log.LogInfo("Built a " + BonfirePrefab + " at " + Coords.Of(spot, "F1") + (flatten ? " on ground flattened for it" : ""));
 		}
 
 		/// <summary>

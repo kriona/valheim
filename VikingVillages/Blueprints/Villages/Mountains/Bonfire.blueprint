@@ -1,0 +1,26 @@
+#Name:Bonfire
+#Creator:Kriona
+#Description:""
+#Category:Mountains Village
+#Pieces
+stone_wall_1x1;BuildingStonecutter;0;0;2.013672;0;0.7071068;0;-0.7071068;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;0;0;3.013672;0;0.7071068;0;-0.7071068;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;0.1532898;0;1.243073;0;0.8314697;0;-0.5555702;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;0.1532898;0;3.784271;0;0.5555702;0;-0.8314697;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;0.5897827;0;0.5897827;0;0.9238796;0;-0.3826833;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;0.5897827;0;4.437561;0;0.3826835;0;-0.9238795;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;1.243073;0;0.1532898;0;0.9807853;0;-0.1950903;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;1.243073;0;4.874054;0;0.1950903;0;-0.9807853;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;2.013657;0;5.027344;0;8.42937E-08;0;1;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;2.013672;0;0;0;1;0;-4.371139E-08;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;3.013657;0;5.027344;0;0;0;1;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;3.013672;0;0;0;1;0;-4.371139E-08;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;3.784271;0;0.1532898;0;0.9807853;0;0.1950904;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;3.784271;0;4.874054;0;0.1950903;0;0.9807853;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;4.437561;0;0.5897827;0;0.9238795;0;0.3826835;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;4.437561;0;4.437561;0;0.3826835;0;0.9238795;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;4.874054;0;1.243073;0;0.8314697;0;0.5555701;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;4.874054;0;3.784271;0;0.5555704;0;0.8314695;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;5.027344;0;2.013672;0;0.7071068;0;0.7071067;"";1;1;1
+stone_wall_1x1;BuildingStonecutter;5.027344;0;3.013672;0;0.7071068;0;0.7071067;"";1;1;1
+bonfire;Misc;2.234787;0.1093636;2.604645;0;0.7071068;0;-0.7071068;"";1;1;1

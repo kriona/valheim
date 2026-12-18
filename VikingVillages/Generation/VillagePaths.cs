@@ -54,8 +54,9 @@ namespace VikingVillages
 		public static readonly int BonfireKey = "kriona.VikingVillages.villageBonfire".GetStableHashCode();
 
 		/// <summary>
-		/// The bonfire built in the middle of a village, how much open ground it needs around its middle, and how far
-		/// from the middle to look for that, in meters
+		/// The bonfire built in the middle of a village, how much open ground it needs around its middle when it's built
+		/// on its own rather than from its biome's design (see BlueprintPlan.BonfireRoom), and how far from the middle to
+		/// look for that, in meters
 		/// </summary>
 		private const string BonfirePrefab = "bonfire";
 		private const float BonfireRadius = 2.5f;
@@ -923,14 +924,16 @@ namespace VikingVillages
 			}
 			grid.MarkPath(path);
 			bool hasFire = FindBonfire(farm, out Vector3 standingFire);
+			VillageBlueprints.Design fireDesign = (hasFire ? null : VillageBlueprints.BonfireFor(biome));
+			float fireRoom = BlueprintPlan.BonfireRoom((fireDesign != null) ? fireDesign.Half : Vector2.zero, BonfireRadius, FlattenReach);
 			Vector3 fireSpot = farm;
 			bool flatten = false;
-			if (!hasFire && !FindFireSpot(grid, farm, out fireSpot, out flatten))
+			if (!hasFire && !FindFireSpot(grid, farm, fireRoom, out fireSpot, out flatten))
 			{
 				// With no open ground left, the fire goes where the ground takes the least leveling, so a farm whose houses
 				// are built still becomes a village
-				string why = grid.WhyNoOpenSpot(farm, BonfireRadius, 0f, BonfireSearch, FlattenLimit);
-				if (levelOp == null || !grid.FindLevelableSpot(farm, BonfireRadius, BonfireSearch, out fireSpot))
+				string why = grid.WhyNoOpenSpot(farm, fireRoom, 0f, BonfireSearch, FlattenLimit);
+				if (levelOp == null || !grid.FindLevelableSpot(farm, fireRoom, BonfireSearch, out fireSpot))
 				{
 					// Its buildings stand on the ground fitted to them, like a Swamp house's stilts, which would break
 					// without it
@@ -1058,7 +1061,7 @@ namespace VikingVillages
 				}
 				if (!hasFire)
 				{
-					PlaceBonfire(fireSpot, flatten);
+					PlaceBonfire(fireSpot, flatten, fireDesign);
 					layingParts?.Lap("the bonfire");
 				}
 				if (training != null)

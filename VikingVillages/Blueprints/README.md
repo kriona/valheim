@@ -17,6 +17,7 @@ Each biome has a folder named for it - `Meadows`, `Black Forest`, `Swamp`, `Moun
 - A folder per station building, like `Workbench` - and `Forge` from the Black Forest on. A village builds one design from each, and gets only the crafting stations these buildings have
 - `Cookhouse` from the Black Forest on - the fire, cauldron and cooking stations the Vikings cook at. A village builds its cookhouse before its other station buildings
 - `Template` - designs to start new ones from, which aren't built into the DLL
+- `Bonfire.blueprint`, in the biome's folder itself - what a village builds in place of its bonfire, like a ring of stones around one. It needs a bonfire, and no tier, door or bed. Keep it within 3.5 meters of its middle
 
 A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `vv_blueprints` and not used.
 
