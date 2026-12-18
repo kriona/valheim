@@ -6,8 +6,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Working within reach of a piece - how close a viking stands to the piece or fire it works at - and the hammer
-	/// swing it builds, repairs and takes down with (see HammerWork)
+	/// Working at a piece - how close a viking walks to the piece or fire it works at - and the hammer swing it builds,
+	/// repairs and takes down with once it reaches it (see HammerWork)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -36,8 +36,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how near the viking walks to the spot it stands at to work on a piece - near enough that it's within
-		/// WorkReach of the piece once there, or right up to the spot when it's too far from the piece for that, as one
-		/// beside a piece whose own ground can't be stood on can be
+		/// WorkReach of the piece once there, seen from above, or right up to the spot when it's too far from the piece
+		/// for that, as one beside a piece whose own ground can't be stood on can be
 		/// </summary>
 		/// <param name="offset">How far the spot is from the part of the piece it works on, seen from above, in meters</param>
 		/// <returns>How near it walks to the spot, in meters</returns>
@@ -59,31 +59,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is within reach of a piece to work on it - within WorkReach of it, or at the spot it
-		/// walks to to reach it
-		/// </summary>
-		/// <param name="toPoint">How far it is from the part of the piece it works on, seen from above, in meters</param>
-		/// <param name="toStand">How far it is from the spot it walks to, seen from above, in meters</param>
-		/// <returns>True when it is</returns>
-		internal static bool InWorkReach(float toPoint, float toStand)
-		{
-			return(InReach(toPoint, toStand, WorkReach));
-		}
-
-		/// <summary>
-		/// Checks whether the viking is within reach of something - within reach of it, or at the spot it walks to to
-		/// reach it
-		/// </summary>
-		/// <param name="toPoint">How far it is from what it reaches, seen from above, in meters</param>
-		/// <param name="toStand">How far it is from the spot it walks to, seen from above, in meters</param>
-		/// <param name="reach">How near it has to be to what it reaches, in meters</param>
-		/// <returns>True when it is</returns>
-		internal static bool InReach(float toPoint, float toStand, float reach)
-		{
-			return(toPoint <= reach || toStand <= ArriveReach);
-		}
-
-		/// <summary>
 		/// Checks whether a viking walking to hammer work got anywhere - HammerHeadwayStep meters nearer the spot it walks
 		/// to than the nearest it had been, or its first look at how far it is
 		/// </summary>
@@ -96,7 +71,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Swinging a hammer at a piece of the village, standing within reach of it
+		/// Swinging a hammer at a piece of the village, or where one is to be built, once the viking reaches it (see
+		/// ReachesPoint)
 		/// </summary>
 		private class HammerWork
 		{
@@ -111,6 +87,28 @@ namespace VikingVillages
 			/// </summary>
 			private float nearest = float.MaxValue;
 			private float giveUpAt;
+
+			/// <summary>
+			/// Whether the viking's walk ended at its spot with something between its eyes and what it swings at, which
+			/// gives up on the work as a walk that got stuck does, setting moveFailed
+			/// </summary>
+			public bool MissedReach { get; private set; }
+
+			/// <summary>
+			/// Whether the viking swings from where it stands without checking its reach again - once it got to its spot
+			/// with nothing in between, or through whatever is in the way (see SwingFromHere)
+			/// </summary>
+			private bool fromHere;
+
+			/// <summary>
+			/// Has the viking swing from where it stands, without walking on or checking its reach - for a piece it repairs
+			/// through whatever is in the way once its walk there is held up (see RepairFromHere)
+			/// </summary>
+			public void SwingFromHere()
+			{
+				fromHere = true;
+				MissedReach = false;
+			}
 
 			/// <summary>
 			/// Whether the viking has got within reach and started swinging
@@ -148,40 +146,56 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks within reach of the piece, then faces it and swings the hammer
+			/// Walks toward where a piece stands or is to be built until it reaches it, then faces it and swings the hammer
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <param name="point">Where the piece stands</param>
+			/// <param name="point">Where the piece stands or is to be built</param>
+			/// <param name="thing">The thing it swings at, like a log or cart to take down, whose own colliders don't
+			/// stand in the way of its reach - or null where something is to be built</param>
 			/// <returns>True once the last swing's hammer has landed</returns>
-			public bool Tick(float dt, Vector3 point)
+			public bool Tick(float dt, Vector3 point, GameObject thing = null)
 			{
-				return(Tick(dt, point, point));
+				return(Tick(dt, point, point, thing));
 			}
 
 			/// <summary>
-			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer, its last
-			/// swing wearing the hammer down (see WearHammer) - or,
-			/// swimming there when it may not swing a tool in water (see WaterTools), gives up as though it couldn't get
-			/// there, setting moveFailed. Each time it gets nearer the spot than it has been (see HammerHeadway), its time to
-			/// get there starts over (see OutOfTime)
+			/// Walks toward a spot until it reaches the piece (see ReachesPoint), or gets to the spot with nothing between
+			/// its eyes and the piece however far above it the piece is (see ClearRayTo), then faces the piece and swings
+			/// the hammer, its last swing wearing the hammer down (see WearHammer) - or gives up as though it couldn't get
+			/// there, setting moveFailed, when something stands between it and the piece at the spot (see MissedReach), or
+			/// when it's swimming there and may not swing a tool in water (see WaterTools). Each time it gets nearer the
+			/// spot than it has been (see HammerHeadway), its time to get there starts over (see OutOfTime)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="point">The part of the piece it works on</param>
 			/// <param name="stand">Where it walks to reach it</param>
+			/// <param name="thing">The piece, whose own colliders don't stand in the way of its reach, or null where
+			/// something is to be built</param>
 			/// <returns>True once the last swing's hammer has landed</returns>
-			public bool Tick(float dt, Vector3 point, Vector3 stand)
+			public bool Tick(float dt, Vector3 point, Vector3 stand, GameObject thing = null)
 			{
-				Vector3 at = life.transform.position;
-				float toStand = Utils.DistanceXZ(stand, at);
-				if (swings == 0 && !InWorkReach(Utils.DistanceXZ(point, at), toStand))
+				if (swings == 0 && !fromHere && !life.ReachesPoint(point, thing))
 				{
+					float toStand = Utils.DistanceXZ(stand, life.transform.position);
 					if (HammerHeadway(nearest, toStand))
 					{
 						nearest = toStand;
 						giveUpAt = Time.time + RepairGiveUpTime;
 					}
-					life.Go(dt, stand, StandReach(Utils.DistanceXZ(stand, point)), false);
-					return(false);
+					if (!life.Go(dt, stand, StandReach(Utils.DistanceXZ(stand, point)), false) || life.moveFailed)
+					{
+						return(false);
+					}
+					life.ai.StopMoving();
+					// At its spot it reaches a piece high above it, like a roof it can't climb to, as long as nothing is in between
+					if (!life.ClearRayTo(point, thing))
+					{
+						life.moveFailed = true;
+						MissedReach = true;
+						life.NoteReachMiss("swing its hammer" + ((thing != null) ? " at the " + Utils.GetPrefabName(thing) : ""), point, stand);
+						return(false);
+					}
+					fromHere = true;
 				}
 				if (!WaterTools.MayUseGear(life.humanoid))
 				{
@@ -339,8 +353,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts the viking giving up on a piece it was to repair or clear the snow off, and in a test run or debug mode
-		/// logs why - its walk there stuck, its walk kept inside where its profession keeps it, or its time up - where it
-		/// aimed and stood to work, how far it is from each, its way to that spot (see HammerPathNote), how near a fire's
+		/// logs why - its walk there stuck or ended with something between it and the piece, its walk kept inside where
+		/// its profession keeps it, or its time up - where it aimed and stood to work, how far it is from each, what the
+		/// ray from its eyes to the aim met (see ClearRayTo), its way to that spot (see HammerPathNote), how near a fire's
 		/// flames it is and what moved it last
 		/// </summary>
 		/// <param name="work">The kind of work, like "Repair"</param>
@@ -350,23 +365,30 @@ namespace VikingVillages
 		/// <param name="aim">The part of the piece it worked on</param>
 		/// <param name="stand">Where it walked to reach it</param>
 		/// <param name="onMesh">Whether that spot was found on the navmesh, rather than being the ground under the aim</param>
-		private void LogHammerGiveUp(string work, WearNTear piece, bool stuck, bool hasAim, Vector3 aim, Vector3 stand, bool onMesh)
+		/// <param name="outOfReach">True when its walk there ended with something between it and the piece (see
+		/// HammerWork.MissedReach)</param>
+		private void LogHammerGiveUp(string work, WearNTear piece, bool stuck, bool hasAim, Vector3 aim, Vector3 stand, bool onMesh, bool outOfReach = false)
 		{
-			bool keptInside = HammerWalkKeptInside(stuck);
-			TestLog.Count("Hammer work given up", work + ", " + (keptInside ? "kept inside the city" : (stuck ? "stuck" : "out of time")));
+			bool keptInside = HammerWalkKeptInside(stuck) && !outOfReach;
+			TestLog.Count("Hammer work given up", work + ", " + (outOfReach ? "out of reach" : (keptInside ? "kept inside the city" : (stuck ? "stuck" : "out of time"))));
 			if ((!TestLog.On && !Player.m_debugMode) || piece == null)
 			{
 				return;
 			}
 			string why = (stuck ? "its walk there got stuck" : "it got no nearer the spot it walks to in " + RepairGiveUpTime.ToString("F0") + "s");
-			if (keptInside)
+			if (outOfReach)
+			{
+				why = "something stands between it and the piece at the spot it walked to";
+			}
+			else if (keptInside)
 			{
 				why = "its walk there is outside where its profession keeps it";
 			}
 			string spots = "no spot picked to work from";
 			if (hasAim)
 			{
-				spots = "aiming at " + Coords.Of(aim, "F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, from " + Coords.Of(stand, "F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
+				ClearRayTo(aim, piece.gameObject);
+				spots = "aiming at " + Coords.Of(aim, "F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, " + DescribeReach() + ", from " + Coords.Of(stand, "F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
 			}
 			string flames = "no flames within " + GiveUpFlameReach.ToString("F0") + "m";
 			if (FireSafety.FlamesNear(humanoid.GetCenterPoint(), GiveUpFlameReach, out Vector3 middle, out float reach))

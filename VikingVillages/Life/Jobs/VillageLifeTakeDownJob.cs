@@ -39,7 +39,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (!work.Tick(dt, log.transform.position))
+				if (!work.Tick(dt, log.transform.position, log.gameObject))
 				{
 					return(life.moveFailed);
 				}

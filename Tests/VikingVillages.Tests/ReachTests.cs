@@ -136,6 +136,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a ray to a point on a thing, like the far side of a thick piece to repair, reaches it when the
+		/// thing's own near face is the first hit, however far short of the point that is
+		/// </summary>
+		[Fact]
+		public void PointOnAThingIsReachedThroughTheThingItself()
+		{
+			float[] distances = { 2.2f };
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Thing };
+			Assert.True(VillageLife.PointRayReaches(0, kinds, distances, 3.4f));
+		}
+
+		/// <summary>
+		/// Checks that a ray to a point is blocked by a wall well short of it, but not by the floor just short of it, and
+		/// that a ray meeting nothing reaches it
+		/// </summary>
+		[Fact]
+		public void PointIsBlockedOnlyBySomethingWellShortOfIt()
+		{
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Blocker };
+			Assert.False(VillageLife.PointRayReaches(0, kinds, new float[] { 1.5f }, 3.4f));
+			Assert.True(VillageLife.PointRayReaches(0, kinds, new float[] { 3.1f }, 3.4f));
+			Assert.True(VillageLife.PointRayReaches(-1, kinds, new float[] { 1.5f }, 3.4f));
+		}
+
+		/// <summary>
+		/// Checks that a roof piece 6m above a viking's eyes at the spot it walked to, past the 5m it reaches on its way,
+		/// is still reached there when the ray to it is clear, and not when a floor stands well short of it
+		/// </summary>
+		[Fact]
+		public void RoofHighAboveTheSpotIsReachedThroughAClearRay()
+		{
+			float toRoof = 6f;
+			Assert.False(VillageLife.WithinInteractReach(toRoof));
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Thing };
+			Assert.True(VillageLife.PointRayReaches(0, kinds, new float[] { 5.9f }, toRoof));
+			Assert.True(VillageLife.PointRayReaches(-1, kinds, new float[] { 0f }, toRoof));
+			VillageLife.ReachHit[] floor = { VillageLife.ReachHit.Blocker };
+			Assert.False(VillageLife.PointRayReaches(0, floor, new float[] { 2.5f }, toRoof));
+		}
+
+		/// <summary>
 		/// Checks that the ray aims a little in from the nearest point, toward the collider's middle
 		/// </summary>
 		[Fact]

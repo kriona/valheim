@@ -87,11 +87,15 @@ namespace VikingVillages
 		private Collider reachThingBlocker;
 
 		/// <summary>
-		/// The last point the viking's reach was checked to, in which frame, and whether it reached it
+		/// The last point the viking's reach was checked to, the thing it lies on, in which frame, whether it reached it,
+		/// how far its eyes were from it and what stood in the way
 		/// </summary>
 		private Vector3 reachPoint;
+		private GameObject reachPointThing;
 		private int reachPointFrame = -1;
 		private bool reachPointResult;
+		private float reachPointEye;
+		private Collider reachPointBlocker;
 
 		/// <summary>
 		/// What the viking's last reach check found, for the log - how far its eyes were from the thing or point, and what
@@ -129,53 +133,114 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking reaches a point to build at from where it stands, the way a player places a piece -
-		/// within InteractReach of its eyes, with nothing on the game's interact layers but the characters' in the way
-		/// more than PointReachSlack short of it. Kept for the frame
+		/// Checks whether the viking reaches a point to swing its hammer at from where it stands, the way a player places
+		/// or repairs a piece - within InteractReach of its eyes, with the ray there meeting the thing the point lies on,
+		/// or nothing on the game's interact layers but the characters' more than PointReachSlack short of it. Kept for
+		/// the frame
 		/// </summary>
 		/// <param name="point">The point</param>
+		/// <param name="thing">The thing the point lies on, like a piece to repair or a cart to take down, whose own
+		/// colliders don't stand in the way - or null for a point where something is to be built</param>
 		/// <returns>True when it reaches it</returns>
-		internal bool ReachesPoint(Vector3 point)
+		internal bool ReachesPoint(Vector3 point, GameObject thing = null)
 		{
 			if (humanoid == null)
 			{
 				return(false);
 			}
-			if (reachPointFrame == Time.frameCount && reachPoint == point)
+			if (reachPointFrame == Time.frameCount && reachPoint == point && reachPointThing == thing)
 			{
+				reachEyeDistance = reachPointEye;
+				reachBlocker = reachPointBlocker;
 				return(reachPointResult);
 			}
 			reachPointFrame = Time.frameCount;
 			reachPoint = point;
+			reachPointThing = thing;
+			reachPointResult = FindPointReach(point, thing, false);
+			reachPointEye = reachEyeDistance;
+			reachPointBlocker = reachBlocker;
+			return(reachPointResult);
+		}
+
+		/// <summary>
+		/// Checks whether the ray from the viking's eyes to a point to swing its hammer at is clear, however far off the
+		/// point is - the way ReachesPoint checks it within InteractReach - for a viking at the spot it walked to for the
+		/// work, which reaches a piece high above it, like a roof, from there. A ray past InteractReach is only cast once
+		/// the viking is at that spot
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="thing">The thing the point lies on, whose own colliders don't stand in the way, or null</param>
+		/// <returns>True when the ray is clear</returns>
+		internal bool ClearRayTo(Vector3 point, GameObject thing = null)
+		{
+			if (humanoid == null)
+			{
+				return(false);
+			}
+			if (ReachesPoint(point, thing))
+			{
+				return(true);
+			}
+			if (reachBlocker != null)
+			{
+				return(false);
+			}
+			return(FindPointReach(point, thing, true));
+		}
+
+		/// <summary>
+		/// Works out whether the viking reaches a point, for ReachesPoint and ClearRayTo, noting how far its eyes are from
+		/// it and what stood in the way
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="thing">The thing the point lies on, or null</param>
+		/// <param name="anyDistance">True to look along the ray however far off the point is, false to stop at
+		/// InteractReach</param>
+		/// <returns>True when it reaches it</returns>
+		private bool FindPointReach(Vector3 point, GameObject thing, bool anyDistance)
+		{
 			Vector3 eye = humanoid.GetEyePoint();
 			Vector3 to = point - eye;
 			float distance = to.magnitude;
 			reachEyeDistance = distance;
 			reachBlocker = null;
-			if (!WithinInteractReach(distance))
+			if (!anyDistance && !WithinInteractReach(distance))
 			{
-				reachPointResult = false;
 				return(false);
 			}
 			if (distance < 0.01f)
 			{
-				reachPointResult = true;
 				return(true);
 			}
+			Transform owner = ((thing != null) ? ReachOwner(thing) : null);
 			int count = Physics.RaycastNonAlloc(eye, to / distance, reachHits, distance, ReachMask(), QueryTriggerInteraction.Collide);
 			for (int i = 0; i < count; i++)
 			{
-				reachKinds[i] = ClassifyHit(reachHits[i].collider, null);
+				reachKinds[i] = ClassifyHit(reachHits[i].collider, owner);
 				reachDistances[i] = reachHits[i].distance;
 			}
 			int first = FirstHit(reachDistances, reachKinds, count);
-			float firstDistance = ((first >= 0) ? reachDistances[first] : float.MaxValue);
-			reachPointResult = ClearToPoint(firstDistance, distance);
-			if (!reachPointResult)
+			if (PointRayReaches(first, reachKinds, reachDistances, distance))
 			{
-				reachBlocker = reachHits[first].collider;
+				return(true);
 			}
-			return(reachPointResult);
+			reachBlocker = reachHits[first].collider;
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a ray to a point reaches it - meeting nothing that counts, the thing the point lies on first, or
+		/// something else only within PointReachSlack of the point (see ClearToPoint)
+		/// </summary>
+		/// <param name="first">The index of the first hit that counts (see FirstHit), or -1 when there's none</param>
+		/// <param name="kinds">What each hit met</param>
+		/// <param name="distances">How far along the ray each hit lies, in meters</param>
+		/// <param name="toPoint">How far the point is from the eyes, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool PointRayReaches(int first, ReachHit[] kinds, float[] distances, float toPoint)
+		{
+			return(first < 0 || kinds[first] == ReachHit.Thing || ClearToPoint(distances[first], toPoint));
 		}
 
 		/// <summary>
@@ -212,12 +277,24 @@ namespace VikingVillages
 		/// <param name="spot">Where it walked to</param>
 		internal void NoteReachMiss(GameObject thing, Vector3 spot)
 		{
+			NoteReachMiss("use the " + Utils.GetPrefabName(thing), thing.transform.position, spot);
+		}
+
+		/// <summary>
+		/// Counts a walk that ended where the viking can't reach what it walked to, and notes in the log what its reach
+		/// found there - called right after the Reaches or ReachesPoint check that failed
+		/// </summary>
+		/// <param name="what">What it walked there to do, like "use the piece_chest_wood"</param>
+		/// <param name="at">Where what it walked to reach is</param>
+		/// <param name="spot">Where it walked to</param>
+		private void NoteReachMiss(string what, Vector3 at, Vector3 spot)
+		{
 			string jobName = ((job != null) ? LogJobName() : "no job");
 			TestLog.Count("Walks ended out of reach of what they use, by job", jobName);
 			TestLog.Count("Walks ended out of reach of what they use, by why", ReachMissWhy());
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + jobName + ") walked to " + Coords.Of(spot, "F1") + " to use the " + Utils.GetPrefabName(thing) + " at " + Coords.Of(thing.transform.position, "F1") + " but can't reach it from there - " + DescribeReach());
+				Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + jobName + ") walked to " + Coords.Of(spot, "F1") + " to " + what + " at " + Coords.Of(at, "F1") + " but can't reach it from there - " + DescribeReach());
 			}
 		}
 
@@ -480,15 +557,15 @@ namespace VikingVillages
 		private string DescribeReach()
 		{
 			string eyes = "its eyes " + reachEyeDistance.ToString("F1") + "m from it";
+			if (reachBlocker != null)
+			{
+				return(eyes + ", the ray hitting first the " + BlockerName(reachBlocker) + " at " + Coords.Of(ReachBlockerAt(reachBlocker), "F1"));
+			}
 			if (!WithinInteractReach(reachEyeDistance))
 			{
 				return(eyes + ", past the " + InteractReach.ToString("F0") + "m it reaches");
 			}
-			if (reachBlocker == null)
-			{
-				return(eyes + ", nothing in the ray's way");
-			}
-			return(eyes + ", the ray hitting first the " + BlockerName(reachBlocker) + " at " + Coords.Of(ReachBlockerAt(reachBlocker), "F1"));
+			return(eyes + ", nothing in the ray's way");
 		}
 
 		/// <summary>
@@ -497,11 +574,11 @@ namespace VikingVillages
 		/// <returns>The words, like "ray blocked by wood_beam_26" or "out of the 5m reach"</returns>
 		private string ReachMissWhy()
 		{
-			if (!WithinInteractReach(reachEyeDistance))
+			if (reachBlocker != null)
 			{
-				return("out of the " + InteractReach.ToString("F0") + "m reach");
+				return("ray blocked by " + BlockerName(reachBlocker));
 			}
-			return((reachBlocker != null) ? "ray blocked by " + BlockerName(reachBlocker) : "ray clear");
+			return((!WithinInteractReach(reachEyeDistance)) ? "out of the " + InteractReach.ToString("F0") + "m reach" : "ray clear");
 		}
 
 		/// <summary>

@@ -760,7 +760,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (!work.Tick(dt, cart.transform.position))
+				if (!work.Tick(dt, cart.transform.position, cart.gameObject))
 				{
 					return(life.moveFailed);
 				}

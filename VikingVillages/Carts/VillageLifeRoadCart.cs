@@ -115,7 +115,7 @@ namespace VikingVillages
 			{
 				packSwing = new HammerWork(this, RebuildSwings);
 			}
-			if (!packSwing.Tick(dt, cart.transform.position))
+			if (!packSwing.Tick(dt, cart.transform.position, cart.gameObject))
 			{
 				if (!moveFailed)
 				{

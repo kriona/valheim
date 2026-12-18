@@ -76,11 +76,11 @@ namespace VikingVillages
 					life.PickHammerAim(piece, out aim, out stand, out standOnMesh);
 					hasAim = true;
 				}
-				if (!work.Tick(dt, aim, stand))
+				if (!work.Tick(dt, aim, stand, piece.gameObject))
 				{
 					if (life.moveFailed)
 					{
-						life.LogHammerGiveUp("Snow", piece, true, hasAim, aim, stand, standOnMesh);
+						life.LogHammerGiveUp("Snow", piece, true, hasAim, aim, stand, standOnMesh, work.MissedReach);
 						life.AvoidHammerWork(piece.m_nview, true);
 						return(true);
 					}
