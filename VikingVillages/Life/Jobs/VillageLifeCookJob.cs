@@ -870,7 +870,7 @@ namespace VikingVillages
 					string made = conversion.m_to.gameObject.name;
 					int room = SourceRoom(made, chests);
 					string roomText = ((room == int.MaxValue) ? "has no chest of its own loaded" : "has room for " + room + " in its chest");
-					foods.Add(name + " " + held + ", " + Stored(name, reachable) + " of them in chests it may use and reach, " + life.MealHeld(name) + " held back for meals, " + made + " " + roomText);
+					foods.Add(name + " " + held + ", " + Stored(name, reachable) + " of them in chests it may use and reach, " + life.MealHeld(name) + " held back for meals" + life.MealsHeldFor(name) + ", " + made + " " + roomText);
 				}
 				string what = ((foods.Count > 0) ? string.Join("; ", foods) : "the village's chests hold no raw food it cooks");
 				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid) + " (" + Describe() + ") finds no chest to fetch raw food from for " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + what);

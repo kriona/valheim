@@ -495,11 +495,18 @@ namespace VikingVillages
 		private float nextMealReserve;
 
 		/// <summary>
+		/// The meals each raw food in mealReserve is held back for, named as players see them, like "Fish 'n' Bread,
+		/// Bread", by the raw food's prefab name - only kept in a test run or debug mode, for the log (see MealsHeldFor)
+		/// </summary>
+		private readonly Dictionary<string, string> mealReserveFor = new Dictionary<string, string>();
+
+		/// <summary>
 		/// Works out how much raw food the village's chests hold back from its cooking stations for meals at its
 		/// cauldron and food preparation table, every MealReserveInterval seconds - for each meal the station's level
 		/// allows, the dough and uncooked pies its oven bakes among them, and the chests hold fewer than the village keeps
 		/// of (see MealKeepFor), as much of each raw food its recipe takes, like the raw meat sausages take or the raw lox
-		/// meat a lox pie does, so cooking leaves enough in the chests for one of each
+		/// meat a lox pie does, so cooking leaves enough in the chests for one of each. A city holds back only for the
+		/// meals its cooks make (see CityFood.HoldsBackFor)
 		/// </summary>
 		private void UpdateMealReserve()
 		{
@@ -510,6 +517,7 @@ namespace VikingVillages
 			nextMealReserve = Time.time + MealReserveInterval;
 			mealReserve.Clear();
 			mealReserveStored.Clear();
+			mealReserveFor.Clear();
 			if (ObjectDB.instance == null)
 			{
 				return;
@@ -529,6 +537,8 @@ namespace VikingVillages
 			}
 			CookingStation oven = VillageOven();
 			List<Container> chests = UsableChests();
+			bool city = (village != null && village.IsCity());
+			bool logged = (TestLog.On || Player.m_debugMode);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
@@ -536,8 +546,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ItemDrop.ItemData.SharedData food = ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
-				if (!levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
+				ItemDrop meal = ((baked != null) ? baked : recipe.m_item);
+				ItemDrop.ItemData.SharedData food = meal.m_itemData.m_shared;
+				if (!CityFood.HoldsBackFor(city, meal.gameObject.name) || !levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
 				{
 					continue;
 				}
@@ -551,6 +562,11 @@ namespace VikingVillages
 					string name = requirement.m_resItem.gameObject.name;
 					mealReserve.TryGetValue(name, out int held);
 					mealReserve[name] = Mathf.Max(held, amount);
+					if (logged)
+					{
+						string mealName = TestLog.ItemName(meal.m_itemData);
+						mealReserveFor[name] = (mealReserveFor.TryGetValue(name, out string meals) ? meals + ", " + mealName : mealName);
+					}
 				}
 			}
 			foreach (string name in mealReserve.Keys)
@@ -568,6 +584,18 @@ namespace VikingVillages
 		{
 			UpdateMealReserve();
 			return(mealReserve.TryGetValue(name, out int held) ? held : 0);
+		}
+
+		/// <summary>
+		/// Names the meals the village's chests hold back a raw food for, for the log (see UpdateMealReserve) - kept only
+		/// in a test run or debug mode
+		/// </summary>
+		/// <param name="name">The food's prefab name</param>
+		/// <returns>Like " (Fish 'n' Bread, Bread)", or empty when it's held back for none or they weren't kept</returns>
+		private string MealsHeldFor(string name)
+		{
+			UpdateMealReserve();
+			return(mealReserveFor.TryGetValue(name, out string meals) ? " (" + meals + ")" : "");
 		}
 
 		/// <summary>
@@ -730,7 +758,7 @@ namespace VikingVillages
 				string openText = ((holders.Count > 0) ? " (" + string.Join("; ", holders) + ")" : "");
 				string notFromText = ((from != null) ? ", " + notFrom + " in chests it doesn't fetch from for this meal" : "");
 				string waitedText = ((busyWaited > 0f) ? ", after waiting " + busyWaited.ToString("F0") + "s by chests another had open" : "");
-				Plugin.Log.LogInfo("Meal: " + life.LogName() + " (" + Describe() + ") gives up - no chest it may use holds the " + ingredient + " it still needs, " + needed + " more, carrying " + life.CarriedCraft(ingredient) + "; it counted " + atStart + " as it set out " + (Time.time - StartedAt).ToString("F0") + "s ago, the village's chests hold " + all + " now - " + leftAlone + " in chests it has left alone, " + open + " in chests another has open" + openText + notFromText + waitedText + " - and " + life.MealHeld(ingredient) + " are held back from the cooking stations for meals");
+				Plugin.Log.LogInfo("Meal: " + life.LogName() + " (" + Describe() + ") gives up - no chest it may use holds the " + ingredient + " it still needs, " + needed + " more, carrying " + life.CarriedCraft(ingredient) + "; it counted " + atStart + " as it set out " + (Time.time - StartedAt).ToString("F0") + "s ago, the village's chests hold " + all + " now - " + leftAlone + " in chests it has left alone, " + open + " in chests another has open" + openText + notFromText + waitedText + " - and " + life.MealHeld(ingredient) + " are held back from the cooking stations for meals" + life.MealsHeldFor(ingredient));
 			}
 
 			/// <summary>

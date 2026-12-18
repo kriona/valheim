@@ -366,6 +366,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Every city profession, for finding whether any makes a food (see AnyMakes)
+		/// </summary>
+		private static readonly CityProfessions.Profession[] Professions = (CityProfessions.Profession[])System.Enum.GetValues(typeof(CityProfessions.Profession));
+
+		/// <summary>
+		/// Checks whether some city profession makes a food (see Makes)
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <returns>True when one does</returns>
+		internal static bool AnyMakes(string food)
+		{
+			foreach (CityProfessions.Profession profession in Professions)
+			{
+				if (Makes(profession, food))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a village's chests hold back raw food from its cooking stations for a meal (see
+		/// VillageLife.UpdateMealReserve) - for any meal outside a city, and in a city only for one its cooks make (see
+		/// AnyMakes), so a city doesn't keep bread dough for fish 'n' bread it never makes
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="meal">The meal's prefab name - for dough or an unbaked pie, what the oven bakes it into</param>
+		/// <returns>True when they do</returns>
+		internal static bool HoldsBackFor(bool city, string meal)
+		{
+			return(!city || AnyMakes(meal));
+		}
+
+		/// <summary>
 		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the chest it's kept in (see CityChests)
 		/// </summary>
 		internal const string LoxMeat = "LoxMeat";

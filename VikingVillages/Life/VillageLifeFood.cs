@@ -343,7 +343,7 @@ namespace VikingVillages
 				if (TestLog.On && village.IsCity())
 				{
 					string name = PrefabNames.Of(item.m_dropPrefab);
-					TestLog.Count("City raw food taken for cooking stations, by food and what the chests held back for meals", name + ((MealHeld(name) > 0) ? ", leaving " + MealHeld(name) + " for meals" : ", none held back for meals"), took);
+					TestLog.Count("City raw food taken for cooking stations, by food and what the chests held back for meals", name + ((MealHeld(name) > 0) ? ", leaving " + MealHeld(name) + " for meals" + MealsHeldFor(name) :", none held back for meals"), took);
 				}
 			}
 			// What the chests hold changed, so the next look at what they're short of counts it afresh

@@ -103,6 +103,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's chests hold back raw food only for the meals its Chef and Baker make, and a village's for
+		/// every meal
+		/// </summary>
+		[Fact]
+		public void HoldsBackOnlyForCityMeals()
+		{
+			Assert.True(CityFood.AnyMakes("OnionSoup"));
+			Assert.True(CityFood.AnyMakes("Bread"));
+			Assert.False(CityFood.AnyMakes("FishAndBread"));
+			Assert.False(CityFood.AnyMakes(null));
+			Assert.True(CityFood.HoldsBackFor(true, "LoxPie"));
+			Assert.True(CityFood.HoldsBackFor(true, "Bread"));
+			Assert.False(CityFood.HoldsBackFor(true, "FishAndBread"));
+			Assert.False(CityFood.HoldsBackFor(true, "Sausages"));
+			Assert.True(CityFood.HoldsBackFor(false, "FishAndBread"));
+			Assert.True(CityFood.HoldsBackFor(false, "Sausages"));
+		}
+
+		/// <summary>
 		/// Checks that a city wants as much lox meat as fills the Cookhouse's chest of it, and that only the Hunters hunt
 		/// for food while the Farmers and Farm Guards slaughter
 		/// </summary>
