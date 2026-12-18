@@ -73,8 +73,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest cooking station with food on it to tend, no other viking at it and not one the viking
-		/// couldn't get to lately (see Avoided) - done food first, then food still cooking over a lit fire
+		/// Finds the nearest cooking station with food on it to tend, no other viking at it, not one the viking couldn't
+		/// get to lately (see Avoided) and in a city one of its own (see CooksAt) - done food first, then food still
+		/// cooking over a lit fire
 		/// </summary>
 		/// <param name="stations">The village's stations, nearest first</param>
 		/// <param name="doneOnly">True to only count done food, which burns next</param>
@@ -85,7 +86,7 @@ namespace VikingVillages
 			foreach (CookingStation station in stations)
 			{
 				ZNetView view = station.GetComponent<ZNetView>();
-				if (!IsFree(view) || Avoided(view.GetZDO().m_uid))
+				if (!IsFree(view) || Avoided(view.GetZDO().m_uid) || !CooksAt(station))
 				{
 					continue;
 				}
@@ -99,6 +100,30 @@ namespace VikingVillages
 				}
 			}
 			return(cooking);
+		}
+
+		/// <summary>
+		/// Checks whether the viking sees to a cooking station - any outside a city, and in a city only one that makes
+		/// one of its profession's foods (see CityFood.Makes), however full their chests are, so a city's Chef and
+		/// Baker each keep to their own stations and never hold the other's
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>True when it does</returns>
+		private bool CooksAt(CookingStation station)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			foreach (CookingStation.ItemConversion conversion in station.m_conversion)
+			{
+				if (conversion.m_to != null && CityFood.Makes(profession, PrefabNames.Of(conversion.m_to.gameObject)))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

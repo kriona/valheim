@@ -285,7 +285,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Claims the other stations at the same fire as the one it set out for (see CookTogether) that no other viking
-			/// is at, to cook at them too
+			/// is at, and in a city that are its own (see CooksAt), to cook at them too
 			/// </summary>
 			public override void Begin()
 			{
@@ -297,7 +297,7 @@ namespace VikingVillages
 				foreach (CookingStation other in VillageCooking.Stations(life.village, first.transform.position))
 				{
 					ZNetView view = ((other != null) ? other.GetComponent<ZNetView>() : null);
-					if (other == first || view == null || Utils.DistanceXZ(other.transform.position, first.transform.position) > CookTogether)
+					if (other == first || view == null || Utils.DistanceXZ(other.transform.position, first.transform.position) > CookTogether || !life.CooksAt(other))
 					{
 						continue;
 					}

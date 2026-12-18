@@ -328,8 +328,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The foods the Chef and Baker make (see Makes), and none for the other professions
+		/// </summary>
+		private static readonly string[] ChefFoods = { "CookedLoxMeat", "OnionSoup" };
+		private static readonly string[] BakerFoods = { "Bread", "LoxPie" };
+		private static readonly string[] NoFoods = new string[0];
+
+		/// <summary>
 		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox meat and making
-		/// onion soup, the Baker baking bread and lox meat pies
+		/// onion soup, the Baker baking bread and lox meat pies. The list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>The foods' prefab names, none for a profession that makes none</returns>
@@ -338,12 +345,24 @@ namespace VikingVillages
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
-					return(new[] { "CookedLoxMeat", "OnionSoup" });
+					return(ChefFoods);
 				case CityProfessions.Profession.Baker:
-					return(new[] { "Bread", "LoxPie" });
+					return(BakerFoods);
 				default:
-					return(new string[0]);
+					return(NoFoods);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a food is one a profession makes (see Makes) - for a cooking station's foods, so a city's Chef
+		/// sees only to the cooking stations and its Baker only to the oven
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="food">The food's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool Makes(CityProfessions.Profession profession, string food)
+		{
+			return(System.Array.IndexOf(Makes(profession), food) >= 0);
 		}
 
 		/// <summary>

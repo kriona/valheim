@@ -86,6 +86,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Chef sees only to the stations that cook lox meat and the Baker only to the oven, and that no
+		/// one else sees to any
+		/// </summary>
+		[Fact]
+		public void CooksSeeOnlyToOwnStations()
+		{
+			Assert.True(CityFood.Makes(CityProfessions.Profession.Chef, "CookedLoxMeat"));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, "CookedMeat"));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, "Bread"));
+			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, "Bread"));
+			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, "LoxPie"));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "CookedLoxMeat"));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Farmer, "CookedLoxMeat"));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, null));
+		}
+
+		/// <summary>
 		/// Checks that a city wants as much lox meat as fills the Cookhouse's chest of it, and that only the Hunters hunt
 		/// for food while the Farmers and Farm Guards slaughter
 		/// </summary>
