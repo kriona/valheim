@@ -2709,6 +2709,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking whose tool chest another has open goes to a free chest holding one whenever there is one,
+		/// and otherwise waits by it until it has waited ToolBusyWait seconds
+		/// </summary>
+		[Fact]
+		public void ABusyToolChestIsWaitedForOrSwitched()
+		{
+			Assert.Equal(VillageLife.BusyToolStep.Wait, VillageLife.ToolChestBusyStep(false, 0f));
+			Assert.Equal(VillageLife.BusyToolStep.Wait, VillageLife.ToolChestBusyStep(false, VillageLife.ToolBusyWait - 0.1f));
+			Assert.Equal(VillageLife.BusyToolStep.GiveUp, VillageLife.ToolChestBusyStep(false, VillageLife.ToolBusyWait));
+			Assert.Equal(VillageLife.BusyToolStep.Switch, VillageLife.ToolChestBusyStep(true, 0f));
+			Assert.Equal(VillageLife.BusyToolStep.Switch, VillageLife.ToolChestBusyStep(true, VillageLife.ToolBusyWait));
+		}
+
+		/// <summary>
 		/// Checks that an item's durability is worked out as a share of its most, and that an item with none counts as
 		/// unworn, so it's never taken for repairs
 		/// </summary>

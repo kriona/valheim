@@ -387,8 +387,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking has a tool to work the fields with - its own, or one in a chest it may use, that
-		/// isn't broken, or a broken one the village's workbench or forge can repair (see FindRepairStation)
+		/// Checks whether the viking has a tool to work the fields with - its own, or one in a chest it may use, even one
+		/// another viking or a player has open, which it waits for (see ItemRun), that isn't broken, or a broken one the
+		/// village's workbench or forge can repair (see FindRepairStation)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name, like CultivatorPrefab or ScythePrefab</param>
 		/// <param name="broken">Set to true when there are such tools, but every one is broken and no station it can use
@@ -403,9 +404,9 @@ namespace VikingVillages
 			{
 				tools.Add(own);
 			}
-			foreach (Container chest in UsableChests())
+			foreach (Container chest in ((village != null) ? FrameVillageChests(village) : new List<Container>()))
 			{
-				if (!Avoided(chest.m_nview.GetZDO().m_uid))
+				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid))
 				{
 					tools.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item)));
 				}
@@ -1118,6 +1119,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Finds the chest to take a tool to work the fields with from - the nearest it may use holding one, or else the
+			/// nearest holding one that another viking or a player has open, which it waits for (see ItemRun)
+			/// </summary>
+			/// <param name="prefab">The tool's prefab name</param>
+			/// <returns>The chest, or null when none holds one</returns>
+			private Container FieldToolChest(string prefab)
+			{
+				return(life.ChestWithCraft(prefab) ?? life.BusyChestWithCraft(prefab));
+			}
+
+			/// <summary>
 			/// Gets a scythe from the nearest chest it may use that holds one, the way it gets a cultivator - harvesting by
 			/// hand for the rest of the job when no chest holds one it can use, or it couldn't take it
 			/// </summary>
@@ -1126,14 +1138,14 @@ namespace VikingVillages
 			{
 				if (scytheRun == null)
 				{
-					Container store = (life.FieldToolReady(ScythePrefab, out bool _) ? life.ChestWithCraft(ScythePrefab) : null);
+					Container store = (life.FieldToolReady(ScythePrefab, out bool _) ? FieldToolChest(ScythePrefab) : null);
 					if (store == null)
 					{
 						HarvestByHand("no scythe", "no chest it may use holds a scythe it can harvest with - the village's " + life.DescribeHolders(ScythePrefab));
 						return;
 					}
 					scytheChest = store;
-					scytheRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == ScythePrefab, ScythePrefab, null);
+					scytheRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == ScythePrefab, ScythePrefab, null, !life.village.IsCity());
 				}
 				if (scytheRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(ScythePrefab) == null)
 				{
@@ -1276,7 +1288,7 @@ namespace VikingVillages
 				{
 					if (cultivatorRun == null)
 					{
-						Container store = life.ChestWithCraft(CultivatorPrefab);
+						Container store = FieldToolChest(CultivatorPrefab);
 						if (store == null)
 						{
 							if (TestLog.On || Player.m_debugMode)
@@ -1286,7 +1298,7 @@ namespace VikingVillages
 							return(true);
 						}
 						cultivatorChest = store;
-						cultivatorRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab, CultivatorPrefab, null);
+						cultivatorRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab, CultivatorPrefab, null, !life.village.IsCity());
 					}
 					if (cultivatorRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(CultivatorPrefab) == null)
 					{

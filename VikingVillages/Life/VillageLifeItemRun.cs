@@ -1,3 +1,5 @@
+using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -8,23 +10,69 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// What a viking getting an item does while the chest holding it is open for another viking or a player (see
+		/// ItemRun.WaitForBusyChest) - waits by it, goes to a free chest holding one, or gives up on it
+		/// </summary>
+		internal enum BusyToolStep
+		{
+			Wait,
+			Switch,
+			GiveUp
+		}
+
+		/// <summary>
+		/// How long a viking waits by a chest another viking or a player has open for the item it's after, in seconds, and
+		/// how often it looks for a free chest holding one meanwhile
+		/// </summary>
+		internal const float ToolBusyWait = 20f;
+		private const float ToolBusyLook = 2f;
+
+		/// <summary>
+		/// Works out what a viking does while the chest holding the item it's after is open for another - it goes to a
+		/// free chest holding one when there is one, and otherwise waits by the chest until it has waited ToolBusyWait
+		/// seconds
+		/// </summary>
+		/// <param name="freeChest">Whether a chest it may use that no one has open holds one</param>
+		/// <param name="waited">How long it has waited by the chest, in seconds</param>
+		/// <returns>What it does</returns>
+		internal static BusyToolStep ToolChestBusyStep(bool freeChest, float waited)
+		{
+			if (freeChest)
+			{
+				return(BusyToolStep.Switch);
+			}
+			return((waited >= ToolBusyWait) ? BusyToolStep.GiveUp : BusyToolStep.Wait);
+		}
+
+		/// <summary>
 		/// Getting an item a viking works or fights with - taking it from a chest as its own, or else crafting it from
 		/// the game's recipe: getting what it takes besides wood from the village's chests, gathering the wood, then
 		/// working at the station with the player's crafting animation and the station's sounds, raising the viking's
 		/// skill the way a player's rises. A plan for an upgrade (see PlanUpgrade) raises a piece it has a quality
-		/// instead of crafting a new one
+		/// instead of crafting a new one. While another viking or a player has the chest open, it goes to a free chest
+		/// holding one or waits by it (see WaitForBusyChest)
 		/// </summary>
 		private class ItemRun
 		{
 			private readonly VillageLife life;
 			private readonly System.Predicate<ItemDrop.ItemData> takes;
 			private readonly string prefab;
+			private readonly bool mayCraft;
 			private Container source;
 			private ArrowPlan craft;
 			private WoodRun run;
 			private Container chest;
 			private float actAt = -1f;
 			private float craftUntil = -1f;
+
+			/// <summary>
+			/// Whether it found the chest it's after open for another viking or a player (see WaitForBusyChest), when it
+			/// started waiting by it, in Time.time seconds, or -1 while it isn't, and when it next looks for a free chest
+			/// holding the item
+			/// </summary>
+			private bool busyFound;
+			private float busySince = -1f;
+			private float nextFreeLook;
 
 			/// <summary>
 			/// The chest the viking set out to take the item from, or null when it crafts it from the start, and why it
@@ -41,7 +89,8 @@ namespace VikingVillages
 			/// <param name="wanted">Which items in the chest it takes</param>
 			/// <param name="craftPrefab">The prefab it crafts when the chest has none</param>
 			/// <param name="recipe">What it takes to craft, or null when it's taken from the chest</param>
-			public ItemRun(VillageLife owner, Container fromChest, System.Predicate<ItemDrop.ItemData> wanted, string craftPrefab, ArrowPlan recipe)
+			/// <param name="craftsWhenMissed">False to never craft the item when it comes away from the chest without it</param>
+			public ItemRun(VillageLife owner, Container fromChest, System.Predicate<ItemDrop.ItemData> wanted, string craftPrefab, ArrowPlan recipe, bool craftsWhenMissed = true)
 			{
 				life = owner;
 				source = fromChest;
@@ -49,10 +98,12 @@ namespace VikingVillages
 				takes = wanted;
 				prefab = craftPrefab;
 				craft = recipe;
+				mayCraft = craftsWhenMissed;
 			}
 
 			/// <summary>
-			/// Takes the item from the chest, or else crafts it
+			/// Takes the item from the chest, or from another while another viking or a player has it open (see
+			/// WaitForBusyChest), or else crafts it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="got">Set to the item once it has it, or null</param>
@@ -64,9 +115,14 @@ namespace VikingVillages
 				{
 					if (!life.Usable(source))
 					{
+						if (life.BusyForOther(source))
+						{
+							return(WaitForBusyChest(dt));
+						}
 						FromChestFailed(false, (TestLog.On || Player.m_debugMode) ? life.UnusableWhy(source) : null);
 						return(craft == null);
 					}
+					EndBusyWait("the chest was free");
 					if (!Reach(dt, source))
 					{
 						return(false);
@@ -89,7 +145,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gives up on the chest - leaving it alone for a while when it couldn't be used - and crafts the item instead
-			/// when the village has what it takes
+			/// when the village has what it takes, unless the run never crafts it
 			/// </summary>
 			/// <param name="avoid">True to leave the chest alone for a while</param>
 			/// <param name="why">Why it came away without the item, for the log (see Missed), or null</param>
@@ -101,11 +157,104 @@ namespace VikingVillages
 					life.Avoid(source.m_nview);
 				}
 				source = null;
-				craft = life.PlanCraft(prefab, out string _);
+				craft = (mayCraft ? life.PlanCraft(prefab, out string _) : null);
 				if (craft != null && craft.Station != null && !life.ClaimObject(craft.Station.GetComponent<ZNetView>()))
 				{
 					craft = null;
 				}
+			}
+
+			/// <summary>
+			/// Goes on for the item while another viking or a player has the chest holding it open - going to a free chest
+			/// holding one when it finds one, looking every ToolBusyLook seconds, and otherwise walking up to the chest and
+			/// waiting by it for up to ToolBusyWait seconds, after which it gives up on it (see ToolChestBusyStep)
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True when it gives up on the chest with nothing to craft instead (see Tick)</returns>
+			private bool WaitForBusyChest(float dt)
+			{
+				Container free = null;
+				if (Time.time >= nextFreeLook)
+				{
+					nextFreeLook = Time.time + ToolBusyLook;
+					free = life.FreeChestWith(takes);
+				}
+				BusyToolStep step = ToolChestBusyStep(free != null, ((busySince >= 0f) ? Time.time - busySince : 0f));
+				if (step == BusyToolStep.Switch)
+				{
+					busyFound = true;
+					EndBusyWait("went to another chest holding one");
+					source = free;
+					actAt = -1f;
+					return(false);
+				}
+				if (step == BusyToolStep.GiveUp)
+				{
+					string holder = ((TestLog.On || Player.m_debugMode) ? " - " + life.ChestHolder(source, out string _) : "");
+					EndBusyWait("gave up after " + ToolBusyWait.ToString("F0") + "s");
+					FromChestFailed(false, "it waited " + ToolBusyWait.ToString("F0") + "s by it while another had it open" + holder);
+					return(craft == null);
+				}
+				busyFound = true;
+				actAt = -1f;
+				if (!life.AtChest(source))
+				{
+					life.GoToChest(dt, source);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						EndBusyWait("couldn't get to it");
+						FromChestFailed(true, "it couldn't get to it");
+						return(craft == null);
+					}
+					return(false);
+				}
+				if (busySince < 0f)
+				{
+					busySince = Time.time;
+					if (TestLog.On || Player.m_debugMode)
+					{
+						LogBusyChest();
+					}
+				}
+				life.ai.StopMoving();
+				life.Face(source.transform.position);
+				return(false);
+			}
+
+			/// <summary>
+			/// Writes to the log that the viking waits by the chest holding the item it's after while another has it open,
+			/// counting who had it open
+			/// </summary>
+			private void LogBusyChest()
+			{
+				string itemName = prefab;
+				foreach (ItemDrop.ItemData stored in source.GetInventory().GetAllItems())
+				{
+					if (!VikingItems.IsCarried(stored) && takes(stored))
+					{
+						itemName = TestLog.ItemName(stored);
+						break;
+					}
+				}
+				string holder = life.ChestHolder(source, out string holderKind);
+				TestLog.Count("Busy chests written to the log, by who had them open", holderKind);
+				Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + ((life.job != null) ? life.job.Describe() : "no job") + ") waits by " + Utils.GetPrefabName(source.gameObject) + " at " + Coords.Of(source.transform.position, "F1") + ", " + holder + ", for the " + (itemName ?? "item") + " it takes from it - no free chest it may use holds one");
+			}
+
+			/// <summary>
+			/// Stops going on for the item at a chest another viking or a player has open, counting how it ended when it
+			/// found one open
+			/// </summary>
+			/// <param name="how">How it ended, for the totals</param>
+			private void EndBusyWait(string how)
+			{
+				if (busyFound)
+				{
+					TestLog.Count("Tool chests found open for another, by how the wait ended", how);
+				}
+				busyFound = false;
+				busySince = -1f;
 			}
 
 			/// <summary>
@@ -284,6 +433,7 @@ namespace VikingVillages
 			/// </summary>
 			public void Release()
 			{
+				EndBusyWait("the job ended");
 				life.SetCrafting(0);
 				if (run != null)
 				{

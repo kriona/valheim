@@ -159,6 +159,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking would use a chest but for another viking or a player having it open (see
+		/// OpenByOther) - one of the village's that it isn't leaving alone after it couldn't get to it
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it would</returns>
+		private bool BusyForOther(Container chest)
+		{
+			return(IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest));
+		}
+
+		/// <summary>
+		/// Finds the nearest of the village's chests the viking may use that holds an item it takes as its own, leaving
+		/// out what's carried for something
+		/// </summary>
+		/// <param name="wanted">Which items it takes</param>
+		/// <returns>The chest, or null when none holds one</returns>
+		private Container FreeChestWith(System.Predicate<ItemDrop.ItemData> wanted)
+		{
+			Container best = null;
+			float bestDistance = float.MaxValue;
+			foreach (Container chest in UsableChests())
+			{
+				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				if (distance >= bestDistance)
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
+				{
+					if (!VikingItems.IsCarried(stored) && wanted(stored))
+					{
+						best = chest;
+						bestDistance = distance;
+						break;
+					}
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
 		/// Describes for the log who has open a chest the viking finds open by another (see OpenByOther) - each other
 		/// viking this client runs that has it open, with its job and how long it has had it open, the local player with
 		/// it open, or another player standing at it - or that it's marked in use with none of them holding it
