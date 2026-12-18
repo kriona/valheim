@@ -36,5 +36,24 @@ namespace VikingVillages.Tests
 			Assert.True(FarmMill.FloorLift + FarmMill.FloorHalfHeight > 0f);
 			Assert.True(FarmMill.FloorLift - FarmMill.FloorHalfHeight < 0f);
 		}
+
+		/// <summary>
+		/// Checks that a windmill design stands on its lowest piece, like stairs up to its floors, as it stood where it was
+		/// made, and on its lowest floor when nothing reaches below it
+		/// </summary>
+		[Fact]
+		public void WindmillDesignStandsOnItsLowestPiece()
+		{
+			VillageBlueprints.Design design = VillageBlueprints.Parse("Windmill.blueprint", new[]
+			{
+				"#Pieces",
+				"stone_stair;BuildingStonecutter;1;0;1;0;0;0;1;\"\";1;1;1",
+				"stone_floor_2x2;BuildingStonecutter;1;0.5;3;0;0;0;1;\"\";1;1;1",
+				"windmill;BuildingStonecutter;1;1.05;3;0;0;0;1;\"\";1;1;1"
+			});
+			Assert.Equal(-0.5f, FarmMill.LowestPiece(design.Parts), 4);
+			design.Parts.RemoveAt(0);
+			Assert.Equal(0f, FarmMill.LowestPiece(design.Parts), 4);
+		}
 	}
 }

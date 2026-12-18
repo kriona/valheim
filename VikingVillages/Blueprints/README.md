@@ -18,6 +18,7 @@ Each biome has a folder named for it - `Meadows`, `Black Forest`, `Swamp`, `Moun
 - `Cookhouse` from the Black Forest on - the fire, cauldron and cooking stations the Vikings cook at. A village builds its cookhouse before its other station buildings
 - `Template` - designs to start new ones from, which aren't built into the DLL
 - `Bonfire.blueprint`, in the biome's folder itself - what a village builds in place of its bonfire, like a ring of stones around one. It needs a bonfire, and no tier, door or bed. Keep it within 3.5 meters of its middle
+- `Windmill.blueprint`, in the biome's folder itself - what a village from the Plains on builds its windmill with. It needs a windmill, and no tier, door or bed. It's built with its lowest piece on the ground, and a biome with none uses the hardest easier biome's
 
 A design's file name ends with its tier and then its number, each after an underscore, like `Meadows_House_A_1`, `Meadows_House_A_2` or `Meadows_Workbench_C_1`. A design with no tier is listed by `vv_blueprints` and not used.
 

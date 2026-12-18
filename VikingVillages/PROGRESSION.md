@@ -543,8 +543,8 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Plains Village
 
-- Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
-- A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
+- Built from the Plains blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 4 forge
+- A windmill on a stone platform, a food preparation table, an oven and a spinning wheel, which every village has from here on - all but the windmill in its station buildings
 - Starts with 10 cooked lox meat, 10 bread, 3 iron pickaxes, a black metal axe, an iron axe and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - A forage patch of 8 cloudberry bushes
@@ -553,7 +553,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
+- An iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, in its cookhouse, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -572,7 +572,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
+- A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
@@ -592,7 +592,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and no cart
+- A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and no cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
 - Mines its stone in the Mistlands, as its own rocks break into grausten
@@ -613,7 +613,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- A cookhouse from the Mountains blueprints, with an iron cooking station over a hearth and a cauldron with a spice rack and a butcher's table, and a cart
+- A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
@@ -641,7 +641,7 @@ Where the farms the mod adds for villages stand, as many in each biome as its se
 
 ### Crafting Stations
 
-Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's, the Swamp's and the Mountains' both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
+Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's, the Swamp's, the Mountains' and the Plains' both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |
@@ -654,7 +654,7 @@ Upgraded far enough to repair the gear of the village's biome and every biome be
 | Ashlands | 3 | 4 | 4 | 2 |
 | Deep North | 3 | 4 | 4 | 4 |
 
-From the Plains on, a village also gets a windmill on a stone base, out on its ground, which grinds its barley into flour, and a food preparation table, an oven and a spinning wheel - in a house or under a shelter like the workbench and forge - which make its bread dough and uncooked pies, bake them, and spin its flax into linen thread (see [The Plains' Stations](LOGIC.md#the-plains-stations)).
+From the Plains on, a village also gets a windmill on a stone platform, out on its ground, which grinds its barley into flour, and a food preparation table, an oven and a spinning wheel - in its station buildings, or with none of its biome's in a house or under a shelter like the workbench and forge - which make its bread dough and uncooked pies, bake them, and spin its flax into linen thread (see [The Plains' Stations](LOGIC.md#the-plains-stations)).
 
 ### Starter Food and Pickaxes
 
@@ -673,14 +673,15 @@ The village's chests start with 10 each of two foods, some pickaxes and axes - n
 
 ### Cooking
 
-The cooking stations and cauldron come with the village's buildings, the cauldron in its cookhouse with every extension the cookhouse's design has. A biome with no cookhouse of its own builds the Mountains' (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)).
+The cooking stations and cauldron come with the village's buildings, the cauldron in its cookhouse with every extension the cookhouse's design has. A biome with no cookhouse of its own builds the Plains' (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)).
 
 | Biome | Cooking stations | Cauldron |
 | --- | --- | --- |
 | Meadows | Wooden, in its houses and workbench building | -- |
 | Black Forest | Wooden, in its workbench and forge buildings | No extensions |
 | Swamp | -- | Spice rack |
-| Mountains to the Deep North | Iron, over a hearth in its cookhouse | Spice rack and butcher's table |
+| Mountains | Iron, over a hearth in its cookhouse | Spice rack and butcher's table |
+| Plains to the Deep North | Iron, over a hearth in its cookhouse, and an oven | Spice rack, butcher's table and pots and pans |
 
 ### Tools and Cart
 

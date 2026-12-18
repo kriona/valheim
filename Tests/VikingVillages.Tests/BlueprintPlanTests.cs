@@ -144,6 +144,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a biome's Windmill.blueprint, in the biome's own folder, is read as its windmill, which like its
+		/// bonfire is no house or station building, and that another file there is in no folder
+		/// </summary>
+		[Fact]
+		public void ReadsABiomesWindmill()
+		{
+			Assert.True(BlueprintPlan.ReadFolders("Plains/Windmill.blueprint", out string biome, out string kind));
+			Assert.Equal("Plains", biome);
+			Assert.True(BlueprintPlan.IsWindmill(kind));
+			Assert.False(BlueprintPlan.IsBonfire(kind));
+			Assert.True(BlueprintPlan.InBiomeFolder(kind));
+			Assert.True(BlueprintPlan.InBiomeFolder(BlueprintPlan.BonfireKind));
+			Assert.False(BlueprintPlan.InBiomeFolder(BlueprintPlan.CookhouseFolder));
+			Assert.False(BlueprintPlan.ReadFolders("Plains/Barn.blueprint", out _, out _));
+		}
+
+		/// <summary>
 		/// Checks that a bonfire gets as much open ground as its design reaches, at least a bonfire's own room and no more
 		/// than the ground can be leveled for it
 		/// </summary>

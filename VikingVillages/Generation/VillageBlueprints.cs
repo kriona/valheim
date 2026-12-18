@@ -286,7 +286,7 @@ namespace VikingVillages
 			SortedDictionary<string, List<Design>> byKind = new SortedDictionary<string, List<Design>>(System.StringComparer.OrdinalIgnoreCase);
 			foreach (Design design in All(VillagesFolder))
 			{
-				if (!design.Usable || !BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString()) || BlueprintPlan.IsBonfire(design.Kind))
+				if (!design.Usable || !BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString()) || BlueprintPlan.InBiomeFolder(design.Kind))
 				{
 					continue;
 				}
@@ -362,7 +362,40 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(All(VillagesFolder).Find((Design design) => design.Usable && BlueprintPlan.IsBonfire(design.Kind) && BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString())));
+			return(InBiomeFolder(biome, BlueprintPlan.BonfireKind));
+		}
+
+		/// <summary>
+		/// Finds the design a village of a biome builds its windmill with - the usable Windmill.blueprint in the biome's
+		/// folder (see BlueprintPlan.WindmillFile), or else that of the hardest easier biome that has one
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>The design, or null when neither the biome nor an easier one has one, or the game has no prefabs
+		/// yet</returns>
+		public static Design WindmillFor(Heightmap.Biome biome)
+		{
+			if (ZNetScene.instance == null)
+			{
+				return(null);
+			}
+			Design found = null;
+			for (int index = VikingGear.IndexOf(biome); index >= 0 && found == null; index--)
+			{
+				found = InBiomeFolder(VikingGear.Get(index).Biome, BlueprintPlan.WindmillKind);
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds a biome's usable design of a kind that stands in the biome's own folder, like its bonfire (see
+		/// BlueprintPlan.InBiomeFolder)
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <param name="kind">BlueprintPlan.BonfireKind or WindmillKind</param>
+		/// <returns>The design, or null when the biome has none</returns>
+		private static Design InBiomeFolder(Heightmap.Biome biome, string kind)
+		{
+			return(All(VillagesFolder).Find((Design design) => design.Usable && string.Equals(design.Kind, kind, System.StringComparison.OrdinalIgnoreCase) && BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString())));
 		}
 
 		/// <summary>
@@ -471,8 +504,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes which biome's folder and which folder in it a village design is in, and its tier, noting it as a problem
-		/// when it's in no biome's folder or has no tier, which leaves it unused - but for a biome's bonfire, which has
-		/// none
+		/// when it's in no biome's folder or has no tier, which leaves it unused - but for a biome's bonfire or windmill,
+		/// which has none
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="relative">Its path under Blueprints/Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
@@ -485,9 +518,9 @@ namespace VikingVillages
 			}
 			else
 			{
-				design.Problems.Add("not in a biome's Houses or station folder, like Meadows/Houses, nor its bonfire - not used");
+				design.Problems.Add("not in a biome's Houses or station folder, like Meadows/Houses, nor its bonfire or windmill - not used");
 			}
-			if (BlueprintPlan.IsBonfire(design.Kind))
+			if (BlueprintPlan.InBiomeFolder(design.Kind))
 			{
 				return;
 			}
@@ -757,6 +790,15 @@ namespace VikingVillages
 				if (!design.Usable)
 				{
 					design.Problems.Add("no bonfire - not used");
+				}
+				return;
+			}
+			if (BlueprintPlan.IsWindmill(design.Kind))
+			{
+				design.Usable = (design.Biome != null && design.Parts.Exists((Part part) => part.Prefab == CropUse.WindmillPrefab));
+				if (!design.Usable)
+				{
+					design.Problems.Add("no windmill - not used");
 				}
 				return;
 			}

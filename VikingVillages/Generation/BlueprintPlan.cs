@@ -48,6 +48,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The name of a biome's windmill design, which stands in the biome's own folder like its bonfire, like
+		/// Plains/Windmill.blueprint, and what its folder is read as (see ReadFolders)
+		/// </summary>
+		internal const string WindmillFile = "Windmill.blueprint";
+		internal const string WindmillKind = "Windmill";
+
+		/// <summary>
+		/// Checks whether a village design is its biome's windmill, by the folder it's read as being in (see ReadFolders)
+		/// </summary>
+		/// <param name="kind">Its folder in its biome's folder</param>
+		/// <returns>True when it's a windmill</returns>
+		internal static bool IsWindmill(string kind)
+		{
+			return(string.Equals(kind, WindmillKind, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Checks whether a village design stands in its biome's own folder - its bonfire or windmill - rather than being
+		/// a house or station building, so it needs no tier, door or bed
+		/// </summary>
+		/// <param name="kind">Its folder in its biome's folder</param>
+		/// <returns>True when it does</returns>
+		internal static bool InBiomeFolder(string kind)
+		{
+			return(IsBonfire(kind) || IsWindmill(kind));
+		}
+
+		/// <summary>
 		/// Works out how much open ground a village's bonfire needs around its middle - as far as its design reaches, or
 		/// the room a bonfire alone needs when that's more, but no farther than the ground can be leveled for it
 		/// </summary>
@@ -439,20 +467,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reads which biome and folder a village design is in, from its path under Blueprints\Villages - a biome's
-		/// bonfire, in the biome's own folder, read as being in BonfireKind
+		/// bonfire or windmill, in the biome's own folder, read as being in BonfireKind or WindmillKind
 		/// </summary>
 		/// <param name="relative">Its path under Blueprints\Villages, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
 		/// <param name="biome">Set to its biome's folder, like Meadows</param>
 		/// <param name="kind">Set to its folder in the biome, like Houses or Workbench</param>
-		/// <returns>False when it isn't in a folder of a biome's folder, or a biome's bonfire</returns>
+		/// <returns>False when it isn't in a folder of a biome's folder, or a biome's bonfire or windmill</returns>
 		internal static bool ReadFolders(string relative, out string biome, out string kind)
 		{
 			string[] parts = relative.Replace('\\', '/').Split('/');
-			if (parts.Length == 2 && parts[0].Length > 0 && string.Equals(parts[1], BonfireFile, System.StringComparison.OrdinalIgnoreCase))
+			if (parts.Length == 2 && parts[0].Length > 0)
 			{
 				biome = parts[0];
-				kind = BonfireKind;
-				return(true);
+				kind = (string.Equals(parts[1], BonfireFile, System.StringComparison.OrdinalIgnoreCase) ? BonfireKind : (string.Equals(parts[1], WindmillFile, System.StringComparison.OrdinalIgnoreCase) ? WindmillKind : null));
+				if (kind != null)
+				{
+					return(true);
+				}
 			}
 			if (parts.Length != 3 || parts[0].Length == 0 || parts[1].Length == 0)
 			{
