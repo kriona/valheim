@@ -729,7 +729,8 @@ namespace VikingVillages
 		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
 		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
 		/// for one without (see GearChoice and PocketsChoice), and going for coins when it can't pay for one of those
-		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning, and writing to the log why it picks
+		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning or for the village's way out to be
+		/// known, like a city's gates to open (see SetOut), and writing to the log why it picks
 		/// none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -794,12 +795,11 @@ namespace VikingVillages
 					village.Zdo.Set(LastBoughtKey(purchase), now);
 				}
 			}
-			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + " with " + string.Join(", ", record.Names) + (CanSetOutNow(village, record) ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
-			if (CanSetOutNow(village, record))
-			{
-				SetOut(village, record);
-			}
-			else
+			bool ready = CanSetOutNow(village, record);
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
+			// One that can't set out yet, by night or while the village's way out isn't known, is noted to set out on a
+			// later look (see LookAt), so it's picked only once
+			if (!ready || !SetOut(village, record))
 			{
 				record.Phase = QuestPhase.Waiting;
 				Write(village, record);
@@ -1876,7 +1876,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
-		private static void SetOut(Village village, QuestRecord record)
+		/// <returns>False when it waits for a later look, with the quest left as it was, and true when it set out or was
+		/// given up on</returns>
+		private static bool SetOut(Village village, QuestRecord record)
 		{
 			Exit exit = ExitOf(village);
 			// A quest whose road starts through a portal inside the village leaves in front of it, and comes home out of
@@ -1890,7 +1892,7 @@ namespace VikingVillages
 			// It sets out on a later look, once the village knows whether it can be left
 			if (!exit.Known)
 			{
-				return;
+				return(false);
 			}
 			record.Exit = exit.Spot;
 			record.Trapped = exit.Trapped;
@@ -1915,7 +1917,7 @@ namespace VikingVillages
 				{
 					NoteBack(village, record);
 				}
-				return;
+				return(true);
 			}
 			if (!record.Trapped && !byPortal && PlanBoats(village, record, SeaOf(village, record.Kind, record.Item)))
 			{
@@ -1926,6 +1928,7 @@ namespace VikingVillages
 			TestLog.Count("Quests", record.Kind + " set out");
 			float seconds = (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f);
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sets out from " + Coords.Of(record.Exit) + (record.Trapped ? ", inside the village, as it's trapped" : "") + ", " + travel.ToString("F0") + "s there, " + back.ToString("F0") + "s back and " + record.ActiveSeconds.ToString("F0") + "s there, due back in " + seconds.ToString("F0") + "s");
+			return(true);
 		}
 
 		/// <summary>
