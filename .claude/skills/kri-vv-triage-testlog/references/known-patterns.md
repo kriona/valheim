@@ -8,6 +8,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** it's the game's autosave, every 1800s, which is one game day - so it lands at the same time of day all run long, whichever time that is in a given run
 - **An issue when:** hitches come at other times of day, run past a second, or grow longer through the run
 
+## Hitches every 75 real minutes, at hh:mm:11
+
+- **Looks like:** `Hitch:` warnings of 250ms to 1.2s exactly 75 real minutes apart, at 11-12 seconds past a quarter hour of real time (:09, :24, :39, :54), whatever the game time. A `Slow:` line in the same second names the game's BaseAI or Character list at 120-420ms, while no single update in it goes over about 40ms. More slow lists follow over the next 10 seconds. Plains-21 had eight of them
+- **Why it's fine:** it's the user's PC, not the game. Windows does background work every 15 minutes (ClipSVC and Store license renewals in the event log at those seconds), and every fifth time slows everything for a few seconds. The vikings' AI takes most of it only because it's the biggest part of a fixed update. Hitches as the PC goes into or out of Modern Standby are the same
+- **An issue when:** one update takes most of the hitch, the hitches drift off the real-time grid, or the time sits in one of the mod's sections every time
+
 ## Things given up on for longer and longer
 
 - **Looks like:** `Given up:` lines for the same item or piece at the same spot, leaving it alone for 30, then 60, 90 and 120 minutes
