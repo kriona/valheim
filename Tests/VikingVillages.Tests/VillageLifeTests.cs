@@ -2318,6 +2318,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a path whose next corner lies just past a field's fence against the viking's knees counts as
+		/// running through it - as at the Plains field, where vikings half a meter from its stone fence were told of a
+		/// whole path to the crops past it
+		/// </summary>
+		[Fact]
+		public void PathJustPastAFieldFenceRunsThroughIt()
+		{
+			Assert.True(VillageLife.PathThroughFence(true, true, 0.5f, 1.2f));
+			Assert.True(VillageLife.PathThroughFence(true, true, 0.8f, 1.8f));
+		}
+
+		/// <summary>
+		/// Checks that a path doesn't count as running through a fence when the fence isn't one it jumps, like a gate,
+		/// doesn't part a field or pen from outside it, stands off its knees, or the next corner lies short of it or more
+		/// than a meter past it
+		/// </summary>
+		/// <param name="fence">Whether it's a fence it jumps</param>
+		/// <param name="fieldOrPen">Whether it parts a field or pen from outside it</param>
+		/// <param name="toFence">How far the fence is from its knees, in meters</param>
+		/// <param name="toCorner">How far the corner is, in meters</param>
+		[Theory]
+		[InlineData(false, true, 0.5f, 1.2f)]
+		[InlineData(true, false, 0.5f, 1.2f)]
+		[InlineData(true, true, 1.2f, 1.6f)]
+		[InlineData(true, true, 0.5f, 0.4f)]
+		[InlineData(true, true, 0.5f, 1.6f)]
+		public void PathAroundAFenceDoesntRunThroughIt(bool fence, bool fieldOrPen, float toFence, float toCorner)
+		{
+			Assert.False(VillageLife.PathThroughFence(fence, fieldOrPen, toFence, toCorner));
+		}
+
+		/// <summary>
 		/// Checks that a viking counts as stuck on top of something only well above the next point of its path and close
 		/// to it, as on the roof of the house at Black Forest's workbench, 4m above its path's next point, and not when
 		/// it's level with it, or the point is far off

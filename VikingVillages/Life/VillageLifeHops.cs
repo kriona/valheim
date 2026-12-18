@@ -280,6 +280,74 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near a held-up viking's knees a field's or pen's fence stands for it to count as against them, and how far
+		/// past the fence its path's next corner can lie for that path to count as running through the fence, in meters
+		/// (see PathThroughFence)
+		/// </summary>
+		internal const float FenceContact = 0.8f;
+		internal const float FencePast = 1f;
+
+		/// <summary>
+		/// Checks whether the whole path a held-up viking has runs through the fence in front of it rather than around
+		/// it - a field's or pen's fence it would jump, not a door or gate, against its knees, with the path's next corner
+		/// past it, no more than FencePast beyond it - so the path counts as none and the viking jumps the fence
+		/// </summary>
+		/// <param name="fence">Whether what its knees meet on the way to the corner is a fence it jumps, not a door or
+		/// gate</param>
+		/// <param name="fieldOrPen">Whether the fence parts a field or pen from the ground outside it - one of where the
+		/// viking stands and the corner in it, the other not</param>
+		/// <param name="toFence">How far the fence is from its knees, in meters</param>
+		/// <param name="toCorner">How far the corner is from it, seen from above, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool PathThroughFence(bool fence, bool fieldOrPen, float toFence, float toCorner)
+		{
+			return(fence && fieldOrPen && toFence <= FenceContact && toCorner > toFence && toCorner <= toFence + FencePast);
+		}
+
+		/// <summary>
+		/// Finds whether the held-up viking's path runs through a field's or pen's fence against its knees (see
+		/// PathThroughFence) - looking at its knees toward the path's next corner
+		/// </summary>
+		/// <param name="corner">Given the path's next corner</param>
+		/// <param name="fence">Given the fence's collider</param>
+		/// <param name="at">Given where its knees meet the fence</param>
+		/// <returns>True when it does</returns>
+		private bool FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 at)
+		{
+			corner = Vector3.zero;
+			fence = null;
+			at = Vector3.zero;
+			if (ai == null || ai.m_path == null || ai.m_path.Count == 0)
+			{
+				return(false);
+			}
+			Vector3 feet = transform.position;
+			corner = ai.m_path[0];
+			Vector3 way = corner - feet;
+			way.y = 0f;
+			float toCorner = way.magnitude;
+			if (toCorner < 0.01f)
+			{
+				return(false);
+			}
+			way /= toCorner;
+			EnsureHopMask();
+			if (!Physics.Raycast(feet + Vector3.up * KneeProbeHeight, way, out RaycastHit hit, HopReach, hopMask, QueryTriggerInteraction.Ignore))
+			{
+				return(false);
+			}
+			bool jumps = (Hoppable(hit.collider) && hit.collider.GetComponentInParent<Door>() == null);
+			bool fieldOrPen = (jumps && (Village.FencedIn(feet) != Village.FencedIn(corner) || Village.InFarmPlot(feet) != Village.InFarmPlot(corner)));
+			if (!PathThroughFence(jumps, fieldOrPen, hit.distance, toCorner))
+			{
+				return(false);
+			}
+			fence = hit.collider;
+			at = hit.point;
+			return(true);
+		}
+
+		/// <summary>
 		/// Climbs the viking over a pen's fence it's shut in by (see ShutIn), once it has tried to jump out more than
 		/// PenHopTries times without getting out - putting it down on the far side, where its jump would land - rather
 		/// than leaving it shut in, jumping and falling back, for as long as the fence is too high for it
@@ -1140,8 +1208,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts the viking's jump over something low right in front of it on its way to a spot, like a fence, when
-		/// there's no way around it - backing up and running at it, then jumping with its own jump (see UpdateHop) - or
-		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen). One walking through a doorway steps up onto a sill
+		/// there's no way around it, a whole path that only runs through the field's or pen's fence against its knees
+		/// counting as none (see FindPathThroughFence) - backing up and running at it, then jumping with its own jump
+		/// (see UpdateHop) - or climbs out of a pen it can't jump out of (see ClimbOutOfPen). One walking through a doorway steps up onto a sill
 		/// there instead of jumping it (see StepOntoSill). One shut in a pen open to the sky that can't
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
 		/// PenWayOutInterval seconds, or PenWayOutRetry from about where it found none (see FindPenWayOut and
@@ -1157,12 +1226,25 @@ namespace VikingVillages
 		{
 			hopRefusedFeet = transform.position;
 			hopRefusedThing = null;
+			// A whole path that only runs through the field's or pen's fence against its knees is no way around it
+			Vector3 jumpToward = toward;
+			string pathNote = "finding no path there";
 			if (!fighting && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, toward, Pathfinding.AgentType.Humanoid))
 			{
-				hopRefused = HopRefusedPath;
-				return(false);
+				if (!FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 fenceAt))
+				{
+					hopRefused = HopRefusedPath;
+					return(false);
+				}
+				jumpToward = corner;
+				pathNote = "its whole path there running through the " + ColliderName(fence) + " at " + Coords.Of(fenceAt, "F1") + ", its next corner at " + Coords.Of(corner, "F1") + " just past it";
+				TestLog.Count("Fence jumps on a path through the fence", ColliderName(fence));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") tries to jump toward " + Coords.Of(toward, "F1") + " - " + pathNote);
+				}
 			}
-			Vector3 direction = toward - transform.position;
+			Vector3 direction = jumpToward - transform.position;
 			direction.y = 0f;
 			if (direction.sqrMagnitude < 0.01f)
 			{
@@ -1290,7 +1372,7 @@ namespace VikingVillages
 			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", finding no path there");
+				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", " + pathNote);
 			}
 			return(true);
 		}
