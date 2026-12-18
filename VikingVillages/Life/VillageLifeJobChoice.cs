@@ -1310,5 +1310,82 @@ namespace VikingVillages
 			tool.m_customData[VikingItems.CarryKey] = CarryLoot;
 			humanoid.GetInventory().Changed();
 		}
+
+		/// <summary>
+		/// Checks whether the viking keeps a farm tool in its pack now rather than putting it back - a city viking whose
+		/// profession keeps it (see CityTools.Keeps), in its work time
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>True when it does</returns>
+		private bool KeepsFarmTool(string prefab)
+		{
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid() || IsTraveler())
+			{
+				return(false);
+			}
+			return(CityTools.Keeps(CityProfessions.Of(nview.GetZDO()), prefab) && CityActivity() == CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Takes back as its own a tool the viking carries for a chest that isn't broken, like one it put away after its
+		/// last job that no chest has taken yet, so it works with that one rather than fetching another
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>The tool, or null when it carries none for a chest</returns>
+		private ItemDrop.ItemData ReclaimCarriedTool(string prefab)
+		{
+			ItemDrop.ItemData item = ToolCarriedForChest(prefab);
+			if (item == null)
+			{
+				return(null);
+			}
+			item.m_customData.Remove(VikingItems.CarryKey);
+			humanoid.GetInventory().Changed();
+			TestLog.Count("Farm tools taken back from what the viking carried for a chest", prefab);
+			return(item);
+		}
+
+		/// <summary>
+		/// Finds a tool the viking carries for a chest that isn't broken - a broken one stays on its way to the chest
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>The tool, or null when it carries none for a chest</returns>
+		private ItemDrop.ItemData ToolCarriedForChest(string prefab)
+		{
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && (!item.m_shared.m_useDurability || item.m_durability > 0f))
+				{
+					return(item);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Puts away the farm tools a city viking kept through its workday (see KeepsFarmTool) once the workday is over,
+		/// so they go back to a Farmhouse's chest - leaving them to the farm job it's at, which puts them away as it ends
+		/// </summary>
+		private void PutAwayKeptFarmTools()
+		{
+			if (job is FarmJob)
+			{
+				return;
+			}
+			bool cultivator = (OwnTool(CultivatorPrefab) != null);
+			bool scythe = (OwnTool(ScythePrefab) != null);
+			if (!cultivator && !scythe)
+			{
+				return;
+			}
+			PutToolAway(CultivatorPrefab);
+			PutToolAway(ScythePrefab);
+			string putAway = ((cultivator && scythe) ? "cultivator and scythe" : (cultivator ? "cultivator" : "scythe"));
+			TestLog.Count("Workdays ended with farm tools put away", CityProfessions.Name(CityProfessions.Of(nview.GetZDO())));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " puts away its " + putAway + " as its workday ends");
+			}
+		}
 	}
 }

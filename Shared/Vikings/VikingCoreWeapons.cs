@@ -454,7 +454,7 @@ namespace Kriona.Vikings
 		/// Checks whether the viking can fight with an item - a weapon of its own, not loot it carries or a tool it holds
 		/// for show, other than a torch that isn't broken, has ammo when it takes ammo, doesn't need eitr, which the viking has none of, and
 		/// deals damage to more than tamed creatures. A PC viking keeps a pickaxe for mining and never fights with one,
-		/// and an NPC viking only ever fights with a knife, or its fists (see IsKnife)
+		/// no viking fights with a scythe, and an NPC viking only ever fights with a knife, or its fists (see IsKnife)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it can</returns>
@@ -524,6 +524,11 @@ namespace Kriona.Vikings
 			}
 			Attack attack = shared.m_attack;
 			if (attack == null || string.IsNullOrEmpty(attack.m_attackAnimation) || attack.m_attackEitr > 0f)
+			{
+				return(false);
+			}
+			// A scythe, whose swing harvests, is kept for the fields
+			if (attack.m_harvest)
 			{
 				return(false);
 			}

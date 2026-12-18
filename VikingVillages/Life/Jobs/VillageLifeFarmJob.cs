@@ -387,9 +387,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking has a tool to work the fields with - its own, or one in a chest it may use, even one
-		/// another viking or a player has open, which it waits for (see ItemRun), that isn't broken, or a broken one the
-		/// village's workbench or forge can repair (see FindRepairStation)
+		/// Checks whether the viking has a tool to work the fields with - its own, one it carries for a chest, which it
+		/// takes back (see ReclaimCarriedTool), or one in a chest it may use, even one another viking or a player has
+		/// open, which it waits for (see ItemRun), that isn't broken, or a broken one the village's workbench or forge can
+		/// repair (see FindRepairStation)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name, like CultivatorPrefab or ScythePrefab</param>
 		/// <param name="broken">Set to true when there are such tools, but every one is broken and no station it can use
@@ -399,7 +400,7 @@ namespace VikingVillages
 		{
 			broken = false;
 			List<ItemDrop.ItemData> tools = new List<ItemDrop.ItemData>();
-			ItemDrop.ItemData own = OwnTool(prefab);
+			ItemDrop.ItemData own = (OwnTool(prefab) ?? ToolCarriedForChest(prefab));
 			if (own != null)
 			{
 				tools.Add(own);
@@ -637,7 +638,8 @@ namespace VikingVillages
 		/// tilling - which uses up what it's planted with and wears the cultivator down. A cultivator or scythe that breaks
 		/// is repaired at the forge before it works on, and it plants nothing while every cultivator is broken and no
 		/// station can repair one, and harvests by hand while every scythe is. What it harvests is put away as loot, and
-		/// once it's done it repairs its tools at the forge, then puts them and what's left back in a chest
+		/// once it's done it repairs its tools at the forge, then puts them and what's left back in a chest - all but the
+		/// tools a city's Farmer, Farm Guard or Weaver keeps through its workday (see CityTools.Keeps)
 		/// </summary>
 		private class FarmJob : Job
 		{
@@ -1130,14 +1132,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets a scythe from the nearest chest it may use that holds one, the way it gets a cultivator - harvesting by
-			/// hand for the rest of the job when no chest holds one it can use, or it couldn't take it
+			/// Gets a scythe - taking back one it carries for a chest (see ReclaimCarriedTool), or else from the nearest
+			/// chest it may use that holds one, the way it gets a cultivator - harvesting by hand for the rest of the job
+			/// when no chest holds one it can use, or it couldn't take it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			private void GetScythe(float dt)
 			{
 				if (scytheRun == null)
 				{
+					if (life.ReclaimCarriedTool(ScythePrefab) != null)
+					{
+						return;
+					}
 					Container store = (life.FieldToolReady(ScythePrefab, out bool _) ? FieldToolChest(ScythePrefab) : null);
 					if (store == null)
 					{
@@ -1274,7 +1281,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, repairing the
+			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, taking back one it
+			/// carries for a chest before going to a chest for one (see ReclaimCarriedTool), repairing the
 			/// cultivator at the forge when it's broken, then walking to the spot and swinging the cultivator at it,
 			/// tilling it first when it has lost its tilling
 			/// </summary>
@@ -1288,6 +1296,10 @@ namespace VikingVillages
 				{
 					if (cultivatorRun == null)
 					{
+						if (life.ReclaimCarriedTool(CultivatorPrefab) != null)
+						{
+							return(false);
+						}
 						Container store = FieldToolChest(CultivatorPrefab);
 						if (store == null)
 						{
@@ -1508,9 +1520,35 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of what it was after, puts the cultivator and scythe away, carries what's left of what it plants with back to
-			/// a chest and notes it's no longer tending the fields - writing to the log why, when it began and planted
-			/// nothing after picking a spot to plant or with nothing done at all
+			/// Puts a tool it worked the fields with away, unless it keeps it through its workday (see KeepsFarmTool) and
+			/// it isn't broken, when it only takes it out of its hands
+			/// </summary>
+			/// <param name="prefab">The tool's prefab name</param>
+			private void KeepOrPutAway(string prefab)
+			{
+				ItemDrop.ItemData tool = life.OwnTool(prefab);
+				if (tool == null)
+				{
+					return;
+				}
+				bool broken = (tool.m_shared.m_useDurability && tool.m_durability <= 0f);
+				if (broken || !life.KeepsFarmTool(prefab))
+				{
+					life.PutToolAway(prefab);
+					return;
+				}
+				if (life.humanoid.IsItemEquiped(tool))
+				{
+					life.humanoid.UnequipItem(tool, false);
+				}
+				TestLog.Count("Farm tools kept for the workday after a farm job", prefab);
+			}
+
+			/// <summary>
+			/// Lets go of what it was after, puts the cultivator and scythe away unless it keeps them through its workday
+			/// (see KeepOrPutAway), carries what's left of what it plants with back to a chest and notes it's no longer
+			/// tending the fields - writing to the log why, when it began and planted nothing after picking a spot to plant
+			/// or with nothing done at all
 			/// </summary>
 			public override void End()
 			{
@@ -1535,8 +1573,8 @@ namespace VikingVillages
 				}
 				repair.Release();
 				scytheRepair.Release();
-				life.PutToolAway(CultivatorPrefab);
-				life.PutToolAway(ScythePrefab);
+				KeepOrPutAway(CultivatorPrefab);
+				KeepOrPutAway(ScythePrefab);
 				life.ReturnCraft();
 				life.SetDoing(FarmingKey, false);
 			}

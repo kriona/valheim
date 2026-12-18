@@ -44,6 +44,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession keeps a farm tool in its pack through its workday rather than putting it back
+		/// after each job in the fields - the Farmer its cultivator and scythe, the Farm Guard its cultivator, and the
+		/// Weaver a scythe and the spare cultivator
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>True when it keeps it</returns>
+		internal static bool Keeps(CityProfessions.Profession profession, string prefab)
+		{
+			switch (profession)
+			{
+				case CityProfessions.Profession.Farmer:
+				case CityProfessions.Profession.Weaver:
+					return(prefab == VillageLife.CultivatorPrefab || prefab == VillageLife.ScythePrefab);
+				case CityProfessions.Profession.FarmGuard:
+					return(prefab == VillageLife.CultivatorPrefab);
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Lists the farm tools a city has fewer of than its Farmhouses keep between them, in the order of Tools
 		/// </summary>
 		/// <param name="held">How many of each tool the city has, by its prefab name - in its chests and carried by its

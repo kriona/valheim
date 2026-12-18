@@ -41,5 +41,49 @@ namespace VikingVillages.Tests
 			Assert.Empty(CityTools.Short(held, 2));
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(new Dictionary<string, int>(), 1));
 		}
+
+		/// <summary>
+		/// Checks which farm tools each profession keeps through its workday - the Farmer and the Weaver a cultivator and a
+		/// scythe, the Farm Guard a cultivator, and no one the butcher knife or anything else
+		/// </summary>
+		[Fact]
+		public void KeepsToolsByProfession()
+		{
+			Assert.True(CityTools.Keeps(CityProfessions.Profession.Farmer, VillageLife.CultivatorPrefab));
+			Assert.True(CityTools.Keeps(CityProfessions.Profession.Farmer, VillageLife.ScythePrefab));
+			Assert.True(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.ScythePrefab));
+			Assert.True(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
+			Assert.True(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.ScythePrefab));
+			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
+			{
+				Assert.False(CityTools.Keeps(profession, VillageLife.ButcherKnifePrefab));
+				Assert.False(CityTools.Keeps(profession, "Hammer"));
+				if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard && profession != CityProfessions.Profession.Weaver)
+				{
+					Assert.False(CityTools.Keeps(profession, VillageLife.CultivatorPrefab));
+					Assert.False(CityTools.Keeps(profession, VillageLife.ScythePrefab));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a Farmhouse keeps at least as many of each tool as the professions keeping one take, even with a
+		/// Farmer, a Farm Guard and a Weaver to each farm
+		/// </summary>
+		[Fact]
+		public void AFarmhouseKeepsWhatItsKeepersTake()
+		{
+			CityProfessions.Profession[] keepers = { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard, CityProfessions.Profession.Weaver };
+			foreach (string tool in CityTools.Tools)
+			{
+				int kept = 0;
+				foreach (CityProfessions.Profession keeper in keepers)
+				{
+					kept += (CityTools.Keeps(keeper, tool) ? 1 : 0);
+				}
+				Assert.True(kept <= CityTools.PerFarm(tool), tool);
+			}
+		}
 	}
 }

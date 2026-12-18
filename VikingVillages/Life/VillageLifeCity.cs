@@ -202,6 +202,12 @@ namespace VikingVillages
 						Plugin.Log.LogInfo("City: " + LogName() + "'s wake-up was cut short, so it eats straight away");
 					}
 				}
+				// The farm tools kept through the workday go back as it ends, and as a viking that loaded with them is
+				// first found off work
+				if (activity != CitySchedule.Activity.Work && (!lastCityActivity.HasValue || lastCityActivity.Value == CitySchedule.Activity.Work))
+				{
+					PutAwayKeptFarmTools();
+				}
 				if (activity == CitySchedule.Activity.WakeUp)
 				{
 					wakeUpDone = false;

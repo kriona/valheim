@@ -960,6 +960,8 @@ A city's Weaver tends only the flax - harvesting it, then planting its spots wit
 
 They stop after 40 harvests and plantings, at dusk, or when there's nothing left they can do. A worn cultivator or scythe is repaired first, unless night falls, at the nearest station whose level can repair it. Then they put away what they harvested, the cultivator, the scythe and what's left of what they plant with.
 
+A [city's](CITIES.md#farmer) Farmers and Weaver keep a cultivator and a scythe in their pack through their work time, and its Farm Guards a cultivator, rather than putting them away after each job. They put them away when their work time ends. A Viking carrying a cultivator or scythe on its way to a chest works with that one rather than fetching another.
+
 When the chest holding the cultivator or scythe is one another Viking or you have open, they take one from another chest holding one, or else walk up to it and wait until it's free - up to 20 seconds, as with loot. In a city they never craft one in its place, since the Smith makes them (see [Work Toward the Goal](#work-toward-the-goal)).
 
 What the fields are planted with is held back in the chests: no Viking eats, or cooks a meal with, the last of a crop the fields' spots are planted with - as many as those spots take, like the carrots of a carrot bed's seed plants. A city holds back only what the spots it has left to plant today take.

@@ -355,6 +355,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - Leaves the work that uses the Farming skill (harvesting) to the Farmers, and does the work that doesn't (planting, slaughtering)
 - Uses Yagluth's power for a Farmer beside them in the fields whose power from the gate guards has worn off (see [Farmer](#farmer))
 - Looks after the farms' carts
+- ✅Keeps a cultivator from the Farmhouse's chest in their pack through their work time, and puts it back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - Fights - retreating into the city from monsters too dangerous for them
 - In their work time, goes after a monster hitting a piece of the city - a windmill out on a farm, say - from anywhere in the city (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
 
@@ -465,6 +466,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - ✅A Viking who took up Farmer for the day (see [Free Time](#free-time)) leaves the harvest to the Farmers until their work time is half over, at 11:30, planting and slaughtering in the meantime, and harvests as well after that (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅Kept inside the walls by an enemy near their own farm or its gate, waits at the gate while those who took up Farmer for the day, every Adventurer at home and every Viking picked for a quest waiting to set out go out after it - only those with a bow against one that throws Vikings far, like a lox (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
 - ✅Harvests with a scythe from the Farmhouse's chest, each swing harvesting every crop ready around where it lands, the way a player's does, and picks by hand only what a swing misses or when no scythe can be had (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- ✅Keeps their cultivator and scythe in their pack through their work time, and puts them back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:
   - Crops grow on a rotation: barley, onions and flax take 2.78 days to grow, so each field runs a 4-day cycle - growing days 1-3, harvested day 4
@@ -573,6 +575,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
 - Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
+- ✅Keeps a scythe and the Farmhouse's spare cultivator in their pack through their work time, and puts them back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
