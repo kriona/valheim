@@ -35,9 +35,14 @@ namespace VikingVillages
 		public static readonly int RaisedHousesKey = "kriona.VikingVillages.villageBlueprintRaisedHouses".GetStableHashCode();
 
 		/// <summary>
+		/// The farm generator's ZDO key for the height the ground is dug to under those of its blueprint houses that keep
+		/// room under their floors, by the house's middle (see Design.Gap)
+		/// </summary>
+		public static readonly int HouseGroundsKey = "kriona.VikingVillages.villageBlueprintHouseGrounds".GetStableHashCode();
+
+		/// <summary>
 		/// The farm generator's ZDO key for the crafting stations a village built from blueprints has, by prefab and split
-		/// by commas - those of its station buildings, which furnishing puts up only when a building found no room - set
-		/// only on a village built from blueprints
+		/// by commas - those of its station buildings, the only ones it gets - set only on a village built from blueprints
 		/// </summary>
 		public static readonly int StationsKey = "kriona.VikingVillages.villageBlueprintStations".GetStableHashCode();
 
@@ -211,6 +216,12 @@ namespace VikingVillages
 			/// For a raised design, how far its lowest floor stands above its base, in meters
 			/// </summary>
 			public float Lift;
+
+			/// <summary>
+			/// How far under its floors a design has the ground dug, in meters (see BlueprintPlan.GroundGap) - 0 for one
+			/// with the ground right under them
+			/// </summary>
+			public float Gap;
 
 			/// <summary>
 			/// For a mirrored design, the design it mirrors, or null (see BlueprintMirror)
@@ -586,6 +597,10 @@ namespace VikingVillages
 			foreach (Part part in design.Parts)
 			{
 				part.Position -= middle;
+			}
+			if (lowestFloor < float.MaxValue)
+			{
+				design.Gap = BlueprintPlan.GroundGap(lowestFloor, min.y);
 			}
 			design.Half = new Vector2((max.x - min.x) / 2f + FootprintMargin, (max.z - min.z) / 2f + FootprintMargin);
 			return(design);
@@ -1002,23 +1017,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, and whether it's raised
+		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, whether it's raised and how far under
+		/// its floors the ground is dug
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
-		/// <param name="center">Where the house's middle stands</param>
+		/// <param name="center">Where the house's middle stands, at its lowest floor's height</param>
 		/// <param name="raised">Whether its design is raised (see Design.Raised)</param>
-		public static void RecordHouse(DungeonGenerator generator, Vector3 center, bool raised)
+		/// <param name="gap">How far under its floors its design has the ground dug (see Design.Gap)</param>
+		public static void RecordHouse(DungeonGenerator generator, Vector3 center, bool raised, float gap)
 		{
-			RecordHouse((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, center, raised);
+			RecordHouse((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, center, raised, gap);
 		}
 
 		/// <summary>
-		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, and whether it's raised
+		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, whether it's raised and how far under
+		/// its floors the ground is dug
 		/// </summary>
 		/// <param name="zdo">The farm generator's ZDO, or null</param>
-		/// <param name="center">Where the house's middle stands</param>
+		/// <param name="center">Where the house's middle stands, at its lowest floor's height</param>
 		/// <param name="raised">Whether its design is raised (see Design.Raised)</param>
-		public static void RecordHouse(ZDO zdo, Vector3 center, bool raised)
+		/// <param name="gap">How far under its floors its design has the ground dug (see Design.Gap)</param>
+		public static void RecordHouse(ZDO zdo, Vector3 center, bool raised, float gap)
 		{
 			if (zdo == null)
 			{
@@ -1033,6 +1052,34 @@ namespace VikingVillages
 				raisedHouses.Add(center);
 				zdo.Set(RaisedHousesKey, WritePoints(raisedHouses));
 			}
+			if (gap > 0f)
+			{
+				List<Vector3> grounds = ReadPoints(zdo.GetByteArray(HouseGroundsKey));
+				grounds.Add(new Vector3(center.x, center.y - gap, center.z));
+				zdo.Set(HouseGroundsKey, WritePoints(grounds));
+			}
+		}
+
+		/// <summary>
+		/// Finds the height the ground is dug to under a farm's blueprint house that keeps room under its floors, like a
+		/// Mountains house whose floors stand clear of the snow (see Design.Gap)
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="house">The house</param>
+		/// <param name="ground">Set to the height</param>
+		/// <returns>False when the house has the ground right under its floors</returns>
+		public static bool HouseGround(ZDO zdo, VillagePaths.House house, out float ground)
+		{
+			ground = 0f;
+			foreach (Vector3 point in ReadPoints((zdo != null) ? zdo.GetByteArray(HouseGroundsKey) : null))
+			{
+				if (Utils.DistanceXZ(point, house.Center) <= MatchDistance)
+				{
+					ground = point.y;
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

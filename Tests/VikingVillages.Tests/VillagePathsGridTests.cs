@@ -253,7 +253,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the ground within a meter of a ground floor is level with its top, and past that is moved only as
-		/// far as banks it back to the ground at a meter a meter, ground already within that staying where it is
+		/// far as banks it back to the ground at half a meter a meter, ground already within that staying where it is
 		/// </summary>
 		/// <param name="ground">The ground's height</param>
 		/// <param name="outside">How far out from the floor's edge it is</param>
@@ -261,8 +261,8 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData(7f, 0.5f, 10f)]
 		[InlineData(13f, 1f, 10f)]
-		[InlineData(7f, 2f, 9f)]
-		[InlineData(14f, 3f, 12f)]
+		[InlineData(7f, 2f, 9.5f)]
+		[InlineData(14f, 3f, 11f)]
 		[InlineData(10.5f, 3f, 10.5f)]
 		public void BanksTheGroundToAFloor(float ground, float outside, float expected)
 		{
@@ -271,8 +271,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the ground in front of a door climbs or drops to its floor at a quarter of a meter a meter past the
-		/// leveled ground, within a meter and a half of the door's middle, banking back to the ground at a meter a meter
-		/// past that to the side
+		/// leveled ground, within a meter and a half of the door's middle, banking back to the ground at half a meter a
+		/// meter past that to the side
 		/// </summary>
 		/// <param name="ground">The ground's height</param>
 		/// <param name="forward">How far out in front of the door it is</param>
@@ -282,7 +282,7 @@ namespace VikingVillages.Tests
 		[InlineData(6f, 1f, 0f, 10f)]
 		[InlineData(6f, 5f, 0f, 9f)]
 		[InlineData(14f, 9f, 1.5f, 12f)]
-		[InlineData(6f, 5f, 2.5f, 8f)]
+		[InlineData(6f, 5f, 2.5f, 8.5f)]
 		[InlineData(9.5f, 5f, 0f, 9.5f)]
 		public void RampsTheGroundToADoor(float ground, float forward, float lateral, float expected)
 		{
@@ -290,9 +290,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the cells rounded off are the bank cells that moved and the bank cells beside them, never a cell
+		/// off the banks
+		/// </summary>
+		[Fact]
+		public void RoundsOffTheBankCellsThatMovedAndTheirNeighbors()
+		{
+			// A row of five cells: level with a floor, then three on the bank, the middle one moved, then one left alone
+			float[] before = { 10f, 5f, 5f, 5f, 5f };
+			float[] after = { 10f, 5f, 7f, 5f, 5f };
+			bool[] sloped = { false, true, true, true, false };
+			bool[] soften = VillagePaths.Grid.SlopesMoved(before, after, sloped, 5, 1);
+			Assert.Equal(new[] { false, true, true, true, false }, soften);
+			Assert.All(VillagePaths.Grid.SlopesMoved(before, before, sloped, 5, 1), (bool cell) => Assert.False(cell));
+		}
+
+		/// <summary>
+		/// Checks that rounding off sets each cell picked to the average of itself and its neighbors, leaving the cells
+		/// not picked as they are and not counting the cells under a floor
+		/// </summary>
+		[Fact]
+		public void RoundsOffACreaseByItsNeighbors()
+		{
+			float[] heights = { 10f, 10f, 4f, 4f };
+			bool[] soften = { false, true, true, false };
+			bool[] leftOut = { false, false, false, false };
+			VillagePaths.Grid.SoftenCreases(heights, soften, leftOut, 4, 1, 1);
+			Assert.Equal(new[] { 10f, 8f, 6f, 4f }, heights);
+			// A cell under a floor at 0 isn't counted, so the crease beside it keeps to the cells around it
+			float[] beside = { 0f, 10f, 4f };
+			VillagePaths.Grid.SoftenCreases(beside, new[] { false, true, false }, new[] { true, false, false }, 3, 1, 1);
+			Assert.Equal(7f, beside[1], 4);
+		}
+
+		/// <summary>
 		/// Checks that the ground within a meter of a raised building's footprint is kept between its stilts' feet and
-		/// its floor, and past that is moved only as far as banks it back to the ground at a meter a meter, ground already
-		/// within that staying where it is
+		/// its floor, and past that is moved only as far as banks it back to the ground at half a meter a meter, ground
+		/// already within that staying where it is
 		/// </summary>
 		/// <param name="ground">The ground's height</param>
 		/// <param name="outside">How far out from the footprint it is</param>
@@ -301,8 +335,8 @@ namespace VikingVillages.Tests
 		[InlineData(7f, 0f, 10f)]
 		[InlineData(14f, 1f, 11.5f)]
 		[InlineData(10.7f, 0.5f, 10.7f)]
-		[InlineData(7f, 2f, 9f)]
-		[InlineData(14f, 3f, 13.5f)]
+		[InlineData(7f, 2f, 9.5f)]
+		[InlineData(14f, 3f, 12.5f)]
 		[InlineData(9.5f, 2f, 9.5f)]
 		public void BanksTheGroundToRaisedStilts(float ground, float outside, float expected)
 		{
@@ -329,12 +363,12 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, Change(grid, 30f, 30f), 4);
 			Assert.Equal(-1f, Change(grid, 35f, 30f), 4);
 			Assert.Equal(-1f, Change(grid, 30f + edge, 30f), 4);
-			// Banking down a meter a meter past the margin, back into the pond
-			Assert.Equal(3.6f, Change(grid, 30f - edge - 1f, 30f), 4);
-			Assert.Equal(0f, Change(grid, 30f - edge - 5f, 30f), 4);
+			// Banking down half a meter a meter past the margin, back into the pond
+			Assert.Equal(4.1f, Change(grid, 30f - edge - 1f, 30f), 4);
+			Assert.Equal(0f, Change(grid, 30f - edge - 10f, 30f), 4);
 			// The raised ground is a path's to cross, and the pond past the bank still water to bridge
 			Assert.NotNull(grid.Search(grid.Cell(new Vector3(30f - edge, 0f, 30f)), grid.Cell(new Vector3(30f, 0f, 30f)), false));
-			Assert.Null(grid.Search(grid.Cell(new Vector3(30f - edge - 5f, 0f, 30f)), grid.Cell(new Vector3(30f, 0f, 30f)), false));
+			Assert.Null(grid.Search(grid.Cell(new Vector3(30f - edge - 10f, 0f, 30f)), grid.Cell(new Vector3(30f, 0f, 30f)), false));
 		}
 
 		/// <summary>

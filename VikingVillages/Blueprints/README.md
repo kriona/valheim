@@ -41,6 +41,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
 - Build with the game's own pieces only, on flat ground, furniture and all - beds, chests, a table and chairs, and the station with its upgrades in a station building. A design comes with its own furniture rather than being furnished
 - Give a village design at least one door, which it's turned to face the bonfire by - one with no door isn't used
 - Stand it on floors. Its lowest floor goes on the ground, and the floors within half a meter of it count as on the ground (see below). A design with no floor stands its lowest piece on the ground
+- To keep the snow from showing through its floors, like a Mountains house, put its lowest piece 0.25 to 0.75 meters under its lowest floor, like a stair set into the ground at its door. The ground under its floors is dug that far down
 - A raised design, like a Swamp house on stilts, has its lowest floor more than 1.5 meters above its lowest piece, measured from the pieces' middles. It has no ground floors, and its stilts and ladders should reach 2 meters below its lowest floor. The ground under it and for a meter around it is raised or lowered to stay between 2 meters and half a meter below that floor. On dry, even ground it's built on the ground like any other design, without the pieces more than half a meter below its lowest floor but for its standing torches, so keep everything else above that
 - Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces, wherever its center was
 - Select it with the Blueprint Rune and save it with a short name ending in its tier and number, like `Meadows_House_A_3`
@@ -62,7 +63,7 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
 - A ward is built as a Viking ward, which keeps no one out and keeps the world around it running while a player is near (see [Viking Wards](../LOGIC.md#viking-wards))
 - Under its ground floors, the ground is leveled to just under them and painted as path, and trees, rocks, pickables and building pieces that are neither the village's nor a player's are cleared away
 - Within 2 meters of its ground floors, trees, logs, bushes and pickables are cleared away too, leaving the rocks and the grass
-- Around its ground floors, the ground is leveled with their tops for a meter out, banking back to the ground no steeper than 45 degrees, and in front of each door from a ground floor to the outside it slopes to the floor no steeper than about 14 degrees, 1.5 meters either side of the door's middle
+- Around its ground floors, the ground is leveled with their tops for a meter out, banking back to the ground no steeper than about 27 degrees, and in front of each door from a ground floor to the outside it slopes to the floor no steeper than about 14 degrees, 1.5 meters either side of the door's middle
 - A campfire or bonfire not standing on one of its floors, like a campfire out front, is set on the ground where it lands, which is left as it is. Every other piece that burns, like a hearth, standing torch, sconce or brazier, stands exactly where the design puts it
 
 ## How a Village Is Built

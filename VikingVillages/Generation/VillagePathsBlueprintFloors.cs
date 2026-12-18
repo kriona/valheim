@@ -18,9 +18,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The steepest the ground climbs or drops from the leveled ground around a ground floor back to the ground as it
-		/// stands, as meters of rise for each meter out, so the leveled ground ends in a bank rather than a step
+		/// stands, as meters of rise for each meter out - about 27 degrees - so the leveled ground ends in a gentle bank
+		/// rather than a step
 		/// </summary>
-		internal const float FloorBankSlope = 1f;
+		internal const float FloorBankSlope = 0.5f;
+
+		/// <summary>
+		/// How many times the creases where the banks and ramps around a blueprint building start and stop are rounded
+		/// off (see Grid.SoftenCreases)
+		/// </summary>
+		internal const int CreasePasses = 2;
 
 		/// <summary>
 		/// The steepest the ground in front of a blueprint building's door climbs or drops to its floor, as meters of
@@ -43,14 +50,17 @@ namespace VikingVillages
 		private const float UnderTolerance = 0.01f;
 
 		/// <summary>
-		/// A ground floor of a village's blueprint building - the space its solid colliders take up, the colliders, and
-		/// the building it's in
+		/// A ground floor of a village's blueprint building - the space its solid colliders take up, the colliders, the
+		/// building it's in, and for a building that keeps room under its floors, like a Mountains house clear of the
+		/// snow, whether it does and the height the ground under it is dug to (see VillageBlueprints.HouseGround)
 		/// </summary>
 		internal class GroundFloor
 		{
 			public Bounds Bounds;
 			public List<Collider> Colliders;
 			public House House;
+			public bool RoomUnder;
+			public float Under;
 
 			/// <summary>
 			/// Gets how far a spot lies outside the floor, seen from above - by its colliders' own shapes, so a floor
@@ -153,6 +163,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				bool roomUnder = VillageBlueprints.HouseGround(zdo, house, out float under);
 				List<GroundFloor> found = new List<GroundFloor>();
 				foreach (Blocker blocker in blockers)
 				{
@@ -160,7 +171,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null), House = house });
+					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null), House = house, RoomUnder = roomUnder, Under = under });
 				}
 				foreach (int index in BlueprintPlan.GroundFloors(found.ConvertAll((GroundFloor floor) => floor.Bounds.min.y)))
 				{
@@ -434,8 +445,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels the ground under the ground floors to just inside their undersides (see GroundIntoFloor), raising or
-		/// digging it, each point once - to the lowest floor over it where two meet
+		/// Levels the ground under the ground floors to just inside their undersides (see GroundIntoFloor), or for a
+		/// building that keeps room under its floors, like a Mountains house clear of the snow, that far below them (see
+		/// GroundFloor.Under), raising or digging it, each point once - to the lowest floor over it where two meet
 		/// </summary>
 		/// <param name="floors">The floors</param>
 		private static void LevelUnderFloors(List<GroundFloor> floors)
@@ -470,7 +482,7 @@ namespace VikingVillages
 							{
 								continue;
 							}
-							float target = floor.Bounds.min.y + Mathf.Min(GroundIntoFloor, floor.Bounds.size.y / 2f) - map.transform.position.y;
+							float target = (floor.RoomUnder ? floor.Under : floor.Bounds.min.y + Mathf.Min(GroundIntoFloor, floor.Bounds.size.y / 2f)) - map.transform.position.y;
 							int index = i * size + j;
 							targets[index] = (targets.TryGetValue(index, out float had) ? Mathf.Min(had, target) : target);
 						}

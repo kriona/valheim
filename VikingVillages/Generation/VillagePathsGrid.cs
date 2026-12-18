@@ -491,7 +491,8 @@ namespace VikingVillages
 			/// to FloorLevelMargin past its edge, the lowest floor's where two meet, and anywhere else inside a building's
 			/// walls level with its nearest ground floor (see InsideLevel), in front of each door to the outside
 			/// climbing or dropping to its floor no steeper than DoorRampSlope (see FittedToDoor), and past those banking
-			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor). The ground under the floors is left to
+			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor), with the creases where those start and
+			/// stop rounded off (see SoftenCreases). The ground under the floors is left to
 			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
 			/// building piece is left as it is. Ground raised out of the water is no longer water for the paths, and ground
 			/// lowered into it is
@@ -510,7 +511,9 @@ namespace VikingVillages
 				float bankReach = FloorLevelMargin + TerrainChangeMost / FloorBankSlope;
 				float doorReach = FloorLevelMargin + TerrainChangeMost / DoorRampSlope;
 				float[] outside = new float[floors.Count];
-				int moved = 0;
+				float[] fitted = (float[])heights.Clone();
+				bool[] sloped = new bool[heights.Length];
+				bool[] underFloor = new bool[heights.Length];
 				for (int i = 0; i < heights.Length; i++)
 				{
 					if (near[i] <= StructureKeep)
@@ -531,6 +534,7 @@ namespace VikingVillages
 					}
 					if (under)
 					{
+						underFloor[i] = true;
 						continue;
 					}
 					if (level == float.MaxValue)
@@ -544,6 +548,7 @@ namespace VikingVillages
 					}
 					else
 					{
+						sloped[i] = true;
 						foreach (FloorDoor door in doors)
 						{
 							Vector3 offset = point - door.Position;
@@ -563,6 +568,13 @@ namespace VikingVillages
 							}
 						}
 					}
+					fitted[i] = height;
+				}
+				SoftenCreases(fitted, SlopesMoved(heights, fitted, sloped, width, depth), underFloor, width, depth, CreasePasses);
+				int moved = 0;
+				for (int i = 0; i < heights.Length; i++)
+				{
+					float height = fitted[i];
 					float change = height - heights[i];
 					if (Mathf.Abs(change) < MinFlatten)
 					{
@@ -642,6 +654,94 @@ namespace VikingVillages
 			{
 				float rise = DoorRampSlope * Mathf.Max(0f, forward - FloorLevelMargin) + FloorBankSlope * Mathf.Max(0f, lateral - DoorRampHalfWidth);
 				return(Mathf.Clamp(ground, top - rise, top + rise));
+			}
+
+			/// <summary>
+			/// Picks the cells of the banks and ramps around a village's blueprint buildings whose creases are rounded off
+			/// (see SoftenCreases) - each that was moved, and the cells of the banks and ramps beside it, so the foot of a
+			/// bank meets the ground it ends at smoothly too
+			/// </summary>
+			/// <param name="before">Each cell's height before the ground was fitted</param>
+			/// <param name="after">Each cell's height once fitted</param>
+			/// <param name="sloped">Which cells are on a bank or ramp, rather than level with a floor, under one or left
+			/// alone</param>
+			/// <param name="width">How many cells the grid has across</param>
+			/// <param name="depth">How many cells the grid has along</param>
+			/// <returns>Which cells are rounded off</returns>
+			internal static bool[] SlopesMoved(float[] before, float[] after, bool[] sloped, int width, int depth)
+			{
+				bool[] soften = new bool[before.Length];
+				for (int z = 0; z < depth; z++)
+				{
+					for (int x = 0; x < width; x++)
+					{
+						int index = z * width + x;
+						if (!sloped[index] || Mathf.Abs(after[index] - before[index]) < MinFlatten)
+						{
+							continue;
+						}
+						for (int dz = -1; dz <= 1; dz++)
+						{
+							for (int dx = -1; dx <= 1; dx++)
+							{
+								int nx = x + dx;
+								int nz = z + dz;
+								if (nx >= 0 && nx < width && nz >= 0 && nz < depth && sloped[nz * width + nx])
+								{
+									soften[nz * width + nx] = true;
+								}
+							}
+						}
+					}
+				}
+				return(soften);
+			}
+
+			/// <summary>
+			/// Rounds off the creases where the ground fitted to a village's blueprint buildings starts and stops sloping -
+			/// each cell picked set to the average of itself and the cells around it, over a number of passes, leaving out
+			/// the cells under the buildings' floors, whose ground is leveled to them later
+			/// </summary>
+			/// <param name="heights">Each cell's height, rounded off in place</param>
+			/// <param name="soften">Which cells are rounded off</param>
+			/// <param name="leftOut">Which cells aren't counted in the averages</param>
+			/// <param name="width">How many cells the grid has across</param>
+			/// <param name="depth">How many cells the grid has along</param>
+			/// <param name="passes">How many times it's rounded off</param>
+			internal static void SoftenCreases(float[] heights, bool[] soften, bool[] leftOut, int width, int depth, int passes)
+			{
+				for (int pass = 0; pass < passes; pass++)
+				{
+					float[] before = (float[])heights.Clone();
+					for (int z = 0; z < depth; z++)
+					{
+						for (int x = 0; x < width; x++)
+						{
+							int index = z * width + x;
+							if (!soften[index])
+							{
+								continue;
+							}
+							float sum = 0f;
+							int count = 0;
+							for (int dz = -1; dz <= 1; dz++)
+							{
+								for (int dx = -1; dx <= 1; dx++)
+								{
+									int nx = x + dx;
+									int nz = z + dz;
+									if (nx < 0 || nx >= width || nz < 0 || nz >= depth || leftOut[nz * width + nx])
+									{
+										continue;
+									}
+									sum += before[nz * width + nx];
+									count++;
+								}
+							}
+							heights[index] = sum / count;
+						}
+					}
+				}
 			}
 
 			/// <summary>

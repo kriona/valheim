@@ -101,6 +101,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The least and most a village design's lowest piece can stand under its lowest floor for the design to keep
+		/// that much room under its floors, like a Mountains house whose stair is set into the ground, so the snow on the
+		/// ground stays under its floors, in meters - less is a fire pit or the like set into the floor, and more a beam
+		/// reaching down
+		/// </summary>
+		internal const float MinGroundGap = 0.25f;
+		internal const float MaxGroundGap = 0.75f;
+
+		/// <summary>
+		/// Works out how far under its floors a village design has the ground dug - as far as its lowest piece stands
+		/// under them, when that's from MinGroundGap to MaxGroundGap. Its floors stand on the ground like any design's
+		/// </summary>
+		/// <param name="lowestFloor">The height of its lowest floor's middle</param>
+		/// <param name="lowestPiece">The height of its lowest piece's middle</param>
+		/// <returns>The depth, in meters, or 0 for a design with the ground right under its floors</returns>
+		internal static float GroundGap(float lowestFloor, float lowestPiece)
+		{
+			float gap = lowestFloor - lowestPiece;
+			return((gap >= MinGroundGap && gap <= MaxGroundGap) ? gap : 0f);
+		}
+
+		/// <summary>
 		/// The most the ground can rise and fall under a design standing on its floors, in meters - its lowest floor stands
 		/// at the ground's average height, and the ground under its floors is raised or dug to it as the village is set
 		/// up (see VillagePaths.LevelBlueprintFloors)

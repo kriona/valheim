@@ -59,7 +59,8 @@ namespace VikingVillages
 				Checked = design.Checked,
 				GroundMarked = design.GroundMarked,
 				Raised = false,
-				Lift = 0f
+				Lift = 0f,
+				Gap = 0f
 			};
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{

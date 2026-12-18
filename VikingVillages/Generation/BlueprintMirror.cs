@@ -127,6 +127,7 @@ namespace VikingVillages
 				GroundMarked = design.GroundMarked,
 				Raised = design.Raised,
 				Lift = design.Lift,
+				Gap = design.Gap,
 				Drawn = design
 			};
 			copy.Parts = design.Parts.ConvertAll(MirrorPart);

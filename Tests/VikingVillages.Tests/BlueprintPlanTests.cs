@@ -468,6 +468,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design keeps room under its floors only when its lowest piece, like a stair set into the ground,
+		/// stands from MinGroundGap to MaxGroundGap under them - not for a fire pit set into the floor or a beam reaching
+		/// down
+		/// </summary>
+		[Fact]
+		public void KeepsRoomUnderFloorsByAStairSetIntoTheGround()
+		{
+			Assert.Equal(0.5f, BlueprintPlan.GroundGap(0.5f, 0f), 3);
+			Assert.Equal(0.46f, BlueprintPlan.GroundGap(0.46f, 0f), 3);
+			Assert.Equal(0f, BlueprintPlan.GroundGap(0.03f, 0f), 3);
+			Assert.Equal(0f, BlueprintPlan.GroundGap(1f, 0f), 3);
+			Assert.Equal(0f, BlueprintPlan.GroundGap(2f, 0f), 3);
+		}
+
+		/// <summary>
 		/// Checks that a second copy of an upgrade left out isn't built, since the game counts each upgrade once
 		/// </summary>
 		[Fact]
