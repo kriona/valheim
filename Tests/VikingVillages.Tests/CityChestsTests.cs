@@ -186,6 +186,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityTools.ScythesPerFarm, CityChests.Room(tools, scythe, 10, 3, 0, 0));
 			Assert.Equal(0, CityChests.Room(tools, scythe, 10, 4, CityTools.ScythesPerFarm, 0));
 			Assert.Equal(CityTools.CultivatorsPerFarm, CityChests.Room(tools, cultivator, 10, 2, 0, 0));
+			// Every tool a Farmhouse keeps fits in its 5x2 chest, a slot each
+			Assert.True(CityTools.ScythesPerFarm + CityTools.CultivatorsPerFarm + CityTools.KnivesPerFarm <= 10);
 			Assert.False(CityChests.Misplaced(tools, scythe));
 			CityChests.Kept[] smithy = CityChests.RoleFrom(CityHomes.SmithName + ":4");
 			Assert.True(CityChests.Misplaced(smithy, scythe));

@@ -3,18 +3,19 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps a scythe for its
-	/// Farmer, 2 cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of
-	/// one than its Farmhouses keep between them - one lost, or never made - its goal is making another (see
+	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 2 scythes, 3
+	/// cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of one than its
+	/// Farmhouses keep between them - one lost, or never made - its goal is making another (see
 	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it
 	/// </summary>
 	internal static class CityTools
 	{
 		/// <summary>
-		/// How many of each farm tool a Farmhouse keeps
+		/// How many of each farm tool a Farmhouse keeps - a scythe for its Farmer and one for the Weaver, and a cultivator
+		/// for its Farmer, one for its Farm Guard and a spare for the Weaver
 		/// </summary>
-		internal const int ScythesPerFarm = 1;
-		internal const int CultivatorsPerFarm = 2;
+		internal const int ScythesPerFarm = 2;
+		internal const int CultivatorsPerFarm = 3;
 		internal const int KnivesPerFarm = 1;
 
 		/// <summary>
