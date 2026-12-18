@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -45,6 +46,36 @@ namespace VikingVillages.Tests
 			Assert.Equal(GearRepairRules.Block.Claimed, GearRepairRules.Nearer(GearRepairRules.Block.LowLevel, GearRepairRules.Block.Claimed));
 			Assert.Equal(GearRepairRules.Block.None, GearRepairRules.Nearer(GearRepairRules.Block.None, GearRepairRules.Block.NoRoof));
 			Assert.Equal(GearRepairRules.Block.NoStation, GearRepairRules.Nearer(GearRepairRules.Block.NoStation, GearRepairRules.Block.NoStation));
+		}
+
+		/// <summary>
+		/// Checks that a station repairs only up to the level it's at, and that a level past 4 counts as 4, the way the
+		/// game decides for a player
+		/// </summary>
+		[Fact]
+		public void AStationsLevelHasToReachTheRecipes()
+		{
+			Assert.False(VillageLife.LevelRepairs(1, 2));
+			Assert.True(VillageLife.LevelRepairs(2, 2));
+			Assert.True(VillageLife.LevelRepairs(7, 4));
+			Assert.False(VillageLife.LevelRepairs(7, 5));
+		}
+
+		/// <summary>
+		/// Checks that a miss names the station and level needed, and each station seen with its level and what keeps it
+		/// from repairing the tool
+		/// </summary>
+		[Fact]
+		public void AMissNamesTheLevelsSeen()
+		{
+			List<string> seen = new List<string>
+			{
+				GearRepairRules.StationSeen("forge", "(1 2 3)", 1, GearRepairRules.Block.LowLevel),
+				GearRepairRules.StationSeen("forge", "(4 5 6)", 7, GearRepairRules.Block.NoRoof)
+			};
+			Assert.Equal("no station it can use repairs it - forge level 2 needed, the village's: forge at (1 2 3) level 1, station too low a level; forge at (4 5 6) level 7, station not under a roof", GearRepairRules.StationMiss("forge", 2, seen));
+			Assert.Equal("forge at (1 2 3) level 3", GearRepairRules.StationSeen("forge", "(1 2 3)", 3, GearRepairRules.Block.None));
+			Assert.Equal("no station it can use repairs it - forge level 2 needed, the village has none loaded", GearRepairRules.StationMiss("forge", 2, new List<string>()));
 		}
 	}
 }

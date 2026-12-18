@@ -179,5 +179,39 @@ namespace VikingVillages
 			bool lit = (!bench.m_craftRequireFire || bench.m_haveFire);
 			return(GearRepairRules.ForStation(Mathf.Min(bench.GetLevel(), 4) >= level, roofed, lit, Avoided(id), !IsFree(view)));
 		}
+
+		/// <summary>
+		/// Describes for the log why no station repairs a tool (see FindRepairStation) - the station its recipe names and
+		/// the level it needs, and each of the village's loaded stations of that kind with its level and what keeps it
+		/// from repairing the tool (see StationBlock)
+		/// </summary>
+		/// <param name="item">The tool</param>
+		/// <returns>The description</returns>
+		internal string RepairMissWhy(ItemDrop.ItemData item)
+		{
+			Recipe recipe = RepairRecipe(item);
+			if (recipe == null)
+			{
+				return("it can't be repaired, or its recipe names no station");
+			}
+			string needed = ((recipe.m_repairStation != null) ? recipe.m_repairStation.gameObject.name : null);
+			if (recipe.m_craftingStation != null && (recipe.m_repairStation == null || recipe.m_craftingStation.m_name != recipe.m_repairStation.m_name))
+			{
+				needed = ((needed != null) ? needed + " or " : "") + recipe.m_craftingStation.gameObject.name;
+			}
+			List<string> seen = new List<string>();
+			foreach (CraftingStation bench in CraftingStation.m_allStations)
+			{
+				ZNetView view = ((bench != null) ? bench.m_nview : null);
+				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+				if (zdo == null || System.Array.IndexOf(RepairStationHashes, zdo.GetPrefab()) < 0 || !RecipeStation(recipe, bench) || village == null || !village.OwnsPiece(bench.transform.position))
+				{
+					continue;
+				}
+				GearRepairRules.Block block = StationBlock(bench, view, zdo.m_uid, recipe.m_minStationLevel);
+				seen.Add(GearRepairRules.StationSeen(Utils.GetPrefabName(bench.gameObject), Coords.Of(bench.transform.position, "F1"), bench.GetLevel(), block));
+			}
+			return(GearRepairRules.StationMiss(needed, recipe.m_minStationLevel, seen));
+		}
 	}
 }

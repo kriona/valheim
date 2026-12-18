@@ -11,9 +11,10 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds gear for the viking to repair at the village's workbench, forge, black forge or galdr table (see
-		/// RepairStationHashes) - when a piece of it the station can repair has worn down to GearWornShare and no other
-		/// viking is working at the station. The stations are only looked for once some of its gear has worn that far
+		/// Finds gear for the viking to repair - a piece of it worn down to GearWornShare, at the nearest of the village's
+		/// stations that can repair that piece (see FindRepairStation), passing over a nearer one whose level is too low,
+		/// when no other viking is working at that station. The stations are only looked for once some of its gear has
+		/// worn that far
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindGearWork()
@@ -22,10 +23,14 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			foreach (int prefab in RepairStationHashes)
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				CraftingStation bench = FindStation(prefab);
-				if (bench != null && WornGear(bench, GearWornShare) != null && ClaimObject(bench.GetComponent<ZNetView>()))
+				if (!KeepsRepaired(item) || DurabilityShare(item.m_durability, item.GetMaxDurability()) >= GearWornShare)
+				{
+					continue;
+				}
+				CraftingStation bench = FindRepairStation(item);
+				if (bench != null && ClaimObject(bench.GetComponent<ZNetView>()))
 				{
 					return(new GearJob(this, bench));
 				}
@@ -190,42 +195,95 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		private static bool CanRepairAt(ItemDrop.ItemData item, CraftingStation bench)
 		{
+			Recipe recipe = RepairRecipe(item);
+			return(recipe != null && CanRepairWith(item, recipe, bench));
+		}
+
+		/// <summary>
+		/// Gets the recipe that says where an item is repaired, the way the game looks it up for a player
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>The recipe, or null when the item can't be repaired or its recipe names no station</returns>
+		private static Recipe RepairRecipe(ItemDrop.ItemData item)
+		{
 			if (!item.m_shared.m_canBeReparied || ObjectDB.instance == null)
 			{
-				return(false);
+				return(null);
 			}
 			Recipe recipe = ObjectDB.instance.GetRecipe(item);
 			if (recipe == null || (recipe.m_craftingStation == null && recipe.m_repairStation == null))
 			{
-				return(false);
+				return(null);
 			}
-			bool station = ((recipe.m_repairStation != null && recipe.m_repairStation.m_name == bench.m_name) || (recipe.m_craftingStation != null && recipe.m_craftingStation.m_name == bench.m_name));
-			return((station || item.m_worldLevel < Game.m_worldLevel) && Mathf.Min(bench.GetLevel(), 4) >= recipe.m_minStationLevel);
+			return(recipe);
+		}
+
+		/// <summary>
+		/// Checks whether a crafting station can repair an item with its recipe already looked up (see CanRepairAt)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="recipe">Its recipe (see RepairRecipe)</param>
+		/// <param name="bench">The station</param>
+		/// <returns>True when it can</returns>
+		private static bool CanRepairWith(ItemDrop.ItemData item, Recipe recipe, CraftingStation bench)
+		{
+			return((RecipeStation(recipe, bench) || item.m_worldLevel < Game.m_worldLevel) && LevelRepairs(bench.GetLevel(), recipe.m_minStationLevel));
+		}
+
+		/// <summary>
+		/// Checks whether a crafting station is of the kind a recipe is repaired or crafted at
+		/// </summary>
+		/// <param name="recipe">The recipe</param>
+		/// <param name="bench">The station</param>
+		/// <returns>True when it is</returns>
+		private static bool RecipeStation(Recipe recipe, CraftingStation bench)
+		{
+			return((recipe.m_repairStation != null && recipe.m_repairStation.m_name == bench.m_name) || (recipe.m_craftingStation != null && recipe.m_craftingStation.m_name == bench.m_name));
+		}
+
+		/// <summary>
+		/// Checks whether a station's level is high enough to repair what a recipe makes, the way the game decides for a
+		/// player - a level past 4 counting as 4
+		/// </summary>
+		/// <param name="level">The station's level</param>
+		/// <param name="needed">The level the recipe needs</param>
+		/// <returns>True when it is</returns>
+		internal static bool LevelRepairs(int level, int needed)
+		{
+			return(Mathf.Min(level, 4) >= needed);
 		}
 
 		/// <summary>
 		/// Finds the nearest of the village's stations the vikings repair at (see RepairStationHashes) that can repair an
-		/// item (see CanRepairAt) - a hoe at the workbench, say, and a cultivator at the forge
+		/// item (see CanRepairAt) - a hoe at a workbench, say, and a cultivator at a forge - passing over a nearer one
+		/// whose level is too low for it, like a farm's level 1 forge for a scythe
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The station, or null when the village has none loaded it can use that can repair it</returns>
 		private CraftingStation FindRepairStation(ItemDrop.ItemData item)
 		{
+			Recipe recipe = RepairRecipe(item);
+			if (recipe == null)
+			{
+				return(null);
+			}
 			CraftingStation nearest = null;
 			float nearestDistance = float.MaxValue;
-			foreach (int prefab in RepairStationHashes)
+			foreach (CraftingStation bench in CraftingStation.m_allStations)
 			{
-				CraftingStation bench = FindStation(prefab);
-				if (bench == null || !CanRepairAt(item, bench))
+				ZNetView view = ((bench != null) ? bench.m_nview : null);
+				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+				if (zdo == null || System.Array.IndexOf(RepairStationHashes, zdo.GetPrefab()) < 0)
 				{
 					continue;
 				}
 				float distance = Vector3.Distance(bench.transform.position, transform.position);
-				if (distance < nearestDistance)
+				if (distance >= nearestDistance || !CanRepairWith(item, recipe, bench) || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid))
 				{
-					nearest = bench;
-					nearestDistance = distance;
+					continue;
 				}
+				nearest = bench;
+				nearestDistance = distance;
 			}
 			return(nearest);
 		}

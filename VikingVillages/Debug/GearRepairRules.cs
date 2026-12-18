@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -89,6 +91,32 @@ namespace VikingVillages
 		internal static Block Nearer(Block a, Block b)
 		{
 			return((b > a) ? b : a);
+		}
+
+		/// <summary>
+		/// Describes one of the village's stations seen while looking for one to repair a tool, for the log
+		/// </summary>
+		/// <param name="prefab">The station's prefab name</param>
+		/// <param name="where">Where it stands</param>
+		/// <param name="level">Its level</param>
+		/// <param name="block">What keeps it from repairing the tool (see ForStation)</param>
+		/// <returns>The description, like "forge at (1 2 3) level 1, station too low a level"</returns>
+		internal static string StationSeen(string prefab, string where, int level, Block block)
+		{
+			return(prefab + " at " + where + " level " + level + ((block == Block.None) ? "" : ", " + Name(block)));
+		}
+
+		/// <summary>
+		/// Describes why no station repairs a tool, for the log - the station and level it needs, and the village's
+		/// stations of that kind that were seen (see StationSeen)
+		/// </summary>
+		/// <param name="needed">The station it's repaired at, like "forge", or "forge or piece_workbench"</param>
+		/// <param name="level">The level it needs</param>
+		/// <param name="seen">The stations seen</param>
+		/// <returns>The description</returns>
+		internal static string StationMiss(string needed, int level, List<string> seen)
+		{
+			return("no station it can use repairs it - " + needed + " level " + level + " needed, " + ((seen.Count > 0) ? "the village's: " + string.Join("; ", seen) : "the village has none loaded"));
 		}
 
 		/// <summary>

@@ -4,13 +4,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Repairing a tool partway through a job, at the village's workbench or forge (see ToolRepair)
+	/// Repairing a tool partway through a job, at the nearest of the village's stations that can repair it (see ToolRepair)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// A viking repairing the tool it works with at the station that repairs it - the village's workbench or forge
-		/// (see FindRepairStation) - the way a player does: claiming the station, walking to it and working at it with
+		/// A viking repairing the tool it works with at the nearest of the village's stations that can repair it (see
+		/// FindRepairStation) - the way a player does: claiming the station, walking to it and working at it with
 		/// the player's crafting animation for GearRepairTime, then bringing the tool back to its full durability and
 		/// raising its Crafting skill by how worn it was
 		/// </summary>
@@ -41,7 +41,8 @@ namespace VikingVillages
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="tool">The tool</param>
 			/// <param name="gaveUp">Set to true when there's no station that can repair it, another viking holds it, or it
-			/// can't get there - noting why (see GaveUpWhy)</param>
+			/// can't get there - noting why (see GaveUpWhy), naming the stations seen and the level the tool needs when
+			/// there's none (see RepairMissWhy)</param>
 			/// <returns>True once it's repaired</returns>
 			public bool Tick(float dt, ItemDrop.ItemData tool, out bool gaveUp)
 			{
@@ -51,7 +52,7 @@ namespace VikingVillages
 					bench = life.FindRepairStation(tool);
 					if (bench == null)
 					{
-						GaveUp("no station", "no workbench or forge it can use repairs it");
+						GaveUp("no station", (TestLog.On || Player.m_debugMode) ? life.RepairMissWhy(tool) : "no station it can use repairs it");
 						gaveUp = true;
 						return(false);
 					}
