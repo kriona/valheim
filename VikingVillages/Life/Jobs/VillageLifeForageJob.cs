@@ -364,7 +364,8 @@ namespace VikingVillages
 			private bool found;
 
 			/// <summary>
-			/// How near the viking has to get to the food it's after to pick it, in meters (see ReachFromStand)
+			/// How near the viking walks to the food it's after, in meters (see ReachFromStand) - it picks it as soon as it
+			/// reaches it on the way (see Reaches)
 			/// </summary>
 			private float reach = ItemReach;
 
@@ -483,9 +484,8 @@ namespace VikingVillages
 					target = null;
 					return(false);
 				}
-				if (Utils.DistanceXZ(target.transform.position, life.transform.position) > reach)
+				if (!life.WalkToReach(dt, target.gameObject, target.transform.position, reach))
 				{
-					life.Go(dt, target.transform.position, reach, false);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;

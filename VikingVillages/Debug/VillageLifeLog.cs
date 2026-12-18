@@ -2250,8 +2250,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to and how the floor
 		/// beside the bed stands (see FloorBeside and DescribeMiss) - or the spot itself when the floor beside it has no
-		/// navmesh - and how far it stood from the bed's nearest edge against the reach it lies down from (see
-		/// BedEdgeReach), and counts what was wrong. The spot, the bed's spawn point, lies on the bed's top, whose navmesh
+		/// navmesh - how far across and above or below it stood from the bed's nearest edge and what its reach found
+		/// (see Reaches), and counts what was wrong. The spot, the bed's spawn point, lies on the bed's top, whose navmesh
 		/// no path reaches, so the paths are tested to the floor beside it
 		/// </summary>
 		/// <param name="bed">The bed</param>
@@ -2273,8 +2273,10 @@ namespace VikingVillages
 			if (piece != null)
 			{
 				Vector3 feet = transform.position;
-				Vector3 nearest = NearestPoint(piece, feet + Vector3.up * BedEdgeKnee);
-				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking, which lies down within " + BedEdgeReach.ToString("F1") + "m of it";
+				Vector3 nearest = NearestPoint(piece, feet);
+				float rise = nearest.y - feet.y;
+				Reaches(bed.gameObject);
+				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking across and " + Mathf.Abs(rise).ToString("F1") + "m " + ((rise >= 0f) ? "above" : "below") + " its feet, " + DescribeReach();
 			}
 			return(" - it walked to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge);
 		}

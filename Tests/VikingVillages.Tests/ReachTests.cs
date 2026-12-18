@@ -24,6 +24,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that something whose position lies past the reach of a viking's eyes and the most its nearest point
+		/// lies from that is ruled out without a ray, and anything nearer isn't
+		/// </summary>
+		/// <param name="eyeToPosition">How far its position is from the eyes, in meters</param>
+		/// <param name="expected">Whether it may be within reach</param>
+		[Theory]
+		[InlineData(1f, true)]
+		[InlineData(9f, true)]
+		[InlineData(9.1f, false)]
+		[InlineData(40f, false)]
+		public void FarThingsAreRuledOutByPosition(float eyeToPosition, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.MayReach(eyeToPosition));
+		}
+
+		/// <summary>
+		/// Checks that a bed's foot within reach of a viking's eyes isn't ruled out by the bed's position, which lies at
+		/// its middle, half the bed's length farther off
+		/// </summary>
+		[Fact]
+		public void BedFootInReachIsNotRuledOut()
+		{
+			Vector3 eye = new Vector3(0f, 1.6f, 0f);
+			Vector3 foot = new Vector3(0f, 0.4f, 4.8f);
+			Vector3 middle = foot + new Vector3(0f, 0f, 1.5f);
+			Assert.True(VillageLife.WithinInteractReach(Vector3.Distance(eye, foot)));
+			Assert.True(VillageLife.MayReach(Vector3.Distance(eye, middle)));
+		}
+
+		/// <summary>
 		/// Checks that a viking where the Farmhouse's vikings stopped by its chest bank, which a player opens from there,
 		/// has the top chest's near face within reach of its eyes and the chest within the 4 meters of its feet a chest
 		/// stays open within

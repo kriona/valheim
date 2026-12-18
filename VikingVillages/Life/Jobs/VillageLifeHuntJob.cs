@@ -918,8 +918,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gathers what dropped around the kill - waiting while the kill rises as a zombie and its AI fights it, and a
-			/// little longer after each thing it picks up
+			/// Gathers what dropped around the kill, picking each thing up once it reaches it (see Reaches) - waiting while
+			/// the kill rises as a zombie and its AI fights it, and a little longer after each thing it picks up
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once nothing more has dropped for a while</returns>
@@ -952,9 +952,8 @@ namespace VikingVillages
 				}
 				if (drop != null)
 				{
-					if (Utils.DistanceXZ(drop.transform.position, life.transform.position) > ItemReach)
+					if (!life.WalkToReach(dt, drop.gameObject, drop.transform.position, ItemReach))
 					{
-						life.Go(dt, drop.transform.position, ItemReach, false);
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;

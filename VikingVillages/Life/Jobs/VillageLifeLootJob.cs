@@ -80,7 +80,8 @@ namespace VikingVillages
 			private bool pulling;
 
 			/// <summary>
-			/// How near the viking has to get to the loot to pick it up, in meters (see ReachFromStand)
+			/// How near the viking walks to the loot, in meters (see ReachFromStand) - it picks it up as soon as it reaches
+			/// it on the way (see Reaches)
 			/// </summary>
 			private float reach;
 
@@ -101,7 +102,7 @@ namespace VikingVillages
 			/// <param name="cook">True to leave raw food it carries for a cooking station with room by day (see
 			/// FindWork), false when no cooking work could be had for it, so the job doesn't end only to be picked
 			/// again</param>
-			/// <param name="lootReach">How near the viking has to get to the loot to pick it up, in meters - more than
+			/// <param name="lootReach">How near the viking walks to the loot, in meters - more than
 			/// ItemReach for loot tucked away from where it can stand (see ReachFromStand)</param>
 			/// <param name="night">True for putting away the food it carries at dusk or at night (see
 			/// FindCarriedFoodWork)</param>
@@ -220,8 +221,9 @@ namespace VikingVillages
 			/// and it isn't lying in a fire's flames or FlameStep past them - checked every RoomCheckInterval on the way, and
 			/// the room again once it's there, when it takes only what the chests take of wood or food (see LootAmount) -
 			/// then goes for the next lying near it, as it does when the loot is
-			/// gone before it got there, grabbed going by or taken by another. When its walk there gets stuck within
-			/// GrabRange of it, it pulls it in instead (see Pull)
+			/// gone before it got there, grabbed going by or taken by another. It picks it up once it reaches it (see
+			/// Reaches), and when its walk there gets stuck or ends without reaching it within GrabRange of it, it pulls it
+			/// in instead (see Pull)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it's gone with no more lying near it, there's no room for it, or there's no way to it,
@@ -260,7 +262,7 @@ namespace VikingVillages
 					life.Flee(FleeReason.Forage);
 					return(life.CarriedLoot() == null);
 				}
-				bool reached = (Utils.DistanceXZ(loot.transform.position, life.transform.position) <= reach);
+				bool reached = life.Reaches(loot.gameObject);
 				if (reached || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
@@ -280,25 +282,32 @@ namespace VikingVillages
 				}
 				if (!reached)
 				{
-					life.Go(dt, loot.transform.position, reach, false);
-					if (life.moveFailed)
+					bool there = life.Go(dt, loot.transform.position, reach, false);
+					if (life.moveFailed || there)
 					{
+						// A walk that ended by the loot without reaching it, with something in its way, counts as a try
+						bool walked = !life.moveFailed;
 						life.moveFailed = false;
+						life.ai.StopMoving();
+						string how = (walked ? "its walk there ended out of its reach" : "it got no nearer on its way there") + " - " + life.DescribeReach();
 						if (InPullRange())
 						{
 							pulling = true;
-							life.ai.StopMoving();
 							RequestItem(loot);
 							if (TestLog.On || Player.m_debugMode)
 							{
-								Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") pulls in " + Utils.GetPrefabName(loot.gameObject) + " at " + Coords.Of(loot.transform.position, "F1") + " the way a player's autopickup does - it got no nearer on its way there, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
+								Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") pulls in " + Utils.GetPrefabName(loot.gameObject) + " at " + Coords.Of(loot.transform.position, "F1") + " the way a player's autopickup does, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle - " + how);
 							}
 							return(false);
 						}
+						if (walked)
+						{
+							life.NoteReachMiss(loot.gameObject, loot.transform.position);
+						}
 						// A walk that got it nowhere, like one held up where it set out, says nothing about the loot
 						float off = Utils.DistanceXZ(loot.transform.position, life.transform.position);
-						life.Avoid(loot, AvoidTime, (WalkTryCounts(setOut, off) ? null : "the viking's walk there made no headway"));
-						life.DebugAvoid(loot, "it got no nearer on its way there, " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
+						life.Avoid(loot, AvoidTime, ((walked || WalkTryCounts(setOut, off)) ? null : "the viking's walk there made no headway"));
+						life.DebugAvoid(loot, how + ", " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
 						Release();
 						loot = null;
 						return(life.CarriedLoot() == null);

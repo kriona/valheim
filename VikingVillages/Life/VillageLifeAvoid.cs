@@ -457,19 +457,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes in the log, in debug mode, that the viking leaves loot alone and why - for as long as Avoid set, so it's
-		/// called after it
+		/// Notes in the log, in debug mode, that the viking leaves loot or a crop alone and why - for as long as Avoid set,
+		/// so it's called after it
 		/// </summary>
-		/// <param name="view">The loot</param>
+		/// <param name="view">The loot or crop</param>
 		/// <param name="why">Why</param>
-		private void DebugAvoid(ZNetView view, string why)
+		/// <param name="kind">What the line starts with, saying what it's about</param>
+		private void DebugAvoid(ZNetView view, string why, string kind = "Loot")
 		{
 			if (!Player.m_debugMode || view == null || !view.IsValid())
 			{
 				return;
 			}
 			float seconds = (avoided.TryGetValue(view.GetZDO().m_uid, out float until) ? until - Time.time : AvoidTime);
-			Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position, "F1") + " alone for " + seconds.ToString("F0") + "s - " + why);
+			Plugin.Log.LogInfo(kind + ": " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position, "F1") + " alone for " + seconds.ToString("F0") + "s - " + why);
 		}
 
 		/// <summary>

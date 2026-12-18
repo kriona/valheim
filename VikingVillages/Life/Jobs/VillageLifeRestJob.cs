@@ -129,63 +129,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether the viking stands beside its bed - within BedEdgeReach of its nearest edge seen from above,
-			/// level with it, and with nothing solid like a wall between them
-			/// </summary>
-			/// <returns>True when it does</returns>
-			private bool BesideBed()
-			{
-				WearNTear piece = bed.GetComponent<WearNTear>();
-				if (piece == null)
-				{
-					return(false);
-				}
-				Vector3 feet = life.transform.position;
-				if (Mathf.Abs(feet.y - bed.transform.position.y) > BedEdgeHeight)
-				{
-					return(false);
-				}
-				Vector3 knee = feet + Vector3.up * BedEdgeKnee;
-				Vector3 edge = NearestPoint(piece, knee);
-				if (Utils.DistanceXZ(edge, feet) > BedEdgeReach)
-				{
-					return(false);
-				}
-				Vector3 toEdge = edge - knee;
-				float distance = toEdge.magnitude;
-				if (distance < 0.01f)
-				{
-					return(true);
-				}
-				EnsureHopMask();
-				foreach (RaycastHit hit in Physics.RaycastAll(knee, toEdge / distance, distance, hopMask, QueryTriggerInteraction.Ignore))
-				{
-					if (hit.collider.GetComponentInParent<Bed>() != bed)
-					{
-						return(false);
-					}
-				}
-				return(true);
-			}
-
-			/// <summary>
-			/// Checks whether the viking stands level with the bed or chair it rests on - its feet within BedEdgeHeight of
-			/// the piece's own height, as beside a bed (see BesideBed) - or rests on the floor or by the fire
+			/// Checks whether the viking stands level with the chair it sits on - its feet within SeatLevelHeight of the
+			/// piece's own height - or rests on the floor or by the fire
 			/// </summary>
 			/// <returns>True when it does</returns>
 			private bool LevelWithSeat()
 			{
-				if (bed != null)
-				{
-					return(Mathf.Abs(life.transform.position.y - bed.transform.position.y) <= BedEdgeHeight);
-				}
 				if (chair == null)
 				{
 					return(true);
 				}
 				ZNetView view = chair.GetComponentInParent<ZNetView>();
 				Transform piece = ((view != null) ? view.transform : chair.transform);
-				return(Mathf.Abs(life.transform.position.y - piece.position.y) <= BedEdgeHeight);
+				return(Mathf.Abs(life.transform.position.y - piece.position.y) <= SeatLevelHeight);
 			}
 
 			/// <summary>
@@ -238,10 +194,10 @@ namespace VikingVillages
 							return(true);
 						}
 					}
-					// A bed or chair is lain or sat on from within reach of it, since the piece itself stands in the way, and a
-					// bed from beside any edge of it
+					// A bed or chair is walked to within reach of it, since the piece itself stands in the way, and a bed is lain
+					// on as soon as the viking reaches it on the way, as a player does
 					float reach = ((bed != null || chair != null) ? 1.5f : 0.6f);
-					if (bed != null && BesideBed())
+					if (bed != null && life.Reaches(bed.gameObject))
 					{
 						life.ai.StopMoving();
 						life.ResetStuck();
@@ -253,10 +209,14 @@ namespace VikingVillages
 					{
 						return(false);
 					}
-					else if (!life.moveFailed && !LevelWithSeat())
+					else if (!life.moveFailed && (bed != null || !LevelWithSeat()))
 					{
 						// The walk measures how near it got from above, so one that stopped on the stairs, or stands on a floor
-						// above the bed or chair, is held up short of it
+						// above the chair, is held up short of it - as is one whose walk ended where it can't reach its bed
+						if (bed != null)
+						{
+							life.NoteReachMiss(bed.gameObject, spot);
+						}
 						life.moveFailed = true;
 					}
 					bool failed = life.moveFailed;

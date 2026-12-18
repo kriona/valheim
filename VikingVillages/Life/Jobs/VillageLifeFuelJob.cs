@@ -105,7 +105,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the nearest chest with wood or wood on the ground, walks to it and takes or gathers some
+			/// Finds the nearest chest with wood or wood on the ground, walks to it and takes or gathers some once it reaches
+			/// it (see Reaches)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has some, or None is set when there's none to get</returns>
@@ -162,18 +163,16 @@ namespace VikingVillages
 					life.Flee(FleeReason.Forage);
 					return(false);
 				}
-				if (Utils.DistanceXZ(wood.transform.position, life.transform.position) > PickReach && !life.Go(dt, stand, 0.5f, false))
+				if (!life.WalkToReach(dt, wood.gameObject, stand, 0.5f))
 				{
-					return(false);
-				}
-				// Go counts it there within a meter of where it stands to reach
-				if (life.moveFailed || Utils.DistanceXZ(wood.transform.position, life.transform.position) > PickReach + 1f)
-				{
-					// Stuck on the way, or it can't get near enough after all - it leaves this wood and tries another
-					life.moveFailed = false;
-					life.Avoid(wood);
-					Release();
-					wood = null;
+					// Stuck on the way, or its walk ended where it can't reach the wood - it leaves this wood and tries another
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(wood);
+						Release();
+						wood = null;
+					}
 					return(false);
 				}
 				life.Face(wood.transform.position);

@@ -979,8 +979,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to what it's harvesting and harvests it - with the scythe when it's a crop a scythe harvests and the
-			/// viking has or can get one (see Scythe), and otherwise by picking it by hand - leaving what it can't get to
-			/// alone for a while
+			/// viking has or can get one (see Scythe), and otherwise by picking it by hand once it reaches it (see Reaches) -
+			/// leaving what it can't get to alone for a while
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the job goes on</returns>
@@ -1008,13 +1008,20 @@ namespace VikingVillages
 					ReleaseHarvest();
 					return(false);
 				}
-				if (Utils.DistanceXZ(harvest.transform.position, life.transform.position) > ItemReach)
+				if (!life.Reaches(harvest.gameObject))
 				{
-					life.Go(dt, harvest.transform.position, ItemReach, false);
-					if (life.moveFailed)
+					bool there = life.Go(dt, harvest.transform.position, ItemReach, false);
+					if (life.moveFailed || there)
 					{
+						bool walked = !life.moveFailed;
 						life.moveFailed = false;
+						if (walked)
+						{
+							life.NoteReachMiss(harvest.gameObject, harvest.transform.position);
+						}
+						string why = (walked ? "its walk there ended out of its reach" : "its walk there failed") + " - " + life.DescribeReach();
 						life.Avoid(harvest.m_nview);
+						life.DebugAvoid(harvest.m_nview, why, "Crops");
 						ReleaseHarvest();
 					}
 					return(false);

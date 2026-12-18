@@ -40,6 +40,13 @@ namespace VikingVillages
 		internal const float PointReachSlack = 0.5f;
 
 		/// <summary>
+		/// How far the nearest point of something a viking reaches for lies from its position at most, in meters - a bed's
+		/// foot from its middle, say - so something whose position is farther than InteractReach and this from the eyes
+		/// is out of reach
+		/// </summary>
+		internal const float ReachThingSize = 4f;
+
+		/// <summary>
 		/// What a ray toward something a viking reaches for met - something to look past, like the viking itself or a
 		/// trigger of something else, the thing itself, or something in the way
 		/// </summary>
@@ -192,13 +199,26 @@ namespace VikingVillages
 			{
 				ai.StopMoving();
 				moveFailed = true;
-				TestLog.Count("Walks ended out of reach of what they use, by job", ((job != null) ? LogJobName() : "no job"));
-				if (TestLog.On || Player.m_debugMode)
-				{
-					Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? LogJobName() : "no job") + ") walked to " + Coords.Of(spot, "F1") + " to use the " + Utils.GetPrefabName(thing) + " at " + Coords.Of(thing.transform.position, "F1") + " but can't reach it from there - " + DescribeReach());
-				}
+				NoteReachMiss(thing, spot);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts a walk that ended where the viking can't reach what it walked to use, and notes in the log what its
+		/// reach found there - called right after the Reaches check that failed
+		/// </summary>
+		/// <param name="thing">What it walked to use</param>
+		/// <param name="spot">Where it walked to</param>
+		internal void NoteReachMiss(GameObject thing, Vector3 spot)
+		{
+			string jobName = ((job != null) ? LogJobName() : "no job");
+			TestLog.Count("Walks ended out of reach of what they use, by job", jobName);
+			TestLog.Count("Walks ended out of reach of what they use, by why", ReachMissWhy());
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + jobName + ") walked to " + Coords.Of(spot, "F1") + " to use the " + Utils.GetPrefabName(thing) + " at " + Coords.Of(thing.transform.position, "F1") + " but can't reach it from there - " + DescribeReach());
+			}
 		}
 
 		/// <summary>
@@ -211,6 +231,12 @@ namespace VikingVillages
 		{
 			reachBlocker = null;
 			Vector3 eye = humanoid.GetEyePoint();
+			float toPosition = Vector3.Distance(thing.transform.position, eye);
+			if (!MayReach(toPosition))
+			{
+				reachEyeDistance = toPosition;
+				return(false);
+			}
 			Transform owner = ReachOwner(thing);
 			Vector3 nearest = thing.transform.position;
 			Vector3 nearestMiddle = nearest;
@@ -319,8 +345,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, or a trigger
-		/// that isn't the thing's), or something in the way
+		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, a trigger that
+		/// isn't the thing's, or another crop, plant or item lying about, which a viking reaches past into a field or a
+		/// heap of loot), or something in the way
 		/// </summary>
 		/// <param name="collider">The collider it met</param>
 		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point</param>
@@ -336,6 +363,10 @@ namespace VikingVillages
 				return(ReachHit.Thing);
 			}
 			if (collider.isTrigger || collider.transform.IsChildOf(humanoid.transform))
+			{
+				return(ReachHit.Skip);
+			}
+			if (collider.GetComponentInParent<Pickable>() != null || collider.GetComponentInParent<ItemDrop>() != null)
 			{
 				return(ReachHit.Skip);
 			}
@@ -363,6 +394,17 @@ namespace VikingVillages
 		internal static bool WithinInteractReach(float eyeDistance)
 		{
 			return(eyeDistance <= InteractReach);
+		}
+
+		/// <summary>
+		/// Checks whether something may lie within the reach of a viking's eyes, going by its position alone - so the
+		/// reach to something far off is ruled out without looking at its colliders or casting a ray (see ReachThingSize)
+		/// </summary>
+		/// <param name="eyeToPosition">How far its position is from the eyes, in meters</param>
+		/// <returns>True when it may</returns>
+		internal static bool MayReach(float eyeToPosition)
+		{
+			return(eyeToPosition <= InteractReach + ReachThingSize);
 		}
 
 		/// <summary>
