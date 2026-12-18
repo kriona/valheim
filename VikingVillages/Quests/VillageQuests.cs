@@ -1103,13 +1103,40 @@ namespace VikingVillages
 		{
 			foreach (KeyValuePair<string, int> wanted in CityNeeds.Crafts(holdings))
 			{
-				Choice craft = Spared(village, StepChoice(book, holdings, ResourcePlanner.Next(book, holdings, wanted.Key, wanted.Value)));
+				PlanStep step = ResourcePlanner.Next(book, holdings, wanted.Key, wanted.Value);
+				if (step.Kind == StepKind.Impossible)
+				{
+					NoteCantGet(village, wanted.Key, step);
+					continue;
+				}
+				Choice craft = Spared(village, StepChoice(book, holdings, step));
 				if (craft != null)
 				{
 					return(craft);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Writes to the log that a city passed over what its crafters keep because something it takes can't be got, like
+		/// the bloodbags of a medium healing mead base with no quest that brings them - once a game day for each item, since
+		/// the city looks at its quest every LookInterval seconds - counting it
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="item">What its crafters keep, by prefab name</param>
+		/// <param name="step">The plan's step, Impossible</param>
+		private static void NoteCantGet(Village village, string item, PlanStep step)
+		{
+			(ZDOID, string) key = (village.Zdo.m_uid, "Craft " + item);
+			long now = NetTime.Now();
+			if (passedOver.TryGetValue(key, out long last) && now - last < NetTime.Ticks((float)EnvMan.instance.m_dayLengthSec))
+			{
+				return;
+			}
+			passedOver[key] = now;
+			TestLog.Count("City crafts not gone for, by what they lacked", item + " (no " + step.Item + ")");
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " passes over " + item + " for now, as it can't get " + step.Item + " - " + step.Reason);
 		}
 
 		/// <summary>

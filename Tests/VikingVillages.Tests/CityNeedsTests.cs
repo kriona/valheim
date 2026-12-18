@@ -67,5 +67,25 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, CityNeeds.ForageRoom(kept, held, leastHaul));
 		}
+
+		/// <summary>
+		/// Checks that a quest a city can go on brings home every ingredient of the Brewer's mead bases - the medium
+		/// healing base's honey, bloodbags, raspberries and dandelions, and the medium stamina base's honey, cloudberries
+		/// and yellow mushrooms - so the city's quests can go for whatever the Brewer runs out of
+		/// </summary>
+		/// <param name="ingredient">The ingredient's prefab name</param>
+		[Theory]
+		[InlineData("Honey")]
+		[InlineData("Bloodbag")]
+		[InlineData("Raspberry")]
+		[InlineData("Dandelion")]
+		[InlineData("Cloudberry")]
+		[InlineData("MushroomYellow")]
+		public void QuestsBringMeadBaseIngredients(string ingredient)
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf(ingredient), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome <= ResourceBook.Plains);
+		}
 	}
 }

@@ -213,6 +213,7 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
     - Volture trophy - 0.4
 - Wolf pelts, from the Mountains on - the Mountains hunt, as for food above, whose prey is all wolves already
 - Lox pelts, from the Plains on - the Plains hunt, as for food above, whose prey is all lox already
+- Bloodbags, for a [city](CITIES.md#hunter)'s medium healing mead bases - the leech hunt, as for leech trophies below
 - Wolf trophies, from the Mountains on - the Mountains hunt, as for food above, so a village after one may hunt again and again
 - Freeze glands, from the Mountains on - 8 drake hatchlings in the Mountains, shot down by hunters with bows
   - Freeze glands - 12

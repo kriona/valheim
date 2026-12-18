@@ -339,7 +339,6 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - Raid sunken crypts for iron scrap
   - Raid burial chambers for yellow mushrooms
   - Buy and sell loot (the Merchant's spouse goes first when they're an Adventurer)
-  - Hunt leeches for bloodbags
   - Hunt greylings for resin
   - Find bees, when a beehive was destroyed and needs building back
   - With no quest, their work time is free time, and they may take up another profession for the day
@@ -367,6 +366,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - They never hunt wild lox, or anything else wild, past the city's ground - while the city needs lox meat, they go on a hunt quest instead (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 - A hunt quest goes after lox and comes home after the last kill. A Plains hunt brings home feathers too
 - When the Weaver is short of lox pelts for lox capes, hunters go on a quest to hunt lox in the Plains
+- When the Brewer is short of bloodbags for medium healing mead bases, hunters go on a quest to hunt leeches in the Swamp
 - They stock the chests when they're back
 
 ### Woodcutter
@@ -885,7 +885,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Cloudberries | Bakery | PC Forager |
 | Dandelions, raspberries | Brewery | NPC Foragers |
 | Honey | Brewery | Foragers, from the Brewery's hives |
-| Bloodbags | Brewery | Adventurers (hunt leeches) |
+| Bloodbags | Brewery | Hunters (hunt leeches) |
 | Yellow mushrooms | Brewery | Adventurers (raid burial chambers) |
 | Lox meat | Cookhouse | Hunters, Farm Guards (slaughter) |
 | Cooked lox meat, onion soup | Cookhouse | Chef |

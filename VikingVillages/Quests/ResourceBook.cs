@@ -601,6 +601,8 @@ namespace VikingVillages
 			Brings("TrophyDeer", QuestKind.Hunt, Meadows);
 			Brings("WolfPelt", QuestKind.Hunt, Mountain);
 			Brings("LoxPelt", QuestKind.Hunt, Plains);
+			// The bloodbags a city's Brewer makes the medium healing mead base with, dropped by the Swamp hunt's leeches
+			Brings("Bloodbag", QuestKind.Hunt, Swamp);
 			Brings("Raspberry", QuestKind.Forage, Meadows);
 			Brings("Mushroom", QuestKind.Forage, Meadows);
 			Brings("Dandelion", QuestKind.Forage, Meadows);
