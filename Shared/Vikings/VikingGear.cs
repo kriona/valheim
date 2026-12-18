@@ -98,7 +98,7 @@ namespace Kriona.Vikings
 	/// The biomes are in the order they're reached, so a viking draws its gear from its own biome and the one before.
 	/// Weapons and ammo that deal spirit damage are never picked, since the undead can't bear them
 	/// </remarks>
-	internal static class VikingGear
+	internal static partial class VikingGear
 	{
 		private const int AmmoStack = 100;
 
@@ -810,15 +810,30 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks that a weapon exists and deals no spirit damage
+		/// Checks that a weapon exists, deals no spirit damage and isn't one a mod leaves out of its vikings' gear (see
+		/// LeavesOut)
 		/// </summary>
 		/// <param name="name">The weapon's prefab name</param>
 		/// <returns>True when a viking can carry it</returns>
 		private static bool IsAllowed(string name)
 		{
+			bool leftOut = false;
+			LeavesOut(name, ref leftOut);
+			if (leftOut)
+			{
+				return(false);
+			}
 			ItemDrop.ItemData item = MakeItem(name, 1, 1);
 			return(item != null && item.GetDamage().m_spirit <= 0f);
 		}
+
+		/// <summary>
+		/// Lets a mod leave a weapon of the tables out of the gear its vikings are rolled with, like Viking Villages'
+		/// weapons its villages can't repair
+		/// </summary>
+		/// <param name="name">The weapon's prefab name</param>
+		/// <param name="leftOut">Set to true to leave it out</param>
+		static partial void LeavesOut(string name, ref bool leftOut);
 
 		/// <summary>
 		/// Checks whether a weapon is a bow, one that shoots arrows

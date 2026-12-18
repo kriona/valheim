@@ -82,6 +82,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a piece of gear is worn out - worn below GearWornShare with no station the vikings repair at
+		/// to repair it, so a viking gives it up for one it can keep repaired (see VikingCore.WornOut)
+		/// </summary>
+		/// <param name="share">The share of its durability left (see DurabilityShare)</param>
+		/// <param name="stationTheyUse">Whether a station the vikings repair at repairs it (see RepairedAtStationTheyUse)</param>
+		/// <returns>True when it's worn out</returns>
+		internal static bool WornOut(float share, bool stationTheyUse)
+		{
+			return(!stationTheyUse && share < GearWornShare);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of gear is repaired at a station the vikings repair at - one that can be repaired, whose
+		/// recipe names the workbench or forge (see StationTheyUse)
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool RepairedAtStationTheyUse(ItemDrop.ItemData item)
+		{
+			if (!item.m_shared.m_canBeReparied || ObjectDB.instance == null)
+			{
+				return(false);
+			}
+			return(StationTheyUse(ObjectDB.instance.GetRecipe(item)) != null);
+		}
+
+		/// <summary>
+		/// Finds the station the vikings repair at that a recipe names - the workbench or forge it's repaired or crafted
+		/// at, its repair station first
+		/// </summary>
+		/// <param name="recipe">The recipe, or null</param>
+		/// <returns>The station, or null when it names neither</returns>
+		private static CraftingStation StationTheyUse(Recipe recipe)
+		{
+			if (recipe == null)
+			{
+				return(null);
+			}
+			foreach (CraftingStation station in new[] { recipe.m_repairStation, recipe.m_craftingStation })
+			{
+				int hash = ((station != null) ? station.gameObject.name.GetStableHashCode() : 0);
+				if (hash == WorkbenchHash || hash == ForgeHash)
+				{
+					return(station);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Checks whether a viking keeps an item of its own repaired - gear that wears, but not what it carries for the
 		/// village, its props or its torch
 		/// </summary>

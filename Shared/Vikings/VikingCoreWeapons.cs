@@ -491,6 +491,18 @@ namespace Kriona.Vikings
 		/// <returns>True when it can</returns>
 		private bool CanUse(ItemDrop.ItemData item, bool needAmmo)
 		{
+			return(CanUse(item, needAmmo, false));
+		}
+
+		/// <summary>
+		/// Checks whether the viking can fight with an item, or could once it has ammo for it or once it's repaired
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="needAmmo">False to leave out whether it has ammo for a weapon that takes ammo</param>
+		/// <param name="evenBroken">True to leave out whether it's broken</param>
+		/// <returns>True when it can</returns>
+		private bool CanUse(ItemDrop.ItemData item, bool needAmmo, bool evenBroken)
+		{
 			if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch || VikingGear.IsTankard(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item) || (IsNPCViking(humanoid) && !IsKnife(item)))
 			{
 				return(false);
@@ -506,7 +518,7 @@ namespace Kriona.Vikings
 				return(false);
 			}
 			ItemDrop.ItemData.SharedData shared = item.m_shared;
-			if (shared.m_useDurability && item.m_durability <= 0f)
+			if (!evenBroken && shared.m_useDurability && item.m_durability <= 0f)
 			{
 				return(false);
 			}

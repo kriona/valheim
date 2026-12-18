@@ -208,8 +208,9 @@ namespace Kriona.Vikings
 		/// it fights (see ChooseWeapon). A dverger circlet, when it has none, it keeps for when it wants light
 		/// </summary>
 		/// <remarks>
-		/// Armor, a shield, a trinket and a weapon it takes up replace what it had of the kind, which it no longer wants. With no
-		/// danger near, gear it wields goes on its back
+		/// Armor, a shield, a trinket and a weapon it takes up replace what it had of the kind, which it no longer wants - a
+		/// weapon its worn out one of the kind when it has one (see GivenUpWeapon). With no danger near, gear it wields
+		/// goes on its back
 		/// </remarks>
 		/// <param name="item">The item, already in its inventory</param>
 		/// <param name="replaced">The armor, shield or weapon it no longer wants, or null</param>
@@ -265,7 +266,7 @@ namespace Kriona.Vikings
 				SaveInventory();
 				return(true);
 			}
-			replaced = BestOfKind(IsRanged(item), item);
+			replaced = GivenUpWeapon(IsRanged(item), item);
 			data.WeaponSlot = item.m_gridPos;
 			nview.GetZDO().Set(DataKey, data.ToBytes());
 			if (InDanger())
@@ -399,7 +400,7 @@ namespace Kriona.Vikings
 		/// armor for a slot it has nothing in or more armor than what it wears there, a shield that blocks better while
 		/// its best melee weapon leaves a hand free for it, a utility item for an empty utility slot, the trinket it
 		/// prefers when it doesn't wear it (see WantsTrinket), or a
-		/// weapon better than its best of the same kind. In a biome whose
+		/// weapon better than its best of the same kind that isn't worn out, and never a worn out one (see IsWornOut). In a biome whose
 		/// weather freezes, armor that resists frost comes first while nothing else it wears does, whatever its armor. A
 		/// dverger circlet it would take up only when it has none, for its light, and a mod says it ever has one (see
 		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
@@ -473,12 +474,58 @@ namespace Kriona.Vikings
 				return(false);
 			}
 			// A bow is weighed with the ammo it would shoot, and wanted before the viking has arrows for it
-			if (!CanUse(item, false))
+			if (!CanUse(item, false) || IsWornOut(item))
 			{
 				return(false);
 			}
-			ItemDrop.ItemData best = BestOfKind(IsRanged(item), item);
+			// A worn out weapon doesn't count, so the viking takes up the best it can keep up in its place
+			ItemDrop.ItemData best = BestOfKind(IsRanged(item), item, true);
 			return(best == null || Damage(item) > Damage(best));
+		}
+
+		/// <summary>
+		/// Checks whether a piece of the viking's gear is worn out - worn down past where a mod says it can be kept up
+		/// (see WornOut)
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <returns>True when it is</returns>
+		private bool IsWornOut(ItemDrop.ItemData item)
+		{
+			bool wornOut = false;
+			WornOut(item, ref wornOut);
+			return(wornOut);
+		}
+
+		/// <summary>
+		/// Lets a mod call a piece of a viking's gear worn out, like Viking Villages' weapons worn down that its
+		/// village can't repair - one the viking gives up for any it can keep up, and never takes up
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <param name="wornOut">Set to true when it's worn out</param>
+		partial void WornOut(ItemDrop.ItemData item, ref bool wornOut);
+
+		/// <summary>
+		/// Finds the weapon of a kind the viking gives up for one it takes up - its best worn out one (see IsWornOut),
+		/// broken or not, or else its best one
+		/// </summary>
+		/// <param name="ranged">True for bows and crossbows, false for melee weapons</param>
+		/// <param name="taken">The weapon it takes up</param>
+		/// <returns>The weapon, or null when it has none</returns>
+		private ItemDrop.ItemData GivenUpWeapon(bool ranged, ItemDrop.ItemData taken)
+		{
+			ItemDrop.ItemData wornOut = null;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (item == taken || IsRanged(item) != ranged || !CanUse(item, false, true) || !IsWornOut(item))
+				{
+					continue;
+				}
+				if (wornOut == null || Damage(item) > Damage(wornOut))
+				{
+					wornOut = item;
+				}
+			}
+			return(wornOut ?? BestOfKind(ranged, taken));
 		}
 
 		/// <summary>
@@ -524,13 +571,14 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="ranged">True for bows and crossbows, false for melee weapons</param>
 		/// <param name="except">A weapon to leave out, like the one being weighed against the rest, or null</param>
+		/// <param name="keptUp">True to leave out a worn out weapon (see IsWornOut)</param>
 		/// <returns>The weapon, or null when it has none</returns>
-		private ItemDrop.ItemData BestOfKind(bool ranged, ItemDrop.ItemData except)
+		private ItemDrop.ItemData BestOfKind(bool ranged, ItemDrop.ItemData except, bool keptUp = false)
 		{
 			ItemDrop.ItemData best = null;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (item == except || IsRanged(item) != ranged || !CanUse(item, false))
+				if (item == except || IsRanged(item) != ranged || !CanUse(item, false) || (keptUp && IsWornOut(item)))
 				{
 					continue;
 				}

@@ -789,6 +789,8 @@ In the Deep North, a piece in the village's rings - those you built included - w
 
 A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while a Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
 
+A weapon below three quarters that neither the workbench nor the forge can repair, like Skoll and Hati, is worn out. A Viking swaps it for a weapon from the chests that isn't worn out, the next time they look there for better gear, and puts the worn one away. They never take up a worn out weapon.
+
 ### Rebuild the Fire
 
 The village's bonfire or campfire, destroyed, is built back with one swing once what it takes is at hand, paying for it as you would - a bonfire's surtling core, 5 elder bark, 5 fine wood and 5 core wood, or a campfire's 5 stone and 2 wood - taken from the chests or what they carry. It dropped all of that as it broke, which they pick up and put away like any loot (see [Rebuild the Village](#rebuild-the-village)). Gathering fires you made aren't.

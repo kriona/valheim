@@ -116,19 +116,7 @@ namespace VikingVillages
 		{
 			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.GetRecipe(item) : null);
 			bool hasRecipe = (recipe != null && (recipe.m_repairStation != null || recipe.m_craftingStation != null));
-			CraftingStation needed = null;
-			if (hasRecipe)
-			{
-				foreach (CraftingStation station in new[] { recipe.m_repairStation, recipe.m_craftingStation })
-				{
-					int hash = ((station != null) ? station.gameObject.name.GetStableHashCode() : 0);
-					if (hash == WorkbenchHash || hash == ForgeHash)
-					{
-						needed = station;
-						break;
-					}
-				}
-			}
+			CraftingStation needed = (hasRecipe ? StationTheyUse(recipe) : null);
 			int prefab = ((needed != null) ? needed.gameObject.name.GetStableHashCode() : 0);
 			CraftingStation best = null;
 			GearRepairRules.Block bestBlock = GearRepairRules.Block.NoStation;

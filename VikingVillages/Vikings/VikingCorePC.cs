@@ -268,6 +268,20 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Calls a piece of a viking's gear worn out when it's worn below the share it's repaired at and no station the
+		/// vikings repair at repairs it (see VillageLife.WornOut), so it gives it up for one it can keep repaired
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <param name="wornOut">Set to true when it's worn out</param>
+		partial void WornOut(ItemDrop.ItemData item, ref bool wornOut)
+		{
+			if (item.m_shared.m_useDurability && VillageLife.WornOut(VillageLife.DurabilityShare(item.m_durability, item.GetMaxDurability()), VillageLife.RepairedAtStationTheyUse(item)))
+			{
+				wornOut = true;
+			}
+		}
+
+		/// <summary>
 		/// Has a viking hang on to its own hammer when it lightens its load, since it builds and repairs with it (see
 		/// VikingHammers)
 		/// </summary>
