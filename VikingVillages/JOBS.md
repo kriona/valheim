@@ -78,7 +78,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
-| [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench or forge | Yes - their clothes and knife |
+| [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench, forge, black forge or galdr table | Yes - their clothes and knife |
 | [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
@@ -787,9 +787,9 @@ In the Deep North, a piece in the village's rings - those you built included - w
 
 ### Repair Their Gear
 
-A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while a Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
+A piece of their gear below three quarters of its durability that the village's workbench, forge, black forge or galdr table can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while a Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
 
-A weapon below three quarters that neither the workbench nor the forge can repair, like Skoll and Hati, is worn out. A Viking swaps it for a weapon from the chests that isn't worn out, the next time they look there for better gear, and puts the worn one away. They never take up a worn out weapon.
+A weapon below three quarters is worn out when the only station that repairs it isn't one their biome's villages get (see [Crafting Stations](PROGRESSION.md#crafting-stations)). Skoll and Hati, which only the black forge repairs, is worn out this way before the Ashlands. A Viking swaps it for a weapon from the chests that isn't worn out, the next time they look there for better gear, and puts the worn one away. They never take up a worn out weapon.
 
 ### Rebuild the Fire
 

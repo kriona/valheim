@@ -29,7 +29,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="repairable">Whether the piece can be repaired at all</param>
 		/// <param name="hasRecipe">Whether it has a recipe naming a station</param>
-		/// <param name="stationTheyUse">Whether that station is one the vikings repair at - the workbench or forge</param>
+		/// <param name="stationTheyUse">Whether that station is one the village counts on to repair gear (see
+		/// VillageLife.IsStationTheyUse)</param>
 		/// <param name="found">Whether the village has a station of that kind</param>
 		/// <returns>What keeps it, or None when it comes down to the village's station</returns>
 		internal static Block ForPiece(bool repairable, bool hasRecipe, bool stationTheyUse, bool found)

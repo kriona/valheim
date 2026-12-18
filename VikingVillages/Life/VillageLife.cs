@@ -479,6 +479,47 @@ namespace VikingVillages
 		private const float CraftTime = 3f;
 
 		/// <summary>
+		/// The kinds of crafting station a viking repairs its gear at whenever its village has one - the workbench, the
+		/// forge, the black forge and the galdr table - kept after WorkbenchHash and ForgeHash, which it's made from
+		/// </summary>
+		private static readonly int[] RepairStationHashes = { WorkbenchHash, ForgeHash, "blackforge".GetStableHashCode(), "piece_magetable".GetStableHashCode() };
+
+		/// <summary>
+		/// Checks whether a viking repairs its gear at a kind of crafting station (see RepairStationHashes)
+		/// </summary>
+		/// <param name="prefab">The station's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsRepairStation(string prefab)
+		{
+			return(System.Array.IndexOf(RepairStationHashes, prefab.GetStableHashCode()) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a kind of crafting station is one a village of a biome counts on to repair its gear - the
+		/// workbench and forge in every village, and the black forge and galdr table only in a biome whose villages'
+		/// are upgraded past level 1 (see StationUpgrades), the Ashlands and the Deep North, as PROGRESSION.md's Crafting
+		/// Stations table gives them. Gear repaired only at a station a village doesn't count on wears out (see
+		/// IsWornOut), even when the village has one a player built
+		/// </summary>
+		/// <param name="prefab">The station's prefab name</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes, or below 0 for a viking with no
+		/// village, which counts on the workbench and forge only</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsStationTheyUse(string prefab, int biome)
+		{
+			if (!IsRepairStation(prefab))
+			{
+				return(false);
+			}
+			int hash = prefab.GetStableHashCode();
+			if (hash == WorkbenchHash || hash == ForgeHash)
+			{
+				return(true);
+			}
+			return(biome >= 0 && StationUpgrades.Find(prefab, out StationUpgrades.Station station) && StationUpgrades.Level(station, biome) > 1);
+		}
+
+		/// <summary>
 		/// The least share of a crafting station's roof check point that has to be covered for a viking to use it, the
 		/// same as for a player, how long whether it can be used is kept before it's checked again, in seconds, and the
 		/// most stations kept

@@ -116,7 +116,7 @@ namespace VikingVillages
 		{
 			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.GetRecipe(item) : null);
 			bool hasRecipe = (recipe != null && (recipe.m_repairStation != null || recipe.m_craftingStation != null));
-			CraftingStation needed = (hasRecipe ? StationTheyUse(recipe) : null);
+			CraftingStation needed = (hasRecipe ? StationTheyUse(recipe, RepairBiome(village)) : null);
 			int prefab = ((needed != null) ? needed.gameObject.name.GetStableHashCode() : 0);
 			CraftingStation best = null;
 			GearRepairRules.Block bestBlock = GearRepairRules.Block.NoStation;

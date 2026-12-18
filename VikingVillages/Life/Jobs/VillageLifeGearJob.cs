@@ -5,14 +5,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Repairing gear at the village's workbench or forge (see GearJob), and crafting gear a viking is missing
+	/// Repairing gear at the village's workbench, forge, black forge or galdr table (see GearJob), and crafting gear a
+	/// viking is missing
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds gear for the viking to repair at the village's workbench or forge - when a piece of it the station can
-		/// repair has worn down to GearWornShare and no other viking is working at the station. The stations are only
-		/// looked for once some of its gear has worn that far
+		/// Finds gear for the viking to repair at the village's workbench, forge, black forge or galdr table (see
+		/// RepairStationHashes) - when a piece of it the station can repair has worn down to GearWornShare and no other
+		/// viking is working at the station. The stations are only looked for once some of its gear has worn that far
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindGearWork()
@@ -21,7 +22,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			foreach (int prefab in new[] { WorkbenchHash, ForgeHash })
+			foreach (int prefab in RepairStationHashes)
 			{
 				CraftingStation bench = FindStation(prefab);
 				if (bench != null && WornGear(bench, GearWornShare) != null && ClaimObject(bench.GetComponent<ZNetView>()))
@@ -82,11 +83,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a piece of gear is worn out - worn below GearWornShare with no station the vikings repair at
-		/// to repair it, so a viking gives it up for one it can keep repaired (see VikingCore.WornOut)
+		/// Checks whether a piece of gear is worn out - worn below GearWornShare with no station its village counts on to
+		/// repair it, so a viking gives it up for one it can keep repaired (see VikingCore.WornOut)
 		/// </summary>
 		/// <param name="share">The share of its durability left (see DurabilityShare)</param>
-		/// <param name="stationTheyUse">Whether a station the vikings repair at repairs it (see RepairedAtStationTheyUse)</param>
+		/// <param name="stationTheyUse">Whether a station the village counts on repairs it (see RepairedAtStationTheyUse)</param>
 		/// <returns>True when it's worn out</returns>
 		internal static bool WornOut(float share, bool stationTheyUse)
 		{
@@ -94,27 +95,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a piece of gear is repaired at a station the vikings repair at - one that can be repaired, whose
-		/// recipe names the workbench or forge (see StationTheyUse)
+		/// Checks whether a piece of the viking's gear is worn out in its village (see WornOut)
 		/// </summary>
 		/// <param name="item">The piece</param>
 		/// <returns>True when it is</returns>
-		internal static bool RepairedAtStationTheyUse(ItemDrop.ItemData item)
+		internal bool IsWornOut(ItemDrop.ItemData item)
+		{
+			return(IsWornOut(item, village));
+		}
+
+		/// <summary>
+		/// Checks whether a piece of a viking's gear is worn out (see WornOut) - worn below GearWornShare, and not
+		/// repaired at a station its village counts on (see IsStationTheyUse), which is only worked out once it's worn
+		/// that far
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <param name="home">The viking's village, or null when it has none</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsWornOut(ItemDrop.ItemData item, Village home)
+		{
+			if (!item.m_shared.m_useDurability || !WornOut(DurabilityShare(item.m_durability, item.GetMaxDurability()), false))
+			{
+				return(false);
+			}
+			return(!RepairedAtStationTheyUse(item, RepairBiome(home)));
+		}
+
+		/// <summary>
+		/// Gets the biome a village's stations it counts on to repair its gear go by (see IsStationTheyUse)
+		/// </summary>
+		/// <param name="home">The village, or null for a viking with none</param>
+		/// <returns>The village's biome's index into VikingGear.Biomes, or -1 with no village</returns>
+		private static int RepairBiome(Village home)
+		{
+			return((home != null) ? VillageCooking.VillageBiome(home) : -1);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of gear is repaired at a station a village counts on - one that can be repaired, whose
+		/// recipe names a station the village counts on (see StationTheyUse)
+		/// </summary>
+		/// <param name="item">The piece</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes, or -1 with no village</param>
+		/// <returns>True when it is</returns>
+		internal static bool RepairedAtStationTheyUse(ItemDrop.ItemData item, int biome)
 		{
 			if (!item.m_shared.m_canBeReparied || ObjectDB.instance == null)
 			{
 				return(false);
 			}
-			return(StationTheyUse(ObjectDB.instance.GetRecipe(item)) != null);
+			return(StationTheyUse(ObjectDB.instance.GetRecipe(item), biome) != null);
 		}
 
 		/// <summary>
-		/// Finds the station the vikings repair at that a recipe names - the workbench or forge it's repaired or crafted
-		/// at, its repair station first
+		/// Finds the station a village counts on to repair gear that a recipe names (see IsStationTheyUse) - the one it's
+		/// repaired or crafted at, its repair station first
 		/// </summary>
 		/// <param name="recipe">The recipe, or null</param>
-		/// <returns>The station, or null when it names neither</returns>
-		private static CraftingStation StationTheyUse(Recipe recipe)
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes, or -1 with no village</param>
+		/// <returns>The station, or null when it names none the village counts on</returns>
+		private static CraftingStation StationTheyUse(Recipe recipe, int biome)
 		{
 			if (recipe == null)
 			{
@@ -122,8 +162,7 @@ namespace VikingVillages
 			}
 			foreach (CraftingStation station in new[] { recipe.m_repairStation, recipe.m_craftingStation })
 			{
-				int hash = ((station != null) ? station.gameObject.name.GetStableHashCode() : 0);
-				if (hash == WorkbenchHash || hash == ForgeHash)
+				if (station != null && IsStationTheyUse(station.gameObject.name, biome))
 				{
 					return(station);
 				}
@@ -165,8 +204,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of the village's workbench and forge that can repair an item (see CanRepairAt) - a hoe at
-		/// the workbench, say, and a cultivator at the forge
+		/// Finds the nearest of the village's stations the vikings repair at (see RepairStationHashes) that can repair an
+		/// item (see CanRepairAt) - a hoe at the workbench, say, and a cultivator at the forge
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The station, or null when the village has none loaded it can use that can repair it</returns>
@@ -174,7 +213,7 @@ namespace VikingVillages
 		{
 			CraftingStation nearest = null;
 			float nearestDistance = float.MaxValue;
-			foreach (int prefab in new[] { WorkbenchHash, ForgeHash })
+			foreach (int prefab in RepairStationHashes)
 			{
 				CraftingStation bench = FindStation(prefab);
 				if (bench == null || !CanRepairAt(item, bench))
@@ -295,9 +334,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Repairing its gear at the village's workbench or forge - walking to the station and working at it with the
-		/// player's crafting animation, then repairing a piece the station can repair, the most worn first, with the
-		/// station's repair sound, until every piece it can repair there is as good as new
+		/// Repairing its gear at the village's workbench, forge, black forge or galdr table - walking to the station and
+		/// working at it with the player's crafting animation, then repairing a piece the station can repair, the most
+		/// worn first, with the station's repair sound, until every piece it can repair there is as good as new
 		/// </summary>
 		private class GearJob : Job
 		{
