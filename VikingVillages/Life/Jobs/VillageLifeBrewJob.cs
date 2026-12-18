@@ -20,8 +20,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds work at the Brewery's fermenters for a city's Brewer - tapping one whose mead is ready, or setting an
-		/// empty one on a day it's set on (see CityBrewing.SetsOn) with the mead base whose mead has the most room left in
-		/// its chest, counting what's already fermenting, from a chest holding one. With every mead's chest full once
+		/// empty one on a day it's set on (see CityBrewing.SetsOn) with the mead base, of those a chest holds, whose mead
+		/// has the most room left in its chest, counting what's already fermenting. With every such mead's chest full once
 		/// that's counted, nothing is set
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to tap or set</returns>
@@ -45,7 +45,7 @@ namespace VikingVillages
 			}
 			List<Container> chests = UsableChests();
 			int[] room = MeadRoom(fermenters, chests, out int[] fermenting, out int[] _);
-			int brew = CityBrewing.BrewNext(room, fermenting);
+			int brew = CityBrewing.BrewNext(room, fermenting, BasesHeld(chests));
 			if (brew < 0)
 			{
 				return(null);
@@ -57,6 +57,35 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new BrewJob(this, empty, store, mead));
+		}
+
+		/// <summary>
+		/// Whether a chest holds each mead base, in the order of CityBrewing.Bases, filled by BasesHeld - kept and reused,
+		/// as the Brewer looks for work at the fermenters often
+		/// </summary>
+		private static readonly bool[] basesHeld = new bool[CityBrewing.Bases.Length];
+
+		/// <summary>
+		/// Works out which mead bases a chest the viking may take from holds, leaving out the chests it's avoiding
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>Whether a chest holds each, in the order of CityBrewing.Bases - a shared buffer, read before the next
+		/// call</returns>
+		private bool[] BasesHeld(List<Container> chests)
+		{
+			for (int i = 0; i < basesHeld.Length; i++)
+			{
+				basesHeld[i] = false;
+				foreach (Container chest in chests)
+				{
+					if (CityChests.Held(chest, CityBrewing.Bases[i]) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid))
+					{
+						basesHeld[i] = true;
+						break;
+					}
+				}
+			}
+			return(basesHeld);
 		}
 
 		/// <summary>

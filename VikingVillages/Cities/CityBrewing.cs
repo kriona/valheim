@@ -94,20 +94,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the mead base to ferment next - the one whose mead has the most room left in its chest once what's
-		/// already fermenting is counted
+		/// Picks the mead base to ferment next - of those a chest holds, the one whose mead has the most room left in its
+		/// chest once what's already fermenting is counted
 		/// </summary>
 		/// <param name="room">How many more of each mead its chest takes, in the order of Meads</param>
 		/// <param name="fermenting">How many of each mead are fermenting, counting what each fermenter makes</param>
-		/// <returns>The index into Bases, or -1 when no mead has room left</returns>
-		internal static int BrewNext(int[] room, int[] fermenting)
+		/// <param name="held">Whether a chest holds each mead base, in the order of Bases</param>
+		/// <returns>The index into Bases, or -1 when no mead whose base is held has room left</returns>
+		internal static int BrewNext(int[] room, int[] fermenting, bool[] held)
 		{
 			int best = -1;
 			int bestRoom = 0;
 			for (int i = 0; i < Meads.Length; i++)
 			{
 				int left = room[i] - fermenting[i];
-				if (left > bestRoom)
+				if (held[i] && left > bestRoom)
 				{
 					best = i;
 					bestRoom = left;

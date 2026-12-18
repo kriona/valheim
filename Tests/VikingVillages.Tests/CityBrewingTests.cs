@@ -68,15 +68,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the next mead base is the one whose mead has the most room left once what's fermenting is counted,
-		/// and none when both are full
+		/// Checks that the next mead base is the one a chest holds whose mead has the most room left once what's
+		/// fermenting is counted - the other when the roomiest's base isn't held - and none when both are full or neither
+		/// is held
 		/// </summary>
 		[Fact]
 		public void BrewsMeadWithMostRoom()
 		{
-			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }));
+			bool[] both = { true, true };
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, both));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }, both));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }, both));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, true }));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 6 }, new[] { 0, 6 }, new[] { false, true }));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, false }));
 		}
 
 		/// <summary>
