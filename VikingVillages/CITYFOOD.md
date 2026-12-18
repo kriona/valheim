@@ -1,0 +1,388 @@
+# How a City Feeds Itself
+
+This is how the code makes a city feed itself today, read from the code at the Plains-22 test run's build. It's not the plan in [CITIES.md](CITIES.md). Each step names the code that runs it, under `VikingVillages\`. [Where the Rules Break Their Spirit](#where-the-rules-break-their-spirit) at the end lists each place the code works against what its rule is for, with what it did in Plains-22.
+
+Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cities\CityChests.cs` lists them.
+
+## The Chain at a Glance
+
+1. Farmers and Farm Guards grow onions, barley and flax on the two farms outside the gates. The harvest goes to the Farmhouse chests
+2. Farmers put barley in the farms' 10 windmills. The Baker empties them, and the flour goes to the Bakery's flour chest
+3. Lox come from the farms' pens, slaughtered by Farmers and Farm Guards, and from hunt quests. The meat goes to the Cookhouse's lox meat chest
+4. Cloudberries come from forage quests and go to the Bakery
+5. The Chef fetches onions from the Farmhouse, cooks lox meat and makes onion soup
+6. The Baker makes bread and lox meat pies
+7. The Chef and Baker deliver meals to the barracks, taverns and houses
+8. Vikings eat from the chests at home, or from any chest when home has nothing
+9. The Merchant buys meals from a Wandering Trader when food is low
+
+| Diet | Foods |
+| --- | --- |
+| PC Vikings | Onion Soup, Cooked Lox Meat, Lox Meat Pie - and the Dvergr foods ahead of these while there are any |
+| NPC Vikings | Onion Soup, Bread |
+
+A viking eats a food again once 60% of it has worn off (`Vikings\VikingFood.cs:63`).
+
+## The Chests
+
+Only one chest keeps each item by name. Something with a named home goes nowhere else (`CityChests.KeptBy`, `Cities\CityChests.cs:482-504`).
+
+| Chest | Keeps |
+| --- | --- |
+| Farmhouse:0-1 (each farm) | Onion |
+| Farmhouse:2-3 | Onion Seeds |
+| Farmhouse:4-5 | Barley |
+| Farmhouse:6-7 | Flax |
+| Farmhouse:8 | Tools: 2 scythes, 3 cultivators, a butcher knife |
+| Farmhouse:9 | Lox meat, pelts and trophies passing through |
+| Cookhouse:0 | Onion |
+| Cookhouse:1 | Onion Soup |
+| Cookhouse:2 | Lox Meat |
+| Cookhouse:3 | Cooked Lox Meat |
+| Bakery:0 | Cloudberries |
+| Bakery:1 | Barley Flour - the only chest that takes flour |
+| Bakery:2 | Lox Meat Pie |
+| Bakery:3 | Bread |
+| Bakery:4 | Wood, bread dough and unbaked pies |
+
+No Bakery chest keeps lox meat.
+
+## How the City Judges "Enough"
+
+Several different counts decide what gets done. None of them agree on what's counted.
+
+| Check | What it counts | Against | Decides |
+| --- | --- | --- | --- |
+| The food level (`CityFood.Of`, `Cities\CityFood.cs:226-294`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
+| A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
+| The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:242-275, 390`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
+| Lox meat needed (`CityFood.LoxMeatNeeded`, `CityFood.cs:428-453`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
+| Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:62-74`) | Chests, carried and lying in the city | The room of the chests keeping it | Forage quests |
+
+"Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
+- a chest another viking or a player has open
+- a chest this viking couldn't reach in the last 60s
+
+Carried items and items on the ground are never in them.
+
+## The Farms
+
+### The Rotation
+
+- Each field is split into 4 quarters by row. One quarter is ready each day (`Cities\CityFields.cs:22, 90, 350`)
+- The Farmers harvest the ready quarter and plant it again
+- A city is behind when any loaded spot outside today's quarter has nothing growing (`CityFields.cs:396-406`, looked at every 60s). While behind, every quarter is worked
+- While food is low, ripe barley in the quarters beside today's is harvested too (`CityFields.cs:169-177`)
+- 1 spot in 4 of an onion field is a seed spot, planted with an onion. The rest are planted with onion seeds (`Farming\Crops.cs:333`)
+
+### Who Farms
+
+| Who | Harvest | Plant | Slaughter | Windmills | Hours |
+| --- | --- | --- | --- | --- | --- |
+| Farmer (NPC) | Yes, first | Yes | Yes | Fills them | 6:00-17:00, and late until done |
+| Farm Guard (PC) | No | Yes | Yes | No | 7:00-17:00, waking up to 30 minutes late |
+| Weaver | Flax only | Flax only | No | No | Its own |
+| Took up Farmer for the day | From 11:30 | Yes | Yes | Fills them | Its own work time |
+
+At most a quarter of the city's vikings farm at once, 16 of 62 (`AllowedDoing`, `Life\VillageLife.cs:144`).
+
+A Farmer's chores come in this order (`FindOwnWork`, `Life\VillageLifeJobChoice.cs:710-1186`):
+1. Put away what it carries
+2. Slaughter
+3. Fuel the oven, then fill a windmill
+4. Wait at the gate when an enemy is near its farm
+5. Tend the fields
+6. Feed the livestock
+
+### A Farm Job
+
+From `Life\Jobs\VillageLifeFarmJob.cs:851-2156`:
+1. The viking takes a scythe if it will harvest, and a cultivator if anything needs planting. It never crafts one in a city
+2. It takes seeds for every empty spot in the city, both farms, less what its own harvest will give (`PlanReady`, `:1034-1126`). Every worker does this alone, with nothing dividing the spots between them
+3. It replants each spot it harvests first, then harvests the nearest ripe crop, then plants the nearest empty spot
+4. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:826-831`)
+5. Planting takes from carried seeds, then the carried harvest, then a chest. A chest trip takes enough for every empty spot in the city, up to what the viking can carry (`:1991-2072`)
+6. At the end, the Farmers and Farm Guards keep their tools through the workday. Leftover seeds and the harvest are carried until a later Loot job puts them away
+
+### Tools
+
+- The two farms have 4 scythes and 6 cultivators between them (`Cities\CityTools.cs:17-19`)
+- 2 Farmers, 2 Farm Guards and the Weaver keep 3 scythes and 5 cultivators all day (`CityTools.cs:54-65`)
+- That leaves 1 of each for everyone who takes up Farmer
+- A broken tool is gone until the Smith's goal makes another
+
+### Slaughter
+
+A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaughterWork`, `Life\VillageLifeJobChoice.cs:570-578`):
+- it isn't wounded
+- no one else is slaughtering
+- the hunting share isn't used up (1 in 5 vikings)
+- lox meat is needed: the loaded chests hold less raw lox meat than Cookhouse:2's room, about 1,200
+- it can get the butcher knife
+
+### Working Late
+
+Only Farmers work late. They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`Life\VillageLifeCityLate.cs:24-58`).
+
+## Windmills and Flour
+
+### Filling
+
+Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`, `Life\Jobs\VillageLifeMillJob.cs:62-125`):
+- spare barley = barley in usable chests, less what the fields hold back
+- wanted = room in Bakery:1, or 20 less the flour in the chests when Bakery:1 isn't usable
+- load = the smallest of: wanted less the barley already queued in all windmills, spare barley, and the windmill's room
+- A trip goes only when the load is at least half a windmill or covers all that's wanted (`MillLoadWorth`, `:336`)
+
+### Emptying
+
+- The game's windmill drops each full stack of 50 flour at its output by itself (`Smelter.QueueProcessed`)
+- Below 50, the flour stays inside until someone uses its empty switch
+- Only the Baker empties windmills (`takesOut`, `MillJob.cs:101`). It uses the switch and picks up flour within 4m of the output (`Life\VillageLifeSmelt.cs:407-479`)
+- The Baker goes to a windmill only when the load plus the flour inside reaches half a windmill (`MillTripWorth`, `MillJob.cs:191-194`)
+
+### When the Baker Goes
+
+There are two ways the Baker reaches the windmills:
+1. **The flour run** (`Life\VillageLifeJobChoice.cs:828`) comes right after cooking, but only when the usable chests hold under 10 flour, enough for one bread dough (`BakerShortOfFlour`, `MillJob.cs:223-244`)
+2. **The mill chore** (`VillageLifeJobChoice.cs:1124`) comes near the bottom of its chore list, reached only when there's no cooking or meal to make
+
+### Flour on the Ground
+
+- The stacks the windmills drop are left to the Loot job
+- NPC looters only loot inside the walls, and all 10 windmills are out on the farms (`LootRange`, `Life\VillageLifeCity.cs:419-422`)
+- So only PC Farm Guards, Hunters, Woodcutters and the PC Forager pick it up. The Farmers who fill the windmills never do
+- Flour goes only into Bakery:1
+
+## The Chef
+
+The Chef wakes at 5:00 and works 6:00-17:00 (`Cities\CitySchedule.cs:55`). With nothing to do in work time, the Chef has free time, since cooks can't take up another profession.
+
+Its chores, in order:
+1. **Deliver** meals in the last 1.5 hours of work, or at once when a source chest has room for less than a stack (`Life\Jobs\VillageLifeDeliverJob.cs:48-92, 194`)
+2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`)
+3. **Cook** lox meat on the iron cooking stations (`FindCookWork`, `Life\VillageLifeFood.cs:17-73`):
+   - Raw meat comes from the nearest usable chest anywhere in the city
+   - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`, `Life\Jobs\VillageLifeMealJob.cs:511-611`)
+   - Nothing goes on a station that wouldn't be done before work ends
+4. **A side meal** while the meat cooks: onion soup from chests within 12m of a cauldron within 12m (`Life\Jobs\VillageLifeCookJob.cs:399-402`)
+5. **A meal** from any usable chest when there's no cooking
+6. **Regular fetch** from the farm, onions first (`CityDeliveries.Fetches`, `Cities\CityDeliveries.cs:100-112`)
+
+A meal is made when all of these hold (`FindMealWork`, `VillageLifeMealJob.cs:103-241`):
+- its source chest has room
+- the chests hold more of each ingredient than the fields hold back
+- a free station is near
+- it hasn't looked in the last 15s
+
+It makes up to 10 at a time, never more than the chests hold past the hold-back (`CityMealBatch`, `:284-301`). It picks the food that feeds most, not the one most needed.
+
+The farm fetch (`FindFetchWork`, `VillageLifeDeliverJob.cs:243-272`) moves onions from the nearest Farmhouse onion chest to Cookhouse:0. It takes as many as Cookhouse:0 has room for, with no check of the planting hold-back.
+
+## The Baker
+
+The Baker keeps the Chef's hours.
+
+Its chores, in order:
+1. **Deliver**, the same as the Chef
+2. **Cook** at the oven: dough or unbaked pies from a usable chest, while the oven is lit
+3. **A side meal** while the oven bakes: bread dough from chests within 12m of the oven. In practice that's Bakery:1's flour
+4. **The flour run**, when flour is under 10
+5. **A meal** from any usable chest. This is the only way it makes lox meat pies, since the lox meat is in the Cookhouse about 50m away
+6. **The mill chore**, which also fuels the oven when it's at half or less
+
+There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is whatever the Chef left in Cookhouse:2.
+
+## Hunters
+
+- A city's Hunters never hunt wild prey inside the city's ground. Their reach there is 0 (`Life\VillageLifeHunt.cs:236, 317`)
+- They bring in meat on hunt quests, picked while lox meat is needed (`CityGatherChoice`, `Quests\VillageQuests.cs:1152-1172`)
+- One food hunt can be out at a time, with 3-5 Hunters (`Quests\ResourceBook.cs:500-502`)
+- A hunt rests a quarter of a day after it comes home before another can go
+- Quests are picked from 6:00 to 14:24
+- A hunt has no limit on its haul. Plains-22's brought home about 65 lox meat each, 1,037 in all
+- Meat goes into Cookhouse:2, or Farmhouse:9 when that's full
+
+## Foragers
+
+- Forage quests bring cloudberries, raspberries and dandelions when the chests keeping them have room for 4 picks or more (`CityNeeds.cs:62-88`)
+- A city's Foragers pick nothing wild on its ground
+- At home they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`, `Life\Jobs\VillageLifeForageJob.cs:332-339`)
+- NPC Vikings go first on every forage quest (`NPCQuests.Pick`)
+
+## Buying Food
+
+### The Merchant
+
+The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jobs\VillageLifeMerchantTradeJob.cs:386-438`):
+1. **While food is low:** Bread, Cooked Lox Meat and Onion Soup, as much as the trader has, spending the 500 coins kept back for food
+2. **Any time, with coins past 500:** anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full
+
+- A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`Trade\TraderStock.cs`)
+- A city never goes on a trade-for-food quest. The step that picks one is for villages only (`VillageQuests.cs:1232`)
+
+### The Dvergr Envoy
+
+- The envoy buys the city's meals and barley past half of what their chests can hold, whatever the food level (`Cities\CityEnvoyTrade.cs:59-120`)
+- The city buys 10 each of three Dvergr foods with any coins, the 500 kept back included
+
+## Taking Up a Profession for the Day
+
+PC Adventurers, Hunters, Woodcutters and the Forager can take up another profession when their own has nothing to do (`Cities\CityDayWork.cs`, `Life\VillageLifeCityDayWork.cs:29-75`):
+- It's tried once their own work finds nothing, every 60s
+- The candidates are Hunter, Forager, Farmer, Woodcutter and Maintenance Worker, in a shuffled order
+- When food is very low, an Adventurer tries only Hunter, then Farmer
+- The first that finds any chore at that moment is kept for the day
+
+A Hunter's own chores never find work in a city, so a Hunter always takes up something. In Plains-22, Hunters took up Farmer 89 times and Maintenance Worker 35 times.
+
+## Deliveries
+
+- The Chef delivers Onion Soup and Cooked Lox Meat. The Baker delivers Bread and Lox Meat Pies (`Cities\CityDeliveries.cs:33-62`)
+- Each goes to the barracks' food chests, the taverns, the Jarl's house and each house's misc chest. A cook skips its own house
+- A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:141-149`)
+- A delivery is looked for only when the cook picks a job or between cooking rounds
+
+## Eating
+
+### When a Viking Eats
+
+A viking only eats when it picks a job, at one of these:
+- **Waking up:** a carried food of its own, then one from a chest, then it restocks its pack (`WakeUpJob`, `Life\VillageLifeJobChoice.cs:455-477`)
+- **Free time and between jobs:** once a food is 60% worn off (`FindEatWork`, `:637-666`)
+- **Dusk and night:** topping up to last until dawn (`FindNightEatWork`, `:587-608`)
+- **In a raid**
+
+Nothing checks hunger partway through a job. The periodic look for work during a job (`Life\VillageLife.cs:3041-3150`) only reaches eating for Idle, Stroll, Pet, Lookout and shop jobs.
+
+### Where From
+
+- A viking eats from its home's chests first, then from any usable chest within its profession's range (`FindFoodChest`, `Life\VillageLifeFood.cs:682-717`)
+- An NPC leaves onion soup to the PCs while food is low, and everything when no PC food is left (`CityLeavesFood`, `:518-530`)
+- A wounded viking eats anything that's food, with no diet check, putting stamina food first when it has none yet (`FoodIn`, `:447-510`)
+
+### Restocking
+
+- On waking, a viking takes enough of each diet food from its home for a day, plus 2 healing meads (`Life\Jobs\VillageLifeRestockJob.cs:18-60`)
+- It takes nothing when its pack is full
+
+### Providers
+
+The village providers rule (6 foods per viking) doesn't apply to cities (`Life\VillageLifeProvider.cs:30`).
+
+## Where the Rules Break Their Spirit
+
+Each entry gives:
+- the rule and what it's for
+- what the code does
+- what it did in Plains-22
+
+Marked **(guess)** where the code reading doesn't settle the effect.
+
+### Planting Stock
+
+1. **The onion hold-back asks the chests for onions the farmers already carry.** The rule: keep enough onions to plant the empty spots. The code counts every empty spot's planting cost but only the onions in usable chests (`VillageLifeMealJob.cs:406-432`, `VillageLifeFarmJob.cs:356-363`). The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
+
+2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1080-1126, 2043-2072`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`)
+
+3. **A chest someone has open disappears from every count.** `UsableChests` drops a chest another viking has open (`VillageLifeStorage.cs:20-35`). For that moment:
+   - a farmer at the Farmhouse onion chest hides its onions from the Chef's hold-back and the other farmers
+   - a looter at Bakery:1 hides the flour from the Baker
+   - a source chest's room reads as unlimited
+
+4. **While behind, the hold-back covers every quarter.** JOBS.md says a city holds back only what it has left to plant today. The code adds every other quarter's empty spots while behind (`VillageLifeFarmJob.cs:273`). Plains-22 fell behind on day 29 and never caught up, so the hold-back grew from 118 to 366 onions
+
+5. **The city can't catch up (guess).** Seed spots need onions from usable chests, which entries 1-3 keep empty. The low-food barley rule harvests barley beside today's quarter but doesn't queue it for replanting (`ReplantSpot`, `VillageLifeFarmJob.cs:127`), so those spots go empty and mark the city behind. Behind makes entry 4 apply, and every day-worker finds a Farmer chore
+
+6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:96`), with the same blind spots as entry 1. While behind it's every empty barley spot in the city. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
+
+7. **A spot growing on untilled ground is charged its full planting cost**, though it only needs tilling (`VillageLifeFarmJob.cs:338, 356`). Small in Plains-22
+
+### Flour
+
+8. **The Baker only works the windmills when flour is nearly gone.** The rule: the Baker grinds barley and carries the flour to the flour chest, until that chest is full. The code goes early only when the chests hold under 10 flour (`VillageLifeMillJob.cs:223-244`). Otherwise the mill chore waits until there's no cooking or meal to make, and baking bread from the flour chest keeps the Baker at the oven most of the day. Plains-22: 96 breads not made for want of flour, while the windmills held up to 216 ground
+
+9. **Half a windmill or nothing.** A trip goes only when the load plus the flour inside reaches half a windmill (`VillageLifeMillJob.cs:103, 191-194`). A windmill holding under 25 flour with no barley to add is never emptied. Its flour waits until the game drops a stack at 50. Plains-22 day 42: the windmills held 139 ground flour while the Bakery held 5 (`Plains-22.log:53750`)
+
+10. **The flour run can't see a busy flour chest.** While Bakery:1 is open by another viking, its room reads as unlimited and the run is skipped (`VillageLifeMillJob.cs:223-231`). That's exactly when looters queue there with flour
+
+11. **The flour the windmills drop is left to a few vikings.** The Baker's trip only counts flour inside a windmill, not the stacks on the ground. NPC looters, the Farmers among them, don't loot outside the walls. So the stacks wait for a PC Farm Guard, Hunter, Woodcutter or Forager. They carry it through other jobs, then queue at the one chest that takes flour. Plains-22: Solvi picked up 50 at 07:54 on day 41, went to eat, and put it away at 09:34. The Baker missed flour twice in between (`Plains-22.log:48632`). Up to 7 looters waited at Bakery:1 at once (`:48632-48637`), and 50 flour lay on the ground from 09:07 to 15:14 on day 42
+
+12. **Farmers grind without counting the flour already made.** What's wanted is Bakery:1's room less the barley queued (`VillageLifeMillJob.cs:349-360`). Flour inside the windmills, on the ground or carried isn't taken off
+
+### Lox Meat
+
+13. **The Baker can't reach lox meat.** The rule: the Baker gets lox meat from the Chef and makes pies 10 at a time. No Bakery chest keeps lox meat, the Baker's side meal only uses chests within 12m of the oven, and the Baker has no fetch. Its only way is a meal from any chest, after the oven work ends, which bread keeps going all day. The Chef's cooking takes all but 2 lox meat, one pie's worth (`VillageLifeMealJob.cs:555-569`). Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
+
+14. **Lox meat "needed" counts only raw meat.** The rule: with enough food that takes lox meat, the Hunters needn't hunt. The code counts raw lox meat in loaded chests against about 1,200 (`CityFood.cs:428-453`), ignoring cooked meat, pies and the food level. Hunting and slaughter stay on while the meals are full. They stop once 1,200 raw meat sits anywhere, even where the cooks don't reach it
+
+15. **The Chef's regular farm fetch is always onions.** Onions come first, and Cookhouse:0 always has room while the Farmhouse has onions (`Cities\CityDeliveries.cs:107-111`, `VillageLifeDeliverJob.cs:255-270`). Lox meat comes only on a short fetch. Plains-22 fetched 1,395 onions and no lox meat. Little lox meat sits in Farmhouse:9 anyway, so the effect is small **(guess)**
+
+16. **One hunt at a time.** Only one food hunt can be out, with at most 5 Hunters (`VillageQuests.cs:1693`, `ResourceBook.cs:500-502`). It rests a quarter day after coming home, and hunts are only picked before 14:24. That's about one hunt a day, around 65 lox meat, while the other Hunters do something else
+
+### Cooking
+
+17. **The cooks' "enough" is only "the source chest is full".** The rule: cook until the food chests are full and every household has 3 days. The code checks only the source chest's room (`Life\VillageLifeCity.cs:458-465`). It never looks at the food level or the households. It also makes the food that feeds most, not the one the city lacks (`VillageLifeMealJob.cs:169-208`)
+
+18. **The Chef's farm fetch ignores the hold-back.** It moves onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room (`VillageLifeDeliverJob.cs:243-272`). The count doesn't change, but the planting onions move away from the fields, and the farmers walk into the city for them
+
+19. **Cooked food isn't always put away between rounds.** A cook stows what it carries only in the best chest for it, and only when that's within 12m (`VillageLifeCookJob.cs:542-566`). Otherwise it carries the food until a Loot job **(guess at how often)**
+
+### Who Works the Fields
+
+20. **Taking up a profession means "a chore right now", not "the city needs it".** The first candidate with any job at that moment is kept for the day (`VillageLifeCityDayWork.cs:29-75`). Plains-22 was behind all run, so Farmer always had a chore. The Woodcutters farmed every day and never chopped, and wood fell from 450 to 227. Maintenance Worker always finds chests to sort
+
+21. **A Hunter never hunts at home, so it always takes up something else**, whether lox meat is needed or not. Nobody took up Hunter in Plains-22
+
+22. **Adventurers keep going on quests while food is very low.** The rule: rather than go on a quest that isn't needed, take up Hunter when the city is shortest of lox meat, or Farmer. The code only reorders their day profession to Hunter, then Farmer, and Hunter never finds a chore. Nothing keeps them off quests
+
+23. **Farmers work whatever the food level.** CITIES.md's "with enough food, their work time is free time" isn't built, and nothing gates taking up Farmer on the food level
+
+24. **"A full chest of a food means its ingredients aren't harvested" isn't built.** A crop is harvested while a single chest has room for the viking's carried stack plus the pick (`VillageLifeFarmJob.cs:826-831`). The meal chests aren't looked at. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
+
+25. **Slaughter comes before the fields.** A Farmer's chores put slaughter and the windmills ahead of tending the fields (`VillageLifeJobChoice.cs:888, 1124, 1162`). Lox meat is "needed" nearly always (entry 14), so the first free Farmer often slaughters first, against "harvesting happens as early in the day as it can"
+
+26. **Farm Guards start an hour after the Farmers.** CITIES.md says they keep the Farmers' schedule. The code gives them 7:00-17:00 with up to 30 minutes late (`Cities\CitySchedule.cs:49, 85-101`), so planting starts after the harvest
+
+27. **Too few tools for anyone who takes up Farmer.** One cultivator and one scythe are left after the keepers take theirs. Plains-22: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe. 19 cultivators broke
+
+28. **"Flax comes last" isn't built.** Harvests go by today's quarter, then distance (`VillageLifeFarmJob.cs:704-733`)
+
+### Eating
+
+29. **The Watch doesn't eat on duty.** The watch post is picked before every eating path (`VillageLifeJobChoice.cs:180`), and the periodic look never lets a WatchPost job eat. 24 of the 48 PCs are Watch, on duty 12 hours
+
+30. **The afternoon watch has no wake-up.** Its schedule is sleep 0-8, free 8-12, work 12-24 (`Cities\CitySchedule.cs:69`). It never gets the wake-up meal or restock, and can only eat in 8:00-12:00. Plains-22: Embla the Quiet had 74 health at 09:50 on day 43 and 37 at 18:57, with only bread left. She died at 04:31 on day 44 with 25 max health and nothing eaten (`Plains-22.log:57617, 59196, 60387`)
+
+31. **A wounded viking eats the kitchens' ingredients and other diets' food.** The diet check only applies to topping up (`VillageLifeFood.cs:466, 500`). A wounded PC goes for bread, an NPC food. Plains-22 vikings ate 58 cloudberries, 44 onions, 34 honey and 10 yellow mushrooms from the chests, all ingredients the kitchens or the Brewer needed. The food then fills one of the 3 places for its whole time, so a diet food can't be eaten until it wears off
+
+32. **The food level pools everything.** It counts bread toward PCs and pies toward NPCs. With pies gone, a PC's third food place stays empty while the level reads 900 meals **(guess that this caused most of the 192 meals gone without)**
+
+33. **The food level counts only the vikings loaded.** Vikings on quests and the dead waiting to come back drop out (`CityFood.cs:256`). Day 43 read "enough, 3.1 days for 35 PC and 11 NPC" with 62 in the city. Day 44 read "enough, 3.5 days" because 18 had died. The level turns the Merchant's food buying on and off as quests come and go. Low has no margin, so it flips at exactly 3 days
+
+34. **The food level ignores the world's food rate.** It uses the food's own burn time (`CityFood.cs:197-202`), as do restocks and deliveries. The vikings' eating uses the world's rate (`VikingFood.cs:514-517`)
+
+35. **A full pack means no restock.** A farmer whose pack is full of seeds takes no food on waking (`VillageLifeRestockJob.cs:105`). Hildigunn left on a quest that way and died with nothing eaten (`Plains-22.log:60160, 60248`) **(guess that the full pack was why)**
+
+36. **Long jobs don't stop for food.** Farm, Cook and Meal jobs, the Tavernkeepers' evening shift and minding a shop in free time never reach eating
+
+37. **Deliveries move little.** There were 32 delivery trips in 18 days, 29 of them at the end of work. The Baker delivered on 3 days. Most vikings ate from the Cookhouse and Bakery chests once home had nothing **(guess at why so few)**
+
+38. **Some CITIES.md food rules aren't built:**
+    - NPCs going without bread when the flour is needed for pies
+    - NPCs giving their carried food to PCs
+    - NPCs putting PCs first applies to every NPC, not only those whose profession keeps them in the city
+
+### Buying
+
+39. **The reserve buys a stack of bread.** The Merchant buys whole stacks, bread first (`Cities\CityBuying.cs:22`). On day 42, with food very low and 552 coins, it bought 20 bread for 500 and couldn't afford cooked lox meat, which is cheaper and in the PC diet (`Plains-22.log:54042`)
+
+40. **Most traders sell no city meals.** The Merchant only buys the three meals, which only Plains and Mountains traders carry. On day 38, with food low, a Meadows trader came and the Merchant bought resin, arrows and wood (`Plains-22.log:37187`)
+
+41. **Coins past the reserve go on stock the city should sell.** The Merchant tops up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve
+
+42. **A city never trades for food on a quest.** CITIES.md lists a trade-for-food quest for the Merchant. QUESTS.md says a city skips it, and the code does (`VillageQuests.cs:1232`). Food can only be bought when a trader happens to come
+
+43. **The Dvergr envoy can buy the city's meals and barley when food is low**, and the city spends its food reserve on Dvergr foods while food is fine (`CityEnvoyTrade.cs:59-174`) **(guess at how often)**
+
+44. **Day 41, food very low, a Mountains trader in town, no onion soup bought.** The Merchant had 654 coins and bought Surtling Cores and wolf pelts (`Plains-22.log:49075-49085`). Not traced. The trader may have had no soup in stock, or the food level may not have read low at that moment
