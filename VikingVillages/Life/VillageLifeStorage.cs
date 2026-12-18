@@ -1033,22 +1033,8 @@ namespace VikingVillages
 		private const float ChestStandLife = 30f;
 
 		/// <summary>
-		/// How near a chest the viking uses it from, reaching past someone standing at the spot to stand at to use it
-		/// (see ChestStand) or in its way there, in meters - well within the 5m a player opens a chest from, so one viking
-		/// at the spot, or at the next chest along a narrow aisle, doesn't keep the rest of a narrow room from it
-		/// </summary>
-		private const float ChestCrowdReach = 3f;
-
-		/// <summary>
-		/// How far to either side of a viking's straight way to the spot to stand at to use a chest someone ahead of it
-		/// stands in its way there, in meters (see BlocksWayToStand) - less than two bodies' width, so only someone it
-		/// can't walk past in an aisle a body or two wide
-		/// </summary>
-		private const float ChestWayWidth = 0.8f;
-
-		/// <summary>
-		/// How far above or below the spot to stand at to use a chest someone can be and still count as standing at it,
-		/// in meters
+		/// How far above or below the spot to stand at to use a chest a viking walking there can be and still take itself
+		/// as there, in meters (see GoToChest)
 		/// </summary>
 		private const float ChestStandHeight = 1.5f;
 
@@ -1067,145 +1053,27 @@ namespace VikingVillages
 		private const float ChestStandBelow = 3.5f;
 
 		/// <summary>
-		/// How far above a chest a viking's feet can be for it to reach down to the chest, as from a step or a slope
-		/// beside it, in meters - less than a floor over the chest stands above it
-		/// </summary>
-		private const float ChestReachAbove = 1.5f;
-
-		/// <summary>
-		/// Checks whether the viking is near enough a chest to use it - level with it (see ReachesChestHeight), and
-		/// within ChestReach of it, at the spot to stand at to use it (see ChestStand and AtStandHeight), or within
-		/// ChestCrowdReach of it in its room or in sight of it while someone else stands at that spot or in its way there
-		/// (see StandTaken and InChestReach) - so a viking on a floor over the chest never uses it through the floor
+		/// Checks whether the viking can use a chest from where it stands, the way a player opens one - the chest within
+		/// ChestCloseReach of its feet and in its reach (see Reaches), so it never uses one through a floor or wall
 		/// </summary>
 		/// <param name="chest">The chest</param>
-		/// <returns>True when it is</returns>
+		/// <returns>True when it can</returns>
 		internal bool AtChest(Container chest)
 		{
-			Vector3 feet = transform.position;
-			if (!ReachesChestHeight(feet.y, chest.transform.position.y))
+			if (!WithinChestClose(Vector3.Distance(chest.transform.position, transform.position)))
 			{
 				return(false);
 			}
-			float toChest = Utils.DistanceXZ(chest.transform.position, feet);
-			if (toChest <= ChestReach)
-			{
-				return(true);
-			}
-			if (!ChestStand(chest, out Vector3 stand))
-			{
-				return(false);
-			}
-			float toStand = (AtStandHeight(feet.y, stand.y) ? Utils.DistanceXZ(stand, feet) : float.MaxValue);
-			// Who stands at the spot and whether the chest is in the viking's room are only worked out when it's near
-			// enough to reach past them
-			bool crowded = (toChest <= ChestCrowdReach && toStand > ArriveReach && StandTaken(stand, feet));
-			bool together = (crowded && VikingDoors.Together(transform.position, chest.transform.position));
-			return(InChestReach(toChest, toStand, crowded, together));
+			return(Reaches(chest.gameObject));
 		}
 
 		/// <summary>
-		/// Works out whether a viking is near enough a chest to use it - within ChestReach of it, within ArriveReach of
-		/// the spot to stand at to use it, or, while someone else stands at that spot or in its way there, within
-		/// ChestCrowdReach of the chest in its room or in sight of it, reaching past them
-		/// </summary>
-		/// <param name="toChest">How far it is from the chest, seen from above, in meters</param>
-		/// <param name="toStand">How far it is from the spot to stand at, seen from above, in meters</param>
-		/// <param name="standTaken">Whether someone else stands at the spot or in its way there (see StandTaken)</param>
-		/// <param name="together">Whether it's in the chest's room or in sight of it (see VikingDoors.Together)</param>
-		/// <returns>True when it is</returns>
-		internal static bool InChestReach(float toChest, float toStand, bool standTaken, bool together)
-		{
-			return(InReach(toChest, toStand, ChestReach) || (standTaken && together && toChest <= ChestCrowdReach));
-		}
-
-		/// <summary>
-		/// Checks whether a viking's feet are at a height it can use a chest from - no more than ChestReachAbove above
-		/// it, so not on a floor over it, and no more than ChestStandBelow below it, as under a chest on the top shelf
-		/// </summary>
-		/// <param name="feet">The height of the viking's feet</param>
-		/// <param name="chest">The chest's height</param>
-		/// <returns>True when they are</returns>
-		internal static bool ReachesChestHeight(float feet, float chest)
-		{
-			float rise = feet - chest;
-			return(rise <= ChestReachAbove && rise >= -ChestStandBelow);
-		}
-
-		/// <summary>
-		/// Checks whether a viking's feet are level with the spot to stand at to use a chest - within ChestStandHeight
-		/// above or below it, as for someone counted as standing there (see StandTaken)
-		/// </summary>
-		/// <param name="feet">The height of the viking's feet</param>
-		/// <param name="stand">The spot's height</param>
-		/// <returns>True when they are</returns>
-		internal static bool AtStandHeight(float feet, float stand)
-		{
-			return(Mathf.Abs(feet - stand) <= ChestStandHeight);
-		}
-
-		/// <summary>
-		/// Checks whether someone other than the viking, alive and within ChestStandHeight above or below the spot to stand
-		/// at to use a chest, stands at that spot - within ArriveReach of it - or in the viking's way there (see
-		/// BlocksWayToStand), like a viking at the next chest along a narrow aisle, or one just up from a bed beside the spot
-		/// </summary>
-		/// <param name="stand">The spot</param>
-		/// <param name="feet">Where the viking stands</param>
-		/// <returns>True when someone does</returns>
-		private bool StandTaken(Vector3 stand, Vector3 feet)
-		{
-			foreach (Character other in Character.GetAllCharacters())
-			{
-				if (other == null || other == humanoid || other.IsDead())
-				{
-					continue;
-				}
-				Vector3 position = other.transform.position;
-				if (Mathf.Abs(position.y - stand.y) > ChestStandHeight)
-				{
-					continue;
-				}
-				if (Utils.DistanceXZ(position, stand) <= ArriveReach || BlocksWayToStand(feet, stand, position))
-				{
-					return(true);
-				}
-			}
-			return(false);
-		}
-
-		/// <summary>
-		/// Checks whether someone stands in a viking's way to the spot to stand at to use a chest, seen from above - ahead
-		/// of it along the straight way there, no farther than the spot, and within ChestWayWidth of that way to either
-		/// side
-		/// </summary>
-		/// <param name="from">Where the viking stands</param>
-		/// <param name="stand">The spot</param>
-		/// <param name="other">Where the someone stands</param>
-		/// <returns>True when they do</returns>
-		internal static bool BlocksWayToStand(Vector3 from, Vector3 stand, Vector3 other)
-		{
-			Vector3 way = stand - from;
-			way.y = 0f;
-			float length = way.magnitude;
-			if (length < 0.01f)
-			{
-				return(false);
-			}
-			Vector3 heading = way / length;
-			Vector3 offset = other - from;
-			offset.y = 0f;
-			float ahead = Vector3.Dot(offset, heading);
-			return(ahead >= 0f && ahead <= length && Mathf.Abs(heading.x * offset.z - heading.z * offset.x) <= ChestWayWidth);
-		}
-
-		/// <summary>
-		/// Walks or runs the viking to the spot to stand at to use a chest, near enough that it's within reach of the
-		/// chest there, rather than to the chest itself, whose own spot can't be stood on. One near the spot seen from
-		/// above but on another floor - in the room under a chest upstairs, or on the stairs over one downstairs - follows
-		/// its path on toward it rather than taking itself as there, while it stands more than ChestStandHeight below or
-		/// above the spot (see GoUp), the height it uses the chest from (see AtStandHeight). A walk that still ends where
-		/// it can't use the chest (see AtChest) fails, setting moveFailed, so its job leaves the chest alone and tries
-		/// another
+		/// Walks or runs the viking to the spot to stand at to use a chest, rather than to the chest itself, whose own
+		/// spot can't be stood on - its job uses the chest as soon as it reaches it on the way (see AtChest). One near
+		/// the spot seen from above but on another floor - in the room under a chest upstairs, or on the stairs over one
+		/// downstairs - follows its path on toward it rather than taking itself as there, while it stands more than
+		/// ChestStandHeight below or above the spot (see GoUp). A walk that still ends where it can't use the chest fails,
+		/// setting moveFailed, so its job leaves the chest alone and tries another
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="chest">The chest</param>
@@ -1227,7 +1095,7 @@ namespace VikingVillages
 			}
 			ai.StopMoving();
 			moveFailed = true;
-			TestLog.Count("Troubles", "chest walk ended under or over the chest");
+			TestLog.Count("Troubles", "chest walk ended out of the chest's reach");
 			TestLog.Count("Walks given up, by job", LogJobName());
 		}
 

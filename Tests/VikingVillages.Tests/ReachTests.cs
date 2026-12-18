@@ -1,0 +1,131 @@
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests how a viking's reach to something it uses is decided - how far from its eyes and feet it reaches, which hit
+	/// of its ray counts, when a ray to a point to build at is clear, and where the ray aims
+	/// </summary>
+	public class ReachTests
+	{
+		/// <summary>
+		/// Checks that a viking reaches as far from its eyes as a player, 5 meters, and no farther
+		/// </summary>
+		/// <param name="eyeDistance">How far the thing's nearest point is from the eyes, in meters</param>
+		/// <param name="expected">Whether it's within reach</param>
+		[Theory]
+		[InlineData(1.4f, true)]
+		[InlineData(4.9f, true)]
+		[InlineData(5f, true)]
+		[InlineData(5.1f, false)]
+		public void ReachesAsFarAsAPlayer(float eyeDistance, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WithinInteractReach(eyeDistance));
+		}
+
+		/// <summary>
+		/// Checks that a viking where the Farmhouse's vikings stopped by its chest bank, which a player opens from there,
+		/// has the top chest's near face within reach of its eyes and the chest within the 4 meters of its feet a chest
+		/// stays open within
+		/// </summary>
+		[Fact]
+		public void ReachesTheFarmhouseChestBankFromWhereItStops()
+		{
+			Vector3 feet = new Vector3(-1489.3f, 53f, 3741f);
+			Vector3 eye = feet + new Vector3(0f, 1.6f, 0f);
+			Vector3 chest = new Vector3(-1487.7f, 54.1f, 3742f);
+			Vector3 nearFace = new Vector3(-1488.07f, 54.6f, 3741.65f);
+			Assert.True(VillageLife.WithinInteractReach(Vector3.Distance(eye, nearFace)));
+			Assert.True(VillageLife.WithinChestClose(Vector3.Distance(feet, chest)));
+		}
+
+		/// <summary>
+		/// Checks that a chest stays usable within 4 meters of the viking's feet and not past them
+		/// </summary>
+		/// <param name="feetDistance">How far the chest stands from the viking's feet, in meters</param>
+		/// <param name="expected">Whether it's near enough</param>
+		[Theory]
+		[InlineData(2.2f, true)]
+		[InlineData(4f, true)]
+		[InlineData(4.1f, false)]
+		public void ChestStaysOpenWithinFourMeters(float feetDistance, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WithinChestClose(feetDistance));
+		}
+
+		/// <summary>
+		/// Checks that the first hit that counts is the nearest that isn't skipped, whatever order the hits come in
+		/// </summary>
+		[Fact]
+		public void FirstHitIsTheNearestThatCounts()
+		{
+			float[] distances = { 2f, 0.4f, 1.2f };
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Thing, VillageLife.ReachHit.Skip, VillageLife.ReachHit.Blocker };
+			Assert.Equal(2, VillageLife.FirstHit(distances, kinds, 3));
+		}
+
+		/// <summary>
+		/// Checks that the thing counts as the first hit when only skipped hits - the viking itself or another thing's
+		/// trigger - lie before it
+		/// </summary>
+		[Fact]
+		public void SkippedHitsDontBlockTheThing()
+		{
+			float[] distances = { 0.2f, 1.9f, 0.8f };
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Skip, VillageLife.ReachHit.Thing, VillageLife.ReachHit.Skip };
+			Assert.Equal(1, VillageLife.FirstHit(distances, kinds, 3));
+		}
+
+		/// <summary>
+		/// Checks that a ray with no hits, or only skipped ones, has no first hit
+		/// </summary>
+		[Fact]
+		public void NoHitThatCountsGivesNone()
+		{
+			float[] distances = { 0.3f, 0f };
+			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Skip, VillageLife.ReachHit.Blocker };
+			Assert.Equal(-1, VillageLife.FirstHit(distances, kinds, 1));
+			Assert.Equal(-1, VillageLife.FirstHit(distances, kinds, 0));
+		}
+
+		/// <summary>
+		/// Checks that a ray to a point to build at is clear with nothing in the way, or only something within half a
+		/// meter of the point, like the floor under it, and not with something farther short of it
+		/// </summary>
+		/// <param name="firstHit">How far along the ray the first hit lies, in meters</param>
+		/// <param name="toPoint">How far the point is from the eyes, in meters</param>
+		/// <param name="expected">Whether the ray is clear</param>
+		[Theory]
+		[InlineData(float.MaxValue, 4f, true)]
+		[InlineData(3.6f, 4f, true)]
+		[InlineData(3.5f, 4f, true)]
+		[InlineData(2f, 4f, false)]
+		public void PointIsClearUnlessSomethingStandsWellShortOfIt(float firstHit, float toPoint, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClearToPoint(firstHit, toPoint));
+		}
+
+		/// <summary>
+		/// Checks that the ray aims a little in from the nearest point, toward the collider's middle
+		/// </summary>
+		[Fact]
+		public void AimsALittleInFromTheNearestPoint()
+		{
+			Vector3 aim = VillageLife.AimPoint(new Vector3(1f, 2f, 3f), new Vector3(1f, 2f, 4f), 0.05f);
+			Assert.Equal(1f, aim.x, 4);
+			Assert.Equal(2f, aim.y, 4);
+			Assert.Equal(3.05f, aim.z, 4);
+		}
+
+		/// <summary>
+		/// Checks that the aim never moves past the collider's middle
+		/// </summary>
+		[Fact]
+		public void AimStopsAtTheMiddle()
+		{
+			Vector3 middle = new Vector3(1f, 2f, 3.02f);
+			Vector3 aim = VillageLife.AimPoint(new Vector3(1f, 2f, 3f), middle, 0.05f);
+			Assert.Equal(middle.z, aim.z, 4);
+		}
+	}
+}

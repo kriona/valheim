@@ -631,7 +631,7 @@ namespace VikingVillages
 		private const float TeachTimeout = 60f;
 
 		/// <summary>
-		/// How near the viking gets to a chest and to an item on the ground to reach it, in meters, and how long it
+		/// How near the viking walks to a chest and to an item on the ground, in meters, and how long it
 		/// reaches out before it takes or puts something, in seconds
 		/// </summary>
 		private const float ChestReach = 1.5f;

@@ -1867,7 +1867,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes to the log why the viking couldn't get to a chest - where it walks to use it (see ChestStand), or with
+		/// Writes to the log why the viking couldn't get to a chest - how far its eyes are from it and what its reach ray
+		/// met first (see DescribeReach), or that the chest stands past ChestCloseReach of its feet, counting which, where
+		/// it walks to use it (see ChestStand), or with
 		/// no spot to stand at, whether the nearest navmesh on the chest's floor or under it is past a wall from the chest
 		/// and what blocks each sight line between them, looked along at that navmesh's height (see FindChestStand and
 		/// VikingDoors.DescribeSight), how that spot stands toward the chest's house and the viking (see
@@ -1899,10 +1901,15 @@ namespace VikingVillages
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
+			float toFeet = Vector3.Distance(target, transform.position);
+			bool close = WithinChestClose(toFeet);
+			Reaches(chest.gameObject);
+			string reach = DescribeReach() + (close ? "" : ", and " + toFeet.ToString("F1") + "m from its feet, past the " + ChestCloseReach.ToString("F0") + "m a chest stays open within");
+			TestLog.Count("Chests out of reach, by the viking's reach", (close ? ReachMissWhy() : "past " + ChestCloseReach.ToString("F0") + "m from its feet"));
 			string forVillage = (counted ?"counted for the village's food" : ((notCounted != null) ? "not counted for the village's food - " + notCounted : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
 			// With no spot to stand at, the spot is the chest itself, so the rooms are described from the nearest navmesh
 			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, ChestAtStand(target, nearest)) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, (hasStand ? ChestAtStand(target, stand) : target)));
-			string why = "it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage;
+			string why = "it " + standing + "; " + reach + "; the spot is " + detail + "; " + rooms + "; " + forVillage;
 			ChestMisses.Note(chest, TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to it; " + why);
 			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + Coords.Of(target, "F1") + " - " + why);
 		}

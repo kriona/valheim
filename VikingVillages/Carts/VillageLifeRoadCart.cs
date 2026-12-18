@@ -204,10 +204,11 @@ namespace VikingVillages
 			if (spill != null)
 			{
 				mover = "picking up what its broken cart dropped";
-				if (Utils.DistanceXZ(spill.transform.position, transform.position) > ChestReach)
+				if (!Reaches(spill.gameObject))
 				{
-					Go(dt, spill.transform.position, ChestReach * 0.8f, false);
-					if (moveFailed)
+					// A walk that ends by it with something in the way still leaves it out of reach
+					bool there = Go(dt, spill.transform.position, ChestReach * 0.8f, false);
+					if (moveFailed || there)
 					{
 						moveFailed = false;
 						Avoid(spill);
@@ -435,18 +436,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks to a chest and reaches into it, the way a player opens one - leaving a chest it can't get to alone for a
-		/// while
+		/// Walks to a chest until it can use it (see AtChest) and reaches into it, the way a player opens one - leaving a
+		/// chest it can't get to alone for a while
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>True once it has reached into it</returns>
 		private bool ReachLootChest(float dt, Container chest)
 		{
-			if (Utils.DistanceXZ(chest.transform.position, transform.position) > ChestReach)
+			if (!AtChest(chest))
 			{
-				Go(dt, chest.transform.position, ChestReach, false);
-				if (moveFailed)
+				// A walk that ends by it with something in the way still leaves it out of reach
+				bool there = Go(dt, chest.transform.position, ChestReach, false);
+				if (moveFailed || there)
 				{
 					moveFailed = false;
 					Avoid(chest.m_nview);

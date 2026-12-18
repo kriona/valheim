@@ -1,0 +1,447 @@
+using System.Collections.Generic;
+using Kriona.Shared;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Whether a viking reaches something to use it from where it stands, the way a player does - a ray from its eyes
+	/// meeting the thing first, within the reach the game gives a player
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// How far from a viking's eyes it reaches something to use it, or a point to build at, in meters - the game's
+		/// Player.m_maxInteractDistance, and Player.m_maxPlaceDistance for building
+		/// </summary>
+		internal const float InteractReach = 5f;
+
+		/// <summary>
+		/// How far a chest can stand from a viking's feet for it to use the chest, in meters - the game's
+		/// InventoryGui.m_autoCloseDistance, past which it closes a chest a player has open
+		/// </summary>
+		internal const float ChestCloseReach = 4f;
+
+		/// <summary>
+		/// How far the ray's aim at the nearest point of something is moved in toward the middle of the collider it lies
+		/// on, in meters, so the ray doesn't graze an edge it shares with something beside it, like a chest stacked on it
+		/// </summary>
+		internal const float AimInset = 0.05f;
+
+		/// <summary>
+		/// How far past what it aims at the ray to something reaches, in meters, so it meets the thing's surface
+		/// </summary>
+		private const float RayOvershoot = 0.1f;
+
+		/// <summary>
+		/// How far short of a point to build at the ray can meet something and the point still count as reached, in
+		/// meters - the floor or ground a piece stands on, which the ray meets just short of the piece's own point
+		/// </summary>
+		internal const float PointReachSlack = 0.5f;
+
+		/// <summary>
+		/// What a ray toward something a viking reaches for met - something to look past, like the viking itself or a
+		/// trigger of something else, the thing itself, or something in the way
+		/// </summary>
+		internal enum ReachHit
+		{
+			Skip,
+			Thing,
+			Blocker
+		}
+
+		/// <summary>
+		/// The layers the game's interact ray looks along (Player.m_interactMask), but for the characters' - so a wall,
+		/// floor or door in between stops a viking's reach, and another viking or a player doesn't
+		/// </summary>
+		private static int reachMask;
+
+		/// <summary>
+		/// The hits of a reach ray, what each met and how far along it - reused by every check, so no check allocates
+		/// </summary>
+		private static readonly RaycastHit[] reachHits = new RaycastHit[32];
+		private static readonly ReachHit[] reachKinds = new ReachHit[32];
+		private static readonly float[] reachDistances = new float[32];
+
+		/// <summary>
+		/// The colliders of the thing a reach is checked to, reused by every check
+		/// </summary>
+		private static readonly List<Collider> reachColliders = new List<Collider>();
+
+		/// <summary>
+		/// The last thing the viking's reach was checked to, in which frame, whether it reached it, how far its eyes were
+		/// from it and what stood in the way - so the checks a job, its walk and the log make in one frame cast the rays
+		/// once
+		/// </summary>
+		private GameObject reachThing;
+		private int reachFrame = -1;
+		private bool reachResult;
+		private float reachThingEye;
+		private Collider reachThingBlocker;
+
+		/// <summary>
+		/// The last point the viking's reach was checked to, in which frame, and whether it reached it
+		/// </summary>
+		private Vector3 reachPoint;
+		private int reachPointFrame = -1;
+		private bool reachPointResult;
+
+		/// <summary>
+		/// What the viking's last reach check found, for the log - how far its eyes were from the thing or point, and what
+		/// the ray met first in the way, or null when nothing was
+		/// </summary>
+		private float reachEyeDistance;
+		private Collider reachBlocker;
+
+		/// <summary>
+		/// Checks whether the viking reaches something to use it from where it stands, the way Player.FindHoverObject
+		/// lets a player - the nearest point of its colliders within InteractReach of the viking's eyes, and a ray from
+		/// the eyes toward that point, or else toward the middle of the thing, meeting the thing before anything else
+		/// on the game's interact layers but the characters'. Kept for the frame
+		/// </summary>
+		/// <param name="thing">The thing</param>
+		/// <returns>True when it reaches it</returns>
+		internal bool Reaches(GameObject thing)
+		{
+			if (thing == null || humanoid == null)
+			{
+				return(false);
+			}
+			if (reachFrame == Time.frameCount && reachThing == thing)
+			{
+				reachEyeDistance = reachThingEye;
+				reachBlocker = reachThingBlocker;
+				return(reachResult);
+			}
+			reachFrame = Time.frameCount;
+			reachThing = thing;
+			reachResult = FindReach(thing);
+			reachThingEye = reachEyeDistance;
+			reachThingBlocker = reachBlocker;
+			return(reachResult);
+		}
+
+		/// <summary>
+		/// Checks whether the viking reaches a point to build at from where it stands, the way a player places a piece -
+		/// within InteractReach of its eyes, with nothing on the game's interact layers but the characters' in the way
+		/// more than PointReachSlack short of it. Kept for the frame
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it reaches it</returns>
+		internal bool ReachesPoint(Vector3 point)
+		{
+			if (humanoid == null)
+			{
+				return(false);
+			}
+			if (reachPointFrame == Time.frameCount && reachPoint == point)
+			{
+				return(reachPointResult);
+			}
+			reachPointFrame = Time.frameCount;
+			reachPoint = point;
+			Vector3 eye = humanoid.GetEyePoint();
+			Vector3 to = point - eye;
+			float distance = to.magnitude;
+			reachEyeDistance = distance;
+			reachBlocker = null;
+			if (!WithinInteractReach(distance))
+			{
+				reachPointResult = false;
+				return(false);
+			}
+			if (distance < 0.01f)
+			{
+				reachPointResult = true;
+				return(true);
+			}
+			int count = Physics.RaycastNonAlloc(eye, to / distance, reachHits, distance, ReachMask(), QueryTriggerInteraction.Collide);
+			for (int i = 0; i < count; i++)
+			{
+				reachKinds[i] = ClassifyHit(reachHits[i].collider, null);
+				reachDistances[i] = reachHits[i].distance;
+			}
+			int first = FirstHit(reachDistances, reachKinds, count);
+			float firstDistance = ((first >= 0) ? reachDistances[first] : float.MaxValue);
+			reachPointResult = ClearToPoint(firstDistance, distance);
+			if (!reachPointResult)
+			{
+				reachBlocker = reachHits[first].collider;
+			}
+			return(reachPointResult);
+		}
+
+		/// <summary>
+		/// Works out whether the viking reaches something, for Reaches, noting how far its eyes are from it and what
+		/// stood in the way
+		/// </summary>
+		/// <param name="thing">The thing</param>
+		/// <returns>True when it reaches it</returns>
+		private bool FindReach(GameObject thing)
+		{
+			reachBlocker = null;
+			Vector3 eye = humanoid.GetEyePoint();
+			Transform owner = ReachOwner(thing);
+			Vector3 nearest = thing.transform.position;
+			Vector3 nearestMiddle = nearest;
+			float nearestDistance = float.MaxValue;
+			Bounds whole = new Bounds(nearest, Vector3.zero);
+			bool any = false;
+			owner.GetComponentsInChildren(false, reachColliders);
+			foreach (Collider collider in reachColliders)
+			{
+				if (collider == null || !collider.enabled || collider.isTrigger)
+				{
+					continue;
+				}
+				// The physics can't find the nearest point of a mesh that isn't convex, so its bounds stand in for it
+				MeshCollider mesh = collider as MeshCollider;
+				Vector3 point = ((mesh != null && !mesh.convex) ? collider.bounds.ClosestPoint(eye) : collider.ClosestPoint(eye));
+				float distance = Vector3.Distance(point, eye);
+				if (!any)
+				{
+					whole = collider.bounds;
+					any = true;
+				}
+				else
+				{
+					whole.Encapsulate(collider.bounds);
+				}
+				if (distance < nearestDistance)
+				{
+					nearest = point;
+					nearestMiddle = collider.bounds.center;
+					nearestDistance = distance;
+				}
+			}
+			reachColliders.Clear();
+			if (!any)
+			{
+				nearestDistance = Vector3.Distance(nearest, eye);
+			}
+			reachEyeDistance = nearestDistance;
+			if (!WithinInteractReach(nearestDistance))
+			{
+				return(false);
+			}
+			if (RayReaches(eye, AimPoint(nearest, nearestMiddle, AimInset), owner))
+			{
+				return(true);
+			}
+			Collider blocked = reachBlocker;
+			if (any && RayReaches(eye, whole.center, owner))
+			{
+				reachBlocker = null;
+				return(true);
+			}
+			reachBlocker = blocked;
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds what a reach ray's hits on a thing belong to - the thing itself, or the object holding its ZNetView when
+		/// it has no collider of its own, like the box of a cart that only the cart's colliders surround
+		/// </summary>
+		/// <param name="thing">The thing</param>
+		/// <returns>The transform its colliders lie under</returns>
+		private static Transform ReachOwner(GameObject thing)
+		{
+			if (thing.GetComponentInChildren<Collider>() != null)
+			{
+				return(thing.transform);
+			}
+			ZNetView view = thing.GetComponentInParent<ZNetView>();
+			return((view != null) ? view.transform : thing.transform);
+		}
+
+		/// <summary>
+		/// Casts a ray from the viking's eyes toward a point on a thing and checks whether the first thing it meets that
+		/// counts (see ClassifyHit and FirstHit) is the thing, or nothing is, noting what it met in its way otherwise
+		/// </summary>
+		/// <param name="eye">Where the viking's eyes are</param>
+		/// <param name="aim">The point</param>
+		/// <param name="owner">The transform the thing's colliders lie under</param>
+		/// <returns>True when the ray reaches the thing</returns>
+		private bool RayReaches(Vector3 eye, Vector3 aim, Transform owner)
+		{
+			Vector3 to = aim - eye;
+			float distance = to.magnitude;
+			if (distance < 0.01f)
+			{
+				return(true);
+			}
+			int count = Physics.RaycastNonAlloc(eye, to / distance, reachHits, distance + RayOvershoot, ReachMask(), QueryTriggerInteraction.Collide);
+			for (int i = 0; i < count; i++)
+			{
+				reachKinds[i] = ClassifyHit(reachHits[i].collider, owner);
+				reachDistances[i] = reachHits[i].distance;
+			}
+			int first = FirstHit(reachDistances, reachKinds, count);
+			if (first >= 0 && reachKinds[first] == ReachHit.Blocker)
+			{
+				if (reachBlocker == null)
+				{
+					reachBlocker = reachHits[first].collider;
+				}
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, or a trigger
+		/// that isn't the thing's), or something in the way
+		/// </summary>
+		/// <param name="collider">The collider it met</param>
+		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point</param>
+		/// <returns>What it met</returns>
+		private ReachHit ClassifyHit(Collider collider, Transform owner)
+		{
+			if (collider == null)
+			{
+				return(ReachHit.Skip);
+			}
+			if (owner != null && collider.transform.IsChildOf(owner))
+			{
+				return(ReachHit.Thing);
+			}
+			if (collider.isTrigger || collider.transform.IsChildOf(humanoid.transform))
+			{
+				return(ReachHit.Skip);
+			}
+			return(ReachHit.Blocker);
+		}
+
+		/// <summary>
+		/// Gets the layers a reach ray looks along (see reachMask), working them out the first time
+		/// </summary>
+		/// <returns>The layer mask</returns>
+		private static int ReachMask()
+		{
+			if (reachMask == 0)
+			{
+				reachMask = LayerMask.GetMask("item", "piece", "piece_nonsolid", "Default", "static_solid", "Default_small", "terrain", "vehicle");
+			}
+			return(reachMask);
+		}
+
+		/// <summary>
+		/// Checks whether something lies within the reach of a viking's eyes (see InteractReach)
+		/// </summary>
+		/// <param name="eyeDistance">How far its nearest point is from the eyes, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool WithinInteractReach(float eyeDistance)
+		{
+			return(eyeDistance <= InteractReach);
+		}
+
+		/// <summary>
+		/// Checks whether a chest stands near enough a viking's feet for it to use the chest (see ChestCloseReach)
+		/// </summary>
+		/// <param name="feetDistance">How far the chest stands from the viking's feet, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool WithinChestClose(float feetDistance)
+		{
+			return(feetDistance <= ChestCloseReach);
+		}
+
+		/// <summary>
+		/// Finds the first hit of a ray that counts - the nearest that isn't something to look past
+		/// </summary>
+		/// <param name="distances">How far along the ray each hit lies, in meters, in no order</param>
+		/// <param name="kinds">What each hit met</param>
+		/// <param name="count">How many hits there are</param>
+		/// <returns>The hit's index, or -1 when none counts</returns>
+		internal static int FirstHit(float[] distances, ReachHit[] kinds, int count)
+		{
+			int first = -1;
+			for (int i = 0; i < count; i++)
+			{
+				if (kinds[i] == ReachHit.Skip)
+				{
+					continue;
+				}
+				if (first < 0 || distances[i] < distances[first])
+				{
+					first = i;
+				}
+			}
+			return(first);
+		}
+
+		/// <summary>
+		/// Checks whether a ray to a point to build at is clear - meeting nothing that counts, or only something within
+		/// PointReachSlack of the point, like the floor the piece stands on
+		/// </summary>
+		/// <param name="firstHit">How far along the ray the first hit that counts lies, in meters, or float.MaxValue
+		/// when there's none</param>
+		/// <param name="toPoint">How far the point is from the eyes, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool ClearToPoint(float firstHit, float toPoint)
+		{
+			return(firstHit >= toPoint - PointReachSlack);
+		}
+
+		/// <summary>
+		/// Moves the point a reach ray aims at in from the nearest point of a collider toward the collider's middle
+		/// </summary>
+		/// <param name="nearest">The nearest point</param>
+		/// <param name="middle">The collider's middle</param>
+		/// <param name="inset">How far to move it, in meters - no farther than the middle</param>
+		/// <returns>The point to aim at</returns>
+		internal static Vector3 AimPoint(Vector3 nearest, Vector3 middle, float inset)
+		{
+			Vector3 toward = middle - nearest;
+			float distance = toward.magnitude;
+			if (distance <= inset)
+			{
+				return(middle);
+			}
+			return(nearest + toward * (inset / distance));
+		}
+
+		/// <summary>
+		/// Describes for the log what the viking's last reach check found - how far its eyes were from the thing, and what
+		/// the ray met first in its way or that it was past InteractReach
+		/// </summary>
+		/// <returns>The words, like "its eyes 2.1m from it, the ray hitting first the wood_beam_26 at (...)"</returns>
+		private string DescribeReach()
+		{
+			string eyes = "its eyes " + reachEyeDistance.ToString("F1") + "m from it";
+			if (!WithinInteractReach(reachEyeDistance))
+			{
+				return(eyes + ", past the " + InteractReach.ToString("F0") + "m it reaches");
+			}
+			if (reachBlocker == null)
+			{
+				return(eyes + ", nothing in the ray's way");
+			}
+			return(eyes + ", the ray hitting first the " + BlockerName(reachBlocker) + " at " + Coords.Of(ReachBlockerAt(reachBlocker), "F1"));
+		}
+
+		/// <summary>
+		/// Says for the totals why the viking's last reach check failed
+		/// </summary>
+		/// <returns>The words, like "ray blocked by wood_beam_26" or "out of the 5m reach"</returns>
+		private string ReachMissWhy()
+		{
+			if (!WithinInteractReach(reachEyeDistance))
+			{
+				return("out of the " + InteractReach.ToString("F0") + "m reach");
+			}
+			return((reachBlocker != null) ? "ray blocked by " + BlockerName(reachBlocker) : "ray clear");
+		}
+
+		/// <summary>
+		/// Finds where what stood in a reach ray's way stands, for the log - its piece, or the middle of its collider when
+		/// it isn't a piece's
+		/// </summary>
+		/// <param name="blocker">Its collider</param>
+		/// <returns>The position</returns>
+		private static Vector3 ReachBlockerAt(Collider blocker)
+		{
+			Piece piece = blocker.GetComponentInParent<Piece>();
+			return((piece != null) ? piece.transform.position : blocker.bounds.center);
+		}
+	}
+}
