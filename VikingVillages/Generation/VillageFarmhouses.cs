@@ -203,7 +203,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the least distance a farm's fence can stand from its middle for its buildings to stand around its
-		/// bonfire (see FarmLayout.HouseFitReach) - the reach the deepest of its biome's tier A houses needs, which its
+		/// bonfire (see VillageLayout.HouseFitReach) - the reach the deepest of its biome's tier A houses needs, which its
 		/// farmhouses fall back on (see BlueprintPlan.Fallbacks), or the shallowest design of a station folder needs when
 		/// that's farther, since each station building tries every design of its folder
 		/// </summary>
@@ -220,7 +220,7 @@ namespace VikingVillages
 			{
 				if (design.Tier == 'A')
 				{
-					floor = Mathf.Max(floor, FarmLayout.HouseFitReach(design.Half, design.DoorDirection));
+					floor = Mathf.Max(floor, VillageLayout.HouseFitReach(design.Half, design.DoorDirection));
 				}
 			}
 			foreach (List<VillageBlueprints.Design> folder in stationFolders)
@@ -228,7 +228,7 @@ namespace VikingVillages
 				float shallowest = float.MaxValue;
 				foreach (VillageBlueprints.Design design in folder)
 				{
-					shallowest = Mathf.Min(shallowest, FarmLayout.HouseFitReach(design.Half, design.DoorDirection));
+					shallowest = Mathf.Min(shallowest, VillageLayout.HouseFitReach(design.Half, design.DoorDirection));
 				}
 				if (folder.Count > 0)
 				{
@@ -363,7 +363,7 @@ namespace VikingVillages
 					farmhouseList.Add(new VillagePaths.House { Center = room.transform.position, HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f, Half = new Vector2(room.m_size.x / 2f, room.m_size.z / 2f), Yaw = room.transform.rotation.eulerAngles.y });
 				}
 			}
-			farmhouseList.AddRange(FarmLayout.BlueprintHouses());
+			farmhouseList.AddRange(VillageLayout.BlueprintHouses());
 			int farmhouses = farmhouseList.Count;
 			// Only the houses the vikings live in count - the farmhouses and the houses close by them, not the outposts. A
 			// farm with no farmhouses has no core, since its vikings live in them
@@ -382,7 +382,7 @@ namespace VikingVillages
 				int built = 0;
 				for (int i = houses; i < least; i++)
 				{
-					if (FarmLayout.BuildTierAHouse(generator, fence - generator.m_perimeterBuffer, mode))
+					if (VillageLayout.BuildTierAHouse(generator, fence - generator.m_perimeterBuffer, mode))
 					{
 						built++;
 					}
@@ -430,7 +430,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how far a farm's fence stands from its middle, from the fence sections the generator placed around
-		/// it - or, when it placed none, where the farm's stake wall stands (see FarmLayout), or else the farthest the
+		/// it - or, when it placed none, where the farm's stake wall stands (see VillageLayout), or else the farthest the
 		/// generator can put it
 		/// </summary>
 		/// <param name="generator">The farm's generator, with its rooms just placed</param>
@@ -475,13 +475,13 @@ namespace VikingVillages
 			{
 				float distance = Random.Range(nearest, Mathf.Max(nearest, farthest));
 				Vector3 point = generator.transform.position + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * distance;
-				FarmLayout.GroundData(ref point, out Vector3 normal);
+				VillageLayout.GroundData(ref point, out Vector3 normal);
 				if (normal.y < steepest || point.y - 30f < generator.m_minAltitude)
 				{
 					continue;
 				}
 				Quaternion rotation = generator.GetCampRoomRotation(room, point);
-				if (!FarmLayout.OverlapsReserved(room.RoomInPrefab, point, rotation) && !generator.TestCollision(room.RoomInPrefab, point, rotation))
+				if (!VillageLayout.OverlapsReserved(room.RoomInPrefab, point, rotation) && !generator.TestCollision(room.RoomInPrefab, point, rotation))
 				{
 					generator.PlaceRoom(room, point, rotation, null, mode);
 					return(true);

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a farm's pieces from breaking for want of support where they were generated over uneven ground - a fence
+	/// Keeps a village's pieces from breaking for want of support where they were generated over uneven ground - a fence
 	/// section or beehive left floating is lowered onto the ground, or taken away when the ground falls away too far
 	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
@@ -21,7 +21,7 @@ namespace VikingVillages
 	/// has settled (see SupportDelay), so until then a farm's own pieces are kept from wearing at all, for HoldMax seconds
 	/// at most. Each farm is put right once, noted in its generator's ZDO
 	/// </remarks>
-	internal static class FarmSupport
+	internal static class VillageSupport
 	{
 		/// <summary>
 		/// On a farm's generator, that its pieces have been put right

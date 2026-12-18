@@ -124,9 +124,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HouseFitReachTakesItsDepthTwice()
 		{
-			Assert.Equal(26.6f, FarmLayout.HouseFitReach(new Vector2(6f, 8.3f), Vector3.forward), 3);
-			Assert.Equal(26.6f, FarmLayout.HouseFitReach(new Vector2(8.3f, 6f), Vector3.right), 3);
-			Assert.Equal(8.3f, FarmLayout.Depth(new Vector2(6f, 8.3f), Vector3.back), 3);
+			Assert.Equal(26.6f, VillageLayout.HouseFitReach(new Vector2(6f, 8.3f), Vector3.forward), 3);
+			Assert.Equal(26.6f, VillageLayout.HouseFitReach(new Vector2(8.3f, 6f), Vector3.right), 3);
+			Assert.Equal(8.3f, VillageLayout.Depth(new Vector2(6f, 8.3f), Vector3.back), 3);
 		}
 
 		/// <summary>

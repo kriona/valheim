@@ -17,12 +17,12 @@ namespace VikingVillages.Tests
 		/// <param name="depth">Its full size deep</param>
 		/// <param name="yaw">Which way it faces, in degrees</param>
 		/// <returns>The footprint</returns>
-		private static FarmLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
+		private static VillageLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
 		{
 			// Built by hand, since Quaternion.Euler and AngleAxis call into Unity's engine
 			float half = yaw * Mathf.Deg2Rad / 2f;
 			Quaternion rotation = new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half));
-			return(new FarmLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
+			return(new VillageLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
 		}
 
 		/// <summary>
@@ -43,7 +43,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PointInsideIsWithin()
 		{
-			Assert.True(FarmLayout.Within(Footprint(0f, 0f, 8f, 8f, 30f), new Vector3(1f, 40f, -1f), 0.1f));
+			Assert.True(VillageLayout.Within(Footprint(0f, 0f, 8f, 8f, 30f), new Vector3(1f, 40f, -1f), 0.1f));
 		}
 
 		/// <summary>
@@ -52,8 +52,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EdgeAtTheDistanceIsNotWithin()
 		{
-			Assert.False(FarmLayout.Within(Footprint(0f, 0f, 8f, 8f, 0f), new Vector3(10f, 0f, 0f), 6f));
-			Assert.True(FarmLayout.Within(Footprint(0f, 0f, 8f, 8f, 0f), new Vector3(9.9f, 0f, 0f), 6f));
+			Assert.False(VillageLayout.Within(Footprint(0f, 0f, 8f, 8f, 0f), new Vector3(10f, 0f, 0f), 6f));
+			Assert.True(VillageLayout.Within(Footprint(0f, 0f, 8f, 8f, 0f), new Vector3(9.9f, 0f, 0f), 6f));
 		}
 
 		/// <summary>
@@ -62,8 +62,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TurnedCornerReachesThePoint()
 		{
-			Assert.False(FarmLayout.Within(Footprint(0f, 0f, 4f, 4f, 0f), new Vector3(4.5f, 0f, 0f), 2.4f));
-			Assert.True(FarmLayout.Within(Footprint(0f, 0f, 4f, 4f, 45f), new Vector3(4.5f, 0f, 0f), 2.4f));
+			Assert.False(VillageLayout.Within(Footprint(0f, 0f, 4f, 4f, 0f), new Vector3(4.5f, 0f, 0f), 2.4f));
+			Assert.True(VillageLayout.Within(Footprint(0f, 0f, 4f, 4f, 45f), new Vector3(4.5f, 0f, 0f), 2.4f));
 		}
 
 		/// <summary>
@@ -73,7 +73,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HousesKeepFartherThanLowRooms()
 		{
-			FarmLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
+			VillageLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
 			List<VillageOaks.Oak> oaks = OneOak(10f, 0f, 1f);
 			Assert.True(VillageOaks.Crowds(footprint, VillageOaks.HouseClearance, oaks));
 			Assert.False(VillageOaks.Crowds(footprint, VillageOaks.RoomClearance, oaks));
@@ -85,7 +85,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ClearanceGrowsWithTheOak()
 		{
-			FarmLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
+			VillageLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
 			float edge = 4f + VillageOaks.HouseClearance + 1f;
 			Assert.False(VillageOaks.Crowds(footprint, VillageOaks.HouseClearance, OneOak(edge, 0f, 1f)));
 			Assert.True(VillageOaks.Crowds(footprint, VillageOaks.HouseClearance, OneOak(edge, 0f, 1.5f)));
@@ -98,7 +98,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AnyOakTooCloseCrowds()
 		{
-			FarmLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
+			VillageLayout.Footprint footprint = Footprint(0f, 0f, 8f, 8f, 0f);
 			Assert.False(VillageOaks.Crowds(footprint, VillageOaks.HouseClearance, new List<VillageOaks.Oak>()));
 			List<VillageOaks.Oak> oaks = OneOak(50f, 0f, 1f);
 			oaks.AddRange(OneOak(0f, -6f, 1f));

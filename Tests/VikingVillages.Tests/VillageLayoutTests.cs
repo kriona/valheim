@@ -9,7 +9,7 @@ namespace VikingVillages.Tests
 	/// Tests how a farm's rooms are picked, how far out its farmhouses stand, and how its rooms and blueprint houses are
 	/// kept from overlapping each other and its plaza, seen from above
 	/// </summary>
-	public class FarmLayoutTests
+	public class VillageLayoutTests
 	{
 		/// <summary>
 		/// The rooms picked in the tests - a farmhouse, a field, and one whose prefab isn't loaded
@@ -39,7 +39,7 @@ namespace VikingVillages.Tests
 		/// <returns>The rooms picked</returns>
 		private static List<string> PickRooms(int wanted, float roomScale, System.Func<string> pick)
 		{
-			return(FarmLayout.PickRooms<string>(wanted, roomScale, pick, (string room) => room != Broken, (string room) => room == House));
+			return(VillageLayout.PickRooms<string>(wanted, roomScale, pick, (string room) => room != Broken, (string room) => room == House));
 		}
 
 		/// <summary>
@@ -58,7 +58,7 @@ namespace VikingVillages.Tests
 		[InlineData(1, 3f, 1)]
 		public void CapIndexIsTheGamesOwnCount(int wanted, float roomScale, int expected)
 		{
-			Assert.Equal(expected, FarmLayout.CapIndex(wanted, roomScale));
+			Assert.Equal(expected, VillageLayout.CapIndex(wanted, roomScale));
 		}
 
 		/// <summary>
@@ -130,7 +130,7 @@ namespace VikingVillages.Tests
 		[InlineData(40f, 18f)]
 		public void HouseReachStaysPastThePlaza(float reach, float expected)
 		{
-			Assert.Equal(expected, FarmLayout.HouseReach(reach), 4);
+			Assert.Equal(expected, VillageLayout.HouseReach(reach), 4);
 		}
 
 		/// <summary>
@@ -139,9 +139,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FootprintOverTheMiddleCoversThePlaza()
 		{
-			FarmLayout.Footprint footprint = Footprint(1f, -1f, 4f, 4f, 30f);
+			VillageLayout.Footprint footprint = Footprint(1f, -1f, 4f, 4f, 30f);
 			footprint.Center.y = 25f;
-			Assert.True(FarmLayout.CoversPlaza(footprint, Vector3.zero));
+			Assert.True(VillageLayout.CoversPlaza(footprint, Vector3.zero));
 		}
 
 		/// <summary>
@@ -152,8 +152,8 @@ namespace VikingVillages.Tests
 		public void EdgeAtThePlazaRadiusDoesNotCover()
 		{
 			Vector3 middle = new Vector3(100f, 0f, 200f);
-			Assert.False(FarmLayout.CoversPlaza(Footprint(109f, 200f, 4f, 4f, 0f), middle));
-			Assert.True(FarmLayout.CoversPlaza(Footprint(108.9f, 200f, 4f, 4f, 0f), middle));
+			Assert.False(VillageLayout.CoversPlaza(Footprint(109f, 200f, 4f, 4f, 0f), middle));
+			Assert.True(VillageLayout.CoversPlaza(Footprint(108.9f, 200f, 4f, 4f, 0f), middle));
 		}
 
 		/// <summary>
@@ -162,8 +162,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TurnedCornerReachesThePlaza()
 		{
-			Assert.False(FarmLayout.CoversPlaza(Footprint(8.3f, 0f, 2f, 2f, 0f), Vector3.zero));
-			Assert.True(FarmLayout.CoversPlaza(Footprint(8.3f, 0f, 2f, 2f, 45f), Vector3.zero));
+			Assert.False(VillageLayout.CoversPlaza(Footprint(8.3f, 0f, 2f, 2f, 0f), Vector3.zero));
+			Assert.True(VillageLayout.CoversPlaza(Footprint(8.3f, 0f, 2f, 2f, 45f), Vector3.zero));
 		}
 
 		/// <summary>
@@ -175,8 +175,8 @@ namespace VikingVillages.Tests
 		{
 			// Turned 45 degrees, its length runs out along the line from the middle to (6, 6), so its end comes within
 			// 2.5 meters of the middle - turned -45 degrees, its side stands 8 meters off
-			Assert.True(FarmLayout.CoversPlaza(Footprint(6f, 6f, 1f, 12f, 45f), Vector3.zero));
-			Assert.False(FarmLayout.CoversPlaza(Footprint(6f, 6f, 1f, 12f, -45f), Vector3.zero));
+			Assert.True(VillageLayout.CoversPlaza(Footprint(6f, 6f, 1f, 12f, 45f), Vector3.zero));
+			Assert.False(VillageLayout.CoversPlaza(Footprint(6f, 6f, 1f, 12f, -45f), Vector3.zero));
 		}
 
 		/// <summary>
@@ -188,12 +188,12 @@ namespace VikingVillages.Tests
 		/// <param name="depth">Its full size deep</param>
 		/// <param name="yaw">Which way it faces, in degrees</param>
 		/// <returns>The footprint</returns>
-		private static FarmLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
+		private static VillageLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
 		{
 			// Built by hand, since Quaternion.Euler and AngleAxis call into Unity's engine
 			float half = yaw * Mathf.Deg2Rad / 2f;
 			Quaternion rotation = new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half));
-			return(new FarmLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
+			return(new VillageLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
 		}
 
 		/// <summary>
@@ -202,7 +202,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SameSpotOverlaps()
 		{
-			Assert.True(FarmLayout.Overlaps(Footprint(0f, 0f, 4f, 6f, 0f), Footprint(0f, 0f, 2f, 2f, 30f)));
+			Assert.True(VillageLayout.Overlaps(Footprint(0f, 0f, 4f, 6f, 0f), Footprint(0f, 0f, 2f, 2f, 30f)));
 		}
 
 		/// <summary>
@@ -216,7 +216,7 @@ namespace VikingVillages.Tests
 		[InlineData(170f)]
 		public void FarApartDoesNotOverlap(float yaw)
 		{
-			Assert.False(FarmLayout.Overlaps(Footprint(0f, 0f, 4f, 4f, 0f), Footprint(20f, -15f, 4f, 4f, yaw)));
+			Assert.False(VillageLayout.Overlaps(Footprint(0f, 0f, 4f, 4f, 0f), Footprint(20f, -15f, 4f, 4f, yaw)));
 		}
 
 		/// <summary>
@@ -226,9 +226,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TouchingEdgesDoNotOverlap()
 		{
-			FarmLayout.Footprint a = Footprint(0f, 0f, 4f, 4f, 0f);
-			Assert.False(FarmLayout.Overlaps(a, Footprint(4f, 0f, 4f, 4f, 0f)));
-			Assert.True(FarmLayout.Overlaps(a, Footprint(3.9f, 0f, 4f, 4f, 0f)));
+			VillageLayout.Footprint a = Footprint(0f, 0f, 4f, 4f, 0f);
+			Assert.False(VillageLayout.Overlaps(a, Footprint(4f, 0f, 4f, 4f, 0f)));
+			Assert.True(VillageLayout.Overlaps(a, Footprint(3.9f, 0f, 4f, 4f, 0f)));
 		}
 
 		/// <summary>
@@ -238,9 +238,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TurningSwapsWidthAndDepth()
 		{
-			FarmLayout.Footprint square = Footprint(0f, 0f, 2f, 2f, 0f);
-			Assert.False(FarmLayout.Overlaps(square, Footprint(4f, 0f, 2f, 10f, 0f)));
-			Assert.True(FarmLayout.Overlaps(square, Footprint(4f, 0f, 2f, 10f, 90f)));
+			VillageLayout.Footprint square = Footprint(0f, 0f, 2f, 2f, 0f);
+			Assert.False(VillageLayout.Overlaps(square, Footprint(4f, 0f, 2f, 10f, 0f)));
+			Assert.True(VillageLayout.Overlaps(square, Footprint(4f, 0f, 2f, 10f, 90f)));
 		}
 
 		/// <summary>
@@ -249,9 +249,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TurnedCornerReachesFurther()
 		{
-			FarmLayout.Footprint square = Footprint(0f, 0f, 2f, 2f, 0f);
-			Assert.False(FarmLayout.Overlaps(square, Footprint(2.2f, 0f, 2f, 2f, 0f)));
-			Assert.True(FarmLayout.Overlaps(square, Footprint(2.2f, 0f, 2f, 2f, 45f)));
+			VillageLayout.Footprint square = Footprint(0f, 0f, 2f, 2f, 0f);
+			Assert.False(VillageLayout.Overlaps(square, Footprint(2.2f, 0f, 2f, 2f, 0f)));
+			Assert.True(VillageLayout.Overlaps(square, Footprint(2.2f, 0f, 2f, 2f, 45f)));
 		}
 
 		/// <summary>
@@ -260,9 +260,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HeightIsIgnored()
 		{
-			FarmLayout.Footprint high = Footprint(1f, 1f, 4f, 4f, 0f);
+			VillageLayout.Footprint high = Footprint(1f, 1f, 4f, 4f, 0f);
 			high.Center.y = 50f;
-			Assert.True(FarmLayout.Overlaps(Footprint(0f, 0f, 4f, 4f, 0f), high));
+			Assert.True(VillageLayout.Overlaps(Footprint(0f, 0f, 4f, 4f, 0f), high));
 		}
 
 		/// <summary>
@@ -271,9 +271,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OverlapIsSymmetric()
 		{
-			FarmLayout.Footprint a = Footprint(0f, 0f, 6f, 3f, 20f);
-			FarmLayout.Footprint b = Footprint(4f, 2f, 3f, 5f, 75f);
-			Assert.Equal(FarmLayout.Overlaps(a, b), FarmLayout.Overlaps(b, a));
+			VillageLayout.Footprint a = Footprint(0f, 0f, 6f, 3f, 20f);
+			VillageLayout.Footprint b = Footprint(4f, 2f, 3f, 5f, 75f);
+			Assert.Equal(VillageLayout.Overlaps(a, b), VillageLayout.Overlaps(b, a));
 		}
 
 		/// <summary>
@@ -283,11 +283,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WoodpilesAreLeftOutFromTheSwampOn()
 		{
-			Assert.False(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Meadows)));
-			Assert.False(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.BlackForest)));
-			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Swamp)));
-			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Plains)));
-			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.AshLands)));
+			Assert.False(VillageLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Meadows)));
+			Assert.False(VillageLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.BlackForest)));
+			Assert.True(VillageLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Swamp)));
+			Assert.True(VillageLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Plains)));
+			Assert.True(VillageLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.AshLands)));
 		}
 
 		/// <summary>
@@ -307,16 +307,16 @@ namespace VikingVillages.Tests
 			for (int i = 0; i < 360; i += 7)
 			{
 				Vector3 at = middle + new Vector3(Mathf.Sin(i * Mathf.Deg2Rad), 0f, Mathf.Cos(i * Mathf.Deg2Rad)) * 20f + Vector3.up * 3f;
-				float yaw = FarmLayout.FacingYaw(doors, at, middle);
-				float steps = yaw / FarmLayout.BuildStep;
+				float yaw = VillageLayout.FacingYaw(doors, at, middle);
+				float steps = yaw / VillageLayout.BuildStep;
 				Assert.Equal(Mathf.Round(steps), steps, 4);
-				Assert.InRange(yaw, -180f + FarmLayout.BuildStep / 2f, 180f);
+				Assert.InRange(yaw, -180f + VillageLayout.BuildStep / 2f, 180f);
 				// Turned by the yaw the way Quaternion.Euler(0, yaw, 0) turns, the doors face the middle within half a step
 				float radians = yaw * Mathf.Deg2Rad;
 				Vector3 turned = new Vector3(doors.x * Mathf.Cos(radians) + doors.z * Mathf.Sin(radians), 0f, -doors.x * Mathf.Sin(radians) + doors.z * Mathf.Cos(radians));
 				Vector3 toMiddle = middle - at;
 				toMiddle.y = 0f;
-				Assert.True(Vector3.Angle(turned, toMiddle) <= FarmLayout.BuildStep / 2f + 0.01f);
+				Assert.True(Vector3.Angle(turned, toMiddle) <= VillageLayout.BuildStep / 2f + 0.01f);
 			}
 		}
 
@@ -339,7 +339,7 @@ namespace VikingVillages.Tests
 		[InlineData(4f, 3f, 0f, 1f, 10f, 15f)]
 		public void DeepDesignsStandPastTheBand(float halfX, float halfZ, float doorX, float doorZ, float near, float farthest)
 		{
-			Assert.True(FarmLayout.BlueprintBand(new Vector2(halfX, halfZ), new Vector3(doorX, 0f, doorZ), 15f, 31f, out float nearFound, out float farthestFound));
+			Assert.True(VillageLayout.BlueprintBand(new Vector2(halfX, halfZ), new Vector3(doorX, 0f, doorZ), 15f, 31f, out float nearFound, out float farthestFound));
 			Assert.Equal(near, nearFound, 3);
 			Assert.Equal(farthest, farthestFound, 3);
 		}
@@ -353,8 +353,8 @@ namespace VikingVillages.Tests
 		{
 			Vector2 half = new Vector2(9.76f, 9.22f);
 			Vector3 doors = new Vector3(0.382f, 0f, -0.924f).normalized;
-			Assert.False(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float _));
-			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 34f, out float near, out float farthest));
+			Assert.False(VillageLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float _));
+			Assert.True(VillageLayout.BlueprintBand(half, doors, 15f, 34f, out float near, out float farthest));
 			Assert.True(farthest >= near);
 		}
 
@@ -367,14 +367,14 @@ namespace VikingVillages.Tests
 		{
 			Vector2 half = new Vector2(4f, 3f);
 			Vector3 doors = new Vector3(0f, 0f, 1f);
-			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
-			Assert.True(FarmLayout.OuterBand(half, doors, farthest, 31f, out float outermost));
+			Assert.True(VillageLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
+			Assert.True(VillageLayout.OuterBand(half, doors, farthest, 31f, out float outermost));
 			Assert.Equal(28f, outermost, 3);
 			Assert.True(outermost > farthest);
 			Vector2 deep = new Vector2(9f, 7f);
 			Vector3 side = new Vector3(1f, 0f, 0f);
-			Assert.True(FarmLayout.BlueprintBand(deep, side, 15f, 25f, out float _, out float deepFarthest));
-			Assert.False(FarmLayout.OuterBand(deep, side, deepFarthest, 25f, out float _));
+			Assert.True(VillageLayout.BlueprintBand(deep, side, 15f, 25f, out float _, out float deepFarthest));
+			Assert.False(VillageLayout.OuterBand(deep, side, deepFarthest, 25f, out float _));
 		}
 
 		/// <summary>
@@ -387,7 +387,7 @@ namespace VikingVillages.Tests
 		{
 			Vector2 half = new Vector2(9f, 7f);
 			Vector3 doors = new Vector3(1f, 0f, 0f);
-			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
+			Assert.True(VillageLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
 			for (int i = 0; i < 360; i += 7)
 			{
 				Vector3 way = new Vector3(Mathf.Sin(i * Mathf.Deg2Rad), 0f, Mathf.Cos(i * Mathf.Deg2Rad));
@@ -406,8 +406,8 @@ namespace VikingVillages.Tests
 		/// <returns>True when it does</returns>
 		private static bool CoversPlazaFacingMiddle(Vector2 half, Vector3 doors, Vector3 at)
 		{
-			float yaw = FarmLayout.FacingYaw(doors, at, Vector3.zero);
-			return(FarmLayout.CoversPlaza(Footprint(at.x, at.z, half.x * 2f, half.y * 2f, yaw), Vector3.zero));
+			float yaw = VillageLayout.FacingYaw(doors, at, Vector3.zero);
+			return(VillageLayout.CoversPlaza(Footprint(at.x, at.z, half.x * 2f, half.y * 2f, yaw), Vector3.zero));
 		}
 	}
 }

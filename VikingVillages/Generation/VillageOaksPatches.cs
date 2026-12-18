@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// the oaks around it, by counting coming too close to one as running into another room (see VillageOaks)
 	/// </summary>
 	/// <remarks>
-	/// The generator tests every room and fence section it places here, and so do FarmLayout and VillageFarmhouses for
+	/// The generator tests every room and fence section it places here, and so do VillageLayout and VillageFarmhouses for
 	/// theirs. Between farms there are no oaks noted, so other dungeons are left as they are
 	/// </remarks>
 	[HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.TestCollision))]

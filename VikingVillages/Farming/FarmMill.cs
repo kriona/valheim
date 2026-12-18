@@ -111,10 +111,10 @@ namespace VikingVillages
 				return;
 			}
 			Vector2 half = FarmPlots.ReservedHalf(BaseHalf);
-			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, FarmLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
-				point.y = FarmLayout.GroundHeight(point);
+				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
 				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius))
 				{

@@ -7,7 +7,7 @@ namespace VikingVillages.Tests
 	/// far down to lower one onto, where the corners its ground is found under lie, and how many stone blocks a column
 	/// under a piece takes
 	/// </summary>
-	public class FarmSupportTests
+	public class VillageSupportTests
 	{
 		/// <summary>
 		/// Checks that fence sections and gates are fences, whatever their case, and other pieces aren't
@@ -15,12 +15,12 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FencesAreToldApart()
 		{
-			Assert.True(FarmSupport.IsFence("wood_fence"));
-			Assert.True(FarmSupport.IsFence("stone_fence"));
-			Assert.True(FarmSupport.IsFence("wood_fence_gate"));
-			Assert.True(FarmSupport.IsFence("Wood_Fence"));
-			Assert.False(FarmSupport.IsFence("wood_wall_half"));
-			Assert.False(FarmSupport.IsFence("stone_wall_1x1"));
+			Assert.True(VillageSupport.IsFence("wood_fence"));
+			Assert.True(VillageSupport.IsFence("stone_fence"));
+			Assert.True(VillageSupport.IsFence("wood_fence_gate"));
+			Assert.True(VillageSupport.IsFence("Wood_Fence"));
+			Assert.False(VillageSupport.IsFence("wood_wall_half"));
+			Assert.False(VillageSupport.IsFence("stone_wall_1x1"));
 		}
 
 		/// <summary>
@@ -30,12 +30,12 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FencesAndHivesSettleOnTheGround()
 		{
-			Assert.True(FarmSupport.SettlesOnGround("wood_fence"));
-			Assert.True(FarmSupport.SettlesOnGround("wood_fence_gate"));
-			Assert.True(FarmSupport.SettlesOnGround("piece_beehive"));
-			Assert.True(FarmSupport.SettlesOnGround("Piece_Beehive"));
-			Assert.False(FarmSupport.SettlesOnGround("wood_wall_half"));
-			Assert.False(FarmSupport.SettlesOnGround("piece_chest_barrel"));
+			Assert.True(VillageSupport.SettlesOnGround("wood_fence"));
+			Assert.True(VillageSupport.SettlesOnGround("wood_fence_gate"));
+			Assert.True(VillageSupport.SettlesOnGround("piece_beehive"));
+			Assert.True(VillageSupport.SettlesOnGround("Piece_Beehive"));
+			Assert.False(VillageSupport.SettlesOnGround("wood_wall_half"));
+			Assert.False(VillageSupport.SettlesOnGround("piece_chest_barrel"));
 		}
 
 		/// <summary>
@@ -44,8 +44,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DropMeetsTheGround()
 		{
-			Assert.Equal(1.45f, FarmSupport.DropOnto(36.9f, 35.5f), 4);
-			Assert.Equal(0.05f, FarmSupport.DropOnto(35.5f, 35.5f), 4);
+			Assert.Equal(1.45f, VillageSupport.DropOnto(36.9f, 35.5f), 4);
+			Assert.Equal(0.05f, VillageSupport.DropOnto(35.5f, 35.5f), 4);
 		}
 
 		/// <summary>
@@ -54,8 +54,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NeverRaisesASection()
 		{
-			Assert.Equal(0f, FarmSupport.DropOnto(45.5f, 45.55f), 4);
-			Assert.Equal(0f, FarmSupport.DropOnto(45.0f, 46.1f), 4);
+			Assert.Equal(0f, VillageSupport.DropOnto(45.5f, 45.55f), 4);
+			Assert.Equal(0f, VillageSupport.DropOnto(45.0f, 46.1f), 4);
 		}
 
 		/// <summary>
@@ -64,10 +64,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WallTorchesRiseOutOfTheGround()
 		{
-			Assert.True(FarmSupport.RisesOutOfGround("piece_walltorch"));
-			Assert.True(FarmSupport.RisesOutOfGround("Piece_WallTorch"));
-			Assert.False(FarmSupport.RisesOutOfGround("piece_groundtorch_wood"));
-			Assert.False(FarmSupport.RisesOutOfGround("wood_fence"));
+			Assert.True(VillageSupport.RisesOutOfGround("piece_walltorch"));
+			Assert.True(VillageSupport.RisesOutOfGround("Piece_WallTorch"));
+			Assert.False(VillageSupport.RisesOutOfGround("piece_groundtorch_wood"));
+			Assert.False(VillageSupport.RisesOutOfGround("wood_fence"));
 		}
 
 		/// <summary>
@@ -77,9 +77,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TorchRisesToTheGround()
 		{
-			Assert.Equal(0.8f, FarmSupport.RaiseOnto(34.7f, 35.5f), 4);
-			Assert.Equal(0f, FarmSupport.RaiseOnto(35.5f, 35.5f), 4);
-			Assert.Equal(0f, FarmSupport.RaiseOnto(36.2f, 35.5f), 4);
+			Assert.Equal(0.8f, VillageSupport.RaiseOnto(34.7f, 35.5f), 4);
+			Assert.Equal(0f, VillageSupport.RaiseOnto(35.5f, 35.5f), 4);
+			Assert.Equal(0f, VillageSupport.RaiseOnto(36.2f, 35.5f), 4);
 		}
 
 		/// <summary>
@@ -88,10 +88,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LowersUpToTwoMeters()
 		{
-			Assert.True(FarmSupport.Lowers(0.05f));
-			Assert.True(FarmSupport.Lowers(1.45f));
-			Assert.True(FarmSupport.Lowers(2f));
-			Assert.False(FarmSupport.Lowers(2.01f));
+			Assert.True(VillageSupport.Lowers(0.05f));
+			Assert.True(VillageSupport.Lowers(1.45f));
+			Assert.True(VillageSupport.Lowers(2f));
+			Assert.False(VillageSupport.Lowers(2.01f));
 		}
 
 		/// <summary>
@@ -103,8 +103,8 @@ namespace VikingVillages.Tests
 		{
 			Vector3 center = new Vector3(10f, 1f, 10f);
 			Vector3 size = new Vector3(2f, 1f, 0.2f);
-			AssertCorners(new[] { new Vector3(9f, 0.5f, 9.9f), new Vector3(9f, 0.5f, 10.1f), new Vector3(11f, 0.5f, 9.9f), new Vector3(11f, 0.5f, 10.1f) }, FarmSupport.BottomCorners(center, size, Quaternion.identity));
-			AssertCorners(new[] { new Vector3(9.9f, 0.5f, 11f), new Vector3(10.1f, 0.5f, 11f), new Vector3(9.9f, 0.5f, 9f), new Vector3(10.1f, 0.5f, 9f) }, FarmSupport.BottomCorners(center, size, Yaw(90f)));
+			AssertCorners(new[] { new Vector3(9f, 0.5f, 9.9f), new Vector3(9f, 0.5f, 10.1f), new Vector3(11f, 0.5f, 9.9f), new Vector3(11f, 0.5f, 10.1f) }, VillageSupport.BottomCorners(center, size, Quaternion.identity));
+			AssertCorners(new[] { new Vector3(9.9f, 0.5f, 11f), new Vector3(10.1f, 0.5f, 11f), new Vector3(9.9f, 0.5f, 9f), new Vector3(10.1f, 0.5f, 9f) }, VillageSupport.BottomCorners(center, size, Yaw(90f)));
 		}
 
 		/// <summary>
@@ -117,7 +117,7 @@ namespace VikingVillages.Tests
 			Vector3 center = new Vector3(0f, 0.5f, 0f);
 			Vector3 size = new Vector3(2f, 1f, 0.2f);
 			float reach = new Vector2(1f, 0.1f).magnitude + 0.001f;
-			foreach (Vector3 corner in FarmSupport.BottomCorners(center, size, Yaw(38f)))
+			foreach (Vector3 corner in VillageSupport.BottomCorners(center, size, Yaw(38f)))
 			{
 				Assert.True(new Vector2(corner.x, corner.z).magnitude <= reach, "corner at " + corner.x + ", " + corner.z);
 				Assert.Equal(0f, corner.y, 4);
@@ -158,8 +158,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NoColumnUnderAPieceInTheGround()
 		{
-			Assert.Equal(0, FarmSupport.ColumnBlocks(47.2f, 47.45f));
-			Assert.Equal(0, FarmSupport.ColumnBlocks(10f, 10.5f));
+			Assert.Equal(0, VillageSupport.ColumnBlocks(47.2f, 47.45f));
+			Assert.Equal(0, VillageSupport.ColumnBlocks(10f, 10.5f));
 		}
 
 		/// <summary>
@@ -168,10 +168,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ColumnStopsAtTheGround()
 		{
-			Assert.Equal(1, FarmSupport.ColumnBlocks(10.05f, 10f));
-			Assert.Equal(1, FarmSupport.ColumnBlocks(10.75f, 10f));
-			Assert.Equal(2, FarmSupport.ColumnBlocks(10.95f, 10f));
-			Assert.Equal(4, FarmSupport.ColumnBlocks(13.5f, 10f));
+			Assert.Equal(1, VillageSupport.ColumnBlocks(10.05f, 10f));
+			Assert.Equal(1, VillageSupport.ColumnBlocks(10.75f, 10f));
+			Assert.Equal(2, VillageSupport.ColumnBlocks(10.95f, 10f));
+			Assert.Equal(4, VillageSupport.ColumnBlocks(13.5f, 10f));
 		}
 
 		/// <summary>
@@ -180,7 +180,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NoColumnOverGroundTooFarDown()
 		{
-			Assert.Equal(0, FarmSupport.ColumnBlocks(14.5f, 10f));
+			Assert.Equal(0, VillageSupport.ColumnBlocks(14.5f, 10f));
 		}
 
 		/// <summary>
@@ -194,7 +194,7 @@ namespace VikingVillages.Tests
 			for (int step = -50; step <= 400; step++)
 			{
 				float bottom = ground + step * 0.01f + 0.005f;
-				int blocks = FarmSupport.ColumnBlocks(bottom, ground);
+				int blocks = VillageSupport.ColumnBlocks(bottom, ground);
 				if (blocks == 0)
 				{
 					Assert.True(bottom < ground || bottom - ground > 4f, "no column under a bottom at " + bottom);

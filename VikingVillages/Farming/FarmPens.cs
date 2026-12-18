@@ -282,10 +282,10 @@ namespace VikingVillages
 		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal)
 		{
 			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
-			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, FarmLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
-				point.y = FarmLayout.GroundHeight(point);
+				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
 				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, half)))
 				{
@@ -322,7 +322,7 @@ namespace VikingVillages
 			{
 				float angle = (first + i * 360f / count) * Mathf.Deg2Rad;
 				Vector3 point = middle + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * distance;
-				point.y = FarmLayout.GroundHeight(point);
+				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
 				Vector3 keptCenter = point + FarmPlots.Turn(new Vector3(margin / 2f, 0f, 0f), yaw);
 				// The corners of the ground kept beside the pen's back reach a little past the wall's line
@@ -353,7 +353,7 @@ namespace VikingVillages
 				{
 					float angle = side * Mathf.PI / 4f;
 					Vector3 local = new Vector3(Mathf.Cos(angle) * (half.x + beyond), 0f, Mathf.Sin(angle) * (half.y + beyond));
-					if (FarmLayout.GroundHeight(center + FarmPlots.Turn(local, yaw)) < water)
+					if (VillageLayout.GroundHeight(center + FarmPlots.Turn(local, yaw)) < water)
 					{
 						return(true);
 					}

@@ -671,7 +671,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsSetUp(ZDO generator)
 		{
-			return(generator != null && VillagePaths.Laid(generator) && FarmSupport.Done(generator) && generator.GetBool(VillageRespawn.PopulatedKey));
+			return(generator != null && VillagePaths.Laid(generator) && VillageSupport.Done(generator) && generator.GetBool(VillageRespawn.PopulatedKey));
 		}
 
 		/// <summary>

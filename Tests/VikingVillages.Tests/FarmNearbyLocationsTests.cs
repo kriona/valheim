@@ -17,12 +17,12 @@ namespace VikingVillages.Tests
 		/// <param name="depth">Its full size deep</param>
 		/// <param name="yaw">Which way it faces, in degrees</param>
 		/// <returns>The footprint</returns>
-		private static FarmLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
+		private static VillageLayout.Footprint Footprint(float x, float z, float width, float depth, float yaw)
 		{
 			// Built by hand, since Quaternion.Euler and AngleAxis call into Unity's engine
 			float half = yaw * Mathf.Deg2Rad / 2f;
 			Quaternion rotation = new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half));
-			return(new FarmLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
+			return(new VillageLayout.Footprint { Center = new Vector3(x, 0f, z), Rotation = rotation, Half = new Vector2(width / 2f, depth / 2f) });
 		}
 
 		/// <summary>
@@ -78,7 +78,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FenceKeepsOffOnlyTheMiddle()
 		{
-			FarmLayout.Footprint section = Footprint(7f, 0f, 1f, 4f, 0f);
+			VillageLayout.Footprint section = Footprint(7f, 0f, 1f, 4f, 0f);
 			List<FarmNearbyLocations.Spot> spots = OneSpot(0f, 0f, 10f);
 			Assert.True(FarmNearbyLocations.Crowds(section, 1f, spots));
 			Assert.False(FarmNearbyLocations.Crowds(section, FarmNearbyLocations.FenceShare, spots));

@@ -3,10 +3,10 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a farm's piece from wearing as it wakes, until its farm has been put right (see FarmSupport)
+	/// Keeps a village's piece from wearing as it wakes, until its village has been put right (see VillageSupport)
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Awake))]
-	public static class FarmSupportAwakePatch
+	public static class VillageSupportAwakePatch
 	{
 		/// <summary>
 		/// Notes the piece once it has woken
@@ -14,16 +14,16 @@ namespace VikingVillages
 		/// <param name="__instance">The piece</param>
 		private static void Postfix(WearNTear __instance)
 		{
-			FarmSupport.OnAwake(__instance);
+			VillageSupport.OnAwake(__instance);
 		}
 	}
 
 	/// <summary>
-	/// Skips a farm's piece's wear - breaking for want of support among it - while it's kept from wearing (see
-	/// FarmSupport)
+	/// Skips a village's piece's wear - breaking for want of support among it - while it's kept from wearing (see
+	/// VillageSupport)
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.UpdateWear))]
-	public static class FarmSupportWearPatch
+	public static class VillageSupportWearPatch
 	{
 		/// <summary>
 		/// Skips the update for a piece kept from wearing
@@ -32,7 +32,7 @@ namespace VikingVillages
 		/// <returns>False to skip it</returns>
 		private static bool Prefix(WearNTear __instance)
 		{
-			return(!FarmSupport.Holds(__instance));
+			return(!VillageSupport.Holds(__instance));
 		}
 	}
 }

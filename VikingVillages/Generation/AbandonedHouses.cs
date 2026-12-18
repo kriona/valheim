@@ -86,7 +86,7 @@ namespace VikingVillages
 						continue;
 					}
 					unused.Remove(drawn);
-					int torn = TearDown(abandoned, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = built.Half }, houses, i);
+					int torn = TearDown(abandoned, new VillageLayout.Footprint { Center = point, Rotation = rotation, Half = built.Half }, houses, i);
 					VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(built, point, rotation, ZoneSystem.SpawnMode.Full, biome));
 					VillageBlueprints.RecordHouse(zdo, point, built.Raised, built.Gap);
 					house.Center = point;
@@ -111,8 +111,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out where a design stands in place of an abandoned house - at the house's middle, at the height
-		/// FarmLayout.GroundUnder finds, its doors turned toward the farm's middle as near as a player could turn
-		/// it (see FarmLayout.FacingYaw) - when the ground is even enough and it keeps clear of the village's other houses
+		/// VillageLayout.GroundUnder finds, its doors turned toward the farm's middle as near as a player could turn
+		/// it (see VillageLayout.FacingYaw) - when the ground is even enough and it keeps clear of the village's other houses
 		/// and its oaks
 		/// </summary>
 		/// <param name="design">The design</param>
@@ -131,26 +131,26 @@ namespace VikingVillages
 			point = center;
 			built = design;
 			why = null;
-			rotation = Quaternion.Euler(0f, FarmLayout.FacingYaw(design.DoorDirection, center, farm), 0f);
-			FarmLayout.Footprint footprint = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
+			rotation = Quaternion.Euler(0f, VillageLayout.FacingYaw(design.DoorDirection, center, farm), 0f);
+			VillageLayout.Footprint footprint = new VillageLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
 			for (int i = 0; i < houses.Count; i++)
 			{
-				if (i != index && FarmLayout.Overlaps(footprint, HouseFootprint(houses[i])))
+				if (i != index && VillageLayout.Overlaps(footprint, HouseFootprint(houses[i])))
 				{
 					why = "would crowd the house at " + Coords.Of(houses[i].Center);
 					return(false);
 				}
 			}
-			FarmLayout.Footprint padded = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half + new Vector2(OakClearance, OakClearance) };
+			VillageLayout.Footprint padded = new VillageLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half + new Vector2(OakClearance, OakClearance) };
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
 			{
-				if (VillageOaks.IsOak(view) && FarmLayout.Overlaps(padded, new FarmLayout.Footprint { Center = view.transform.position, Rotation = Quaternion.identity, Half = Vector2.zero }))
+				if (VillageOaks.IsOak(view) && VillageLayout.Overlaps(padded, new VillageLayout.Footprint { Center = view.transform.position, Rotation = Quaternion.identity, Half = Vector2.zero }))
 				{
 					why = "would crowd the oak at " + Coords.Of(view.transform.position);
 					return(false);
 				}
 			}
-			if (!FarmLayout.GroundUnder(footprint, design, float.MinValue, VillageCooking.BiomeAt(farm), out built, out float ground))
+			if (!VillageLayout.GroundUnder(footprint, design, float.MinValue, VillageCooking.BiomeAt(farm), out built, out float ground))
 			{
 				why = "would stand on ground too uneven for it";
 				return(false);
@@ -195,9 +195,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>Its footprint</returns>
-		private static FarmLayout.Footprint HouseFootprint(VillagePaths.House house)
+		private static VillageLayout.Footprint HouseFootprint(VillagePaths.House house)
 		{
-			return(new FarmLayout.Footprint { Center = house.Center, Rotation = Quaternion.Euler(0f, house.Yaw, 0f), Half = Village.HouseHalf(house) });
+			return(new VillageLayout.Footprint { Center = house.Center, Rotation = Quaternion.Euler(0f, house.Yaw, 0f), Half = Village.HouseHalf(house) });
 		}
 
 		/// <summary>
@@ -228,7 +228,7 @@ namespace VikingVillages
 		/// <param name="houses">The village's houses</param>
 		/// <param name="index">The house's place among them</param>
 		/// <returns>How many pieces were torn down</returns>
-		private static int TearDown(Vector3 center, FarmLayout.Footprint rebuilt, List<VillagePaths.House> houses, int index)
+		private static int TearDown(Vector3 center, VillageLayout.Footprint rebuilt, List<VillagePaths.House> houses, int index)
 		{
 			float reach = Reach(center);
 			List<ZNetView> torn = new List<ZNetView>();
@@ -271,7 +271,7 @@ namespace VikingVillages
 		/// <param name="footprint">The footprint</param>
 		/// <param name="point">The spot</param>
 		/// <returns>True when it does</returns>
-		private static bool Inside(FarmLayout.Footprint footprint, Vector3 point)
+		private static bool Inside(VillageLayout.Footprint footprint, Vector3 point)
 		{
 			Vector3 local = Quaternion.Inverse(footprint.Rotation) * (point - footprint.Center);
 			return(Mathf.Abs(local.x) <= footprint.Half.x && Mathf.Abs(local.z) <= footprint.Half.y);

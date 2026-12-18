@@ -78,7 +78,7 @@ namespace VikingVillages
 			VillagePortals.Forget();
 			VillageTraining.Forget();
 			VillageDisband.Forget();
-			FarmLayout.Forget();
+			VillageLayout.Forget();
 			FireBlockers.Forget();
 			ChairBlockers.Forget();
 			ResourceBookGame.Forget();

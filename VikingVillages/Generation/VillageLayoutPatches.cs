@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// Lays out a village's farm with its farmhouses in the middle and its fields and pens packed in around them
 	/// </summary>
 	[HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.GenerateCampRadial))]
-	public static class FarmLayoutPatch
+	public static class VillageLayoutPatch
 	{
 		/// <summary>
 		/// Places a village farm's rooms in place of the generator's radial camp
@@ -17,14 +17,14 @@ namespace VikingVillages
 		/// <returns>False for a village's farm, to skip the generator's own layout</returns>
 		private static bool Prefix(DungeonGenerator __instance, ZoneSystem.SpawnMode mode)
 		{
-			return(!FarmLayout.Generate(__instance, mode));
+			return(!VillageLayout.Generate(__instance, mode));
 		}
 	}
 
 	/// <summary>
 	/// Reads the ground from the world's own heights where its terrain isn't loaded while a village's farm is laid out,
 	/// so the game's own placing of its fence doesn't put a section at the farm's middle height across a zone border
-	/// (see FarmLayout.GroundHeight)
+	/// (see VillageLayout.GroundHeight)
 	/// </summary>
 	[HarmonyPatch(typeof(ZoneSystem), nameof(ZoneSystem.GetGroundData))]
 	public static class FarmGroundPatch
@@ -37,9 +37,9 @@ namespace VikingVillages
 		/// <param name="hmap">The terrain the raycast hit, or null</param>
 		private static void Postfix(ref Vector3 p, ref Vector3 normal, ref Heightmap hmap)
 		{
-			if (FarmLayout.Generating && hmap == null)
+			if (VillageLayout.Generating && hmap == null)
 			{
-				FarmLayout.GroundFromWorld(ref p, ref normal);
+				VillageLayout.GroundFromWorld(ref p, ref normal);
 			}
 		}
 	}

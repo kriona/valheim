@@ -165,7 +165,7 @@ namespace VikingVillages
 				return(false);
 			}
 			float clearance = (VillageFarmhouses.IsFarmhouse(room) ? HouseClearance : RoomClearance);
-			return(Crowds(FarmLayout.RoomFootprint(room, point, rotation), clearance, farmOaks));
+			return(Crowds(VillageLayout.RoomFootprint(room, point, rotation), clearance, farmOaks));
 		}
 
 		/// <summary>
@@ -173,7 +173,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <returns>True when it would</returns>
-		public static bool CrowdsHouse(FarmLayout.Footprint footprint)
+		public static bool CrowdsHouse(VillageLayout.Footprint footprint)
 		{
 			return(Crowds(footprint, HouseClearance, farmOaks));
 		}
@@ -183,7 +183,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="footprint">The field's footprint</param>
 		/// <returns>True when it would</returns>
-		public static bool CrowdsField(FarmLayout.Footprint footprint)
+		public static bool CrowdsField(VillageLayout.Footprint footprint)
 		{
 			return(Crowds(footprint, RoomClearance, farmOaks));
 		}
@@ -195,9 +195,9 @@ namespace VikingVillages
 		/// <param name="clearance">How far it keeps from an oak at its prefab's size, in meters</param>
 		/// <param name="oaks">The oaks</param>
 		/// <returns>True when it does</returns>
-		internal static bool Crowds(FarmLayout.Footprint footprint, float clearance, List<Oak> oaks)
+		internal static bool Crowds(VillageLayout.Footprint footprint, float clearance, List<Oak> oaks)
 		{
-			return(oaks.Exists((Oak oak) => FarmLayout.Within(footprint, oak.Position, clearance * oak.Scale)));
+			return(oaks.Exists((Oak oak) => VillageLayout.Within(footprint, oak.Position, clearance * oak.Scale)));
 		}
 	}
 }

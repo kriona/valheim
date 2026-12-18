@@ -148,7 +148,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(Crowds(FarmLayout.RoomFootprint(room, point, rotation), (room.m_perimeter ? FenceShare : 1f), farmSpots));
+			return(Crowds(VillageLayout.RoomFootprint(room, point, rotation), (room.m_perimeter ? FenceShare : 1f), farmSpots));
 		}
 
 		/// <summary>
@@ -156,7 +156,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="footprint">Its footprint</param>
 		/// <returns>True when it would</returns>
-		public static bool Crowds(FarmLayout.Footprint footprint)
+		public static bool Crowds(VillageLayout.Footprint footprint)
 		{
 			return(Crowds(footprint, 1f, farmSpots));
 		}
@@ -168,9 +168,9 @@ namespace VikingVillages
 		/// <param name="share">The share of each location's cleared ground it keeps off, from 0 to 1</param>
 		/// <param name="spots">The locations</param>
 		/// <returns>True when it does</returns>
-		internal static bool Crowds(FarmLayout.Footprint footprint, float share, List<Spot> spots)
+		internal static bool Crowds(VillageLayout.Footprint footprint, float share, List<Spot> spots)
 		{
-			return(spots.Exists((Spot spot) => FarmLayout.Within(footprint, spot.Position, spot.Radius * share)));
+			return(spots.Exists((Spot spot) => VillageLayout.Within(footprint, spot.Position, spot.Radius * share)));
 		}
 	}
 }

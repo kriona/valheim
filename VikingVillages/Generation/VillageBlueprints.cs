@@ -841,7 +841,7 @@ namespace VikingVillages
 				Vector3 spot = position + rotation * part.Position;
 				if (part.IsFire && !part.OnFloor)
 				{
-					spot.y = FarmLayout.GroundHeight(spot) - FireSink;
+					spot.y = VillageLayout.GroundHeight(spot) - FireSink;
 				}
 				GameObject piece = Place(part.Resolved, spot, rotation * part.Rotation, mode);
 				// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as

@@ -228,13 +228,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes a village's own building pieces in its generator, when they haven't been yet - once its farm's pieces have
-		/// been put right (see FarmSupport.TrySupport), which lowers fences, takes some away and stacks stone under
+		/// been put right (see VillageSupport.TrySupport), which lowers fences, takes some away and stacks stone under
 		/// others, so what's noted is where they stand after, and none moved is taken for one gone
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TrySnapshot(Village village)
 		{
-			if (IsNoted(village) || !FarmSupport.Done(village.Zdo))
+			if (IsNoted(village) || !VillageSupport.Done(village.Zdo))
 			{
 				return;
 			}
@@ -1173,9 +1173,9 @@ namespace VikingVillages
 		/// sign saying what the one there said (see VillageSigns.Restore), the village's portal and its sign as they were (see VillagePortals.Restore), and a
 		/// piece of a city's gates marked as one again (see CityGates.Restore). A fence
 		/// section or beehive nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put
-		/// right (see FarmSupport.SettlesOnGround and FarmSupport.SettleBuiltBack), and one over ground more than
+		/// right (see VillageSupport.SettlesOnGround and VillageSupport.SettleBuiltBack), and one over ground more than
 		/// FenceDropMax down isn't built back. Nor is a piece that would stand wholly under the ground, where nothing holds
-		/// it up, so the game would break it again at once (see FarmSupport.BuriedBuiltBack), or one that would settle
+		/// it up, so the game would break it again at once (see VillageSupport.BuriedBuiltBack), or one that would settle
 		/// somewhere it isn't taken for the one noted (see Matches). Any of these is forgotten among the village's pieces by
 		/// the client that owns its generator (see LeaveOut)
 		/// </summary>
@@ -1198,13 +1198,13 @@ namespace VikingVillages
 			}
 			GameObject instance = Object.Instantiate(prefab, record.Position, record.Rotation);
 			WearNTear wear = instance.GetComponent<WearNTear>();
-			if (wear != null && FarmSupport.SettlesOnGround(prefab.name) && !FarmSupport.SettleBuiltBack(wear, out float drop))
+			if (wear != null && VillageSupport.SettlesOnGround(prefab.name) && !VillageSupport.SettleBuiltBack(wear, out float drop))
 			{
 				ZNetScene.instance.Destroy(instance);
 				LeaveOut(village, record, prefab.name, "fence or beehive over ground too far down", "nothing holding it up there and the ground " + drop.ToString("F2") + "m below its bottom, farther than a fence section or beehive is lowered");
 				return(false);
 			}
-			if (wear != null && FarmSupport.BuriedBuiltBack(wear))
+			if (wear != null && VillageSupport.BuriedBuiltBack(wear))
 			{
 				ZNetScene.instance.Destroy(instance);
 				LeaveOut(village, record, prefab.name, "wholly under the ground", "nothing holding it up there, as it would stand wholly under the ground");
@@ -1632,7 +1632,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far below where it was noted a piece can stand and still be the one noted, in meters - as far as a fence
-		/// section is lowered onto the ground (see FarmSupport.Lower), with some to spare
+		/// section is lowered onto the ground (see VillageSupport.Lower), with some to spare
 		/// </summary>
 		internal const float LoweredMost = 2.5f;
 

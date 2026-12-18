@@ -6,8 +6,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out an abandoned farm with its farmhouses in the middle and its fields and pens packed in around them, in
-	/// place of the generator scattering every room anywhere inside it
+	/// Lays out a village on an abandoned farm's ground, with its farmhouses in the middle and its fields and pens packed
+	/// in around them, in place of the generator scattering every room of the farm anywhere inside it
 	/// </summary>
 	/// <remarks>
 	/// It places the rooms the way the generator's radial camp does - as many as its widened room count, but no more
@@ -23,7 +23,7 @@ namespace VikingVillages
 	/// middle, where the bonfire goes. The game's pens, rooms with an animal spawner in them, are left out. It runs with
 	/// the generator's random numbers seeded, so a farm comes out the same each time
 	/// </remarks>
-	internal static class FarmLayout
+	internal static class VillageLayout
 	{
 		/// <summary>
 		/// How far out from the middle a farmhouse can stand, and how far out a pen has to, as shares of the fence's

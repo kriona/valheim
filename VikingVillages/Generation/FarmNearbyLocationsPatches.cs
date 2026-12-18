@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// FarmNearbyLocations)
 	/// </summary>
 	/// <remarks>
-	/// The generator tests every room and fence section it places here, and so do FarmLayout and VillageFarmhouses for
+	/// The generator tests every room and fence section it places here, and so do VillageLayout and VillageFarmhouses for
 	/// theirs. Between farms there are no locations noted, so other dungeons are left as they are
 	/// </remarks>
 	[HarmonyPatch(typeof(DungeonGenerator), nameof(DungeonGenerator.TestCollision))]

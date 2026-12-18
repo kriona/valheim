@@ -1111,8 +1111,8 @@ namespace VikingVillages
 			}
 			zdo.Set(PathsLaidKey, true);
 			zdo.Set(BridgedKey, true);
-			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)
-			FarmSupport.NoteLaid(zdo);
+			// Its pieces are put right on the ground the paths reshaped, once it's in place (see VillageSupport)
+			VillageSupport.NoteLaid(zdo);
 			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + Coords.Of(farm) + ", building " + built + " bridges over the water and " + walks + " boardwalks out to ladders, clearing " + cleared + " things off them and painting under " + floors + " floor pieces and across the insides of " + insides + " blueprint buildings, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
 		}
 

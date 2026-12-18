@@ -277,7 +277,7 @@ namespace VikingVillages
 					continue;
 				}
 				VillageNames.TryAutoName(village);
-				Timed("supporting pieces", village, () => FarmSupport.TrySupport(village));
+				Timed("supporting pieces", village, () => VillageSupport.TrySupport(village));
 				bool settled = Settled(village);
 				bool noted = VillageRecords.IsNoted(village);
 				settingUp |= (!settled || !noted);
@@ -899,7 +899,7 @@ namespace VikingVillages
 			generatedHere.Clear();
 			setUpStepAt.Clear();
 			dueWaits.Clear();
-			FarmSupport.Forget();
+			VillageSupport.Forget();
 			VillageSnow.Forget();
 			CityFood.Forget();
 			CityFields.Forget();

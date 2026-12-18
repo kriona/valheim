@@ -111,7 +111,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The plots planned for the farm being generated, as footprints, so its rooms placed after them keep clear
 		/// </summary>
-		private static readonly List<FarmLayout.Footprint> planned = new List<FarmLayout.Footprint>();
+		private static readonly List<VillageLayout.Footprint> planned = new List<VillageLayout.Footprint>();
 
 		/// <summary>
 		/// Gets half the size inside the fence of a plot with a number of beds
@@ -474,9 +474,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="footprint">The footprint</param>
 		/// <returns>True when it does</returns>
-		public static bool OverlapsPlanned(FarmLayout.Footprint footprint)
+		public static bool OverlapsPlanned(VillageLayout.Footprint footprint)
 		{
-			return(planned.Exists((FarmLayout.Footprint plot) => FarmLayout.Overlaps(footprint, plot)));
+			return(planned.Exists((VillageLayout.Footprint plot) => VillageLayout.Overlaps(footprint, plot)));
 		}
 
 		/// <summary>
@@ -569,10 +569,10 @@ namespace VikingVillages
 				return(null);
 			}
 			bool pairs = (!first.Vine && room >= 2 && left.Skip(1).Any((Crops.Crop crop) => !crop.Vine));
-			foreach (Vector3 spot in SpotsOutward(middle, plazaRadius + PlazaMargin, FarmLayout.HouseReach(reach), reach, RandomTurn))
+			foreach (Vector3 spot in SpotsOutward(middle, plazaRadius + PlazaMargin, VillageLayout.HouseReach(reach), reach, RandomTurn))
 			{
 				Vector3 point = spot;
-				point.y = FarmLayout.GroundHeight(point);
+				point.y = VillageLayout.GroundHeight(point);
 				float yaw = YawToward(point, middle);
 				for (int beds = (pairs ? 2 : 1); beds >= 1; beds--)
 				{
@@ -689,7 +689,7 @@ namespace VikingVillages
 		/// clear of it
 		/// </summary>
 		/// <param name="footprint">The ground it keeps</param>
-		internal static void Reserve(FarmLayout.Footprint footprint)
+		internal static void Reserve(VillageLayout.Footprint footprint)
 		{
 			planned.Add(footprint);
 		}
@@ -701,9 +701,9 @@ namespace VikingVillages
 		/// <param name="yaw">Which way it's turned, in degrees</param>
 		/// <param name="half">Half the ground it keeps, across and along it, in meters</param>
 		/// <returns>The footprint</returns>
-		internal static FarmLayout.Footprint Footprint(Vector3 center, float yaw, Vector2 half)
+		internal static VillageLayout.Footprint Footprint(Vector3 center, float yaw, Vector2 half)
 		{
-			return(new FarmLayout.Footprint { Center = center, Rotation = Quaternion.Euler(0f, yaw, 0f), Half = half });
+			return(new VillageLayout.Footprint { Center = center, Rotation = Quaternion.Euler(0f, yaw, 0f), Half = half });
 		}
 
 		/// <summary>
@@ -722,12 +722,12 @@ namespace VikingVillages
 		/// <returns>True when it fits</returns>
 		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius)
 		{
-			FarmLayout.Footprint footprint = Footprint(center, yaw, half);
-			if (FarmLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || FarmLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint) || FarmNearbyLocations.Crowds(footprint))
+			VillageLayout.Footprint footprint = Footprint(center, yaw, half);
+			if (VillageLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || VillageLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint) || FarmNearbyLocations.Crowds(footprint))
 			{
 				return(false);
 			}
-			if (DungeonGenerator.m_placedRooms.Exists((Room room) => room != null && FarmLayout.Overlaps(footprint, FarmLayout.RoomFootprint(room, room.transform.position, room.transform.rotation))))
+			if (DungeonGenerator.m_placedRooms.Exists((Room room) => room != null && VillageLayout.Overlaps(footprint, VillageLayout.RoomFootprint(room, room.transform.position, room.transform.rotation))))
 			{
 				return(false);
 			}
@@ -742,7 +742,7 @@ namespace VikingVillages
 					{
 						return(false);
 					}
-					float height = FarmLayout.GroundHeight(point);
+					float height = VillageLayout.GroundHeight(point);
 					low = Mathf.Min(low, height);
 					high = Mathf.Max(high, height);
 				}
