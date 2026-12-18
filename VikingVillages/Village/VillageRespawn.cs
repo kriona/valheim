@@ -644,6 +644,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many PC vikings a house of a village is home to - one for each bed of a house built from a
+		/// blueprint (see VillageBlueprints.BedsIn), and its planned number for any other (see PlannedHeads)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="house">The house</param>
+		/// <returns>How many vikings it's home to</returns>
+		internal static int HeadsFor(Village village, VillagePaths.House house)
+		{
+			return(VillageBlueprints.BedsIn(village.Zdo, house, out int beds) ? beds : PlannedHeads(house.Center));
+		}
+
+		/// <summary>
 		/// Notes in a farm's generator, as it's generated, that its houses were given their planned number of vikings
 		/// </summary>
 		/// <param name="farm">The farm's planned spot</param>
@@ -1072,7 +1084,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds up the planned numbers of vikings of the houses of a village's core, where its vikings live - its
+		/// Adds up how many vikings the houses of a village's core are home to (see HeadsFor), where its vikings live - its
 		/// farmhouses, and the houses close by them, leaving out the outposts and the houses added for players' beds,
 		/// whose vikings the beds bring (see VillageBeds)
 		/// </summary>
@@ -1085,7 +1097,7 @@ namespace VikingVillages
 			{
 				if (!VillageBeds.IsAdded(village, house))
 				{
-					heads += PlannedHeads(house.Center);
+					heads += HeadsFor(village, house);
 				}
 			}
 			return(heads);
@@ -1158,7 +1170,7 @@ namespace VikingVillages
 				// A village a player started has no house to give one until its beds bring them
 				if (zdo.IsOwner() && village.Houses.Count > 0)
 				{
-					village.Adopt(zdo, FewestClaimed(village, vikings));
+					village.Adopt(zdo, RoomiestHome(village, vikings));
 				}
 				vikings.Add(zdo);
 			}
@@ -1186,24 +1198,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the house of a village's core the fewest vikings call home, among those still standing when any are -
-		/// the vikings don't live in its outposts
+		/// Finds the house of a village's core with the most room left for a viking, among those still standing when any
+		/// are - the most it's home to (see HeadsFor) less the vikings that call it home, so a blueprint house with more
+		/// beds takes more, and of those alike the one the fewest call home. The vikings don't live in its outposts
 		/// </summary>
 		/// <param name="village">The village, with at least one house</param>
 		/// <param name="vikings">Its vikings' ZDOs</param>
 		/// <returns>The house</returns>
-		private static VillagePaths.House FewestClaimed(Village village, List<ZDO> vikings)
+		private static VillagePaths.House RoomiestHome(Village village, List<ZDO> vikings)
 		{
 			List<VillagePaths.House> standing = VillageRecords.StandingCore(village);
 			List<VillagePaths.House> homes = ((standing.Count > 0) ? standing : ((village.CoreHouses.Count > 0) ? village.CoreHouses : village.Houses));
 			VillagePaths.House best = homes[0];
+			int bestRoom = int.MinValue;
 			int bestClaims = int.MaxValue;
 			foreach (VillagePaths.House house in homes)
 			{
 				int claims = Claims(house, vikings);
-				if (claims < bestClaims)
+				int room = HeadsFor(village, house) - claims;
+				if (room > bestRoom || (room == bestRoom && claims < bestClaims))
 				{
 					best = house;
+					bestRoom = room;
 					bestClaims = claims;
 				}
 			}
@@ -1278,7 +1294,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Brings back a village's viking for its earliest waiting death once it's due, when no enemy is near and there's
-		/// a spot out of every player's sight - a new viking that calls the house the fewest vikings call home its home.
+		/// a spot out of every player's sight - a new viking that calls the house with the most room home (see
+		/// RoomiestHome).
 		/// Once enemies have held the village past EnemyPatience, the vikings due come back together instead, as soon as
 		/// they and those at home outnumber the enemies or every viking waiting is due (see GroupNeeded), so none is sent
 		/// in alone against more than it can take. A city's come by its own clock instead (see CityRespawns), and a city's
@@ -1781,9 +1798,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Spawns a PC or NPC viking of a village at a spot, never starred, calling a house of its core home - the one
-		/// given, or else the one the fewest vikings call home - as the next viking that left a village disbanded where it
-		/// stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an NPC
-		/// viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
+		/// given, or else the one with the most room (see RoomiestHome) - as the next viking that left a village disbanded
+		/// where it stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an
+		/// NPC viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
 		/// NPCVikings.NextIsNPC), or in a city its Jarl first and then its NPC vikings spread through the rest (see
 		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked to be given a ranged weapon when no viking
 		/// of the village has one, marked to start with a hammer when no viking of the village has one (see
@@ -1846,7 +1863,7 @@ namespace VikingVillages
 			}
 			// A city's viking calls its profession's building home, when the city has it (see CityHomes)
 			VillagePaths.House? cityHome = ((!chosen.HasValue && village.IsCity()) ? CityHomes.For(village, zdo, vikings) : null);
-			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : FewestClaimed(village, vikings)));
+			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : RoomiestHome(village, vikings)));
 			village.Adopt(zdo, home);
 			// A city's new viking marries one waiting for a spouse, and the candidate of the two moves in with the other
 			if (village.IsCity() && !holdWedding)
@@ -1863,10 +1880,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Brings a viking that was on the road into a village as it was - walking in from the side it came from, when no
-		/// enemy is near and there's a spot out of every player's sight, and calling the house the fewest vikings call home
-		/// its home, the same as a stray taken in. One coming home from a quest calls its own house home again, when it
-		/// still stands, and isn't new to the village - and comes back inside a village that was trapped when it left, at
-		/// the spot it left from
+		/// enemy is near and there's a spot out of every player's sight, and calling the house with the most room home
+		/// (see RoomiestHome), the same as a stray taken in. One coming home from a quest calls its own house home again,
+		/// when it still stands, and isn't new to the village - and comes back inside a village that was trapped when it
+		/// left, at the spot it left from
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
@@ -1978,7 +1995,7 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogWarning("Couldn't read a viking arriving from the road at the village at " + Coords.Of(village.Farm) + ", so a new one came in its place");
 			}
-			VillagePaths.House home = FewestClaimed(village, vikings);
+			VillagePaths.House home = RoomiestHome(village, vikings);
 			if (questHome)
 			{
 				// Noted as the village's already, so it isn't taken in as new to it

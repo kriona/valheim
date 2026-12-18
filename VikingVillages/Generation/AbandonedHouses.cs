@@ -88,7 +88,7 @@ namespace VikingVillages
 					unused.Remove(drawn);
 					int torn = TearDown(abandoned, new VillageLayout.Footprint { Center = point, Rotation = rotation, Half = built.Half }, houses, i);
 					VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(built, point, rotation, ZoneSystem.SpawnMode.Full, biome));
-					VillageBlueprints.RecordHouse(zdo, point, built.Raised, built.Gap);
+					VillageBlueprints.RecordHouse(zdo, point, built);
 					house.Center = point;
 					house.Half = built.Half;
 					house.HalfSize = Mathf.Max(built.Half.x, built.Half.y);

@@ -388,5 +388,20 @@ namespace VikingVillages.Tests
 			points.Add(new Vector3(5f, 1f, -5f));
 			Assert.Equal(new List<Vector3> { new Vector3(1f, 0f, 1f), new Vector3(5f, 1f, -5f) }, VillageBlueprints.ReadPoints(VillageBlueprints.WritePoints(points)));
 		}
+
+		/// <summary>
+		/// Checks that each blueprint house's bed count is found again by where it stands, at any height, and none for a
+		/// house standing nowhere near one noted
+		/// </summary>
+		[Fact]
+		public void FindsAHousesBeds()
+		{
+			List<Vector3> points = VillageBlueprints.ReadPoints(VillageBlueprints.WritePoints(new List<Vector3> { VillageBlueprints.BedsPoint(new Vector3(2110f, 34f, 2383f), 5), VillageBlueprints.BedsPoint(new Vector3(2093f, 31f, 2370f), 6) }));
+			Assert.True(VillageBlueprints.BedsAt(points, new Vector3(2110.4f, 40f, 2383f), out int cookhouse));
+			Assert.Equal(5, cookhouse);
+			Assert.True(VillageBlueprints.BedsAt(points, new Vector3(2093f, 0f, 2370f), out int forge));
+			Assert.Equal(6, forge);
+			Assert.False(VillageBlueprints.BedsAt(points, new Vector3(2132f, 34f, 2352f), out int _));
+		}
 	}
 }

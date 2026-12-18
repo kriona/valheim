@@ -41,6 +41,12 @@ namespace VikingVillages
 		public static readonly int HouseGroundsKey = "kriona.VikingVillages.villageBlueprintHouseGrounds".GetStableHashCode();
 
 		/// <summary>
+		/// The farm generator's ZDO key for how many beds each of its blueprint houses has, which is how many vikings it's
+		/// home to (see BedsPoint)
+		/// </summary>
+		public static readonly int HouseBedsKey = "kriona.VikingVillages.villageBlueprintHouseBeds".GetStableHashCode();
+
+		/// <summary>
 		/// The farm generator's ZDO key for the crafting stations a village built from blueprints has, by prefab and split
 		/// by commas - those of its station buildings, the only ones it gets - set only on a village built from blueprints
 		/// </summary>
@@ -1090,16 +1096,79 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, whether it's raised and how far under
-		/// its floors the ground is dug
+		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, whether it's raised, how far under its
+		/// floors the ground is dug and how many beds it has
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="center">Where the house's middle stands, at its lowest floor's height</param>
-		/// <param name="raised">Whether its design is raised (see Design.Raised)</param>
-		/// <param name="gap">How far under its floors its design has the ground dug (see Design.Gap)</param>
-		public static void RecordHouse(DungeonGenerator generator, Vector3 center, bool raised, float gap)
+		/// <param name="built">The design it's built from</param>
+		public static void RecordHouse(DungeonGenerator generator, Vector3 center, Design built)
 		{
-			RecordHouse((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, center, raised, gap);
+			RecordHouse((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, center, built);
+		}
+
+		/// <summary>
+		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot, whether it's raised, how far under its
+		/// floors the ground is dug and how many beds it has
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO, or null</param>
+		/// <param name="center">Where the house's middle stands, at its lowest floor's height</param>
+		/// <param name="built">The design it's built from</param>
+		public static void RecordHouse(ZDO zdo, Vector3 center, Design built)
+		{
+			RecordHouse(zdo, center, built.Raised, built.Gap);
+			if (zdo == null)
+			{
+				return;
+			}
+			List<Vector3> beds = ReadPoints(zdo.GetByteArray(HouseBedsKey));
+			beds.Add(BedsPoint(center, built.Beds));
+			zdo.Set(HouseBedsKey, WritePoints(beds));
+		}
+
+		/// <summary>
+		/// Packs where a blueprint house stands and how many beds it has into one point to keep in a ZDO - its middle
+		/// across the ground, with the bed count in place of its height
+		/// </summary>
+		/// <param name="center">Where the house's middle stands</param>
+		/// <param name="beds">How many beds it has</param>
+		/// <returns>The point</returns>
+		internal static Vector3 BedsPoint(Vector3 center, int beds)
+		{
+			return(new Vector3(center.x, beds, center.z));
+		}
+
+		/// <summary>
+		/// Finds how many beds a farm's house built from a blueprint has (see RecordHouse)
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="house">The house</param>
+		/// <param name="beds">Set to how many beds it has</param>
+		/// <returns>False when it wasn't built from a blueprint</returns>
+		public static bool BedsIn(ZDO zdo, VillagePaths.House house, out int beds)
+		{
+			return(BedsAt(ReadPoints((zdo != null) ? zdo.GetByteArray(HouseBedsKey) : null), house.Center, out beds));
+		}
+
+		/// <summary>
+		/// Finds the bed count noted for the blueprint house standing at a spot (see BedsPoint)
+		/// </summary>
+		/// <param name="points">The noted houses' points</param>
+		/// <param name="center">Where the house's middle stands</param>
+		/// <param name="beds">Set to how many beds it has</param>
+		/// <returns>False when no house was noted there</returns>
+		internal static bool BedsAt(List<Vector3> points, Vector3 center, out int beds)
+		{
+			foreach (Vector3 point in points)
+			{
+				if (Utils.DistanceXZ(point, center) <= MatchDistance)
+				{
+					beds = Mathf.RoundToInt(point.y);
+					return(true);
+				}
+			}
+			beds = 0;
+			return(false);
 		}
 
 		/// <summary>
@@ -1110,7 +1179,7 @@ namespace VikingVillages
 		/// <param name="center">Where the house's middle stands, at its lowest floor's height</param>
 		/// <param name="raised">Whether its design is raised (see Design.Raised)</param>
 		/// <param name="gap">How far under its floors its design has the ground dug (see Design.Gap)</param>
-		public static void RecordHouse(ZDO zdo, Vector3 center, bool raised, float gap)
+		private static void RecordHouse(ZDO zdo, Vector3 center, bool raised, float gap)
 		{
 			if (zdo == null)
 			{
