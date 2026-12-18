@@ -155,18 +155,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a spot of a city's fields is worked today - in the ready quarter, or for a harvest of the
-		/// low-food crop while the city is low on food, in a quarter beside it
+		/// Checks whether a spot of a city's fields is worked today - in the ready quarter, in any quarter while the city
+		/// is behind (see Behind), or for a harvest of the low-food crop while the city is low on food, in a quarter
+		/// beside it
 		/// </summary>
 		/// <param name="quarter">The spot's quarter</param>
 		/// <param name="ready">Today's ready quarter</param>
 		/// <param name="harvest">Whether it's a harvest rather than a planting</param>
 		/// <param name="crop">The crop grown there</param>
 		/// <param name="foodLow">Whether the city is low on food</param>
+		/// <param name="behind">Whether the city is behind and its fields are worked in any quarter</param>
 		/// <returns>True when it's worked</returns>
-		internal static bool WorkedToday(int quarter, int ready, bool harvest, string crop, bool foodLow)
+		internal static bool WorkedToday(int quarter, int ready, bool harvest, string crop, bool foodLow, bool behind)
 		{
-			if (quarter == ready)
+			if (quarter == ready || behind)
 			{
 				return(true);
 			}
@@ -363,8 +365,9 @@ namespace VikingVillages
 		/// <param name="point">The spot</param>
 		/// <param name="harvest">Whether it's a harvest rather than a planting</param>
 		/// <param name="foodLow">Whether the city is low on food</param>
+		/// <param name="behind">Whether the city is behind and its fields are worked in any quarter (see Behind)</param>
 		/// <returns>True when it's left alone</returns>
-		internal static bool LeftToday(Village village, Vector3 point, bool harvest, bool foodLow)
+		internal static bool LeftToday(Village village, Vector3 point, bool harvest, bool foodLow, bool behind)
 		{
 			int ready = ReadyToday(village);
 			if (ready < 0)
@@ -376,10 +379,48 @@ namespace VikingVillages
 				int quarter = QuarterOf(field, point);
 				if (quarter >= 0)
 				{
-					return(!WorkedToday(quarter, ready, harvest, field.Crop, foodLow));
+					return(!WorkedToday(quarter, ready, harvest, field.Crop, foodLow, behind));
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a city is behind on its fields - a spot outside today's quarter has nothing growing, one its
+		/// Farmers missed or harvested beside the quarter while food was low - so its fields are worked in any quarter
+		/// until it has caught up, today's quarter first (see WorkedToday)
+		/// </summary>
+		/// <param name="emptyQuarters">The quarter of each loaded spot with nothing growing</param>
+		/// <param name="ready">Today's ready quarter</param>
+		/// <returns>True when it's behind</returns>
+		internal static bool Behind(List<int> emptyQuarters, int ready)
+		{
+			foreach (int quarter in emptyQuarters)
+			{
+				if (quarter != ready)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a spot of a city's fields to work comes before the best found so far - one in today's quarter
+		/// first, then the nearer
+		/// </summary>
+		/// <param name="today">Whether the spot is in today's quarter</param>
+		/// <param name="distance">How far the spot is, in meters</param>
+		/// <param name="bestToday">Whether the best so far is in today's quarter</param>
+		/// <param name="bestDistance">How far the best so far is, in meters</param>
+		/// <returns>True when it comes first</returns>
+		internal static bool WorkedFirst(bool today, float distance, bool bestToday, float bestDistance)
+		{
+			if (today != bestToday)
+			{
+				return(today);
+			}
+			return(distance < bestDistance);
 		}
 
 		/// <summary>

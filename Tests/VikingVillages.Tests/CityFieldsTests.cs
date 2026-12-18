@@ -81,13 +81,53 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WorksReadyQuarter()
 		{
-			Assert.True(CityFields.WorkedToday(2, 2, false, "Onion", false));
-			Assert.False(CityFields.WorkedToday(1, 2, true, "Onion", true));
-			Assert.True(CityFields.WorkedToday(1, 2, true, "Barley", true));
-			Assert.True(CityFields.WorkedToday(3, 0, true, "Barley", true));
-			Assert.False(CityFields.WorkedToday(2, 0, true, "Barley", true));
-			Assert.False(CityFields.WorkedToday(1, 2, false, "Barley", true));
-			Assert.False(CityFields.WorkedToday(1, 2, true, "Barley", false));
+			Assert.True(CityFields.WorkedToday(2, 2, false, "Onion", false, false));
+			Assert.False(CityFields.WorkedToday(1, 2, true, "Onion", true, false));
+			Assert.True(CityFields.WorkedToday(1, 2, true, "Barley", true, false));
+			Assert.True(CityFields.WorkedToday(3, 0, true, "Barley", true, false));
+			Assert.False(CityFields.WorkedToday(2, 0, true, "Barley", true, false));
+			Assert.False(CityFields.WorkedToday(1, 2, false, "Barley", true, false));
+			Assert.False(CityFields.WorkedToday(1, 2, true, "Barley", false, false));
+		}
+
+		/// <summary>
+		/// Checks that a city that's behind works every quarter, harvests and plantings alike
+		/// </summary>
+		[Fact]
+		public void WorksEveryQuarterWhileBehind()
+		{
+			Assert.True(CityFields.WorkedToday(1, 2, false, "Onion", false, true));
+			Assert.True(CityFields.WorkedToday(0, 2, true, "Onion", false, true));
+			Assert.True(CityFields.WorkedToday(2, 0, true, "Barley", true, true));
+			Assert.True(CityFields.WorkedToday(2, 2, false, "Onion", false, true));
+		}
+
+		/// <summary>
+		/// Checks that a city is behind only with a spot with nothing growing outside today's quarter, not for those in it
+		/// </summary>
+		[Fact]
+		public void FallsBehindOnlyOutsideTodaysQuarter()
+		{
+			Assert.False(CityFields.Behind(new List<int>(), 2));
+			Assert.False(CityFields.Behind(new List<int> { 2, 2, 2 }, 2));
+			Assert.True(CityFields.Behind(new List<int> { 2, 0 }, 2));
+			Assert.True(CityFields.Behind(new List<int> { 3 }, 2));
+		}
+
+		/// <summary>
+		/// Checks that a spot of today's quarter is worked before a nearer one in another, and that otherwise the nearer
+		/// comes first
+		/// </summary>
+		[Fact]
+		public void WorksTodaysQuarterFirst()
+		{
+			Assert.True(CityFields.WorkedFirst(true, 30f, false, 5f));
+			Assert.False(CityFields.WorkedFirst(false, 5f, true, 30f));
+			Assert.True(CityFields.WorkedFirst(true, 5f, true, 30f));
+			Assert.False(CityFields.WorkedFirst(true, 30f, true, 5f));
+			Assert.True(CityFields.WorkedFirst(false, 5f, false, 30f));
+			Assert.True(CityFields.WorkedFirst(false, 5f, false, float.MaxValue));
+			Assert.True(CityFields.WorkedFirst(true, 5f, false, float.MaxValue));
 		}
 
 		/// <summary>

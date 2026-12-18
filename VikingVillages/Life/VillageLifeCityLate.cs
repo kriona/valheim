@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
 		/// Farmer starts as its work time ends with the day's plots not done, and stops once they are or its schedule has
-		/// it waking up or at work again
+		/// it waking up or at work again. Only today's quarter counts, even while the city is behind (see AnyQuarter)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -29,7 +29,7 @@ namespace VikingVillages
 				if (Time.time >= nextLateCheck)
 				{
 					nextLateCheck = Time.time + CityLateWork.CheckInterval;
-					if (!CityLateWork.KeepsLate(scheduled, FarmWorkHere(out string _)))
+					if (!CityLateWork.KeepsLate(scheduled, FarmWorkHere(out string _, true)))
 					{
 						SetWorkingLate(false);
 						Plugin.Log.LogInfo("City: " + LogName() + " stopped working late at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
@@ -45,7 +45,7 @@ namespace VikingVillages
 			{
 				return(scheduled);
 			}
-			if (!CityLateWork.StartsLate(CityProfessions.Of(zdo), CitySchedule.Activity.Work, scheduled, FarmWorkHere(out string _)))
+			if (!CityLateWork.StartsLate(CityProfessions.Of(zdo), CitySchedule.Activity.Work, scheduled, FarmWorkHere(out string _, true)))
 			{
 				return(scheduled);
 			}
