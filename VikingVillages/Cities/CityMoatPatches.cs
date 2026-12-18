@@ -34,7 +34,7 @@ namespace VikingVillages
 				__instance.m_body.position = bank;
 				__instance.transform.position = bank;
 				__instance.m_body.linearVelocity = Vector3.zero;
-				Plugin.Log.LogInfo("City: lifted " + TestLog.Label(__instance) + " out of the moat at " + Coords.Of(position) + " onto its far side at " + Coords.Of(bank));
+				Plugin.Log.LogInfo("City: lifted " + TestLog.Label(__instance) + " out of the moat at " + Coords.Of(position) + " onto its far side at " + Coords.Of(bank) + LiftNote(__instance));
 				TestLog.Count("City", "Lifted out of the moat");
 				return;
 			}
@@ -54,6 +54,25 @@ namespace VikingVillages
 				velocity.y = 0f;
 			}
 			__instance.m_body.linearVelocity = velocity;
+		}
+
+		/// <summary>
+		/// Describes for the log what a viking lifted out of the moat was doing and where its path led - its job, what
+		/// it's fighting and whether it's fleeing (see VillageLife.LogDoing), its path's next corner and where the path
+		/// goes - so a viking walking back in after the lift shows what sent it
+		/// </summary>
+		/// <param name="character">The creature lifted</param>
+		/// <returns>The description, starting " - ", or "" for a creature with no village life or AI</returns>
+		private static string LiftNote(Character character)
+		{
+			VillageLife life = character.GetComponent<VillageLife>();
+			BaseAI ai = character.GetBaseAI();
+			if (life == null || ai == null)
+			{
+				return("");
+			}
+			string corner = ((ai.m_path.Count > 0) ? "its path's next corner at " + Coords.Of(ai.m_path[0], "F1") : "no path left");
+			return(" - " + life.LogDoing() + ", " + corner + ", its last path going to " + Coords.Of(ai.m_lastFindPathTarget, "F1"));
 		}
 	}
 

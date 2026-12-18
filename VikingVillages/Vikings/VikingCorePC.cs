@@ -427,20 +427,25 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Gets the navmesh areas the PC viking's paths leave out - always the lava and the boiling sea (see
-		/// DangerousGround), a city's moat (see CityMoat), the ground stakes hit (see StakeSafety) and the ground in a
-		/// fire's flames (see NavmeshRoofs.FireArea), unless it stands in one of those three already, so it can walk out,
+		/// Gets the navmesh areas the PC viking's paths leave out - always the lava, the boiling sea (see
+		/// DangerousGround) and a city's moat (see CityMoat), the ground stakes hit (see StakeSafety) and the ground in a
+		/// fire's flames (see NavmeshRoofs.FireArea) unless it stands in one of those two already, so it can walk out,
 		/// and roofs while it keeps off them (see AvoidsRoofs)
 		/// </summary>
+		/// <remarks>
+		/// The barrier over a moat moves a viking off it at once (see CityMoatBarrierPatch), so its paths never need to
+		/// cross the moat. Where the ground past the moat lies level with its floor, a viking walking along the far side
+		/// stands beside the moat's navmesh, and letting the moat in there would send its paths across the floor
+		/// </remarks>
 		/// <returns>The areas, as a navmesh area mask</returns>
 		public int AvoidedAreas()
 		{
-			int hazards = (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea) | (1 << NavmeshRoofs.FireArea);
+			int hazards = (1 << StakeSafety.StakeArea) | (1 << NavmeshRoofs.FireArea);
 			if (ai != null)
 			{
 				hazards &= ~NavmeshRoofs.AreasUnder(transform.position, ai.m_pathAgentType, hazards);
 			}
-			return(DangerousGround.AreaMask | hazards | (AvoidsRoofs() ? (1 << NavmeshRoofs.RoofArea) : 0));
+			return(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | hazards | (AvoidsRoofs() ? (1 << NavmeshRoofs.RoofArea) : 0));
 		}
 	}
 }

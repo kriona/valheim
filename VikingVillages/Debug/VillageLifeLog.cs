@@ -1351,7 +1351,7 @@ namespace VikingVillages
 		/// at night
 		/// </summary>
 		/// <returns>The description</returns>
-		private string LogDoing()
+		internal string LogDoing()
 		{
 			StringBuilder text = new StringBuilder();
 			text.Append("job: " + ((job != null) ? job.Describe() : "none"));
