@@ -172,6 +172,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Walks the viking toward a spot until it reaches something to use there (see Reaches) - stopping to use it as
+		/// soon as it reaches it on the way, and giving up, setting moveFailed, when its walk ends without reaching it,
+		/// as one that stops by it with something in the way does
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="thing">What it uses</param>
+		/// <param name="spot">Where it walks to use it</param>
+		/// <param name="near">How near the spot it walks, in meters</param>
+		/// <returns>True once it reaches the thing, false while it walks there or once it gave up</returns>
+		internal bool WalkToReach(float dt, GameObject thing, Vector3 spot, float near)
+		{
+			if (Reaches(thing))
+			{
+				ai.StopMoving();
+				return(true);
+			}
+			if (Go(dt, spot, near, false) && !moveFailed)
+			{
+				ai.StopMoving();
+				moveFailed = true;
+				TestLog.Count("Walks ended out of reach of what they use, by job", ((job != null) ? LogJobName() : "no job"));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? LogJobName() : "no job") + ") walked to " + Coords.Of(spot, "F1") + " to use the " + Utils.GetPrefabName(thing) + " at " + Coords.Of(thing.transform.position, "F1") + " but can't reach it from there - " + DescribeReach());
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out whether the viking reaches something, for Reaches, noting how far its eyes are from it and what
 		/// stood in the way
 		/// </summary>

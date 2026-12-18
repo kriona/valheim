@@ -142,21 +142,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a cook stands where it cooks at a station - within its reach of the spot it cooks from (see
-		/// FireSafety.CookSpot), or within ArriveReach of the floor nearest a station with no fire under it, which it walks
-		/// to since the station's own middle is off the floor it walks on and its walk there stops short of it
-		/// </summary>
-		/// <param name="toSpot">How far it stands from the spot, seen from above, in meters</param>
-		/// <param name="within">How near the spot is near enough, in meters</param>
-		/// <param name="toStand">How far it stands from the floor nearest the station, seen from above, in meters</param>
-		/// <param name="standFound">Whether the station has floor near it to stand on (see CookJob.StandFor)</param>
-		/// <returns>True when it does</returns>
-		internal static bool WithinCookReach(float toSpot, float within, float toStand, bool standFound)
-		{
-			return(toSpot <= Mathf.Max(within, ArriveReach) || (standFound && toStand <= ArriveReach));
-		}
-
-		/// <summary>
 		/// Cooking at the village's cooking stations - at the one it set out for and the others at the same fire no other
 		/// viking is at, so it cooks all it can at once - putting the raw food it carries on, fetching more from the
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
@@ -426,13 +411,13 @@ namespace VikingVillages
 				{
 					FireSafety.CookSpot(target.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
-					if (StandFor(target, spot, out Vector3 stand))
+					bool there = (StandFor(target, spot, out Vector3 stand) ? life.Go(dt, stand, ArriveReach, false) : life.Go(dt, spot, within, false));
+					// A walk that ends by the station with something in the way still leaves it out of reach
+					if (there && !life.moveFailed)
 					{
-						life.Go(dt, stand, ArriveReach, false);
-					}
-					else
-					{
-						life.Go(dt, spot, within, false);
+						life.ai.StopMoving();
+						life.moveFailed = true;
+						TestLog.Count("Walks ended out of reach of what they use, by job", life.LogJobName());
 					}
 					if (life.moveFailed)
 					{
@@ -648,17 +633,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether the viking stands where it cooks at a station - near it, or at the floor nearest it for one with
-			/// no fire under it (see StandFor), and outside the flames of the fire under it (see FireSafety.CookSpot and
-			/// WithinCookReach)
+			/// Checks whether the viking reaches a station to cook at it from where it stands, the way a player does (see
+			/// Reaches)
 			/// </summary>
 			/// <param name="cooker">The station</param>
 			/// <returns>True when it does</returns>
 			private bool InReach(CookingStation cooker)
 			{
-				FireSafety.CookSpot(cooker.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
-				bool standFound = StandFor(cooker, spot, out Vector3 stand);
-				return(WithinCookReach(Utils.DistanceXZ(spot, life.transform.position), within, Utils.DistanceXZ(stand, life.transform.position), standFound));
+				return(life.Reaches(cooker.gameObject));
 			}
 
 			/// <summary>
@@ -728,7 +710,8 @@ namespace VikingVillages
 			/// Counts the viking giving up on getting to where it cooks at a station, by whether it got within GiveUpNear of
 			/// the spot, and in a test run or debug mode writes it - where the spot is and how far off the viking stopped,
 			/// the navmesh point nearest the spot and how far that is from it, and what stands within GiveUpBeside of the
-			/// spot, each with how far its bounds are from it
+			/// spot, each with how far its bounds are from it, and how far its eyes were from the station and what its reach
+			/// ray met first (see DescribeReach)
 			/// </summary>
 			/// <param name="target">The station</param>
 			/// <param name="spot">Where it cooks at the station from (see FireSafety.CookSpot)</param>
@@ -762,7 +745,7 @@ namespace VikingVillages
 					beside.Add(name + " " + Utils.DistanceXZ(collider.bounds.ClosestPoint(center), center).ToString("F2") + "m");
 				}
 				string around = ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "nothing within " + GiveUpBeside.ToString("F1") + "m of it");
-				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + Coords.Of(target.transform.position, "F1") + " alone for " + AvoidTime.ToString("F0") + "s - it got no nearer on its way there, stopping " + off.ToString("F2") + "m from where it cooks from at " + Coords.Of(spot, "F1") + ", " + mesh + ", " + around);
+				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + Coords.Of(target.transform.position, "F1") + " alone for " + AvoidTime.ToString("F0") + "s - its walk there ended out of its reach, stopping " + off.ToString("F2") + "m from where it cooks from at " + Coords.Of(spot, "F1") + ", " + mesh + ", " + around + "; " + life.DescribeReach());
 			}
 
 			/// <summary>

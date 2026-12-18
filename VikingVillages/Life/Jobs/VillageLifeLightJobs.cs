@@ -25,7 +25,8 @@ namespace VikingVillages
 		private const int LightFuelMax = 40;
 
 		/// <summary>
-		/// How near a light a viking stands to fuel it, in meters
+		/// How near a light a viking walks to fuel it, fueling it as soon as it reaches it on the way (see WalkToReach), in
+		/// meters
 		/// </summary>
 		private const float LightFuelReach = 1.5f;
 
@@ -358,9 +359,8 @@ namespace VikingVillages
 					}
 					return(false);
 				}
-				if (Utils.DistanceXZ(light.transform.position, life.transform.position) > LightFuelReach + 0.5f)
+				if (!life.WalkToReach(dt, light.gameObject, light.transform.position, LightFuelReach))
 				{
-					life.Go(dt, light.transform.position, LightFuelReach, false);
 					return(life.moveFailed);
 				}
 				life.Face(light.transform.position);

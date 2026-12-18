@@ -24,8 +24,8 @@ namespace VikingVillages
 		private const float GoalStepKeep = 15f;
 
 		/// <summary>
-		/// How near a smelter's switch the viking stands to put things in, in meters, and the seconds between each piece
-		/// it puts in
+		/// How near a smelter's switch the viking walks to put things in, using the smelter as soon as it reaches it on
+		/// the way (see WalkToReach), in meters, and the seconds between each piece it puts in
 		/// </summary>
 		private const float SmelterReach = 2f;
 		private const float FeedInterval = 0.6f;
@@ -357,9 +357,8 @@ namespace VikingVillages
 					return(emptied ? PickUpMade(dt) : EmptyOut(dt));
 				}
 				Vector3 spot = ((smelter.m_addOreSwitch != null) ? smelter.m_addOreSwitch.transform.position : smelter.transform.position);
-				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
+				if (!life.WalkToReach(dt, smelter.gameObject, spot, SmelterReach))
 				{
-					life.Go(dt, spot, SmelterReach, false);
 					return(life.moveFailed);
 				}
 				life.Face(spot);
@@ -414,9 +413,8 @@ namespace VikingVillages
 					return(false);
 				}
 				Vector3 spot = smelter.m_emptyOreSwitch.transform.position;
-				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
+				if (!life.WalkToReach(dt, smelter.gameObject, spot, SmelterReach))
 				{
-					life.Go(dt, spot, SmelterReach, false);
 					return(life.moveFailed);
 				}
 				life.Face(spot);

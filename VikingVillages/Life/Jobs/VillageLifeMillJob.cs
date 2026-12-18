@@ -483,9 +483,8 @@ namespace VikingVillages
 					return(true);
 				}
 				Vector3 spot = ((oven.m_addFuelSwitch != null) ? oven.m_addFuelSwitch.transform.position : oven.transform.position);
-				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
+				if (!life.WalkToReach(dt, oven.gameObject, spot, SmelterReach))
 				{
-					life.Go(dt, spot, SmelterReach, false);
 					return(life.moveFailed);
 				}
 				life.Face(spot);

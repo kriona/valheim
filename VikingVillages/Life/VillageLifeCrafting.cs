@@ -658,23 +658,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The height above the ground the viking looks at a crafting station from, and the height above the station's
-		/// foot it looks at, in meters (see SeesStation)
+		/// How near the spot in front of a crafting station a viking stopped by it steps on to, in meters, and for how
+		/// long it steps on before it gives up, in seconds (see StationStepGoesOn)
 		/// </summary>
-		private const float StationEyeHeight = 1.2f;
-		private const float StationLookHeight = 0.8f;
+		private const float StationStepOnReach = 0.2f;
+		private const float StationStepTime = 2f;
 
 		/// <summary>
-		/// The layers a wall between a viking and a crafting station is looked for on
+		/// When the viking started stepping on to the spot in front of the crafting station it walks to, in Time.time
+		/// seconds, or -1 while it isn't (see GoToStation)
 		/// </summary>
-		private static int stationSightMask;
+		private float stationStepSince = -1f;
 
 		/// <summary>
-		/// Walks the viking to the front of a crafting station to work at it (see StationFront) - near enough to it (see
-		/// WithinStationReach), with no wall, floor or roof between them, so it doesn't work at one from the far side of
-		/// a house's wall - leaving the station alone (see Avoid) when the walk fails or ends out of its reach or with a
-		/// wall still between them, so a station it can't get to - in a house with no navmesh inside, say - isn't walked
-		/// to again and again by one viking after another (see FindStation)
+		/// Walks the viking to the front of a crafting station to work at it (see StationFront), working at it as soon
+		/// as it can on the way (see AtStation). A walk that stops by the spot with the viking still out of reach steps
+		/// on to the spot itself for up to StationStepTime, since the game stops a walk short of its end. The station is
+		/// left alone (see Avoid) when the walk fails or ends out of its reach, so a station it can't get to - in a house
+		/// with no navmesh inside, say - isn't walked to again and again by one viking after another (see FindStation)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="station">The station</param>
@@ -683,86 +684,111 @@ namespace VikingVillages
 		private bool GoToStation(float dt, CraftingStation station)
 		{
 			Vector3 front = StationFront(station);
-			if (AtStation(station, front, out Collider _))
+			if (AtStation(station))
 			{
 				stationWalk = null;
+				stationStepSince = -1f;
 				return(true);
 			}
 			stationWalk = station;
 			stationWalkAt = Time.time;
 			// Go counts the viking there within ArriveReach of the spot, whatever reach it's given
-			if (Go(dt, front, ArriveReach, false))
+			if (!Go(dt, front, ArriveReach, false))
 			{
-				stationWalk = null;
-				Collider blocker = null;
-				if (!moveFailed && AtStation(station, front, out blocker))
-				{
-					return(true);
-				}
-				Avoid(station.GetComponent<ZNetView>());
-				LogStationNavmesh(station, StationMissWhy(moveFailed, blocker), StationMissHow(front, moveFailed, blocker));
-				moveFailed = true;
+				stationStepSince = -1f;
+				return(false);
 			}
+			if (!moveFailed && StepOnToStation(front))
+			{
+				return(false);
+			}
+			stationWalk = null;
+			stationStepSince = -1f;
+			bool near = station.InUseDistance(humanoid);
+			Reaches(station.gameObject);
+			Avoid(station.GetComponent<ZNetView>());
+			LogStationNavmesh(station, StationMissWhy(moveFailed, near, reachBlocker), StationMissHow(station, front, moveFailed, near));
+			moveFailed = true;
 			return(false);
 		}
 
 		/// <summary>
-		/// Checks whether a viking is near enough a crafting station to work at it - within CraftReach of it, or within
-		/// ArriveReach of the spot in front of it that it walks to (see GoToStation), since walking counts it there once
-		/// it's that near
+		/// Steps the viking on toward the spot in front of a crafting station once its walk has stopped by it, out of
+		/// the station's reach (see StationStepGoesOn)
 		/// </summary>
-		/// <param name="toStation">How far it stands from the station, seen from above, in meters</param>
-		/// <param name="toFront">How far it stands from the spot in front of the station, seen from above, in
-		/// meters</param>
-		/// <returns>True when it is</returns>
-		internal static bool WithinStationReach(float toStation, float toFront)
+		/// <param name="front">The spot</param>
+		/// <returns>True while it steps on, false once it's on the spot or has stepped on long enough</returns>
+		private bool StepOnToStation(Vector3 front)
 		{
-			return(toStation <= CraftReach || toFront <= ArriveReach);
-		}
-
-		/// <summary>
-		/// Checks whether the viking can work at a crafting station from where it stands - near enough to it (see
-		/// WithinStationReach) and with nothing between them (see SeesStation)
-		/// </summary>
-		/// <param name="station">The station</param>
-		/// <param name="front">The spot in front of the station it walks to</param>
-		/// <param name="blocker">Set to what stands between them when it's near enough but can't see the station, or
-		/// null</param>
-		/// <returns>True when it can</returns>
-		private bool AtStation(CraftingStation station, Vector3 front, out Collider blocker)
-		{
-			blocker = null;
-			if (!WithinStationReach(Utils.DistanceXZ(station.transform.position, transform.position), Utils.DistanceXZ(front, transform.position)))
+			if (stationStepSince < 0f)
+			{
+				stationStepSince = Time.time;
+			}
+			Vector3 way = front - transform.position;
+			way.y = 0f;
+			if (!StationStepGoesOn(way.magnitude, Time.time - stationStepSince))
 			{
 				return(false);
 			}
-			return(SeesStation(transform.position, station, out blocker));
+			ai.MoveTowards(way, false);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking stopped by the spot in front of a crafting station, out of its reach, steps on toward
+		/// the spot - while it's more than StationStepOnReach from it and has stepped on for less than StationStepTime
+		/// </summary>
+		/// <param name="toFront">How far it is from the spot, seen from above, in meters</param>
+		/// <param name="stepping">How long it has stepped on, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool StationStepGoesOn(float toFront, float stepping)
+		{
+			return(toFront > StationStepOnReach && stepping < StationStepTime);
+		}
+
+		/// <summary>
+		/// Checks whether the viking can work at a crafting station from where it stands, the way a player can - within
+		/// the station's own use distance of it (see CraftingStation.InUseDistance) and reaching it (see Reaches), so
+		/// never through a house's wall, floor or roof
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>True when it can</returns>
+		private bool AtStation(CraftingStation station)
+		{
+			return(station.InUseDistance(humanoid) && Reaches(station.gameObject));
 		}
 
 		/// <summary>
 		/// Says for the totals why a viking's walk to a crafting station failed (see GoToStation)
 		/// </summary>
 		/// <param name="walkFailed">True when its walk there gave up</param>
-		/// <param name="blocker">What stood between it and the station, or null</param>
+		/// <param name="near">Whether it stood within the station's use distance</param>
+		/// <param name="blocker">What its reach ray met first in the way, or null</param>
 		/// <returns>The words, like "stopped out of its reach"</returns>
-		private static string StationMissWhy(bool walkFailed, Collider blocker)
+		private static string StationMissWhy(bool walkFailed, bool near, Collider blocker)
 		{
 			if (walkFailed)
 			{
 				return("walk gave up");
 			}
+			if (!near)
+			{
+				return("stopped past its use distance");
+			}
 			return((blocker != null) ? "a " + BlockerName(blocker) + " between them" : "stopped out of its reach");
 		}
 
 		/// <summary>
-		/// Describes for the log how a viking's walk to a crafting station failed (see GoToStation)
+		/// Describes for the log how a viking's walk to a crafting station failed (see GoToStation) - after its last
+		/// reach check to the station
 		/// </summary>
+		/// <param name="station">The station</param>
 		/// <param name="front">The spot in front of the station it walked to</param>
 		/// <param name="walkFailed">True when its walk there gave up</param>
-		/// <param name="blocker">What stood between it and the station, or null</param>
-		/// <returns>The words, like "it reached the spot in front of it at (...), 0.4m off, with the woodwall at (...)
-		/// between them"</returns>
-		private string StationMissHow(Vector3 front, bool walkFailed, Collider blocker)
+		/// <param name="near">Whether it stood within the station's use distance</param>
+		/// <returns>The words, like "it stopped 0.4m from the spot in front of it at (...); its eyes 1.6m from it, the ray
+		/// hitting first the woodwall at (...)"</returns>
+		private string StationMissHow(CraftingStation station, Vector3 front, bool walkFailed, bool near)
 		{
 			string spot = "the spot in front of it at " + Coords.Of(front, "F1");
 			string off = Utils.DistanceXZ(front, transform.position).ToString("F1") + "m";
@@ -770,17 +796,12 @@ namespace VikingVillages
 			{
 				return("its walk to " + spot + " gave up " + off + " short of it");
 			}
-			if (blocker == null)
-			{
-				return("it stopped " + off + " from " + spot + ", out of its reach");
-			}
-			Piece piece = blocker.GetComponentInParent<Piece>();
-			Vector3 at = ((piece != null) ? piece.transform.position : blocker.bounds.center);
-			return("it reached " + spot + ", " + off + " off, with the " + BlockerName(blocker) + " at " + Coords.Of(at, "F1") + " between them");
+			string feet = (near ? "" : ", its feet " + Vector3.Distance(station.transform.position, transform.position).ToString("F1") + "m from it, past the " + station.m_useDistance.ToString("F1") + "m it's used within");
+			return("it stopped " + off + " from " + spot + feet + "; " + DescribeReach());
 		}
 
 		/// <summary>
-		/// Names what stands between a viking and a crafting station (see SeesStation)
+		/// Names what stands between a viking and what it reaches for (see Reaches)
 		/// </summary>
 		/// <param name="blocker">Its collider</param>
 		/// <returns>The prefab name of its piece, or the collider's object's name when it isn't a piece's</returns>
@@ -802,54 +823,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking standing at a spot could work at a crafting station - that no wall, floor, roof or
-		/// door stands between its eyes and the station, the way a player can only use a station they can see. The
-		/// station, its upgrades and furniture don't count, since they don't part a room
-		/// </summary>
-		/// <param name="spot">Where the viking stands</param>
-		/// <param name="station">The station</param>
-		/// <param name="blocker">Set to the collider of what stands between them, or null</param>
-		/// <returns>True when nothing stands between them</returns>
-		private static bool SeesStation(Vector3 spot, CraftingStation station, out Collider blocker)
-		{
-			blocker = null;
-			if (stationSightMask == 0)
-			{
-				stationSightMask = LayerMask.GetMask("piece", "static_solid");
-			}
-			Vector3 from = spot + Vector3.up * StationEyeHeight;
-			Vector3 to = station.transform.position + Vector3.up * StationLookHeight;
-			Vector3 line = to - from;
-			foreach (RaycastHit hit in Physics.RaycastAll(from, line.normalized, line.magnitude, stationSightMask, QueryTriggerInteraction.Ignore))
-			{
-				Piece piece = hit.collider.GetComponentInParent<Piece>();
-				if (piece == null)
-				{
-					blocker = hit.collider;
-					return(false);
-				}
-				if (piece.GetComponent<CraftingStation>() != null || piece.GetComponent<StationExtension>() != null)
-				{
-					continue;
-				}
-				if (piece.m_category == Piece.PieceCategory.BuildingWorkbench || piece.m_category == Piece.PieceCategory.BuildingStonecutter || piece.m_category == Piece.PieceCategory.DeepNorth)
-				{
-					blocker = hit.collider;
-					return(false);
-				}
-			}
-			return(true);
-		}
-
-		/// <summary>
 		/// The crafting stations whose house's navmesh has been written to the log this session (see LogStationNavmesh)
 		/// </summary>
 		private static readonly HashSet<ZDOID> stationNavmeshLogged = new HashSet<ZDOID>();
 
 		/// <summary>
-		/// Counts in the totals why a viking couldn't get to a crafting station, each time, and writes to the log, in a
-		/// test run or debug mode, the navmesh across the floor of the house the station stands in (see
-		/// VillageFurnishing.DescribeStationNavmesh) the first time this session a viking couldn't get to it - showing
+		/// Counts in the totals why a viking couldn't get to a crafting station and which station, each time, and writes
+		/// each miss to the log in a test run or debug mode - the first time this session for the station with the
+		/// navmesh across the floor of the house it stands in (see VillageFurnishing.DescribeStationNavmesh), showing
 		/// whether its house's floor has too little headroom for the navmesh or has headroom but no navmesh, like a house
 		/// too small to keep its own once its doors are shut
 		/// </summary>
@@ -860,17 +841,15 @@ namespace VikingVillages
 		private void LogStationNavmesh(CraftingStation station, string why, string how)
 		{
 			TestLog.Count("Stations out of reach, by why", why);
+			TestLog.Count("Stations out of reach, by station", Utils.GetPrefabName(station.gameObject));
 			if (!(TestLog.On || Player.m_debugMode) || village == null)
 			{
 				return;
 			}
 			ZNetView view = station.GetComponent<ZNetView>();
-			if (view == null || !view.IsValid() || !stationNavmeshLogged.Add(view.GetZDO().m_uid))
-			{
-				return;
-			}
-			TestLog.Count("Stations out of reach, by station", Utils.GetPrefabName(station.gameObject));
-			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it - " + VillageFurnishing.DescribeStationNavmesh(village, station));
+			bool first = (view != null && view.IsValid() && stationNavmeshLogged.Add(view.GetZDO().m_uid));
+			string navmesh = (first ? " - " + VillageFurnishing.DescribeStationNavmesh(village, station) : "");
+			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it" + navmesh);
 		}
 
 		/// <summary>

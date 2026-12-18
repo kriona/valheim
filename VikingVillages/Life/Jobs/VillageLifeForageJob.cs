@@ -525,9 +525,8 @@ namespace VikingVillages
 					hive = null;
 					return(false);
 				}
-				if (Utils.DistanceXZ(hive.transform.position, life.transform.position) > ChestReach)
+				if (!life.WalkToReach(dt, hive.gameObject, hive.transform.position, ChestReach))
 				{
-					life.Go(dt, hive.transform.position, ChestReach, false);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;

@@ -10,7 +10,8 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How near a fermenter the Brewer stands to use it, in meters, how far from its spout the meads it taps are
+		/// How near a fermenter the Brewer walks to use it, using it as soon as it reaches it on the way (see
+		/// WalkToReach), in meters, how far from its spout the meads it taps are
 		/// picked up, and how long it waits for them, in seconds
 		/// </summary>
 		private const float FermenterReach = 1.5f;
@@ -243,7 +244,7 @@ namespace VikingVillages
 				{
 					return(Collect(dt));
 				}
-				if (!Reach(dt, fermenter.transform.position))
+				if (!life.WalkToReach(dt, fermenter.gameObject, fermenter.transform.position, FermenterReach))
 				{
 					return(life.moveFailed ? GiveUp(fermenter.m_nview) : false);
 				}
@@ -380,21 +381,6 @@ namespace VikingVillages
 					life.PutLoot(chest, loot);
 				}
 				return(true);
-			}
-
-			/// <summary>
-			/// Walks to within FermenterReach of a spot
-			/// </summary>
-			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <param name="spot">The spot</param>
-			/// <returns>True once it's there</returns>
-			private bool Reach(float dt, Vector3 spot)
-			{
-				if (Utils.DistanceXZ(spot, life.transform.position) <= FermenterReach + 0.3f)
-				{
-					return(true);
-				}
-				return(life.Go(dt, spot, FermenterReach, false) && !life.moveFailed);
 			}
 
 			/// <summary>

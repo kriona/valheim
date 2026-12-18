@@ -881,11 +881,18 @@ namespace VikingVillages
 					}
 					fetched = true;
 				}
-				// A cauldron over a fire is worked from outside the fire's flames, the way a cooking station is
+				// A cauldron over a fire is worked from outside the fire's flames, the way a cooking station is, which can be
+				// past its use distance
 				FireSafety.CookSpot(cauldron.transform.position, life.transform.position, CraftReach, out Vector3 spot, out float within);
-				if (Utils.DistanceXZ(spot, life.transform.position) > Mathf.Max(within, ArriveReach))
+				bool atSpot = (Utils.DistanceXZ(spot, life.transform.position) <= Mathf.Max(within, ArriveReach));
+				if (!(atSpot || cauldron.InUseDistance(life.humanoid)) || !life.Reaches(cauldron.gameObject))
 				{
-					life.Go(dt, spot, within, false);
+					if (life.Go(dt, spot, within, false) && !life.moveFailed && atSpot)
+					{
+						life.ai.StopMoving();
+						life.moveFailed = true;
+						TestLog.Count("Walks ended out of reach of what they use, by job", life.LogJobName());
+					}
 					if (life.moveFailed)
 					{
 						ending = "couldn't get to its station";

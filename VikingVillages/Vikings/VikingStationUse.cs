@@ -19,7 +19,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far a station may be from a viking working at it, across the ground and up or down, in meters - a viking
-		/// works within VillageLife.CraftReach of its middle
+		/// works within the station's own use distance of its middle (see VillageLife.AtStation)
 		/// </summary>
 		private const float StationReach = 2.5f;
 		private const float StationHeight = 2f;

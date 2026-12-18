@@ -3,43 +3,11 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how near a crafting station a viking has to stand to work at it
+	/// Tests where a viking stands to work at a crafting station, and how it steps on to that spot once its walk has
+	/// stopped by it
 	/// </summary>
 	public class StationReachTests
 	{
-		/// <summary>
-		/// Checks that a viking within CraftReach of a station is near enough, wherever it stands from the spot in front
-		/// of it
-		/// </summary>
-		[Fact]
-		public void WithinCraftReachIsNearEnough()
-		{
-			Assert.True(VillageLife.WithinStationReach(1.7f, 1.5f));
-			Assert.True(VillageLife.WithinStationReach(VillageLife.CraftReach, 2.5f));
-		}
-
-		/// <summary>
-		/// Checks that a viking that walked to the spot in front of a station and stopped a meter short of it, coming at
-		/// the station head on, is near enough - up to 2 meters from the station
-		/// </summary>
-		[Fact]
-		public void StoppedByTheFrontIsNearEnough()
-		{
-			Assert.True(VillageLife.WithinStationReach(1.86f, 0.96f));
-			Assert.True(VillageLife.WithinStationReach(2f, 1f));
-		}
-
-		/// <summary>
-		/// Checks that a viking past CraftReach of a station and more than a meter from the spot in front of it isn't
-		/// near enough
-		/// </summary>
-		[Fact]
-		public void PastBothIsntNearEnough()
-		{
-			Assert.False(VillageLife.WithinStationReach(1.9f, 1.2f));
-			Assert.False(VillageLife.WithinStationReach(3f, 2f));
-		}
-
 		/// <summary>
 		/// Checks that a station with floor in front of it is worked at from the front, whether or not there's floor
 		/// behind it
@@ -73,38 +41,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a cook within 2 meters of an oven's middle is there to cook, with or without floor found near it
+		/// Checks that a viking stopped a meter short of the spot in front of a forge, 2 meters from it and past the
+		/// 1.7 meters it's used within, steps on toward the spot
 		/// </summary>
 		[Fact]
-		public void CookWithinReachOfTheOven()
+		public void StoppedShortOfTheFrontStepsOn()
 		{
-			Assert.True(VillageLife.WithinCookReach(1.9f, 2f, 5f, false));
-			Assert.True(VillageLife.WithinCookReach(2f, 2f, 0f, true));
+			Assert.True(VillageLife.StationStepGoesOn(1f, 0f));
+			Assert.True(VillageLife.StationStepGoesOn(0.5f, 1.5f));
 		}
 
 		/// <summary>
-		/// Checks that a cook who stopped by the floor nearest an oven is there to cook, though past 2 meters of its
-		/// middle - like a Baker stopping 2.17 meters from an oven whose nearest floor is 1.77 meters from it, 0.4 meters
-		/// short of that floor
+		/// Checks that a viking stops stepping on once it's on the spot in front of the station, or has stepped on for 2
+		/// seconds, so one held back from the spot gives up
 		/// </summary>
 		[Fact]
-		public void CookStoppedByTheStandIsThere()
+		public void OnTheFrontOrSteppedLongEnoughStops()
 		{
-			Assert.True(VillageLife.WithinCookReach(2.17f, 2f, 0.4f, true));
-			Assert.True(VillageLife.WithinCookReach(2.77f, 2f, 1f, true));
-		}
-
-		/// <summary>
-		/// Checks that a cook past 2 meters of a station is out of reach with no floor found near it or when it's over a
-		/// meter from that floor, and that one at a station over a fire still has to stand at its spot outside the flames
-		/// </summary>
-		[Fact]
-		public void CookPastBothIsOutOfReach()
-		{
-			Assert.False(VillageLife.WithinCookReach(2.5f, 2f, 0.4f, false));
-			Assert.False(VillageLife.WithinCookReach(3.2f, 2f, 1.3f, true));
-			Assert.True(VillageLife.WithinCookReach(0.9f, 0.5f, 0f, false));
-			Assert.False(VillageLife.WithinCookReach(1.2f, 0.5f, 0f, false));
+			Assert.False(VillageLife.StationStepGoesOn(0.2f, 0.5f));
+			Assert.False(VillageLife.StationStepGoesOn(0.8f, 2f));
 		}
 	}
 }

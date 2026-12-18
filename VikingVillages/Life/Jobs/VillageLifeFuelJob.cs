@@ -327,9 +327,8 @@ namespace VikingVillages
 				}
 				// Fuel goes on from outside the flames and the fire's no-walk zone
 				float reach = Mathf.Max(FireRing(fire, 0f) - 0.5f, FireSafety.StandOff(fire));
-				if (Utils.DistanceXZ(fire.transform.position, life.transform.position) > reach)
+				if (!life.WalkToReach(dt, fire.gameObject, fire.transform.position, reach))
 				{
-					life.Go(dt, fire.transform.position, reach, false);
 					return(life.moveFailed);
 				}
 				life.Face(fire.transform.position);
