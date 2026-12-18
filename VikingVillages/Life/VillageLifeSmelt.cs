@@ -12,7 +12,7 @@ namespace VikingVillages
 	/// <remarks>
 	/// A viking smelts the way a player does - taking the ore and fuel from the village's chests, walking to the smelter
 	/// and putting the fuel in, then the ore, a piece at a time. The smelter drops its bars beside it as it works, and
-	/// the vikings pick them up and put them away like any loot. One viking of the village smelts at a time
+	/// the vikings pick them up and put them away like any loot. One viking smelts at each smelter, which it claims
 	/// </remarks>
 	internal partial class VillageLife
 	{
@@ -149,10 +149,6 @@ namespace VikingVillages
 		/// <returns>The job, or null when none needs fuel the village has</returns>
 		private Job FindSmelterFuelWork()
 		{
-			if (OtherDoing(SmeltingKey))
-			{
-				return(null);
-			}
 			List<Container> chests = UsableChests();
 			foreach (Smelter smelter in VillageSmelters(null))
 			{
@@ -182,10 +178,6 @@ namespace VikingVillages
 		/// <returns>The job, or null when the village has no such smelter free to use, or nothing to put in it</returns>
 		private Job FindSmeltWork(ResourceSource source, int wanted)
 		{
-			if (OtherDoing(SmeltingKey))
-			{
-				return(null);
-			}
 			List<Smelter> smelters = VillageSmelters(source.Station);
 			smelters.Sort((Smelter a, Smelter b) => Vector3.Distance(a.transform.position, transform.position).CompareTo(Vector3.Distance(b.transform.position, transform.position)));
 			List<Container> chests = UsableChests();
@@ -291,11 +283,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is smelting, so no other viking of the village starts to
+			/// Sets when the viking next renews its claim on the smelter
 			/// </summary>
 			public override void Begin()
 			{
-				life.SetDoing(SmeltingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 			}
 
@@ -323,7 +314,6 @@ namespace VikingVillages
 				if (Time.time >= nextRenew)
 				{
 					nextRenew = Time.time + ClaimRenew;
-					life.SetDoing(SmeltingKey, true);
 					life.ClaimObject(smelter.m_nview);
 				}
 				if (fetching)
@@ -460,8 +450,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the smelter, carries what it didn't put in back to a chest, notes it's no longer smelting, and
-			/// has the village's goal worked out afresh
+			/// Lets go of the smelter, carries what it didn't put in back to a chest and has the village's goal worked out
+			/// afresh
 			/// </summary>
 			public override void End()
 			{
@@ -470,7 +460,6 @@ namespace VikingVillages
 					life.ReleaseObject(smelter.m_nview);
 				}
 				life.ReturnCraft();
-				life.SetDoing(SmeltingKey, false);
 				ForgetGoalStep(life.village);
 			}
 		}

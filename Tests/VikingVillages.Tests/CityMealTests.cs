@@ -4,7 +4,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
-	/// much barley or flax goes in a windmill or spinning wheel (see VillageLife.MillLoad)
+	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad
+	/// and MillLoadWorth)
 	/// </summary>
 	public class CityMealTests
 	{
@@ -73,12 +74,12 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a windmill or spinning wheel is loaded with what the chests want past what it has queued, no more
-		/// than the chests spare beyond the fields' share and no more than it has room for - a city's flour chest wanting
-		/// far more than a village's MillKeep - and never less than none
+		/// Checks that a windmill or spinning wheel is loaded with what the chests want past what the village's stations of
+		/// its kind have queued between them, no more than the chests spare beyond the fields' share and no more than it
+		/// has room for - a city's flour chest wanting far more than a village's MillKeep - and never less than none
 		/// </summary>
 		/// <param name="wanted">How many more the chests want</param>
-		/// <param name="queued">How many the station has queued</param>
+		/// <param name="queued">How many the stations of the kind have queued between them</param>
 		/// <param name="spare">How many the chests spare</param>
 		/// <param name="stationRoom">How many more the station holds</param>
 		/// <param name="expected">How many it puts in</param>
@@ -86,6 +87,9 @@ namespace VikingVillages.Tests
 		[InlineData(VillageLife.MillKeep, 0, 1000, 50, VillageLife.MillKeep)]
 		[InlineData(VillageLife.MillKeep, 15, 1000, 35, 5)]
 		[InlineData(1150, 10, 1000, 40, 40)]
+		[InlineData(1150, 300, 1000, 50, 50)]
+		[InlineData(400, 380, 1000, 50, 20)]
+		[InlineData(400, 450, 1000, 50, 0)]
 		[InlineData(1150, 0, 12, 50, 12)]
 		[InlineData(1150, 0, -30, 50, 0)]
 		[InlineData(5, 10, 1000, 40, 0)]
@@ -93,6 +97,29 @@ namespace VikingVillages.Tests
 		public void MillLoadTakesTheFewestLimit(int wanted, int queued, int spare, int stationRoom, int expected)
 		{
 			Assert.Equal(expected, VillageLife.MillLoad(wanted, queued, spare, stationRoom));
+		}
+
+		/// <summary>
+		/// Checks that a trip to a windmill or spinning wheel is worth it with a load of at least the least a trip fills,
+		/// or with all the chests want or spare, and never with nothing to put in - so a windmill nearly full isn't topped
+		/// up a few barley at a time while the chests want far more
+		/// </summary>
+		/// <param name="load">How many it would put in</param>
+		/// <param name="needed">How many the chests want and spare</param>
+		/// <param name="least">The least a trip fills</param>
+		/// <param name="expected">Whether it's worth a trip</param>
+		[Theory]
+		[InlineData(50, 1000, 25, true)]
+		[InlineData(25, 1000, 25, true)]
+		[InlineData(3, 1000, 25, false)]
+		[InlineData(24, 1000, 25, false)]
+		[InlineData(5, 5, 25, true)]
+		[InlineData(12, 12, 20, true)]
+		[InlineData(0, 0, 25, false)]
+		[InlineData(0, 1000, 25, false)]
+		public void MillLoadWorthTakesAFullEnoughLoad(int load, int needed, int least, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.MillLoadWorth(load, needed, least));
 		}
 	}
 }

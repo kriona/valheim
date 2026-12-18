@@ -156,13 +156,12 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet animals | 1 for every 6 Vikings, or part of 6 |
 | Build a beehive, make paths, feed the hens, train | 1 |
-| Smelt, grind and spin, fuel the oven | 1 between them |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
 A village's [Providers](#provide-food) take a place at hunting, foraging and tending the fields ahead of the rest: for them, only the other Providers doing it count.
 
-A cooking station, cauldron, workbench, forge, smelter or fire being stacked is held by the Viking at it, so no other Viking uses it until they're done - or 90 seconds after they stop keeping their hold on it, when they die, say. A piece to repair or rebuild, loot, wood on the ground and a tree are each worked on by one Viking at a time.
+A cooking station, cauldron, workbench, forge, smelter, windmill, spinning wheel, oven being fueled or fire being stacked is held by the Viking at it, so no other Viking uses it until they're done - or 90 seconds after they stop keeping their hold on it, when they die, say. A piece to repair or rebuild, loot, wood on the ground and a tree are each worked on by one Viking at a time.
 
 ### Leaving the Village
 
@@ -909,7 +908,7 @@ The village picks a goal every minute - first, what a destroyed piece of the vil
 3. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
 4. **Foraging:** flint or stone the goal's gear takes, or the embers drawn to the village's Eternal Pyre for the ember charges that blast gold (see [The Eternal Pyre](LOGIC.md#the-eternal-pyre)), is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging
 
-The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.
+The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking smelts at each smelter.
 
 In a city, the gear itself is made by the Smith (see [Orders for the Smith](#orders-for-the-smith)).
 
@@ -917,10 +916,10 @@ A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work tim
 
 ### Grind and Spin
 
-From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:
+From the Plains on, every 20 seconds by day, one Viking at each station:
 
 1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
-2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with
+2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, less what the windmills or spinning wheels already have in them, and put it in a piece at a time, the way they smelt. They go to the windmill or spinning wheel with room for the most, the nearest of those alike. A trip fills at least half of it, or else all the chests want - so a nearly full windmill waits rather than being topped up a few at a time. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 

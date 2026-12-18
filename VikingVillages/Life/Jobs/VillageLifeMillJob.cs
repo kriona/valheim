@@ -35,14 +35,22 @@ namespace VikingVillages
 		private float nextMillCheck;
 
 		/// <summary>
-		/// Finds work at the village's Plains stations by day, one viking at a time along with smelting - fuel for an oven
-		/// running low, then barley to grind or flax to spin while the chests want more of what they make (see MillWanted)
-		/// and hold more of it than the fields hold back for planting (see FieldHeld), as much as the station holds
+		/// The share of a windmill or spinning wheel a trip to it fills at the least, unless that's more than the chests
+		/// want or have to spare (see MillLoadWorth)
+		/// </summary>
+		private const float MillLeastShare = 0.5f;
+
+		/// <summary>
+		/// Finds work at the village's Plains stations by day, one viking at each station - fuel for an oven running low,
+		/// then barley to grind or flax to spin while the chests want more of what they make (see MillWanted) than the
+		/// village's stations of the kind already have queued, and hold more of it than the fields hold back for planting
+		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
+		/// it (see MillLoadWorth)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do at them</returns>
 		private Job FindMillWork()
 		{
-			if (Time.time < nextMillCheck || IsNight() || IsDusk() || OtherDoing(SmeltingKey))
+			if (Time.time < nextMillCheck || IsNight() || IsDusk())
 			{
 				return(null);
 			}
@@ -55,6 +63,10 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
 			mills.AddRange(VillageSmelters(SpinningWheelPrefab));
+			Smelter best = null;
+			string bestFrom = null;
+			int bestLoad = 0;
+			float bestDistance = 0f;
 			foreach (Smelter mill in mills)
 			{
 				foreach (Smelter.ItemConversion conversion in mill.m_conversion)
@@ -64,16 +76,63 @@ namespace VikingVillages
 						continue;
 					}
 					string from = conversion.m_from.gameObject.name;
-					int queued = mill.GetQueueSize();
 					int spare = Stored(from, chests) - FieldHeld(village, from);
-					int load = MillLoad(MillWanted(conversion.m_to.gameObject.name, chests), queued, spare, mill.m_maxOre - queued);
-					if (load > 0 && ClaimObject(mill.m_nview))
+					int needed = MillLoad(MillWanted(conversion.m_to.gameObject.name, chests), QueuedFor(mills, from), spare, int.MaxValue);
+					int load = Mathf.Min(needed, mill.m_maxOre - mill.GetQueueSize());
+					int least = Mathf.Max(1, Mathf.CeilToInt(mill.m_maxOre * MillLeastShare));
+					if (!MillLoadWorth(load, needed, least) || !IsFree(mill.m_nview))
 					{
-						return(new SmeltJob(this, mill, from, load, null, 0));
+						continue;
+					}
+					float distance = Vector3.Distance(mill.transform.position, transform.position);
+					if (best == null || load > bestLoad || (load == bestLoad && distance < bestDistance))
+					{
+						best = mill;
+						bestFrom = from;
+						bestLoad = load;
+						bestDistance = distance;
 					}
 				}
 			}
+			if (best != null && ClaimObject(best.m_nview))
+			{
+				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0));
+			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Counts what the village's windmills and spinning wheels that take an item have queued between them, so the
+		/// vikings filling several at once grind or spin no more than the chests want
+		/// </summary>
+		/// <param name="mills">The village's windmills and spinning wheels</param>
+		/// <param name="from">The prefab name of what goes in</param>
+		/// <returns>How many</returns>
+		private static int QueuedFor(List<Smelter> mills, string from)
+		{
+			int queued = 0;
+			foreach (Smelter mill in mills)
+			{
+				if (mill.m_conversion.Exists((Smelter.ItemConversion conversion) => conversion.m_from != null && conversion.m_from.gameObject.name == from))
+				{
+					queued += mill.GetQueueSize();
+				}
+			}
+			return(queued);
+		}
+
+		/// <summary>
+		/// Checks whether a load is worth a trip to a windmill or spinning wheel - at least the least a trip fills, or else
+		/// all the chests want or have to spare, so the vikings don't walk out to a station that's nearly full with a few
+		/// barley while another stands empty
+		/// </summary>
+		/// <param name="load">How many it would put in</param>
+		/// <param name="needed">How many the chests want ground or spun and have to spare (see MillLoad)</param>
+		/// <param name="least">The least a trip fills</param>
+		/// <returns>True when it's worth it</returns>
+		internal static bool MillLoadWorth(int load, int needed, int least)
+		{
+			return(load > 0 && (load >= least || load >= needed));
 		}
 
 		/// <summary>
@@ -99,11 +158,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much a viking puts in a windmill or spinning wheel - what the chests want more of past what the
-		/// station already has queued, no more than the chests hold beyond what the fields hold back, and no more than the
-		/// station has room for
+		/// village's stations of the kind already have queued, no more than the chests hold beyond what the fields hold
+		/// back, and no more than the station has room for
 		/// </summary>
 		/// <param name="wanted">How many more of what it makes the chests want (see MillWanted)</param>
-		/// <param name="queued">How many the station already has queued</param>
+		/// <param name="queued">How many the village's stations of the kind already have queued between them</param>
 		/// <param name="spare">How many of what it takes the chests hold beyond what the fields hold back</param>
 		/// <param name="stationRoom">How many more the station holds</param>
 		/// <returns>How many, or 0</returns>
@@ -174,11 +233,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is at the village's stations, so no other viking smelts or fuels at once
+			/// Sets when the viking next renews its claim on the oven
 			/// </summary>
 			public override void Begin()
 			{
-				life.SetDoing(SmeltingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 			}
 
@@ -205,7 +263,6 @@ namespace VikingVillages
 				if (Time.time >= nextRenew)
 				{
 					nextRenew = Time.time + ClaimRenew;
-					life.SetDoing(SmeltingKey, true);
 					life.ClaimObject(oven.m_nview);
 				}
 				if (fetching)
@@ -293,7 +350,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the oven, carries what it didn't put in back to a chest and notes it's no longer at the stations
+			/// Lets go of the oven and carries what it didn't put in back to a chest
 			/// </summary>
 			public override void End()
 			{
@@ -302,7 +359,6 @@ namespace VikingVillages
 					life.ReleaseObject(oven.m_nview);
 				}
 				life.ReturnCraft();
-				life.SetDoing(SmeltingKey, false);
 			}
 		}
 	}

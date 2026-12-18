@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to smelt or no smelter free</returns>
 		private Job FindCitySmeltWork()
 		{
-			if (village == null || !village.IsCity() || OtherDoing(SmeltingKey))
+			if (village == null || !village.IsCity())
 			{
 				return(null);
 			}

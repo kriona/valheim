@@ -113,7 +113,6 @@ namespace VikingVillages
 		private static readonly int PathingKey = "kriona.VikingVillages.vikingMakingPaths".GetStableHashCode();
 		private static readonly int ArmingKey = "kriona.VikingVillages.vikingArming".GetStableHashCode();
 		private static readonly int UpgradingKey = "kriona.VikingVillages.vikingUpgrading".GetStableHashCode();
-		private static readonly int SmeltingKey = "kriona.VikingVillages.vikingSmelting".GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, until when in ZNet time ticks it's training on the village's dummy, so only one viking trains
@@ -145,14 +144,13 @@ namespace VikingVillages
 					{ FarmingKey, 4 },
 					{ HuntingKey, 5 },
 					{ PettingKey, 6 },
-					// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one
-					// upgrades its gear and one smelts, however big the village
+					// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself and one
+					// upgrades its gear, however big the village
 					{ HiveKey, int.MaxValue },
 					{ PathingKey, int.MaxValue },
 					{ FeedingKey, int.MaxValue },
 					{ ArmingKey, int.MaxValue },
 					{ UpgradingKey, int.MaxValue },
-					{ SmeltingKey, int.MaxValue },
 					// One trains on the village's dummy at a time
 					{ TrainingKey, int.MaxValue },
 					// One fuels the village's lights, one adds a torch, one fills the fires from the chests and one keeps a
