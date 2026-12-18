@@ -2170,7 +2170,7 @@ namespace VikingVillages
 		{
 			LogUnloaded();
 			All.Remove(this);
-			StopJob();
+			StopJobFor("unloading");
 			ReleaseWork();
 			if (openChest != null)
 			{

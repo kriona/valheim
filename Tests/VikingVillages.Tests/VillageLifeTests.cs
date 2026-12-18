@@ -2048,6 +2048,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what a city's farm worker handles in a loot job is sorted by what it was and why they had it - a
+		/// farm tool however they came by it, a crop they carried in as their own harvest, and what they picked up by
+		/// whether a fight dropped it
+		/// </summary>
+		[Theory]
+		[InlineData(true, false, false, false, "farm tools")]
+		[InlineData(true, false, true, true, "farm tools")]
+		[InlineData(false, true, false, false, "its own harvest")]
+		[InlineData(false, false, false, true, "other things it carried")]
+		[InlineData(false, true, true, false, "crops lying about")]
+		[InlineData(false, false, true, false, "others' drops")]
+		[InlineData(false, true, true, true, "loot after a fight")]
+		public void SortsAFarmWorkersLoot(bool tool, bool crop, bool pickedUp, bool afterFight, string expected)
+		{
+			Assert.Equal(expected, VillageLife.FarmLootKind(tool, crop, pickedUp, afterFight));
+		}
+
+		/// <summary>
+		/// Checks that a farm worker's loot job is counted under its profession and each kind it handled once, in order,
+		/// or "nothing" when it handled nothing
+		/// </summary>
+		[Fact]
+		public void KeysAFarmWorkersLootJob()
+		{
+			Assert.Equal("Farmer: farm tools, its own harvest", VillageLife.FarmLootKey("Farmer", new List<string> { "its own harvest", "farm tools", "its own harvest" }));
+			Assert.Equal("Farm Guard: nothing", VillageLife.FarmLootKey("Farm Guard", new List<string>()));
+		}
+
+		/// <summary>
 		/// Checks that loot near what another viking is going for, seen from above, is left to that viking, and loot
 		/// farther off, or with no one going for anything, isn't
 		/// </summary>

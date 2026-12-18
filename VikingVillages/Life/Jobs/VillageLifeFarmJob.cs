@@ -2121,17 +2121,19 @@ namespace VikingVillages
 			/// Lets go of what it was after, puts the cultivator and scythe away unless it keeps them through its workday
 			/// (see KeepOrPutAway), carries what's left of what it plants with back to a chest and notes it's no longer
 			/// tending the fields - writing to the log why, when it began and planted nothing after picking a spot to plant
-			/// or with nothing done at all
+			/// or with nothing done at all, naming what it was stopped for when something else came first (see
+			/// stoppingFor)
 			/// </summary>
 			public override void End()
 			{
 				if (begun && planted == 0 && (triedPlanting || done == 0))
 				{
-					string key = (stopKey ?? "stopped for other work");
+					string stoppedFor = life.stoppingFor;
+					string key = (stopKey ?? ((stoppedFor != null) ? "stopped for " + stoppedFor : "ended with no reason noted"));
 					TestLog.Count("Farm jobs that planted nothing, by why", key);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " stops tending the fields after " + (Time.time - StartedAt).ToString("F0") + "s, planting nothing" + ((done > 0) ? " (harvested " + done + ")" : "") + " - " + (stopWhy ?? "it was stopped for other work or ended with no reason noted") + ((life.OwnTool(CultivatorPrefab) != null) ? "" : ", holding no cultivator"));
+						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " stops tending the fields after " + (Time.time - StartedAt).ToString("F0") + "s, planting nothing" + ((done > 0) ? " (harvested " + done + ")" : "") + " - " + (stopWhy ?? ((stoppedFor != null) ? "it was stopped for " + stoppedFor : "it ended with no reason noted")) + ((life.OwnTool(CultivatorPrefab) != null) ? "" : ", holding no cultivator"));
 					}
 				}
 				ReleaseHarvest();

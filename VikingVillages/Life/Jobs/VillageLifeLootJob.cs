@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
@@ -27,6 +28,68 @@ namespace VikingVillages
 		internal static bool WalkTryCounts(float setOut, float ended)
 		{
 			return(ended <= WalkTryNear || setOut - ended >= WalkTryHeadway);
+		}
+
+		/// <summary>
+		/// Sorts something a city's Farmer or Farm Guard handled in a loot job into what it was and why they had it, for
+		/// the totals (see LootJob.CountFarmLoot)
+		/// </summary>
+		/// <param name="tool">Whether it's a farm tool the Farmhouses keep (see CityTools)</param>
+		/// <param name="crop">Whether it's what a crop gives</param>
+		/// <param name="pickedUp">Whether the viking picked it up from the ground in the job, rather than carrying it in</param>
+		/// <param name="afterFight">Whether the job was clearing up after a fight</param>
+		/// <returns>The kind, like "its own harvest"</returns>
+		internal static string FarmLootKind(bool tool, bool crop, bool pickedUp, bool afterFight)
+		{
+			if (tool)
+			{
+				return("farm tools");
+			}
+			if (!pickedUp)
+			{
+				return(crop ? "its own harvest" : "other things it carried");
+			}
+			if (afterFight)
+			{
+				return("loot after a fight");
+			}
+			return(crop ? "crops lying about" : "others' drops");
+		}
+
+		/// <summary>
+		/// Puts together the key a city farm worker's loot job is counted under - its profession and the kinds of things it
+		/// handled (see FarmLootKind), each once and in order
+		/// </summary>
+		/// <param name="profession">The viking's profession, like "Farmer"</param>
+		/// <param name="kinds">The kinds of things it handled</param>
+		/// <returns>The key, like "Farmer: farm tools, its own harvest"</returns>
+		internal static string FarmLootKey(string profession, IEnumerable<string> kinds)
+		{
+			List<string> sorted = new List<string>(new HashSet<string>(kinds));
+			sorted.Sort(System.StringComparer.Ordinal);
+			return(profession + ": " + ((sorted.Count > 0) ? string.Join(", ", sorted) : "nothing"));
+		}
+
+		/// <summary>
+		/// Checks whether an item is what one of the crops gives - its yield, its seed plant's or its vine's berries
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		private static bool CropYield(string prefab)
+		{
+			foreach (Crops.Crop crop in Crops.All)
+			{
+				if (crop.VineYield == prefab)
+				{
+					return(true);
+				}
+				Crops.Growth growth = Crops.GrowthOf(crop);
+				if (growth != null && (growth.Yield == prefab || growth.SeedYield == prefab))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -91,6 +154,15 @@ namespace VikingVillages
 			private float setOut;
 
 			/// <summary>
+			/// The profession of a city's Farmer or Farm Guard while the test log is on, or null, and the prefab names of
+			/// what it picked up from the ground in the job and of everything it handled, for the totals (see
+			/// CountFarmLoot)
+			/// </summary>
+			private readonly string farmWorker;
+			private readonly HashSet<string> pickedHere = new HashSet<string>();
+			private readonly HashSet<string> handled = new HashSet<string>();
+
+			/// <summary>
 			/// Makes the job, with the loot already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -116,6 +188,14 @@ namespace VikingVillages
 				nightFood = night;
 				reach = lootReach;
 				setOut = ((target != null) ? Utils.DistanceXZ(target.transform.position, owner.transform.position) : 0f);
+				if (TestLog.On && owner.village != null && owner.village.IsCity())
+				{
+					CityProfessions.Profession profession = CityProfessions.Of(owner.nview.GetZDO());
+					if (profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.FarmGuard)
+					{
+						farmWorker = CityProfessions.Name(profession);
+					}
+				}
 			}
 
 			/// <summary>
@@ -248,6 +328,7 @@ namespace VikingVillages
 						return(false);
 					}
 					actAt = -1f;
+					NotePicked(loot);
 					life.PickUpLoot(loot, true, life.PutsAnywhere());
 					Release();
 					loot = null;
@@ -362,6 +443,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				NotePicked(loot);
 				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere()))
 				{
 					life.TakeUpGear();
@@ -391,6 +473,10 @@ namespace VikingVillages
 			/// <returns>True once it's put away, put down or dropped outside, or it's holding on to it for now</returns>
 			private bool PutAway(float dt, ItemDrop.ItemData carried)
 			{
+				if (farmWorker != null && carried.m_dropPrefab != null)
+				{
+					handled.Add(carried.m_dropPrefab.name);
+				}
 				if (dumping)
 				{
 					return(Dump(dt));
@@ -617,12 +703,50 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the loot it was after, keeping what it carries for the next time it puts loot away
+			/// Notes for the totals that a city's Farmer or Farm Guard picks up loot from the ground (see CountFarmLoot)
+			/// </summary>
+			/// <param name="view">The loot</param>
+			private void NotePicked(ZNetView view)
+			{
+				if (farmWorker == null || view == null)
+				{
+					return;
+				}
+				string prefab = Utils.GetPrefabName(view.gameObject);
+				pickedHere.Add(prefab);
+				handled.Add(prefab);
+			}
+
+			/// <summary>
+			/// Counts a city's Farmer's or Farm Guard's loot job for the totals by the kinds of things it handled (see
+			/// FarmLootKind), and each thing by its kind
+			/// </summary>
+			private void CountFarmLoot()
+			{
+				if (farmWorker == null)
+				{
+					return;
+				}
+				List<string> kinds = new List<string>();
+				foreach (string prefab in handled)
+				{
+					bool tool = (System.Array.IndexOf(CityTools.Tools, prefab) >= 0);
+					string kind = FarmLootKind(tool, !tool && CropYield(prefab), pickedHere.Contains(prefab), afterFight);
+					kinds.Add(kind);
+					TestLog.Count("City farm workers' loot, by what it was", farmWorker + ", " + kind + ": " + prefab);
+				}
+				TestLog.Count("City farm workers' loot jobs, by what they handled", FarmLootKey(farmWorker, kinds));
+			}
+
+			/// <summary>
+			/// Lets go of the loot it was after, keeping what it carries for the next time it puts loot away, and counts it
+			/// for a city's Farmer or Farm Guard (see CountFarmLoot)
 			/// </summary>
 			public override void End()
 			{
 				Release();
 				EndBusyWait("the job ended");
+				CountFarmLoot();
 			}
 		}
 	}
