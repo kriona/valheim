@@ -51,5 +51,28 @@ namespace VikingVillages.Tests
 			Assert.False(CityChores.TakesNow(CityProfessions.Profession.Chef, CitySchedule.Activity.Free, CityChores.Chore.Cook));
 			Assert.False(CityChores.TakesNow(CityProfessions.Profession.Chef, CitySchedule.Activity.WakeUp, CityChores.Chore.Cook));
 		}
+
+		/// <summary>
+		/// Checks that the Farmers and the Baker grind at the windmills but don't spin, the Weaver spins but doesn't
+		/// grind, and no other profession works either
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="station">The station's prefab name</param>
+		/// <param name="works">Whether it works there</param>
+		[Theory]
+		[InlineData("Farmer", "windmill", true)]
+		[InlineData("Baker", "windmill", true)]
+		[InlineData("Weaver", "windmill", false)]
+		[InlineData("Farmer", "piece_spinningwheel", false)]
+		[InlineData("Baker", "piece_spinningwheel", false)]
+		[InlineData("Weaver", "piece_spinningwheel", true)]
+		[InlineData("Chef", "windmill", false)]
+		[InlineData("None", "piece_spinningwheel", false)]
+		[InlineData("Farmer", "smelter", false)]
+		public void MillsOnlyAtOwnStations(string profession, string station, bool works)
+		{
+			CityProfessions.Profession who = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), profession);
+			Assert.Equal(works, CityChores.MillsAt(who, station));
+		}
 	}
 }

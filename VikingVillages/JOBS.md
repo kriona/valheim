@@ -917,7 +917,7 @@ A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work tim
 
 ### Grind and Spin
 
-From the Plains on, every 20 seconds by day, one Viking at each station:
+From the Plains on, every 20 seconds by day, one Viking at each station. In a [city](CITIES.md#farmer), only the Farmers and the Baker grind, and only the Weaver spins:
 
 1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
 2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, less what the windmills or spinning wheels already have in them, and put it in a piece at a time, the way they smelt. They go to the windmill or spinning wheel with room for the most, the nearest of those alike. A trip fills at least half of it, or else all the chests want - so a nearly full windmill waits rather than being topped up a few at a time. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with

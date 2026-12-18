@@ -110,5 +110,25 @@ namespace VikingVillages
 		{
 			return(activity == CitySchedule.Activity.Work && Takes(profession, chore));
 		}
+
+		/// <summary>
+		/// Checks whether a profession works a city's Plains station - the Farmers and the Baker grinding barley at the
+		/// windmills, the Weaver spinning flax at the spinning wheels, and none of them the other's
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="station">The station's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool MillsAt(CityProfessions.Profession profession, string station)
+		{
+			switch (station)
+			{
+				case CropUse.WindmillPrefab:
+					return(profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.Baker);
+				case VillageLife.SpinningWheelPrefab:
+					return(profession == CityProfessions.Profession.Weaver);
+				default:
+					return(false);
+			}
+		}
 	}
 }

@@ -52,7 +52,8 @@ namespace VikingVillages
 		/// then barley to grind or flax to spin while the chests want more of what they make (see MillWanted) than the
 		/// village's stations of the kind already have queued, and hold more of it than the fields hold back for planting
 		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
-		/// it (see MillTripWorth). A city's Baker counts the flour a windmill holds ground toward it too, and takes that
+		/// it (see MillTripWorth). In a city, a viking works only its profession's kind of station (see MillsAt). A
+		/// city's Baker counts the flour a windmill holds ground toward it too, and takes that
 		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob)
 		/// </summary>
 		/// <param name="flourOnly">True to look only at the windmills, for a Baker short of flour to bake with (see
@@ -72,8 +73,8 @@ namespace VikingVillages
 			}
 			bool baker = IsCityBaker();
 			List<Container> chests = UsableChests();
-			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
-			if (!flourOnly)
+			List<Smelter> mills = (MillsAt(CropUse.WindmillPrefab) ? VillageSmelters(CropUse.WindmillPrefab) : new List<Smelter>());
+			if (!flourOnly && MillsAt(SpinningWheelPrefab))
 			{
 				mills.AddRange(VillageSmelters(SpinningWheelPrefab));
 			}
@@ -121,6 +122,22 @@ namespace VikingVillages
 				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0, bestMade));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking works a kind of Plains station - any outside a city, and in a city only those of its
+		/// profession or the one it works at today (see CityChores.MillsAt)
+		/// </summary>
+		/// <param name="station">The station's prefab name</param>
+		/// <returns>True when it does</returns>
+		private bool MillsAt(string station)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			CityProfessions.Profession own = ((dayWorkTrial == CityProfessions.Profession.None) ? CityProfessions.Of(nview.GetZDO()) : CityProfessions.Profession.None);
+			return(CityChores.MillsAt(own, station) || CityChores.MillsAt(DayProfession(), station));
 		}
 
 		/// <summary>
