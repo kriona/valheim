@@ -53,8 +53,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Applies a terrain operation at a spot, unturned - in a batch the way placing it does (see TerrainOp.Awake and
-		/// TerrainComp.DoOperation), on every heightmap it reaches, leaving the saving, rebuilding and the grass to End,
-		/// and outside one, or for an operation with effects or something it spawns as it's placed, by placing it
+		/// TerrainComp.DoOperation), on every heightmap it reaches, leaving the saving and the grass to End and the
+		/// rebuilding to the end of the frame, and outside one, or for an operation with effects or something it spawns as
+		/// it's placed, by placing it
 		/// </summary>
 		/// <param name="opObject">The operation's object, as ObjectDB keeps it</param>
 		/// <param name="position">Where it's applied</param>
@@ -92,6 +93,12 @@ namespace VikingVillages
 				{
 					terrain.m_nview.ClaimOwnership();
 				}
+				// The game paints each cell starting from its color as the heightmap last drew it, unless the heightmap
+				// is waiting to be rebuilt later in the frame, when it starts from the compiler's own paint (see
+				// TerrainComp.PaintCleared). Nothing is rebuilt until the batch ends, so without the rebuild asked for
+				// first, each operation would write the colors from before the batch back over the edge of its circle,
+				// undoing the operations before it
+				terrain.m_hmap.Poke(1, paints);
 				terrain.InternalDoOperation(position, rotation, settings);
 				if (paintOnly.TryGetValue(terrain, out bool before))
 				{
