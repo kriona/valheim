@@ -53,13 +53,99 @@ namespace VikingVillages
 		private static readonly int FarmingKey = "kriona.VikingVillages.vikingFarming".GetStableHashCode();
 
 		/// <summary>
-		/// How often a viking looks for work in the fields, in seconds, how much it picks before putting it away, how
-		/// near a spot it plants from, and how often what grows in a village's fields is looked at again, in seconds
+		/// How often a viking looks for work in the fields, in seconds, how near a spot it plants from, and how often what
+		/// grows in a village's fields is looked at again, in seconds
 		/// </summary>
 		private const float FarmCheckInterval = 15f;
-		private const int FarmLoad = 40;
 		private const float PlantReach = 2f;
 		private const float FieldLookInterval = 10f;
+
+		/// <summary>
+		/// How long a viking replanting a spot it just harvested waits for the crop it picked to go, in seconds, and how
+		/// near a crop in a village's plot stands to the spot it grows on, in meters
+		/// </summary>
+		private const float ReplantSettle = 3f;
+		private const float CropOnSpot = 0.5f;
+
+		/// <summary>
+		/// Works out how many of something it plants with a viking takes from the chests as it sets out to tend the
+		/// fields - what the spots it means to plant take, less what the crops it harvests give and what it already carries
+		/// </summary>
+		/// <param name="needed">How many the spots it means to plant take, those it harvests and plants again included</param>
+		/// <param name="harvestGives">How many the crops it means to harvest give</param>
+		/// <param name="carried">How many it carries for planting</param>
+		/// <returns>How many it takes, never less than none</returns>
+		internal static int SeedsToTake(int needed, int harvestGives, int carried)
+		{
+			return(Mathf.Max(0, needed - harvestGives - carried));
+		}
+
+		/// <summary>
+		/// Finds which of some spots a point stands on - the nearest within a distance of it, seen from above
+		/// </summary>
+		/// <param name="spots">The spots</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How near the point has to be to a spot, in meters</param>
+		/// <returns>The spot's index, or -1 when none is near enough</returns>
+		internal static int NearestSpot(List<FarmPlots.Spot> spots, Vector3 point, float reach)
+		{
+			int nearest = -1;
+			float nearestDistance = reach;
+			for (int i = 0; i < spots.Count; i++)
+			{
+				float distance = Utils.DistanceXZ(spots[i].Position, point);
+				if (distance <= nearestDistance)
+				{
+					nearest = i;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Finds the spot of the village's fields a crop it harvests grows on, to plant it again right after - not a
+		/// vine's, which goes on growing, a spot the viking leaves to others (see LeavesSpot), one the Harvest Festival
+		/// leaves (see FestivalLeaves), or in a city one outside the quarter planted today (see CityFields)
+		/// </summary>
+		/// <param name="look">What was seen of the village's fields</param>
+		/// <param name="point">Where the crop stands</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>True when it plants the spot again</returns>
+		private bool ReplantSpot(FieldLook look, Vector3 point, out FarmPlots.Spot spot)
+		{
+			spot = default(FarmPlots.Spot);
+			bool found = false;
+			if (village.IsCity())
+			{
+				foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
+				{
+					Crops.Crop fieldCrop = Crops.Find(field.Crop);
+					if (CityFields.SpotAt(field, point, fieldCrop != null && fieldCrop.SeedSapling != null, out spot))
+					{
+						found = !CityFields.LeftToday(village, spot.Position, false, false);
+						break;
+					}
+				}
+			}
+			else
+			{
+				FarmPlots.Plot plot = FarmFields.PlotAt(look.Plots, point);
+				List<FarmPlots.Spot> spots = ((plot != null) ? FarmPlots.Spots(plot) : null);
+				int index = ((spots != null) ? NearestSpot(spots, point, CropOnSpot) : -1);
+				if (index >= 0)
+				{
+					spot = spots[index];
+					found = true;
+				}
+			}
+			if (!found)
+			{
+				return(false);
+			}
+			Crops.Crop crop = Crops.Find(spot.Crop);
+			return(crop != null && !crop.Vine && !LeavesSpot(spot, TendsFlaxOnly()) && !FestivalLeaves(spot.Position));
+		}
 
 		/// <summary>
 		/// How much a plant raises Farming, the way a pick does
@@ -630,16 +716,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Tending the village's fields by day - harvesting what's grown the way a player does, with a scythe taken from a
-		/// chest when one it may use holds one, each swing harvesting every crop around where it lands the way a
-		/// player's scythe does (see Swept), or else picking each by hand, the bonus from Farming included either way -
-		/// and planting each spot with nothing growing the way a player's cultivator does: taking a cultivator from a chest
-		/// and what the spot is planted with, then swinging it at the spot - tilling it first when its ground has lost its
-		/// tilling - which uses up what it's planted with and wears the cultivator down. A cultivator or scythe that breaks
-		/// is repaired at the forge before it works on, and it plants nothing while every cultivator is broken and no
-		/// station can repair one, and harvests by hand while every scythe is. What it harvests is put away as loot, and
-		/// once it's done it repairs its tools at the forge, then puts them and what's left back in a chest - all but the
-		/// tools a city's Farmer, Farm Guard or Weaver keeps through its workday (see CityTools.Keeps)
+		/// Tending the village's fields by day - setting out with the scythe, the cultivator and what it plants with (see
+		/// GetReady), then harvesting what's grown the way a player does, each swing of the scythe harvesting every crop
+		/// around where it lands the way a player's scythe does (see Swept), or else picking each by hand, the bonus from
+		/// Farming included either way, and planting each harvested spot again right after (see QueueReplant). Once
+		/// nothing's left to harvest, it plants each spot with nothing growing the way a player's cultivator does,
+		/// swinging it at the spot - tilling it first when its ground has lost its tilling - which uses up what it's
+		/// planted with, from what it carries for planting, then what it harvested, then a chest, and wears the
+		/// cultivator down. A cultivator or scythe that breaks is repaired at the forge before it works on, and it plants
+		/// nothing while every cultivator is broken and no station can repair one, and harvests by hand while every
+		/// scythe is. What it harvests is put away as loot once the planting is done or its pack is full - it repairs its
+		/// tools at the forge, then puts them and what's left back in a chest, all but the tools a city's Farmer, Farm
+		/// Guard or Weaver keeps through its workday (see CityTools.Keeps)
 		/// </summary>
 		private class FarmJob : Job
 		{
@@ -650,6 +738,27 @@ namespace VikingVillages
 			private Container chest;
 			private ItemRun cultivatorRun;
 			private readonly ToolRepair repair;
+
+			/// <summary>
+			/// Getting ready to set out (see GetReady) - whether it's ready, whether it has looked at what it needs, whether
+			/// it takes the scythe and the cultivator, whether it couldn't get a cultivator, so it only harvests, and how many
+			/// of each thing it plants with it means to carry, by prefab name, with the next of them it gets
+			/// </summary>
+			private bool ready;
+			private bool planned;
+			private bool wantsScythe;
+			private bool wantsCultivator;
+			private bool noCultivator;
+			private readonly List<KeyValuePair<string, int>> startSeeds = new List<KeyValuePair<string, int>>();
+			private int startSeed;
+
+			/// <summary>
+			/// The spots of the crops it harvested, to plant again before it harvests on (see QueueReplant), each with
+			/// when it was harvested, by Time.time, and when the spot it's planting was harvested, or -1 for a spot that
+			/// had nothing growing
+			/// </summary>
+			private readonly List<KeyValuePair<FarmPlots.Spot, float>> replants = new List<KeyValuePair<FarmPlots.Spot, float>>();
+			private float plantingHarvested = -1f;
 
 			/// <summary>
 			/// Getting and keeping the scythe it harvests with - its run to the chest holding one, its repair, whether it
@@ -664,7 +773,12 @@ namespace VikingVillages
 			private bool cultivatorFinished;
 			private bool scytheFinished;
 
+			/// <summary>
+			/// Whether it's done working the fields and repairs its tools before putting things away (see Finish), whether
+			/// its pack is too full to take what a spot is planted with, and how many harvests and plantings it has done
+			/// </summary>
 			private bool finishing;
+			private bool packFull;
 			private int done;
 			private float actAt = -1f;
 			private float hitAt = -1f;
@@ -719,8 +833,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Harvests what's grown, then plants the spots with nothing growing, until it has done FarmLoad of them,
-			/// there's nothing left to do, it's dusk or the Harvest Festival's morning in the fields is over (see
+			/// Gets ready (see GetReady), then harvests what's grown, planting each harvested spot again right after, then
+			/// plants the spots with nothing growing, until there's nothing left to do, its pack is too full to take what a
+			/// spot is planted with, it's dusk or the Harvest Festival's morning in the fields is over (see
 			/// CityFestival.FieldsEndHour) - then repairs the cultivator at the forge when it's worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
@@ -750,29 +865,196 @@ namespace VikingVillages
 					scytheRepair.Renew();
 				}
 				bool festivalOver = (life.FestivalCropsOnly() && EnvMan.instance.GetDayFraction() * 24f >= CityFestival.FieldsEndHour);
-				if (!finishing && ((IsDusk() && !late) || festivalOver || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
+				if (!finishing && ((IsDusk() && !late) || festivalOver))
 				{
 					if (IsDusk() && !late)
 					{
 						Stop("dusk", "dusk came");
 					}
-					else if (festivalOver)
+					else
 					{
 						Stop("festival's morning over", "the Harvest Festival's morning in the fields ended");
 					}
-					else if (done >= FarmLoad)
-					{
-						Stop("load done", "it did its load of " + FarmLoad);
-					}
-					finishing = true;
-					ReleaseHarvest();
-					NextSpot();
+					FinishWork();
+				}
+				if (!finishing && !ready)
+				{
+					ready = GetReady(dt);
+					return(false);
+				}
+				if (!finishing && (packFull || (harvest == null && planting == null && !PickNext())))
+				{
+					FinishWork();
 				}
 				if (finishing)
 				{
 					return(Finish(dt));
 				}
 				return((harvest != null) ? Harvest(dt) : Plant(dt));
+			}
+
+			/// <summary>
+			/// Stops working the fields, letting go of what it was harvesting or planting, to repair its tools and put
+			/// things away (see Finish)
+			/// </summary>
+			private void FinishWork()
+			{
+				finishing = true;
+				ReleaseHarvest();
+				NextSpot();
+				replants.Clear();
+			}
+
+			/// <summary>
+			/// Gets what it works the fields with before it sets out (see PlanReady) - the scythe when it harvests a crop a
+			/// scythe harvests, the cultivator when it plants a spot, and enough of what the spots it plants take, so it
+			/// isn't back and forth to the chests. Without a cultivator it can get it only harvests
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has all it gets</returns>
+			private bool GetReady(float dt)
+			{
+				if (!planned)
+				{
+					planned = true;
+					PlanReady();
+				}
+				if (wantsScythe && !byHand && life.OwnTool(ScythePrefab) == null)
+				{
+					GetScythe(dt);
+					return(false);
+				}
+				if (!wantsCultivator || noCultivator)
+				{
+					return(true);
+				}
+				if (life.OwnTool(CultivatorPrefab) == null)
+				{
+					if (GetCultivator(dt, out bool failed) && failed)
+					{
+						noCultivator = true;
+					}
+					return(false);
+				}
+				while (startSeed < startSeeds.Count)
+				{
+					KeyValuePair<string, int> seeds = startSeeds[startSeed];
+					int carried = life.CarriedCraft(seeds.Key);
+					if (carried >= seeds.Value || Fetch(dt, seeds.Key, seeds.Value - carried))
+					{
+						startSeed++;
+						chest = null;
+						actAt = -1f;
+						continue;
+					}
+					return(false);
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Works out what it gets before it sets out (see GetReady) - whether it harvests a crop a scythe harvests,
+			/// whether it plants any spot, those of the crops it harvests included (see ReplantSpot), and how many of each
+			/// thing those spots take that the crops it harvests don't give and it doesn't carry (see SeedsToTake)
+			/// </summary>
+			private void PlanReady()
+			{
+				FieldLook look = LookAtFields(life.village);
+				Dictionary<string, int> needed = new Dictionary<string, int>();
+				Dictionary<string, int> gives = new Dictionary<string, int>();
+				bool flaxOnly = life.TendsFlaxOnly();
+				foreach (FarmPlots.Spot spot in look.Empty)
+				{
+					string cost = PlantCost(spot, out int amount);
+					if (cost == null || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position))
+					{
+						continue;
+					}
+					wantsCultivator = true;
+					AddHeld(needed, cost, amount);
+				}
+				HarvestRules rules = life.RulesForHarvest(look);
+				if (rules != null)
+				{
+					foreach (Pickable pickable in LoadedPickables())
+					{
+						if (!life.Harvests(rules, pickable, out ItemDrop.ItemData _))
+						{
+							continue;
+						}
+						wantsScythe |= pickable.m_harvestable;
+						AddHeld(gives, pickable.m_itemPrefab.name, ForageAmount(pickable));
+						if (!life.ReplantSpot(look, pickable.transform.position, out FarmPlots.Spot spot))
+						{
+							continue;
+						}
+						string cost = PlantCost(spot, out int amount);
+						if (cost != null)
+						{
+							wantsCultivator = true;
+							AddHeld(needed, cost, amount);
+						}
+					}
+				}
+				wantsCultivator &= life.FieldToolReady(CultivatorPrefab, out bool _);
+				foreach (KeyValuePair<string, int> entry in needed)
+				{
+					gives.TryGetValue(entry.Key, out int given);
+					int carried = life.CarriedCraft(entry.Key);
+					int take = SeedsToTake(entry.Value, given, carried);
+					if (take > 0)
+					{
+						startSeeds.Add(new KeyValuePair<string, int>(entry.Key, carried + take));
+					}
+				}
+				TestLog.Count("Farm jobs setting out, by what they take", (wantsScythe ? "scythe, " : "") + (wantsCultivator ? "cultivator, " : "") + ((wantsCultivator && startSeeds.Count > 0) ? "seeds" : "no seeds"));
+			}
+
+			/// <summary>
+			/// Gets a cultivator - taking back one it carries for a chest (see ReclaimCarriedTool), or else from the nearest
+			/// chest holding one - noting for the log why it couldn't
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="failed">Set to true when it can't get one</param>
+			/// <returns>True once it has one, or can't get one</returns>
+			private bool GetCultivator(float dt, out bool failed)
+			{
+				failed = false;
+				if (life.OwnTool(CultivatorPrefab) != null)
+				{
+					return(true);
+				}
+				if (cultivatorRun == null)
+				{
+					if (life.ReclaimCarriedTool(CultivatorPrefab) != null)
+					{
+						return(true);
+					}
+					Container store = FieldToolChest(CultivatorPrefab);
+					if (store == null)
+					{
+						if (TestLog.On || Player.m_debugMode)
+						{
+							Stop("no cultivator", "no chest it may use holds a cultivator - the village's " + life.DescribeHolders(CultivatorPrefab));
+						}
+						failed = true;
+						return(true);
+					}
+					cultivatorChest = store;
+					cultivatorRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab, CultivatorPrefab, null, !life.village.IsCity());
+				}
+				if (cultivatorRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(CultivatorPrefab) == null)
+				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						string left = life.ChestLeftOut(cultivatorChest, out string _);
+						string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + Coords.Of(cultivatorChest.transform.position, "F1") : "its chest, now gone");
+						Stop("couldn't get the cultivator", "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
+					}
+					failed = true;
+					return(true);
+				}
+				return(life.OwnTool(CultivatorPrefab) != null);
 			}
 
 			/// <summary>
@@ -830,13 +1112,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks what to do next - the nearest thing grown to harvest, or else the nearest spot with nothing growing
-			/// that it has or can get what to plant it with, while the village has a cultivator it can plant with (see
-			/// FieldToolReady) - claiming it
+			/// Picks what to do next - the nearest spot it harvested to plant again (see PickReplant), then the nearest
+			/// thing grown to harvest, or else the nearest spot with nothing growing that it has or can get what to plant it
+			/// with, while it has or the village has a cultivator it can plant with (see FieldToolReady) - claiming it
 			/// </summary>
 			/// <returns>False when there's nothing left to do</returns>
 			private bool PickNext()
 			{
+				if (PickReplant())
+				{
+					return(true);
+				}
 				FieldLook look = LookAtFields(life.village);
 				harvest = life.FindHarvest(look);
 				if (harvest != null)
@@ -845,6 +1131,10 @@ namespace VikingVillages
 					life.ClaimWork(harvestId);
 					actAt = -1f;
 					return(true);
+				}
+				if (noCultivator)
+				{
+					return(false);
 				}
 				if (!life.FieldToolReady(CultivatorPrefab, out bool broken))
 				{
@@ -868,7 +1158,7 @@ namespace VikingVillages
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && PlantStock(cost) <= 0 && life.ChestWithCraft(cost) == null))
 					{
 						continue;
 					}
@@ -884,6 +1174,7 @@ namespace VikingVillages
 					plantingKey = key;
 					nearest = distance;
 				}
+				plantingHarvested = -1f;
 				hitAt = -1f;
 				if (planting != null)
 				{
@@ -894,6 +1185,103 @@ namespace VikingVillages
 					StopNoSpot(look);
 				}
 				return(planting != null);
+			}
+
+			/// <summary>
+			/// Notes the spot of a crop it just harvested to plant again before it harvests on (see ReplantSpot) - while it
+			/// has or may get a cultivator
+			/// </summary>
+			/// <param name="at">Where the crop stood</param>
+			private void QueueReplant(Vector3 at)
+			{
+				if (noCultivator || !life.ReplantSpot(LookAtFields(life.village), at, out FarmPlots.Spot spot))
+				{
+					return;
+				}
+				replants.Add(new KeyValuePair<FarmPlots.Spot, float>(spot, Time.time));
+			}
+
+			/// <summary>
+			/// Picks the nearest spot it harvested to plant again (see QueueReplant) that no other viking has claimed,
+			/// claiming it
+			/// </summary>
+			/// <returns>True when it picked one</returns>
+			private bool PickReplant()
+			{
+				while (replants.Count > 0)
+				{
+					int nearest = 0;
+					for (int i = 1; i < replants.Count; i++)
+					{
+						if (Utils.DistanceXZ(replants[i].Key.Position, life.transform.position) < Utils.DistanceXZ(replants[nearest].Key.Position, life.transform.position))
+						{
+							nearest = i;
+						}
+					}
+					KeyValuePair<FarmPlots.Spot, float> entry = replants[nearest];
+					replants.RemoveAt(nearest);
+					Vector3Int key = SpotKey(entry.Key);
+					if (!life.ClaimWork(key))
+					{
+						continue;
+					}
+					planting = entry.Key;
+					plantingKey = key;
+					plantingHarvested = entry.Value;
+					hitAt = -1f;
+					triedPlanting = true;
+					return(true);
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Counts how many of what a spot is planted with the viking has to plant with - what it carries for planting
+			/// and what it harvested
+			/// </summary>
+			/// <param name="cost">The prefab name of what the spot is planted with</param>
+			/// <returns>How many</returns>
+			private int PlantStock(string cost)
+			{
+				return(life.CarriedCraft(cost) + life.CarriedLootOf(cost));
+			}
+
+			/// <summary>
+			/// Uses up what a spot is planted with - from what it carries for planting first, then from what it harvested
+			/// </summary>
+			/// <param name="cost">The prefab name of what the spot is planted with</param>
+			/// <param name="amount">How many</param>
+			/// <returns>False when it has fewer, and nothing was used</returns>
+			private bool UsePlantStock(string cost, int amount)
+			{
+				if (PlantStock(cost) < amount)
+				{
+					return(false);
+				}
+				int fromCraft = Mathf.Min(amount, life.CarriedCraft(cost));
+				if (fromCraft > 0)
+				{
+					life.UseCarried(cost, fromCraft);
+				}
+				int left = amount - fromCraft;
+				if (left <= 0)
+				{
+					return(true);
+				}
+				Inventory inventory = life.humanoid.GetInventory();
+				foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == cost))
+				{
+					if (left <= 0)
+					{
+						break;
+					}
+					int used = Mathf.Min(left, item.m_stack);
+					inventory.RemoveItem(item, used);
+					left -= used;
+				}
+				FoodLedger.Out(life.village, "planted from the harvest", cost, amount - fromCraft);
+				TestLog.Count("Planted from the harvest", cost, amount - fromCraft);
+				return(true);
 			}
 
 			/// <summary>
@@ -927,7 +1315,7 @@ namespace VikingVillages
 					}
 					if (!available.TryGetValue(cost, out bool has))
 					{
-						has = (life.CarriedCraft(cost) > 0 || life.ChestWithCraft(cost) != null);
+						has = (PlantStock(cost) > 0 || life.ChestWithCraft(cost) != null);
 						available[cost] = has;
 					}
 					if (!has)
@@ -983,7 +1371,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to what it's harvesting and harvests it - with the scythe when it's a crop a scythe harvests and the
 			/// viking has or can get one (see Scythe), and otherwise by picking it by hand once it reaches it (see Reaches) -
-			/// leaving what it can't get to alone for a while
+			/// leaving what it can't get to alone for a while. Each crop's spot is planted again next (see QueueReplant)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the job goes on</returns>
@@ -1006,7 +1394,13 @@ namespace VikingVillages
 						return(false);
 					}
 					ItemDrop.ItemData gives = ItemOf(harvest.m_itemPrefab.name);
-					Picked(gives, ((gives != null) ? life.Pick(harvest, gives) : 0));
+					Vector3 at = harvest.transform.position;
+					int got = ((gives != null) ? life.Pick(harvest, gives) : 0);
+					Picked(gives, got);
+					if (got > 0)
+					{
+						QueueReplant(at);
+					}
 					done++;
 					ReleaseHarvest();
 					return(false);
@@ -1215,12 +1609,14 @@ namespace VikingVillages
 						reached |= (pickable == harvest);
 						if (rules != null && life.Harvests(rules, pickable, out ItemDrop.ItemData gives))
 						{
+							Vector3 at = pickable.transform.position;
 							int got = life.Pick(pickable, gives);
 							Picked(gives, got);
 							if (got > 0)
 							{
 								picked++;
 								done++;
+								QueueReplant(at);
 							}
 						}
 						continue;
@@ -1281,10 +1677,11 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, taking back one it
-			/// carries for a chest before going to a chest for one (see ReclaimCarriedTool), repairing the
-			/// cultivator at the forge when it's broken, then walking to the spot and swinging the cultivator at it,
-			/// tilling it first when it has lost its tilling
+			/// Plants the spot it picked - getting a cultivator first when it has none (see GetCultivator), repairing it at
+			/// the forge when it's broken, and what the spot is planted with, from what it carries for planting, then what
+			/// it harvested, then a chest - then walking to the spot and swinging the cultivator at it, tilling it first when
+			/// it has lost its tilling. A spot it just harvested waits up to ReplantSettle seconds for the crop it picked to
+			/// go
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it can't get a cultivator, or can't repair a broken one, so the job ends</returns>
@@ -1294,32 +1691,13 @@ namespace VikingVillages
 				ItemDrop.ItemData cultivator = life.OwnTool(CultivatorPrefab);
 				if (cultivator == null)
 				{
-					if (cultivatorRun == null)
+					if (noCultivator)
 					{
-						if (life.ReclaimCarriedTool(CultivatorPrefab) != null)
-						{
-							return(false);
-						}
-						Container store = FieldToolChest(CultivatorPrefab);
-						if (store == null)
-						{
-							if (TestLog.On || Player.m_debugMode)
-							{
-								Stop("no cultivator", "no chest it may use holds a cultivator - the village's " + life.DescribeHolders(CultivatorPrefab));
-							}
-							return(true);
-						}
-						cultivatorChest = store;
-						cultivatorRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab, CultivatorPrefab, null, !life.village.IsCity());
+						return(true);
 					}
-					if (cultivatorRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(CultivatorPrefab) == null)
+					if (GetCultivator(dt, out bool failed) && failed)
 					{
-						if (TestLog.On || Player.m_debugMode)
-						{
-							string left = life.ChestLeftOut(cultivatorChest, out string _);
-							string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + Coords.Of(cultivatorChest.transform.position, "F1") : "its chest, now gone");
-							Stop("couldn't get the cultivator", "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
-						}
+						noCultivator = true;
 						return(true);
 					}
 					return(false);
@@ -1337,18 +1715,31 @@ namespace VikingVillages
 				string cost = PlantCost(spot, out int amount);
 				// Something growing on ground that isn't tilled only has its ground tilled again, which takes nothing
 				bool tillOnly = FarmFields.Growing(spot);
+				// The crop it just picked from the spot is taken away by the game a moment later, on its owner
+				if (tillOnly && plantingHarvested >= 0f && Time.time - plantingHarvested < ReplantSettle)
+				{
+					life.ai.StopMoving();
+					return(false);
+				}
 				if (cost == null || (tillOnly && FarmFields.Tilled(spot.Position)))
 				{
 					NextSpot();
 					return(false);
 				}
-				if (!tillOnly && life.CarriedCraft(cost) < amount)
+				if (!tillOnly && PlantStock(cost) < amount)
 				{
-					if (Fetch(dt, cost, amount - life.CarriedCraft(cost)))
+					ItemDrop.ItemData seeds = ItemOf(cost);
+					if (seeds != null && life.CarryRoom(seeds, CarryCraft) <= 0)
+					{
+						packFull = true;
+						Stop("pack full", "its pack is too full to take the " + cost + " the " + spot.Crop + " spot at " + Coords.Of(spot.Position, "F1") + " takes");
+						return(false);
+					}
+					if (Fetch(dt, cost, amount - PlantStock(cost)))
 					{
 						if (TestLog.On || Player.m_debugMode)
 						{
-							GiveUpSpot("no chest it may use holds what the spot takes", "no chest it may use holds " + cost + ", carrying " + life.CarriedCraft(cost) + " of the " + amount + " it takes - the village's " + life.DescribeHolders(cost));
+							GiveUpSpot("no chest it may use holds what the spot takes", "no chest it may use holds " + cost + ", carrying " + PlantStock(cost) + " of the " + amount + " it takes - the village's " + life.DescribeHolders(cost));
 						}
 						NextSpot();
 					}
@@ -1371,7 +1762,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						GiveUpSpot("its walk to the spot failed", "its walk there failed, " + Utils.DistanceXZ(spot.Position, life.transform.position).ToString("F1") + "m off, carrying " + life.CarriedCraft(cost) + " " + cost);
+						GiveUpSpot("its walk to the spot failed", "its walk there failed, " + Utils.DistanceXZ(spot.Position, life.transform.position).ToString("F1") + "m off, carrying " + PlantStock(cost) + " " + cost);
 						NextSpot();
 					}
 					return(false);
@@ -1394,7 +1785,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Finishes a swing of the cultivator at a spot - tilling its ground when it has lost its tilling, so the next
 			/// swing plants it, or for a spot with something growing there already, that's all it needs; or else planting
-			/// it, using up what it's planted with - wearing the cultivator down either way, the way a player's does
+			/// it, using up what it's planted with (see UsePlantStock) - wearing the cultivator down either way, the way a
+			/// player's does
 			/// </summary>
 			/// <param name="spot">The spot</param>
 			/// <param name="cultivator">The cultivator</param>
@@ -1418,7 +1810,7 @@ namespace VikingVillages
 					}
 					return;
 				}
-				if (life.UseCarried(cost, amount) && FarmFields.Plant(spot, true) != null)
+				if (UsePlantStock(cost, amount) && FarmFields.Plant(spot, true) != null)
 				{
 					life.RaiseSkill(Skills.SkillType.Farming, PlantSkill);
 					TestLog.Count("Planted in the fields", spot.Crop + (spot.Seed ? " (for seeds)" : ""));
@@ -1483,7 +1875,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out how many of what it plants with it takes from a chest at once - as many as the spots with
-			/// nothing growing that take it, up to what's left of its load
+			/// nothing growing that take it, as much of it as fits in its pack (see TakeCraft)
 			/// </summary>
 			/// <param name="item">The item's prefab name</param>
 			/// <returns>How many</returns>
@@ -1498,7 +1890,7 @@ namespace VikingVillages
 						wanted += amount;
 					}
 				}
-				return(Mathf.Min(wanted, FarmLoad - done));
+				return(wanted);
 			}
 
 			/// <summary>
@@ -1514,6 +1906,7 @@ namespace VikingVillages
 					LookAtFields(life.village).Empty.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);
 				}
 				planting = null;
+				plantingHarvested = -1f;
 				hitAt = -1f;
 				actAt = -1f;
 				chest = null;

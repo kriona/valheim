@@ -230,6 +230,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the spot of a field a point stands on, as PlantSpots lists it - the nearest to it, for a crop standing on
+		/// one, say
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="point">The point</param>
+		/// <param name="seeds">Whether the field's crop is grown from seeds</param>
+		/// <param name="spot">Set to the spot, at the height of the field's middle</param>
+		/// <returns>False when the point is outside the field</returns>
+		internal static bool SpotAt(CityFarms.FieldRecord field, Vector3 point, bool seeds, out FarmPlots.Spot spot)
+		{
+			spot = default(FarmPlots.Spot);
+			Vector2 local = CityLayout.Turn(new Vector2(point.x - field.Center.x, point.z - field.Center.z), -field.Yaw);
+			float spacing = Mathf.Max(0.01f, field.Spacing);
+			if (Mathf.Abs(local.x) > field.Columns * spacing / 2f || Mathf.Abs(local.y) > field.Rows * spacing / 2f)
+			{
+				return(false);
+			}
+			float startX = -(field.Columns - 1) * field.Spacing / 2f;
+			float startZ = -(field.Rows - 1) * field.Spacing / 2f;
+			int column = Mathf.Clamp(Mathf.RoundToInt((local.x - startX) / spacing), 0, field.Columns - 1);
+			int row = Mathf.Clamp(Mathf.RoundToInt((local.y - startZ) / spacing), 0, field.Rows - 1);
+			Vector2 turned = CityLayout.Turn(new Vector2(startX + column * field.Spacing, startZ + row * field.Spacing), field.Yaw);
+			spot = new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(column, row) };
+			return(true);
+		}
+
+		/// <summary>
 		/// Counts the spots with no crop on them, growing or grown - none within a distance of the spot, seen from above
 		/// </summary>
 		/// <param name="spots">The spots</param>

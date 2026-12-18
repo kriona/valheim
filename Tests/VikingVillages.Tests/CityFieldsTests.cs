@@ -216,5 +216,26 @@ namespace VikingVillages.Tests
 			Assert.True(CityFields.FenceReach(field, field.Center + new Vector3(5.9f, 0f, 0f)) > 0f);
 			Assert.Equal(0f, CityFields.FenceReach(field, field.Center + new Vector3(0f, 0f, 5.9f)));
 		}
+
+		/// <summary>
+		/// Checks that a crop standing near a spot of a field finds that spot, seed spots included, as PlantSpots lists
+		/// them, and that a point outside the field finds none
+		/// </summary>
+		[Fact]
+		public void FindsTheSpotACropStandsOn()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = 90f, Crop = "Onion", Columns = 4, Rows = 10, Spacing = 1.5f };
+			for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
+			{
+				foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, quarter, true))
+				{
+					Assert.True(CityFields.SpotAt(field, spot.Position + new Vector3(0.3f, 5f, -0.2f), true, out FarmPlots.Spot found));
+					Assert.Equal(0f, Vector3.Distance(spot.Position, found.Position), 3);
+					Assert.Equal(spot.Seed, found.Seed);
+					Assert.Equal("Onion", found.Crop);
+				}
+			}
+			Assert.False(CityFields.SpotAt(field, field.Center + new Vector3(20f, 0f, 0f), true, out FarmPlots.Spot _));
+		}
 	}
 }

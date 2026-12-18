@@ -91,5 +91,37 @@ namespace VikingVillages.Tests
 			VillageLife.CountHeld(held, new List<FarmPlots.Spot>(), GrowthOf);
 			Assert.Empty(held);
 		}
+
+		/// <summary>
+		/// Checks that a viking setting out to tend the fields takes from the chests only what the spots it plants take
+		/// beyond what its harvest gives and what it carries, never less than none
+		/// </summary>
+		[Fact]
+		public void TakesOnlyTheSeedsTheHarvestDoesNotGive()
+		{
+			Assert.Equal(5, VillageLife.SeedsToTake(10, 3, 2));
+			Assert.Equal(10, VillageLife.SeedsToTake(10, 0, 0));
+			Assert.Equal(0, VillageLife.SeedsToTake(4, 0, 4));
+			Assert.Equal(0, VillageLife.SeedsToTake(2, 5, 0));
+			Assert.Equal(0, VillageLife.SeedsToTake(0, 0, 0));
+		}
+
+		/// <summary>
+		/// Checks that a crop is matched to the nearest spot within reach of it, seen from above, and to none farther
+		/// </summary>
+		[Fact]
+		public void FindsTheSpotNearestACrop()
+		{
+			List<FarmPlots.Spot> spots = new List<FarmPlots.Spot>
+			{
+				new FarmPlots.Spot { Position = new Vector3(0f, 0f, 0f), Crop = "Carrot" },
+				new FarmPlots.Spot { Position = new Vector3(1f, 0f, 0f), Crop = "Carrot", Seed = true },
+				new FarmPlots.Spot { Position = new Vector3(2f, 0f, 0f), Crop = "Carrot" }
+			};
+			Assert.Equal(1, VillageLife.NearestSpot(spots, new Vector3(1.2f, 3f, 0.1f), 0.5f));
+			Assert.Equal(0, VillageLife.NearestSpot(spots, new Vector3(-0.3f, 0f, 0f), 0.5f));
+			Assert.Equal(-1, VillageLife.NearestSpot(spots, new Vector3(0.5f, 0f, 0.6f), 0.5f));
+			Assert.Equal(-1, VillageLife.NearestSpot(new List<FarmPlots.Spot>(), Vector3.zero, 0.5f));
+		}
 	}
 }
