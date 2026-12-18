@@ -466,6 +466,7 @@ namespace VikingVillages
 					if (folder == VillagesFolder)
 					{
 						PlaceInFolders(design, path.Substring((ResourcePrefix + folder + "/").Length));
+						StandOnBlockFloor(design);
 						StandRaised(design);
 					}
 					loaded.Add(design);
@@ -477,6 +478,36 @@ namespace VikingVillages
 			}
 			Plugin.Log.LogInfo("Read " + loaded.Count + " blueprints from " + ResourcePrefix + folder);
 			return(loaded);
+		}
+
+		/// <summary>
+		/// Stands a village design whose lowest floor is a block floor, like a Plains house's stone floor, on that floor's
+		/// underside rather than its middle (see BlueprintPlan.BlockFloorDepth), so it sits on the ground the way it was
+		/// built, with the ground meeting the floor's foot and the pieces around it, like its steps up to the door
+		/// </summary>
+		/// <param name="design">The design, laid out with its lowest floor at 0</param>
+		internal static void StandOnBlockFloor(Design design)
+		{
+			Part lowest = null;
+			foreach (Part part in design.Parts)
+			{
+				if (BlueprintPlan.IsFloor(part.Prefab) && (lowest == null || part.Position.y < lowest.Position.y))
+				{
+					lowest = part;
+				}
+			}
+			float depth = ((lowest != null) ? BlueprintPlan.BlockFloorDepth(lowest.Prefab) : 0f);
+			if (depth <= 0f)
+			{
+				return;
+			}
+			float lowestPiece = float.MaxValue;
+			foreach (Part part in design.Parts)
+			{
+				part.Position.y += depth;
+				lowestPiece = Mathf.Min(lowestPiece, part.Position.y);
+			}
+			design.Gap = BlueprintPlan.GroundGap(0f, lowestPiece);
 		}
 
 		/// <summary>

@@ -540,6 +540,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The block floor's prefab, a meter thick with its spot at its middle (see BlockFloorDepth)
+		/// </summary>
+		private const string BlockFloorPrefab = "stone_floor_2x2";
+
+		/// <summary>
+		/// Gets how far a floor's underside stands below its spot, by its prefab's name - half a meter for a stone floor,
+		/// a block that stands on the ground the way a player builds it, and 0 for any other floor, whose spot is its top,
+		/// which the ground comes up flush with
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>The depth, in meters</returns>
+		internal static float BlockFloorDepth(string prefab)
+		{
+			return(string.Equals(prefab, BlockFloorPrefab, System.StringComparison.OrdinalIgnoreCase) ? 0.5f : 0f);
+		}
+
+		/// <summary>
 		/// Gets half the width of a floor piece, by its prefab's name - 1x1 floors are a meter across, and the rest two
 		/// </summary>
 		/// <param name="prefab">The prefab's name</param>

@@ -51,14 +51,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A ground floor of a village's blueprint building - the space its solid colliders take up, the colliders, the
-		/// building it's in, and for a building that keeps room under its floors, like a Mountains house clear of the
-		/// snow, whether it does and the height the ground under it is dug to (see VillageBlueprints.HouseGround)
+		/// building it's in, the height the ground around it meets it at, and for a building that keeps room under its
+		/// floors, like a Mountains house clear of the snow, whether it does and the height the ground under it is dug to
+		/// (see VillageBlueprints.HouseGround)
 		/// </summary>
 		internal class GroundFloor
 		{
 			public Bounds Bounds;
 			public List<Collider> Colliders;
 			public House House;
+			public float Level;
 			public bool RoomUnder;
 			public float Under;
 
@@ -97,7 +99,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A door of a village's blueprint building that opens from a ground floor to the outside - the middle of its
-		/// doorway, at the height of the floor's top, and which way is out, across the ground
+		/// doorway, at the height the ground meets the floor at (see GroundFloor.Level), and which way is out, across the
+		/// ground
 		/// </summary>
 		internal struct FloorDoor
 		{
@@ -171,7 +174,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null), House = house, RoomUnder = roomUnder, Under = under });
+					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null), House = house, Level = FloorLevel(Utils.GetPrefabName(blocker.View.gameObject), bounds.min.y, bounds.max.y), RoomUnder = roomUnder, Under = under });
 				}
 				foreach (int index in BlueprintPlan.GroundFloors(found.ConvertAll((GroundFloor floor) => floor.Bounds.min.y)))
 				{
@@ -179,6 +182,20 @@ namespace VikingVillages
 				}
 			}
 			return(floors);
+		}
+
+		/// <summary>
+		/// Works out the height the ground around a ground floor meets it at - GroundIntoFloor up its underside for a
+		/// block floor, like a stone floor standing on the ground (see BlueprintPlan.BlockFloorDepth), and its top for any
+		/// other floor, so the ground comes up flush with it
+		/// </summary>
+		/// <param name="prefab">The floor's prefab's name</param>
+		/// <param name="bottom">The height of its underside</param>
+		/// <param name="top">The height of its top</param>
+		/// <returns>The height</returns>
+		internal static float FloorLevel(string prefab, float bottom, float top)
+		{
+			return((BlueprintPlan.BlockFloorDepth(prefab) > 0f) ? Mathf.Min(bottom + GroundIntoFloor, top) : top);
 		}
 
 		/// <summary>
@@ -237,12 +254,14 @@ namespace VikingVillages
 				}
 				Vector3 middle = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
 				float top = float.NaN;
+				float level = float.NaN;
 				foreach (GroundFloor floor in floors)
 				{
 					float gap = Mathf.Abs(floor.Bounds.max.y - middle.y);
 					if (gap <= DoorFloorGap && floor.Near(middle, FloorLevelMargin) && floor.Outside(middle) <= FloorLevelMargin && (float.IsNaN(top) || gap < Mathf.Abs(top - middle.y)))
 					{
 						top = floor.Bounds.max.y;
+						level = floor.Level;
 					}
 				}
 				Vector3 axis = blocker.View.transform.forward;
@@ -259,7 +278,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				doors.Add(new FloorDoor { Position = new Vector3(middle.x, top, middle.z), Out = (front ? -axis : axis) });
+				doors.Add(new FloorDoor { Position = new Vector3(middle.x, level, middle.z), Out = (front ? -axis : axis) });
 			}
 			return(doors);
 		}

@@ -330,7 +330,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Reads one of the village designs from the DLL, stood the way it's built (see VillageBlueprints.StandRaised)
+		/// Reads one of the village designs from the DLL, stood the way it's built (see VillageBlueprints.StandOnBlockFloor
+		/// and VillageBlueprints.StandRaised)
 		/// </summary>
 		/// <param name="name">Its file name, without the extension</param>
 		/// <returns>The design</returns>
@@ -341,6 +342,7 @@ namespace VikingVillages.Tests
 				if (resource.Replace('\\', '/').EndsWith("/" + name + ".blueprint"))
 				{
 					VillageBlueprints.Design design = VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(resource));
+					VillageBlueprints.StandOnBlockFloor(design);
 					VillageBlueprints.StandRaised(design);
 					return(design);
 				}
@@ -369,6 +371,37 @@ namespace VikingVillages.Tests
 			float lowestPiece = design.Parts.Min((VillageBlueprints.Part part) => part.Position.y);
 			float lowestFloor = design.Parts.Where((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab)).Min((VillageBlueprints.Part part) => part.Position.y);
 			Assert.Equal(0f, (raised ? lowestPiece : lowestFloor), 3);
+		}
+
+		/// <summary>
+		/// Checks that the Plains designs, on stone floors with steps up to the door, stand with their floors' undersides
+		/// and their steps on the ground, with no ground dug under their floors, while the Mountains' wood floors stand
+		/// with the ground at their top and dug under them
+		/// </summary>
+		[Theory]
+		[InlineData("Plains_House_A_1", 0f, 0f)]
+		[InlineData("Plains_Cookhouse_A_1", 0f, 0f)]
+		[InlineData("Plains_Forge_A_1", 0f, 0f)]
+		[InlineData("Plains_Workbench_A_1", 0f, 0f)]
+		[InlineData("Mountains_House_A_1", -0.5f, 0.5f)]
+		public void StandsStoneFloorsOnTheGround(string name, float lowestPiece, float gap)
+		{
+			VillageBlueprints.Design design = VillageDesign(name);
+			Assert.False(design.Raised);
+			Assert.Equal(lowestPiece, design.Parts.Min((VillageBlueprints.Part part) => part.Position.y), 3);
+			Assert.Equal(gap, design.Gap, 3);
+		}
+
+		/// <summary>
+		/// Checks that the ground meets a stone floor just up its underside, and any other floor at its top
+		/// </summary>
+		[Fact]
+		public void GroundMeetsAStoneFloorsFoot()
+		{
+			Assert.Equal(30.1f, VillagePaths.FloorLevel("stone_floor_2x2", 30f, 31f), 3);
+			Assert.Equal(31f, VillagePaths.FloorLevel("wood_floor", 30.5f, 31f), 3);
+			Assert.Equal(0.5f, BlueprintPlan.BlockFloorDepth("stone_floor_2x2"), 3);
+			Assert.Equal(0f, BlueprintPlan.BlockFloorDepth("wood_floor_1x1"), 3);
 		}
 
 		/// <summary>

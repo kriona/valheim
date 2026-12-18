@@ -487,10 +487,11 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Fits the ground around a village's blueprint buildings to their ground floors - level with a floor's top out
-			/// to FloorLevelMargin past its edge, the lowest floor's where two meet, and anywhere else inside a building's
-			/// walls level with its nearest ground floor (see InsideLevel), in front of each door to the outside
-			/// climbing or dropping to its floor no steeper than DoorRampSlope (see FittedToDoor), and past those banking
+			/// Fits the ground around a village's blueprint buildings to their ground floors - level with where the ground
+			/// meets a floor (see GroundFloor.Level) out to FloorLevelMargin past its edge, the lowest floor's where two
+			/// meet, and anywhere else inside a building's walls level with its nearest ground floor's top (see
+			/// InsideLevel), in front of each door to the outside climbing or dropping to its floor no steeper than
+			/// DoorRampSlope (see FittedToDoor), and past those banking
 			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor), with the creases where those start and
 			/// stop rounded off (see SoftenCreases). The ground under the floors is left to
 			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
@@ -529,7 +530,7 @@ namespace VikingVillages
 						under = (outside[f] <= UnderTolerance);
 						if (outside[f] <= FloorLevelMargin)
 						{
-							level = Mathf.Min(level, floors[f].Bounds.max.y);
+							level = Mathf.Min(level, floors[f].Level);
 						}
 					}
 					if (under)
@@ -564,7 +565,7 @@ namespace VikingVillages
 						{
 							if (outside[f] < bankReach)
 							{
-								height = FittedToFloor(height, floors[f].Bounds.max.y, outside[f]);
+								height = FittedToFloor(height, floors[f].Level, outside[f]);
 							}
 						}
 					}
