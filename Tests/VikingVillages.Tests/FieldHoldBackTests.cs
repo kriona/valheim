@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests what a village holds back in its chests to plant its fields with (see VillageLife.CountHeld and SpotCost)
+	/// </summary>
+	public class FieldHoldBackTests
+	{
+		/// <summary>
+		/// How carrots grow - from carrot seeds, with a seed spot growing seeds from a carrot
+		/// </summary>
+		private static readonly Crops.Growth Carrots = new Crops.Growth { Cost = "CarrotSeeds", CostAmount = 1, SeedCost = "Carrot", SeedCostAmount = 1 };
+
+		/// <summary>
+		/// How barley grows - from barley itself, with no seed spots
+		/// </summary>
+		private static readonly Crops.Growth Barley = new Crops.Growth { Cost = "Barley", CostAmount = 1 };
+
+		/// <summary>
+		/// Looks up the tests' crops by name
+		/// </summary>
+		/// <param name="crop">The crop's name</param>
+		/// <returns>How it grows, or null for one the tests don't know</returns>
+		private static Crops.Growth GrowthOf(string crop)
+		{
+			switch (crop)
+			{
+				case "Carrot":
+					return(Carrots);
+				case "Barley":
+					return(Barley);
+				default:
+					return(null);
+			}
+		}
+
+		/// <summary>
+		/// Makes a spot of the fields
+		/// </summary>
+		/// <param name="crop">The crop's name</param>
+		/// <param name="seed">Whether it grows seeds</param>
+		/// <returns>The spot</returns>
+		private static FarmPlots.Spot Spot(string crop, bool seed = false)
+		{
+			return(new FarmPlots.Spot { Position = Vector3.zero, Crop = crop, Seed = seed });
+		}
+
+		/// <summary>
+		/// Checks that a spot takes its crop's seeds, a seed spot the crop itself, a seed spot of a crop with no seed cost
+		/// its seeds, and a crop that isn't known nothing
+		/// </summary>
+		[Fact]
+		public void SpotCostTakesSeedsOrTheCrop()
+		{
+			Assert.Equal("CarrotSeeds", VillageLife.SpotCost(Carrots, false, out int seeds));
+			Assert.Equal(1, seeds);
+			Assert.Equal("Carrot", VillageLife.SpotCost(Carrots, true, out int carrots));
+			Assert.Equal(1, carrots);
+			Assert.Equal("Barley", VillageLife.SpotCost(Barley, true, out int barley));
+			Assert.Equal(1, barley);
+			Assert.Null(VillageLife.SpotCost(null, false, out int none));
+			Assert.Equal(0, none);
+		}
+
+		/// <summary>
+		/// Checks that the spots' costs are summed by what they take, leaving out crops that aren't known, and added to
+		/// what's already held back
+		/// </summary>
+		[Fact]
+		public void CountHeldSumsTheSpotsCosts()
+		{
+			Dictionary<string, int> held = new Dictionary<string, int> { { "Barley", 5 } };
+			List<FarmPlots.Spot> spots = new List<FarmPlots.Spot> { Spot("Carrot"), Spot("Carrot"), Spot("Carrot", true), Spot("Barley"), Spot("Barley"), Spot("Unknown") };
+			VillageLife.CountHeld(held, spots, GrowthOf);
+			Assert.Equal(3, held.Count);
+			Assert.Equal(2, held["CarrotSeeds"]);
+			Assert.Equal(1, held["Carrot"]);
+			Assert.Equal(7, held["Barley"]);
+		}
+
+		/// <summary>
+		/// Checks that no spots to plant hold nothing back
+		/// </summary>
+		[Fact]
+		public void CountHeldOfNoSpotsHoldsNothing()
+		{
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			VillageLife.CountHeld(held, new List<FarmPlots.Spot>(), GrowthOf);
+			Assert.Empty(held);
+		}
+	}
+}

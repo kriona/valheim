@@ -74,8 +74,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What was last seen of a village's fields - whether it has any to work, its plots (none in a city, whose fields
 		/// are its own, see CityFields), the spots with nothing growing or something growing on ground that isn't tilled,
-		/// which won't grow until it is, how many of each thing its spots are planted with take between them (see
-		/// FieldHeld), and when it was looked at, by Time.time
+		/// which won't grow until it is, how many of each thing it holds back to plant them with (see FieldHeld), and when
+		/// it was looked at, by Time.time
 		/// </summary>
 		private class FieldLook
 		{
@@ -128,8 +128,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks at the quarter of a city's fields that's ready today (see CityFields) - the only one its vikings plant,
-		/// and so the only one whose planting it holds back what it takes for, a day's planting at a time
+		/// Looks at the quarter of a city's fields that's ready today (see CityFields) - the only one its vikings plant -
+		/// and holds back what its spots that need planting take, so only what's left to plant is kept from the meals
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="look">What's seen, added to</param>
@@ -147,25 +147,27 @@ namespace VikingVillages
 				Crops.Crop crop = Crops.Find(field.Crop);
 				foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, ready, crop != null && crop.SeedSapling != null))
 				{
-					LookAtSpot(look, spot, ZoneSystem.instance.IsZoneLoaded(spot.Position));
+					LookAtSpot(look, spot, ZoneSystem.instance.IsZoneLoaded(spot.Position), false);
 				}
 			}
+			CountHeld(look.Held, look.Empty, growthOfCrop);
 		}
 
 		/// <summary>
-		/// Notes what a spot of the fields is planted with toward what's held back for them, and the spot as one to plant
-		/// when its ground is loaded and it has nothing growing, or something growing on ground that isn't tilled
+		/// Notes the spot of the fields as one to plant when its ground is loaded and it has nothing growing, or something
+		/// growing on ground that isn't tilled, and what it's planted with toward what's held back for them when that's
+		/// counted for every spot
 		/// </summary>
 		/// <param name="look">What's seen, added to</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="loaded">Whether its ground is loaded</param>
-		private static void LookAtSpot(FieldLook look, FarmPlots.Spot spot, bool loaded)
+		/// <param name="holds">True to count what it's planted with toward what's held back</param>
+		private static void LookAtSpot(FieldLook look, FarmPlots.Spot spot, bool loaded, bool holds = true)
 		{
-			string cost = PlantCost(spot, out int amount);
-			if (cost != null)
+			if (holds)
 			{
-				look.Held.TryGetValue(cost, out int held);
-				look.Held[cost] = held + amount;
+				string cost = PlantCost(spot, out int amount);
+				AddHeld(look.Held, cost, amount);
 			}
 			if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
 			{
@@ -174,10 +176,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a village holds back in its chests to plant its fields with - as many of a thing as its spots
-		/// planted with it take, so its seed plants always have a carrot or onion to grow from and its barley something
-		/// to sow, rather than all of it going into meals or being eaten. A city holds back what its quarter ready today
-		/// takes, a day's planting (see LookAtCityFields)
+		/// Looks up how a crop grows by its name, for CountHeld
+		/// </summary>
+		private static readonly System.Func<string, Crops.Growth> growthOfCrop = (string crop) => Crops.GrowthOf(Crops.Find(crop));
+
+		/// <summary>
+		/// Counts what planting some spots of the fields takes toward what's held back for them - each spot's crop's seeds,
+		/// or the crop itself for a spot that grows seeds (see SpotCost)
+		/// </summary>
+		/// <param name="held">How many of each thing are held back, by prefab name, added to</param>
+		/// <param name="spots">The spots</param>
+		/// <param name="growthOf">Looks up how a crop grows by its name, giving null for one that isn't known</param>
+		internal static void CountHeld(Dictionary<string, int> held, List<FarmPlots.Spot> spots, System.Func<string, Crops.Growth> growthOf)
+		{
+			foreach (FarmPlots.Spot spot in spots)
+			{
+				string cost = SpotCost(growthOf(spot.Crop), spot.Seed, out int amount);
+				AddHeld(held, cost, amount);
+			}
+		}
+
+		/// <summary>
+		/// Adds what planting a spot takes to what's held back for the fields
+		/// </summary>
+		/// <param name="held">How many of each thing are held back, by prefab name, added to</param>
+		/// <param name="cost">The prefab name of what planting it takes, or null when that isn't known</param>
+		/// <param name="amount">How many</param>
+		private static void AddHeld(Dictionary<string, int> held, string cost, int amount)
+		{
+			if (cost == null)
+			{
+				return;
+			}
+			held.TryGetValue(cost, out int before);
+			held[cost] = before + amount;
+		}
+
+		/// <summary>
+		/// Works out what a village holds back in its chests to plant its fields with, so its seed plants always have a
+		/// carrot or onion to grow from and its barley something to sow, rather than all of it going into meals or being
+		/// eaten - as many of a thing as all its spots planted with it take, and in a city, only as many as the spots of
+		/// its quarter ready today that need planting take (see LookAtCityFields)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The prefab name of what a spot is planted with</param>
@@ -372,13 +411,24 @@ namespace VikingVillages
 		/// <returns>The prefab name, or null when the crop isn't known</returns>
 		private static string PlantCost(FarmPlots.Spot spot, out int amount)
 		{
-			Crops.Growth growth = Crops.GrowthOf(Crops.Find(spot.Crop));
+			return(SpotCost(Crops.GrowthOf(Crops.Find(spot.Crop)), spot.Seed, out amount));
+		}
+
+		/// <summary>
+		/// Gets what planting a spot of a crop takes - its seeds, or the crop itself for a spot that grows seeds
+		/// </summary>
+		/// <param name="growth">How the crop grows, or null when it isn't known</param>
+		/// <param name="seed">Whether the spot grows seeds</param>
+		/// <param name="amount">Set to how many</param>
+		/// <returns>The prefab name, or null when the crop isn't known</returns>
+		internal static string SpotCost(Crops.Growth growth, bool seed, out int amount)
+		{
 			amount = 0;
 			if (growth == null)
 			{
 				return(null);
 			}
-			if (spot.Seed && growth.SeedCost != null)
+			if (seed && growth.SeedCost != null)
 			{
 				amount = growth.SeedCostAmount;
 				return(growth.SeedCost);
