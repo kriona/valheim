@@ -297,31 +297,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the upgrades taking a station to its level in the biome before are always built, picked in the
-		/// station's order, and the rest only when their roll comes in under the chance
+		/// Checks that a station's upgrades from a biome before the village's are always built, like the adze in a
+		/// Mountains workbench, and those from its own biome or later, or not known, only when their roll comes in under
+		/// the chance
 		/// </summary>
 		[Fact]
 		public void BuildsThePreviousBiomesUpgrades()
 		{
-			string[] order = { "forge_ext1", "forge_ext2", "forge_ext3" };
-			List<string> upgrades = new List<string> { "forge_ext3", "forge_ext2", "forge_ext1", "forge_ext4" };
-			Assert.Equal(new[] { false, true, true, false }, BlueprintPlan.BuiltUpgrades(upgrades, order, 3, () => 0.99f));
-			Assert.Equal(new[] { true, true, true, true }, BlueprintPlan.BuiltUpgrades(upgrades, order, 3, () => 0f));
-			Assert.Equal(new[] { false, false, false, false }, BlueprintPlan.BuiltUpgrades(upgrades, order, 1, () => 0.99f));
-		}
-
-		/// <summary>
-		/// Checks that the level before a biome is the level in the biome before it, and no upgrades before the Meadows
-		/// </summary>
-		[Fact]
-		public void FindsThePreviousBiomesLevel()
-		{
-			Assert.True(StationUpgrades.Find("forge", out StationUpgrades.Station forge));
-			Assert.True(StationUpgrades.Find("piece_workbench", out StationUpgrades.Station workbench));
-			Assert.Equal(1, StationUpgrades.PreviousLevel(workbench, 0));
-			Assert.Equal(2, StationUpgrades.PreviousLevel(workbench, 1));
-			Assert.Equal(1, StationUpgrades.PreviousLevel(forge, 2));
-			Assert.Equal(2, StationUpgrades.PreviousLevel(forge, 3));
+			List<string> workbench = new List<string> { "piece_workbench_ext1", "piece_workbench_ext2", "piece_workbench_ext3", "piece_workbench_ext4" };
+			Assert.Equal(new[] { true, true, true, false }, BlueprintPlan.BuiltUpgrades(workbench, ResourceBook.Mountain, () => 0.99f));
+			Assert.Equal(new[] { true, true, true, true }, BlueprintPlan.BuiltUpgrades(workbench, ResourceBook.Plains, () => 0.99f));
+			Assert.Equal(new[] { false, false, false, false }, BlueprintPlan.BuiltUpgrades(workbench, ResourceBook.Meadows, () => 0.99f));
+			Assert.Equal(new[] { true, true, true, true }, BlueprintPlan.BuiltUpgrades(workbench, ResourceBook.Meadows, () => 0f));
+			List<string> forge = new List<string> { "forge_ext1", "forge_ext2", "forge_ext3", "forge_ext4", "forge_ext5", "forge_ext6", "forge_ext9" };
+			Assert.Equal(new[] { false, true, false, false, true, false, false }, BlueprintPlan.BuiltUpgrades(forge, ResourceBook.Swamp, () => 0.99f));
+			Assert.Equal(new[] { true, true, true, true, true, true, false }, BlueprintPlan.BuiltUpgrades(forge, ResourceBook.Mountain, () => 0.99f));
 		}
 
 		/// <summary>

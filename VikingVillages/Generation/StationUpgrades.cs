@@ -108,14 +108,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the level a station is upgraded to in the biome before a biome - 1, with no upgrades, before the Meadows
+		/// The biome each station upgrade comes from, by VikingGear's order - the hardest biome of what the game's recipe
+		/// for it takes. The workbench's chopping block and tanning rack take flint, leather scraps and deer hide from the
+		/// Meadows, its adze bronze from the Black Forest and its tool shelf obsidian from the Mountains. The forge's
+		/// upgrades take bronze, or copper and fine wood, from the Black Forest, or chain, iron, or a sharpening stone cut
+		/// at the iron stonecutter from the Swamp. The black forge's first two take black marble and mechanical springs
+		/// from the Mistlands and the rest flametal from the Ashlands, and the galdr table's take eitr from the Mistlands,
+		/// celestial feathers from the Ashlands and Norn thread from the Deep North
 		/// </summary>
-		/// <param name="station">The station</param>
-		/// <param name="biome">The biome's index into VikingGear.Biomes</param>
-		/// <returns>The level</returns>
-		internal static int PreviousLevel(Station station, int biome)
+		private static readonly Dictionary<string, int> UpgradeBiomes = new Dictionary<string, int>
 		{
-			return(((biome <= 0) ? 1 : Level(station, biome - 1)));
+			{ "piece_workbench_ext1", ResourceBook.Meadows },
+			{ "piece_workbench_ext2", ResourceBook.Meadows },
+			{ "piece_workbench_ext3", ResourceBook.BlackForest },
+			{ "piece_workbench_ext4", ResourceBook.Mountain },
+			{ "forge_ext1", ResourceBook.Swamp },
+			{ "forge_ext2", ResourceBook.BlackForest },
+			{ "forge_ext3", ResourceBook.Swamp },
+			{ "forge_ext4", ResourceBook.Swamp },
+			{ "forge_ext5", ResourceBook.BlackForest },
+			{ "forge_ext6", ResourceBook.Swamp },
+			{ "blackforge_ext1", ResourceBook.Mistlands },
+			{ "blackforge_ext2_vise", ResourceBook.Mistlands },
+			{ "blackforge_ext3_metalcutter", ResourceBook.AshLands },
+			{ "blackforge_ext4_gemcutter", ResourceBook.AshLands },
+			{ "piece_magetable_ext", ResourceBook.Mistlands },
+			{ "piece_magetable_ext2", ResourceBook.Mistlands },
+			{ "piece_magetable_ext3", ResourceBook.AshLands },
+			{ "piece_magetable_ext4", ResourceBook.DeepNorth }
+		};
+
+		/// <summary>
+		/// Gets the biome a station upgrade comes from (see UpgradeBiomes)
+		/// </summary>
+		/// <param name="prefab">The upgrade's prefab name</param>
+		/// <returns>The biome's index into VikingGear.Biomes, or -1 for an upgrade not in the table</returns>
+		internal static int UpgradeBiome(string prefab)
+		{
+			return((UpgradeBiomes.TryGetValue(prefab, out int biome)) ? biome : -1);
 		}
 
 		/// <summary>

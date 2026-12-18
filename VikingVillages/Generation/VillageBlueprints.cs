@@ -854,8 +854,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
-		/// stands, and each station's upgrades up to its level in the biome before the village's, and each of the rest
-		/// only one time in three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built
+		/// stands, and each station's upgrades from a biome before the village's, and each of the rest only one time in
+		/// three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
@@ -884,10 +884,7 @@ namespace VikingVillages
 			}
 			foreach (KeyValuePair<string, List<Part>> station in byStation)
 			{
-				bool known = StationUpgrades.Find(station.Key, out StationUpgrades.Station kind);
-				string[] order = (known ? kind.Extensions : new string[0]);
-				int previousLevel = (known ? StationUpgrades.PreviousLevel(kind, biome) : 1);
-				bool[] built = BlueprintPlan.BuiltUpgrades(station.Value.ConvertAll((Part part) => part.Prefab), order, previousLevel, () => Random.value);
+				bool[] built = BlueprintPlan.BuiltUpgrades(station.Value.ConvertAll((Part part) => part.Prefab), biome, () => Random.value);
 				// A cookhouse's cauldron cooks only the meals its level allows, so it's built with every extension its design has
 				if (station.Key == VillageCooking.CauldronPrefab)
 				{

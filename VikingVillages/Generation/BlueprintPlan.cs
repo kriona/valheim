@@ -131,8 +131,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The chance each station upgrade in a design is built with it, past those that take the station to its level in
-		/// the biome before the village's, which are always built (see BuiltUpgrades)
+		/// The chance each station upgrade in a design is built with it, past those from a biome before the village's,
+		/// which are always built (see BuiltUpgrades)
 		/// </summary>
 		internal const float UpgradeChance = 1f / 3f;
 
@@ -711,28 +711,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks which of a station's upgrades in a design are built with it - those that take it to its level in the
-		/// biome before the village's always, picked as UpgradesToBuild picks them, and each of the rest when its roll
+		/// Picks which of a station's upgrades in a design are built with it - those from a biome before the village's
+		/// always (see StationUpgrades.UpgradeBiome), and each of the rest, from its own biome or later, when its roll
 		/// comes in under UpgradeChance
 		/// </summary>
 		/// <param name="upgrades">The prefabs of the station's upgrades in the design, in its order</param>
-		/// <param name="order">The station's upgrades in the order they add its levels (see StationUpgrades)</param>
-		/// <param name="previousLevel">The level the station is upgraded to in the biome before the village's</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
 		/// <param name="roll">Gives a number from 0 up to 1 for each upgrade rolled for</param>
 		/// <returns>Whether each upgrade is built, by its index in upgrades</returns>
-		internal static bool[] BuiltUpgrades(List<string> upgrades, string[] order, int previousLevel, System.Func<float> roll)
+		internal static bool[] BuiltUpgrades(List<string> upgrades, int biome, System.Func<float> roll)
 		{
 			bool[] built = new bool[upgrades.Count];
-			foreach (int index in UpgradesToBuild(new HashSet<string>(), upgrades, order, previousLevel))
-			{
-				built[index] = true;
-			}
 			for (int i = 0; i < built.Length; i++)
 			{
-				if (!built[i])
-				{
-					built[i] = (roll() < UpgradeChance);
-				}
+				int from = StationUpgrades.UpgradeBiome(upgrades[i]);
+				built[i] = ((from >= 0 && from < biome) || roll() < UpgradeChance);
 			}
 			return(built);
 		}

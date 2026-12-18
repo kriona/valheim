@@ -641,7 +641,7 @@ Where the farms the mod adds for villages stand, as many in each biome as its se
 
 ### Crafting Stations
 
-Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's, the Swamp's, the Mountains' and the Plains' both - each built with the upgrades that take it to its level in the biome before and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
+Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village whose biome has station buildings has only the stations they have - the Meadows' a workbench and no forge, and the Black Forest's, the Swamp's, the Mountains' and the Plains' both - each built with every upgrade from an earlier biome and a third of the rest on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |
