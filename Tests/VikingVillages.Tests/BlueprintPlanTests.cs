@@ -315,6 +315,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design's Wood Dragon Adornments are built as the dragon, the raven or the wolf by an even share
+		/// of the roll, a roll of 1 included
+		/// </summary>
+		[Fact]
+		public void PicksAnAdornmentByTheRoll()
+		{
+			Assert.Equal("wood_dragon1", BlueprintPlan.PickAdornment(0f));
+			Assert.Equal("wood_dragon1", BlueprintPlan.PickAdornment(0.33f));
+			Assert.Equal("darkwood_raven", BlueprintPlan.PickAdornment(0.34f));
+			Assert.Equal("darkwood_raven", BlueprintPlan.PickAdornment(0.66f));
+			Assert.Equal("darkwood_wolf", BlueprintPlan.PickAdornment(0.67f));
+			Assert.Equal("darkwood_wolf", BlueprintPlan.PickAdornment(1f));
+		}
+
+		/// <summary>
 		/// Reads one of the village designs from the DLL, stood the way it's built (see VillageBlueprints.StandRaised)
 		/// </summary>
 		/// <param name="name">Its file name, without the extension</param>

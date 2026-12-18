@@ -861,7 +861,8 @@ namespace VikingVillages
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
 		/// stands, and each station's upgrades from a biome before the village's, and each of the rest only one time in
-		/// three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built
+		/// three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built - and its Wood Dragon
+		/// Adornments as a random adornment (see BlueprintPlan.RandomAdornment)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
@@ -911,6 +912,8 @@ namespace VikingVillages
 					}
 				}
 			}
+			// Every Wood Dragon Adornment of the building is built as the same adornment, picked for it at random
+			GameObject adornment = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(BlueprintPlan.PickAdornment(Random.value)) : null);
 			foreach (Part part in design.Parts)
 			{
 				if (leftOut.Contains(part))
@@ -922,7 +925,8 @@ namespace VikingVillages
 				{
 					spot.y = VillageLayout.GroundHeight(spot) - FireSink;
 				}
-				GameObject piece = Place(part.Resolved, spot, rotation * part.Rotation, mode);
+				GameObject prefab = ((part.Prefab == BlueprintPlan.RandomAdornment && adornment != null) ? adornment : part.Resolved);
+				GameObject piece = Place(prefab, spot, rotation * part.Rotation, mode);
 				// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as
 				// the generator's own rooms
 				if (mode == ZoneSystem.SpawnMode.Ghost)

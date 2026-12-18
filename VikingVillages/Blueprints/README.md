@@ -81,6 +81,7 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
 - Houses don't repeat until every one of the allowed tiers has been built, then come round again
 - A design stands in the farmhouses' ring around the bonfire, its lowest floor at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it. A raised design stands where the ground under it needs the least raising or lowering, on ground that needs no more than 3 meters, and can stand in the water as long as its lowest floor is at least a meter above it
 - A station building's station is built with every upgrade from a biome before the village's, and each of its other upgrades one time in three. An upgrade is from the biome of the hardest material it takes, so the adze's bronze makes it a Black Forest upgrade. A cookhouse's cauldron is built with every extension the design has. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
+- Each building's Wood Dragon Adornments are built as a dragon, raven or wolf adornment, picked at random for the whole building
 - Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses
 

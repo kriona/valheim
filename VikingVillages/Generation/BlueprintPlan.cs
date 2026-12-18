@@ -37,6 +37,25 @@ namespace VikingVillages
 		internal const string BonfireKind = "Bonfire";
 
 		/// <summary>
+		/// The Wood Dragon Adornment, which a village design's builds are each given a random one of Adornments in
+		/// place of, and those adornments - the dragon, the raven and the wolf
+		/// </summary>
+		internal const string RandomAdornment = "wood_dragon1";
+		internal static readonly string[] Adornments = { "wood_dragon1", "darkwood_raven", "darkwood_wolf" };
+
+		/// <summary>
+		/// Picks the adornment a build of a village design puts in place of its Wood Dragon Adornments (see
+		/// RandomAdornment)
+		/// </summary>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The adornment's prefab name</returns>
+		internal static string PickAdornment(float roll)
+		{
+			int index = Mathf.Clamp((int)(roll * Adornments.Length), 0, Adornments.Length - 1);
+			return(Adornments[index]);
+		}
+
+		/// <summary>
 		/// Checks whether a village design is its biome's bonfire rather than a house or station building, by the folder
 		/// it's read as being in (see ReadFolders)
 		/// </summary>
