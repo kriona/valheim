@@ -36,6 +36,74 @@ namespace CraftingSearch.Search
 	}
 
 	/// <summary>
+	/// Takes none of the player's input for moving, looking and fighting while the search box is typed in, the way the
+	/// game does while its build menu's search field is
+	/// </summary>
+	[HarmonyPatch(typeof(PlayerController), nameof(PlayerController.TakeInput))]
+	internal static class TypingControllerPatch
+	{
+		/// <summary>
+		/// Reports the controller as taking no input while the box is typed in
+		/// </summary>
+		/// <param name="__result">Whether it takes input</param>
+		private static void Postfix(ref bool __result)
+		{
+			if (__result && SearchBox.Typing)
+			{
+				__result = false;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Takes none of the player's input for the hotbar, interacting and the rest while the search box is typed in, the
+	/// way the game does while its build menu's search field is
+	/// </summary>
+	[HarmonyPatch(typeof(Player), nameof(Player.TakeInput))]
+	internal static class TypingPlayerPatch
+	{
+		/// <summary>
+		/// Reports the player as taking no input while the box is typed in
+		/// </summary>
+		/// <param name="__result">Whether it takes input</param>
+		private static void Postfix(ref bool __result)
+		{
+			if (__result && SearchBox.Typing)
+			{
+				__result = false;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps the inventory open while the search box is typed in, clearing the buttons that close it before the
+	/// inventory reads them, the way the game clears a press it has acted on
+	/// </summary>
+	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Update))]
+	internal static class TypingInventoryPatch
+	{
+		/// <summary>
+		/// The buttons the inventory closes on
+		/// </summary>
+		private static readonly string[] CloseButtons = { "Inventory", "Use", "JoyButtonB", "JoyButtonY" };
+
+		/// <summary>
+		/// Clears the buttons that close the inventory while the box is typed in
+		/// </summary>
+		private static void Prefix()
+		{
+			if (!SearchBox.Typing || ZInput.instance == null)
+			{
+				return;
+			}
+			foreach (string button in CloseButtons)
+			{
+				ZInput.ResetButtonStatus(button);
+			}
+		}
+	}
+
+	/// <summary>
 	/// The keys the search box's own editing reads through the game's input - Ctrl+Backspace and Ctrl+Delete remove a
 	/// word - which are left alone while it's typed in
 	/// </summary>

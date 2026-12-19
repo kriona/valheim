@@ -14,7 +14,9 @@ namespace CraftingSearch.Search
 	/// recipe list was, with the list's top moved down to make room. The game rebuilds the list in
 	/// InventoryGui.UpdateRecipeList, where SearchPatches hands it the recipes that match (see Filter). While the box is
 	/// being typed in, SearchPatches finds every game key and button not pressed, since the game still reads them with
-	/// the inventory open - E and Tab close it, the number keys use the hotbar and WASD walk
+	/// the inventory open - E and Tab close it, the number keys use the hotbar and WASD walk. It also has the player take
+	/// no input and clears the buttons that close the inventory, the way the game handles its build menu's search field,
+	/// so the keys are held back even where another mod's patches read them another way
 	/// </remarks>
 	internal static class SearchBox
 	{
@@ -63,6 +65,11 @@ namespace CraftingSearch.Search
 		/// The last frame the box was seen being typed in
 		/// </summary>
 		private static int focusedFrame = -10;
+
+		/// <summary>
+		/// Whether the log has been warned that the box's text changed while it didn't count as typed in (see OnTyped)
+		/// </summary>
+		private static bool warnedNotTyping;
 
 		/// <summary>
 		/// The names of the recipe being matched
@@ -175,6 +182,20 @@ namespace CraftingSearch.Search
 		}
 
 		/// <summary>
+		/// Lists the recipes again for the box's new text, and warns once in the log when the text changed while the box
+		/// didn't count as typed in, since the game's keys then reach the player and the inventory
+		/// </summary>
+		private static void OnTyped()
+		{
+			if (!Typing && !warnedNotTyping)
+			{
+				warnedNotTyping = true;
+				Plugin.Log.LogWarning("The search box's text changed while it wasn't counted as typed in, so the game's keys weren't held back");
+			}
+			Refresh();
+		}
+
+		/// <summary>
 		/// Lists the recipes again for the box's text, when the inventory is open
 		/// </summary>
 		public static void Refresh()
@@ -268,7 +289,7 @@ namespace CraftingSearch.Search
 			{
 				placeholder.text = Localization.instance.Localize("$menu_filter");
 			}
-			searchField.onValueChanged.AddListener(_ => Refresh());
+			searchField.onValueChanged.AddListener(_ => OnTyped());
 			noMatches = MakeNoMatches(list, searchField.textComponent);
 			Refresh();
 		}
