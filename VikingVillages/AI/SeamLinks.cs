@@ -10,8 +10,9 @@ namespace VikingVillages
 	/// the height of what it hit, but on stairs the navmesh is a smoothed slope over the steps, so a link at a step's
 	/// height can miss it and join nothing - leaving a wall's stairs cut in two where a tile's edge crosses them. At
 	/// every meter along each edge between two built tiles, for each surface found below, this looks for the navmesh
-	/// just either side of the edge, and where the two sides don't already join within a short walk, lays a link
-	/// straight across like the game's. An edge is done again whenever either of its tiles is built again
+	/// just either side of the edge, and where the two sides don't already join within a short walk and nothing solid
+	/// stands between them, lays a link straight across like the game's. An edge is done again whenever either of its
+	/// tiles is built again
 	/// </summary>
 	internal static class SeamLinks
 	{
@@ -251,7 +252,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lays an edge's links again - at every Spacing along it, for each surface hit looking down, linking the navmesh
-		/// just either side of the edge where the two sides don't already join within JoinedWalk
+		/// just either side of the edge where the two sides don't already join within JoinedWalk and nothing solid stands
+		/// between them (see Blocked)
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="key">The edge's key (see Key)</param>
@@ -290,7 +292,16 @@ namespace VikingVillages
 				for (int i = 0; i < count; i++)
 				{
 					Vector3 edgePoint = new Vector3(top.x, found[i].point.y, top.z);
-					if (!FindSide(edgePoint, -across, filter, out Vector3 from) || !FindSide(edgePoint, across, filter, out Vector3 to) || Mathf.Abs(to.y - from.y) > MostRise || Laid(starts, from) || Joined(from, to, filter))
+					if (!FindSide(edgePoint, -across, filter, out Vector3 from) || !FindSide(edgePoint, across, filter, out Vector3 to) || Mathf.Abs(to.y - from.y) > MostRise || Laid(starts, from))
+					{
+						continue;
+					}
+					if (Blocked(from, to, pathfinding.m_layers.value))
+					{
+						TestLog.Count("Seam links left out", "something solid between its ends");
+						continue;
+					}
+					if (Joined(from, to, filter))
 					{
 						continue;
 					}
@@ -322,6 +333,57 @@ namespace VikingVillages
 			point = hit.position;
 			return(true);
 		}
+
+		/// <summary>
+		/// Checks whether something solid stands between a link's two ends, like a wall built on or beside the edge with
+		/// the ground on one side and a house's floor on the other - looking along the way between them at a viking's
+		/// knees and its body, as the game's own links are left out where a wall stands on the edge (see
+		/// NavmeshStitch.Walled). The terrain doesn't count, nor does a leaf of a stake wall's gate, which the Vikings walk
+		/// through (see WallGatePaths) - every navmesh these links join is one the Vikings walk on
+		/// </summary>
+		/// <param name="from">The link's end on one side</param>
+		/// <param name="to">Its end on the other</param>
+		/// <param name="layers">The layers the navmesh is built from</param>
+		/// <returns>True when something stands between them</returns>
+		private static bool Blocked(Vector3 from, Vector3 to, int layers)
+		{
+			if (terrainLayer < 0)
+			{
+				terrainLayer = LayerMask.NameToLayer("terrain");
+			}
+			int solid = ((terrainLayer >= 0) ? layers & ~(1 << terrainLayer) : layers);
+			Vector3 way = to - from;
+			float length = way.magnitude;
+			if (length < 0.01f)
+			{
+				return(false);
+			}
+			Vector3 direction = way / length;
+			foreach (float height in LookHeights)
+			{
+				int count = Physics.RaycastNonAlloc(from + Vector3.up * height, direction, blockHits, length, solid, QueryTriggerInteraction.Ignore);
+				for (int i = 0; i < count; i++)
+				{
+					if (!VillageStakeWall.IsWallGateLeaf(blockHits[i].collider, out Door _))
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// How far above a link's ends the way between them is looked along for something solid, in meters - a viking's
+		/// knees and its body, as it's looked at for what holds a viking up
+		/// </summary>
+		private static readonly float[] LookHeights = { 0.4f, 1.2f };
+
+		/// <summary>
+		/// What's found between a link's ends, and the terrain's layer, left out of what counts, or -1 until it's looked up
+		/// </summary>
+		private static readonly RaycastHit[] blockHits = new RaycastHit[16];
+		private static int terrainLayer = -1;
 
 		/// <summary>
 		/// Checks whether a link from near a point was laid at this point along the edge already, from another surface hit
