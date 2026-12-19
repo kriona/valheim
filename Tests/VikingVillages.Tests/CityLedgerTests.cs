@@ -15,7 +15,7 @@ namespace VikingVillages.Tests
 		private static CityLedger Sample()
 		{
 			CityLedger ledger = new CityLedger { At = 1234567L, LoxMeatShort = 12, FoodCounted = true, Food = CityFood.Level.Low, PCFoodLeft = false };
-			ledger.FoodCount = new CityFood.Count { Food = 220, Days = 0.6f, PCs = 48, NPCs = 14 };
+			ledger.FoodCount = new CityFood.Count { Food = 220, Days = 0.6f, PCs = 48, NPCs = 14, PerDay = 366.5f };
 			ledger.Stored["Bread"] = 30;
 			ledger.Stored["Onion"] = 12;
 			ledger.Delivered["Bread"] = 8;
@@ -60,6 +60,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(0.6f, read.FoodCount.Days);
 			Assert.Equal(48, read.FoodCount.PCs);
 			Assert.Equal(14, read.FoodCount.NPCs);
+			Assert.Equal(366.5f, read.FoodCount.PerDay);
 			Assert.False(read.PCFoodLeft);
 			Assert.True(ledger.SameCounts(read));
 		}

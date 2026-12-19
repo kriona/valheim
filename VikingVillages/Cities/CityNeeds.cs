@@ -52,10 +52,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
-		/// city already has of them lying about or carried, each with how many more they take - only when that's at least
-		/// what one forager brings home from the fewest plants a forage picks (see ForageRoom). The cloudberries the Baker
-		/// has delivered are left out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's
-		/// vikings pick nothing past its ground, so these quests are all its Foragers' work
+		/// city already has of them lying about or carried and what its quests are bringing home, each with how many more
+		/// they take - only when that's at least what one forager brings home from the fewest plants a forage picks (see
+		/// ForageRoom). The cloudberries the Baker has delivered are left out of both, since the Foragers bring theirs to
+		/// the Bakery (see KeptLimit). A city's vikings pick nothing past its ground, so these quests are all its
+		/// Foragers' work
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
@@ -68,13 +69,57 @@ namespace VikingVillages
 			}
 			foreach (string item in Foraged)
 			{
-				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), ledger.Usable(item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
+				int held = ledger.Usable(item) + CityLedger.Get(ledger.OnTheWay, item);
+				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), held, QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
 				if (room > 0)
 				{
 					wanted.Add(new KeyValuePair<string, int>(item, room));
 				}
 			}
 			return(wanted);
+		}
+
+		/// <summary>
+		/// Works out how much lox meat a city's Hunters go on a hunt for - how much less its chests hold than the
+		/// Cookhouse's chest of it keeps (see CityFood.LoxMeatShort), less what its quests are bringing home
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>How much, or 0 when it needs none</returns>
+		internal static int Hunt(CityLedger ledger)
+		{
+			return((ledger != null) ? System.Math.Max(0, ledger.LoxMeatShort - CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat)) : 0);
+		}
+
+		/// <summary>
+		/// Checks whether a city's food needs come first - while its food is low, its hunts and forages go ahead of a
+		/// celebration's fireworks and its warmth, and Hunter and Forager ahead of the other professions a viking takes
+		/// up for the day
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when they do</returns>
+		internal static bool FoodFirst(CityLedger ledger)
+		{
+			return(ledger != null && ledger.FoodCounted && ledger.Food != CityFood.Level.Enough);
+		}
+
+		/// <summary>
+		/// Checks whether a city has work for a profession a viking might take up for the day beyond its work orders -
+		/// while its food comes first (see FoodFirst), a hunt for Hunters and a forage for Foragers
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it has</returns>
+		internal static bool QuestWork(CityLedger ledger, CityProfessions.Profession profession)
+		{
+			if (!FoodFirst(ledger))
+			{
+				return(false);
+			}
+			if (profession == CityProfessions.Profession.Hunter)
+			{
+				return(Hunt(ledger) > 0);
+			}
+			return(profession == CityProfessions.Profession.Forager && Forage(ledger).Count > 0);
 		}
 
 		/// <summary>

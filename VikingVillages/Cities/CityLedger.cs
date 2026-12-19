@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a ledger is written, which a reader skips a ledger written another way by
 		/// </summary>
-		internal const int Version = 2;
+		internal const int Version = 3;
 
 		/// <summary>
 		/// How often the anchor's game counts the city, how often it writes the ledger even with nothing changed, and how
@@ -63,8 +63,8 @@ namespace VikingVillages
 		public readonly Dictionary<string, int> Kept = new Dictionary<string, int>();
 
 		/// <summary>
-		/// For each food the Chef and Baker make, how many more the chest it's delivered from has room for, with no entry
-		/// for one whose chest isn't loaded (see CityWorkOrders' Make orders)
+		/// For each food the Chef and Baker make and each mead the Brewer brews, how many more the chest it's delivered
+		/// from has room for, with no entry for one whose chest isn't loaded (see CityWorkOrders' Make orders)
 		/// </summary>
 		public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
 
@@ -199,6 +199,7 @@ namespace VikingVillages
 			pkg.Write(FoodCount.Days);
 			pkg.Write(FoodCount.PCs);
 			pkg.Write(FoodCount.NPCs);
+			pkg.Write(FoodCount.PerDay);
 			pkg.Write(PCFoodLeft);
 			return(pkg.GetArray());
 		}
@@ -231,7 +232,7 @@ namespace VikingVillages
 				ledger.FieldWork = pkg.ReadInt();
 				ledger.FoodCounted = pkg.ReadBool();
 				ledger.Food = (CityFood.Level)pkg.ReadInt();
-				ledger.FoodCount = new CityFood.Count { Food = pkg.ReadInt(), Days = pkg.ReadSingle(), PCs = pkg.ReadInt(), NPCs = pkg.ReadInt() };
+				ledger.FoodCount = new CityFood.Count { Food = pkg.ReadInt(), Days = pkg.ReadSingle(), PCs = pkg.ReadInt(), NPCs = pkg.ReadInt(), PerDay = pkg.ReadSingle() };
 				ledger.PCFoodLeft = pkg.ReadBool();
 				return(ledger);
 			}

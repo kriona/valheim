@@ -12,8 +12,8 @@ namespace VikingVillages
 	internal static class CityWorkOrders
 	{
 		/// <summary>
-		/// What an order asks for - making a food, delivering an item to the households, fetching an item from the farm,
-		/// stocking a chest that keeps a set count of an item, and planting the fields
+		/// What an order asks for - making a food or mead, delivering an item to the households, fetching an item from the
+		/// farm, stocking a chest that keeps a set count of an item, planting the fields, and buying meals from a trader
 		/// </summary>
 		internal enum Kind
 		{
@@ -21,7 +21,8 @@ namespace VikingVillages
 			Deliver,
 			Fetch,
 			Stock,
-			Farm
+			Farm,
+			Buy
 		}
 
 		/// <summary>
@@ -57,21 +58,62 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The professions that make the city's food
+		/// The professions that make what's delivered to the households - the city's food and its meads
 		/// </summary>
-		private static readonly CityProfessions.Profession[] Cooks =
+		internal static readonly CityProfessions.Profession[] Makers =
 		{
 			CityProfessions.Profession.Chef,
-			CityProfessions.Profession.Baker
+			CityProfessions.Profession.Baker,
+			CityProfessions.Profession.Brewer
 		};
 
 		/// <summary>
+		/// The item a Buy order for meals is for, which stands for any of the city's meals a trader sells (see
+		/// CityBuying.Foods)
+		/// </summary>
+		internal const string Meals = "meals";
+
+		/// <summary>
+		/// Lists what a profession makes for the households - the Chef's and Baker's foods (see CityFood.Makes) and the
+		/// Brewer's meads (see CityBrewing.Meads)
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>The items' prefab names, none for a profession that makes none of them</returns>
+		internal static string[] Makes(CityProfessions.Profession profession)
+		{
+			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.Meads : CityFood.Makes(profession));
+		}
+
+		/// <summary>
+		/// Works out how many meals a city's Merchant buys from a trader - while its food is low, as many as bring it back
+		/// to CityFood.LowDays of them, less those on their way home
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <returns>How many, or 0 while its food is enough or hasn't been counted</returns>
+		internal static int MealsToBuy(CityLedger ledger)
+		{
+			if (!ledger.FoodCounted || ledger.Food == CityFood.Level.Enough || ledger.FoodCount.PerDay <= 0f)
+			{
+				return(0);
+			}
+			int onTheWay = 0;
+			foreach (KeyValuePair<string, int> item in ledger.OnTheWay)
+			{
+				onTheWay += (CityFood.CityMeal(item.Key) ? item.Value : 0);
+			}
+			int wanted = (int)System.Math.Ceiling(CityFood.LowDays * ledger.FoodCount.PerDay);
+			return(System.Math.Max(0, wanted - ledger.FoodCount.Food - onTheWay));
+		}
+
+		/// <summary>
 		/// Works out a city's work orders from its ledger, the urgent first and otherwise in the order of Kind:
-		/// - Make: each food the Chef and Baker make whose chest has room, less what's on the way, urgent while food is low
+		/// - Make: each food the Chef and Baker make and mead the Brewer brews whose chest has room, less what's on the way,
+		///   the foods urgent while food is low
 		/// - Deliver: each item the households are short of that its chests hold, urgent while a household has none
 		/// - Fetch: each item the Chef fetches from the farm that the Cookhouse has room for and the farm can spare
 		/// - Stock: each item a chest keeps a set count of that it's short of and the stores hold
 		/// - Farm: the fields' spots that need planting, urgent while food is low
+		/// - Buy: the meals the Merchant buys from a trader while food is low (see MealsToBuy), urgent while it's very low
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <returns>The orders</returns>
@@ -79,13 +121,13 @@ namespace VikingVillages
 		{
 			List<Order> orders = new List<Order>();
 			bool low = (ledger.FoodCounted && ledger.Food != CityFood.Level.Enough);
-			foreach (CityProfessions.Profession cook in Cooks)
+			foreach (CityProfessions.Profession maker in Makers)
 			{
-				foreach (string food in CityFood.Makes(cook))
+				foreach (string made in Makes(maker))
 				{
-					if (ledger.Room.TryGetValue(food, out int room))
+					if (ledger.Room.TryGetValue(made, out int room))
 					{
-						Add(orders, Kind.Make, food, room - CityLedger.Get(ledger.OnTheWay, food), cook, low);
+						Add(orders, Kind.Make, made, room - CityLedger.Get(ledger.OnTheWay, made), maker, (low && maker != CityProfessions.Profession.Brewer));
 					}
 				}
 			}
@@ -106,6 +148,7 @@ namespace VikingVillages
 				Add(orders, Kind.Stock, item.Key, System.Math.Min(item.Value, CityLedger.Get(ledger.StockSpare, item.Key)), CityProfessions.Profession.MaintenanceWorker, false);
 			}
 			Add(orders, Kind.Farm, "", ledger.FieldWork, CityProfessions.Profession.Farmer, low);
+			Add(orders, Kind.Buy, Meals, MealsToBuy(ledger), CityProfessions.Profession.Merchant, (ledger.Food == CityFood.Level.VeryLow));
 			// A stable sort, so orders alike keep their order
 			List<Order> sorted = orders.FindAll((Order order) => order.Urgent);
 			sorted.AddRange(orders.FindAll((Order order) => !order.Urgent));
@@ -180,6 +223,28 @@ namespace VikingVillages
 		internal static Order Find(List<Order> orders, Kind kind, string item)
 		{
 			return(orders.Find((Order order) => order.Kind == kind && order.Item == item));
+		}
+
+		/// <summary>
+		/// Checks whether a viking stays home from a quest for the city's orders - holding the claim on an order still
+		/// open (see CityOrderClaims), or having taken up a profession for the day that has an urgent order open
+		/// </summary>
+		/// <param name="orders">The city's orders</param>
+		/// <param name="claims">The claims on them</param>
+		/// <param name="viking">The viking's ZDO</param>
+		/// <param name="dayWork">The profession it took up for the day, or None</param>
+		/// <param name="now">The world time, in ticks</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsHome(List<Order> orders, List<CityOrderClaims.Claim> claims, ZDOID viking, CityProfessions.Profession dayWork, long now)
+		{
+			foreach (CityOrderClaims.Claim claim in claims)
+			{
+				if (claim.Viking == viking && claim.Until > now && orders.Exists((Order order) => order.Key() == claim.Key))
+				{
+					return(true);
+				}
+			}
+			return(dayWork != CityProfessions.Profession.None && orders.Exists((Order order) => order.Profession == dayWork && order.Urgent));
 		}
 
 		/// <summary>

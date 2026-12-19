@@ -60,8 +60,9 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | The food level (`CityFood.Of`, counted by `CityFood.CountFood`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:235-264, 365`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
-| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
-| Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
+| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Slaughter |
+| Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:2's room, about 1,200 | Hunt quests |
+| Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
 - a chest a player has open, or that a viking run by another game has open
@@ -234,7 +235,7 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 ### The Merchant
 
 The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jobs\VillageLifeMerchantTradeJob.cs:386-438`):
-1. **While food is low:** Bread, Cooked Lox Meat and Onion Soup, as much as the trader has, spending the 500 coins kept back for food
+1. **While food is low:** Bread, Cooked Lox Meat and Onion Soup, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (the Buy order, see [CITYPLANNER.md](CITYPLANNER.md#work-orders)), spending the 500 coins kept back for food
 2. **Any time, with coins past 500:** anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full
 
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`Trade\TraderStock.cs`)
@@ -406,7 +407,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Buying
 
-39. **The reserve buys a stack of bread.** The Merchant buys whole stacks, bread first (`Cities\CityBuying.cs:22`). On day 42, with food very low and 552 coins, it bought 20 bread for 500 and couldn't afford cooked lox meat, which is cheaper and in the PC diet (`Plains-22.log:54042`)
+39. **The reserve buys a stack of bread.** The Merchant buys whole stacks, bread first (`Cities\CityBuying.cs:22`). On day 42, with food very low and 552 coins, it bought 20 bread for 500 and couldn't afford cooked lox meat, which is cheaper and in the PC diet (`Plains-22.log:54042`). Fixed: the Merchant buys the cheapest meal first (`CityBuying.FoodBuys`)
 
 40. **Most traders sell no city meals.** The Merchant only buys the three meals, which only Plains and Mountains traders carry. On day 38, with food low, a Meadows trader came and the Merchant bought resin, arrows and wood (`Plains-22.log:37187`)
 

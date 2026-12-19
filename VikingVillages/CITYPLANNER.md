@@ -58,16 +58,17 @@ Who lives in each building is left for the orders that need it.
 
 | Kind | Example | Taken by | Urgent |
 | --- | --- | --- | --- |
-| Make | Bake 20 bread | Chef or Baker | While food is low |
+| Make | Bake 20 bread | Chef, Baker or Brewer | While food is low, but never the Brewer's meads |
 | Deliver | Take 40 cloudberries to the households | The item's deliverer | While a household has none |
 | Fetch | Bring 50 onions from the Farmhouse to the Cookhouse | Chef | Never |
 | Stock | Bring 40 lox meat from the Cookhouse to the Bakery | Maintenance Worker | Never |
 | Farm | Plant 30 spots of the fields | Farmers | While food is low |
+| Buy | Buy 80 meals from a trader | Merchant | While food is very low |
 
 Each order has:
 
 - The profession that takes it
-- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm can spare past the planting, and a Stock order is what the stores hold
+- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm can spare past the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
 - Whether it's urgent, which puts it first
 
 Orders come from the ledger. They're not a queue that builds up. Every game works them out from the same ledger, so every game sees the same orders. An order whose need is gone disappears, and its claim runs out. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
@@ -80,6 +81,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - Which professions a Viking takes up for the day: those with orders open come first
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out
+- How many meals the Merchant buys from a trader: the Buy order's amount, the cheapest a meal first
 
 A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A claim lasts 2 minutes, and taking the order again renews it.
 
@@ -93,10 +95,10 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 
 ### What the Planner Owns
 
-- **The needs and their sizes.** It lists what the city is short of, how many and how urgent - "300 cloudberries, food level low". The city's quest checks read this list instead of counting the city again (`CityGatherChoice`, `FoodChoice`, the fireworks and capes checks, `CityNeeds.Forage`)
-- **What's on the way.** A need counts what quests and traders are already bringing. Nothing goes out twice for the same need
-- **One priority list.** Quests and the work in the city share it. While food is low, hunting comes ahead of the city's goal and ahead of a Woodcutter's work for the day
-- **Who can be spared.** A quest takes Foragers, Hunters and Adventurers from their orders. Before it does, the quest code asks the planner whether the city's open orders still have someone to do them (see `Spared`)
+- ✅ **The needs and their sizes.** The hunts and forages go by the ledger (`CityNeeds.Hunt` and `CityNeeds.Forage`, read by `CityGatherChoice`). The fireworks and capes checks still count the city themselves
+- ✅ **What's on the way.** The hunts and forages count what quests are already bringing home. A quest of the same kind for the same thing never goes out twice (`Plan`)
+- ✅ **One priority list.** While food is low (`CityNeeds.FoodFirst`), the hunts and forages come ahead of the fireworks and keeping warm, and Hunter and Forager come first among the professions a Viking takes up for the day (`CityNeeds.QuestWork`)
+- ✅ **Who can be spared.** A Viking holding the claim on an open order stays home from quests, and so does one who took up a profession for the day that has an urgent order (`CityWorkOrders.KeepsHome`)
 
 ### What the Quest Code Keeps
 
@@ -115,8 +117,8 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 | The Maintenance Worker's lox meat and flour runs | ✅ Stock orders for the lox meat, with the flour runs left as they are |
 | Working late while there's work left (`CityLateWork`) | ✅ A cook working late while the city has a Make order open for them |
 | Taking up another profession for the day (`CityDayWork`) | ✅ Trying the professions with orders open first |
-| The city's quest checks (`CityGatherChoice`, `FoodChoice`, `CityNeeds.Forage`) | The planner's needs list (see [Quests](#quests)) |
-| Guards against a second trip for the same thing, like "unless a trip for them is already out" | What's on the way, in the ledger |
+| The city's quest checks (`CityGatherChoice`, `FoodChoice`, `CityNeeds.Forage`) | ✅ The planner's needs list for the hunts and forages (see [Quests](#quests)) |
+| Guards against a second trip for the same thing, like "unless a trip for them is already out" | ✅ What's on the way, in the ledger, for the hunts and forages |
 
 ## Stages
 
@@ -124,8 +126,8 @@ Each stage runs in game and can be tested before the next.
 
 1. ✅ **The ledger.** Count the city on the anchor's game, what's on the way included, and write it to the anchor's ZDO. The existing rules read from it, with no change in what the Vikings do. The test log compares the anchor's ledger with each other game's own count (`City ledger differences from this game's own count, by what`).
 2. ✅ **The food chain's orders.** Make, Deliver, Fetch, Stock and Farm orders for the Chef, Baker, Brewer, Maintenance Worker and Farmers, with claims across games. Working late and taking up a profession for the day go by the orders.
-3. **Quests.** The needs list and the shared priority list, read by the city's quest checks, and the planner's say in who can be spared.
-4. **Everything else.** The Brewer, the Smith and the Merchant's buying.
+3. ✅ **Quests.** The needs list and the shared priority list, read by the city's quest checks, and the planner's say in who can be spared.
+4. ✅ **Everything else.** Make orders for the Brewer's meads, and a Buy order for the meals the Merchant buys from a trader while food is low, the cheapest first. The Smith keeps the orders it already has on a ZDO (`CityOrders`), which the Vikings who need gear ask for and claim already.
 
 ## Logging
 

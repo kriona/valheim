@@ -1140,8 +1140,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox meat (see CityFood.LoxMeatNeeded),
-		/// then a forage for the first plant its chests have room for (see CityNeeds.Forage). These quests are the only
+		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox meat past what its quests are
+		/// bringing home (see CityNeeds.Hunt), then a forage for the first plant its chests have room for (see
+		/// CityNeeds.Forage). These quests are the only
 		/// way they get either, since a city's vikings hunt and pick nothing past its ground. Each goes only with its
 		/// profession (see CityQuests), so neither takes anyone from the city's other quests
 		/// </summary>
@@ -1152,7 +1153,7 @@ namespace VikingVillages
 		private static Choice CityGatherChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			CityLedger ledger = CityLedger.Of(village);
-			if (CityFood.LoxMeatNeeded(village))
+			if (CityNeeds.Hunt(ledger) > 0)
 			{
 				Choice hunt = Spared(village, Possible(book, holdings, QuestKind.Hunt, "", 0));
 				if (hunt != null)
@@ -1195,9 +1196,18 @@ namespace VikingVillages
 				}
 			}
 			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
-			// buys the fireworks for a celebration ahead of both
+			// buys the fireworks for a celebration ahead of both, but while its food is low its hunts and forages come
+			// first (see CityNeeds.FoodFirst)
 			if (village.IsCity())
 			{
+				if (CityNeeds.FoodFirst(CityLedger.Of(village)))
+				{
+					Choice hungry = CityGatherChoice(village, book, holdings);
+					if (hungry != null)
+					{
+						return(hungry);
+					}
+				}
 				Choice fireworks = Spared(village, FireworksChoice(village, book, holdings));
 				if (fireworks != null)
 				{
@@ -1724,6 +1734,11 @@ namespace VikingVillages
 				// A city's quests go with its professions - a Viking's own, or the one they took up for the day
 				CityProfessions.Profession dayWork = ((village.IsCity() && EnvMan.instance != null) ? CityDayWork.Of(humanoid.m_nview.GetZDO(), EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
 				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO()), dayWork))
+				{
+					continue;
+				}
+				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome)
+				if (village.IsCity() && CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), humanoid.m_nview.GetZDO().m_uid, dayWork, NetTime.Now()))
 				{
 					continue;
 				}

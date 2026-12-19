@@ -1,8 +1,11 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant buys from a Wandering Trader in town, round by round as far as the coins go - bread, cooked
-	/// lox meat and onion soup while the city is low on food, then whatever its chests keep that's running very low, then
+	/// lox meat and onion soup while the city is low on food, the cheapest a meal first, as many as it lacks (see
+	/// FoodBuys), then whatever its chests keep that's running very low, then
 	/// whatever's running low, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's Merchant)
 	/// </summary>
 	internal static class CityBuying
@@ -15,7 +18,7 @@ namespace VikingVillages
 		internal const int LowRound = 3;
 
 		/// <summary>
-		/// The food the Merchant buys while the city is low on food, as much as the trader has - the city's own meals
+		/// The food the Merchant buys while the city is low on food (see FoodBuys) - the city's own meals
 		/// that a trader sells (see CityFood), bread and cooked lox meat from one coming by the road and onion soup from
 		/// one coming through the portal from the Mountains
 		/// </summary>
@@ -66,6 +69,59 @@ namespace VikingVillages
 				return(ShortRound);
 			}
 			return((held < capacity * LowShare) ? LowRound : 0);
+		}
+
+		/// <summary>
+		/// One of the city's meals a trader offers - its prefab name, how many make a set, what a set costs and how many
+		/// the trader has
+		/// </summary>
+		internal struct Offer
+		{
+			public string Prefab;
+			public int Set;
+			public int Price;
+			public int Has;
+		}
+
+		/// <summary>
+		/// Works out how many of each meal the Merchant buys while the city is low on food - the cheapest a meal first, in
+		/// whole sets, as many as the trader has, until they come to the meals the city lacks (see
+		/// CityWorkOrders.MealsToBuy)
+		/// </summary>
+		/// <param name="lacking">How many meals the city lacks</param>
+		/// <param name="offers">The meals the trader offers, in the order of Foods</param>
+		/// <returns>Each meal's prefab name and how many, in the order they're bought</returns>
+		internal static List<KeyValuePair<string, int>> FoodBuys(int lacking, List<Offer> offers)
+		{
+			List<int> order = new List<int>();
+			for (int i = 0; i < offers.Count; i++)
+			{
+				order.Add(i);
+			}
+			// Each meal's price is compared by cross-multiplying, with ties kept in the order of Foods
+			order.Sort((int a, int b) =>
+			{
+				long left = (long)offers[a].Price * System.Math.Max(1, offers[b].Set);
+				long right = (long)offers[b].Price * System.Math.Max(1, offers[a].Set);
+				return((left != right) ? left.CompareTo(right) : a.CompareTo(b));
+			});
+			List<KeyValuePair<string, int>> buys = new List<KeyValuePair<string, int>>();
+			foreach (int i in order)
+			{
+				if (lacking <= 0)
+				{
+					break;
+				}
+				int set = System.Math.Max(1, offers[i].Set);
+				int sets = System.Math.Min((lacking + set - 1) / set, offers[i].Has / set);
+				if (sets <= 0)
+				{
+					continue;
+				}
+				buys.Add(new KeyValuePair<string, int>(offers[i].Prefab, sets * set));
+				lacking -= sets * set;
+			}
+			return(buys);
 		}
 
 		/// <summary>

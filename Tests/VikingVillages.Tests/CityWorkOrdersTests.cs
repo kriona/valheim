@@ -184,6 +184,99 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewer is ordered to brew what the Brewery's chest has room for, never urgently
+		/// </summary>
+		[Fact]
+		public void BrewsWhatTheBreweryHasRoomFor()
+		{
+			CityLedger ledger = Ledger();
+			ledger.Food = CityFood.Level.VeryLow;
+			ledger.Room["MeadHealthMedium"] = 12;
+			CityWorkOrders.Order mead = CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "MeadHealthMedium");
+			Assert.Equal(12, mead.Amount);
+			Assert.Equal(CityProfessions.Profession.Brewer, mead.Profession);
+			Assert.False(mead.Urgent);
+		}
+
+		/// <summary>
+		/// Checks that the Merchant is ordered to buy as many meals as bring the city back to 3 days, less those on the
+		/// way, only while food is low, and urgently while it's very low
+		/// </summary>
+		[Fact]
+		public void BuysMealsBackToThreeDays()
+		{
+			CityLedger ledger = Ledger();
+			ledger.FoodCount = new CityFood.Count { Food = 100, PerDay = 60f };
+			Assert.Equal(0, CityWorkOrders.MealsToBuy(ledger));
+			ledger.Food = CityFood.Level.Low;
+			Assert.Equal(80, CityWorkOrders.MealsToBuy(ledger));
+			ledger.OnTheWay["Bread"] = 30;
+			ledger.OnTheWay["Raspberry"] = 500;
+			Assert.Equal(50, CityWorkOrders.MealsToBuy(ledger));
+			CityWorkOrders.Order buy = CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals);
+			Assert.Equal(50, buy.Amount);
+			Assert.Equal(CityProfessions.Profession.Merchant, buy.Profession);
+			Assert.False(buy.Urgent);
+			ledger.Food = CityFood.Level.VeryLow;
+			Assert.True(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals).Urgent);
+			ledger.OnTheWay["Bread"] = 500;
+			Assert.Equal(0, CityWorkOrders.MealsToBuy(ledger));
+			ledger.FoodCounted = false;
+			ledger.OnTheWay.Clear();
+			Assert.Equal(0, CityWorkOrders.MealsToBuy(ledger));
+		}
+
+		/// <summary>
+		/// Checks that the Merchant buys the cheapest a meal first, in whole sets, no more than the trader has and only
+		/// until the meals come to what the city lacks
+		/// </summary>
+		[Fact]
+		public void BuysTheCheapestMealsFirst()
+		{
+			List<CityBuying.Offer> offers = new List<CityBuying.Offer>
+			{
+				new CityBuying.Offer { Prefab = "Bread", Set = 20, Price = 500, Has = 40 },
+				new CityBuying.Offer { Prefab = "CookedLoxMeat", Set = 20, Price = 400, Has = 20 },
+				new CityBuying.Offer { Prefab = "OnionSoup", Set = 10, Price = 250, Has = 100 }
+			};
+			List<KeyValuePair<string, int>> buys = CityBuying.FoodBuys(50, offers);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("CookedLoxMeat", 20), new KeyValuePair<string, int>("Bread", 40) }, buys);
+			buys = CityBuying.FoodBuys(15, offers);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("CookedLoxMeat", 20) }, buys);
+			Assert.Empty(CityBuying.FoodBuys(0, offers));
+			offers[1] = new CityBuying.Offer { Prefab = "CookedLoxMeat", Set = 20, Price = 400, Has = 0 };
+			buys = CityBuying.FoodBuys(30, offers);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Bread", 40) }, buys);
+		}
+
+		/// <summary>
+		/// Checks that a viking holding the claim on an open order, or one who took up a profession with an urgent order,
+		/// stays home from quests, and one whose claim ran out or whose order is gone doesn't
+		/// </summary>
+		[Fact]
+		public void KeepsBusyVikingsHome()
+		{
+			ZDOID sigrid = new ZDOID(1L, 1u);
+			ZDOID bjorn = new ZDOID(2L, 2u);
+			CityLedger ledger = Ledger();
+			ledger.StockShort[CityFood.LoxMeat] = 40;
+			ledger.StockSpare[CityFood.LoxMeat] = 40;
+			ledger.Food = CityFood.Level.Low;
+			ledger.FieldWork = 10;
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Plan(ledger);
+			List<CityOrderClaims.Claim> claims = new List<CityOrderClaims.Claim>
+			{
+				new CityOrderClaims.Claim { Key = "Stock:" + CityFood.LoxMeat, Viking = sigrid, Until = 200L },
+				new CityOrderClaims.Claim { Key = "Fetch:Onion", Viking = bjorn, Until = 200L }
+			};
+			Assert.True(CityWorkOrders.KeepsHome(orders, claims, sigrid, CityProfessions.Profession.None, 100L));
+			Assert.False(CityWorkOrders.KeepsHome(orders, claims, sigrid, CityProfessions.Profession.None, 200L));
+			Assert.False(CityWorkOrders.KeepsHome(orders, claims, bjorn, CityProfessions.Profession.None, 100L));
+			Assert.True(CityWorkOrders.KeepsHome(orders, claims, bjorn, CityProfessions.Profession.Farmer, 100L));
+			Assert.False(CityWorkOrders.KeepsHome(orders, claims, bjorn, CityProfessions.Profession.MaintenanceWorker, 100L));
+		}
+
+		/// <summary>
 		/// Checks that the professions with orders open are tried first, each group keeping its order
 		/// </summary>
 		[Fact]

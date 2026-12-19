@@ -87,5 +87,49 @@ namespace VikingVillages.Tests
 			book.AddQuests();
 			Assert.Contains(book.SourcesOf(ingredient), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome <= ResourceBook.Plains);
 		}
+
+		/// <summary>
+		/// Checks that the Foragers and Hunters go for what the city lacks past what its quests are bringing home
+		/// </summary>
+		[Fact]
+		public void CountsWhatsOnTheWay()
+		{
+			int leastHaul = QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick("Cloudberry")[0];
+			CityLedger ledger = new CityLedger();
+			ledger.Kept["Cloudberry"] = 1000;
+			ledger.Stored["Cloudberry"] = 200;
+			Assert.Equal(new KeyValuePair<string, int>("Cloudberry", 800), CityNeeds.Forage(ledger).Find((KeyValuePair<string, int> plant) => plant.Key == "Cloudberry"));
+			ledger.OnTheWay["Cloudberry"] = 800 - leastHaul + 1;
+			Assert.DoesNotContain(CityNeeds.Forage(ledger), (KeyValuePair<string, int> plant) => plant.Key == "Cloudberry");
+			Assert.Empty(CityNeeds.Forage(null));
+			ledger.LoxMeatShort = 100;
+			Assert.Equal(100, CityNeeds.Hunt(ledger));
+			ledger.OnTheWay[CityFood.LoxMeat] = 60;
+			Assert.Equal(40, CityNeeds.Hunt(ledger));
+			ledger.OnTheWay[CityFood.LoxMeat] = 160;
+			Assert.Equal(0, CityNeeds.Hunt(ledger));
+			Assert.Equal(0, CityNeeds.Hunt(null));
+		}
+
+		/// <summary>
+		/// Checks that the hunts and forages come first only while food is low, and only for the profession that has one
+		/// </summary>
+		[Fact]
+		public void FoodComesFirstWhileLow()
+		{
+			CityLedger ledger = new CityLedger { FoodCounted = true, Food = CityFood.Level.Enough, LoxMeatShort = 50 };
+			Assert.False(CityNeeds.FoodFirst(ledger));
+			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
+			ledger.Food = CityFood.Level.Low;
+			Assert.True(CityNeeds.FoodFirst(ledger));
+			Assert.True(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
+			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Forager));
+			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Woodcutter));
+			ledger.Kept["Raspberry"] = 500;
+			Assert.True(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Forager));
+			ledger.FoodCounted = false;
+			Assert.False(CityNeeds.FoodFirst(ledger));
+			Assert.False(CityNeeds.FoodFirst(null));
+		}
 	}
 }

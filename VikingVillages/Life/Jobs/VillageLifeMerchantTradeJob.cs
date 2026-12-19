@@ -374,7 +374,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a city's Merchant buys from the merchant, round by round (see CityBuying) - its foods while the city
-		/// is low on food, as much as the merchant has, which may be bought with the coins it keeps back (see
+		/// is low on food, the cheapest a meal first, as many as the city's Buy order lacks (see CityBuying.FoodBuys and
+		/// CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back (see
 		/// CityBuying.CoinReserve), then what its chests keep by name that's running very low, then what's running low,
 		/// each up to half of what its chests keep. Never the food its Chef, Baker and Brewer deliver past the first
 		/// round, nor treasure or coins
@@ -386,8 +387,10 @@ namespace VikingVillages
 		private List<TraderVillage.Want> CityTradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
-			if (FoodLow(village))
+			CityWorkOrders.Order buy = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals);
+			if (FoodLow(village) && buy != null)
 			{
+				List<CityBuying.Offer> offers = new List<CityBuying.Offer>();
 				foreach (string food in CityBuying.Foods)
 				{
 					if (!wares.TryGetValue(food, out TraderTrade.Ware ware))
@@ -395,8 +398,12 @@ namespace VikingVillages
 						continue;
 					}
 					// As much as the merchant has, or with no merchant's stock to go by, a village's sets of food
-					int count = ((stock != null) ? (stock.TryGetValue(food, out int held) ? held : 0) : TraderVillage.FoodSets * ware.Set);
-					AddWant(wants, wares, stock, food, count, CityBuying.FoodRound, true);
+					int has = ((stock != null) ? (stock.TryGetValue(food, out int held) ? held : 0) : TraderVillage.FoodSets * ware.Set);
+					offers.Add(new CityBuying.Offer { Prefab = food, Set = ware.Set, Price = ware.Price, Has = has });
+				}
+				foreach (KeyValuePair<string, int> food in CityBuying.FoodBuys(buy.Amount, offers))
+				{
+					AddWant(wants, wares, stock, food.Key, food.Value, CityBuying.FoodRound, true);
 				}
 			}
 			Dictionary<string, int> heldBy = new Dictionary<string, int>();

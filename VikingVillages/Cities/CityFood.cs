@@ -68,8 +68,8 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, bool> pcFoodLeft = new Dictionary<ZDOID, bool>();
 
 		/// <summary>
-		/// What a city's food came to when it was counted against its vikings - its meals, the days they last, and the
-		/// PC and NPC vikings eating them
+		/// What a city's food came to when it was counted against its vikings - its meals, the days they last, the PC
+		/// and NPC vikings eating them and the meals they eat in a day
 		/// </summary>
 		internal struct Count
 		{
@@ -77,6 +77,7 @@ namespace VikingVillages
 			public float Days;
 			public int PCs;
 			public int NPCs;
+			public float PerDay;
 		}
 
 		/// <summary>
@@ -329,9 +330,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			float days = Days(food, pcs * pcMeals + npcs * npcMeals);
+			float perDay = pcs * pcMeals + npcs * npcMeals;
+			float days = Days(food, perDay);
 			level = LevelFor(days, KeptLevel(known, was));
-			count = new Count { Food = food, Days = days, PCs = pcs, NPCs = npcs };
+			count = new Count { Food = food, Days = days, PCs = pcs, NPCs = npcs, PerDay = perDay };
 			if (!known || level != was)
 			{
 				Plugin.Log.LogInfo("City: the food of the city at " + Coords.Of(village.Farm) + " is " + DescribeCount(level, count));

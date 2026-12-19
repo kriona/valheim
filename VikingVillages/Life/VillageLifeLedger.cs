@@ -100,14 +100,14 @@ namespace VikingVillages
 				}
 				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, CityChests.KeepsOf(chest)));
 			}
-			foreach (CityProfessions.Profession cook in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
+			foreach (CityProfessions.Profession maker in CityWorkOrders.Makers)
 			{
-				foreach (string food in CityFood.Makes(cook))
+				foreach (string made in CityWorkOrders.Makes(maker))
 				{
-					int room = ((CityDeliveries.Sources.TryGetValue(food, out string source) && byRole.ContainsKey(source)) ? RoleRoom(source, food, chests) : int.MaxValue);
+					int room = ((CityDeliveries.Sources.TryGetValue(made, out string source) && byRole.ContainsKey(source)) ? RoleRoom(source, made, chests) : int.MaxValue);
 					if (room != int.MaxValue)
 					{
-						ledger.Room[food] = room;
+						ledger.Room[made] = room;
 					}
 				}
 			}
