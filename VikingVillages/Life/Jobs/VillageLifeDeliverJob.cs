@@ -39,7 +39,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a delivery for a city's Chef, Baker or Brewer - everything they deliver in the last
 		/// CityDeliveries.Window hours of their work, and at any time in their work what has filled the chest it's
-		/// delivered from (see SourceFilled), so their making goes on. One trip takes each item from the nearest chest
+		/// delivered from (see SourceFilled), so their making goes on, and what a household has none of (an urgent
+		/// Deliver order, see CityWorkOrders). One trip takes each item from the nearest chest
 		/// it's kept in to every chest it's delivered to whose building's chests of it hold less than 3 days of it for
 		/// those who live there (see HeldInBuilding), the nearest first - as much as each is short of and has room for,
 		/// up to what the chests it's kept in hold past what they keep back (see CityDeliveries.KeptBack) and they can
@@ -65,13 +66,18 @@ namespace VikingVillages
 				return(null);
 			}
 			List<Container> chests = UsableChests();
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Of(village);
 			List<string> going = new List<string>();
+			bool urgent = false;
 			foreach (string item in items)
 			{
 				ItemDrop.ItemData sample = RoomSample(item);
-				if (window || (sample != null && SourceFilled(SourceRoom(item, chests), sample.m_shared.m_maxStackSize)))
+				CityWorkOrders.Order order = CityWorkOrders.Find(orders, CityWorkOrders.Kind.Deliver, item);
+				bool outOfIt = (order != null && order.Urgent);
+				if (window || outOfIt || (sample != null && SourceFilled(SourceRoom(item, chests), sample.m_shared.m_maxStackSize)))
 				{
 					going.Add(item);
+					urgent |= outOfIt;
 				}
 			}
 			List<DeliveryStop> pickups = new List<DeliveryStop>();
@@ -88,7 +94,7 @@ namespace VikingVillages
 			{
 				ClaimWork(drop.Chest.m_nview.GetZDO().m_uid);
 			}
-			TestLog.Count("Delivery trips, by why", (window ? "end of work" : "a chest it's delivered from full"));
+			TestLog.Count("Delivery trips, by why", (window ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full")));
 			return(new DeliverJob(this, pickups, drops));
 		}
 
@@ -271,7 +277,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds something for a city's Chef to fetch from the farm (see CityDeliveries.Fetches) - onions or lox meat for
 		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes,
-		/// they can carry and the farm can spare past what the fields hold back to plant with (see FarmSpare)
+		/// they can carry and the farm can spare past what the fields hold back to plant with (see FarmSpare), once they
+		/// hold the city's Fetch order for it (see ClaimOrder)
 		/// </summary>
 		/// <param name="shortOnly">True to fetch only for a chest that has run short (see FetchShort)</param>
 		/// <returns>The job, or null when the chests are full or the farm has none</returns>
@@ -307,7 +314,7 @@ namespace VikingVillages
 					TestLog.Count("Farm fetches left for the planting, by item", fetch.Item);
 					continue;
 				}
-				if (!ClaimWork(to.m_nview.GetZDO().m_uid))
+				if (!ClaimOrder(CityWorkOrders.Kind.Fetch, fetch.Item) || !ClaimWork(to.m_nview.GetZDO().m_uid))
 				{
 					continue;
 				}

@@ -1,8 +1,11 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
 	/// A city's PC vikings taking up a needed profession for the day (see CITIES.md's Free Time) - one whose own work
-	/// has run out tries the professions the city may need, in an order of its own each day, and keeps the first with
+	/// has run out tries the professions the city may need, those it has work orders open for first (see
+	/// CityWorkOrders), in an order of its own each day, and keeps the first with
 	/// work for it until the day ends, beside its own. When food is very low, an Adventurer takes up only Hunter or
 	/// Farmer
 	/// </summary>
@@ -76,6 +79,25 @@ namespace VikingVillages
 				order[j] = swap;
 			}
 			return(order);
+		}
+
+		/// <summary>
+		/// Puts the professions the city has work orders open for first (see CityWorkOrders), keeping the order of each
+		/// group, so a viking takes up the work the city needs done before the rest
+		/// </summary>
+		/// <param name="order">The professions in the order the viking tries them (see Candidates)</param>
+		/// <param name="ordered">Checks whether the city has an order open for a profession</param>
+		/// <returns>The professions, in their new order</returns>
+		internal static CityProfessions.Profession[] OrdersFirst(CityProfessions.Profession[] order, System.Predicate<CityProfessions.Profession> ordered)
+		{
+			List<CityProfessions.Profession> first = new List<CityProfessions.Profession>();
+			List<CityProfessions.Profession> rest = new List<CityProfessions.Profession>();
+			foreach (CityProfessions.Profession profession in order)
+			{
+				(ordered(profession) ? first : rest).Add(profession);
+			}
+			first.AddRange(rest);
+			return(first.ToArray());
 		}
 
 		/// <summary>

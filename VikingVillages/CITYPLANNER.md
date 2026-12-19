@@ -54,33 +54,38 @@ Who lives in each building is left for the orders that need it.
 
 ## Work Orders
 
-The planner turns the ledger into work orders. An order says what to do and how much:
+✅ The planner turns the ledger into work orders (`Cities\CityWorkOrders.cs`). An order says what to do and how much:
 
-| Kind | Example |
-| --- | --- |
-| Make | Bake 20 bread |
-| Deliver | Take 40 cloudberries from the Bakery to the west tavern |
-| Fetch | Bring 50 onions from the Farmhouse to the Cookhouse |
-| Stock | Bring 40 lox meat from the Cookhouse to the Bakery |
+| Kind | Example | Taken by | Urgent |
+| --- | --- | --- | --- |
+| Make | Bake 20 bread | Chef or Baker | While food is low |
+| Deliver | Take 40 cloudberries to the households | The item's deliverer | While a household has none |
+| Fetch | Bring 50 onions from the Farmhouse to the Cookhouse | Chef | Never |
+| Stock | Bring 40 lox meat from the Cookhouse to the Bakery | Maintenance Worker | Never |
+| Farm | Plant 30 spots of the fields | Farmers | While food is low |
 
 Each order has:
 
-- The professions that may take it
-- An amount
-- A priority, set by the city's needs - while food is low, the kitchens' orders and their deliveries come first
-- The Viking who claimed it, if any, and when the claim runs out
+- The profession that takes it
+- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm can spare past the planting, and a Stock order is what the stores hold
+- Whether it's urgent, which puts it first
 
-Orders come from the ledger each time it's counted. They're not a queue that builds up. An order whose need is gone disappears, and one that's still needed keeps its place and its claim. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
+Orders come from the ledger. They're not a queue that builds up. Every game works them out from the same ledger, so every game sees the same orders. An order whose need is gone disappears, and its claim runs out. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
 
 ### Taking an Order
 
-A Viking looking for work takes the highest-priority open order its profession may take, within the ground its profession reaches (`CityReaches`). It then does the work with the jobs it uses today, like delivering or cooking.
+Each Viking still does the work with its own jobs, like delivering or cooking. The orders say:
 
-A Viking run by the anchor's game claims an order directly. A Viking run by another game asks the anchor's game by RPC, the way hand-overs work, and waits for the answer before starting. Claims are kept on the anchor's ZDO, so they hold across every game.
+- When a cook works late: while food is low and it has a Make order open
+- Which professions a Viking takes up for the day: those with orders open come first
+- When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out
+- Who makes a run: a Viking claims the Fetch or Stock order before it sets out
 
-An order ends when its amount is done. So a job lasts one order rather than a whole shift, and a Viking checks its food between orders.
+A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A claim lasts 2 minutes, and taking the order again renews it.
 
-An order counts what's on the way. A Make order for bread is smaller while the Merchant's bread is coming with a trader.
+An order counts what's on the way. A Make order for bread is smaller while bread is coming home from a trader.
+
+The cooks still cook until their chests are full, and their Make orders say the same. Sizing them by the days of food the city is short, and a job lasting one order rather than a shift, are left for when the orders take over the jobs.
 
 ## Quests
 
@@ -104,12 +109,12 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 | Today | Becomes |
 | --- | --- |
 | The Chef and Baker cook until their chests are full (`SourceRoom`) | Make orders, sized by the days of food the city is short |
-| Deliveries at the end of a shift or when a source chest fills (`FindDeliveryWork`) | Deliver orders, one per household short of food |
-| The Baker's pie cloudberries kept back (`CityDeliveries.KeptBack`) | A hold-back in the ledger |
-| The Chef's farm fetch (`FindFetchWork`, `FarmSpare`) | Fetch orders, net of the planting hold-back |
-| The Maintenance Worker's lox meat and flour runs | Stock and Fetch orders |
-| Working late while there's work left (`CityLateWork`) | Working late while the city has open orders for the profession |
-| Taking up another profession for the day (`CityDayWork`) | Taking open orders of a profession the city needs |
+| Deliveries at the end of a shift or when a source chest fills (`FindDeliveryWork`) | ✅ Deliver orders, one per item, which also send a delivery out at once when a household has none |
+| The Baker's pie cloudberries kept back (`CityDeliveries.KeptBack`) | ✅ A hold-back in the ledger |
+| The Chef's farm fetch (`FindFetchWork`, `FarmSpare`) | ✅ Fetch orders, net of the planting hold-back |
+| The Maintenance Worker's lox meat and flour runs | ✅ Stock orders for the lox meat, with the flour runs left as they are |
+| Working late while there's work left (`CityLateWork`) | ✅ A cook working late while the city has a Make order open for them |
+| Taking up another profession for the day (`CityDayWork`) | ✅ Trying the professions with orders open first |
 | The city's quest checks (`CityGatherChoice`, `FoodChoice`, `CityNeeds.Forage`) | The planner's needs list (see [Quests](#quests)) |
 | Guards against a second trip for the same thing, like "unless a trip for them is already out" | What's on the way, in the ledger |
 
@@ -118,18 +123,20 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 Each stage runs in game and can be tested before the next.
 
 1. ✅ **The ledger.** Count the city on the anchor's game, what's on the way included, and write it to the anchor's ZDO. The existing rules read from it, with no change in what the Vikings do. The test log compares the anchor's ledger with each other game's own count (`City ledger differences from this game's own count, by what`).
-2. **The food chain's orders.** Make, Deliver, Fetch and Stock orders for the Chef, Baker, Maintenance Worker and Farmers, with claims across games. Working late and taking up a profession for the day go by the orders.
+2. ✅ **The food chain's orders.** Make, Deliver, Fetch, Stock and Farm orders for the Chef, Baker, Brewer, Maintenance Worker and Farmers, with claims across games. Working late and taking up a profession for the day go by the orders.
 3. **Quests.** The needs list and the shared priority list, read by the city's quest checks, and the planner's say in who can be spared.
 4. **Everything else.** The Brewer, the Smith and the Merchant's buying.
 
 ## Logging
 
-- A `Plan:` line for each city every snapshot, with the orders open, claimed and done, by kind
+- ✅ A `Plan:` part in each city's snapshot, with each order open, its amount and who holds its claim
+- ✅ The runs found with no order open, the claims not held and the claims refused, by order, in the totals
+- ✅ The delivery trips sent out by a household out of something (`Delivery trips, by why`)
 - Each order's amount wanted against the amount done by the end of the day, in the daily summary
-- Orders whose claim ran out before they were done, by kind and profession, which points at work that doesn't get done
 
 ## Open Questions
 
 - How often the ledger is counted - every 5 seconds, until a test run shows its cost
 - Whether an order shows in a Viking's debug hover text, and a command lists a city's orders
-- Whether a Viking run by another game may start an order before its claim is answered, and give it back if the claim is refused
+- Whether a Viking run by another game may start an order before its claim is answered, and give it back if the claim is refused - for now it waits
+- Whether a claim is given back as its run ends, rather than running out

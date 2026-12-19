@@ -1685,6 +1685,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes a city's work orders for the snapshot (see CityWorkOrders), each claimed one with who holds it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>Like "Plan: Make Bread 40 (Baker, urgent), Stock LoxMeat 12 (Maintenance Worker) claimed by Sigrid"</returns>
+		public static string DescribePlan(Village village)
+		{
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Of(village);
+			List<CityOrderClaims.Claim> claims = CityOrderClaims.Of(village.Zdo);
+			long now = NetTime.Now();
+			List<string> parts = new List<string>();
+			foreach (CityWorkOrders.Order order in orders)
+			{
+				string part = CityWorkOrders.Describe(new List<CityWorkOrders.Order> { order });
+				ZDOID holder = CityOrderClaims.Holder(claims, order.Key(), now);
+				if (holder != ZDOID.None)
+				{
+					ZDO zdo = ZDOMan.instance.GetZDO(holder);
+					part += " claimed by " + ((zdo != null) ? TestLog.Name(zdo) : holder.ToString());
+				}
+				parts.Add(part);
+			}
+			return("Plan: " + ((parts.Count > 0) ? string.Join(", ", parts) : "none"));
+		}
+
+		/// <summary>
 		/// Describes a village's food for the snapshot from what's been counted (see DescribeFood) - food short while
 		/// the village is still loading counts as enough (see FoodShort)
 		/// </summary>

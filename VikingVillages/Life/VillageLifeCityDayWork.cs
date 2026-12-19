@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -21,7 +22,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds work for a city's PC viking whose own work has run out, in its work time - the work of the profession it
-		/// took up for the day, or, until it has one, of the first in its list (see CityDayWork.Candidates) with one of its
+		/// took up for the day, or, until it has one, of the first in its list (see CityDayWork.Candidates), those the
+		/// city has work orders open for first (see CityDayWork.OrdersFirst), with one of its
 		/// chores for it now, which it then keeps until the day ends. Its own work found none a moment before, so only the
 		/// profession's chores are looked for while it tries one (see FindOwnWork)
 		/// </summary>
@@ -45,7 +47,10 @@ namespace VikingVillages
 			}
 			nextDayWorkLook = Time.time + DayWorkInterval;
 			bool veryLow = (CityFood.Of(village) == CityFood.Level.VeryLow);
-			foreach (CityProfessions.Profession profession in CityDayWork.Candidates(CityProfessions.Of(zdo), Peaceful(), veryLow, zdo.m_uid.GetHashCode(), day))
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Of(village);
+			CityProfessions.Profession[] candidates = CityDayWork.Candidates(CityProfessions.Of(zdo), Peaceful(), veryLow, zdo.m_uid.GetHashCode(), day);
+			candidates = CityDayWork.OrdersFirst(candidates, (CityProfessions.Profession profession) => CityWorkOrders.Open(orders, profession, null));
+			foreach (CityProfessions.Profession profession in candidates)
 			{
 				dayWorkTrial = profession;
 				Job work;

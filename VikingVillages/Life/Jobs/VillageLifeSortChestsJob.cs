@@ -166,7 +166,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds an item for a chest keeping a set count of it short of that count - the Bakery's lox meat for the Baker's
 		/// pies - the emptiest first, from the nearest chest that keeps it for good and holds some (see
-		/// CityChests.StoreOf), like the Cookhouse's lox meat chest
+		/// CityChests.StoreOf), like the Cookhouse's lox meat chest, once the viking holds the city's Stock order for it
+		/// (see ClaimOrder)
 		/// </summary>
 		/// <param name="roled">The city's chests with roles the viking may use</param>
 		/// <param name="item">The item's prefab name</param>
@@ -192,7 +193,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Container store = Nearest(roled.FindAll((KeyValuePair<Container, CityChests.Kept[]> chest) => CityChests.StoreOf(chest.Value, item) && CityChests.Held(chest.Key, item) > 0).ConvertAll((KeyValuePair<Container, CityChests.Kept[]> chest) => chest.Key));
-			if (store == null || !ClaimWork(emptiest.m_nview.GetZDO().m_uid))
+			if (store == null || !ClaimOrder(CityWorkOrders.Kind.Stock, item) || !ClaimWork(emptiest.m_nview.GetZDO().m_uid))
 			{
 				return(null);
 			}

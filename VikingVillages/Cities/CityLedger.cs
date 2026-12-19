@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a ledger is written, which a reader skips a ledger written another way by
 		/// </summary>
-		internal const int Version = 1;
+		internal const int Version = 2;
 
 		/// <summary>
 		/// How often the anchor's game counts the city, how often it writes the ledger even with nothing changed, and how
@@ -61,6 +61,60 @@ namespace VikingVillages
 		/// (see CityNeeds.KeptLimit), by prefab name
 		/// </summary>
 		public readonly Dictionary<string, int> Kept = new Dictionary<string, int>();
+
+		/// <summary>
+		/// For each food the Chef and Baker make, how many more the chest it's delivered from has room for, with no entry
+		/// for one whose chest isn't loaded (see CityWorkOrders' Make orders)
+		/// </summary>
+		public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
+
+		/// <summary>
+		/// For each item delivered to the households, how many fewer their chests hold than 3 days of it for those who
+		/// live there, in all, how many of the households hold none of it, and how many the chests it's delivered from
+		/// hold past what they keep back (see CityWorkOrders' Deliver orders)
+		/// </summary>
+		public readonly Dictionary<string, int> Short = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> Out = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> AtSource = new Dictionary<string, int>();
+
+		/// <summary>
+		/// For each item the Chef fetches from the farm, how many more the Cookhouse's chest of it has room for, with no
+		/// entry for one whose chest isn't loaded, and how many the farm can spare past what the fields hold back (see
+		/// CityWorkOrders' Fetch orders)
+		/// </summary>
+		public readonly Dictionary<string, int> FetchRoom = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> FarmSpare = new Dictionary<string, int>();
+
+		/// <summary>
+		/// For each item a chest keeps a set count of, like the Bakery's lox meat, how many fewer those chests hold, and
+		/// how many the chests that keep it for good hold to stock them from (see CityWorkOrders' Stock orders)
+		/// </summary>
+		public readonly Dictionary<string, int> StockShort = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> StockSpare = new Dictionary<string, int>();
+
+		/// <summary>
+		/// How many spots of the city's fields need planting, in any quarter (see CityWorkOrders' Farm orders)
+		/// </summary>
+		public int FieldWork;
+
+		/// <summary>
+		/// The work orders worked out from the ledger, once they're first asked for
+		/// </summary>
+		private List<CityWorkOrders.Order> orders;
+
+		/// <summary>
+		/// Gets the city's work orders, worked out from the ledger (see CityWorkOrders.Plan) - the same in every game,
+		/// since every game reads the same ledger
+		/// </summary>
+		/// <returns>The orders, most urgent first</returns>
+		public List<CityWorkOrders.Order> Orders()
+		{
+			if (orders == null)
+			{
+				orders = CityWorkOrders.Plan(this);
+			}
+			return(orders);
+		}
 
 		/// <summary>
 		/// How much less lox meat the city has in its chests than the Cookhouse's chest of it keeps, or 0 (see
@@ -138,6 +192,7 @@ namespace VikingVillages
 				WriteTable(pkg, table);
 			}
 			pkg.Write(LoxMeatShort);
+			pkg.Write(FieldWork);
 			pkg.Write(FoodCounted);
 			pkg.Write((int)Food);
 			pkg.Write(FoodCount.Food);
@@ -173,6 +228,7 @@ namespace VikingVillages
 					ReadTable(pkg, table);
 				}
 				ledger.LoxMeatShort = pkg.ReadInt();
+				ledger.FieldWork = pkg.ReadInt();
 				ledger.FoodCounted = pkg.ReadBool();
 				ledger.Food = (CityFood.Level)pkg.ReadInt();
 				ledger.FoodCount = new CityFood.Count { Food = pkg.ReadInt(), Days = pkg.ReadSingle(), PCs = pkg.ReadInt(), NPCs = pkg.ReadInt() };
@@ -209,7 +265,7 @@ namespace VikingVillages
 		/// <returns>The tables</returns>
 		private Dictionary<string, int>[] Tables()
 		{
-			return(new[] { Stored, Delivered, Carried, Lying, OnTheWay, HeldBack, Kept });
+			return(new[] { Stored, Delivered, Carried, Lying, OnTheWay, HeldBack, Kept, Room, Short, Out, AtSource, FetchRoom, FarmSpare, StockShort, StockSpare });
 		}
 
 		/// <summary>
@@ -429,6 +485,7 @@ namespace VikingVillages
 			writtenAt.Clear();
 			nextCompare.Clear();
 			VillageLife.ForgetLedgerCarried();
+			CityOrderClaims.Forget();
 		}
 	}
 }

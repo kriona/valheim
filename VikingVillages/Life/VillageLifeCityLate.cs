@@ -84,7 +84,8 @@ namespace VikingVillages
 		{
 			if (CityLateWork.CooksLate(profession))
 			{
-				return(CityLateWork.KitchenWorkLeft(CityFood.Of(village), Time.time - kitchenWorkAt, AtKitchenWork()));
+				bool makeOpen = CityWorkOrders.Open(CityWorkOrders.Of(village), profession, CityWorkOrders.Kind.Make);
+				return(CityLateWork.KitchenWorkLeft(CityFood.Of(village), makeOpen, Time.time - kitchenWorkAt, AtKitchenWork()));
 			}
 			return(FarmWorkHere(out string _, true));
 		}

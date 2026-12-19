@@ -63,6 +63,7 @@ namespace VikingVillages
 				ledger.Kept[plant] = CityNeeds.KeptLimit(chests, plant);
 			}
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
+			CountOrderNeeds(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
 			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
@@ -72,6 +73,192 @@ namespace VikingVillages
 				ledger.FoodCount = previous.FoodCount;
 			}
 			return(ledger);
+		}
+
+		/// <summary>
+		/// Counts what a city's work orders are worked out from (see CityWorkOrders.Plan) for its ledger - the room for
+		/// what its cooks make, what its households are short of, the Chef's fetches from the farm, the chests short of
+		/// their set count and the fields' spots that need planting
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its chests</param>
+		/// <param name="ledger">The ledger, filled</param>
+		private static void CountOrderNeeds(Village village, List<Container> chests, CityLedger ledger)
+		{
+			Dictionary<string, Container> byRole = new Dictionary<string, Container>();
+			List<KeyValuePair<Container, CityChests.Kept[]>> roled = new List<KeyValuePair<Container, CityChests.Kept[]>>();
+			foreach (Container chest in chests)
+			{
+				string role = CityChests.RoleNameOf(chest);
+				if (role == null)
+				{
+					continue;
+				}
+				if (!byRole.ContainsKey(role))
+				{
+					byRole[role] = chest;
+				}
+				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, CityChests.KeepsOf(chest)));
+			}
+			foreach (CityProfessions.Profession cook in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
+			{
+				foreach (string food in CityFood.Makes(cook))
+				{
+					int room = ((CityDeliveries.Sources.TryGetValue(food, out string source) && byRole.ContainsKey(source)) ? RoleRoom(source, food, chests) : int.MaxValue);
+					if (room != int.MaxValue)
+					{
+						ledger.Room[food] = room;
+					}
+				}
+			}
+			CountHouseholdNeeds(village, chests, ledger);
+			foreach (CityDeliveries.Fetch fetch in CityDeliveries.Fetches(CityProfessions.Profession.Chef))
+			{
+				ItemDrop.ItemData sample = RoomSample(fetch.Item);
+				if (sample == null || !byRole.TryGetValue(fetch.To, out Container to))
+				{
+					continue;
+				}
+				int onFarm = 0;
+				foreach (Container chest in chests)
+				{
+					if (System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0)
+					{
+						onFarm += CityChests.Held(chest, fetch.Item);
+					}
+				}
+				ledger.FetchRoom[fetch.Item] = CityChests.RoomIn(CityChests.KeepsOf(to), to, sample);
+				ledger.FarmSpare[fetch.Item] = FarmSpare(onFarm, FieldHeld(village, fetch.Item), 0);
+			}
+			int stockShort = 0;
+			int stockSpare = 0;
+			foreach (KeyValuePair<Container, CityChests.Kept[]> chest in roled)
+			{
+				int held = CityChests.Held(chest.Key, CityFood.LoxMeat);
+				stockShort += System.Math.Max(0, CityChests.CountShort(chest.Value, CityFood.LoxMeat, held));
+				stockSpare += (CityChests.StoreOf(chest.Value, CityFood.LoxMeat) ? held : 0);
+			}
+			if (stockShort > 0)
+			{
+				ledger.StockShort[CityFood.LoxMeat] = stockShort;
+				ledger.StockSpare[CityFood.LoxMeat] = stockSpare;
+			}
+			FieldLook fields = LookAtFields(village);
+			ledger.FieldWork = fields.Empty.Count + ((fields.Other != null) ? fields.Other.Count : 0);
+		}
+
+		/// <summary>
+		/// Counts what a city's households are short of for its ledger - for each item delivered to them, how many fewer
+		/// the chests of each building it's delivered to hold than 3 days of it for those who live there (see
+		/// CityDeliveries.Target), up to their room for it, how many of those buildings hold none, and how many the
+		/// chests it's delivered from hold past what they keep back (see CityDeliveries.KeptBack)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its chests</param>
+		/// <param name="ledger">The ledger, filled</param>
+		private static void CountHouseholdNeeds(Village village, List<Container> chests, CityLedger ledger)
+		{
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)));
+			List<Character> vikings = village.Vikings();
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				List<Container> inHouse = destinations.FindAll((Container chest) => Village.InHouse(house, chest.transform.position, DeliveryHousePadding));
+				if (inHouse.Count == 0)
+				{
+					continue;
+				}
+				int pcs = 0;
+				int npcs = 0;
+				foreach (Character viking in vikings)
+				{
+					ZNetView view = viking.m_nview;
+					if (view == null || !view.IsValid() || Utils.DistanceXZ(view.GetZDO().GetVec3(Village.HomeKey, UnityEngine.Vector3.zero), house.Center) > CityHomes.Match)
+					{
+						continue;
+					}
+					if (VikingCore.IsNPCViking(viking))
+					{
+						npcs++;
+					}
+					else
+					{
+						pcs++;
+					}
+				}
+				foreach (string item in CityDeliveries.Sources.Keys)
+				{
+					CityProfessions.Profession deliverer = CityWorkOrders.Deliverer(item);
+					List<Container> takers = inHouse.FindAll((Container chest) => CityDeliveries.DeliversTo(deliverer, CityChests.RoleNameOf(chest)));
+					ItemDrop.ItemData sample = RoomSample(item);
+					if (deliverer == CityProfessions.Profession.None || takers.Count == 0 || sample == null)
+					{
+						continue;
+					}
+					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f));
+					int held = 0;
+					foreach (Container chest in inHouse)
+					{
+						held += CityChests.Held(chest, item);
+					}
+					int room = 0;
+					foreach (Container chest in takers)
+					{
+						room += CityChests.RoomIn(CityChests.KeepsOf(chest), chest, sample);
+					}
+					int shortBy = System.Math.Min(target - held, room);
+					if (shortBy <= 0)
+					{
+						continue;
+					}
+					CityLedger.Add(ledger.Short, item, shortBy);
+					CityLedger.Add(ledger.Out, item, ((held == 0) ? 1 : 0));
+				}
+			}
+			foreach (KeyValuePair<string, string> source in CityDeliveries.Sources)
+			{
+				int held = 0;
+				foreach (Container chest in chests)
+				{
+					if (CityChests.RoleNameOf(chest) == source.Value)
+					{
+						held += CityChests.Held(chest, source.Key);
+					}
+				}
+				int spare = held - CityDeliveries.KeptBack(source.Key);
+				if (spare > 0)
+				{
+					ledger.AtSource[source.Key] = spare;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Claims the city's work order of a kind for an item for the viking (see CityOrderClaims), or renews its claim -
+		/// always given outside a city
+		/// </summary>
+		/// <param name="kind">The order's kind</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when the viking holds it, false when the city has no such order, another viking holds it or the
+		/// anchor's game hasn't answered yet</returns>
+		private bool ClaimOrder(CityWorkOrders.Kind kind, string item)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), kind, item);
+			if (order == null)
+			{
+				TestLog.Count("City runs found with no order open, by order", kind + ":" + item);
+				return(false);
+			}
+			if (!CityOrderClaims.TryClaim(village, order, nview.GetZDO().m_uid))
+			{
+				TestLog.Count("City order claims not held, by order", order.Key());
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>

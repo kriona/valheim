@@ -54,16 +54,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a cook still has kitchen work it can do to work late for - while the city is low on food, when
-		/// it's at its kitchen's work now or was within KitchenWorkRecent
+		/// Checks whether a cook still has kitchen work it can do to work late for - while the city is low on food and has
+		/// a Make order open for the cook's profession (see CityWorkOrders), when it's at its kitchen's work now or was
+		/// within KitchenWorkRecent, so a cook with nothing to cook with goes home
 		/// </summary>
 		/// <param name="level">The city's food level</param>
+		/// <param name="makeOpen">Whether the city has a Make order open for the cook's profession</param>
 		/// <param name="sinceKitchenWork">How long since it was last at its kitchen's work, in seconds</param>
 		/// <param name="atKitchenWork">Whether it's at its kitchen's work now</param>
 		/// <returns>True when it has</returns>
-		internal static bool KitchenWorkLeft(CityFood.Level level, float sinceKitchenWork, bool atKitchenWork)
+		internal static bool KitchenWorkLeft(CityFood.Level level, bool makeOpen, float sinceKitchenWork, bool atKitchenWork)
 		{
-			return(level != CityFood.Level.Enough && (atKitchenWork || sinceKitchenWork <= KitchenWorkRecent));
+			return(level != CityFood.Level.Enough && makeOpen && (atKitchenWork || sinceKitchenWork <= KitchenWorkRecent));
 		}
 
 		/// <summary>

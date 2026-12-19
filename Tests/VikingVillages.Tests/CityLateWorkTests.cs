@@ -39,8 +39,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Chef and Baker work late too, but only while the city is low on food and they've been at their
-		/// kitchen's work lately
+		/// Checks that the Chef and Baker work late too, but only while the city is low on food, has a Make order open
+		/// for them, and they've been at their kitchen's work lately
 		/// </summary>
 		[Fact]
 		public void CooksWorkLateOnlyWhileFoodIsLow()
@@ -48,10 +48,11 @@ namespace VikingVillages.Tests
 			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Chef, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
 			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Baker, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
 			Assert.False(CityLateWork.CooksLate(CityProfessions.Profession.Brewer));
-			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, 1000f, true));
-			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.VeryLow, CityLateWork.KitchenWorkRecent, false));
-			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, CityLateWork.KitchenWorkRecent + 1f, false));
-			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Enough, 0f, true));
+			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, true, 1000f, true));
+			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.VeryLow, true, CityLateWork.KitchenWorkRecent, false));
+			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, true, CityLateWork.KitchenWorkRecent + 1f, false));
+			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Enough, true, 0f, true));
+			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, false, 0f, true));
 		}
 
 		/// <summary>

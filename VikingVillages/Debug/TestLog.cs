@@ -1263,7 +1263,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village for the snapshot - its debug summary, its food, its food and gold flows, its chests, the items lying around it and its
+		/// Describes a village for the snapshot - its debug summary, its food, a city's work orders, its food and gold flows, its chests, the items lying around it and its
 		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm), each part
 		/// timed for the snapshot's timing line of its villages (see SnapshotClock)
 		/// </summary>
@@ -1276,6 +1276,7 @@ namespace VikingVillages
 			string summary = VillageDebug.Describe(village);
 			SnapshotClock.Switch(SnapshotClock.VillageFood);
 			summary += VillageLife.DescribeFood(village);
+			summary += (village.IsCity() ? VillageLife.DescribePlan(village) + "\n" : "");
 			SnapshotClock.Switch(SnapshotClock.VillageFoodFlow);
 			summary += FoodLedger.TakeSnapshot(village);
 			SnapshotClock.Switch(SnapshotClock.VillageGoldFlow);
