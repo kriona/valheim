@@ -51,7 +51,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the spot up top nearest a spot seen from above - the spot itself, or the first of the probes around it
-		/// that's on the walkway
+		/// that's on the walkway. A probe whose nearest navmesh lies below the walkway's height (see AtWalkwayHeight), like
+		/// part way up a tower's stepladders under the opening at its corner, is passed over for the next
 		/// </summary>
 		/// <param name="spot">The spot, in the world</param>
 		/// <param name="level">The height the city's ground is leveled to</param>
@@ -75,7 +76,7 @@ namespace VikingVillages
 			{
 				Vector3 probe = new Vector3(spot.x + offset.x, level + WalkwayRise, spot.z + offset.y);
 				Pathfinding.instance.PokePoint(probe, agent);
-				if (NavMesh.SamplePosition(probe, out NavMeshHit hit, ProbeReach, filter) && IsUpTop(hit.position.y, level))
+				if (NavMesh.SamplePosition(probe, out NavMeshHit hit, ProbeReach, filter) && AtWalkwayHeight(hit.position.y, level))
 				{
 					top = hit.position;
 					return(true);
@@ -116,6 +117,18 @@ namespace VikingVillages
 		internal static bool IsUpTop(float height, float level)
 		{
 			return(height >= level + MinRise);
+		}
+
+		/// <summary>
+		/// Checks whether a height is at the walkway's, no lower than WalkwayRise above the city's ground - which a spot
+		/// part way up a tower's stepladders or the walls' stairs isn't, though it's up top for IsUpTop
+		/// </summary>
+		/// <param name="height">The height</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <returns>True when it is</returns>
+		internal static bool AtWalkwayHeight(float height, float level)
+		{
+			return(height >= level + WalkwayRise);
 		}
 
 		/// <summary>

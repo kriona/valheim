@@ -141,6 +141,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a spot up top is taken only at the walkway's height - the walkway and just above the probe's own
+		/// height, but not part way up a tower's stepladders, under the walkway's floor or on the ground, though those up the
+		/// stepladders still count as up on the walls
+		/// </summary>
+		/// <param name="height">The spot's height</param>
+		/// <param name="expected">Whether it's at the walkway's height</param>
+		[Theory]
+		[InlineData(49.6f, true)]
+		[InlineData(49.15f, true)]
+		[InlineData(48.68f, false)]
+		[InlineData(48.6f, false)]
+		[InlineData(48.52f, false)]
+		[InlineData(44.6f, false)]
+		public void KeepsSpotsUpTopAtTheWalkwaysHeight(float height, bool expected)
+		{
+			const float level = 44.6f;
+			Assert.Equal(expected, CityWallTops.AtWalkwayHeight(height, level));
+			Assert.True(CityWallTops.IsUpTop(48.52f, level));
+		}
+
+		/// <summary>
 		/// Checks that navmesh tiles are numbered the way the game's are, each centered on a multiple of their size, below
 		/// zero too
 		/// </summary>
