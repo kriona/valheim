@@ -79,7 +79,7 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
 		/// <param name="part">What it shows</param>
-		/// <param name="material">The Dvergr material its wood takes</param>
+		/// <param name="material">The Dvergr material its wood takes, or null to keep the game's wood</param>
 		/// <param name="changes">Gets what was changed, or null to keep none</param>
 		/// <returns>False when the wall isn't built the way a curve needs, leaving it unchanged</returns>
 		public static bool Shape(GameObject gameObject, Part part, Material material, Changes changes)
@@ -179,7 +179,7 @@ namespace DvergrWood
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="halves">Where each half shown sits in the wall's space</param>
 		/// <param name="mirrors">Which half each is, +1 for the first and -1 for the second</param>
-		/// <param name="material">The Dvergr material the wood takes</param>
+		/// <param name="material">The Dvergr material the wood takes, or null to keep the game's wood</param>
 		/// <param name="changes">Gets what was changed, or null to keep none</param>
 		private static void ShapeLook(Transform root, GameObject look, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Material material, Changes changes)
 		{
@@ -229,7 +229,10 @@ namespace DvergrWood
 					}
 				}
 			}
-			DvergrSkin.Swap(look, material, changes?.Swapped);
+			if (material != null)
+			{
+				DvergrSkin.Swap(look, material, changes?.Swapped);
+			}
 		}
 
 		/// <summary>

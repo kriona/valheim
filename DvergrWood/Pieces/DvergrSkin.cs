@@ -77,7 +77,8 @@ namespace DvergrWood
 		/// one, cut along the curve when it's a curved floor, in its worn look's wood when it's weathered, or its own parts
 		/// in the Dvergr material
 		/// </summary>
-		/// <param name="material">The Dvergr material its wood takes</param>
+		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
+		/// game's wood</param>
 		/// <param name="model">The Dvergr piece whose parts it shows (see Remodel), or null to keep its own</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
 		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
@@ -93,9 +94,12 @@ namespace DvergrWood
 			{
 				curveChanges = changes;
 			}
-			else if (model != null)
+			else if (model != null || floorSide != 0)
 			{
-				Remodel(gameObject, model, swapped, added);
+				if (model != null)
+				{
+					Remodel(gameObject, model, swapped, added);
+				}
 				if (floorSide != 0 && CurvedFloor.Cut(gameObject, floorSide, floorTurned, changes))
 				{
 					curveChanges = changes;

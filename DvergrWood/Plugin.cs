@@ -31,6 +31,11 @@ namespace DvergrWood
 		internal static ConfigEntry<bool> BuildableByPlayer;
 
 		/// <summary>
+		/// Whether players can build the curved walls and floors in the game's wood with the hammer
+		/// </summary>
+		internal static ConfigEntry<bool> CurvedWoodPieces;
+
+		/// <summary>
 		/// Whether overlapping build pieces are kept from flickering, how far apart their surfaces are kept in
 		/// millimeters, and which pieces are drawn in front (see PieceDepth)
 		/// </summary>
@@ -49,6 +54,8 @@ namespace DvergrWood
 			ModSwitch.Bind(Config);
 			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, except for a player with build costs turned off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
 			BuildableByPlayer.SettingChanged += (sender, args) => OnBuildableChanged();
+			CurvedWoodPieces = Config.Bind("General", "CurvedWoodPieces", false, "Puts the curved walls and floors on the hammer in the game's wood too, costing wood at a workbench - false leaves them off, except for a player with build costs turned off, while those already built stay curved");
+			CurvedWoodPieces.SettingChanged += (sender, args) => OnBuildableChanged();
 			StopFlicker = Config.Bind("Flicker", "StopFlicker", true, "Keeps build pieces from flickering where they overlap, like a beam snapped to a pole, by drawing one in front of the other - false draws them as the game does");
 			Spacing = Config.Bind("Flicker", "Spacing", 4f, new ConfigDescription("How far apart, in millimeters, overlapping pieces' surfaces are kept - each rank pushes a piece's surfaces out by this much more, and pieces of the same rank differ by up to this much. Raise it if pieces still flicker from far away", new AcceptableValueRange<float>(0.5f, 20f)));
 			Ranks = Config.Bind("Flicker", "Ranks", "", "Pieces drawn in front of others where they overlap - prefab names with a rank from 0 to " + DepthRanks.MaxRank + ", like piece_dvergr_pole:2, wood_beam*:1. A higher rank is drawn in front, a * at the end of a name covers every prefab starting with what comes before it, and pieces not listed are rank 0");
@@ -125,8 +132,8 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Puts the Dvergr wood pieces on the hammer or takes them off as BuildableByPlayer changes, while the mod is on
-		/// (see DvergrPieces.Sync)
+		/// Puts the pieces on the hammer or takes them off as BuildableByPlayer or CurvedWoodPieces changes, while the mod
+		/// is on (see DvergrPieces.Sync)
 		/// </summary>
 		private static void OnBuildableChanged()
 		{

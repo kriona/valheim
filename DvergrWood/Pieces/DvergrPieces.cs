@@ -25,8 +25,9 @@ namespace DvergrWood
 		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
 		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), which way it faces when it's a curved
 		/// wall (see CurvedWall) or 0, which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
-		/// whether a curved floor's planks are turned to run across the other way, the skin its ZDO is marked with (see SkinKey), the copy once built, the hash of the game's piece and the Dvergr
-		/// piece it shows once found
+		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall or floor in
+		/// the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
+		/// SkinKey), the copy once built, the hash of the game's piece and the Dvergr piece it shows once found
 		/// </summary>
 		internal class Kind
 		{
@@ -40,6 +41,7 @@ namespace DvergrWood
 			public int CurveSide;
 			public int FloorSide;
 			public bool FloorTurned;
+			public bool Wood;
 			public int Skin = DvergrFloorSkin;
 			public GameObject Prefab;
 			public int SourceHash;
@@ -71,6 +73,10 @@ namespace DvergrWood
 			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWallCurvedOutside", DisplayName = "Dvergr Wood Wall Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 12 },
 			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedInside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Skin = 14 },
 			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedOutside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 16 },
+			new Kind { Source = "woodwall", PrefabName = "CurvedWoodWallInside", DisplayName = "Wood Wall Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Wood = true, Skin = 30 },
+			new Kind { Source = "woodwall", PrefabName = "CurvedWoodWallOutside", DisplayName = "Wood Wall Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Wood = true, Skin = 32 },
+			new Kind { Source = "wood_wall_half", PrefabName = "CurvedWoodWallHalfInside", DisplayName = "Wood Wall Half Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Wood = true, Skin = 34 },
+			new Kind { Source = "wood_wall_half", PrefabName = "CurvedWoodWallHalfOutside", DisplayName = "Wood Wall Half Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Wood = true, Skin = 36 },
 			new Kind { Source = "wood_wall_roof_top", PrefabName = "DvergrWoodRoofCross26", DisplayName = "Dvergr Wood Roof Cross 26°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_45", PrefabName = "DvergrWoodRoofCross45", DisplayName = "Dvergr Wood Roof Cross 45°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
@@ -80,6 +86,10 @@ namespace DvergrWood
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Concave", DisplayName = "Dvergr Wood Floor 2x2 (Concave)", Group = "floor", Model = FloorPrefab, FloorSide = -1, Skin = 22 },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConvexTurned", DisplayName = "Dvergr Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = 1, FloorTurned = true, Skin = 24 },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConcaveTurned", DisplayName = "Dvergr Wood Floor 2x2 (Concave, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = -1, FloorTurned = true, Skin = 26 },
+			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2Convex", DisplayName = "Wood Floor 2x2 (Convex)", Group = "floor", FloorSide = 1, Wood = true, Skin = 40 },
+			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2Concave", DisplayName = "Wood Floor 2x2 (Concave)", Group = "floor", FloorSide = -1, Wood = true, Skin = 42 },
+			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2ConvexTurned", DisplayName = "Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", FloorSide = 1, FloorTurned = true, Wood = true, Skin = 44 },
+			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2ConcaveTurned", DisplayName = "Wood Floor 2x2 (Concave, Turned Grain)", Group = "floor", FloorSide = -1, FloorTurned = true, Wood = true, Skin = 46 },
 			new Kind { Source = "wood_stair", PrefabName = "DvergrWoodStairs", DisplayName = "Dvergr Wood Stairs", Group = "stairs" },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true },
@@ -199,17 +209,40 @@ namespace DvergrWood
 		/// <returns>True when they do</returns>
 		internal static bool Buildable()
 		{
-			return(Plugin.BuildableByPlayer.Value || (Player.m_localPlayer != null && Player.m_localPlayer.NoCostCheat()));
+			return(Plugin.BuildableByPlayer.Value || NoCost());
+		}
+
+		/// <summary>
+		/// Checks whether a piece goes on the hammer - a Dvergr piece while the Dvergr pieces are buildable (see Buildable),
+		/// and one in the game's wood while players can build those (see Plugin.CurvedWoodPieces) or while the local player
+		/// has build costs turned off
+		/// </summary>
+		/// <param name="kind">The piece</param>
+		/// <returns>True when it does</returns>
+		private static bool Buildable(Kind kind)
+		{
+			return(kind.Wood ? (Plugin.CurvedWoodPieces.Value || NoCost()) : Buildable());
+		}
+
+		/// <summary>
+		/// Checks whether the local player has build costs turned off, as an admin can with nocost
+		/// </summary>
+		/// <returns>True when they have</returns>
+		private static bool NoCost()
+		{
+			return(Player.m_localPlayer != null && Player.m_localPlayer.NoCostCheat());
 		}
 
 		/// <summary>
 		/// Puts the pieces on the hammer while the mod is on and they're buildable (see Buildable), or takes them off, and
-		/// updates the build menu, which shows the Dvergr category only while they're buildable (see DvergrCategory)
+		/// updates the build menu, which shows the Dvergr category only while the Dvergr pieces are buildable (see
+		/// DvergrCategory)
 		/// </summary>
 		public static void Sync()
 		{
-			if (ModSwitch.IsOn && Buildable())
+			if (ModSwitch.IsOn)
 			{
+				RemoveFromHammer(false);
 				AddToHammer();
 			}
 			else
@@ -220,8 +253,9 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Builds a piece's copy for the hammer from the game's piece, dressed as it'll be once placed, with the black forge
-		/// as its station and the game piece's icon in the planks
+		/// Builds a piece's copy for the hammer from the game's piece, dressed as it'll be once placed, with an icon of its
+		/// own - a Dvergr piece costing Yggdrasil wood at the black forge, and one in the game's wood costing what the
+		/// game's piece does
 		/// </summary>
 		/// <remarks>
 		/// The copy sits under an inactive object, so none of its parts wake while it's changed
@@ -255,16 +289,19 @@ namespace DvergrWood
 			built.name = kind.PrefabName;
 			if (kind.CurveSide != 0)
 			{
-				if (!CurvedWall.Shape(built, new CurvedWall.Part { Side = kind.CurveSide, Whole = true }, planks, null))
+				if (!CurvedWall.Shape(built, new CurvedWall.Part { Side = kind.CurveSide, Whole = true }, (kind.Wood ? null : planks), null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curve needs");
 					Object.Destroy(built);
 					return(null);
 				}
 			}
-			else if (kind.ModelPrefab != null)
+			else if (kind.ModelPrefab != null || kind.FloorSide != 0)
 			{
-				DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
+				if (kind.ModelPrefab != null)
+				{
+					DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
+				}
 				if (kind.FloorSide != 0 && !CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curved floor needs");
@@ -283,7 +320,49 @@ namespace DvergrWood
 			Piece piece = built.GetComponent<Piece>();
 			piece.m_name = kind.DisplayName;
 			DvergrSkin.Rename(built, kind.DisplayName);
-			// The copy's requirements are its own, since Instantiate copies them with the piece
+			if (!kind.Wood)
+			{
+				CostDvergr(scene, kind, piece);
+			}
+			if (kind.CurveSide != 0)
+			{
+				// A curved wall is two of the game's walls
+				foreach (Piece.Requirement requirement in piece.m_resources)
+				{
+					requirement.m_amount *= 2;
+				}
+			}
+			Sprite icon = null;
+			if (kind.CurveSide != 0)
+			{
+				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.CurveSide));
+			}
+			else if (kind.FloorSide != 0)
+			{
+				icon = IconRender.Make(built, piece.m_icon, FloorView());
+			}
+			if (icon == null && !kind.Wood)
+			{
+				icon = IconReskin.Make(piece.m_icon, plankColors, plankWidth, kind.OneBoard);
+			}
+			if (icon != null)
+			{
+				piece.m_icon = icon;
+			}
+			return(built);
+		}
+
+		/// <summary>
+		/// Has a Dvergr piece's copy cost Yggdrasil wood in place of wood and need the black forge
+		/// </summary>
+		/// <remarks>
+		/// The copy's requirements are its own, since Instantiate copies them with the piece
+		/// </remarks>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="kind">The piece</param>
+		/// <param name="piece">Its copy's piece</param>
+		private static void CostDvergr(ZNetScene scene, Kind kind, Piece piece)
+		{
 			GameObject cost = scene.GetPrefab(CostItem);
 			ItemDrop costItem = ((cost != null) ? cost.GetComponent<ItemDrop>() : null);
 			if (costItem != null)
@@ -300,14 +379,6 @@ namespace DvergrWood
 			{
 				Plugin.Log.LogWarning(kind.PrefabName + " costs wood - the " + CostItem + " item is missing");
 			}
-			if (kind.CurveSide != 0)
-			{
-				// A curved wall is two of the game's walls
-				foreach (Piece.Requirement requirement in piece.m_resources)
-				{
-					requirement.m_amount *= 2;
-				}
-			}
 			GameObject forge = scene.GetPrefab(StationPrefab);
 			CraftingStation station = ((forge != null) ? forge.GetComponent<CraftingStation>() : null);
 			if (station != null)
@@ -318,24 +389,6 @@ namespace DvergrWood
 			{
 				Plugin.Log.LogWarning(kind.PrefabName + " needs the " + StationPrefab + " station, which is missing - it keeps its wood piece's station");
 			}
-			Sprite icon = null;
-			if (kind.CurveSide != 0)
-			{
-				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.CurveSide));
-			}
-			else if (kind.FloorSide != 0)
-			{
-				icon = IconRender.Make(built, piece.m_icon, FloorView());
-			}
-			if (icon == null)
-			{
-				icon = IconReskin.Make(piece.m_icon, plankColors, plankWidth, kind.OneBoard);
-			}
-			if (icon != null)
-			{
-				piece.m_icon = icon;
-			}
-			return(built);
 		}
 
 		/// <summary>
@@ -382,11 +435,11 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Puts the pieces on the hammer, each group after the last of the game's pieces in it, each piece whose game
-		/// piece the hammer has - while they're buildable (see Buildable)
+		/// piece the hammer has - those that are buildable (see Buildable)
 		/// </summary>
 		public static void AddToHammer()
 		{
-			if (hammer == null || !Buildable())
+			if (hammer == null)
 			{
 				return;
 			}
@@ -415,7 +468,17 @@ namespace DvergrWood
 				}
 				foreach (Kind kind in kinds)
 				{
-					if (kind.Group != group || kind.Prefab == null || hammer.m_pieces.Contains(kind.Prefab) || !hammer.m_pieces.Exists(piece => piece != null && piece.name == kind.Source))
+					if (kind.Group != group || kind.Prefab == null || !Buildable(kind))
+					{
+						continue;
+					}
+					int at = hammer.m_pieces.IndexOf(kind.Prefab);
+					if (at >= 0)
+					{
+						after = Mathf.Max(after, at);
+						continue;
+					}
+					if (!hammer.m_pieces.Exists(piece => piece != null && piece.name == kind.Source))
 					{
 						continue;
 					}
@@ -431,9 +494,10 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Takes the pieces off the hammer
+		/// Takes the pieces off the hammer - all of them, or those that aren't buildable (see Buildable)
 		/// </summary>
-		public static void RemoveFromHammer()
+		/// <param name="all">Whether all of them are taken off</param>
+		public static void RemoveFromHammer(bool all = true)
 		{
 			if (hammer == null)
 			{
@@ -442,7 +506,7 @@ namespace DvergrWood
 			bool removed = false;
 			foreach (Kind kind in kinds)
 			{
-				if (kind.Prefab != null && hammer.m_pieces.Remove(kind.Prefab))
+				if (kind.Prefab != null && (all || !Buildable(kind)) && hammer.m_pieces.Remove(kind.Prefab))
 				{
 					removed = true;
 				}
@@ -612,11 +676,13 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Dresses a game piece as a Dvergr piece - in the floor's planks, the Dvergr piece's own parts, or as half of a
-		/// curved wall, with the piece's name and cost - with its meshes as the game has them while it's dressed, so the
-		/// planks are laid at the game's scale, then pushed out again (see PieceDepth.Reshaped)
+		/// curved wall or a curved floor, in the Dvergr's wood or the game's, with the piece's name and cost - with its
+		/// meshes as the game has them while it's dressed, so the planks are laid at the game's scale, then pushed out
+		/// again (see PieceDepth.Reshaped)
 		/// </summary>
 		/// <remarks>
-		/// Each half of a curved wall is one of the game's walls, so it costs what the Dvergr wall drawn over that wall costs
+		/// Each half of a curved wall is one of the game's walls, so it costs what the Dvergr wall drawn over that wall
+		/// costs, or in the game's wood, what that wall costs
 		/// </remarks>
 		/// <param name="gameObject">The game's piece</param>
 		/// <param name="kind">The Dvergr piece it is</param>
@@ -633,14 +699,19 @@ namespace DvergrWood
 			if (kind.CurveSide != 0)
 			{
 				curve = new CurvedWall.Part { Side = kind.CurveSide, Mirror = mirror };
-				Kind straight = BySource(kind.SourceHash, DvergrFloorSkin, out int _);
+				Kind straight = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
+				Piece wall = gameObject.GetComponent<Piece>();
 				if (straight != null)
 				{
 					cost = straight.Prefab.GetComponent<Piece>().m_resources;
 				}
+				else if (kind.Wood && wall != null)
+				{
+					cost = wall.m_resources;
+				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
+			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.ModelPrefab, kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
 			PieceDepth.Reshaped(gameObject);
 		}
 
