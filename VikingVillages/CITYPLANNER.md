@@ -135,7 +135,7 @@ Each stage runs in game and can be tested before the next.
 - ✅ A `Plan:` part in each city's snapshot, with each order open, its amount and who holds its claim
 - ✅ The runs found with no order open, the claims not held and the claims refused, by order, in the totals
 - ✅ The delivery trips sent out by a household out of something (`Delivery trips, by why`)
-- Each order's amount wanted against the amount done by the end of the day, in the daily summary
+- ✅ Each order's amount wanted against the amount done by the end of the day, in the daily summary (`Orders day`, from `Debug\CityOrderLog.cs`)
 
 ## Open Questions
 

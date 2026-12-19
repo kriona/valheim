@@ -85,6 +85,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is one a Make order can be for (see Makes)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool Made(string item)
+		{
+			foreach (CityProfessions.Profession maker in Makers)
+			{
+				if (System.Array.IndexOf(Makes(maker), item) >= 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out how many meals a city's Merchant buys from a trader - while its food is low, as many as bring it back
 		/// to CityFood.LowDays of them, less those on their way home
 		/// </summary>

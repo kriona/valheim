@@ -1087,6 +1087,7 @@ namespace VikingVillages
 			meal.m_dropPrefab = item;
 			TestLog.Count("Made at the cauldron and food preparation table", TestLog.ItemName(meal), amount);
 			FoodLedger.In(village, "made into meals", meal, amount);
+			CityOrderLog.Done(village, CityWorkOrders.Kind.Make, prefab, amount);
 			int carried = Carry(meal, amount, CarryLoot);
 			if (carried < amount)
 			{

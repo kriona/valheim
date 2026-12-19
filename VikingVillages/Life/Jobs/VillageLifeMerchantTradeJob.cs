@@ -729,6 +729,7 @@ namespace VikingVillages
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
 					TestLog.Count("Bought from traders", TestLog.ItemName(template), carried);
 					FoodLedger.In(village, "bought from traders", template, carried);
+					CityOrderLog.Done(village, CityWorkOrders.Kind.Buy, buy.Key, carried);
 					GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), sets * ware.Price);
 				}
 			}

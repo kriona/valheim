@@ -533,6 +533,7 @@ namespace VikingVillages
 					life.PutLoot(drop.Chest, loot, left);
 				}
 				TestLog.Count("Delivering", drop.Item, before - life.CarriedLootOf(drop.Item));
+				CityOrderLog.Done(life.village, CityWorkOrders.Kind.Deliver, drop.Item, before - life.CarriedLootOf(drop.Item));
 			}
 
 			/// <summary>

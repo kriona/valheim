@@ -297,6 +297,11 @@ namespace VikingVillages
 					{
 						return(true);
 					}
+					int making = CityBrewing.Making(fermenter);
+					if (making >= 0)
+					{
+						CityOrderLog.Done(life.village, CityWorkOrders.Kind.Make, CityBrewing.Meads[making], CityBrewing.Makes(fermenter, CityBrewing.Bases[making]));
+					}
 					fermenter.m_nview.InvokeRPC("RPC_Tap");
 					TestLog.Count("Fermenters tapped", ((fermenter.m_nview.GetZDO().GetInt(CityBrewing.DaysKey) > 0) ? CityBrewing.BreweryName : "Tavern"));
 					tapped = true;

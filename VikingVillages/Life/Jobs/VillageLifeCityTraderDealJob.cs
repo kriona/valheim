@@ -176,6 +176,7 @@ namespace VikingVillages
 				boughtParts.Add(count + " " + buy.Key + " for " + price);
 				TestLog.Count("Bought from traders", TestLog.ItemName(template), count);
 				FoodLedger.In(village, "bought from traders", template, count);
+				CityOrderLog.Done(village, CityWorkOrders.Kind.Buy, buy.Key, count);
 				GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), price);
 			}
 			if (bought > 0)

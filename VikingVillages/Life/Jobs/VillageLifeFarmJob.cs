@@ -2019,6 +2019,7 @@ namespace VikingVillages
 				{
 					life.RaiseSkill(Skills.SkillType.Farming, PlantSkill);
 					TestLog.Count("Planted in the fields", spot.Crop + (spot.Seed ? " (for seeds)" : ""));
+					CityOrderLog.Done(life.village, CityWorkOrders.Kind.Farm, "", 1);
 					done++;
 					planted++;
 				}

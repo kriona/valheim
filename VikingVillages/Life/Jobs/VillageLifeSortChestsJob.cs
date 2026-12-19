@@ -335,6 +335,10 @@ namespace VikingVillages
 					life.PutLoot(to, loot);
 				}
 				TestLog.Count(RunName(run), prefab, moved);
+				if (run == ChestRun.Fetch || run == ChestRun.Stock)
+				{
+					CityOrderLog.Done(life.village, (run == ChestRun.Fetch) ? CityWorkOrders.Kind.Fetch : CityWorkOrders.Kind.Stock, prefab, moved);
+				}
 				return(true);
 			}
 

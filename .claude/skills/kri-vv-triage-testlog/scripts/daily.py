@@ -1,8 +1,8 @@
 """
 Writes a daily summary of a Viking Villages test run as a Markdown document, for the kri-vv-triage-testlog skill - an
 overview of each city profession across every game day, from the Workday lines, then an overview of each game day as a
-whole: whether each village fed itself, its workdays by profession, the deaths and newcomers, the warnings, how the game
-ran, what the village's resources did and what the totals grew by
+whole: whether each village fed itself, each city's work orders against what got done, its workdays by profession,
+the deaths and newcomers, the warnings, how the game ran, what the village's resources did and what the totals grew by
 
 Usage:
 	python -P .claude/skills/kri-vv-triage-testlog/scripts/daily.py [log] > daily.md
@@ -70,6 +70,11 @@ moreName = re.compile(r'^\d+ more$')
 
 # A totals line, with its category, total and what it counted
 totalLinePattern = re.compile(r'^Totals - (.+?): (-?[\d.]+)(?: - (.*))?$')
+
+# A city's work orders over a game day (see CityOrderLog.CheckDay in the mod), with its label, the day and the orders,
+# and one of those orders, with its kind and item, the most it asked for at once and how much was done
+ordersDayPattern = re.compile(r'^Orders day: (.+?) on day (\d+) - (.*)$')
+orderPattern = re.compile(r'^(.+?) wanted (\d+), done (\d+)$')
 
 
 def cell(text):
@@ -342,6 +347,52 @@ def readGoldDays(entries):
 	return(days)
 
 
+def readOrderDays(entries):
+	"""
+	Reads each city's work orders over each game day (see CityOrderLog.CheckDay in the mod)
+
+	@param entries The entries
+	@return By game day, each city's orders - the entry, its label and each order's name, most wanted at once and
+		amount done
+	"""
+	days = collections.defaultdict(list)
+	for entry in entries:
+		match = ordersDayPattern.match(entry.text)
+		if match is None:
+			continue
+		orders = []
+		for part in match.group(3).split('; '):
+			order = orderPattern.match(part)
+			if order is not None:
+				orders.append((order.group(1), int(order.group(2)), int(order.group(3))))
+		days[int(match.group(2))].append((entry, match.group(1), orders))
+	return(days)
+
+
+def ordersDoneText(orders):
+	"""
+	Says how many of a city's orders over a day were done in full - those that asked for something
+
+	@param orders Each order's name, most wanted at once and amount done
+	@return Like "3 of 7 orders done in full"
+	"""
+	wanted = [order for order in orders if order[1] > 0]
+	return(str(sum(1 for _, most, done in wanted if done >= most)) + ' of ' + plural(len(wanted), 'order') + ' done in full')
+
+
+def writeDayOrders(orderDays):
+	"""
+	Writes each city's work orders over a game day - the most each asked for at once against how much was done, those
+	that fell furthest short first
+
+	@param orderDays The day's order days - each the entry, the city's label and its orders
+	"""
+	for entry, label, orders in orderDays:
+		ordered = sorted(orders, key=lambda order: (-(order[1] - min(order[1], order[2])), order[0]))
+		listed = ', '.join(name + ' ' + str(done) + ' of ' + str(most) for name, most, done in ordered)
+		print('- **Orders, ' + label + ':** ' + ordersDoneText(orders) + ' (line ' + str(entry.lineNumber) + ') - done of the most wanted at once: ' + (listed if listed else 'none'))
+
+
 def resourceChanges(villages, day):
 	"""
 	Works out what each village's resources did over a game day - between its count at the start of the day and the
@@ -494,17 +545,18 @@ def writeDayGold(goldDays):
 		print('- **Gold, ' + label + ':** in ' + coinsIn + ', out ' + coinsOut + ', net ' + net + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + count + ((' - ' + flows) if flows else ''))
 
 
-def writeDays(entries, workdays, foodDays, partialDay, goldDays):
+def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 	"""
-	Writes an overview of each game day as a whole - whether each village fed itself, the workdays that started on it by
-	profession, the deaths and newcomers, the warnings, how the game ran, what each village's resources did and what the
-	totals grew by
+	Writes an overview of each game day as a whole - whether each village fed itself, each city's coins and work
+	orders, the workdays that started on it by profession, the deaths and newcomers, the warnings, how the game ran,
+	what each village's resources did and what the totals grew by
 
 	@param entries The entries
 	@param workdays The workdays
 	@param foodDays The food days by game day
 	@param partialDay The run's first game day when it started partway through, or None
 	@param goldDays The gold days by game day
+	@param orderDays The order days by game day
 	"""
 	print('## Days')
 	print()
@@ -520,6 +572,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays):
 		dayWorkdays = [workday for workday in workdays if workday['day'] == day]
 		dayFood = foodDays.get(day, [])
 		dayGold = goldDays.get(day, [])
+		dayOrders = orderDays.get(day, [])
 		deaths = [(entry, overview.deathPattern.match(entry.text)) for entry in onDay if overview.deathPattern.match(entry.text)]
 		arrivals = [overview.arrivalPattern.match(entry.text).group(1) for entry in onDay if overview.arrivalPattern.match(entry.text)]
 		warnings = collections.Counter(entry.kind for entry in onDay if entry.level in ('Warning', 'Error', 'Fatal'))
@@ -542,6 +595,8 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays):
 			short.append(groups[0] + ' ' + groups[14])
 		for _, groups, _ in dayGold:
 			short.append(groups[0] + ' gold net ' + groups[4])
+		for _, label, orders in dayOrders:
+			short.append(label + ' ' + ordersDoneText(orders))
 		if dayWorkdays:
 			short.append(workSummary(dayWorkdays))
 		if lagging:
@@ -556,6 +611,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays):
 		print('- **Lines:** ' + str(len(onDay)) + ', from line ' + str(onDay[0].lineNumber) + ' (' + overview.realClock(onDay[0].elapsed) + ', ' + first + ') to line ' + str(onDay[-1].lineNumber) + ' (' + overview.realClock(onDay[-1].elapsed) + ', ' + last + ')' + part)
 		writeDayFood(dayFood)
 		writeDayGold(dayGold)
+		writeDayOrders(dayOrders)
 		for label, nextWhen, own, falling, rising in resourceChanges(villages, day):
 			print('- **Resources, ' + label + ':** ' + overview.signed(own) + ' on its own to the count on ' + nextWhen + ' - fell most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in falling) if falling else 'nothing') + '; rose most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in rising) if rising else 'nothing'))
 		print('- **Deaths:** ' + (', '.join(match.group(1) + ' (' + (match.group(2) if match.group(2) is not None else 'no hit noted') + ', line ' + str(entry.lineNumber) + ')' for entry, match in deaths) if deaths else 'none'))
@@ -613,12 +669,13 @@ def main():
 	workdays = overview.readWorkdays(entries)
 	foodDays = readFoodDays(entries)
 	goldDays = readGoldDays(entries)
+	orderDays = readOrderDays(entries)
 	bounds = dayBounds(entries)
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
 	writeProfessions(workdays, partialDay)
-	writeDays(entries, workdays, foodDays, partialDay, goldDays)
+	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays)
 
 
 if __name__ == '__main__':

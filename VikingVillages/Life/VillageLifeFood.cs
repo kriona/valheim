@@ -431,6 +431,7 @@ namespace VikingVillages
 				}
 				TestLog.Count("Cooked", TestLog.ItemName(item) + ((name == burnt) ? " (burnt)" : ""), count);
 				FoodLedger.In(village, "cooked", item, count);
+				CityOrderLog.Done(village, CityWorkOrders.Kind.Make, name, count);
 			}
 			return(burntTaken);
 		}

@@ -230,6 +230,7 @@ namespace VikingVillages
 			HiveWatch.Clear();
 			FoodLedger.Clear();
 			GoldLedger.Clear();
+			CityOrderLog.Clear();
 			ResourceLedger.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
@@ -651,6 +652,7 @@ namespace VikingVillages
 			VillageLife.CheckFoodLow();
 			FoodLedger.CheckDay();
 			GoldLedger.CheckDay();
+			CityOrderLog.Check();
 			ResourceLedger.CheckDay();
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
