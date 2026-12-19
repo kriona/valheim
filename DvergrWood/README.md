@@ -14,13 +14,25 @@ Each costs as much Yggdrasil wood as its wood piece costs wood and requires a bl
 
 Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.
 
+## No Flickering
+
+Build pieces no longer flicker where they overlap, like a beam snapped to a pole. Where their surfaces meet, one is always drawn in front of the other.
+
+- Works on every build piece, not just Dvergr wood, including ones other mods add
+- Placing, snapping and support work as before, since the pieces themselves don't move
+- Rank pieces to choose which is drawn in front, like poles in front of beams
+
 ## Configuration
 
 `BepInEx\config\kriona.DvergrWood.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
-- `Enabled` - `false` takes the Dvergr wood pieces off the hammer and shows the ones you've built as wood pieces (default `true`)
+- `Enabled` - `false` takes the Dvergr wood pieces off the hammer, shows the ones you've built as wood pieces (default `true`)
 - `BuildableByPlayer` - `false` takes the Dvergr wood pieces off the hammer, while the ones already built stay Dvergr wood (default `true`)
 	- **Note:** a mod that bundles this one can make the default `false` by adding `[BepInDependency("kriona.DvergrWood.NotBuildableByPlayer", BepInDependency.DependencyFlags.SoftDependency)]` to its plugin class, so only its own structures use Dvergr wood
+- `StopFlicker` - `false` draws overlapping pieces as the game does (default `true`)
+- `Spacing` - how far apart overlapping surfaces are kept, in millimeters, from 0.5 to 20. Raise it if pieces still flicker from far away (default `4`)
+- `Ranks` - which pieces are drawn in front of others, by prefab name, each with a rank from 0 to 10, like `piece_dvergr_pole:2, wood_beam*:1`. A higher rank is drawn in front. A `*` at the end of a name covers every prefab starting with what comes before it. Pieces not listed are rank 0, and where two of the same rank overlap, which is in front differs from place to place (default empty)
+	- A piece of a higher rank is drawn a little larger, by `Spacing` for each rank, so keep ranks low. At the default spacing, rank 10 adds about 4 centimeters to each side
 
 ## Installation
 

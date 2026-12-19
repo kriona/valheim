@@ -120,10 +120,12 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Puts the piece back as the game made it and takes this off it
+		/// Puts the piece back as the game made it and takes this off it, finding its meshes again for pushing out (see
+		/// PieceDepth.Reshaped)
 		/// </summary>
 		public void Undress()
 		{
+			PieceDepth.Reshaping(gameObject);
 			foreach (Swapped entry in swapped)
 			{
 				if (entry.Renderer != null)
@@ -163,6 +165,7 @@ namespace DvergrWood
 			}
 			All.Remove(this);
 			Destroy(this);
+			PieceDepth.Reshaped(gameObject);
 		}
 
 		/// <summary>

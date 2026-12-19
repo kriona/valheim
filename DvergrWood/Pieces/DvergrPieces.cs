@@ -483,7 +483,8 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Dresses a game piece as a Dvergr piece - in the floor's planks, or the Dvergr piece's own parts, with the piece's
-		/// name and cost
+		/// name and cost - with its meshes as the game has them while it's dressed, so the planks are laid at the game's
+		/// scale, then pushed out again (see PieceDepth.Reshaped)
 		/// </summary>
 		/// <param name="gameObject">The game's piece</param>
 		/// <param name="kind">The Dvergr piece it is</param>
@@ -494,7 +495,9 @@ namespace DvergrWood
 				return;
 			}
 			Piece dressed = kind.Prefab.GetComponent<Piece>();
+			PieceDepth.Reshaping(gameObject);
 			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, dressed.m_name, dressed.m_resources);
+			PieceDepth.Reshaped(gameObject);
 		}
 
 		/// <summary>

@@ -29,6 +29,14 @@ namespace DvergrWood
 		/// </summary>
 		internal static ConfigEntry<bool> BuildableByPlayer;
 
+		/// <summary>
+		/// Whether overlapping build pieces are kept from flickering, how far apart their surfaces are kept in
+		/// millimeters, and which pieces are drawn in front (see PieceDepth)
+		/// </summary>
+		internal static ConfigEntry<bool> StopFlicker;
+		internal static ConfigEntry<float> Spacing;
+		internal static ConfigEntry<string> Ranks;
+
 		private ConfigWatcher watcher;
 
 		/// <summary>
@@ -40,14 +48,26 @@ namespace DvergrWood
 			ModSwitch.Bind(Config);
 			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
 			BuildableByPlayer.SettingChanged += (sender, args) => OnBuildableChanged();
+			StopFlicker = Config.Bind("Flicker", "StopFlicker", true, "Keeps build pieces from flickering where they overlap, like a beam snapped to a pole, by drawing one in front of the other - false draws them as the game does");
+			Spacing = Config.Bind("Flicker", "Spacing", 4f, new ConfigDescription("How far apart, in millimeters, overlapping pieces' surfaces are kept - each rank pushes a piece's surfaces out by this much more, and pieces of the same rank differ by up to this much. Raise it if pieces still flicker from far away", new AcceptableValueRange<float>(0.5f, 20f)));
+			Ranks = Config.Bind("Flicker", "Ranks", "", "Pieces drawn in front of others where they overlap - prefab names with a rank from 0 to " + DepthRanks.MaxRank + ", like piece_dvergr_pole:2, wood_beam*:1. A higher rank is drawn in front, a * at the end of a name covers every prefab starting with what comes before it, and pieces not listed are rank 0");
+			PieceDepth.ReadRanks();
+			StopFlicker.SettingChanged += (sender, args) => OnDepthChanged();
+			Spacing.SettingChanged += (sender, args) => OnDepthChanged();
+			Ranks.SettingChanged += (sender, args) =>
+			{
+				PieceDepth.ReadRanks();
+				OnDepthChanged();
+			};
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Puts the Dvergr wood pieces on the hammer and dresses those loaded meanwhile as the mod is turned on, and takes
-		/// them off the hammer and puts every loaded one back to a wood piece as it's turned off
+		/// Puts the Dvergr wood pieces on the hammer, dresses those loaded meanwhile and pushes out every loaded piece's
+		/// meshes as the mod is turned on, and takes them off the hammer, puts every loaded one back to a wood piece and
+		/// puts every piece's meshes back as it's turned off
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
@@ -56,11 +76,25 @@ namespace DvergrWood
 			{
 				DvergrPieces.AddToHammer();
 				DvergrPieces.DressLoaded();
+				PieceDepth.ShiftAll();
 			}
 			else
 			{
 				DvergrPieces.RemoveFromHammer();
 				DvergrPieces.UndressAll();
+				PieceDepth.RestoreAll();
+			}
+		}
+
+		/// <summary>
+		/// Pushes out every loaded piece's meshes anew, or puts them back, as StopFlicker, Spacing or Ranks change, while
+		/// the mod is on
+		/// </summary>
+		private static void OnDepthChanged()
+		{
+			if (ModSwitch.IsOn)
+			{
+				PieceDepth.ShiftAll();
 			}
 		}
 
