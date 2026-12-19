@@ -5,9 +5,9 @@ using UnityEngine;
 namespace DvergrWood
 {
 	/// <summary>
-	/// The curved walls - a quarter circle of the wall's slats around a spiral staircase (see CurveLayout), placed as two
-	/// of the game's walls in an L, each marked as half of the curve and showing its half once dressed (see Shape). Without
-	/// the mod they're the two walls. The two halves know each other, so they're taken down, broken, repaired and
+	/// The curved walls - an arc of the wall's slats around a spiral staircase (see CurveLayout), placed as two of the
+	/// game's walls, each marked as half of the curve and showing its half once dressed (see Shape). Without the mod
+	/// they're the two walls. The two halves know each other, so they're taken down, broken, repaired and
 	/// highlighted together (see CurvedWallPatches)
 	/// </summary>
 	internal static class CurvedWall
@@ -45,11 +45,12 @@ namespace DvergrWood
 		private const float SnowBoundsHeight = 1.25f;
 
 		/// <summary>
-		/// What a curved wall's piece shows - which way the curve faces, and which half, or the whole curve for the
-		/// hammer's copy
+		/// What a curved wall's piece shows - the curve it's half of, which way the curve faces, and which half, or the
+		/// whole curve for the hammer's copy
 		/// </summary>
 		internal class Part
 		{
+			public CurveLayout Arc;
 			public int Side;
 			public int Mirror;
 			public bool Whole;
@@ -96,7 +97,7 @@ namespace DvergrWood
 			{
 				halves.Add(new CurveLayout.Pose());
 				mirrors.Add(1);
-				halves.Add(CurveLayout.Partner(part.Side));
+				halves.Add(part.Arc.Partner(part.Side));
 				mirrors.Add(-1);
 			}
 			else
@@ -107,9 +108,9 @@ namespace DvergrWood
 			Transform root = gameObject.transform;
 			foreach (GameObject look in new GameObject[] { wear.m_new, wear.m_worn, wear.m_broken })
 			{
-				ShapeLook(root, look, part.Side, halves, mirrors, material, changes);
+				ShapeLook(root, look, part.Arc, part.Side, halves, mirrors, material, changes);
 			}
-			AddColliders(gameObject, box, part.Side, halves, mirrors, changes);
+			AddColliders(gameObject, box, part.Arc, part.Side, halves, mirrors, changes);
 			MoveSnapPoints(root, part, changes);
 			if (wear.m_snow != null)
 			{
@@ -176,12 +177,13 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="root">The wall</param>
 		/// <param name="look">The look, or null when the wall has none</param>
+		/// <param name="arc">The curve</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="halves">Where each half shown sits in the wall's space</param>
 		/// <param name="mirrors">Which half each is, +1 for the first and -1 for the second</param>
 		/// <param name="material">The Dvergr material the wood takes, or null to keep the game's wood</param>
 		/// <param name="changes">Gets what was changed, or null to keep none</param>
-		private static void ShapeLook(Transform root, GameObject look, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Material material, Changes changes)
+		private static void ShapeLook(Transform root, GameObject look, CurveLayout arc, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Material material, Changes changes)
 		{
 			Transform planks = ((look != null) ? look.transform.Find(PlanksChild) : null);
 			if (planks == null)
@@ -219,13 +221,13 @@ namespace DvergrWood
 			{
 				int mirror = mirrors[h];
 				slats.Sort((a, b) => (mirror * InRootPosition(root, a).x).CompareTo(mirror * InRootPosition(root, b).x));
-				for (int segment = 0; segment < CurveLayout.SegmentsPerHalf; segment++)
+				for (int segment = 0; segment < arc.SegmentsPerHalf; segment++)
 				{
 					Transform slat = slats[Mathf.Min(segment, slats.Count - 1)];
-					AddPlank(root, look.transform, slat, true, segment, halves[h], side, mirror, changes);
+					AddPlank(root, look.transform, slat, true, arc, segment, halves[h], side, mirror, changes);
 					foreach (Transform board in boards)
 					{
-						AddPlank(root, look.transform, board, false, segment, halves[h], side, mirror, changes);
+						AddPlank(root, look.transform, board, false, arc, segment, halves[h], side, mirror, changes);
 					}
 				}
 			}
@@ -236,28 +238,29 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Adds a copy of one of a wall's planks in one slat's place on the curve - a slat widened in step with the curve,
-		/// or a cross board cut to the slat's width
+		/// Adds a copy of one of a wall's planks in one slat's place on the curve - a slat made as wide as its place on the
+		/// curve, or a cross board cut to the slat's width
 		/// </summary>
 		/// <param name="root">The wall</param>
 		/// <param name="look">The look the copy is added to</param>
 		/// <param name="plank">The plank</param>
 		/// <param name="slat">True for a slat, false for a cross board</param>
+		/// <param name="arc">The curve</param>
 		/// <param name="segment">The slat's place, counted from the wall's end of the curve</param>
 		/// <param name="half">Where the half sits in the wall's space</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="mirror">+1 for the first half, -1 for the second</param>
 		/// <param name="changes">Gets the copy, or null to keep none</param>
-		private static void AddPlank(Transform root, Transform look, Transform plank, bool slat, int segment, CurveLayout.Pose half, int side, int mirror, Changes changes)
+		private static void AddPlank(Transform root, Transform look, Transform plank, bool slat, CurveLayout arc, int segment, CurveLayout.Pose half, int side, int mirror, Changes changes)
 		{
 			Vector3 position = InRootPosition(root, plank);
 			Quaternion rotation = InRoot(root, plank.rotation);
 			Vector3 scale = ScaleUnder(plank, root);
 			Vector3 extents = CurveLayout.HalfExtents(rotation, scale);
 			int along = CurveLayout.AlongAxis(rotation);
-			float width = CurveLayout.Width(position.z, extents.z, side);
+			float width = arc.Width(position.z, extents.z, side);
 			scale[along] = (slat ? (scale[along] * width / CurveLayout.SlatPitch) : width);
-			CurveLayout.Pose pose = CurveLayout.Compose(half, CurveLayout.Place(segment, position.y, position.z, side, mirror));
+			CurveLayout.Pose pose = CurveLayout.Compose(half, arc.Place(segment, position.y, position.z, side, mirror));
 			GameObject copy = Object.Instantiate(plank.gameObject, look, false);
 			copy.name = "curved " + plank.name;
 			copy.transform.SetPositionAndRotation(root.TransformPoint(pose.Position), root.rotation * Quaternion.Euler(0f, pose.Yaw, 0f) * rotation);
@@ -273,18 +276,19 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
 		/// <param name="box">The wall's collider</param>
+		/// <param name="arc">The curve</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="halves">Where each half shown sits in the wall's space</param>
 		/// <param name="mirrors">Which half each is, +1 for the first and -1 for the second</param>
 		/// <param name="changes">Gets the boxes and the turned off collider, or null to keep none</param>
-		private static void AddColliders(GameObject gameObject, BoxCollider box, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Changes changes)
+		private static void AddColliders(GameObject gameObject, BoxCollider box, CurveLayout arc, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Changes changes)
 		{
-			float width = CurveLayout.Width(box.center.z, box.size.z * 0.5f, side);
+			float width = arc.Width(box.center.z, box.size.z * 0.5f, side);
 			for (int h = 0; h < halves.Count; h++)
 			{
-				for (int segment = 0; segment < CurveLayout.SegmentsPerHalf; segment++)
+				for (int segment = 0; segment < arc.SegmentsPerHalf; segment++)
 				{
-					CurveLayout.Pose pose = CurveLayout.Compose(halves[h], CurveLayout.Place(segment, box.center.y, box.center.z, side, mirrors[h]));
+					CurveLayout.Pose pose = CurveLayout.Compose(halves[h], arc.Place(segment, box.center.y, box.center.z, side, mirrors[h]));
 					GameObject holder = new GameObject("curved collider");
 					holder.layer = gameObject.layer;
 					holder.transform.SetParent(gameObject.transform, false);
@@ -300,8 +304,9 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Leaves out a half's snap points at the corner of the L, which isn't on the curve, so only those at its end of the
-		/// curve snap - or for the whole curve, moves the first wall's corner points to the curve's far end
+		/// Leaves out a half's snap points at the wall's end away from its end of the curve, which isn't on the curve, so
+		/// only those at its end of the curve snap - or for the whole curve, moves the first wall's other points to the
+		/// curve's far end
 		/// </summary>
 		/// <param name="root">The wall</param>
 		/// <param name="part">What it shows</param>
@@ -309,7 +314,7 @@ namespace DvergrWood
 		private static void MoveSnapPoints(Transform root, Part part, Changes changes)
 		{
 			int mirror = (part.Whole ? 1 : part.Mirror);
-			Vector3 far = CurveLayout.FarEnd(part.Side);
+			Vector3 far = part.Arc.FarEnd(part.Side);
 			for (int i = 0; i < root.childCount; i++)
 			{
 				Transform child = root.GetChild(i);
@@ -345,7 +350,7 @@ namespace DvergrWood
 				return;
 			}
 			Matrix4x4 toRoot = root.worldToLocalMatrix * snow.transform.localToWorldMatrix;
-			string key = mesh.GetInstanceID() + " " + part.Side + " " + (part.Whole ? 0 : part.Mirror) + " " + toRoot.GetHashCode();
+			string key = mesh.GetInstanceID() + " " + part.Arc.Angle + " " + part.Side + " " + (part.Whole ? 0 : part.Mirror) + " " + toRoot.GetHashCode();
 			if (!bentSnow.TryGetValue(key, out Mesh bent) || bent == null)
 			{
 				bent = Bent(mesh, toRoot, part);
@@ -374,7 +379,7 @@ namespace DvergrWood
 			List<int> mirrors = new List<int> { (part.Whole ? 1 : part.Mirror) };
 			if (part.Whole)
 			{
-				halves.Add(CurveLayout.Partner(part.Side));
+				halves.Add(part.Arc.Partner(part.Side));
 				mirrors.Add(-1);
 			}
 			List<Vector3> outVertices = new List<Vector3>();
@@ -387,8 +392,8 @@ namespace DvergrWood
 				for (int i = 0; i < vertices.Length; i++)
 				{
 					Vector3 point = toRoot.MultiplyPoint3x4(vertices[i]);
-					float yaw = CurveLayout.YawAt(CurveLayout.BendAngle(point, mirrors[h]), part.Side, mirrors[h]);
-					CurveLayout.Pose bent = CurveLayout.Compose(halves[h], new CurveLayout.Pose { Position = CurveLayout.Bend(point, part.Side, mirrors[h]), Yaw = yaw });
+					float yaw = CurveLayout.YawAt(part.Arc.BendAngle(point, mirrors[h]), part.Side, mirrors[h]);
+					CurveLayout.Pose bent = CurveLayout.Compose(halves[h], new CurveLayout.Pose { Position = part.Arc.Bend(point, part.Side, mirrors[h]), Yaw = yaw });
 					outVertices.Add(fromRoot.MultiplyPoint3x4(bent.Position));
 					Vector3 normal = ((i < normals.Length) ? toRoot.MultiplyVector(normals[i]) : Vector3.up);
 					outNormals.Add(fromRoot.MultiplyVector(CurveLayout.Turn(normal, bent.Yaw)).normalized);
@@ -424,16 +429,17 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Places the second half of a curved wall just placed - another of the game's walls along the other leg of the L,
-		/// made by the same player
+		/// Places the second half of a curved wall just placed - another of the game's walls at the curve's far end, made
+		/// by the same player
 		/// </summary>
 		/// <param name="first">The first half, just placed</param>
 		/// <param name="prefab">The game's wall</param>
+		/// <param name="arc">The curve</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <returns>The second half, or null when it couldn't be placed</returns>
-		public static GameObject PlacePartner(Piece first, GameObject prefab, int side)
+		public static GameObject PlacePartner(Piece first, GameObject prefab, CurveLayout arc, int side)
 		{
-			CurveLayout.Pose pose = CurveLayout.Partner(side);
+			CurveLayout.Pose pose = arc.Partner(side);
 			Transform at = first.transform;
 			GameObject second = Object.Instantiate(prefab, at.TransformPoint(pose.Position), at.rotation * Quaternion.Euler(0f, pose.Yaw, 0f));
 			ZNetView view = second.GetComponent<ZNetView>();
@@ -478,11 +484,11 @@ namespace DvergrWood
 				partners.Remove(wear);
 			}
 			ZDO zdo = view.GetZDO();
-			if (!DvergrPieces.CurveHalf(zdo, out int side, out int mirror, out int otherSkin))
+			if (!DvergrPieces.CurveHalf(zdo, out CurveLayout arc, out int side, out int mirror, out int otherSkin))
 			{
 				return(null);
 			}
-			CurveLayout.Pose other = CurveLayout.OtherHalf(side, mirror);
+			CurveLayout.Pose other = arc.OtherHalf(side, mirror);
 			Transform at = wear.transform;
 			Vector3 position = at.TransformPoint(other.Position);
 			Quaternion rotation = at.rotation * Quaternion.Euler(0f, other.Yaw, 0f);

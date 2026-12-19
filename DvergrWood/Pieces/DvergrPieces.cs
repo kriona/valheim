@@ -24,7 +24,7 @@ namespace DvergrWood
 		/// and the piece show, the group it's listed with on the hammer, whether it's a single board (see IconReskin), the
 		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
 		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), which way it faces when it's a curved
-		/// wall (see CurvedWall) or 0, which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
+		/// wall (see CurvedWall) or 0, the curve a curved wall follows (see CurveLayout), which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
 		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall or floor in
 		/// the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
 		/// SkinKey), the copy once built, the hash of the game's piece and the Dvergr piece it shows once found
@@ -39,6 +39,7 @@ namespace DvergrWood
 			public string Model;
 			public bool Weathered;
 			public int CurveSide;
+			public CurveLayout Arc = CurveLayout.Arc90;
 			public int FloorSide;
 			public bool FloorTurned;
 			public bool Wood;
@@ -73,10 +74,14 @@ namespace DvergrWood
 			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWallCurvedOutside", DisplayName = "Dvergr Wood Wall Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 12 },
 			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedInside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Skin = 14 },
 			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedOutside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 16 },
+			new Kind { Source = "wood_wall_quarter", PrefabName = "DvergrWoodWallQuarterCurvedInside", DisplayName = "Dvergr Wood Wall Quarter Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Arc = CurveLayout.Arc45, Skin = 50 },
+			new Kind { Source = "wood_wall_quarter", PrefabName = "DvergrWoodWallQuarterCurvedOutside", DisplayName = "Dvergr Wood Wall Quarter Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Arc = CurveLayout.Arc45, Skin = 52 },
 			new Kind { Source = "woodwall", PrefabName = "CurvedWoodWallInside", DisplayName = "Wood Wall Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Wood = true, Skin = 30 },
 			new Kind { Source = "woodwall", PrefabName = "CurvedWoodWallOutside", DisplayName = "Wood Wall Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Wood = true, Skin = 32 },
 			new Kind { Source = "wood_wall_half", PrefabName = "CurvedWoodWallHalfInside", DisplayName = "Wood Wall Half Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Wood = true, Skin = 34 },
 			new Kind { Source = "wood_wall_half", PrefabName = "CurvedWoodWallHalfOutside", DisplayName = "Wood Wall Half Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Wood = true, Skin = 36 },
+			new Kind { Source = "wood_wall_quarter", PrefabName = "CurvedWoodWallQuarterInside", DisplayName = "Wood Wall Quarter Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Arc = CurveLayout.Arc45, Wood = true, Skin = 54 },
+			new Kind { Source = "wood_wall_quarter", PrefabName = "CurvedWoodWallQuarterOutside", DisplayName = "Wood Wall Quarter Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Arc = CurveLayout.Arc45, Wood = true, Skin = 56 },
 			new Kind { Source = "wood_wall_roof_top", PrefabName = "DvergrWoodRoofCross26", DisplayName = "Dvergr Wood Roof Cross 26°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_45", PrefabName = "DvergrWoodRoofCross45", DisplayName = "Dvergr Wood Roof Cross 45°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
@@ -289,7 +294,7 @@ namespace DvergrWood
 			built.name = kind.PrefabName;
 			if (kind.CurveSide != 0)
 			{
-				if (!CurvedWall.Shape(built, new CurvedWall.Part { Side = kind.CurveSide, Whole = true }, (kind.Wood ? null : planks), null))
+				if (!CurvedWall.Shape(built, new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Whole = true }, (kind.Wood ? null : planks), null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curve needs");
 					Object.Destroy(built);
@@ -335,7 +340,7 @@ namespace DvergrWood
 			Sprite icon = null;
 			if (kind.CurveSide != 0)
 			{
-				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.CurveSide));
+				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.Arc, kind.CurveSide));
 			}
 			else if (kind.FloorSide != 0)
 			{
@@ -581,7 +586,7 @@ namespace DvergrWood
 			{
 				return;
 			}
-			GameObject second = CurvedWall.PlacePartner(piece, ZNetScene.instance.GetPrefab(kind.SourceHash), kind.CurveSide);
+			GameObject second = CurvedWall.PlacePartner(piece, ZNetScene.instance.GetPrefab(kind.SourceHash), kind.Arc, kind.CurveSide);
 			if (second != null)
 			{
 				second.GetComponent<ZNetView>().GetZDO().Set(SkinKey, kind.Skin + 1);
@@ -593,13 +598,15 @@ namespace DvergrWood
 		/// How a curved wall is turned for its icon - seen from a little above, from the staircase's side, looking along
 		/// the line through the middle of the curve, so the side facing the stairs is the side shown
 		/// </summary>
+		/// <param name="arc">The curve</param>
 		/// <param name="side">The curve's side (see CurvedWall.Part)</param>
 		/// <returns>The turn</returns>
-		private static Quaternion CurveView(int side)
+		private static Quaternion CurveView(CurveLayout arc, int side)
 		{
-			// The pole is behind the first wall's end, so turning the wall 45° (or 135° when the pole is on its other
-			// side) puts it on the camera's side, in line with the curve's middle
-			float yaw = ((side > 0) ? 45f : 135f);
+			// The pole is behind the first wall's end, so turning the wall by half the curve's angle (or 180° less that
+			// when the pole is on its other side) puts it on the camera's side, in line with the curve's middle
+			float half = arc.Angle * 0.5f;
+			float yaw = ((side > 0) ? half : (180f - half));
 			return(Quaternion.Euler(20f, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f));
 		}
 
@@ -698,7 +705,7 @@ namespace DvergrWood
 			Piece.Requirement[] cost = dressed.m_resources;
 			if (kind.CurveSide != 0)
 			{
-				curve = new CurvedWall.Part { Side = kind.CurveSide, Mirror = mirror };
+				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror };
 				Kind straight = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
 				Piece wall = gameObject.GetComponent<Piece>();
 				if (straight != null)
@@ -719,12 +726,14 @@ namespace DvergrWood
 		/// Finds which half of which curved wall a piece is, from its ZDO
 		/// </summary>
 		/// <param name="zdo">The piece's ZDO</param>
+		/// <param name="arc">Set to the curve it's half of</param>
 		/// <param name="side">Set to the curve's side (see CurvedWall.Part)</param>
 		/// <param name="mirror">Set to +1 for the first half and -1 for the second</param>
 		/// <param name="otherSkin">Set to the skin the other half's ZDO is marked with</param>
 		/// <returns>True when it's half of a curved wall</returns>
-		internal static bool CurveHalf(ZDO zdo, out int side, out int mirror, out int otherSkin)
+		internal static bool CurveHalf(ZDO zdo, out CurveLayout arc, out int side, out int mirror, out int otherSkin)
 		{
+			arc = null;
 			side = 0;
 			mirror = 1;
 			otherSkin = 0;
@@ -738,8 +747,9 @@ namespace DvergrWood
 			{
 				return(false);
 			}
+			arc = kind.Arc;
 			side = kind.CurveSide;
-			otherSkin = ((mirror > 0) ? kind.Skin + 1 : kind.Skin);
+			otherSkin =((mirror > 0) ? kind.Skin + 1 : kind.Skin);
 			return(true);
 		}
 

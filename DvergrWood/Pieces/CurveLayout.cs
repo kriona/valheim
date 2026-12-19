@@ -3,32 +3,44 @@ using UnityEngine;
 namespace DvergrWood
 {
 	/// <summary>
-	/// Where the parts of a curved wall go - a quarter circle around a spiral staircase's pole, Radius out from it, built
-	/// as two of the game's walls in an L around the stairs, each of which shows half of the curve (see CurvedWall)
+	/// Where the parts of a curved wall go - an arc around a spiral staircase's pole, Radius out from it, built as two of
+	/// the game's walls around the stairs, each of which shows half of the arc (see CurvedWall). Arc90 is a quarter circle
+	/// from two 2m walls in an L, and Arc45 an eighth of a circle from two 1m walls
 	/// </summary>
 	/// <remarks>
 	/// Everything is in a wall's own space: its middle at the origin, running along x from -HalfWall to HalfWall, its
 	/// slats facing along z and its cross boards behind them on -z. The side is +1 for a curve whose slats face the pole,
 	/// with the cross boards outside, and -1 for one whose cross boards face it. The mirror is +1 for the first wall,
 	/// whose end at -x is one end of the curve, and -1 for the second, whose end at +x is the other - the second is the
-	/// first mirrored across the line from the pole through the corner of the L. Each half of the curve runs from its
-	/// wall's end of the curve, at angle 0, to the middle of the curve, at SegmentsPerHalf times Step
+	/// first mirrored across the line from the pole through the middle of the curve. Each wall lies along the curve's
+	/// tangent at its end, and its half of the curve runs from there, at angle 0, to the middle of the curve, at
+	/// SegmentsPerHalf times Step
 	/// </remarks>
-	internal static class CurveLayout
+	internal class CurveLayout
 	{
 		/// <summary>
-		/// How far the middle of the curve's slats is from the pole, half a wall's length, and how many degrees each slat
-		/// covers, with SegmentsPerHalf slats in each wall's half
+		/// How far the middle of the curve's slats is from the pole
 		/// </summary>
 		public const float Radius = 2f;
-		public const float HalfWall = 1f;
-		public const float Step = 15f;
-		public const int SegmentsPerHalf = 3;
 
 		/// <summary>
-		/// How far apart the game wall's slats are, which a curved slat is widened from
+		/// How far apart the game wall's slats are, which a curved slat is widened or narrowed from
 		/// </summary>
 		public const float SlatPitch = 0.5f;
+
+		/// <summary>
+		/// The quarter circle of two 2m walls, three slats of 15° each, and the eighth of a circle of two 1m walls, two
+		/// slats of 11.25° each
+		/// </summary>
+		public static readonly CurveLayout Arc90 = new CurveLayout(1f, 15f, 3);
+		public static readonly CurveLayout Arc45 = new CurveLayout(0.5f, 11.25f, 2);
+
+		/// <summary>
+		/// Half a wall's length, how many degrees each slat covers and how many slats each wall's half has
+		/// </summary>
+		public readonly float HalfWall;
+		public readonly float Step;
+		public readonly int SegmentsPerHalf;
 
 		/// <summary>
 		/// A place and a turn about the up axis, in degrees as Quaternion.Euler(0, Yaw, 0) takes them
@@ -40,12 +52,36 @@ namespace DvergrWood
 		}
 
 		/// <summary>
+		/// Makes a curve's layout
+		/// </summary>
+		/// <param name="halfWall">Half the length of the walls it's built from</param>
+		/// <param name="step">How many degrees each slat covers</param>
+		/// <param name="segmentsPerHalf">How many slats each wall's half has</param>
+		private CurveLayout(float halfWall, float step, int segmentsPerHalf)
+		{
+			HalfWall = halfWall;
+			Step = step;
+			SegmentsPerHalf = segmentsPerHalf;
+		}
+
+		/// <summary>
+		/// How many degrees the whole curve covers
+		/// </summary>
+		public float Angle
+		{
+			get
+			{
+				return(2f * SegmentsPerHalf * Step);
+			}
+		}
+
+		/// <summary>
 		/// The spiral staircase's pole, in a wall's space
 		/// </summary>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="mirror">+1 for the first wall, -1 for the second</param>
 		/// <returns>The point on the ground plane of the wall's middle</returns>
-		public static Vector3 Pivot(int side, int mirror)
+		public Vector3 Pivot(int side, int mirror)
 		{
 			return(new Vector3(-mirror * HalfWall, 0f, side * Radius));
 		}
@@ -68,7 +104,7 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="segment">The slat, counted from the wall's end of the curve</param>
 		/// <returns>Degrees from the wall's end of the curve</returns>
-		public static float SegmentAngle(int segment)
+		public float SegmentAngle(int segment)
 		{
 			return(Step * (segment + 0.5f));
 		}
@@ -95,7 +131,7 @@ namespace DvergrWood
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="mirror">+1 for the first wall, -1 for the second</param>
 		/// <returns>The part's middle and turn, in the wall's space</returns>
-		public static Pose Place(int segment, float height, float depth, int side, int mirror)
+		public Pose Place(int segment, float height, float depth, int side, int mirror)
 		{
 			float angle = SegmentAngle(segment);
 			Vector3 position = Pivot(side, mirror) + (Out(angle, side, mirror) * (Radius - (side * depth))) + new Vector3(0f, height, 0f);
@@ -110,21 +146,25 @@ namespace DvergrWood
 		/// <param name="halfThickness">Half the part's thickness along the wall's z</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <returns>The width, in meters</returns>
-		public static float Width(float depth, float halfThickness, int side)
+		public float Width(float depth, float halfThickness, int side)
 		{
 			float far = Radius - (side * depth) + halfThickness;
 			return(2f * far * Mathf.Tan(Step * 0.5f * Mathf.Deg2Rad));
 		}
 
 		/// <summary>
-		/// Where the second wall goes in the first wall's space - along the other leg of the L, its end of the curve away
-		/// from the first wall
+		/// Where the second wall goes in the first wall's space - along the curve's tangent at its far end, its end of the
+		/// curve there
 		/// </summary>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <returns>The second wall's middle and turn</returns>
-		public static Pose Partner(int side)
+		public Pose Partner(int side)
 		{
-			return(new Pose { Position = new Vector3(HalfWall, 0f, side * HalfWall), Yaw = -90f * side });
+			float radians = Angle * Mathf.Deg2Rad;
+			float sin = Mathf.Sin(radians);
+			float cos = Mathf.Cos(radians);
+			Vector3 position = new Vector3(-HalfWall + (Radius * sin) - (HalfWall * cos), 0f, side * ((Radius * (1f - cos)) - (HalfWall * sin)));
+			return(new Pose { Position = position, Yaw = -Angle * side });
 		}
 
 		/// <summary>
@@ -154,7 +194,7 @@ namespace DvergrWood
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="mirror">+1 for the first half, -1 for the second</param>
 		/// <returns>The other half's pose</returns>
-		public static Pose OtherHalf(int side, int mirror)
+		public Pose OtherHalf(int side, int mirror)
 		{
 			return(((mirror > 0) ? Partner(side) : Inverse(Partner(side))));
 		}
@@ -182,7 +222,7 @@ namespace DvergrWood
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="mirror">+1 for the first wall, -1 for the second</param>
 		/// <returns>The point on the curve</returns>
-		public static Vector3 Bend(Vector3 point, int side, int mirror)
+		public Vector3 Bend(Vector3 point, int side, int mirror)
 		{
 			float angle = BendAngle(point, mirror);
 			return(Pivot(side, mirror) + (Out(angle, side, mirror) * (Radius - (side * point.z))) + new Vector3(0f, point.y, 0f));
@@ -194,7 +234,7 @@ namespace DvergrWood
 		/// <param name="point">The point, in the wall's space</param>
 		/// <param name="mirror">+1 for the first wall, -1 for the second</param>
 		/// <returns>Degrees from the wall's end of the curve</returns>
-		public static float BendAngle(Vector3 point, int mirror)
+		public float BendAngle(Vector3 point, int mirror)
 		{
 			float along = ((mirror * point.x) + HalfWall) / (2f * HalfWall);
 			return(along * SegmentsPerHalf * Step);
@@ -207,7 +247,7 @@ namespace DvergrWood
 		/// <param name="mirror">+1 for the first wall, -1 for the second</param>
 		/// <param name="end">Set to the wall's end of the curve</param>
 		/// <param name="middle">Set to the middle of the curve</param>
-		public static void Ends(int side, int mirror, out Vector3 end, out Vector3 middle)
+		public void Ends(int side, int mirror, out Vector3 end, out Vector3 middle)
 		{
 			Vector3 pivot = Pivot(side, mirror);
 			end = pivot + (Out(0f, side, mirror) * Radius);
@@ -220,9 +260,9 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <returns>The point</returns>
-		public static Vector3 FarEnd(int side)
+		public Vector3 FarEnd(int side)
 		{
-			return(Pivot(side, 1) + new Vector3(Radius, 0f, 0f));
+			return(Pivot(side, 1) + (Out(Angle, side, 1) * Radius));
 		}
 
 		/// <summary>
