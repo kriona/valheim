@@ -67,7 +67,7 @@ namespace VikingVillages
 			new Ware("OnionSoup", 18, 0),
 			new Ware("CookedLoxMeat", 20, 0),
 			new Ware("LoxPie", 30, 0),
-			new Ware("Barley", 6, 0),
+			new Ware(BarleyPrefab, 6, 0),
 			new Ware("Flax", 6, 0),
 			new Ware("Bread", 25, 0),
 			new Ware("MeadHealthMedium", 25, 0),
@@ -101,17 +101,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item the city has in excess to sell the Dvergr - the wood, stone, feathers and resin
-		/// past half their chest and the tar past what the city keeps (see CityExcess), and of anything else what its
-		/// chests hold past half of what they keep of it
+		/// The barley the city grinds into the bread's flour, which it keeps with its meals while food is low (see
+		/// KeptForFood)
+		/// </summary>
+		internal const string BarleyPrefab = "Barley";
+
+		/// <summary>
+		/// Checks whether the city keeps all of an item from the Dvergr while it's low on food - its meals, and the barley
+		/// its bread is made from
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeptForFood(string prefab)
+		{
+			return(prefab == BarleyPrefab || CityFood.CityMeal(prefab));
+		}
+
+		/// <summary>
+		/// Works out how many of an item the city has in excess to sell the Dvergr - none of its meals or barley while
+		/// it's low on food (see KeptForFood), the wood, stone, feathers and resin past half their chest and the tar past
+		/// what the city keeps (see CityExcess), and of anything else what its chests hold past half of what they keep
+		/// of it
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
 		/// <param name="maxStack">How many make a stack</param>
+		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
 		/// <returns>How many</returns>
-		internal static int Excess(string prefab, int held, int capacity, int maxStack)
+		internal static int Excess(string prefab, int held, int capacity, int maxStack, bool foodLow)
 		{
+			if (foodLow && KeptForFood(prefab))
+			{
+				return(0);
+			}
 			if (CityExcess.IsGood(prefab) || prefab == CityExcess.TarPrefab)
 			{
 				return(CityExcess.Excess(prefab, held, maxStack));

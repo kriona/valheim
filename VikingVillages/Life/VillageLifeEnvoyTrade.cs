@@ -48,10 +48,11 @@ namespace VikingVillages
 			Dictionary<string, int> capacity = new Dictionary<string, int>();
 			CountForEnvoyDeal(chests, held, capacity);
 			Dictionary<string, int> excess = new Dictionary<string, int>();
+			bool foodLow = (CityFood.Of(village) != CityFood.Level.Enough);
 			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
 			{
 				int count = (held.TryGetValue(ware.Prefab, out int had) ? had : 0);
-				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab));
+				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab), foodLow);
 				if (spare > 0)
 				{
 					excess[ware.Prefab] = spare;

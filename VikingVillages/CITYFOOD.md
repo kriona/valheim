@@ -238,7 +238,7 @@ The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jo
 
 ### The Dvergr Envoy
 
-- The envoy buys the city's meals and barley past half of what their chests can hold, whatever the food level (`Cities\CityEnvoyTrade.cs:59-120`)
+- The envoy buys the city's meals and barley past half of what their chests can hold, but none of them while food is low or very low (`Excess`, `Cities\CityEnvoyTrade.cs:132-143`)
 - The city buys 10 each of three Dvergr foods with any coins, the 500 kept back included
 
 ## Taking Up a Profession for the Day
@@ -409,6 +409,6 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 42. **A city never trades for food on a quest.** CITIES.md lists a trade-for-food quest for the Merchant. QUESTS.md says a city skips it, and the code does (`VillageQuests.cs:1232`). Food can only be bought when a trader happens to come
 
-43. **The Dvergr envoy can buy the city's meals and barley when food is low**, and the city spends its food reserve on Dvergr foods while food is fine (`CityEnvoyTrade.cs:59-174`) **(guess at how often)**
+43. **The city spends its food reserve on Dvergr foods while food is fine** (`CityEnvoyTrade.cs`) **(guess at how often)**. Fixed: the Dvergr envoy no longer buys the city's meals and barley while food is low (see [The Dvergr Envoy](#the-dvergr-envoy))
 
 44. **Day 41, food very low, a Mountains trader in town, no onion soup bought.** The Merchant had 654 coins and bought Surtling Cores and wolf pelts (`Plains-22.log:49075-49085`). Not traced. The trader may have had no soup in stock, or the food level may not have read low at that moment
