@@ -171,7 +171,7 @@ The Chef wakes at 5:00 and works 6:00-17:00 (`Cities\CitySchedule.cs:55`). With 
 
 Its chores, in order:
 1. **Deliver** meals in the last 1.5 hours of work, or at once when a source chest has room for less than a stack (`Life\Jobs\VillageLifeDeliverJob.cs:48-92, 194`)
-2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`)
+2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`). Less than a stack only decides when it goes early. Every fetch takes as much as the Cookhouse chest has room for, up to what the viking can carry (`FindFetchWork`, `:243-273`)
 3. **Cook** lox meat on the iron cooking stations (`FindCookWork`, `Life\VillageLifeFood.cs:17-73`):
    - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
    - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`, `Life\Jobs\VillageLifeMealJob.cs:511-611`)
