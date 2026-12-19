@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Watches, for the test log, the village's livestock in the pens of the loaded villages, and writes once when one
 	/// gets out of its pen - where it crossed the fence, how near the pen's gate that was, whether the gate stood open
-	/// and who opened it last, and what the animal was doing
+	/// and who opened it last, what the animal was doing, how fast it was moving and the other livestock beside it
 	/// </summary>
 	internal static class PenWatch
 	{
@@ -110,15 +110,16 @@ namespace VikingVillages
 				Vector3 crossed = FarmPens.ToWorld(pen, FenceCrossing(lastLocal, local, half));
 				crossed.y = last.y;
 				TestLog.Count("Livestock out of its pen", pen.Animal);
-				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", crossing its fence at about " + Coords.Of(crossed, "F1") + " from " + Coords.Of(last, "F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character));
+				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", crossing its fence at about " + Coords.Of(crossed, "F1") + " from " + Coords.Of(last, "F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character) + "; " + MotionWords(character.GetVelocity()) + "; " + Crowd(character));
 			}
 		}
 
 		/// <summary>
 		/// Writes to the log once when one of the village's livestock in a pen, or on its fence, stands up on something
-		/// (see Perched) - how high, whether that's on the line of the pen's fence, what's under its feet and what it was
-		/// doing - so livestock climbing onto a pen's wall, as a lox can, shows, and what it was doing tells whether it
-		/// was pushed, fleeing or after something. Written again only once it has come down
+		/// (see Perched) - how high, whether that's on the line of the pen's fence, what's under its feet, what it was
+		/// doing, how fast it was moving and the other livestock beside it - so livestock climbing onto a pen's wall, as a
+		/// lox can, shows, and the rest tells whether it was shoved up by another, knocked, fleeing or after something.
+		/// Written again only once it has come down
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="pen">The pen</param>
@@ -145,7 +146,7 @@ namespace VikingVillages
 			}
 			TestLog.Count("Livestock up on something in its pen", pen.Animal);
 			string fence = (FarmPens.OnFence(pen, position) ? "on the line of its fence" : "away from its fence");
-			Plugin.Log.LogInfo("Livestock: " + TestLog.Name(animal, "F1") + " stands " + rise.ToString("F1") + "m above the ground in the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", " + fence + ", on " + StandsOn(animal) + "; " + Doing(animal));
+			Plugin.Log.LogInfo("Livestock: " + TestLog.Name(animal, "F1") + " stands " + rise.ToString("F1") + "m above the ground in the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", " + fence + ", on " + StandsOn(animal) + "; " + Doing(animal) + "; " + MotionWords(animal.GetVelocity()) + "; " + Crowd(animal));
 		}
 
 		/// <summary>
@@ -219,6 +220,98 @@ namespace VikingVillages
 				text += ", last hit by " + TestLog.Name(attacker, "F1");
 			}
 			return(text);
+		}
+
+		/// <summary>
+		/// How slow an animal has to move, across and up or down, to count as standing still, in meters a second
+		/// </summary>
+		internal const float StillSpeed = 0.1f;
+
+		/// <summary>
+		/// How near two animals' feet have to be in height to count as level with each other, in meters
+		/// </summary>
+		internal const float LevelRise = 0.1f;
+
+		/// <summary>
+		/// Describes for the log how fast an animal is moving, across the ground and up or down apart, so a lox shoved up
+		/// or knocked shows its speed and one climbing its slow rise
+		/// </summary>
+		/// <param name="velocity">Its velocity</param>
+		/// <returns>The words, like "moving 3.1 m/s across and 4.2 m/s down", or "still"</returns>
+		internal static string MotionWords(Vector3 velocity)
+		{
+			float across = new Vector2(velocity.x, velocity.z).magnitude;
+			float rise = velocity.y;
+			if (across < StillSpeed && Mathf.Abs(rise) < StillSpeed)
+			{
+				return("still");
+			}
+			string text = "moving " + across.ToString("F1") + " m/s across";
+			if (Mathf.Abs(rise) >= StillSpeed)
+			{
+				text += " and " + Mathf.Abs(rise).ToString("F1") + " m/s " + ((rise > 0f) ? "up" : "down");
+			}
+			return(text);
+		}
+
+		/// <summary>
+		/// Describes for the log the other livestock touching an animal or within a body's width of it - who, how far
+		/// off, how much higher or lower it stands and how fast it's moving - so an animal shoved up onto another's back
+		/// or over its pen's wall by the crowd in its pen shows who was beside it
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <returns>The words, like "beside it Lox (tamed) at (...), 0.2m off, 1.4m lower, still", or "no other livestock
+		/// within 3.0m"</returns>
+		private static string Crowd(Character animal)
+		{
+			float reach = animal.GetRadius() * 2f;
+			List<string> near = new List<string>();
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == null || other == animal || other.IsDead() || other.m_nview == null || !other.m_nview.IsValid() || !FarmSpawns.IsLivestock(other))
+				{
+					continue;
+				}
+				float gap = Gap(animal.GetCenterPoint(), animal.GetRadius(), other.GetCenterPoint(), other.GetRadius());
+				if (gap > reach)
+				{
+					continue;
+				}
+				near.Add(TestLog.Name(other, "F1") + ", " + gap.ToString("F1") + "m off, " + HeightWords(animal.transform.position.y - other.transform.position.y) + ", " + MotionWords(other.GetVelocity()));
+			}
+			if (near.Count == 0)
+			{
+				return("no other livestock within " + reach.ToString("F1") + "m");
+			}
+			return("beside it " + string.Join(" | ", near));
+		}
+
+		/// <summary>
+		/// Works out the gap between two creatures' bodies, each taken as a ball around its middle as wide as its
+		/// collider
+		/// </summary>
+		/// <param name="center">One's middle</param>
+		/// <param name="radius">Its collider's radius</param>
+		/// <param name="otherCenter">The other's middle</param>
+		/// <param name="otherRadius">Its collider's radius</param>
+		/// <returns>The gap in meters, 0 when they touch or overlap</returns>
+		internal static float Gap(Vector3 center, float radius, Vector3 otherCenter, float otherRadius)
+		{
+			return(Mathf.Max(0f, Vector3.Distance(center, otherCenter) - radius - otherRadius));
+		}
+
+		/// <summary>
+		/// Describes for the log where another animal's feet stand beside an animal's
+		/// </summary>
+		/// <param name="rise">How far the animal's feet are above the other's, in meters</param>
+		/// <returns>The words, like "1.4m lower", "0.6m higher" or "level with it"</returns>
+		internal static string HeightWords(float rise)
+		{
+			if (Mathf.Abs(rise) < LevelRise)
+			{
+				return("level with it");
+			}
+			return(Mathf.Abs(rise).ToString("F1") + "m " + ((rise > 0f) ? "lower" : "higher"));
 		}
 
 		/// <summary>

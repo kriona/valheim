@@ -74,5 +74,42 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, PenWatch.Perched(rise));
 		}
+
+		/// <summary>
+		/// Checks that an animal's motion is told across the ground and up or down apart, with a slow drift counted as
+		/// standing still
+		/// </summary>
+		[Fact]
+		public void TellsMotionAcrossAndUpOrDown()
+		{
+			Assert.Equal("still", PenWatch.MotionWords(Vector3.zero));
+			Assert.Equal("still", PenWatch.MotionWords(new Vector3(0.05f, -0.05f, 0.05f)));
+			Assert.Equal("moving " + 5f.ToString("F1") + " m/s across", PenWatch.MotionWords(new Vector3(3f, 0f, 4f)));
+			Assert.Equal("moving " + 0f.ToString("F1") + " m/s across and " + 5.6f.ToString("F1") + " m/s down", PenWatch.MotionWords(new Vector3(0f, -5.6f, 0f)));
+			Assert.Equal("moving " + 2f.ToString("F1") + " m/s across and " + 1.5f.ToString("F1") + " m/s up", PenWatch.MotionWords(new Vector3(0f, 1.5f, 2f)));
+		}
+
+		/// <summary>
+		/// Checks that the gap between two bodies is what's left of the distance between their middles past both radii -
+		/// two lox side by side a meter apart, or none when they touch or overlap
+		/// </summary>
+		[Fact]
+		public void FindsTheGapBetweenBodies()
+		{
+			Assert.Equal(1f, PenWatch.Gap(new Vector3(0f, 1.8f, 0f), 1.5f, new Vector3(4f, 1.8f, 0f), 1.5f), 3);
+			Assert.Equal(0f, PenWatch.Gap(new Vector3(0f, 1.8f, 0f), 1.5f, new Vector3(3f, 1.8f, 0f), 1.5f), 3);
+			Assert.Equal(0f, PenWatch.Gap(new Vector3(0f, 3.5f, 0f), 1.5f, new Vector3(0.5f, 1.8f, 0f), 1.5f), 3);
+		}
+
+		/// <summary>
+		/// Checks that another animal's feet are told as lower, higher or level with the animal's
+		/// </summary>
+		[Fact]
+		public void TellsHowHighAnotherStands()
+		{
+			Assert.Equal("level with it", PenWatch.HeightWords(0.05f));
+			Assert.Equal(1.4f.ToString("F1") + "m lower", PenWatch.HeightWords(1.4f));
+			Assert.Equal(0.6f.ToString("F1") + "m higher", PenWatch.HeightWords(-0.6f));
+		}
 	}
 }
