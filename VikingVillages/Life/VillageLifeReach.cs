@@ -85,6 +85,7 @@ namespace VikingVillages
 		private bool reachResult;
 		private float reachThingEye;
 		private Collider reachThingBlocker;
+		private LaterBlockers reachThingLaterBlockers;
 
 		/// <summary>
 		/// The last point the viking's reach was checked to, the thing it lies on, in which frame, whether it reached it,
@@ -98,11 +99,25 @@ namespace VikingVillages
 		private Collider reachPointBlocker;
 
 		/// <summary>
-		/// What the viking's last reach check found, for the log - how far its eyes were from the thing or point, and what
-		/// the ray met first in the way, or null when nothing was
+		/// What the viking's last reach check found, for the log - how far its eyes were from the thing or point, what
+		/// the ray met first in the way, or null when nothing was, and what the later rays to a thing met (see
+		/// LaterBlockers)
 		/// </summary>
 		private float reachEyeDistance;
 		private Collider reachBlocker;
+		private LaterBlockers reachLaterBlockers;
+
+		/// <summary>
+		/// What each of the later rays of a reach check to a thing met first in its way, for the log - the ray to the
+		/// thing's middle, and those to the middle of each side of it facing the viking (see SideRaysReach), the side it
+		/// faces most first. Each is null when its ray wasn't cast, or when the thing was reached
+		/// </summary>
+		private struct LaterBlockers
+		{
+			public Collider Middle;
+			public Collider Side;
+			public Collider OtherSide;
+		}
 
 		/// <summary>
 		/// Checks whether the viking reaches something to use it from where it stands, the way Player.FindHoverObject
@@ -123,6 +138,7 @@ namespace VikingVillages
 			{
 				reachEyeDistance = reachThingEye;
 				reachBlocker = reachThingBlocker;
+				reachLaterBlockers = reachThingLaterBlockers;
 				return(reachResult);
 			}
 			reachFrame = Time.frameCount;
@@ -130,6 +146,7 @@ namespace VikingVillages
 			reachResult = FindReach(thing);
 			reachThingEye = reachEyeDistance;
 			reachThingBlocker = reachBlocker;
+			reachThingLaterBlockers = reachLaterBlockers;
 			return(reachResult);
 		}
 
@@ -153,6 +170,7 @@ namespace VikingVillages
 			{
 				reachEyeDistance = reachPointEye;
 				reachBlocker = reachPointBlocker;
+				reachLaterBlockers = default(LaterBlockers);
 				return(reachPointResult);
 			}
 			reachPointFrame = Time.frameCount;
@@ -206,6 +224,7 @@ namespace VikingVillages
 			float distance = to.magnitude;
 			reachEyeDistance = distance;
 			reachBlocker = null;
+			reachLaterBlockers = default(LaterBlockers);
 			if (!anyDistance && !WithinInteractReach(distance))
 			{
 				return(false);
@@ -308,6 +327,7 @@ namespace VikingVillages
 		private bool FindReach(GameObject thing)
 		{
 			reachBlocker = null;
+			reachLaterBlockers = default(LaterBlockers);
 			Vector3 eye = humanoid.GetEyePoint();
 			float toPosition = Vector3.Distance(thing.transform.position, eye);
 			if (!MayReach(toPosition))
@@ -358,14 +378,14 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (RayReaches(eye, AimPoint(nearest, nearestMiddle, AimInset), owner))
+			if (RayReaches(eye, AimPoint(nearest, nearestMiddle, AimInset), owner, out reachBlocker))
 			{
 				return(true);
 			}
-			Collider blocked = reachBlocker;
-			if (any && RayReaches(eye, whole.center, owner))
+			if (any && RayReaches(eye, whole.center, owner, out reachLaterBlockers.Middle))
 			{
 				reachBlocker = null;
+				reachLaterBlockers = default(LaterBlockers);
 				return(true);
 			}
 			// The middle of a side facing the viking is where a player looks at a chest whose top lies under a shelf or
@@ -374,9 +394,9 @@ namespace VikingVillages
 			if (nearestCollider != null && SideRaysReach(eye, nearestCollider, nearestMiddle, owner))
 			{
 				reachBlocker = null;
+				reachLaterBlockers = default(LaterBlockers);
 				return(true);
 			}
-			reachBlocker = blocked;
 			return(false);
 		}
 
@@ -395,8 +415,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Casts a ray from the viking's eyes to the middle of each side of a collider that faces it (see FacingSides), at
-		/// the height of the collider's middle, and checks whether one meets the thing first. Each side's middle is found
-		/// by a ray in from outside it, which lands at that height even on a side that leans back, like a chest's front
+		/// the height of the collider's middle, and checks whether one meets the thing first, noting what each met in its
+		/// way for the log (see LaterBlockers). Each side's middle is found by a ray in from outside it, which lands at
+		/// that height even on a side that leans back, like a chest's front
 		/// </summary>
 		/// <param name="eye">Where the viking's eyes are</param>
 		/// <param name="collider">The collider</param>
@@ -411,7 +432,20 @@ namespace VikingVillages
 			for (int i = 0; i < count; i++)
 			{
 				Vector3 side = ((i == 0) ? first : second);
-				if (collider.Raycast(new Ray(middle + side * far, -side), out RaycastHit hit, far) && RayReaches(eye, AimPoint(hit.point, middle, AimInset), owner))
+				if (!collider.Raycast(new Ray(middle + side * far, -side), out RaycastHit hit, far))
+				{
+					continue;
+				}
+				bool reached = RayReaches(eye, AimPoint(hit.point, middle, AimInset), owner, out Collider blocker);
+				if (i == 0)
+				{
+					reachLaterBlockers.Side = blocker;
+				}
+				else
+				{
+					reachLaterBlockers.OtherSide = blocker;
+				}
+				if (reached)
 				{
 					return(true);
 				}
@@ -479,14 +513,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Casts a ray from the viking's eyes toward a point on a thing and checks whether the first thing it meets that
-		/// counts (see ClassifyHit and FirstHit) is the thing, or nothing is, noting what it met in its way otherwise
+		/// counts (see ClassifyHit and FirstHit) is the thing, or nothing is
 		/// </summary>
 		/// <param name="eye">Where the viking's eyes are</param>
 		/// <param name="aim">The point</param>
 		/// <param name="owner">The transform the thing's colliders lie under</param>
+		/// <param name="blocker">Given what the ray met first in its way, or null when it reaches the thing</param>
 		/// <returns>True when the ray reaches the thing</returns>
-		private bool RayReaches(Vector3 eye, Vector3 aim, Transform owner)
+		private bool RayReaches(Vector3 eye, Vector3 aim, Transform owner, out Collider blocker)
 		{
+			blocker = null;
 			Vector3 to = aim - eye;
 			float distance = to.magnitude;
 			if (distance < 0.01f)
@@ -502,10 +538,7 @@ namespace VikingVillages
 			int first = FirstHit(reachDistances, reachKinds, count);
 			if (first >= 0 && reachKinds[first] == ReachHit.Blocker)
 			{
-				if (reachBlocker == null)
-				{
-					reachBlocker = reachHits[first].collider;
-				}
+				blocker = reachHits[first].collider;
 				return(false);
 			}
 			return(true);
@@ -641,21 +674,59 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log what the viking's last reach check found - how far its eyes were from the thing, and what
-		/// the ray met first in its way or that it was past InteractReach
+		/// each ray met first in its way (see LaterRaysNote) or that it was past InteractReach
 		/// </summary>
-		/// <returns>The words, like "its eyes 2.1m from it, the ray hitting first the wood_beam_26 at (...)"</returns>
+		/// <returns>The words, like "its eyes 2.1m from it, the ray hitting first the wood_beam_26 at (...), the ray to its
+		/// middle the wood_floor at (...)"</returns>
 		private string DescribeReach()
 		{
 			string eyes = "its eyes " + reachEyeDistance.ToString("F1") + "m from it";
 			if (reachBlocker != null)
 			{
-				return(eyes + ", the ray hitting first the " + BlockerName(reachBlocker) + " at " + Coords.Of(ReachBlockerAt(reachBlocker), "F1"));
+				return(eyes + ", the ray hitting first " + BlockerNote(reachBlocker) + LaterRaysNote(BlockerNote(reachLaterBlockers.Middle), BlockerNote(reachLaterBlockers.Side), BlockerNote(reachLaterBlockers.OtherSide)));
 			}
 			if (!WithinInteractReach(reachEyeDistance))
 			{
 				return(eyes + ", past the " + InteractReach.ToString("F0") + "m it reaches");
 			}
 			return(eyes + ", nothing in the ray's way");
+		}
+
+		/// <summary>
+		/// Names for the log what a reach ray met first in its way
+		/// </summary>
+		/// <param name="blocker">Its collider, or null when the ray met nothing or wasn't cast</param>
+		/// <returns>The words, like "the wood_beam_26 at (...)", or null</returns>
+		private static string BlockerNote(Collider blocker)
+		{
+			return((blocker != null) ? "the " + BlockerName(blocker) + " at " + Coords.Of(ReachBlockerAt(blocker), "F1") : null);
+		}
+
+		/// <summary>
+		/// Words for the log naming what the later rays of a reach check to a thing met first in their way (see
+		/// LaterBlockers), each left out when its ray wasn't cast
+		/// </summary>
+		/// <param name="middle">What the ray to the thing's middle met, or null</param>
+		/// <param name="side">What the ray to the middle of the side facing the viking most met, or null</param>
+		/// <param name="otherSide">What the ray to the middle of the other side facing it met, or null</param>
+		/// <returns>The words, like ", the ray to its middle the wood_floor at (...), to its facing side's middle the
+		/// wood_wall_half at (...)", or "" when none was cast</returns>
+		internal static string LaterRaysNote(string middle, string side, string otherSide)
+		{
+			string note = "";
+			if (middle != null)
+			{
+				note += ", the ray to its middle " + middle;
+			}
+			if (side != null)
+			{
+				note += ", to its facing side's middle " + side;
+			}
+			if (otherSide != null)
+			{
+				note += ", to its other facing side's middle " + otherSide;
+			}
+			return(note);
 		}
 
 		/// <summary>

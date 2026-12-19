@@ -263,6 +263,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the log names what each later ray of a reach check met, in the order they're cast
+		/// </summary>
+		[Fact]
+		public void LaterRaysNoteNamesEachRaysBlocker()
+		{
+			string note = VillageLife.LaterRaysNote("the upper chest", "the half wall", "the other half wall");
+			Assert.Equal(", the ray to its middle the upper chest, to its facing side's middle the half wall, to its other facing side's middle the other half wall", note);
+		}
+
+		/// <summary>
+		/// Checks that the log leaves out the later rays that weren't cast
+		/// </summary>
+		[Fact]
+		public void LaterRaysNoteLeavesOutRaysNotCast()
+		{
+			Assert.Equal("", VillageLife.LaterRaysNote(null, null, null));
+			Assert.Equal(", to its facing side's middle the half wall", VillageLife.LaterRaysNote(null, "the half wall", null));
+		}
+
+		/// <summary>
 		/// Checks that a side found is the one expected
 		/// </summary>
 		/// <param name="expected">The side expected</param>
