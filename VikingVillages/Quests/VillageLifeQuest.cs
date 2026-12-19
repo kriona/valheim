@@ -1298,12 +1298,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// For a quest that sails from the village (see SailOff), the viking's GUID, the water's edge it goes down to,
-			/// and for its first viking, whether it has swung its hammer to build the quest's new boats, when the swing
-			/// lands, and whether they're built
+			/// how many times its walk there gave up, and for its first viking, whether it has swung its hammer to build the
+			/// quest's new boats, when the swing lands, and whether they're built
 			/// </summary>
 			private readonly string self;
 			private Vector3 seaEdge;
 			private bool hasSeaEdge;
+			private int seaEdgeFails;
 			private bool swung;
 			private float swingLands;
 			private bool boatsBuilt;
@@ -1633,7 +1634,8 @@ namespace VikingVillages
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="record">The quest</param>
 			/// <returns>True while it's setting off by sea, and false when it sails in no boat and walks out instead, as it
-			/// does once its boat got stuck by the village (see VillageLife.QuestWalkOutKey)</returns>
+			/// does once its boat got stuck by the village (see VillageLife.QuestWalkOutKey) or it can't get down to the water
+			/// (see WalkOutWithoutWater)</returns>
 			private bool SailOff(float dt, QuestRecord record)
 			{
 				if (record.BoatOf(self) < 0 || life.nview.GetZDO().GetString(QuestWalkOutKey, "") == record.Id)
@@ -1660,7 +1662,18 @@ namespace VikingVillages
 					{
 						return(true);
 					}
-					life.moveFailed = false;
+					// A walk that gave up left it short of the water, so it tries again, and then walks out instead
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						seaEdgeFails++;
+						if (seaEdgeFails < SeaEdgeTries)
+						{
+							return(true);
+						}
+						WalkOutWithoutWater(record, unbuilt);
+						return(false);
+					}
 					seaEdge = life.transform.position;
 				}
 				life.Face(record.Sea.Points[1]);
@@ -1686,6 +1699,28 @@ namespace VikingVillages
 				boatsBuilt = true;
 				BuildQuestBoats(record);
 				return(true);
+			}
+
+			/// <summary>
+			/// How many times a viking's walk down to the water where its quest sets sail can give up before it walks out on
+			/// the quest instead (see WalkOutWithoutWater)
+			/// </summary>
+			private const int SeaEdgeTries = 3;
+
+			/// <summary>
+			/// Sends the viking out on its quest on foot when it can't get down to the water where the quest sets sail, the
+			/// way a crew whose boat got stuck by the village walks out (see VillageLife.QuestWalkOutKey) - and when it's the
+			/// one who builds the quest's new boats and they aren't built yet, their crews too, since they never will be
+			/// (see WalkOutWithoutBoats)
+			/// </summary>
+			/// <param name="record">The quest</param>
+			/// <param name="unbuilt">Whether any of the quest's new boats isn't built yet</param>
+			private void WalkOutWithoutWater(QuestRecord record, bool unbuilt)
+			{
+				life.nview.GetZDO().Set(QuestWalkOutKey, record.Id);
+				List<string> crews = ((leader && unbuilt && !boatsBuilt) ? WalkOutWithoutBoats(record) : new List<string>());
+				Plugin.Log.LogInfo("Quest: " + life.LogName() + " found no way down to the water at " + Coords.Of(seaEdge) + " to sail on " + record.Kind + " after " + SeaEdgeTries + " tries, so it walks out instead" + ((crews.Count > 0) ? ", with the crews of the new boats it never built - " + string.Join(", ", crews) : ""));
+				TestLog.Count("Quests", record.Kind + " walked out with no way down to the water");
 			}
 
 			/// <summary>
