@@ -198,7 +198,7 @@ namespace VikingVillages
 						continue;
 					}
 				}
-				ArrowPlan plan = PlanCraft(prefab, out string missing, false, near);
+				ArrowPlan plan = PlanCraft(prefab, out string missing, false, near, near == null);
 				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)
 				{
 					best = plan;
@@ -272,9 +272,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go (see CityMealCrafts) - what the
-		/// chest the food is delivered from has room for, what the chests hold of each ingredient beyond what the fields
-		/// hold back (see FieldHeld) and, for a meal made from the chests by a cook's stations, what those and its hands
-		/// hold, and what it can carry of them
+		/// chest the food is delivered from has room for, what the chests and the other vikings hold of each ingredient
+		/// beyond what the fields hold back (see FieldHeld and CarriedByOthers) and, for a meal made from the chests by a
+		/// cook's stations, what those and its hands hold, and what it can carry of them
 		/// </summary>
 		/// <param name="plan">One craft of the meal</param>
 		/// <param name="made">The food it makes, the baked food for dough or an uncooked pie</param>
@@ -287,7 +287,7 @@ namespace VikingVillages
 			float craftWeight = 0f;
 			foreach (KeyValuePair<string, int> other in plan.Others)
 			{
-				spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests), FieldHeld(village, other.Key), other.Value));
+				spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests) + ((near == null) ? CarriedByOthers(other.Key) : 0), FieldHeld(village, other.Key), other.Value));
 				if (near != null)
 				{
 					spare = Mathf.Min(spare, SpareCrafts(CraftStock(other.Key, near), 0, other.Value));
@@ -398,7 +398,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the first ingredient of a meal that making it would take from what the village holds back to plant its
-		/// fields with (see TakesFromFields)
+		/// fields with (see TakesFromFields) - what the other vikings carry toward it counting with the chests (see
+		/// CarriedByOthers)
 		/// </summary>
 		/// <param name="recipe">The meal's recipe</param>
 		/// <param name="chests">The village's chests</param>
@@ -417,7 +418,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				int stored = Stored(name, chests);
+				// What the farmers carry to plant with counts toward what the fields hold back, so the chests needn't hold a
+				// second set of it
+				int stored = Stored(name, chests) + CarriedByOthers(name);
 				int perCraft = CraftAmount(requirement, 1);
 				if (stored - perCraft < held)
 				{
@@ -439,13 +442,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, once a game day for each food and village, that the fields hold a meal back - how much of
-		/// the ingredient they hold back, for how many spots that need planting with it, what the chests hold and what a
-		/// craft takes
+		/// the ingredient they hold back, for how many spots that need planting with it, what the chests and the other
+		/// vikings hold and what a craft takes
 		/// </summary>
 		/// <param name="food">The prefab name of what the recipe makes</param>
 		/// <param name="ingredient">The prefab name of the ingredient held back</param>
 		/// <param name="held">How many of it the fields hold back</param>
-		/// <param name="stored">How many of it the chests hold</param>
+		/// <param name="stored">How many of it the chests hold and the other vikings carry (see CarriedByOthers)</param>
 		/// <param name="perCraft">How many of it a craft takes</param>
 		private void NoteHeldBack(string food, string ingredient, int held, int stored, int perCraft)
 		{
@@ -461,7 +464,7 @@ namespace VikingVillages
 				return;
 			}
 			heldBackDays[key] = today;
-			Plugin.Log.LogInfo("Held back: " + TestLog.Name(humanoid) + " makes no " + food + " at " + label + " - the fields hold back " + held + " " + ingredient + " for " + UnplantedFor(village, ingredient) + " spots that need planting, the chests hold " + stored + " and a craft takes " + perCraft);
+			Plugin.Log.LogInfo("Held back: " + TestLog.Name(humanoid) + " makes no " + food + " at " + label + " - the fields hold back " + held + " " + ingredient + " for " + UnplantedFor(village, ingredient) + " spots that need planting, the chests and the other vikings hold " + stored + " and a craft takes " + perCraft);
 			TestLog.Count("Days the fields held a meal back, by food", food);
 		}
 
@@ -665,6 +668,12 @@ namespace VikingVillages
 			private float actAt = -1f;
 			private float craftUntil = -1f;
 			private float nextRenew;
+
+			/// <summary>
+			/// Taking an ingredient no chest holds from another viking of the village who carries it, or null while it
+			/// isn't (see HandOver)
+			/// </summary>
+			private HandOver giving;
 
 			/// <summary>
 			/// How many crafts it has made, and whether it has got all it fetches for them, or as much as it could
@@ -935,10 +944,11 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding something the meal takes and takes it - waiting by a chest holding it that
-			/// another viking or a player has open, when it's the only one (see WaitForBusyChest), and giving up when no
-			/// chest holds it any more, or it can't get to the chest, unless it already carries what one craft takes, which
-			/// it starts on
+			/// Walks to the nearest chest holding something the meal takes and takes it - with no chest holding it, taking it
+			/// from another viking of the village who carries it (see HandOver), unless it makes the meal by its cooking
+			/// stations, then waiting by a chest holding it that another viking or a player has open, when it's the only one
+			/// (see WaitForBusyChest), and giving up when no chest holds it any more, or it can't get to the chest, unless it
+			/// already carries what one craft takes, which it starts on
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="ingredient">The ingredient's prefab name</param>
@@ -946,6 +956,14 @@ namespace VikingVillages
 			/// <returns>True when it gives up</returns>
 			private bool Fetch(float dt, string ingredient, int needed)
 			{
+				if (giving != null)
+				{
+					if (giving.Tick(dt))
+					{
+						giving = null;
+					}
+					return(false);
+				}
 				if (chest == null || !life.Usable(chest))
 				{
 					chest = life.ChestWithCraft(ingredient, from);
@@ -956,6 +974,12 @@ namespace VikingVillages
 						{
 							EndBusyWait("it carried what one takes");
 							fetched = true;
+							return(false);
+						}
+						giving = ((from == null) ? HandOver.Start(life, ingredient, needed, CarryCraft) : null);
+						if (giving != null)
+						{
+							EndBusyWait("another viking carried it");
 							return(false);
 						}
 						if (WaitForBusyChest(dt, ingredient))
@@ -1030,6 +1054,10 @@ namespace VikingVillages
 					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + ((from != null) ? " while food cooked" : "") + ": " + (ending ?? "stopped for other work"));
 				}
 				EndBusyWait("the job ended");
+				if (giving != null)
+				{
+					giving.End();
+				}
 				life.SetCrafting(0);
 				if (cauldron != null)
 				{

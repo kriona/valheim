@@ -269,6 +269,13 @@ namespace VikingVillages
 			private readonly string made;
 			private Container chest;
 			private bool fetching = true;
+
+			/// <summary>
+			/// Whether it takes what no chest holds from another viking of the village who carries it, and the hand-over it's
+			/// on, or null (see HandOver)
+			/// </summary>
+			private readonly bool fromGivers;
+			private HandOver giving;
 			private int oreAdded;
 			private int fuelAdded;
 			private bool emptied;
@@ -287,7 +294,9 @@ namespace VikingVillages
 			/// <param name="fuelPrefab">The fuel it puts in, or null for a smelter that burns none</param>
 			/// <param name="fuels">How much fuel</param>
 			/// <param name="madePrefab">What the station makes, for a viking that takes it out afterwards, or null</param>
-			public SmeltJob(VillageLife owner, Smelter target, string orePrefab, int ores, string fuelPrefab, int fuels, string madePrefab = null) : base(owner)
+			/// <param name="givers">True to take what no chest holds from another viking who carries it, as for a
+			/// windmill's barley</param>
+			public SmeltJob(VillageLife owner, Smelter target, string orePrefab, int ores, string fuelPrefab, int fuels, string madePrefab = null, bool givers = false) : base(owner)
 			{
 				smelter = target;
 				ore = orePrefab;
@@ -295,6 +304,7 @@ namespace VikingVillages
 				fuel = fuelPrefab;
 				fuelCount = ((fuelPrefab != null) ? fuels : 0);
 				made = madePrefab;
+				fromGivers = givers;
 			}
 
 			/// <summary>
@@ -535,8 +545,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding an item and takes what it needs of it - smelting with what it has once no
-			/// chest holds any more, or it can carry no more
+			/// Walks to the nearest chest holding an item and takes what it needs of it - with no chest holding it, taking it
+			/// from another viking of the village who carries it when it does (see fromGivers), and smelting with what it has
+			/// once neither holds any more, or it can carry no more
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="name">The item's prefab name</param>
@@ -544,13 +555,25 @@ namespace VikingVillages
 			/// <returns>Always false, as the job goes on to the smelter afterwards</returns>
 			private bool Fetch(float dt, string name, int needed)
 			{
+				if (giving != null)
+				{
+					if (giving.Tick(dt))
+					{
+						giving = null;
+					}
+					return(false);
+				}
 				if (chest == null || !life.Usable(chest))
 				{
 					chest = life.ChestWithCraft(name);
 					actAt = -1f;
 					if (chest == null)
 					{
-						fetching = false;
+						giving = (fromGivers ? HandOver.Start(life, name, needed, CarryCraft) : null);
+						if (giving == null)
+						{
+							fetching = false;
+						}
 						return(false);
 					}
 				}
@@ -596,6 +619,10 @@ namespace VikingVillages
 				if (smelter != null && smelter.m_nview != null)
 				{
 					life.ReleaseObject(smelter.m_nview);
+				}
+				if (giving != null)
+				{
+					giving.End();
 				}
 				life.ReturnCraft();
 				ForgetGoalStep(life.village);

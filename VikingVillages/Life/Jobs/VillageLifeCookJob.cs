@@ -196,6 +196,12 @@ namespace VikingVillages
 			private bool chestTried;
 
 			/// <summary>
+			/// Taking raw food no chest holds from another viking of the village who carries it, or null while it isn't (see
+			/// RawHandOver)
+			/// </summary>
+			private HandOver giving;
+
+			/// <summary>
 			/// For the test log, how the job ended, or null while it hasn't (see End), and what went wrong on its last trip
 			/// for raw food, or null when nothing did (see CookEnding)
 			/// </summary>
@@ -325,6 +331,15 @@ namespace VikingVillages
 					PauseSideMeal("fetching raw food");
 					return(Fetch(dt));
 				}
+				if (giving != null)
+				{
+					PauseSideMeal("fetching raw food");
+					if (giving.Tick(dt))
+					{
+						giving = null;
+					}
+					return(false);
+				}
 				if (stowChest != null)
 				{
 					PauseSideMeal("putting food away");
@@ -379,6 +394,13 @@ namespace VikingVillages
 					chest = life.Nearest(chests.FindAll((Container candidate) => life.FetchesRawFrom(candidate, roomy, chests)));
 					if (chest == null)
 					{
+						// With no chest holding any, another viking of the village who carries some may hand it over
+						giving = life.RawHandOver(roomy, chests, room);
+						if (giving != null)
+						{
+							PauseSideMeal("fetching raw food");
+							return(false);
+						}
 						fetchMiss = "no chest held raw food it cooks";
 						LogNoRawChest(roomy, chests);
 					}
@@ -892,6 +914,10 @@ namespace VikingVillages
 				{
 					sideMeal.End();
 					sideMeal = null;
+				}
+				if (giving != null)
+				{
+					giving.End();
 				}
 				foreach (CookingStation cooker in stations)
 				{

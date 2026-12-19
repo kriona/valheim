@@ -2157,6 +2157,7 @@ namespace VikingVillages
 				RegisterMerchantRpcs();
 				RegisterPlayerTradeRpcs();
 				RegisterShopRpcs();
+				RegisterHandOverRpcs();
 			}
 			LogLoaded();
 			All.Add(this);

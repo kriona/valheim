@@ -300,6 +300,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Starts the viking taking raw food a cooking station cooks from another viking of the village who carries it
+		/// (see HandOver) - only food the village has more of than it holds back for meals at the cauldron, counting the
+		/// chests and what the other vikings carry, and in a city only what the viking cooks there (see CityCooks)
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="room">How many pieces its stations have room for</param>
+		/// <returns>The hand-over, or null when no viking would hand over food the station cooks</returns>
+		private HandOver RawHandOver(CookingStation station, List<Container> chests, int room)
+		{
+			if (village == null || room <= 0)
+			{
+				return(null);
+			}
+			List<Container> city = (village.IsCity() ? chests : null);
+			foreach (CookingStation.ItemConversion conversion in station.m_conversion)
+			{
+				if (conversion.m_from == null)
+				{
+					continue;
+				}
+				ItemDrop.ItemData raw = ItemOf(conversion.m_from);
+				string name = conversion.m_from.gameObject.name;
+				int held = MealHeld(name);
+				int spare = ((held > 0) ? Stored(name, chests) + CarriedByOthers(name) - held : int.MaxValue);
+				if (spare <= 0 || !VillageCooking.Cooks(station, raw) || !CityCooks(station, raw, city))
+				{
+					continue;
+				}
+				HandOver started = HandOver.Start(this, name, Mathf.Min(room, spare), CarryLoot);
+				if (started != null)
+				{
+					return(started);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Takes some of the carried loot out of the viking's inventory
 		/// </summary>
 		/// <param name="item">The carried stack</param>

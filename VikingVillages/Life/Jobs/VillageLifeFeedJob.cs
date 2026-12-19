@@ -119,7 +119,7 @@ namespace VikingVillages
 			foreach (ItemDrop eats in ai.m_consumeItems)
 			{
 				string name = ((eats != null) ? eats.gameObject.name : null);
-				if (name != null && Stored(name, chests) > FieldHeld(village, name))
+				if (name != null && Stored(name, chests) + CarriedByOthers(name) > FieldHeld(village, name))
 				{
 					return(name);
 				}
@@ -140,6 +140,12 @@ namespace VikingVillages
 			private float actAt = -1f;
 			private float nextRenew;
 			private bool fetched;
+
+			/// <summary>
+			/// Taking the feed no chest holds from another viking of the village who carries it, or null while it isn't (see
+			/// HandOver)
+			/// </summary>
+			private HandOver giving;
 
 			/// <summary>
 			/// Makes the job
@@ -241,19 +247,31 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest with the feed and takes one for each hungry hen
+			/// Walks to the nearest chest with the feed and takes one for each hungry hen - with no chest holding it, taking
+			/// it from another viking of the village who carries it (see HandOver)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True when it gives up, with no chest holding the feed or none it can get to</returns>
+			/// <returns>True when it gives up, with neither a chest nor a viking holding the feed, or none it can get
+			/// to</returns>
 			private bool Fetch(float dt)
 			{
+				if (giving != null)
+				{
+					if (giving.Tick(dt))
+					{
+						fetched = (giving.Got > 0);
+						giving = null;
+					}
+					return(false);
+				}
 				if (chest == null || !life.Usable(chest))
 				{
 					chest = life.ChestWithCraft(feed);
 					actAt = -1f;
 					if (chest == null)
 					{
-						return(true);
+						giving = HandOver.Start(life, feed, Mathf.Min(SpareFeed(), life.HungryHens().Count), CarryCraft);
+						return(giving == null);
 					}
 				}
 				if (!life.AtChest(chest))
@@ -279,8 +297,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				int spare = Stored(feed, life.UsableChests()) - FieldHeld(life.village, feed);
-				int took = life.TakeCraft(chest, feed, Mathf.Min(spare, life.HungryHens().Count));
+				int took = life.TakeCraft(chest, feed, Mathf.Min(SpareFeed(), life.HungryHens().Count));
 				actAt = -1f;
 				chest = null;
 				fetched = true;
@@ -310,10 +327,24 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Counts how much of the feed the village has beyond what the fields hold back - in the chests and with the
+			/// other vikings (see CarriedByOthers)
+			/// </summary>
+			/// <returns>How much, which may be 0 or less</returns>
+			private int SpareFeed()
+			{
+				return(Stored(feed, life.UsableChests()) + life.CarriedByOthers(feed) - FieldHeld(life.village, feed));
+			}
+
+			/// <summary>
 			/// Carries what's left of the feed back to a chest and notes it's no longer feeding the hens
 			/// </summary>
 			public override void End()
 			{
+				if (giving != null)
+				{
+					giving.End();
+				}
 				life.ReturnCraft();
 				life.SetDoing(FeedingKey, false);
 			}

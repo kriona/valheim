@@ -165,7 +165,7 @@ Its chores, in order:
 1. **Deliver** meals in the last 1.5 hours of work, or at once when a source chest has room for less than a stack (`Life\Jobs\VillageLifeDeliverJob.cs:48-92, 194`)
 2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`)
 3. **Cook** lox meat on the iron cooking stations (`FindCookWork`, `Life\VillageLifeFood.cs:17-73`):
-   - Raw meat comes from the nearest usable chest anywhere in the city
+   - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
    - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`, `Life\Jobs\VillageLifeMealJob.cs:511-611`)
    - Nothing goes on a station that wouldn't be done before work ends
 4. **A side meal** while the meat cooks: onion soup from chests within 12m of a cauldron within 12m (`Life\Jobs\VillageLifeCookJob.cs:399-402`)
@@ -174,7 +174,7 @@ Its chores, in order:
 
 A meal is made when all of these hold (`FindMealWork`, `VillageLifeMealJob.cs:103-241`):
 - its source chest has room
-- the chests hold more of each ingredient than the fields hold back
+- the chests and other vikings' packs hold more of each ingredient than the fields hold back (see [Taking From Other Vikings](#taking-from-other-vikings))
 - a free station is near
 - it hasn't looked in the last 15s
 
@@ -246,6 +246,15 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 - A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:141-149`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
 
+## Taking From Other Vikings
+
+When no usable chest holds an ingredient, a cook, a meal maker, a viking filling a windmill or a viking feeding the hens takes it from the nearest viking of the city who carries it (`Life\VillageLifeHandOver.cs`):
+- Farmers, Farm Guards and anyone on a farm job give only what they carry beyond what the fields still take (`HandOverSpare`, `KeepsForFields`, `:130-174`). Each keeps the whole city's planting need, so several farmers together keep more than one set
+- Anyone else gives all their loot, except while cooking, making a meal or delivering. The Chef, Baker and Brewer never give (`GivesLoot`, `:182-193`)
+- A viking another game runs is read from the inventory saved on its ZDO, looked at every 5s (`LookAtCarriers`, `:201`). It's asked by RPC, and its game decides how much to give (`RPC_HandOver`, `RPC_Handed`, `:489-540`)
+- A cook making a meal while its food cooks keeps to the chests by its stations, and takes from no one
+- What other vikings carry counts with the chests toward the planting hold-back, the meal batch size, the windmill load and the hen feed (`CarriedByOthers`, `:305`)
+
 ## Eating
 
 ### When a Viking Eats
@@ -284,9 +293,9 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Planting Stock
 
-1. **The onion hold-back asks the chests for onions the farmers already carry.** The rule: keep enough onions to plant the empty spots. The code counts every empty spot's planting cost but only the onions in usable chests (`VillageLifeMealJob.cs:406-432`, `VillageLifeFarmJob.cs:331-338`). The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
+1. **Fixed: the onion hold-back asked the chests for onions the farmers already carry.** What the farmers carry now counts with the chests (`CarriedByOthers`, `VillageLifeMealJob.cs:423`), and a cook short of onions takes them from a farmer's spare (see [Taking From Other Vikings](#taking-from-other-vikings)). The rule: keep enough onions to plant the empty spots. The code counted every empty spot's planting cost but only the onions in usable chests. The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
 
-2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1046-1092, 2009-2038`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`)
+2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1046-1092, 2009-2038`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`). Farmers still don't take from each other, so a farmer finding the chests empty still plants nothing
 
 3. **A chest a player has open disappears from every count.** `UsableChests` drops a chest a player or another game has open (`VillageLifeStorage.cs:20-35`). For as long as they hold it:
    - the Farmhouse onion chest hides its onions from the Chef's hold-back and the farmers

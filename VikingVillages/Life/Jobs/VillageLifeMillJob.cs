@@ -93,7 +93,7 @@ namespace VikingVillages
 						continue;
 					}
 					string from = conversion.m_from.gameObject.name;
-					int spare = Stored(from, chests) - FieldHeld(village, from);
+					int spare = Stored(from, chests) + CarriedByOthers(from) - FieldHeld(village, from);
 					string made = conversion.m_to.gameObject.name;
 					int wanted = MillWanted(made, chests);
 					int needed = MillLoad(wanted, QueuedFor(mills, from), spare, int.MaxValue);
@@ -119,7 +119,7 @@ namespace VikingVillages
 			}
 			if (best != null && ClaimObject(best.m_nview))
 			{
-				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0, bestMade));
+				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0, bestMade, true));
 			}
 			return(null);
 		}

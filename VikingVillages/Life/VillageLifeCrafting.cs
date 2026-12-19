@@ -113,9 +113,11 @@ namespace VikingVillages
 		/// <param name="turnedOff">True to use the game's recipe even when the game has turned it off</param>
 		/// <param name="from">The chests the ingredients come from, or null for all the village's chests the viking may
 		/// use</param>
+		/// <param name="givers">True to count what the village's other vikings would hand over too (see
+		/// SpareWithOthers)</param>
 		/// <returns>The item, or null when the game has no recipe for it, the village has no station for it, or it's
 		/// short of an ingredient</returns>
-		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false, List<Container> from = null)
+		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false, List<Container> from = null, bool givers = false)
 		{
 			missing = null;
 			Recipe recipe = CraftRecipe(prefab, turnedOff);
@@ -146,7 +148,7 @@ namespace VikingVillages
 				{
 					plan.Wood += amount;
 				}
-				else if (CraftStock(name, chests) >= amount)
+				else if (CraftStock(name, chests) + (givers ? SpareWithOthers(name) : 0) >= amount)
 				{
 					plan.Others.Add(new KeyValuePair<string, int>(name, amount));
 				}
