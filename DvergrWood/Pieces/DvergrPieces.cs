@@ -23,7 +23,8 @@ namespace DvergrWood
 		/// A Dvergr piece - the game's piece it's drawn over, the name of its copy on the hammer, the name the build menu
 		/// and the piece show, the group it's listed with on the hammer, whether it's a single board (see IconReskin), the
 		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
-		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), the copy once built, the hash of the
+		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), which way it faces when it's a curved
+		/// wall (see CurvedWall) or 0, the skin its ZDO is marked with (see SkinKey), the copy once built, the hash of the
 		/// game's piece and the Dvergr piece it shows once found
 		/// </summary>
 		internal class Kind
@@ -35,6 +36,8 @@ namespace DvergrWood
 			public bool OneBoard;
 			public string Model;
 			public bool Weathered;
+			public int CurveSide;
+			public int Skin = DvergrFloorSkin;
 			public GameObject Prefab;
 			public int SourceHash;
 			public GameObject ModelPrefab;
@@ -61,6 +64,10 @@ namespace DvergrWood
 			new Kind { Source = "wood_wall_roof_upsidedown", PrefabName = "DvergrWoodWall26Inverted", DisplayName = "Dvergr Wood Wall 26° (Inverted)", Group = "wall" },
 			new Kind { Source = "wood_wall_roof_45_upsidedown", PrefabName = "DvergrWoodWall45Inverted", DisplayName = "Dvergr Wood Wall 45° (Inverted)", Group = "wall" },
 			new Kind { Source = "wood_wall_roof_67_upsidedown", PrefabName = "DvergrWoodWall67Inverted", DisplayName = "Dvergr Wood Wall 67° (Inverted)", Group = "wall" },
+			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWallCurvedInside", DisplayName = "Dvergr Wood Wall Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Skin = 10 },
+			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWallCurvedOutside", DisplayName = "Dvergr Wood Wall Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 12 },
+			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedInside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Inside)", Group = "wall", CurveSide = 1, Skin = 14 },
+			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalfCurvedOutside", DisplayName = "Dvergr Wood Wall Half Curved (Smooth Outside)", Group = "wall", CurveSide = -1, Skin = 16 },
 			new Kind { Source = "wood_wall_roof_top", PrefabName = "DvergrWoodRoofCross26", DisplayName = "Dvergr Wood Roof Cross 26°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_45", PrefabName = "DvergrWoodRoofCross45", DisplayName = "Dvergr Wood Roof Cross 45°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
@@ -77,7 +84,8 @@ namespace DvergrWood
 
 		/// <summary>
 		/// The ZDO key a piece's skin is kept under, which never changes since the world's ZDOs hold it, and the skin
-		/// that's the Dvergr's wood floor
+		/// that's the Dvergr's wood floor - a curved wall's first half is marked with its kind's Skin and its second half
+		/// with the next, and neither number ever changes
 		/// </summary>
 		internal static readonly int SkinKey = "kriona.DvergrWood.pieceSkin".GetStableHashCode();
 		internal const int DvergrFloorSkin = 1;
@@ -238,7 +246,16 @@ namespace DvergrWood
 			}
 			GameObject built = Object.Instantiate(source, prefabHolder.transform, false);
 			built.name = kind.PrefabName;
-			if (kind.ModelPrefab != null)
+			if (kind.CurveSide != 0)
+			{
+				if (!CurvedWall.Shape(built, new CurvedWall.Part { Side = kind.CurveSide, Whole = true }, planks, null))
+				{
+					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curve needs");
+					Object.Destroy(built);
+					return(null);
+				}
+			}
+			else if (kind.ModelPrefab != null)
 			{
 				DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
 			}
@@ -270,6 +287,14 @@ namespace DvergrWood
 			{
 				Plugin.Log.LogWarning(kind.PrefabName + " costs wood - the " + CostItem + " item is missing");
 			}
+			if (kind.CurveSide != 0)
+			{
+				// A curved wall is two of the game's walls
+				foreach (Piece.Requirement requirement in piece.m_resources)
+				{
+					requirement.m_amount *= 2;
+				}
+			}
 			GameObject forge = scene.GetPrefab(StationPrefab);
 			CraftingStation station = ((forge != null) ? forge.GetComponent<CraftingStation>() : null);
 			if (station != null)
@@ -280,7 +305,15 @@ namespace DvergrWood
 			{
 				Plugin.Log.LogWarning(kind.PrefabName + " needs the " + StationPrefab + " station, which is missing - it keeps its wood piece's station");
 			}
-			Sprite icon = IconReskin.Make(piece.m_icon, plankColors, plankWidth, kind.OneBoard);
+			Sprite icon = null;
+			if (kind.CurveSide != 0)
+			{
+				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.CurveSide));
+			}
+			if (icon == null)
+			{
+				icon = IconReskin.Make(piece.m_icon, plankColors, plankWidth, kind.OneBoard);
+			}
 			if (icon != null)
 			{
 				piece.m_icon = icon;
@@ -450,7 +483,7 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Marks the game's piece just placed for a copy as a Dvergr piece and dresses it - the game sets its creator right
-		/// after making it
+		/// after making it - placing a curved wall's second half beside it when it's a curved wall's first
 		/// </summary>
 		/// <param name="piece">The piece just placed</param>
 		public static void Placed(Piece piece)
@@ -461,8 +494,32 @@ namespace DvergrWood
 			{
 				return;
 			}
-			piece.m_nview.GetZDO().Set(SkinKey, DvergrFloorSkin);
-			Dress(piece.gameObject, kind);
+			piece.m_nview.GetZDO().Set(SkinKey, kind.Skin);
+			Dress(piece.gameObject, kind, 1);
+			if (kind.CurveSide == 0)
+			{
+				return;
+			}
+			GameObject second = CurvedWall.PlacePartner(piece, ZNetScene.instance.GetPrefab(kind.SourceHash), kind.CurveSide);
+			if (second != null)
+			{
+				second.GetComponent<ZNetView>().GetZDO().Set(SkinKey, kind.Skin + 1);
+				Dress(second, kind, -1);
+			}
+		}
+
+		/// <summary>
+		/// How a curved wall is turned for its icon - seen from a little above, from the staircase's side, looking along
+		/// the line through the middle of the curve, so the side facing the stairs is the side shown
+		/// </summary>
+		/// <param name="side">The curve's side (see CurvedWall.Part)</param>
+		/// <returns>The turn</returns>
+		private static Quaternion CurveView(int side)
+		{
+			// The pole is behind the first wall's end, so turning the wall 45° (or 135° when the pole is on its other
+			// side) puts it on the camera's side, in line with the curve's middle
+			float yaw = ((side > 0) ? 45f : 135f);
+			return(Quaternion.Euler(20f, 0f, 0f) * Quaternion.Euler(0f, yaw, 0f));
 		}
 
 		/// <summary>
@@ -484,10 +541,15 @@ namespace DvergrWood
 			{
 				return;
 			}
-			Kind kind = BySource(zdo.GetPrefab());
-			if (kind != null && zdo.GetInt(SkinKey) == DvergrFloorSkin)
+			int skin = zdo.GetInt(SkinKey);
+			if (skin == 0)
 			{
-				Dress(view.gameObject, kind);
+				return;
+			}
+			Kind kind = BySource(zdo.GetPrefab(), skin, out int mirror);
+			if (kind != null)
+			{
+				Dress(view.gameObject, kind, mirror);
 			}
 		}
 
@@ -521,35 +583,90 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Dresses a game piece as a Dvergr piece - in the floor's planks, or the Dvergr piece's own parts, with the piece's
-		/// name and cost - with its meshes as the game has them while it's dressed, so the planks are laid at the game's
-		/// scale, then pushed out again (see PieceDepth.Reshaped)
+		/// Dresses a game piece as a Dvergr piece - in the floor's planks, the Dvergr piece's own parts, or as half of a
+		/// curved wall, with the piece's name and cost - with its meshes as the game has them while it's dressed, so the
+		/// planks are laid at the game's scale, then pushed out again (see PieceDepth.Reshaped)
 		/// </summary>
+		/// <remarks>
+		/// Each half of a curved wall is one of the game's walls, so it costs what the Dvergr wall drawn over that wall costs
+		/// </remarks>
 		/// <param name="gameObject">The game's piece</param>
 		/// <param name="kind">The Dvergr piece it is</param>
-		private static void Dress(GameObject gameObject, Kind kind)
+		/// <param name="mirror">For a curved wall, +1 for its first half and -1 for its second</param>
+		private static void Dress(GameObject gameObject, Kind kind, int mirror)
 		{
 			if (planks == null || kind.Prefab == null || gameObject.GetComponent<DvergrSkin>() != null)
 			{
 				return;
 			}
 			Piece dressed = kind.Prefab.GetComponent<Piece>();
+			CurvedWall.Part curve = null;
+			Piece.Requirement[] cost = dressed.m_resources;
+			if (kind.CurveSide != 0)
+			{
+				curve = new CurvedWall.Part { Side = kind.CurveSide, Mirror = mirror };
+				Kind straight = BySource(kind.SourceHash, DvergrFloorSkin, out int _);
+				if (straight != null)
+				{
+					cost = straight.Prefab.GetComponent<Piece>().m_resources;
+				}
+			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, dressed.m_name, dressed.m_resources);
+			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, curve, dressed.m_name, cost);
 			PieceDepth.Reshaped(gameObject);
 		}
 
 		/// <summary>
-		/// Finds the Dvergr piece drawn over a game piece
+		/// Finds which half of which curved wall a piece is, from its ZDO
+		/// </summary>
+		/// <param name="zdo">The piece's ZDO</param>
+		/// <param name="side">Set to the curve's side (see CurvedWall.Part)</param>
+		/// <param name="mirror">Set to +1 for the first half and -1 for the second</param>
+		/// <param name="otherSkin">Set to the skin the other half's ZDO is marked with</param>
+		/// <returns>True when it's half of a curved wall</returns>
+		internal static bool CurveHalf(ZDO zdo, out int side, out int mirror, out int otherSkin)
+		{
+			side = 0;
+			mirror = 1;
+			otherSkin = 0;
+			int skin = zdo.GetInt(SkinKey);
+			if (skin == 0)
+			{
+				return(false);
+			}
+			Kind kind = BySource(zdo.GetPrefab(), skin, out mirror);
+			if (kind == null || kind.CurveSide == 0)
+			{
+				return(false);
+			}
+			side = kind.CurveSide;
+			otherSkin = ((mirror > 0) ? kind.Skin + 1 : kind.Skin);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the Dvergr piece drawn over a game piece with a skin
 		/// </summary>
 		/// <param name="prefabHash">The game piece's prefab hash</param>
+		/// <param name="skin">The skin its ZDO is marked with</param>
+		/// <param name="mirror">Set to -1 when it's a curved wall's second half, and +1 otherwise</param>
 		/// <returns>The piece, or null when it's not one of the game's wood pieces it draws over</returns>
-		private static Kind BySource(int prefabHash)
+		private static Kind BySource(int prefabHash, int skin, out int mirror)
 		{
+			mirror = 1;
 			foreach (Kind kind in kinds)
 			{
-				if (kind.SourceHash == prefabHash && kind.Prefab != null)
+				if (kind.SourceHash != prefabHash || kind.Prefab == null)
 				{
+					continue;
+				}
+				if (kind.Skin == skin)
+				{
+					return(kind);
+				}
+				if (kind.CurveSide != 0 && kind.Skin + 1 == skin)
+				{
+					mirror = -1;
 					return(kind);
 				}
 			}

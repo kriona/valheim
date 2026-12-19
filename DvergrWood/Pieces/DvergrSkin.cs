@@ -62,27 +62,34 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// The renderers dressed, the Dvergr model's parts added, the piece's name and cost before, and the name its door
-		/// shows before when it's a door
+		/// The renderers dressed, the Dvergr model's parts added, what shaping it as a curved wall changed, the piece's name
+		/// and cost before, and the name its door shows before when it's a door
 		/// </summary>
 		private readonly List<Swapped> swapped = new List<Swapped>();
 		private readonly List<GameObject> added = new List<GameObject>();
+		private CurvedWall.Changes curveChanges;
 		private string oldName;
 		private Piece.Requirement[] oldResources;
 		private string oldDoorName;
 
 		/// <summary>
-		/// Dresses the piece it's on - in the Dvergr model's own parts when it has one, in its worn look's wood when it's
-		/// weathered, or its own parts in the Dvergr material
+		/// Dresses the piece it's on - as half of a curved wall when it's one, in the Dvergr model's own parts when it has
+		/// one, in its worn look's wood when it's weathered, or its own parts in the Dvergr material
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes</param>
 		/// <param name="model">The Dvergr piece whose parts it shows (see Remodel), or null to keep its own</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
+		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, GameObject model, bool weathered, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, GameObject model, bool weathered, CurvedWall.Part curve, string name, Piece.Requirement[] resources)
 		{
-			if (model != null)
+			CurvedWall.Changes changes = new CurvedWall.Changes();
+			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
+			{
+				curveChanges = changes;
+			}
+			else if (model != null)
 			{
 				Remodel(gameObject, model, swapped, added);
 			}
@@ -131,7 +138,37 @@ namespace DvergrWood
 		public void Undress()
 		{
 			PieceDepth.Reshaping(gameObject);
-			foreach (Swapped entry in swapped)
+			Restore(swapped);
+			RemoveParts(added);
+			if (curveChanges != null)
+			{
+				Restore(curveChanges.Swapped);
+				RemoveParts(curveChanges.Added);
+				CurvedWall.Unshape(gameObject, curveChanges);
+				curveChanges = null;
+			}
+			Piece piece = GetComponent<Piece>();
+			if (piece != null && oldResources != null)
+			{
+				piece.m_name = oldName;
+				piece.m_resources = oldResources;
+			}
+			if (oldDoorName != null)
+			{
+				Rename(gameObject, oldDoorName);
+			}
+			All.Remove(this);
+			Destroy(this);
+			PieceDepth.Reshaped(gameObject);
+		}
+
+		/// <summary>
+		/// Puts back each renderer dressed - shown again when it was hidden, with its materials and mesh before
+		/// </summary>
+		/// <param name="entries">The renderers dressed, emptied</param>
+		private static void Restore(List<Swapped> entries)
+		{
+			foreach (Swapped entry in entries)
 			{
 				if (entry.Renderer != null)
 				{
@@ -149,28 +186,26 @@ namespace DvergrWood
 					entry.Filter.sharedMesh = entry.Mesh;
 				}
 			}
-			swapped.Clear();
-			foreach (GameObject part in added)
+			entries.Clear();
+		}
+
+		/// <summary>
+		/// Removes the parts added to a piece - taken off it first, so the colliders its support is worked out from no
+		/// longer include theirs before they're gone at the end of the frame
+		/// </summary>
+		/// <param name="parts">The parts added, emptied</param>
+		private static void RemoveParts(List<GameObject> parts)
+		{
+			foreach (GameObject part in parts)
 			{
 				if (part != null)
 				{
+					part.SetActive(false);
+					part.transform.SetParent(null, false);
 					Destroy(part);
 				}
 			}
-			added.Clear();
-			Piece piece = GetComponent<Piece>();
-			if (piece != null && oldResources != null)
-			{
-				piece.m_name = oldName;
-				piece.m_resources = oldResources;
-			}
-			if (oldDoorName != null)
-			{
-				Rename(gameObject, oldDoorName);
-			}
-			All.Remove(this);
-			Destroy(this);
-			PieceDepth.Reshaped(gameObject);
+			parts.Clear();
 		}
 
 		/// <summary>
@@ -328,7 +363,7 @@ namespace DvergrWood
 		/// </summary>
 		/// <param name="materials">The renderer's materials</param>
 		/// <returns>True when it draws wood</returns>
-		private static bool IsWood(Material[] materials)
+		internal static bool IsWood(Material[] materials)
 		{
 			foreach (Material material in materials)
 			{

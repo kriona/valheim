@@ -9,6 +9,10 @@
 			<HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="Splatform">
+			<HintPath>$(ManagedPath)\Splatform.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 	</ItemGroup>
 
 </Project>

@@ -5,6 +5,7 @@ Allows Dvergr wood pieces to be built:
 - Floors (1x1, 2x2), stairs, spiral staircases (left and right) and ladder
 - Beams (1 m, 2 m, 26°, 45° and 67°) and poles (1 m and 2 m)
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
+- **New:** curved walls (full and half)
 - Roof crosses (26°, 45° and 67°)
 - Door, gate and shutter
 
