@@ -96,19 +96,60 @@ namespace VikingVillages
 			{
 				return(0);
 			}
+			return(MealsShort(ledger, CityFood.LowDays));
+		}
+
+		/// <summary>
+		/// The days of meals a city's Chef and Baker keep it stocked with - past CityFood.LowDays, so the cooks keep
+		/// ahead of what's eaten rather than letting it fall to low first
+		/// </summary>
+		internal const float MakeDays = 5f;
+
+		/// <summary>
+		/// Works out how many meals a city lacks for a number of days, less those on their way home
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <param name="days">The days</param>
+		/// <returns>How many, or int.MaxValue while its food hasn't been counted against its vikings</returns>
+		internal static int MealsShort(CityLedger ledger, float days)
+		{
+			if (!ledger.FoodCounted || ledger.FoodCount.PerDay <= 0f)
+			{
+				return(int.MaxValue);
+			}
 			int onTheWay = 0;
 			foreach (KeyValuePair<string, int> item in ledger.OnTheWay)
 			{
 				onTheWay += (CityFood.CityMeal(item.Key) ? item.Value : 0);
 			}
-			int wanted = (int)System.Math.Ceiling(CityFood.LowDays * ledger.FoodCount.PerDay);
+			int wanted = (int)System.Math.Ceiling(days * ledger.FoodCount.PerDay);
 			return(System.Math.Max(0, wanted - ledger.FoodCount.Food - onTheWay));
+		}
+
+		/// <summary>
+		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way,
+		/// and for the Chef's and Baker's foods no more than the city's meals lack for MakeDays (see MealsShort), but for
+		/// the PC vikings' foods while the city has none of them left
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <param name="made">The item's prefab name</param>
+		/// <param name="maker">The profession that makes it</param>
+		/// <param name="room">How many more of it its chest takes</param>
+		/// <returns>How many</returns>
+		internal static int MakeAmount(CityLedger ledger, string made, CityProfessions.Profession maker, int room)
+		{
+			int amount = room - CityLedger.Get(ledger.OnTheWay, made);
+			if (maker == CityProfessions.Profession.Brewer || (!ledger.PCFoodLeft && CityFood.InDiet(made, false)))
+			{
+				return(amount);
+			}
+			return(System.Math.Min(amount, MealsShort(ledger, MakeDays)));
 		}
 
 		/// <summary>
 		/// Works out a city's work orders from its ledger, the urgent first and otherwise in the order of Kind:
 		/// - Make: each food the Chef and Baker make and mead the Brewer brews whose chest has room, less what's on the way,
-		///   the foods urgent while food is low
+		///   the foods no more than the city lacks for MakeDays (see MakeAmount) and urgent while food is low
 		/// - Deliver: each item the households are short of that its chests hold, urgent while a household has none
 		/// - Fetch: each item the Chef fetches from the farm that the Cookhouse has room for and the farm can spare
 		/// - Stock: each item a chest keeps a set count of that it's short of and the stores hold
@@ -127,7 +168,7 @@ namespace VikingVillages
 				{
 					if (ledger.Room.TryGetValue(made, out int room))
 					{
-						Add(orders, Kind.Make, made, room - CityLedger.Get(ledger.OnTheWay, made), maker, (low && maker != CityProfessions.Profession.Brewer));
+						Add(orders, Kind.Make, made, MakeAmount(ledger, made, maker, room), maker, (low && maker != CityProfessions.Profession.Brewer));
 					}
 				}
 			}
@@ -245,6 +286,24 @@ namespace VikingVillages
 				}
 			}
 			return(dayWork != CityProfessions.Profession.None && orders.Exists((Order order) => order.Profession == dayWork && order.Urgent));
+		}
+
+		/// <summary>
+		/// Works out how many of an item a city's Chef, Baker or Brewer makes - what its chest has room for now, and once
+		/// the ledger has counted that chest, no more than the item's Make order asks for, none with no order open
+		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
+		/// <param name="made">The item's prefab name</param>
+		/// <param name="room">How many more of it its chest takes now, or int.MaxValue with no chest loaded</param>
+		/// <returns>How many</returns>
+		internal static int MakeRoom(CityLedger ledger, string made, int room)
+		{
+			if (ledger == null || !ledger.Room.ContainsKey(made))
+			{
+				return(room);
+			}
+			Order order = Find(ledger.Orders(), Kind.Make, made);
+			return(System.Math.Min(room, (order != null) ? order.Amount : 0));
 		}
 
 		/// <summary>

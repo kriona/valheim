@@ -166,18 +166,18 @@ namespace VikingVillages
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
 				string made = ((baked != null) ? baked.gameObject.name : prefab);
-				// A city's Chef and Baker make only their own foods, until the chest each is delivered from is full
+				// A city's Chef and Baker make only their own foods, while the city's Make order for each is open
 				if (city)
 				{
 					if (feeds <= bestFood || !CityOwnFood(made))
 					{
 						continue;
 					}
-					if (SourceRoom(made, chests) <= 0)
+					if (MakeRoom(made, chests) <= 0)
 					{
 						if (foodMisses != null)
 						{
-							foodMisses.Add(made + ": its chest full");
+							foodMisses.Add(made + ((SourceRoom(made, chests) <= 0) ? ": its chest full" : ": the city has days of it to spare"));
 						}
 						continue;
 					}
@@ -273,9 +273,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go (see CityMealCrafts) - what the
-		/// chest the food is delivered from has room for, what the chests and the other vikings hold of each ingredient
-		/// beyond what the fields hold back (see FieldHeld and CarriedByOthers) and, for a meal made from the chests by a
-		/// cook's stations, what those and its hands hold, and what it can carry of them
+		/// city's Make order for the food asks for (see MakeRoom), what the chests and the other vikings hold of each
+		/// ingredient beyond what the fields hold back (see FieldHeld and CarriedByOthers) and, for a meal made from the
+		/// chests by a cook's stations, what those and its hands hold, and what it can carry of them
 		/// </summary>
 		/// <param name="plan">One craft of the meal</param>
 		/// <param name="made">The food it makes, the baked food for dough or an uncooked pie</param>
@@ -298,7 +298,7 @@ namespace VikingVillages
 				craftWeight += ((drop != null) ? drop.m_itemData.m_shared.m_weight * other.Value : 0f);
 			}
 			float weightRoom = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
-			return(CityMealCrafts(SourceRoom(made, chests), plan.Batch, spare, weightRoom, craftWeight, CityMealCraftsMost));
+			return(CityMealCrafts(MakeRoom(made, chests), plan.Batch, spare, weightRoom, craftWeight, CityMealCraftsMost));
 		}
 
 		/// <summary>
@@ -319,11 +319,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go - no more than the chest the food is
-		/// delivered from has room for, the chests hold the ingredients for beyond what the fields hold back, and it can
-		/// carry the ingredients of, up to most - and always one, since it's only looked for once one can be made
+		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go - no more than the city's Make order
+		/// for the food asks for, the chests hold the ingredients for beyond what the fields hold back, and it can carry
+		/// the ingredients of, up to most - and always one, since it's only looked for once one can be made
 		/// </summary>
-		/// <param name="sourceRoom">How many more of the food its chest takes, or int.MaxValue when it has none</param>
+		/// <param name="sourceRoom">How many more of the food it makes (see MakeRoom), or int.MaxValue when its chest isn't
+		/// loaded</param>
 		/// <param name="batch">How many of the meal a craft makes</param>
 		/// <param name="spareCrafts">How many crafts the chests hold the ingredients for (see SpareCrafts)</param>
 		/// <param name="weightRoom">How much more weight the viking can carry</param>

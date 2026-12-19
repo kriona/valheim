@@ -184,8 +184,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking cooks a raw food at a station - any outside a city, and in a city only one that cooks
-		/// into a food its profession makes, while that food's chest has room (see CityMakes), and that's done before its
-		/// work ends (see CooksBeforeWorkEnds)
+		/// into a food its profession makes, while the city's Make order for it is open (see CityMakes), and that's done
+		/// before its work ends (see CooksBeforeWorkEnds)
 		/// </summary>
 		/// <param name="station">The station</param>
 		/// <param name="raw">The raw food</param>

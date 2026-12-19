@@ -190,7 +190,7 @@ Its chores, in order:
 6. **Regular fetch** from the farm, onions first (`CityDeliveries.Fetches`, `Cities\CityDeliveries.cs:100-112`)
 
 A meal is made when all of these hold (`FindMealWork`, `VillageLifeMealJob.cs:103-241`):
-- its source chest has room
+- its Make order is open: its source chest has room, and the city has under 5 days of meals counting those on the way (`CityWorkOrders.MakeRoom`)
 - the chests and other vikings' packs hold more of each ingredient than the fields hold back (see [Taking From Other Vikings](#taking-from-other-vikings))
 - a free station is near
 - it hasn't looked in the last 15s
@@ -354,7 +354,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Cooking
 
-17. **The cooks' "enough" is only "the source chest is full".** The rule: cook until the food chests are full and every household has 3 days. The code checks only the source chest's room (`Life\VillageLifeCity.cs:458-465`). It never looks at the food level or the households. It also makes the food that feeds most, not the one the city lacks (`VillageLifeMealJob.cs:169-208`)
+17. **The cooks' "enough" is only "the source chest is full".** The rule: cook until the food chests are full and every household has 3 days. The code checks only the source chest's room (`Life\VillageLifeCity.cs:458-465`). It never looks at the food level or the households. It also makes the food that feeds most, not the one the city lacks (`VillageLifeMealJob.cs:169-208`). Partly fixed: the cooks make only while the city has under 5 days of meals, and as many as their Make order asks for (`CityWorkOrders.MakeAmount`). The households and which food is lacking still aren't looked at
 
 18. **Fixed: the Chef's farm fetch ignored the hold-back.** It moved onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room, so the planting onions left the farm and the farmers walked into the city for them. Now it takes only what the farm can spare past the hold-back (see [The Chef](#the-chef))
 

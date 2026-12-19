@@ -460,7 +460,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking makes a food - any outside a city, and in a city only its profession's foods (see
-		/// CityFood.Makes), while the chest they're delivered from has room for more (see CityDeliveries.Sources)
+		/// CityFood.Makes), while the city's Make order for it is open (see MakeRoom)
 		/// </summary>
 		/// <param name="food">The food's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
@@ -471,7 +471,19 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(village == null || !village.IsCity() || SourceRoom(food, chests) > 0);
+			return(village == null || !village.IsCity() || MakeRoom(food, chests) > 0);
+		}
+
+		/// <summary>
+		/// Works out how many more of a food or mead a city's cook or Brewer makes - what the chest it's delivered from
+		/// takes, up to what the city's Make order for it asks for (see CityWorkOrders.MakeRoom)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many, or int.MaxValue when it has no such chest, or the chest isn't loaded</returns>
+		private int MakeRoom(string item, List<Container> chests)
+		{
+			return(CityWorkOrders.MakeRoom(CityLedger.Of(village), item, SourceRoom(item, chests)));
 		}
 
 		/// <summary>

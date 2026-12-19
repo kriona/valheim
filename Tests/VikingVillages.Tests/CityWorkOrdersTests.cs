@@ -201,6 +201,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the cooks are ordered to make no more than the city's meals lack for 5 days, less those on the way,
+		/// but the PC vikings' foods to their chest's room while none are left
+		/// </summary>
+		[Fact]
+		public void MakesNoMoreThanFiveDaysOfMeals()
+		{
+			CityLedger ledger = Ledger();
+			ledger.FoodCount = new CityFood.Count { Food = 400, PerDay = 100f };
+			ledger.Room["Bread"] = 200;
+			ledger.Room["CookedLoxMeat"] = 200;
+			Assert.Equal(100, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread").Amount);
+			ledger.OnTheWay["OnionSoup"] = 40;
+			Assert.Equal(60, CityWorkOrders.MealsShort(ledger, CityWorkOrders.MakeDays));
+			Assert.Equal(60, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread").Amount);
+			ledger.FoodCount = new CityFood.Count { Food = 600, PerDay = 100f };
+			Assert.Null(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread"));
+			ledger.PCFoodLeft = false;
+			Assert.Equal(200, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "CookedLoxMeat").Amount);
+			Assert.Null(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread"));
+			ledger.FoodCounted = false;
+			Assert.Equal(int.MaxValue, CityWorkOrders.MealsShort(ledger, CityWorkOrders.MakeDays));
+		}
+
+		/// <summary>
+		/// Checks that a cook makes what its chest has room for until the ledger counts that chest, then no more than
+		/// its Make order asks for, and none with no order open
+		/// </summary>
+		[Fact]
+		public void MakesUpToItsOrder()
+		{
+			Assert.Equal(80, CityWorkOrders.MakeRoom(null, "Bread", 80));
+			CityLedger ledger = Ledger();
+			Assert.Equal(80, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
+			ledger.FoodCount = new CityFood.Count { Food = 450, PerDay = 100f };
+			ledger.Room["Bread"] = 200;
+			Assert.Equal(50, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
+			Assert.Equal(30, CityWorkOrders.MakeRoom(ledger, "Bread", 30));
+			ledger = Ledger();
+			ledger.FoodCount = new CityFood.Count { Food = 450, PerDay = 100f };
+			ledger.Room["Bread"] = 0;
+			Assert.Equal(0, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
+		}
+
+		/// <summary>
 		/// Checks that the Brewer is ordered to brew what the Brewery's chest has room for, never urgently
 		/// </summary>
 		[Fact]
