@@ -98,5 +98,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Work, false, 2));
 			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Celebrate, false, 2));
 		}
+
+		/// <summary>
+		/// Checks that a Watch viking's spot up on the walls is taken only with room to stand there and clear of the
+		/// fires, and is passed over otherwise, with no room named first
+		/// </summary>
+		[Fact]
+		public void PassesOverCrampedOrFieryPostsUpTop()
+		{
+			Assert.Equal("", CityStartSpots.PassOverWhy(true, false));
+			Assert.Equal("by a fire", CityStartSpots.PassOverWhy(true, true));
+			Assert.Equal("no room to stand there", CityStartSpots.PassOverWhy(false, false));
+			Assert.Equal("no room to stand there", CityStartSpots.PassOverWhy(false, true));
+		}
 	}
 }

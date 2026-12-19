@@ -50,6 +50,19 @@ namespace VikingVillages
 		private const float PostReach = 3f;
 
 		/// <summary>
+		/// The room a viking needs to stand at a spot up on the walls - a body StandRoomRadius wide, from StandRoomFrom over
+		/// its feet, so the floor it stands on isn't counted, up to StandRoomHeight, in meters (see HasStandRoom)
+		/// </summary>
+		private const float StandRoomFrom = 0.1f;
+		private const float StandRoomHeight = 1.8f;
+		private const float StandRoomRadius = 0.3f;
+
+		/// <summary>
+		/// The layers looked across for a piece where a viking would stand (see HasStandRoom)
+		/// </summary>
+		private static int standRoomMask;
+
+		/// <summary>
 		/// How many spots on a building's floor are tried for one on the navmesh, clear of the fires and at least Apart
 		/// from those already taken, and how far apart that is, in meters
 		/// </summary>
@@ -466,7 +479,10 @@ namespace VikingVillages
 		/// VillageLife.WatchIdleSpot), or else for a role that keeps watch up on the walls its post up there, or the first
 		/// corner of its round along the walkway (see CityWatch.TopPointsFor), and otherwise the ground of its post or
 		/// the first corner of its round (see CityWatch.PointsFor) on the navmesh - below the walls when no spot up there
-		/// is found, as while the walkway's navmesh isn't built yet, which it climbs from there
+		/// is found, as while the walkway's navmesh isn't built yet, which it climbs from there. A spot found up there is
+		/// passed over for the one below when it has no room to stand (see HasStandRoom) or is by a fire (see
+		/// FireSafety.ByFire) - as the city loads, a navmesh that hasn't caught up with the walls' pieces can lie under a
+		/// floor or reach into a fire's flames
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="plan">The city's plan</param>
@@ -497,14 +513,60 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			List<Vector2> top = CityWatch.TopPointsFor(plan, role);
-			if (top.Count > 0 && CityWallTops.Find(new Vector3(anchor.x + top[0].x, level, anchor.z + top[0].y), level, Pathfinding.AgentType.Humanoid, out spot))
+			string passedOver = "";
+			if (top.Count > 0 && CityWallTops.Find(new Vector3(anchor.x + top[0].x, level, anchor.z + top[0].y), level, Pathfinding.AgentType.Humanoid, out Vector3 up))
 			{
-				from = "the walkway at its post up on the walls";
-				return(true);
+				passedOver = PassOverWhy(HasStandRoom(up), FireSafety.ByFire(up));
+				if (passedOver.Length == 0)
+				{
+					spot = up;
+					from = "the walkway at its post up on the walls";
+					return(true);
+				}
+				TestLog.Count("City start posts up top passed over, by why", passedOver);
+				passedOver = ", passing over the spot found for it up on the walls at " + Coords.Of(up, "F2") + ", " + passedOver;
 			}
-			from = "the navmesh by the ground of its post" + ((top.Count > 0) ? ", with no spot found for it up on the walls" : "");
+			else if (top.Count > 0)
+			{
+				passedOver = ", with no spot found for it up on the walls";
+			}
+			from = "the navmesh by the ground of its post" + passedOver;
 			Vector3 ground = new Vector3(anchor.x + points[0].x, level, anchor.z + points[0].y);
 			return(NavmeshPoints.FindValidPoint(out spot, ground, PostReach, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Names why a Watch viking's spot found up on the walls is passed over for the one below as its city starts, for
+		/// the log and its count (see PostSpot)
+		/// </summary>
+		/// <param name="room">Whether there's room to stand there (see HasStandRoom)</param>
+		/// <param name="byFire">Whether it's by a fire (see FireSafety.ByFire)</param>
+		/// <returns>The why, or "" when it's taken</returns>
+		internal static string PassOverWhy(bool room, bool byFire)
+		{
+			if (!room)
+			{
+				return("no room to stand there");
+			}
+			return((byFire ? "by a fire" : ""));
+		}
+
+		/// <summary>
+		/// Checks whether a viking has room to stand at a spot - no piece across a body's width from just over its feet
+		/// to its head, like the floor over a navmesh that hasn't caught up with it. A body's check rather than a ray up
+		/// from its feet, since a ray starting inside a floor doesn't find it
+		/// </summary>
+		/// <param name="feet">The spot, at its feet</param>
+		/// <returns>True when it has</returns>
+		private static bool HasStandRoom(Vector3 feet)
+		{
+			if (standRoomMask == 0)
+			{
+				standRoomMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece");
+			}
+			Vector3 bottom = feet + Vector3.up * (StandRoomFrom + StandRoomRadius);
+			Vector3 top = feet + Vector3.up * (StandRoomHeight - StandRoomRadius);
+			return(!Physics.CheckCapsule(bottom, top, StandRoomRadius, standRoomMask, QueryTriggerInteraction.Ignore));
 		}
 
 		/// <summary>
