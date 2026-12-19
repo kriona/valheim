@@ -1697,7 +1697,9 @@ namespace VikingVillages
 			{
 				if (!FindLaunchToward(life.transform.position, record.Sea.Points[1], out Vector3 launch))
 				{
-					Plugin.Log.LogInfo("Quest: " + record.Kind + " found no water deep enough for a boat by " + Coords.Of(life.transform.position) + ", so its vikings walk out instead");
+					List<string> walking = WalkOutWithoutBoats(record);
+					Plugin.Log.LogInfo("Quest: " + record.Kind + " found no water deep enough for a boat by " + Coords.Of(life.transform.position) + ", so its vikings walk out instead - " + ((walking.Count > 0) ? string.Join(", ", walking) : "none of them run here"));
+					TestLog.Count("Quests", record.Kind + " walked out with no water for its boats");
 					return;
 				}
 				Vector3 facing = record.Sea.Points[1] - launch;
@@ -1739,6 +1741,41 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo(life.LogName() + " built " + placed + " boats for the quest " + record.Kind + " at " + Coords.Of(launch));
 				TestLog.Count("Boats", "built for a quest", placed);
+			}
+
+			/// <summary>
+			/// Sends the crews of a quest's new boats out on foot, the way a crew whose boat got stuck by the village walks
+			/// out (see VillageLife.QuestWalkOutKey), when there's no water deep enough by the village to build the boats in
+			/// - those of them run on this client, while the crews of the village's own boats still sail
+			/// </summary>
+			/// <param name="record">The quest</param>
+			/// <returns>The names of those sent, for the log</returns>
+			private List<string> WalkOutWithoutBoats(QuestRecord record)
+			{
+				string group = record.BoatGroup;
+				HashSet<string> crews = new HashSet<string>();
+				foreach (QuestBoat plan in record.Boats)
+				{
+					if (!plan.Owned && plan.Crew.Count > 0 && VikingBoat.FindFor(group, plan.Crew[0], out int _) == null)
+					{
+						crews.UnionWith(plan.Crew);
+					}
+				}
+				List<string> walking = new List<string>();
+				foreach (VillageLife other in All)
+				{
+					if (other == null || !other.active || other.village != life.village || other.nview == null || !other.nview.IsValid() || !other.nview.IsOwner())
+					{
+						continue;
+					}
+					ZDO zdo = other.nview.GetZDO();
+					if (crews.Contains(VikingIdentity.Get(zdo)))
+					{
+						zdo.Set(QuestWalkOutKey, record.Id);
+						walking.Add(TestLog.Name(other.humanoid));
+					}
+				}
+				return(walking);
 			}
 
 			/// <summary>
