@@ -66,6 +66,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession leaves the chests' tools of a kind to the Farmers and Farm Guards short of one (see
+		/// LeftToKeepers) - a cultivator, for every profession that doesn't keep one through its workday, like a viking
+		/// farming for the day. The Farmers and Farm Guards keep the cultivators all day, so one taken for a job of a
+		/// day's farming leaves a Farmer with none to plant with
+		/// </summary>
+		/// <param name="profession">The viking's own profession</param>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool HeldBackFor(CityProfessions.Profession profession, string prefab)
+		{
+			return(prefab == VillageLife.CultivatorPrefab && !Keeps(profession, prefab));
+		}
+
+		/// <summary>
+		/// Checks whether the tools of a kind in the chests are all left to the Farmers and Farm Guards that have none -
+		/// when the chests hold no more of them than those vikings need, one each
+		/// </summary>
+		/// <param name="inChests">How many of the tool the chests hold</param>
+		/// <param name="keepersWithout">How many Farmers and Farm Guards have none</param>
+		/// <returns>True when they're all left to them</returns>
+		internal static bool LeftToKeepers(int inChests, int keepersWithout)
+		{
+			return(keepersWithout > 0 && inChests <= keepersWithout);
+		}
+
+		/// <summary>
 		/// Lists the farm tools a city has fewer of than its Farmhouses keep between them, in the order of Tools
 		/// </summary>
 		/// <param name="held">How many of each tool the city has, by its prefab name - in its chests and carried by its

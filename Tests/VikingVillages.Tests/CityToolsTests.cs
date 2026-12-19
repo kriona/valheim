@@ -85,5 +85,38 @@ namespace VikingVillages.Tests
 				Assert.True(kept <= CityTools.PerFarm(tool), tool);
 			}
 		}
+
+		/// <summary>
+		/// Checks that only a profession that doesn't keep a cultivator leaves the chests' cultivators to the Farmers and
+		/// Farm Guards, and that no other tool is held back
+		/// </summary>
+		[Fact]
+		public void HoldsBackCultivatorsFromThoseWhoDontKeepThem()
+		{
+			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.CultivatorPrefab));
+			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Woodcutter, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Farmer, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.FarmGuard, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.ScythePrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.ButcherKnifePrefab));
+		}
+
+		/// <summary>
+		/// Checks that the chests' tools are left to the Farmers and Farm Guards without one until the chests hold more
+		/// than they need, one each, and never when every one has one
+		/// </summary>
+		[Theory]
+		[InlineData(0, 0, false)]
+		[InlineData(3, 0, false)]
+		[InlineData(0, 1, true)]
+		[InlineData(1, 1, true)]
+		[InlineData(2, 1, false)]
+		[InlineData(2, 2, true)]
+		[InlineData(3, 2, false)]
+		public void LeavesToolsToKeepersWithoutOne(int inChests, int keepersWithout, bool expected)
+		{
+			Assert.Equal(expected, CityTools.LeftToKeepers(inChests, keepersWithout));
+		}
 	}
 }

@@ -560,7 +560,8 @@ namespace VikingVillages
 		/// Checks whether the viking has a tool to work the fields with - its own, one it carries for a chest, which it
 		/// takes back (see ReclaimCarriedTool), or one in a chest it may use, even one another viking or a player has
 		/// open, which it waits for (see ItemRun), that isn't broken, or a broken one the village's workbench or forge can
-		/// repair (see FindRepairStation)
+		/// repair (see FindRepairStation) - leaving the chests' cultivators to a city's Farmers and Farm Guards while
+		/// they're short of one (see LeavesToolToKeepers)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name, like CultivatorPrefab or ScythePrefab</param>
 		/// <param name="broken">Set to true when there are such tools, but every one is broken and no station it can use
@@ -569,18 +570,15 @@ namespace VikingVillages
 		private bool FieldToolReady(string prefab, out bool broken)
 		{
 			broken = false;
-			List<ItemDrop.ItemData> tools = new List<ItemDrop.ItemData>();
+			List<ItemDrop.ItemData> tools = ChestFieldTools(prefab);
 			ItemDrop.ItemData own = (OwnTool(prefab) ?? ToolCarriedForChest(prefab));
 			if (own != null)
 			{
-				tools.Add(own);
+				tools.Insert(0, own);
 			}
-			foreach (Container chest in ((village != null) ? FrameVillageChests(village) : new List<Container>()))
+			else if (LeavesToolToKeepers(prefab, tools.Count))
 			{
-				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid))
-				{
-					tools.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item)));
-				}
+				return(false);
 			}
 			if (tools.Count == 0)
 			{
@@ -592,6 +590,76 @@ namespace VikingVillages
 			}
 			broken = true;
 			return(false);
+		}
+
+		/// <summary>
+		/// Lists the tools to work the fields with that the village's loaded chests hold, leaving out the chests it
+		/// couldn't get to lately
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>The tools</returns>
+		private List<ItemDrop.ItemData> ChestFieldTools(string prefab)
+		{
+			List<ItemDrop.ItemData> tools = new List<ItemDrop.ItemData>();
+			foreach (Container chest in ((village != null) ? FrameVillageChests(village) : new List<Container>()))
+			{
+				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid))
+				{
+					tools.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item)));
+				}
+			}
+			return(tools);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking that doesn't keep a farm tool through its workday, like one farming for the day,
+		/// leaves the chests' tools of a kind to the city's Farmers and Farm Guards short of one (see CityTools.HeldBackFor
+		/// and LeftToKeepers)
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <param name="inChests">How many of it the chests it may take from hold</param>
+		/// <returns>True when it leaves them</returns>
+		private bool LeavesToolToKeepers(string prefab, int inChests)
+		{
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid() || IsTraveler())
+			{
+				return(false);
+			}
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			if (!CityTools.HeldBackFor(profession, prefab))
+			{
+				return(false);
+			}
+			return(CityTools.LeftToKeepers(inChests, KeepersWithoutTool(prefab)));
+		}
+
+		/// <summary>
+		/// Counts the city's Farmers and Farm Guards loaded here that hold none of a farm tool - in their pack, in their
+		/// hands or carried for a chest, broken or not
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>How many</returns>
+		private int KeepersWithoutTool(string prefab)
+		{
+			int count = 0;
+			foreach (Character other in village.Vikings())
+			{
+				Humanoid keeper = other as Humanoid;
+				if (keeper == null || keeper == humanoid || keeper.IsDead() || keeper.m_nview == null || !keeper.m_nview.IsValid())
+				{
+					continue;
+				}
+				CityProfessions.Profession profession = CityProfessions.Of(keeper.m_nview.GetZDO());
+				if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard)
+				{
+					continue;
+				}
+				if (!keeper.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && !VikingItems.IsProp(item)))
+				{
+					count++;
+				}
+			}
+			return(count);
 		}
 
 		/// <summary>
@@ -1087,7 +1155,12 @@ namespace VikingVillages
 						}
 					}
 				}
+				bool wanted = wantsCultivator;
 				wantsCultivator &= life.FieldToolReady(CultivatorPrefab, out bool _);
+				if (TestLog.On && wanted && !wantsCultivator && life.OwnTool(CultivatorPrefab) == null && life.LeavesToolToKeepers(CultivatorPrefab, life.ChestFieldTools(CultivatorPrefab).Count))
+				{
+					TestLog.Count("Farm jobs leaving the chests' cultivators to the Farmers and Farm Guards, by profession", CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())));
+				}
 				foreach (KeyValuePair<string, int> entry in needed)
 				{
 					gives.TryGetValue(entry.Key, out int given);
@@ -1166,7 +1239,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets a cultivator - taking back one it carries for a chest (see ReclaimCarriedTool), or else from the nearest
-			/// chest holding one - noting for the log why it couldn't
+			/// chest holding one, unless it leaves them to a city's Farmers and Farm Guards (see LeavesToolToKeepers) - noting
+			/// for the log why it couldn't
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="failed">Set to true when it can't get one</param>
@@ -1182,6 +1256,16 @@ namespace VikingVillages
 				{
 					if (life.ReclaimCarriedTool(CultivatorPrefab) != null)
 					{
+						return(true);
+					}
+					int inChests = life.ChestFieldTools(CultivatorPrefab).Count;
+					if (life.LeavesToolToKeepers(CultivatorPrefab, inChests))
+					{
+						if (TestLog.On || Player.m_debugMode)
+						{
+							Stop("cultivators left to the Farmers", "the chests' " + inChests + " cultivators are left to the " + life.KeepersWithoutTool(CultivatorPrefab) + " Farmers and Farm Guards holding none");
+						}
+						failed = true;
 						return(true);
 					}
 					Container store = FieldToolChest(CultivatorPrefab);

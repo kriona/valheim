@@ -120,6 +120,7 @@ From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 - The two farms have 4 scythes and 6 cultivators between them (`Cities\CityTools.cs:17-19`)
 - 2 Farmers, 2 Farm Guards and the Weaver keep 2 scythes and 5 cultivators all day (`CityTools.cs:55-66`). The Weaver takes a scythe only to harvest the flax and puts it back after
 - That leaves 2 scythes and 1 cultivator for the Weaver's flax harvest and everyone who takes up Farmer
+- One who takes up Farmer takes a cultivator only when the chests hold more than the Farmers and Farm Guards without one need (`CityTools.HeldBackFor`, `LeftToKeepers`)
 - A worn or broken tool is repaired at the nearest forge that can repair it, which for the fields is the Farmhouse's (`ToolRepair`, `Life\VillageLifeToolRepair.cs:17`, and `FindRepairStation`, `Life\Jobs\VillageLifeGearJob.cs:263`). A tool that breaks mid-job is repaired before the work goes on, and a worn one at the end of the job
 - A viking who finds the forge held by another viking doesn't wait. They put the tool away worn, or at 0%, for the next to repair. Plains-22 put 30 cultivators and 17 scythes away worn, every one but a cultivator because the forge was held (`Plains-22.log`, the last "put away worn" totals)
 - The Smith's goal makes a new tool only when the city has fewer than the Farmhouses keep. A broken tool still counts
