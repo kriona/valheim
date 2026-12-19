@@ -83,7 +83,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out
 - How many meals the Merchant buys from a trader: the Buy order's amount, the cheapest a meal first
 
-A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A claim lasts 2 minutes, and taking the order again renews it.
+A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking gives its claim back as its run ends, the same way. A claim it never gives back, like one whose Viking died, lasts 2 minutes, and taking the order again renews it.
 
 An order counts what's on the way. A Make order for bread is smaller while bread is coming home from a trader.
 
@@ -141,4 +141,3 @@ Each stage runs in game and can be tested before the next.
 - How often the ledger is counted - every 5 seconds, until a test run shows its cost
 - Whether an order shows in a Viking's debug hover text, and a command lists a city's orders
 - Whether a Viking run by another game may start an order before its claim is answered, and give it back if the claim is refused - for now it waits
-- Whether a claim is given back as its run ends, rather than running out

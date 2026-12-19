@@ -153,6 +153,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Viking gives back only its own claim, so another can take the order at once
+		/// </summary>
+		[Fact]
+		public void GivesBackItsOwnClaim()
+		{
+			ZDOID sigrid = new ZDOID(1L, 1u);
+			ZDOID bjorn = new ZDOID(2L, 7u);
+			List<CityOrderClaims.Claim> claims = new List<CityOrderClaims.Claim>();
+			CityOrderClaims.Take(claims, "Stock:LoxMeat", sigrid, 100L, 200L);
+			Assert.False(CityOrderClaims.Give(claims, "Stock:LoxMeat", bjorn));
+			Assert.False(CityOrderClaims.Give(claims, "Fetch:Onion", sigrid));
+			Assert.Equal(sigrid, CityOrderClaims.Holder(claims, "Stock:LoxMeat", 150L));
+			Assert.True(CityOrderClaims.Give(claims, "Stock:LoxMeat", sigrid));
+			Assert.True(CityOrderClaims.Take(claims, "Stock:LoxMeat", bjorn, 150L, 250L));
+		}
+
+		/// <summary>
 		/// Checks that claims read back as written, and broken bytes read as none
 		/// </summary>
 		[Fact]

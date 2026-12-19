@@ -339,11 +339,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the chest it claimed
+			/// Lets go of the chest it claimed, and for a fetch or stocking run, gives back the city's order it claimed
 			/// </summary>
 			public override void End()
 			{
 				life.ReleaseWork();
+				if (run == ChestRun.Fetch || run == ChestRun.Stock)
+				{
+					life.GiveBackOrder((run == ChestRun.Fetch) ? CityWorkOrders.Kind.Fetch : CityWorkOrders.Kind.Stock, prefab);
+				}
 			}
 		}
 

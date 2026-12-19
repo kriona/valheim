@@ -262,6 +262,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives back the viking's claim on the city's work order of a kind for an item as its run ends (see
+		/// CityOrderClaims.GiveBack)
+		/// </summary>
+		/// <param name="kind">The order's kind</param>
+		/// <param name="item">The item's prefab name</param>
+		private void GiveBackOrder(CityWorkOrders.Kind kind, string item)
+		{
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid())
+			{
+				return;
+			}
+			CityOrderClaims.GiveBack(village, new CityWorkOrders.Order { Kind = kind, Item = item }.Key(), nview.GetZDO().m_uid);
+		}
+
+		/// <summary>
 		/// The inventories saved on the ZDOs of the vikings other games run, as CarriedBy last read them, by ZDO, with the
 		/// ZDO's revision then
 		/// </summary>

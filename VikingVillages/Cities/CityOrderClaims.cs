@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The claims on a city's work orders (see CityWorkOrders), kept on its anchor's ZDO so they hold across every game
 	/// - a Viking takes an order only while it holds the order's claim. The anchor's game claims for its own Vikings at
-	/// once, and another game asks it by RPC and takes the order once the claim shows on the anchor. A claim lasts
-	/// ClaimSeconds, and taking the order again renews it, so a Viking who died or a lost message leaves nothing stuck
+	/// once, and another game asks it by RPC and takes the order once the claim shows on the anchor. A Viking gives its
+	/// claim back as its run ends (see GiveBack). Otherwise a claim lasts ClaimSeconds, and taking the order again renews
+	/// it, so a Viking who died or a lost message leaves nothing stuck
 	/// </summary>
 	internal static class CityOrderClaims
 	{
@@ -17,9 +18,10 @@ namespace VikingVillages
 		internal static readonly int ClaimsKey = "kriona.VikingVillages.cityOrderClaims".GetStableHashCode();
 
 		/// <summary>
-		/// The RPC another game asks the anchor's game for a claim by
+		/// The RPCs another game asks the anchor's game for a claim by, and gives one back by
 		/// </summary>
 		private const string ClaimRpc = Plugin.PluginGuid + ".CityOrderClaim";
+		private const string ReleaseRpc = Plugin.PluginGuid + ".CityOrderRelease";
 
 		/// <summary>
 		/// How long a claim lasts unless it's renewed, in seconds
@@ -43,11 +45,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, KeyValuePair<uint, List<Claim>>> read = new Dictionary<ZDOID, KeyValuePair<uint, List<Claim>>>();
 
 		/// <summary>
-		/// Registers the RPC with a world's routed RPC
+		/// Registers the RPCs with a world's routed RPC
 		/// </summary>
 		public static void Register()
 		{
 			ZRoutedRpc.instance.Register<ZDOID, string, ZDOID>(ClaimRpc, OnClaim);
+			ZRoutedRpc.instance.Register<ZDOID, string, ZDOID>(ReleaseRpc, OnRelease);
 		}
 
 		/// <summary>
@@ -137,6 +140,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives back a Viking's claim on an order, leaving another Viking's alone
+		/// </summary>
+		/// <param name="claims">The claims, changed</param>
+		/// <param name="key">The order's key</param>
+		/// <param name="viking">The Viking</param>
+		/// <returns>True when it held one, now given back</returns>
+		internal static bool Give(List<Claim> claims, string key, ZDOID viking)
+		{
+			return(claims.RemoveAll((Claim claim) => claim.Key == key && claim.Viking == viking) > 0);
+		}
+
+		/// <summary>
 		/// Checks whether a claim is past half its time, so its holder asks to renew it
 		/// </summary>
 		/// <param name="until">When it runs out, in ticks</param>
@@ -177,6 +192,58 @@ namespace VikingVillages
 				ZRoutedRpc.instance.InvokeRoutedRPC(anchor.GetOwner(), ClaimRpc, anchor.m_uid, key, viking);
 			}
 			return(holder == viking);
+		}
+
+		/// <summary>
+		/// Gives back a Viking's claim on an order as its run ends - at once on the anchor's game, and otherwise by asking
+		/// it, so another Viking can take the order without waiting for the claim to run out
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="key">The order's key (see CityWorkOrders.Order.Key)</param>
+		/// <param name="viking">The Viking's ZDO</param>
+		internal static void GiveBack(Village village, string key, ZDOID viking)
+		{
+			ZDO anchor = village.Zdo;
+			if (anchor.IsOwner())
+			{
+				Release(anchor, key, viking);
+				return;
+			}
+			if (Holder(Of(anchor), key, NetTime.Now()) == viking)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(anchor.GetOwner(), ReleaseRpc, anchor.m_uid, key, viking);
+			}
+		}
+
+		/// <summary>
+		/// Gives back a Viking's claim on the anchor's game (see Give), writing the claims to the anchor when it held one
+		/// </summary>
+		/// <param name="anchor">The anchor's ZDO, which this game owns</param>
+		/// <param name="key">The order's key</param>
+		/// <param name="viking">The Viking</param>
+		private static void Release(ZDO anchor, string key, ZDOID viking)
+		{
+			List<Claim> claims = new List<Claim>(Of(anchor));
+			if (Give(claims, key, viking))
+			{
+				anchor.Set(ClaimsKey, Write(claims));
+			}
+		}
+
+		/// <summary>
+		/// Gives back a claim another game's Viking is done with, when this game owns the anchor
+		/// </summary>
+		/// <param name="sender">The game asking</param>
+		/// <param name="anchorId">The anchor's ZDO</param>
+		/// <param name="key">The order's key</param>
+		/// <param name="viking">The Viking</param>
+		private static void OnRelease(long sender, ZDOID anchorId, string key, ZDOID viking)
+		{
+			ZDO anchor = ZDOMan.instance.GetZDO(anchorId);
+			if (anchor != null && anchor.IsOwner())
+			{
+				Release(anchor, key, viking);
+			}
 		}
 
 		/// <summary>
