@@ -107,8 +107,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking reaches something to use it from where it stands, the way Player.FindHoverObject
 		/// lets a player - the nearest point of its colliders within InteractReach of the viking's eyes, and a ray from
-		/// the eyes toward that point, or else toward the middle of the thing, meeting the thing before anything else
-		/// on the game's interact layers but the characters'. Kept for the frame
+		/// the eyes toward that point, or else toward the middle of the thing, or else toward the middle of the side of
+		/// its nearest collider facing the viking, meeting the thing before anything else on the game's interact layers
+		/// but the characters'. Kept for the frame
 		/// </summary>
 		/// <param name="thing">The thing</param>
 		/// <returns>True when it reaches it</returns>
@@ -317,6 +318,7 @@ namespace VikingVillages
 			Transform owner = ReachOwner(thing);
 			Vector3 nearest = thing.transform.position;
 			Vector3 nearestMiddle = nearest;
+			Collider nearestCollider = null;
 			float nearestDistance = float.MaxValue;
 			Bounds whole = new Bounds(nearest, Vector3.zero);
 			bool any = false;
@@ -327,9 +329,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// The physics can't find the nearest point of a mesh that isn't convex, so its bounds stand in for it
-				MeshCollider mesh = collider as MeshCollider;
-				Vector3 point = ((mesh != null && !mesh.convex) ? collider.bounds.ClosestPoint(eye) : collider.ClosestPoint(eye));
+				Vector3 point = ClosestPointOn(collider, eye);
 				float distance = Vector3.Distance(point, eye);
 				if (!any)
 				{
@@ -344,6 +344,7 @@ namespace VikingVillages
 				{
 					nearest = point;
 					nearestMiddle = collider.bounds.center;
+					nearestCollider = collider;
 					nearestDistance = distance;
 				}
 			}
@@ -367,8 +368,40 @@ namespace VikingVillages
 				reachBlocker = null;
 				return(true);
 			}
+			// The side facing the viking at its middle's height is where a player looks at a chest whose top lies under
+			// a shelf or another chest, which both rays above pass over from close by
+			if (nearestCollider != null && RayReaches(eye, AimPoint(ClosestPointOn(nearestCollider, SideTarget(eye, nearestMiddle)), nearestMiddle, AimInset), owner))
+			{
+				reachBlocker = null;
+				return(true);
+			}
 			reachBlocker = blocked;
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds the point of a collider nearest a point - the nearest point of its bounds for a mesh that isn't convex,
+		/// whose own nearest point the physics can't find
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="from">The point</param>
+		/// <returns>The nearest point</returns>
+		private static Vector3 ClosestPointOn(Collider collider, Vector3 from)
+		{
+			MeshCollider mesh = collider as MeshCollider;
+			return((mesh != null && !mesh.convex) ? collider.bounds.ClosestPoint(from) : collider.ClosestPoint(from));
+		}
+
+		/// <summary>
+		/// Finds the point whose nearest point on a collider is the middle of its side facing the viking - straight out
+		/// from the viking's eyes, at the height of the collider's middle
+		/// </summary>
+		/// <param name="eye">Where the viking's eyes are</param>
+		/// <param name="middle">The collider's middle</param>
+		/// <returns>The point</returns>
+		internal static Vector3 SideTarget(Vector3 eye, Vector3 middle)
+		{
+			return(new Vector3(eye.x, middle.y, eye.z));
 		}
 
 		/// <summary>

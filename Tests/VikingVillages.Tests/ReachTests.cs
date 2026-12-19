@@ -4,7 +4,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how a viking's reach to something it uses is decided - how far from its eyes and feet it reaches, which hit
-	/// of its ray counts, when a ray to a point to build at is clear, and where the ray aims
+	/// of its ray counts, when a ray to a point to build at is clear, and where the rays aim
 	/// </summary>
 	public class ReachTests
 	{
@@ -197,6 +197,50 @@ namespace VikingVillages.Tests
 			Vector3 middle = new Vector3(1f, 2f, 3.02f);
 			Vector3 aim = VillageLife.AimPoint(new Vector3(1f, 2f, 3f), middle, 0.05f);
 			Assert.Equal(middle.z, aim.z, 4);
+		}
+
+		/// <summary>
+		/// Checks that the side aim lies straight out from the eyes, at the height of the collider's middle
+		/// </summary>
+		[Fact]
+		public void SideTargetIsLevelWithTheMiddle()
+		{
+			Vector3 target = VillageLife.SideTarget(new Vector3(4050.6f, 46.2f, 4738f), new Vector3(4051.6f, 45.06f, 4739.3f));
+			Assert.Equal(4050.6f, target.x, 4);
+			Assert.Equal(45.06f, target.y, 4);
+			Assert.Equal(4738f, target.z, 4);
+		}
+
+		/// <summary>
+		/// Checks that where the Smith stopped by the Plains Smithy's black metal chest under a shelf and another chest,
+		/// the ray to the chest's middle passes over the shelf's front edge, and the ray to the middle of the chest's
+		/// side facing it passes under it
+		/// </summary>
+		[Fact]
+		public void SideAimPassesUnderTheShelfOverAChest()
+		{
+			Vector3 eye = new Vector3(4050.6f, 44.6f + 1.6f, 4738f);
+			Vector3 middle = new Vector3(4051.6f, 45.06f, 4739.3f);
+			const float shelfFront = 4738.61f;
+			const float shelfBottom = 45.45f;
+			// The chest's collider is 1.68m wide and 1.24m deep at its middle's height
+			Vector3 target = VillageLife.SideTarget(eye, middle);
+			Vector3 side = new Vector3(Mathf.Clamp(target.x, middle.x - 0.84f, middle.x + 0.84f), target.y, middle.z - 0.62f);
+			Assert.True(HeightAt(eye, middle, shelfFront) > shelfBottom);
+			Assert.True(HeightAt(eye, side, shelfFront) < shelfBottom);
+		}
+
+		/// <summary>
+		/// Finds how high a ray between two points is where it crosses a line of z
+		/// </summary>
+		/// <param name="from">Where the ray starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <param name="z">The z it crosses</param>
+		/// <returns>The height there</returns>
+		private static float HeightAt(Vector3 from, Vector3 to, float z)
+		{
+			float along = (z - from.z) / (to.z - from.z);
+			return(from.y + (to.y - from.y) * along);
 		}
 	}
 }
