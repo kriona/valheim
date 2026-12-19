@@ -2,13 +2,13 @@
 
 Allows Dvergr wood pieces to be built:
 
-- Floors (1x1, 2x2), stairs and ladder
+- Floors (1x1, 2x2), stairs, spiral staircases (left and right) and ladder
 - Beams (1 m, 2 m, 26°, 45° and 67°) and poles (1 m and 2 m)
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
 - Roof crosses (26°, 45° and 67°)
 - Door, gate and shutter
 
-Each costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place.
+Each costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The spiral staircases are the game's Dvergr spiral staircases in the darker wood of the Dvergr towns' stairs, and cost the same.
 
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 

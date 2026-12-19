@@ -72,18 +72,23 @@ namespace DvergrWood
 		private string oldDoorName;
 
 		/// <summary>
-		/// Dresses the piece it's on - in the Dvergr model's own parts when it has one, or its own parts in the Dvergr
-		/// material
+		/// Dresses the piece it's on - in the Dvergr model's own parts when it has one, in its worn look's wood when it's
+		/// weathered, or its own parts in the Dvergr material
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes</param>
 		/// <param name="model">The Dvergr piece whose parts it shows (see Remodel), or null to keep its own</param>
+		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, GameObject model, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, GameObject model, bool weathered, string name, Piece.Requirement[] resources)
 		{
 			if (model != null)
 			{
 				Remodel(gameObject, model, swapped, added);
+			}
+			else if (weathered)
+			{
+				Weather(gameObject, swapped);
 			}
 			else
 			{
@@ -237,6 +242,50 @@ namespace DvergrWood
 			RemodelLook(wear.m_new, modelWear.m_new, before, parts);
 			RemodelLook(wear.m_worn, modelWear.m_worn, before, parts);
 			RemodelLook(wear.m_broken, modelWear.m_broken, before, parts);
+		}
+
+		/// <summary>
+		/// Gives a game piece's new look its worn look's materials - the Dvergr towns' corner stair is the Dvergr spiral
+		/// staircase in its worn wood - each renderer of the new look taking those of the renderer at the same place in
+		/// the worn look
+		/// </summary>
+		/// <param name="gameObject">The game piece</param>
+		/// <param name="before">Gets each changed renderer with its materials before, or null to keep none</param>
+		public static void Weather(GameObject gameObject, List<Swapped> before)
+		{
+			WearNTear wear = gameObject.GetComponent<WearNTear>();
+			if (wear == null || wear.m_new == null || wear.m_worn == null)
+			{
+				return;
+			}
+			Transform newLook = wear.m_new.transform;
+			foreach (MeshRenderer renderer in newLook.GetComponentsInChildren<MeshRenderer>(true))
+			{
+				Transform worn = wear.m_worn.transform.Find(PathUnder(renderer.transform, newLook));
+				MeshRenderer wornRenderer = ((worn != null) ? worn.GetComponent<MeshRenderer>() : null);
+				if (wornRenderer == null)
+				{
+					continue;
+				}
+				before?.Add(new Swapped { Renderer = renderer, Materials = renderer.sharedMaterials });
+				renderer.sharedMaterials = wornRenderer.sharedMaterials;
+			}
+		}
+
+		/// <summary>
+		/// The path from a transform down to one of its children, as Transform.Find takes it
+		/// </summary>
+		/// <param name="part">The child</param>
+		/// <param name="root">The transform it's under</param>
+		/// <returns>The names of the transforms from below the root down to the child, joined by /</returns>
+		private static string PathUnder(Transform part, Transform root)
+		{
+			string path = part.name;
+			for (Transform parent = part.parent; parent != null && parent != root; parent = parent.parent)
+			{
+				path = parent.name + "/" + path;
+			}
+			return(path);
 		}
 
 		/// <summary>

@@ -6,8 +6,9 @@ namespace DvergrWood
 {
 	/// <summary>
 	/// The Dvergr wood pieces - the game's wood beams, poles, walls, roof crosses, floor, stairs, ladder, door, gate and
-	/// shutter drawn in the planks of the Dvergr's wood floor, and the Dvergr's wood floor itself on the wood floor 2x2,
-	/// built with the hammer from Yggdrasil wood in place of wood at a black forge
+	/// shutter drawn in the planks of the Dvergr's wood floor, the Dvergr's wood floor itself on the wood floor 2x2 and
+	/// the game's Dvergr spiral staircases in their worn wood, like the Dvergr towns' corner stairs, built with the hammer
+	/// from Yggdrasil wood in place of wood at a black forge
 	/// </summary>
 	/// <remarks>
 	/// What's placed is the game's own wood piece, marked in its ZDO with SkinKey, and dressed in the floor's planks and
@@ -21,8 +22,9 @@ namespace DvergrWood
 		/// <summary>
 		/// A Dvergr piece - the game's piece it's drawn over, the name of its copy on the hammer, the name the build menu
 		/// and the piece show, the group it's listed with on the hammer, whether it's a single board (see IconReskin), the
-		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), the copy once built, the
-		/// hash of the game's piece and the Dvergr piece it shows once found
+		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
+		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), the copy once built, the hash of the
+		/// game's piece and the Dvergr piece it shows once found
 		/// </summary>
 		internal class Kind
 		{
@@ -32,6 +34,7 @@ namespace DvergrWood
 			public string Group;
 			public bool OneBoard;
 			public string Model;
+			public bool Weathered;
 			public GameObject Prefab;
 			public int SourceHash;
 			public GameObject ModelPrefab;
@@ -64,6 +67,8 @@ namespace DvergrWood
 			new Kind { Source = "wood_floor_1x1", PrefabName = "DvergrWoodFloor1x1", DisplayName = "Dvergr Wood Floor 1x1", Group = "floor" },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", Model = FloorPrefab },
 			new Kind { Source = "wood_stair", PrefabName = "DvergrWoodStairs", DisplayName = "Dvergr Wood Stairs", Group = "stairs" },
+			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true },
+			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true },
 			new Kind { Source = "wood_stepladder", PrefabName = "DvergrWoodLadder", DisplayName = "Dvergr Wood Ladder", Group = "ladder" },
 			new Kind { Source = "wood_door", PrefabName = "DvergrWoodDoor", DisplayName = "Dvergr Wood Door", Group = "door" },
 			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate" },
@@ -206,6 +211,10 @@ namespace DvergrWood
 			if (kind.ModelPrefab != null)
 			{
 				DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
+			}
+			else if (kind.Weathered)
+			{
+				DvergrSkin.Weather(built, null);
 			}
 			else
 			{
@@ -496,7 +505,7 @@ namespace DvergrWood
 			}
 			Piece dressed = kind.Prefab.GetComponent<Piece>();
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, dressed.m_name, dressed.m_resources);
+			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, dressed.m_name, dressed.m_resources);
 			PieceDepth.Reshaped(gameObject);
 		}
 
