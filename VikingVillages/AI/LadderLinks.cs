@@ -114,7 +114,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves the links' area out of the humanoids' area masks once the game's pathfinding is up, and every
-		/// ScanInterval seconds looks through the loaded pieces for ladders, making the links again when they changed
+		/// ScanInterval seconds looks through the loaded pieces for ladders, making the links again when they changed or a
+		/// run left unlinked has both its floors now (see FloorBuilt)
 		/// </summary>
 		public static void Update()
 		{
@@ -147,6 +148,34 @@ namespace VikingVillages
 				ladders = found;
 				Link(pathfinding);
 			}
+			else if (FloorBuilt())
+			{
+				TestLog.Count("Ladder links made again", "a floor built at an unlinked run's ends");
+				Link(pathfinding);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a run left unlinked in the last look for want of a floor now has one out from its foot and past
+		/// its head - a floor built after its ladders, like the upper floor of a city building whose pieces go up over
+		/// many frames, which leaves the ladders found the same
+		/// </summary>
+		/// <returns>True when one does</returns>
+		private static bool FloorBuilt()
+		{
+			foreach (RunNote note in notes)
+			{
+				if (note.Why == null)
+				{
+					continue;
+				}
+				Vector3 above = LadderRuns.Above(note.Run);
+				if (Floor(above, above.y + FloorAbove, out Vector3 _) && FootFloor(note.Run, out Vector3 _, out float _))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
