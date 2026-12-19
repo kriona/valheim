@@ -1477,15 +1477,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a group goes by the most any of them counts on to fight a tough monster - Fridgerd's 6 waits for
-		/// Gunnbjorn's 10 - and that a fellow that hasn't weighed it up leaves the count as it is
+		/// Checks that a group pools what each of them brings against a tough monster, going by the harmonic mean of
+		/// their counts rounded up - Fridgerd's 6 with 7, 10 and 9 takes 8, a group all counting on 6 takes 6, and a
+		/// fellow that hasn't weighed it up leaves the count as it is
 		/// </summary>
 		[Fact]
-		public void GroupGoesByTheMostAnyNeeds()
+		public void GroupPoolsWhatEachBrings()
 		{
-			Assert.Equal(10, VillageLife.GroupNeeded(6, new List<int> { 7, 10, 9 }));
-			Assert.Equal(6, VillageLife.GroupNeeded(6, new List<int> { 0, 5 }));
-			Assert.Equal(6, VillageLife.GroupNeeded(6, new List<int>()));
+			Assert.Equal(8, VillageLife.GroupNeeded(6, new List<int> { 7, 10, 9 }, 45));
+			Assert.Equal(6, VillageLife.GroupNeeded(6, new List<int> { 6, 6 }, 45));
+			Assert.Equal(6, VillageLife.GroupNeeded(6, new List<int> { 0, 5 }, 45));
+			Assert.Equal(6, VillageLife.GroupNeeded(6, new List<int>(), 45));
+		}
+
+		/// <summary>
+		/// Checks that a fellow counting on more vikings like itself than the village has loaded is left out of the
+		/// group's count, and that a viking that does takes its own count, so it takes cover itself
+		/// </summary>
+		[Fact]
+		public void TooWeakLeftOutOfTheGroup()
+		{
+			Assert.True(VillageLife.TooWeakToCount(46, 45));
+			Assert.False(VillageLife.TooWeakToCount(45, 45));
+			Assert.False(VillageLife.TooWeakToCount(0, 45));
+			Assert.Equal(12, VillageLife.GroupNeeded(12, new List<int> { 12, 222 }, 45));
+			Assert.Equal(222, VillageLife.GroupNeeded(222, new List<int> { 12, 12 }, 45));
+		}
+
+		/// <summary>
+		/// Checks the Plains-22 run's fight with a 1-star zombie viking in its city: Hrafnhild's 11 among 29 fellows, 7 of
+		/// them too weak to count, one of those Embla's 222 - the group takes 22, which the 25 left gathered reach
+		/// </summary>
+		[Fact]
+		public void StarvedFellowDoesntHoldTheCityBack()
+		{
+			List<int> fellows = new List<int> { 23, 19, 23, 23, 24, 42, 33, 12, 12, 45, 13, 17, 76, 21, 38, 39, 44, 32, 59, 26, 29, 84, 97, 222, 23, 89, 33, 13, 73 };
+			int needed = VillageLife.GroupNeeded(11, fellows, 45);
+			Assert.Equal(22, needed);
+			Assert.True(VillageLife.Charges(needed, 25, false));
 		}
 
 		/// <summary>

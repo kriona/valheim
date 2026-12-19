@@ -140,7 +140,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How many vikings it takes to fight the tough monster the viking last weighed up, by its own count (see
 		/// VikingCore.FightersNeeded), which monster that was, and when, in Time.time seconds - read by its fellows, who
-		/// all go by the most any of them gathered against it needs (see KeepsClear)
+		/// pool what each of them gathered against it brings (see GroupNeeded)
 		/// </summary>
 		private int ownNeeded;
 		private Character ownNeededFor;
@@ -345,15 +345,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Weighs up who's with the viking against a tough monster - how many of its village's vikings it takes to fight
-		/// it hand to hand together, going by the most that it or any fellow gathered against it counts on (see
+		/// it hand to hand together, pooling what it and each fellow gathered against it bring (see
 		/// VikingCore.FightersNeeded and GroupNeeded), how many have gathered within GatherReach past its reach, how many
 		/// more are within DefendRange of the viking, where its shouts for help call them in, or taking cover from the
 		/// same monster, and how many of its village's PC vikings are loaded to fight it - whether it can be kited (see
 		/// Kitable), whether the viking can block its hits (see VikingCore.WhyCantBlock) better than any fellow within
 		/// call, so it holds it off behind its shield, or a fellow does - and checks whether it keeps clear of the monster
 		/// for now (see ToughDecision), letting it go at once when it would take cover from one too far off and after no
-		/// viking (see CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and a
-		/// viking with no village counts only itself. A flying monster is never held off
+		/// viking (see CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and
+		/// not one too weak to count (see TooWeakToCount), which takes cover itself. A viking with no village counts only
+		/// itself. A flying monster is never held off
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <returns>True when it keeps clear</returns>
@@ -372,35 +373,52 @@ namespace VikingVillages
 			float reach = MonsterThreat.Reach(monster) + GatherReach;
 			int gathered = 0;
 			int called = 0;
+			int weak = 0;
 			int fighters = 0;
 			bool outblocked = false;
 			bool heldOff = false;
 			List<int> counts = new List<int>();
 			List<Character> fellows = ((village != null) ? village.Vikings() : new List<Character> { humanoid });
+			// The fighters are counted first, since whether a fellow is too weak to count goes by how many there are
 			foreach (Character fellow in fellows)
 			{
 				if (fellow == humanoid || VikingCore.IsPCViking(fellow))
 				{
 					fighters++;
 				}
+			}
+			foreach (Character fellow in fellows)
+			{
 				if (fellow != humanoid && !Answers(fellow))
 				{
 					continue;
 				}
 				VillageLife life = ((fellow != humanoid) ? fellow.GetComponent<VillageLife>() : null);
+				int count = ((life != null) ? life.NeededAgainst(monster) : 0);
+				bool tooWeak = TooWeakToCount(count, fighters);
 				bool near = (Utils.DistanceXZ(fellow.transform.position, monster.transform.position) <= reach);
 				if (near)
 				{
-					gathered++;
-					if (life != null)
+					if (tooWeak)
 					{
-						counts.Add(life.NeededAgainst(monster));
+						weak++;
+					}
+					else
+					{
+						gathered++;
+						if (life != null)
+						{
+							counts.Add(count);
+						}
 					}
 				}
 				// One taking cover from it in a house farther off still comes out to gather once enough can
 				if (near || Vector3.Distance(fellow.transform.position, transform.position) <= DefendRange || (life != null && life.CoversFrom(monster)))
 				{
-					called++;
+					if (!tooWeak)
+					{
+						called++;
+					}
 					if (life != null)
 					{
 						heldOff = (heldOff || life.HoldsOffNow(monster));
@@ -408,7 +426,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			int needed = GroupNeeded(own, counts);
+			int needed = GroupNeeded(own, counts, fighters);
 			bool charging = (chargingAt == monster && humanoid.GetHealthPercentage() >= badlyHurtLine);
 			bool holder = (blocks && !outblocked);
 			bool shoots = HasRangedAttack(monster);
@@ -436,7 +454,7 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				string block = (blocks ? ", blocks it with " + TestLog.ItemName(blockShield) : ", can't block it - " + cantBlock);
-				LogTough(monster, needed, own, gathered, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
+				LogTough(monster, needed, own, gathered, weak, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
 			if (decision == AfarDecision || GivesUpOn(monster, decision, gathered))
 			{
@@ -781,20 +799,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many vikings a group gathered against a tough monster goes by - the most any of them counts on, so
-		/// the strongest doesn't charge before the rest are ready
+		/// Works out how many vikings a group gathered against a tough monster goes by, the same for all of them so they
+		/// charge together. Each viking that counts on c vikings like itself brings 1/c of what the fight takes, so the
+		/// group pools those shares and goes by the harmonic mean of their counts, rounded up - enough once the shares
+		/// add up to the whole of it. A viking too weak to count (see TooWeakToCount) brings no share and goes by its own
+		/// count, so it takes cover itself rather than hold the rest back
 		/// </summary>
 		/// <param name="own">How many the viking itself counts on</param>
 		/// <param name="fellows">How many each fellow gathered against it counts on, 0 for one that hasn't weighed it up</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded, the viking among them</param>
 		/// <returns>How many vikings</returns>
-		internal static int GroupNeeded(int own, List<int> fellows)
+		internal static int GroupNeeded(int own, List<int> fellows, int fighters)
 		{
-			int needed = own;
+			if (TooWeakToCount(own, fighters))
+			{
+				return(own);
+			}
+			int counted = 1;
+			double shares = 1.0 / System.Math.Max(1, own);
 			foreach (int count in fellows)
 			{
-				needed = Mathf.Max(needed, count);
+				if (count <= 0 || TooWeakToCount(count, fighters))
+				{
+					continue;
+				}
+				counted++;
+				shares += 1.0 / count;
 			}
-			return(needed);
+			// A little off before rounding up, so shares that add up to a whole number don't round up past it
+			return((int)System.Math.Ceiling(counted / shares - GroupShareSlack));
+		}
+
+		/// <summary>
+		/// How far below a whole number the group's count can come out from rounding in its shares and still be taken as
+		/// that number (see GroupNeeded)
+		/// </summary>
+		private const double GroupShareSlack = 0.0001;
+
+		/// <summary>
+		/// Checks whether a viking is too weak to count in a group against a tough monster - it counts on more vikings
+		/// like itself than the village has loaded, so no group of them could take it on, and it takes cover itself (see
+		/// ToughDecision) while the rest go by what they bring (see GroupNeeded)
+		/// </summary>
+		/// <param name="count">How many vikings like itself it counts on, 0 when it hasn't weighed the monster up</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded</param>
+		/// <returns>True when it is</returns>
+		internal static bool TooWeakToCount(int count, int fighters)
+		{
+			return(count > fighters);
 		}
 
 		/// <summary>
@@ -877,6 +929,8 @@ namespace VikingVillages
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together, as the group goes by</param>
 		/// <param name="ownNeed">How many the viking itself counts on</param>
 		/// <param name="gathered">How many of them have gathered against it, the viking among them</param>
+		/// <param name="weak">How many fellows near it are left out of the gathered as too weak to count (see
+		/// TooWeakToCount)</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
 		/// <param name="fighters">How many of the village's PC vikings are loaded, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it, as KeepsClear weighs it</param>
@@ -888,7 +942,7 @@ namespace VikingVillages
 		/// <param name="block">Whether the viking blocks its hits and with what, or why it can't, as ", blocks it with
 		/// ..." or ", can't block it - ..."</param>
 		/// <param name="decision">What the viking does (see ToughDecision)</param>
-		private void LogTough(Character monster, int needed, int ownNeed, int gathered, int called, int fighters, bool shooters, bool shoots, bool faster, float fling, bool charging, string block, string decision)
+		private void LogTough(Character monster, int needed, int ownNeed, int gathered, int weak, int called, int fighters, bool shooters, bool shoots, bool faster, float fling, bool charging, string block, string decision)
 		{
 			if (monster == logToughMonster && decision == logToughDecision)
 			{
@@ -904,7 +958,7 @@ namespace VikingVillages
 			float armor = viking.BodyArmor();
 			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " with " + MonsterThreat.HitSource(monster) + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + (faster ? ", runs faster than it" : "") + ((fling > 0f) ? ", throws it at " + fling.ToString("F0") + " m/s" : "");
 			string own = "its swing of " + swing.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(swing, monsterArmor).ToString("F0") + " through the armor), health " + humanoid.GetHealth().ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + block;
-			string with = "takes " + needed + ((ownNeed != needed) ? " (" + ownNeed + " by its own count)" : "") + (charging ? ", already charging" : "") + ", " + gathered + " gathered, " + called + " within call, " + fighters + " of the village loaded, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
+			string with = "takes " + needed + ((ownNeed != needed) ? " (" + ownNeed + " by its own count)" : "") + (charging ? ", already charging" : "") + ", " + gathered + " gathered" + ((weak > 0) ? " and " + weak + " too weak to count" : "") + ", " + called + " within call, " + fighters + " of the village loaded, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
 			Plugin.Log.LogInfo("Tough: " + LogName() + " weighs " + TestLog.Name(monster) + starred + " - " + theirs + " - against " + own + " - " + with + " - so it " + decision);
 			TestLog.Count("Tough monsters, by what the vikings did", decision);
 		}

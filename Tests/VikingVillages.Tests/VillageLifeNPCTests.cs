@@ -1,8 +1,12 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules an NPC viking's village life goes by - how long a PC viking leaves a chore to an NPC viking,
-	/// when an NPC viking running from an enemy is caught, and what keeps one woken by danger up
+	/// when an NPC viking running from an enemy is caught, which house a viking shelters in, and what keeps one woken
+	/// by danger up
 	/// </summary>
 	public class VillageLifeNPCTests
 	{
@@ -56,6 +60,37 @@ namespace VikingVillages.Tests
 		public void KnowsWhenCaught(bool hit, bool stuck, float gained, float trying, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.IsCaught(hit, stuck, gained, trying));
+		}
+
+		/// <summary>
+		/// Checks that a viking shelters in its own house while that's ShelterClearance or more from the enemy, its height
+		/// left out
+		/// </summary>
+		[Fact]
+		public void OwnHouseWhileClear()
+		{
+			Vector3 home = new Vector3(0f, 0f, 0f);
+			Assert.True(VillageLife.ShelterClear(home, new Vector3(VillageLife.ShelterClearance, 30f, 0f)));
+			Assert.False(VillageLife.ShelterClear(home, new Vector3(VillageLife.ShelterClearance - 1f, 0f, 0f)));
+			List<Vector3> houses = new List<Vector3> { home, new Vector3(50f, 0f, 0f) };
+			Assert.Equal(-1, VillageLife.ShelterPick(home, houses, new Vector3(0f, 0f, 30f), new Vector3(0f, 0f, 60f)));
+		}
+
+		/// <summary>
+		/// Checks that a viking whose house the enemy stands by runs to the house clear of the enemy nearest it, as
+		/// Plains-22's city vikings ran from across the city into the house a zombie viking stood by - and keeps its own
+		/// when no house is clear
+		/// </summary>
+		[Fact]
+		public void AnotherHouseWhenTheEnemyIsByIt()
+		{
+			Vector3 home = new Vector3(22f, 0f, 38f);
+			Vector3 zombie = new Vector3(15f, 0f, 39f);
+			Vector3 viking = new Vector3(-3f, 0f, -59f);
+			List<Vector3> houses = new List<Vector3> { home, new Vector3(13f, 0f, -37f), new Vector3(-30f, 0f, 0f), new Vector3(20f, 0f, 25f) };
+			Assert.Equal(1, VillageLife.ShelterPick(home, houses, zombie, viking));
+			List<Vector3> near = new List<Vector3> { home, new Vector3(20f, 0f, 25f) };
+			Assert.Equal(-1, VillageLife.ShelterPick(home, near, zombie, viking));
 		}
 
 		/// <summary>

@@ -494,7 +494,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a viking sheltering from danger - picking a spot on the floor of its house, or the nearest standing
 		/// house of its village, or with none standing the village's rally point - and starts measuring whether it gets
-		/// away (see Caught)
+		/// away (see Caught). With its house within ShelterClearance of the enemy, it runs to the standing house nearest
+		/// it that's clear of the enemy instead (see ShelterAwayFrom)
 		/// </summary>
 		/// <param name="enemy">The enemy it runs from, or null when it was only hurt</param>
 		private void BeginShelter(Character enemy)
@@ -506,7 +507,8 @@ namespace VikingVillages
 			hasShelterSpot = false;
 			if (village != null && Home(out VillagePaths.House home))
 			{
-				shelterSpot = FloorSpot(home);
+				VillagePaths.House house = ((enemy != null) ? ShelterAwayFrom(enemy, home) : home);
+				shelterSpot = FloorSpot(house);
 				hasShelterSpot = true;
 			}
 			else if (village != null)
@@ -515,6 +517,83 @@ namespace VikingVillages
 				shelterSpot = village.RallyPoint();
 				hasShelterSpot = true;
 			}
+		}
+
+		/// <summary>
+		/// Picks the house a viking shelters in from an enemy - its own while that's clear of the enemy, and otherwise the
+		/// standing house of its village nearest the viking that is (see ShelterPick), or its own when none is - writing
+		/// in the log when it passes over its own
+		/// </summary>
+		/// <param name="enemy">The enemy it runs from</param>
+		/// <param name="home">The house it calls home (see Home)</param>
+		/// <returns>The house</returns>
+		private VillagePaths.House ShelterAwayFrom(Character enemy, VillagePaths.House home)
+		{
+			Vector3 from = enemy.transform.position;
+			if (ShelterClear(home.Center, from))
+			{
+				return(home);
+			}
+			List<VillagePaths.House> standing = VillageRecords.StandingCore(village);
+			int pick = ShelterPick(home.Center, standing.ConvertAll((VillagePaths.House house) => house.Center), from, transform.position);
+			bool moved = (pick >= 0);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				string to = (moved ? "runs to the house at " + Coords.Of(standing[pick].Center) + ", " + Village.FlatDistance(standing[pick].Center, from).ToString("F0") + "m from it" : "finds no standing house clear of it, so it runs there anyway");
+				Plugin.Log.LogInfo("Shelter: " + LogName() + " shelters from " + TestLog.Name(enemy) + " at " + Coords.Of(from) + ", " + Village.FlatDistance(home.Center, from).ToString("F0") + "m from its house at " + Coords.Of(home.Center) + ", so it " + to);
+				TestLog.Count("Sheltered from an enemy near their house", (moved ? "ran to another house" : "found none clear"));
+			}
+			return((moved ? standing[pick] : home));
+		}
+
+		/// <summary>
+		/// How far a house's middle has to be from an enemy for a viking to shelter in it from that enemy, in meters
+		/// </summary>
+		internal const float ShelterClearance = 20f;
+
+		/// <summary>
+		/// Checks whether a house is clear of an enemy to shelter in - its middle at least ShelterClearance from it, across
+		/// the ground
+		/// </summary>
+		/// <param name="house">The house's middle</param>
+		/// <param name="enemy">Where the enemy stands</param>
+		/// <returns>True when it is</returns>
+		internal static bool ShelterClear(Vector3 house, Vector3 enemy)
+		{
+			return(Village.FlatDistance(house, enemy) >= ShelterClearance);
+		}
+
+		/// <summary>
+		/// Picks which house a viking shelters in from an enemy - its own while that's clear of the enemy (see
+		/// ShelterClear), and otherwise the house clear of it nearest the viking
+		/// </summary>
+		/// <param name="home">The middle of the viking's own house</param>
+		/// <param name="houses">The middles of its village's standing houses</param>
+		/// <param name="enemy">Where the enemy stands</param>
+		/// <param name="viking">Where the viking stands</param>
+		/// <returns>The index of the house in houses, or -1 to keep its own - clear of the enemy, or with none that is</returns>
+		internal static int ShelterPick(Vector3 home, List<Vector3> houses, Vector3 enemy, Vector3 viking)
+		{
+			if (ShelterClear(home, enemy))
+			{
+				return(-1);
+			}
+			int pick = -1;
+			float nearest = float.MaxValue;
+			for (int i = 0; i < houses.Count; i++)
+			{
+				if (!ShelterClear(houses[i], enemy))
+				{
+					continue;
+				}
+				float distance = Village.FlatDistance(houses[i], viking);
+				if (distance < nearest)
+				{
+					nearest = distance;
+					pick = i;
+				}
+			}
+			return(pick);
 		}
 
 		/// <summary>
