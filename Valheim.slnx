@@ -9,6 +9,7 @@
   <Project Path="SnapPoints/SnapPoints.csproj" />
   <Project Path="SwapGear/SwapGear.csproj" />
   <Project Path="TooLow/TooLow.csproj" />
+  <Project Path="TorchChores/TorchChores.csproj" />
   <Project Path="TweakStats/TweakStats.csproj" />
   <Project Path="WeightDisplay/WeightDisplay.csproj" />
   <Project Path="WhosOnline/WhosOnline.csproj" />
