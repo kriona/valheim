@@ -3,6 +3,7 @@
     <Project Path="Tests/CraftingSearch.Tests/CraftingSearch.Tests.csproj" />
     <Project Path="Tests/CraftMore.Tests/CraftMore.Tests.csproj" />
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
+    <Project Path="Tests/DvergrWood.Tests/DvergrWood.Tests.csproj" />
     <Project Path="Tests/FlightOfTheValkyrie.Tests/FlightOfTheValkyrie.Tests.csproj" />
     <Project Path="Tests/LightColor.Tests/LightColor.Tests.csproj" />
     <Project Path="Tests/Loadstone.Tests/Loadstone.Tests.csproj" />
@@ -20,6 +21,7 @@
   <Project Path="CraftingSearch/CraftingSearch.csproj" />
   <Project Path="CraftMore/CraftMore.csproj" />
   <Project Path="CreatureMarker/CreatureMarker.csproj" />
+  <Project Path="DvergrWood/DvergrWood.csproj" />
   <Project Path="FlightOfTheValkyrie/FlightOfTheValkyrie.csproj" />
   <Project Path="LightColor/LightColor.csproj" />
   <Project Path="Loadstone/Loadstone.csproj" />
