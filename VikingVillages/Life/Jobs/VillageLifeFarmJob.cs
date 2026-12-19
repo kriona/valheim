@@ -673,8 +673,9 @@ namespace VikingVillages
 		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
+		/// <param name="farm">The only city farm it harvests on (see HomeFarm), or -1 for any</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(FieldLook look)
+		private Pickable FindHarvest(FieldLook look, int farm = -1)
 		{
 			HarvestRules rules = RulesForHarvest(look);
 			if (rules == null)
@@ -690,7 +691,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Vector3.Distance(pickable.m_nview.transform.position, transform.position);
-				if (distance >= nearestDistance || !Harvests(rules, pickable, out ItemDrop.ItemData _))
+				if (distance >= nearestDistance || !OnFarm(pickable.transform.position, farm) || !Harvests(rules, pickable, out ItemDrop.ItemData _))
 				{
 					continue;
 				}
@@ -825,6 +826,12 @@ namespace VikingVillages
 			private readonly ToolRepair repair;
 
 			/// <summary>
+			/// The farm a city's Farmer or Farm Guard works first (see HomeFarm), or -1 for any other viking, who keeps to
+			/// no farm
+			/// </summary>
+			private readonly int homeFarm;
+
+			/// <summary>
 			/// Getting ready to set out (see GetReady) - whether it's ready, whether it has looked at what it needs, whether
 			/// it takes the scythe and the cultivator, whether it couldn't get a cultivator, so it only harvests, and how many
 			/// of each thing it plants with it means to carry, by prefab name, with the next of them it gets
@@ -892,6 +899,7 @@ namespace VikingVillages
 			{
 				repair = new ToolRepair(owner);
 				scytheRepair = new ToolRepair(owner);
+				homeFarm = owner.HomeFarm();
 			}
 
 			/// <summary>
@@ -1041,7 +1049,8 @@ namespace VikingVillages
 			/// Works out what it gets before it sets out (see GetReady) - whether it harvests a crop a scythe harvests,
 			/// whether it plants any spot, those of the crops it harvests included (see ReplantSpot) and in a city those
 			/// outside today's quarter (see PlantsAnyQuarter), and how many of each thing those spots take that the
-			/// crops it harvests don't give and it doesn't carry (see SeedsToTake)
+			/// crops it harvests don't give and it doesn't carry (see SeedsToTake) - only on its own farm, when it has one
+			/// with work left (see WorkFarm)
 			/// </summary>
 			private void PlanReady()
 			{
@@ -1049,17 +1058,18 @@ namespace VikingVillages
 				Dictionary<string, int> needed = new Dictionary<string, int>();
 				Dictionary<string, int> gives = new Dictionary<string, int>();
 				bool flaxOnly = life.TendsFlaxOnly();
-				PlanSpots(look.Empty, flaxOnly, needed);
+				int farm = WorkFarm(look, flaxOnly);
+				PlanSpots(look.Empty, flaxOnly, needed, farm);
 				if (life.PlantsAnyQuarter())
 				{
-					PlanSpots(look.Other, flaxOnly, needed);
+					PlanSpots(look.Other, flaxOnly, needed, farm);
 				}
 				HarvestRules rules = life.RulesForHarvest(look);
 				if (rules != null)
 				{
 					foreach (Pickable pickable in LoadedPickables())
 					{
-						if (!life.Harvests(rules, pickable, out ItemDrop.ItemData _))
+						if (!life.OnFarm(pickable.transform.position, farm) || !life.Harvests(rules, pickable, out ItemDrop.ItemData _))
 						{
 							continue;
 						}
@@ -1092,18 +1102,60 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Works out which farm it sets out to work - its own (see HomeFarm) while that has a crop to harvest or a spot
+			/// to plant for it, or else any
+			/// </summary>
+			/// <param name="look">What was seen of the village's fields</param>
+			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <returns>The farm's index, or -1 for any</returns>
+			private int WorkFarm(FieldLook look, bool flaxOnly)
+			{
+				if (homeFarm < 0)
+				{
+					return(-1);
+				}
+				if (HasSpotOn(look.Empty, flaxOnly) || (life.PlantsAnyQuarter() && HasSpotOn(look.Other, flaxOnly)) || life.FindHarvest(look, homeFarm) != null)
+				{
+					return(homeFarm);
+				}
+				return(-1);
+			}
+
+			/// <summary>
+			/// Checks whether any of some spots with nothing growing is on its own farm and one it plants
+			/// </summary>
+			/// <param name="spots">The spots</param>
+			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <returns>True when one is</returns>
+			private bool HasSpotOn(List<FarmPlots.Spot> spots, bool flaxOnly)
+			{
+				return(spots.Exists((FarmPlots.Spot spot) => PlantCost(spot, out int _) != null && !LeavesSpot(spot, flaxOnly) && !life.FestivalLeaves(spot.Position) && life.OnFarm(spot.Position, homeFarm)));
+			}
+
+			/// <summary>
+			/// Works out which farm it takes what it plants with for - the one the spot it's planting is on, or else its own
+			/// </summary>
+			/// <returns>The farm's index, or -1 for none</returns>
+			private int FetchFarm()
+			{
+				return((planting != null) ? life.FarmOf(planting.Value.Position) : homeFarm);
+			}
+
+			/// <summary>
 			/// Adds what some spots with nothing growing take to what it means to carry, leaving out those it leaves to
-			/// others or the Harvest Festival leaves, and notes that it takes the cultivator when there are any
+			/// others or the Harvest Festival leaves, and those off the farm it works, and notes that it takes the
+			/// cultivator when there are any
 			/// </summary>
 			/// <param name="spots">The spots</param>
 			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
 			/// <param name="needed">How many of each thing it plants with the spots take, by prefab name, added to</param>
-			private void PlanSpots(List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, int> needed)
+			/// <param name="farm">The farm it works (see WorkFarm), or -1 for every spot</param>
+			private void PlanSpots(List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, int> needed, int farm)
 			{
 				foreach (FarmPlots.Spot spot in spots)
 				{
 					string cost = PlantCost(spot, out int amount);
-					if (cost == null || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position))
+					if (cost == null || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm))
 					{
 						continue;
 					}
@@ -1214,10 +1266,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks what to do next - the nearest spot it harvested to plant again (see PickReplant), then the nearest
-			/// thing grown to harvest, or else the nearest spot with nothing growing that it has or can get what to plant it
-			/// with, while it has or the village has a cultivator it can plant with (see FieldToolReady) - claiming it. In a
-			/// city, today's quarter comes first, then the rest (see PlantsAnyQuarter)
+			/// Picks what to do next - the nearest spot it harvested to plant again (see PickReplant), then on its own farm
+			/// (see HomeFarm), and only once that has nothing left for it on the city's other farms, the nearest thing grown
+			/// to harvest, or else the nearest spot with nothing growing that it has or can get what to plant it with
+			/// (see PickOn) - claiming it
 			/// </summary>
 			/// <returns>False when there's nothing left to do</returns>
 			private bool PickNext()
@@ -1227,7 +1279,35 @@ namespace VikingVillages
 					return(true);
 				}
 				FieldLook look = LookAtFields(life.village);
-				harvest = life.FindHarvest(look);
+				if (PickOn(look, homeFarm, out bool plants))
+				{
+					return(true);
+				}
+				if (homeFarm >= 0 && PickOn(look, -1, out plants))
+				{
+					TestLog.Count("Farm work on another farm than their own, by profession", CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())));
+					return(true);
+				}
+				if (plants && planted == 0 && (TestLog.On || Player.m_debugMode))
+				{
+					StopNoSpot(look);
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Picks the nearest thing grown to harvest on a farm, or else the nearest spot there with nothing growing that it
+			/// has or can get what to plant it with, while it has or the village has a cultivator it can plant with (see
+			/// FieldToolReady) - claiming it. In a city, today's quarter comes first, then the rest (see PlantsAnyQuarter)
+			/// </summary>
+			/// <param name="look">What was seen of the village's fields</param>
+			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
+			/// <param name="plants">Set to whether it could plant, having a cultivator</param>
+			/// <returns>True when it picked something</returns>
+			private bool PickOn(FieldLook look, int farm, out bool plants)
+			{
+				plants = false;
+				harvest = life.FindHarvest(look, farm);
 				if (harvest != null)
 				{
 					harvestId = harvest.m_nview.GetZDO().m_uid;
@@ -1254,12 +1334,13 @@ namespace VikingVillages
 					}
 					return(false);
 				}
+				plants = true;
 				// Today's quarter comes first, and a city plants the rest after it
 				bool flaxOnly = life.TendsFlaxOnly();
-				PickSpot(look.Empty, flaxOnly);
+				PickSpot(look.Empty, flaxOnly, farm);
 				if (planting == null && life.PlantsAnyQuarter())
 				{
-					PickSpot(look.Other, flaxOnly);
+					PickSpot(look.Other, flaxOnly, farm);
 				}
 				plantingHarvested = -1f;
 				hitAt = -1f;
@@ -1267,20 +1348,17 @@ namespace VikingVillages
 				{
 					triedPlanting = true;
 				}
-				else if (planted == 0 && (TestLog.On || Player.m_debugMode))
-				{
-					StopNoSpot(look);
-				}
 				return(planting != null);
 			}
 
 			/// <summary>
 			/// Picks the nearest of some spots with nothing growing that it has or can get what to plant it with, claiming it
-			/// - not one it leaves to others or the Harvest Festival leaves
+			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to
 			/// </summary>
 			/// <param name="spots">The spots</param>
 			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
-			private void PickSpot(List<FarmPlots.Spot> spots, bool flaxOnly)
+			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
+			private void PickSpot(List<FarmPlots.Spot> spots, bool flaxOnly, int farm)
 			{
 				float nearest = float.MaxValue;
 				foreach (FarmPlots.Spot spot in spots)
@@ -1288,7 +1366,7 @@ namespace VikingVillages
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || (!FarmFields.Growing(spot) && PlantStock(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || (!FarmFields.Growing(spot) && PlantStock(cost) <= 0 && life.ChestWithCraft(cost) == null))
 					{
 						continue;
 					}
@@ -1641,14 +1719,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the chest to take a tool to work the fields with from - the nearest it may use holding one, or else the
-			/// nearest holding one that another viking or a player has open, which it waits for (see ItemRun)
+			/// Finds the chest to take a tool to work the fields with from - the nearest it may use holding one, its own
+			/// farm's first (see HomeFarm), or else the nearest holding one that another viking or a player has open, which
+			/// it waits for (see ItemRun)
 			/// </summary>
 			/// <param name="prefab">The tool's prefab name</param>
 			/// <returns>The chest, or null when none holds one</returns>
 			private Container FieldToolChest(string prefab)
 			{
-				return(life.ChestWithCraft(prefab) ?? life.BusyChestWithCraft(prefab));
+				return(life.FarmChestWithCraft(prefab, homeFarm) ?? life.BusyChestWithCraft(prefab));
 			}
 
 			/// <summary>
@@ -1947,8 +2026,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding what the spot is planted with and takes it - giving up when no chest
-			/// holds it any more
+			/// Walks to the nearest chest holding what the spot is planted with and takes it - a chest on the farm it's
+			/// planting first, its Farmhouse's, and any other only when none there holds it (see FetchFarm) - giving up
+			/// when no chest holds it any more
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="item">The item's prefab name</param>
@@ -1958,7 +2038,7 @@ namespace VikingVillages
 			{
 				if (chest == null || !life.Usable(chest))
 				{
-					chest = life.ChestWithCraft(item);
+					chest = life.FarmChestWithCraft(item, FetchFarm());
 					actAt = -1f;
 					if (chest == null)
 					{
@@ -2001,35 +2081,37 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out how many of what it plants with it takes from a chest at once - as many as the spots with
-			/// nothing growing that take it, those outside a city's quarter for today included (see PlantsAnyQuarter), as
-			/// much of it as fits in its pack (see TakeCraft)
+			/// nothing growing that take it, those outside a city's quarter for today included (see PlantsAnyQuarter), on
+			/// the farm it's planting (see FetchFarm), as much of it as fits in its pack (see TakeCraft)
 			/// </summary>
 			/// <param name="item">The item's prefab name</param>
 			/// <returns>How many</returns>
 			private int FetchMore(string item)
 			{
 				FieldLook look = LookAtFields(life.village);
-				int wanted = WantedFor(look.Empty, item);
+				int farm = FetchFarm();
+				int wanted = WantedFor(look.Empty, item, farm);
 				if (life.PlantsAnyQuarter())
 				{
-					wanted += WantedFor(look.Other, item);
+					wanted += WantedFor(look.Other, item, farm);
 				}
 				return(wanted);
 			}
 
 			/// <summary>
-			/// Works out how many of something some spots with nothing growing take to plant
+			/// Works out how many of something some spots with nothing growing on a farm take to plant
 			/// </summary>
 			/// <param name="spots">The spots</param>
 			/// <param name="item">The item's prefab name</param>
+			/// <param name="farm">The city farm, or -1 for every spot</param>
 			/// <returns>How many</returns>
-			private static int WantedFor(List<FarmPlots.Spot> spots, string item)
+			private int WantedFor(List<FarmPlots.Spot> spots, string item, int farm)
 			{
 				int wanted = 0;
 				foreach (FarmPlots.Spot spot in spots)
 				{
 					string cost = PlantCost(spot, out int amount);
-					if (cost == item)
+					if (cost == item && life.OnFarm(spot.Position, farm))
 					{
 						wanted += amount;
 					}

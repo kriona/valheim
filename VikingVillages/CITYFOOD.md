@@ -103,11 +103,12 @@ Farm Guards keep the same order, without the gate wait (`FarmsFirst`, `:571`). I
 
 From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 1. The viking takes a scythe if it will harvest, and a cultivator if anything needs planting. It never crafts one in a city
-2. It takes seeds for every empty spot in the city, both farms, less what its own harvest will give (`PlanReady`, `:1000-1092`). Every worker does this alone, with nothing dividing the spots between them
-3. It replants each spot it harvests first, then harvests the nearest ripe crop, then plants the nearest empty spot
-4. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:792-797`)
-5. Planting takes from carried seeds, then the carried harvest, then a chest. A chest trip takes enough for every empty spot in the city, up to what the viking can carry (`:1957-2038`)
-6. At the end, the Farmers and Farm Guards keep their tools through the workday. Leftover seeds and the harvest are carried until a later Loot job puts them away
+2. Each Farmer and Farm Guard has a home farm, one of each to each farm by their place in their profession (`HomeFarm`, `Life\VillageLifeHomeFarm.cs`). A Farmer's is the farm outside the gate they wait at in the morning
+3. It takes seeds for every empty spot on its home farm, less what its own harvest will give (`PlanReady`, `:1055`). With nothing left to do at home, it takes them for both farms. The Farmers on one farm still each take for the whole farm, with nothing dividing the spots between them
+4. It replants each spot it harvests first, then harvests the nearest ripe crop on its home farm, then plants the nearest empty spot there. Only then does it go to the other farm (`PickNext`, `:1275`)
+5. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:792-797`)
+6. Planting takes from carried seeds, then the carried harvest, then a chest on the farm it's planting, its Farmhouse's, and only then the nearest chest anywhere. A chest trip takes enough for every empty spot on that farm, up to what the viking can carry (`Fetch`, `FetchMore`, `:2037-2120`). Tools come from the home farm's Farmhouse first too
+7. At the end, the Farmers and Farm Guards keep their tools through the workday. Leftover seeds and the harvest are carried until a later Loot job puts them away
 
 ### Tools
 
@@ -297,7 +298,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 1. **Fixed: the onion hold-back asked the chests for onions the farmers already carry.** What the farmers carry now counts with the chests (`CarriedByOthers`, `VillageLifeMealJob.cs:423`), and a cook short of onions takes them from a farmer's spare (see [Taking From Other Vikings](#taking-from-other-vikings)). The rule: keep enough onions to plant the empty spots. The code counted every empty spot's planting cost but only the onions in usable chests. The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
 
-2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1046-1092, 2009-2038`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`). Farmers still don't take from each other, so a farmer finding the chests empty still plants nothing
+2. **Every farmer takes seeds for the whole city.** Partly fixed: each Farmer and Farm Guard now sizes its take on its home farm's empty spots, takes from that farm's Farmhouse first, and only goes to the other farm once its own has nothing left (`VillageLifeFarmJob.cs:1055, 2089`). The Farmers sharing a farm still each take for all of it. The rule: set out with what the day's work takes. The code sized each worker's take on every empty spot on both farms, and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`). Farmers still don't take from each other, so a farmer finding the chests empty still plants nothing
 
 3. **A chest a player has open disappears from every count.** `UsableChests` drops a chest a player or another game has open (`VillageLifeStorage.cs:20-35`). For as long as they hold it:
    - the Farmhouse onion chest hides its onions from the Chef's hold-back and the farmers

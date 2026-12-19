@@ -82,15 +82,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the viking's place among its city's Farmers loaded here, in the order of their ZDOs, so every client puts
-		/// them in the same order
+		/// Finds the viking's place among its city's Farmers loaded here (see ProfessionRank)
 		/// </summary>
 		/// <returns>Its place, from 0, or -1 when it isn't among them</returns>
 		private int FarmerRank()
 		{
-			List<Character> farmers = village.Vikings().FindAll((Character other) => other != null && other.m_nview != null && other.m_nview.IsValid() && !other.IsDead() && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Farmer);
-			farmers.Sort(CompareByZDO);
-			return(farmers.IndexOf(humanoid));
+			return(ProfessionRank(CityProfessions.Profession.Farmer));
+		}
+
+		/// <summary>
+		/// Finds the viking's place among its city's vikings of a profession loaded here, in the order of their ZDOs, so
+		/// every client puts them in the same order
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>Its place, from 0, or -1 when it isn't among them</returns>
+		private int ProfessionRank(CityProfessions.Profession profession)
+		{
+			List<Character> others = village.Vikings().FindAll((Character other) => other != null && other.m_nview != null && other.m_nview.IsValid() && !other.IsDead() && CityProfessions.Of(other.m_nview.GetZDO()) == profession);
+			others.Sort(CompareByZDO);
+			return(others.IndexOf(humanoid));
 		}
 
 		/// <summary>
