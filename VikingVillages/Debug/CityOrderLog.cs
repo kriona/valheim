@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -71,7 +72,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes what each loaded city's orders ask for now, keeping the most each asked for at once, and writes the day
-		/// just ended once a new game day begins (see CheckDay)
+		/// just ended once a new game day begins (see CheckDay) - a city whose orders throw costs only its own sample (see
+		/// TestLog.Caught)
 		/// </summary>
 		internal static void Check()
 		{
@@ -82,11 +84,18 @@ namespace VikingVillages
 			CheckDay();
 			foreach (Village village in Village.Loaded())
 			{
-				if (!village.IsCity() || CityLedger.Of(village) == null)
+				try
 				{
-					continue;
+					if (!village.IsCity() || CityLedger.Of(village) == null)
+					{
+						continue;
+					}
+					Sample(BooksOf(village).Orders, CityWorkOrders.Of(village));
 				}
-				Sample(BooksOf(village).Orders, CityWorkOrders.Of(village));
+				catch (Exception exception)
+				{
+					TestLog.Caught(exception);
+				}
 			}
 		}
 
@@ -105,7 +114,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes each city's orders over the day just ended, once a new game day begins, and starts the new day's
+		/// Writes each city's orders over the day just ended, once a new game day begins, and starts the new day's - each
+		/// day written once, and a city whose line throws costing only its own (see TestLog.Caught)
 		/// </summary>
 		private static void CheckDay()
 		{
@@ -122,15 +132,26 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int ended = day;
+			day = today;
 			foreach (Books found in books.Values)
 			{
-				if (found.Orders.Count > 0)
+				try
 				{
-					Plugin.Log.LogInfo("Orders day: " + found.Label + " on day " + day + " - " + Describe(found.Orders));
+					if (found.Orders.Count > 0)
+					{
+						Plugin.Log.LogInfo("Orders day: " + found.Label + " on day " + ended + " - " + Describe(found.Orders));
+					}
 				}
-				found.Orders.Clear();
+				catch (Exception exception)
+				{
+					TestLog.Caught(exception);
+				}
+				finally
+				{
+					found.Orders.Clear();
+				}
 			}
-			day = today;
 		}
 
 		/// <summary>

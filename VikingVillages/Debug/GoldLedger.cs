@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -166,7 +167,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes what each village's coins came in from and went out to over the day just ended, once a new game day
 		/// begins, and the coins each holds now against its last count (see GoldLedgerBook.DescribeCount) - for every city
-		/// loaded, and every other village that moved coins - and counts each one's net coins for the day
+		/// loaded, and every other village that moved coins - and counts each one's net coins for the day. Each day is
+		/// written once, and a village whose lines throw costs only its own (see TestLog.Caught)
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -183,6 +185,8 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int ended = day;
+			day = today;
 			Dictionary<Books, Village> loaded = new Dictionary<Books, Village>();
 			foreach (Village village in Village.Loaded())
 			{
@@ -198,23 +202,32 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				int coins = ((here && VillageRespawn.Settled(village)) ? VillageLife.HoldingsOf(village).Count(ResourceBook.Coins) : -1);
-				int net = found.Day.Net();
-				found.NetSinceCount += net;
-				if (!found.Day.Empty())
+				try
 				{
-					Plugin.Log.LogInfo("Gold flow on day " + day + " at " + found.Label + ": " + found.Day.Describe());
+					int coins = ((here && VillageRespawn.Settled(village)) ? VillageLife.HoldingsOf(village).Count(ResourceBook.Coins) : -1);
+					int net = found.Day.Net();
+					found.NetSinceCount += net;
+					if (!found.Day.Empty())
+					{
+						Plugin.Log.LogInfo("Gold flow on day " + ended + " at " + found.Label + ": " + found.Day.Describe());
+					}
+					Plugin.Log.LogInfo("Gold day: " + found.Label + " on day " + ended + " - in " + found.Day.Total(true) + ", out " + found.Day.Total(false) + ", net " + ((net > 0) ? "+" : "") + net + " | " + GoldLedgerBook.DescribeCount(found.NetSinceCount, found.LastCoins, coins));
+					TestLog.Count("Gold, net by village and day", found.Label + ", day " + ended, net);
+					if (coins >= 0)
+					{
+						found.LastCoins = coins;
+						found.NetSinceCount = 0;
+					}
 				}
-				Plugin.Log.LogInfo("Gold day: " + found.Label + " on day " + day + " - in " + found.Day.Total(true) + ", out " + found.Day.Total(false) + ", net " + ((net > 0) ? "+" : "") + net + " | " + GoldLedgerBook.DescribeCount(found.NetSinceCount, found.LastCoins, coins));
-				TestLog.Count("Gold, net by village and day", found.Label + ", day " + day, net);
-				if (coins >= 0)
+				catch (Exception exception)
 				{
-					found.LastCoins = coins;
-					found.NetSinceCount = 0;
+					TestLog.Caught(exception);
 				}
-				found.Day.Clear();
+				finally
+				{
+					found.Day.Clear();
+				}
 			}
-			day = today;
 		}
 
 		/// <summary>

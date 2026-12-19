@@ -6,8 +6,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how the test log writes the game's time of day, names a run's file, tells one kind of exception from
-	/// another, describes the pieces a village hasn't noted, times a frame and a snapshot, and measures how far a point
-	/// is past the areas run around it
+	/// another, writes a part of a snapshot that throws, describes the pieces a village hasn't noted, times a frame and
+	/// a snapshot, and measures how far a point is past the areas run around it
 	/// </summary>
 	public class TestLogTests
 	{
@@ -31,6 +31,32 @@ namespace VikingVillages.Tests
 			Assert.Equal("00:00", TestLog.Clock(1f));
 			Assert.Equal("23:59", TestLog.Clock(0.9999f));
 			Assert.Equal("12:00", TestLog.Clock(1.5f));
+		}
+
+		/// <summary>
+		/// Checks that a part that describes itself is written as it is, with nothing handed on as caught
+		/// </summary>
+		[Fact]
+		public void DescribedKeepsThePartsText()
+		{
+			List<System.Exception> caught = new List<System.Exception>();
+			Assert.Equal("Food: 40 meals\n", TestLog.Described(() => "Food: 40 meals\n", "food", caught.Add));
+			Assert.Empty(caught);
+		}
+
+		/// <summary>
+		/// Checks that a part that throws is written as one that couldn't be described, naming the exception's kind, and
+		/// that its exception is handed on once
+		/// </summary>
+		[Fact]
+		public void DescribedWritesAPartThatThrows()
+		{
+			List<System.Exception> caught = new List<System.Exception>();
+			System.ArgumentNullException thrown = new System.ArgumentNullException("array");
+			string text = TestLog.Described(() => throw thrown, "food", caught.Add);
+			Assert.Equal("food: couldn't be described - ArgumentNullException\n", text);
+			Assert.Single(caught);
+			Assert.Same(thrown, caught[0]);
 		}
 
 		/// <summary>

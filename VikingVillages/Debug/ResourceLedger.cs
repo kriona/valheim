@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
@@ -36,7 +37,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts each loaded village that hasn't been counted today, once it has wholly loaded - call it from the test
-		/// log's checks
+		/// log's checks. A village whose count throws costs only its own (see TestLog.Caught)
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -47,13 +48,20 @@ namespace VikingVillages
 			int today = EnvMan.instance.GetDay();
 			foreach (Village village in Village.Loaded())
 			{
-				ResourceTally tally = TallyOf(village);
-				if (tally.Day == today || !VillageRespawn.Settled(village))
+				try
 				{
-					continue;
+					ResourceTally tally = TallyOf(village);
+					if (tally.Day == today || !VillageRespawn.Settled(village))
+					{
+						continue;
+					}
+					string when = "day " + today + " " + TestLog.Clock(DayClock.Now());
+					Plugin.Log.LogInfo("Resources: " + tally.Label + " on " + tally.Count(Resources(village), when, today));
 				}
-				string when = "day " + today + " " + TestLog.Clock(DayClock.Now());
-				Plugin.Log.LogInfo("Resources: " + tally.Label + " on " + tally.Count(Resources(village), when, today));
+				catch (Exception exception)
+				{
+					TestLog.Caught(exception);
+				}
 			}
 		}
 

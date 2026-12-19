@@ -643,29 +643,77 @@ namespace VikingVillages
 			nextTick = Time.time + TickInterval;
 			if (runAdopting)
 			{
-				Adopt();
+				Guarded(Adopt);
 			}
-			CheckRaids();
-			CheckZombies();
-			PenWatch.Check();
-			HiveWatch.Check();
-			VillageLife.CheckFoodLow();
-			FoodLedger.CheckDay();
-			GoldLedger.CheckDay();
-			CityOrderLog.Check();
-			ResourceLedger.CheckDay();
+			Guarded(CheckRaids);
+			Guarded(CheckZombies);
+			Guarded(PenWatch.Check);
+			Guarded(HiveWatch.Check);
+			Guarded(VillageLife.CheckFoodLow);
+			Guarded(FoodLedger.CheckDay);
+			Guarded(GoldLedger.CheckDay);
+			Guarded(CityOrderLog.Check);
+			Guarded(ResourceLedger.CheckDay);
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
 				if (life != null)
 				{
-					life.LogRunner();
-					life.LogCheck();
+					Guarded(life.LogRunner);
+					Guarded(life.LogCheck);
 				}
 			}
 			if (Time.time >= nextSnapshot)
 			{
 				nextSnapshot = Time.time + SnapshotInterval;
-				Snapshot();
+				Guarded(Snapshot);
+			}
+		}
+
+		/// <summary>
+		/// Runs one of the test log's checks, so a check that throws costs only itself rather than every check after it
+		/// - its exception is taken up like any other (see Caught)
+		/// </summary>
+		/// <param name="check">The check</param>
+		private static void Guarded(Action check)
+		{
+			try
+			{
+				check();
+			}
+			catch (Exception exception)
+			{
+				Caught(exception);
+			}
+		}
+
+		/// <summary>
+		/// Hands an exception the test log caught to Unity's log, so OnUnityLog writes it the first time and counts it
+		/// after that, like the exceptions nothing catches
+		/// </summary>
+		/// <param name="exception">The exception</param>
+		internal static void Caught(Exception exception)
+		{
+			Debug.LogException(exception);
+		}
+
+		/// <summary>
+		/// Describes one part of a snapshot or of a day's line, or says it couldn't when describing it throws, handing
+		/// the exception on
+		/// </summary>
+		/// <param name="describe">Describes the part</param>
+		/// <param name="part">The part's name, like "food"</param>
+		/// <param name="caught">Takes up the exception when describing throws, like Caught</param>
+		/// <returns>The description, or the part's name and the exception's kind, ending in a line break</returns>
+		internal static string Described(Func<string> describe, string part, Action<Exception> caught)
+		{
+			try
+			{
+				return(describe());
+			}
+			catch (Exception exception)
+			{
+				caught(exception);
+				return(part + ": couldn't be described - " + exception.GetType().Name + "\n");
 			}
 		}
 
@@ -1129,7 +1177,7 @@ namespace VikingVillages
 			int part = 0;
 			long at = System.Diagnostics.Stopwatch.GetTimestamp();
 			parts[part++] = at - started;
-			PerfLog.Report();
+			Guarded(PerfLog.Report);
 			at = SnapshotPart(parts, ref part, at);
 			foreach (KeyValuePair<string, int> entry in exceptionRepeats)
 			{
@@ -1161,7 +1209,7 @@ namespace VikingVillages
 				if (life != null)
 				{
 					SnapshotClock.Switch(SnapshotClock.VikingSummaryRest);
-					string line = "Snapshot of " + life.LogName() + ": " + life.LogSnapshot();
+					string line = "Snapshot of " + life.LogName() + ": " + Described(life.LogSnapshot, "summary", Caught);
 					SnapshotClock.Switch(SnapshotClock.VikingWriting);
 					WriteInfo(line);
 					SnapshotClock.Switch(-1);
@@ -1169,24 +1217,33 @@ namespace VikingVillages
 			}
 			SnapshotClock.End();
 			at = SnapshotPart(parts, ref part, at);
-			string walksBack = VillageLife.DescribeCityReturns();
-			if (walksBack.Length > 0)
+			Guarded(() =>
 			{
-				WriteInfo("Snapshot of walks back: " + walksBack);
-			}
+				string walksBack = VillageLife.DescribeCityReturns();
+				if (walksBack.Length > 0)
+				{
+					WriteInfo("Snapshot of walks back: " + walksBack);
+				}
+			});
 			at = SnapshotPart(parts, ref part, at);
-			foreach (string line in VillageTravel.DescribeQueue())
+			Guarded(() =>
 			{
-				WriteInfo("Snapshot of travel: " + line);
-			}
+				foreach (string line in VillageTravel.DescribeQueue())
+				{
+					WriteInfo("Snapshot of travel: " + line);
+				}
+			});
 			at = SnapshotPart(parts, ref part, at);
-			string neighbors = NeighborNews.Describe();
-			if (neighbors.Length > 0)
+			Guarded(() =>
 			{
-				WriteInfo("Snapshot of neighbor news: " + neighbors);
-			}
+				string neighbors = NeighborNews.Describe();
+				if (neighbors.Length > 0)
+				{
+					WriteInfo("Snapshot of neighbor news: " + neighbors);
+				}
+			});
 			at = SnapshotPart(parts, ref part, at);
-			WriteTotals("so far");
+			Guarded(() => WriteTotals("so far"));
 			at = SnapshotPart(parts, ref part, at);
 			Flush();
 			at = SnapshotPart(parts, ref part, at);
@@ -1267,28 +1324,29 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes a village for the snapshot - its debug summary, its food, a city's work orders, its food and gold flows, its chests, the items lying around it and its
 		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm), each part
-		/// timed for the snapshot's timing line of its villages (see SnapshotClock)
+		/// timed for the snapshot's timing line of its villages (see SnapshotClock). A part that throws is written as one
+		/// that couldn't be described, leaving the rest (see Described)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The description, on one line, then a line for each field and pen</returns>
 		private static string DescribeVillage(Village village)
 		{
-			string farm = FarmDebug.DescribeFarm(village).TrimEnd('\n');
+			string farm = Described(() => FarmDebug.DescribeFarm(village), "fields and pens", Caught).TrimEnd('\n');
 			int was = SnapshotClock.Switch(SnapshotClock.VillageSummaryRest);
-			string summary = VillageDebug.Describe(village);
+			string summary = Described(() => VillageDebug.Describe(village), "summary", Caught);
 			SnapshotClock.Switch(SnapshotClock.VillageFood);
-			summary += VillageLife.DescribeFood(village);
-			summary += (village.IsCity() ? VillageLife.DescribePlan(village) + "\n" : "");
+			summary += Described(() => VillageLife.DescribeFood(village), "food", Caught);
+			summary += (village.IsCity() ? Described(() => VillageLife.DescribePlan(village) + "\n", "plan", Caught) : "");
 			SnapshotClock.Switch(SnapshotClock.VillageFoodFlow);
-			summary += FoodLedger.TakeSnapshot(village);
+			summary += Described(() => FoodLedger.TakeSnapshot(village), "food flow", Caught);
 			SnapshotClock.Switch(SnapshotClock.VillageGoldFlow);
-			summary += GoldLedger.TakeSnapshot(village);
+			summary += Described(() => GoldLedger.TakeSnapshot(village), "gold flow", Caught);
 			SnapshotClock.Switch(SnapshotClock.VillageChests);
-			summary += VillageLife.DescribeChests(village);
+			summary += Described(() => VillageLife.DescribeChests(village), "chests", Caught);
 			SnapshotClock.Switch(SnapshotClock.VillageLyingLoot);
-			summary += VillageLife.DescribeLyingLoot(village);
+			summary += Described(() => VillageLife.DescribeLyingLoot(village), "lying loot", Caught);
 			SnapshotClock.Switch(SnapshotClock.VillagePieces);
-			summary += PiecesIn(village);
+			summary += Described(() => PiecesIn(village), "pieces", Caught);
 			SnapshotClock.Switch(was);
 			return(Flatten(summary) + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
 		}

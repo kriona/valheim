@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
@@ -194,7 +195,8 @@ namespace VikingVillages
 		/// Writes what each village's food came in from and went out to over the day just ended, once a new game day
 		/// begins, then whether it kept itself fed (see FoodLedgerBook.DescribeSustain) with the meals its vikings went
 		/// without and the food it has now (see VillageLife.DescribeFood), and counts each village's net food, meals gone
-		/// without and verdict for it
+		/// without and verdict for it. Each day is written once, and a village whose lines throw costs only its own (see
+		/// TestLog.Caught)
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -211,6 +213,8 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int ended = day;
+			day = today;
 			Dictionary<Books, Village> loaded = new Dictionary<Books, Village>();
 			foreach (Village village in Village.Loaded())
 			{
@@ -222,18 +226,27 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Plugin.Log.LogInfo("Food flow on day " + day + " at " + found.Label + ": " + found.Day.Describe());
-				string stock = (loaded.TryGetValue(found, out Village village) ? TestLog.Flatten(VillageLife.DescribeFood(village)) : "not loaded");
-				Plugin.Log.LogInfo("Food day: " + found.Label + " on day " + day + " - " + found.Day.DescribeSustain() + " | meals gone without: " + found.Day.GoneWithout + " | food now: " + stock);
-				if (found.Day.GoneWithout > 0)
+				try
 				{
-					TestLog.Count("Meals gone without, by village and day", found.Label + ", day " + day, found.Day.GoneWithout);
+					Plugin.Log.LogInfo("Food flow on day " + ended + " at " + found.Label + ": " + found.Day.Describe());
+					string stock = (loaded.TryGetValue(found, out Village village) ? TestLog.Flatten(TestLog.Described(() => VillageLife.DescribeFood(village), "food", TestLog.Caught)) : "not loaded");
+					Plugin.Log.LogInfo("Food day: " + found.Label + " on day " + ended + " - " + found.Day.DescribeSustain() + " | meals gone without: " + found.Day.GoneWithout + " | food now: " + stock);
+					if (found.Day.GoneWithout > 0)
+					{
+						TestLog.Count("Meals gone without, by village and day", found.Label + ", day " + ended, found.Day.GoneWithout);
+					}
+					TestLog.Count("Food, net by village and day", found.Label + ", day " + ended, found.Day.Net(true));
+					TestLog.Count("Food days, by village and verdict", found.Label + ", " + found.Day.Verdict());
 				}
-				TestLog.Count("Food, net by village and day", found.Label + ", day " + day, found.Day.Net(true));
-				TestLog.Count("Food days, by village and verdict", found.Label + ", " + found.Day.Verdict());
-				found.Day.Clear();
+				catch (Exception exception)
+				{
+					TestLog.Caught(exception);
+				}
+				finally
+				{
+					found.Day.Clear();
+				}
 			}
-			day = today;
 		}
 
 		/// <summary>
