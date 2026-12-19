@@ -870,9 +870,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, a hit taking health from one of a village's noted pieces by a
-		/// monster, a player or anything else but a living viking, whose hits leave a village's pieces whole (see
-		/// VillagePieceHits) - who hit it and what it was after, the piece, the damage and the health before and after -
-		/// counting it by the piece's prefab and by who hit it
+		/// monster, a player or anything else but a living viking or a farm's livestock, whose hits leave a village's pieces
+		/// whole (see VillagePieceHits) - who hit it and what it was after, the piece, the damage and the health before and
+		/// after - counting it by the piece's prefab and by who hit it
 		/// </summary>
 		/// <param name="wear">The piece hit</param>
 		/// <param name="hit">The hit</param>
@@ -910,14 +910,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what a creature hitting a piece was after, for the log - the piece itself or another piece, for a
-		/// monster going for the pieces it breaks, or the creature its AI targets
+		/// monster going for the pieces it breaks, or the creature its AI targets. A creature with the game's trample damage
+		/// (see MovementDamage), like a lox, that hit it outside an attack trampled it, so how fast it was moving is
+		/// described instead, with the creature its AI targets after it
 		/// </summary>
 		/// <param name="attacker">Who hit the piece</param>
 		/// <param name="wear">The piece hit</param>
-		/// <returns>The description, like "its target" or "after Ulf at (4200, 37, 5333)"</returns>
+		/// <returns>The description, like "its target", "after Ulf at (4200, 37, 5333)" or "not attacking - moving at
+		/// 6.2 m/s"</returns>
 		private static string HitAim(Character attacker, WearNTear wear)
 		{
 			BaseAI ai = attacker.GetBaseAI();
+			if (!attacker.InAttack() && attacker.GetComponent<MovementDamage>() != null)
+			{
+				Character chased = ((ai != null) ? ai.GetTargetCreature() : null);
+				return(VillagePieceHits.Motion(attacker) + ((chased != null) ? ", after " + TestLog.Name(chased) : ""));
+			}
 			StaticTarget aimed = ((ai is MonsterAI monster) ? monster.GetStaticTarget() : null);
 			if (aimed != null)
 			{
