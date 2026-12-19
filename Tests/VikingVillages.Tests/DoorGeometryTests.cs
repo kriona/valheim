@@ -1163,6 +1163,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a way into a room through a gate is only taken from the pen's side by a viking standing in that
+		/// pen, like the gate onto a house's balcony upstairs, which a viking climbing up inside the house goes in by
+		/// another way
+		/// </summary>
+		/// <param name="frontPen">Whether the side the gate faces is the pen, the side behind it being the other way</param>
+		/// <param name="roomSide">The side of the gate the room is on</param>
+		/// <param name="inPen">Whether the viking stands in the pen</param>
+		/// <param name="expected">Whether the way in is left out</param>
+		[Theory]
+		[InlineData(true, -1, false, true)]
+		[InlineData(false, 1, false, true)]
+		[InlineData(true, -1, true, false)]
+		[InlineData(false, 1, true, false)]
+		[InlineData(true, 1, false, false)]
+		[InlineData(false, -1, false, false)]
+		public void EntersFromPenOnlyFromAPenItStandsIn(bool frontPen, int roomSide, bool inPen, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.EntersFromPen(frontPen, !frontPen, roomSide, inPen));
+		}
+
+		/// <summary>
+		/// Checks that a door that's no pen's gate is never left out for coming from a pen
+		/// </summary>
+		/// <param name="roomSide">The side of the door the room is on</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(-1)]
+		public void EntersFromPenNeverForADoorWithNoPen(int roomSide)
+		{
+			Assert.False(DoorGeometry.EntersFromPen(false, false, roomSide, false));
+		}
+
+		/// <summary>
 		/// Checks that only a doorway with room for a lane LaneSpacing to either side of its middle is wide - a pair of
 		/// wooden gates, but not a wooden door or a gate merely wide enough to keep right through
 		/// </summary>
