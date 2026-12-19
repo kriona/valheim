@@ -39,6 +39,13 @@ namespace DvergrWood
 		private const string PlanksChild = "high";
 
 		/// <summary>
+		/// How much shorter every other slat's planks are at the top and at the bottom, in meters - side by side on the
+		/// curve, a plank overlaps the next one near the pole, so with the same height their tops and bottoms would lie
+		/// in the same plane there and flicker
+		/// </summary>
+		private const float StaggerInset = 0.003f;
+
+		/// <summary>
 		/// How much taller a snow mesh's bounds are made, and how far up they're moved, as WearNTear.Awake does, so the
 		/// snow's lumps aren't culled
 		/// </summary>
@@ -239,7 +246,7 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Adds a copy of one of a wall's planks in one slat's place on the curve - a slat made as wide as its place on the
-		/// curve, or a cross board cut to the slat's width
+		/// curve, or a cross board cut to the slat's width - those of every other slat a little shorter (see StaggerInset)
 		/// </summary>
 		/// <param name="root">The wall</param>
 		/// <param name="look">The look the copy is added to</param>
@@ -260,6 +267,11 @@ namespace DvergrWood
 			int along = CurveLayout.AlongAxis(rotation);
 			float width = arc.Width(position.z, extents.z, side);
 			scale[along] = (slat ? (scale[along] * width / CurveLayout.SlatPitch) : width);
+			if (segment % 2 == 1)
+			{
+				int up = CurveLayout.UpAxis(rotation);
+				scale[up] = Mathf.Max(scale[up] - (2f * StaggerInset), 0.5f * scale[up]);
+			}
 			CurveLayout.Pose pose = CurveLayout.Compose(half, arc.Place(segment, position.y, position.z, side, mirror));
 			GameObject copy = Object.Instantiate(plank.gameObject, look, false);
 			copy.name = "curved " + plank.name;

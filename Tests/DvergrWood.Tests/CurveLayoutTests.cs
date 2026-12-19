@@ -166,7 +166,7 @@ namespace DvergrWood.Tests
 
 		/// <summary>
 		/// Checks the boxes of the game's wood wall - a slat 0.5m wide, 2m tall and 0.3m thick, and a cross board 2m long -
-		/// and which of each box's own axes runs along the wall
+		/// and which of each box's own axes runs along the wall and which up
 		/// </summary>
 		[Fact]
 		public void ReadsTheWallsBoxes()
@@ -175,10 +175,12 @@ namespace DvergrWood.Tests
 			Vector3 slatScale = new Vector3(0.3f, 0.5f, 2f);
 			AssertSame(new Vector3(0.25f, 1f, 0.15f), CurveLayout.HalfExtents(slat, slatScale));
 			Assert.Equal(1, CurveLayout.AlongAxis(slat));
+			Assert.Equal(2, CurveLayout.UpAxis(slat));
 			Quaternion board = new Quaternion(0.7071068f, 0f, -0.7071068f, 0f);
 			Vector3 boardExtents = CurveLayout.HalfExtents(board, new Vector3(0.13f, 0.181f, 2f));
 			Assert.Equal(1f, boardExtents.x, 4);
 			Assert.Equal(2, CurveLayout.AlongAxis(board));
+			Assert.Equal(1, CurveLayout.UpAxis(board));
 		}
 
 		/// <summary>

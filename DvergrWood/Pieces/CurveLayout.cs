@@ -295,5 +295,22 @@ namespace DvergrWood
 			}
 			return((y >= z) ? 1 : 2);
 		}
+
+		/// <summary>
+		/// Which of a box's own axes runs most nearly up
+		/// </summary>
+		/// <param name="rotation">The box's turn in the wall's space</param>
+		/// <returns>0, 1 or 2 for its x, y or z</returns>
+		public static int UpAxis(Quaternion rotation)
+		{
+			float x = Mathf.Abs((rotation * Vector3.right).y);
+			float y = Mathf.Abs((rotation * Vector3.up).y);
+			float z = Mathf.Abs((rotation * Vector3.forward).y);
+			if (x >= y && x >= z)
+			{
+				return(0);
+			}
+			return((y >= z) ? 1 : 2);
+		}
 	}
 }
