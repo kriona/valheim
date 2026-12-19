@@ -2589,6 +2589,12 @@ namespace VikingVillages
 					ai.m_targetCreature = other;
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
+				bool aroundLeaf = UpdateAroundGateLeaf(dt, ai.m_targetCreature);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: around a gate's leaf", partStart);
+				if (aroundLeaf)
+				{
+					return(true);
+				}
 				bool kiting = UpdateKite(dt, ai.m_targetCreature);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
 				if (kiting)
