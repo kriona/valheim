@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// A Dvergr sitting in a chair, faked by bending its bones, since the Dvergr's animations have no sitting - held on
 	/// the chair's seat with its animator kept standing still on the ground, and each frame, after the
 	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
-	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a weapon in hand - a rogue's
+	/// hanging down - or, in a Dvergr chair or stool, its feet flat on the floor - with its bones put back at the end of
+	/// the frame. A Dvergr with a weapon in hand - a rogue's
 	/// crossbow or a mage's staff - slings it on its back while it sits (see DvergrSheathe), and rests its hands on its
 	/// thighs. A Dvergr riding a saddled animal - a Dvergr traveler on its asksvin or valkyrie - sits its saddle the same
 	/// way, straddling it with its knees spread wide and its legs hanging down the animal's sides, the animal's colliders
@@ -50,6 +51,22 @@ namespace VikingVillages
 		private const float KneeSpread = 0.12f;
 
 		/// <summary>
+		/// How high its ankles and the fronts of its feet are above the ground standing, in meters at the Dvergr's own
+		/// size - the heights they're taken as when the ones measured as it sits down are outside the least and most
+		/// </summary>
+		private const float DefaultAnkleHeight = 0.1f;
+		private const float LeastAnkleHeight = 0.03f;
+		private const float MostAnkleHeight = 0.25f;
+		private const float DefaultFrontHeight = 0.03f;
+		private const float MostFrontHeight = 0.15f;
+
+		/// <summary>
+		/// How far past what its legs reach a floor is still looked for under a chair, in meters at the Dvergr's own size -
+		/// a floor any lower leaves its legs hanging
+		/// </summary>
+		private const float FloorSearchPast = 0.3f;
+
+		/// <summary>
 		/// How far from a ridden animal's middle the Dvergr stands as it gets off, at least, and how far past the animal's
 		/// side for one wider than that, in meters
 		/// </summary>
@@ -86,6 +103,17 @@ namespace VikingVillages
 		private Transform seat;
 		private float lift = DefaultLift;
 		private float back = DefaultBack;
+
+		/// <summary>
+		/// How high its ankles and the fronts of its feet are above the ground standing, in meters at its own size
+		/// </summary>
+		private float ankleHeight = DefaultAnkleHeight;
+		private float frontHeight = DefaultFrontHeight;
+
+		/// <summary>
+		/// Whether the seat is a Dvergr chair or stool, the only seats its feet are put on the floor in
+		/// </summary>
+		private bool dvergrSeat;
 
 		/// <summary>
 		/// How its legs bend (see ThighDrop and DvergrRideShape) - a chair's way or a saddle's
@@ -389,6 +417,7 @@ namespace VikingVillages
 			seat = point;
 			lift = hipLift;
 			back = hipBack;
+			dvergrSeat = ChairFeet.IsDvergrSeat(point);
 			Hold();
 			sheathe = DvergrSheathe.Of(character);
 			if (sheathe != null)
@@ -478,6 +507,7 @@ namespace VikingVillages
 			}
 			touched = new[] { thighs[0], shins[0], feet[0], thighs[1], shins[1], feet[1], arms[0], foreArms[0], hands[0], arms[1], foreArms[1], hands[1] };
 			savedRotations = new Quaternion[touched.Length];
+			MeasureFeet(dvergr.transform);
 			ai = dvergr.GetComponent<BaseAI>();
 			if (ai != null)
 			{
@@ -495,6 +525,31 @@ namespace VikingVillages
 				body.isKinematic = true;
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Measures how high the Dvergr's ankles and the fronts of its feet are above the ground standing, from its lower
+		/// foot as the animator has it before it sits, keeping the defaults for heights out of bounds
+		/// </summary>
+		/// <param name="root">The Dvergr's transform, on the ground</param>
+		private void MeasureFeet(Transform root)
+		{
+			float size = root.lossyScale.y;
+			if (size <= 0f)
+			{
+				return;
+			}
+			int lower = ((Vector3.Dot(feet[0].position - root.position, root.up) <= Vector3.Dot(feet[1].position - root.position, root.up)) ? 0 : 1);
+			float ankle = Vector3.Dot(feet[lower].position - root.position, root.up) / size;
+			float front = Vector3.Dot(fronts[lower].position - root.position, root.up) / size;
+			if (ankle >= LeastAnkleHeight && ankle <= MostAnkleHeight)
+			{
+				ankleHeight = ankle;
+			}
+			if (front >= 0f && front <= MostFrontHeight)
+			{
+				frontHeight = front;
+			}
 		}
 
 		/// <summary>
@@ -538,7 +593,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Holds the Dvergr on the seat, then bends it into a sitting pose over what the animator gave its bones this
-		/// frame - standing it up when its chair is gone or it's died
+		/// frame, its feet on the floor in a Dvergr chair or stool - standing it up when its chair is gone or it's died
 		/// </summary>
 		private void LateUpdate()
 		{
@@ -565,13 +620,48 @@ namespace VikingVillages
 				float side = ((i == 0) ? -1f : 1f);
 				DvergrSheathe.Turn(thighs[i], shins[i], (forward - up * thighDrop + right * (side * kneeSpread)).normalized);
 				DvergrSheathe.Turn(shins[i], feet[i], (-up + forward * shinReach).normalized);
-				DvergrSheathe.Turn(feet[i], fronts[i], (forward - up * footDrop).normalized);
+				if (mount != null || !dvergrSeat || !PlaceFoot(i, side, up, forward, right, size))
+				{
+					DvergrSheathe.Turn(feet[i], fronts[i], (forward - up * footDrop).normalized);
+				}
 				// With nothing in hand, the hands rest on the thighs, now they're bent
 				if (sheathe != null && sheathe.Slung)
 				{
 					RestHand(i, side, up, forward, right, size);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Puts a foot flat on the floor under a Dvergr chair or stool, reaching down for it or bending the knee up for it
+		/// (see LegPose) - a leg too short for the floor stretching toward it, and one over no floor it could reach left
+		/// hanging
+		/// </summary>
+		/// <param name="i">The side, 0 for the left and 1 for the right</param>
+		/// <param name="side">-1 for the left, 1 for the right</param>
+		/// <param name="up">The Dvergr's up</param>
+		/// <param name="forward">Its forward</param>
+		/// <param name="right">Its right</param>
+		/// <param name="size">Its size</param>
+		/// <returns>True when the leg is bent to the floor, false when it's left hanging</returns>
+		private bool PlaceFoot(int i, float side, Vector3 up, Vector3 forward, Vector3 right, float size)
+		{
+			Vector3 hip = thighs[i].position;
+			Vector3 knee = shins[i].position;
+			Vector3 ankle = feet[i].position;
+			float above = ankleHeight * size;
+			float reach = Vector3.Distance(hip, knee) + Vector3.Distance(knee, ankle);
+			float floor = ChairFeet.FindFloor(ankle, hip.y, hip.y - reach - above - FloorSearchPast * size, transform);
+			if (float.IsNegativeInfinity(floor))
+			{
+				return(false);
+			}
+			Vector3 pole = forward + up + right * (side * kneeSpread);
+			LegPose.FootToFloor(hip, knee, ankle, floor + above, pole, out Vector3 newKnee, out Vector3 newAnkle);
+			DvergrSheathe.Turn(thighs[i], shins[i], newKnee - hip);
+			DvergrSheathe.Turn(shins[i], feet[i], newAnkle - newKnee);
+			DvergrSheathe.Turn(feet[i], fronts[i], LegPose.FlatFoot(newAnkle, fronts[i].position, floor + frontHeight * size, forward));
+			return(true);
 		}
 
 		/// <summary>

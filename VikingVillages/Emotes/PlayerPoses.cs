@@ -162,7 +162,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a player their poses and the handshake they lead (see HandshakePose), when they don't have them yet
+		/// Gives a player their poses, the handshake they lead (see HandshakePose) and their feet kept on the floor in a
+		/// low chair (see ChairFeet), when they don't have them yet
 		/// </summary>
 		/// <param name="player">The player</param>
 		public static void AddTo(Player player)
@@ -179,6 +180,7 @@ namespace VikingVillages
 			{
 				player.gameObject.AddComponent<HandshakePose>();
 			}
+			ChairFeet.AddTo(player.gameObject);
 		}
 
 		/// <summary>
@@ -198,8 +200,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the poses and the handshake off every player loaded, stopping a yawn, stretch, handshake or kiss, and the
-		/// emotes out of the chat's list, for when the mod is turned off
+		/// Takes the poses, the handshake and the chair feet off every player loaded, stopping a yawn, stretch, handshake or
+		/// kiss, and the emotes out of the chat's list, for when the mod is turned off
 		/// </summary>
 		public static void RemoveFromLoaded()
 		{
@@ -214,6 +216,11 @@ namespace VikingVillages
 				if (handshake != null)
 				{
 					Destroy(handshake);
+				}
+				ChairFeet feet = ((player != null) ? player.GetComponent<ChairFeet>() : null);
+				if (feet != null)
+				{
+					Destroy(feet);
 				}
 			}
 			Chat chat = Chat.instance;
