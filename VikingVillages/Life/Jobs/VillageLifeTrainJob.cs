@@ -476,11 +476,12 @@ namespace VikingVillages
 			/// <summary>
 			/// Gets the wooden arrows the viking trains with until it has TrainArrows of them - first those in the
 			/// village's chests, nearest chest first, then crafting the rest at their station, the way it crafts any
-			/// arrows (see ArrowJob), once the station is free
+			/// arrows (see ArrowJob), once the station is free. Crafting that ends short of TrainArrows, as when it can't
+			/// get to the workbench, leaves it training with the arrows it has
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
-			/// <returns>True once it has enough arrows</returns>
+			/// <returns>True once it has enough arrows, or has some and crafted all it could</returns>
 			private bool CraftArrows(float dt, out bool gaveUp)
 			{
 				gaveUp = false;
@@ -522,9 +523,12 @@ namespace VikingVillages
 				craft.End();
 				craft = null;
 				crafted = true;
+				// A walk to the workbench given up ends with the crafting, so the walk to the dummy is judged on its own
+				bool unreached = life.moveFailed;
+				life.moveFailed = false;
 				if (life.TrainingArrows() <= 0)
 				{
-					gaveUp = Stop("it couldn't craft wooden arrows");
+					gaveUp = Stop(unreached ? "it couldn't get to the workbench" : "it couldn't craft wooden arrows");
 					return(false);
 				}
 				return(true);
