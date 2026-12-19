@@ -1339,11 +1339,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How the viking moved over the last TwitchWindow seconds, what moved it this update, and when its twitching is
-		/// next written to the log
+		/// How the viking moved over the last TwitchWindow seconds, what moved it this update and in its last whole
+		/// update, for what's logged between updates, like a fall or a burn, and when its twitching is next written to
+		/// the log
 		/// </summary>
 		private readonly Queue<MoveSample> moveSamples = new Queue<MoveSample>();
 		private string mover = "game AI";
+		private string lastMover = "game AI";
 		private float nextTwitchLog;
 
 		/// <summary>
@@ -2901,6 +2903,7 @@ namespace VikingVillages
 			{
 				moveSamples.Dequeue();
 			}
+			lastMover = mover;
 			mover = "game AI";
 			CountTwitches(out int starts, out int reversals);
 			if (starts < TwitchStarts && reversals < TwitchReversals)

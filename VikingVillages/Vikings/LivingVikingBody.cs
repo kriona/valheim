@@ -493,7 +493,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A fall the viking lands from, for the test log - how far it fell, where it left the ground and what it stood on
-		/// there, how long the game counted it in the air, and what it landed on
+		/// there, how long the game counted it in the air, and what it landed on, with what it was doing as it landed,
+		/// before the fall's hurt drops its job - its job, for the line and the totals, what last moved it, and whether it
+		/// was running and climbing a slope (see VillageLife.NoteLanding)
 		/// </summary>
 		public struct Fall
 		{
@@ -502,6 +504,11 @@ namespace VikingVillages
 			public Collider FromCollider;
 			public float AirTime;
 			public Collider LandedOn;
+			public string Job;
+			public string JobName;
+			public string Mover;
+			public bool Running;
+			public bool Climbing;
 		}
 
 		/// <summary>
@@ -552,7 +559,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Hurts the viking for a fall the way the game hurts a player - by the fall's height, less what its effects take
 		/// off it (see FallDamage) - through its armor (see VikingArmorPatch),
-		/// keeping the fall as LastFall, with what it landed on, for the test log's line about it (see TestLog.OnHit)
+		/// keeping the fall as LastFall, with what it landed on and what it was doing, for the test log's line about it
+		/// (see TestLog.OnHit)
 		/// </summary>
 		/// <param name="fall">The fall, from Falling as it touched the ground</param>
 		public void Land(Fall fall)
@@ -563,6 +571,12 @@ namespace VikingVillages
 				return;
 			}
 			fall.LandedOn = m_lastGroundCollider;
+			fall.Running = IsRunning();
+			// Noted before the hit, which drops its job for being hurt
+			if (TryGetComponent(out VillageLife life))
+			{
+				life.NoteLanding(ref fall);
+			}
 			LastFall = fall;
 			HitData hit = new HitData();
 			hit.m_damage.m_damage = damage;

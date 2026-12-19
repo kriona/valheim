@@ -805,7 +805,7 @@ namespace VikingVillages
 			{
 				skips.Add("on a road");
 			}
-			Plugin.Log.LogInfo("Burning: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") took " + damage.ToString("F1") + " fire damage from " + what + ", " + fire + " - the look for flames within " + radius.ToString("F2") + "m of its middle " + look + ", " + (escapingFlames ? "running out of them" : "not running out of them") + ", moved by " + mover + ((skips.Count > 0) ? ", " + string.Join(", ", skips) : "") + ", its AI last ran " + (Time.time - stillCheckedAt).ToString("F1") + "s ago and its motion " + (Time.time - motionAt).ToString("F1") + "s ago");
+			Plugin.Log.LogInfo("Burning: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") took " + damage.ToString("F1") + " fire damage from " + what + ", " + fire + " - the look for flames within " + radius.ToString("F2") + "m of its middle " + look + ", " + (escapingFlames ? "running out of them" : "not running out of them") + ", moved by " + lastMover + ((skips.Count > 0) ? ", " + string.Join(", ", skips) : "") + ", its AI last ran " + (Time.time - stillCheckedAt).ToString("F1") + "s ago and its motion " + (Time.time - motionAt).ToString("F1") + "s ago");
 		}
 
 		/// <summary>
@@ -824,7 +824,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes a fall that hurt the viking - how far it fell and how long it was in the air, where it left the ground
 		/// and what it stood on there, how far from there it landed and on what, the damage and its health, its job and
-		/// what moved it - and counts it by what it fell from and by its job
+		/// what moved it as it landed, and whether it was running and climbing a slope - and counts it by what it fell
+		/// from and by that job
 		/// </summary>
 		/// <param name="fall">The fall (see LivingVikingBody.LastFall)</param>
 		/// <param name="before">Its health before the fall's hit</param>
@@ -832,11 +833,25 @@ namespace VikingVillages
 		public void LogFall(LivingVikingBody.Fall fall, float before, float after)
 		{
 			TestLog.Count("Falls, by what they fell from", FallPiece(fall.FromCollider));
-			TestLog.Count("Falls, by job", LogJobName());
+			TestLog.Count("Falls, by job", fall.JobName ?? LogJobName());
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Fall: " + TestLog.Name(humanoid, "F1") + " fell " + fall.Height.ToString("F1") + "m after " + fall.AirTime.ToString("F1") + "s in the air, from " + Coords.Of(fall.From, "F1") + " on " + DescribeCollider(fall.FromCollider) + ", " + Utils.DistanceXZ(fall.From, transform.position).ToString("F1") + "m away, onto " + DescribeCollider(fall.LandedOn) + " - " + (before - after).ToString("F1") + " damage, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " - " + LogJob() + ", moved by " + mover);
+				Plugin.Log.LogInfo("Fall: " + TestLog.Name(humanoid, "F1") + " fell " + fall.Height.ToString("F1") + "m after " + fall.AirTime.ToString("F1") + "s in the air, from " + Coords.Of(fall.From, "F1") + " on " + DescribeCollider(fall.FromCollider) + ", " + Utils.DistanceXZ(fall.From, transform.position).ToString("F1") + "m away, onto " + DescribeCollider(fall.LandedOn) + " - " + (before - after).ToString("F1") + " damage, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " - " + (fall.Job ?? LogJob()) + ", moved by " + (fall.Mover ?? lastMover) + ", " + (fall.Running ? "running" : "not running") + ", " + (fall.Climbing ? "climbing a slope" : "not climbing a slope"));
 			}
+		}
+
+		/// <summary>
+		/// Notes on a fall what the viking was doing as it landed, before the fall's hit drops its job for being hurt -
+		/// its job, what last moved it and whether it was climbing a slope (see VikingCore.Climbing), for its line in the
+		/// test log (see LogFall)
+		/// </summary>
+		/// <param name="fall">The fall it's landing from</param>
+		public void NoteLanding(ref LivingVikingBody.Fall fall)
+		{
+			fall.Job = LogJob();
+			fall.JobName = LogJobName();
+			fall.Mover = lastMover;
+			fall.Climbing = (viking != null && viking.Climbing());
 		}
 
 		/// <summary>
