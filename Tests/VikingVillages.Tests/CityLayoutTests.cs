@@ -376,6 +376,70 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Cookhouse and the Bakery are laid out with no more than a road or lane and the gaps beside it
+		/// between them, still clear of the other buildings and facing a way in
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		[InlineData(99)]
+		public void KitchensSideBySide(int seed)
+		{
+			List<CityLayout.Building> buildings = Buildings();
+			for (int i = 0; i < 20; i++)
+			{
+				buildings.Add(new CityLayout.Building { Name = "House " + i, Half = new Vector2(5f + (i % 3) * 2f, 5f + (i % 2) * 2f) });
+			}
+			CityLayout.Plan plan = CityLayout.Lay(new Vector2(14f, 14f), buildings, Seeded(seed));
+			Assert.Empty(plan.Unplaced);
+			CityLayout.Placed bakery = plan.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == CityLayout.BakeryName);
+			CityLayout.Placed cookhouse = plan.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == CityLayout.CookhouseName);
+			Assert.True(CityLayout.Apart(bakery.Box, cookhouse.Box) <= CityLayout.GateRoadWidth + 2f * CityLayout.Gap + 0.01f, "The kitchens are " + CityLayout.Apart(bakery.Box, cookhouse.Box) + "m apart");
+			for (int i = 0; i < plan.Buildings.Count; i++)
+			{
+				for (int j = i + 1; j < plan.Buildings.Count; j++)
+				{
+					Assert.False(plan.Buildings[i].Box.Overlaps(plan.Buildings[j].Box.Grow(CityLayout.Gap - 0.01f)), plan.Buildings[i].Building.Name + " crowds " + plan.Buildings[j].Building.Name);
+				}
+			}
+			AssertFrontsFaceAWay(plan);
+		}
+
+		/// <summary>
+		/// Checks the ground between two boxes - none when they touch, along one axis when they're side by side, and
+		/// corner to corner when they're apart on both
+		/// </summary>
+		[Fact]
+		public void MeasuresGroundBetweenBoxes()
+		{
+			CityLayout.Box a = CityLayout.Box.Of(new Vector2(0f, 0f), new Vector2(2f, 2f));
+			Assert.Equal(0f, CityLayout.Apart(a, CityLayout.Box.Of(new Vector2(2f, 0f), new Vector2(4f, 2f))), 3);
+			Assert.Equal(3f, CityLayout.Apart(a, CityLayout.Box.Of(new Vector2(5f, 1f), new Vector2(6f, 4f))), 3);
+			Assert.Equal(5f, CityLayout.Apart(a, CityLayout.Box.Of(new Vector2(-6f, -7f), new Vector2(-3f, -4f))), 3);
+		}
+
+		/// <summary>
+		/// Checks that the second kitchen moves to just after the first, leaving the others in their order
+		/// </summary>
+		[Fact]
+		public void KitchensLaidOutInTurn()
+		{
+			List<CityLayout.Building> buildings = new List<CityLayout.Building>();
+			foreach (string name in new[] { "Jarl", "Cookhouse", "Hub", "Storage", "Bakery", "Shop" })
+			{
+				buildings.Add(new CityLayout.Building { Name = name });
+			}
+			CityLayout.KitchensInTurn(buildings);
+			Assert.Equal(new[] { "Jarl", "Cookhouse", "Bakery", "Hub", "Storage", "Shop" }, buildings.ConvertAll((CityLayout.Building building) => building.Name));
+			List<CityLayout.Building> one = new List<CityLayout.Building> { new CityLayout.Building { Name = "Hub" }, new CityLayout.Building { Name = "Bakery" } };
+			CityLayout.KitchensInTurn(one);
+			Assert.Equal("Bakery", one[1].Name);
+		}
+
+		/// <summary>
 		/// Checks that every building's front faces a way in - a road or lane Gap out from it, or the city's edge, where
 		/// the walls' ring road runs - and that each lane has a building beside it on its far side from the plaza
 		/// </summary>

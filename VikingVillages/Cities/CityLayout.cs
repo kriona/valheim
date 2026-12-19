@@ -19,7 +19,9 @@ namespace VikingVillages
 	/// row facing each road and a row behind it facing the lane. One tavern takes a corner
 	/// by the plaza ahead of the rest, then the other tavern and the barracks take the plots nearest the plaza along the
 	/// first two gates' roads, and once every building is laid out the Player House trades plots with the building
-	/// farthest from the barracks it can (see AwayFromBarracks). A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
+	/// farthest from the barracks it can (see AwayFromBarracks). Of the Cookhouse and the Bakery, the one laid out second
+	/// goes right after the first, at the plot that keeps the city smallest with the ground between them counting against
+	/// it (see KitchensInTurn). A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
 	/// the walls' ring road instead. A city is laid out several times, keeping the one reaching least far from the
 	/// plaza (see LaySmallest). The walls are laid around what this lays out (see CityWalls)
 	/// </remarks>
@@ -70,11 +72,23 @@ namespace VikingVillages
 		private const float ReachCost = 10f;
 
 		/// <summary>
+		/// How much a meter more ground between a building and the one it's to stand by counts against a plot, against a
+		/// meter farther its middle stands from the plaza's (see Place)
+		/// </summary>
+		private const float NearCost = 10f;
+
+		/// <summary>
 		/// How many gates a city has at least, and the most it can have, with each side past the first GateCount whose
 		/// ground is open getting one
 		/// </summary>
 		internal const int GateCount = 2;
 		internal const int MostGates = 4;
+
+		/// <summary>
+		/// The designs of the city's two kitchens, which the layout puts by each other (see KitchensInTurn)
+		/// </summary>
+		internal const string BakeryName = "Bakery";
+		internal const string CookhouseName = "Cookhouse";
 
 		/// <summary>
 		/// The four sides, by their index - north, east, south and west, as the directions out from the plaza
@@ -399,14 +413,21 @@ namespace VikingVillages
 				}
 			}
 			Shuffle(rest, pick);
+			KitchensInTurn(rest);
 			foreach (Building building in first)
 			{
 				Place(plan, building, frontages, taken, (Frontage frontage, float offset) => offset == 0f && !frontage.Lane);
 			}
 			PlaceByGates(plan, byGates, frontages, taken);
+			// The second kitchen is laid out by the first
+			Placed kitchen = null;
 			foreach (Building building in rest)
 			{
-				Place(plan, building, frontages, taken, null);
+				bool isKitchen = IsKitchen(building);
+				if (Place(plan, building, frontages, taken, null, (isKitchen ? kitchen : null)) && isKitchen)
+				{
+					kitchen = plan.Buildings[plan.Buildings.Count - 1];
+				}
 			}
 			AwayFromBarracks(plan, taken);
 			plan.Inside = plan.PlazaRoad;
@@ -475,7 +496,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Moves the Player House as far from the barracks as the plots laid out allow - swapping it with the building
 		/// going wherever there's room whose plot puts it farthest from the barracks, measured between their middles,
-		/// when each fits the other's plot - so the city takes the same plots it would have
+		/// when each fits the other's plot - so the city takes the same plots it would have. The kitchens keep their plots
+		/// by each other (see KitchensInTurn)
 		/// </summary>
 		/// <param name="plan">The layout, with every building laid out</param>
 		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
@@ -495,7 +517,7 @@ namespace VikingVillages
 			for (int i = 0; i < plan.Buildings.Count; i++)
 			{
 				Placed other = plan.Buildings[i];
-				if (other.Building.Kind != Kind.Building)
+				if (other.Building.Kind != Kind.Building || IsKitchen(other.Building))
 				{
 					continue;
 				}
@@ -520,6 +542,47 @@ namespace VikingVillages
 				plan.Buildings[house] = movedHouse;
 				plan.Buildings[swapWith] = movedOther;
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a building is one of the city's two kitchens, the Cookhouse or the Bakery
+		/// </summary>
+		/// <param name="building">The building</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsKitchen(Building building)
+		{
+			return(building.Kind == Kind.Building && (building.Name == BakeryName || building.Name == CookhouseName));
+		}
+
+		/// <summary>
+		/// Moves the second of the city's kitchens in a list of buildings to lay out to just after the first, so it's laid
+		/// out next and can take a plot by it (see Place)
+		/// </summary>
+		/// <param name="buildings">The buildings, in the order they're laid out, changed in place</param>
+		internal static void KitchensInTurn(List<Building> buildings)
+		{
+			int first = buildings.FindIndex(IsKitchen);
+			int second = ((first >= 0) ? buildings.FindIndex(first + 1, IsKitchen) : -1);
+			if (second < 0)
+			{
+				return;
+			}
+			Building kitchen = buildings[second];
+			buildings.RemoveAt(second);
+			buildings.Insert(first + 1, kitchen);
+		}
+
+		/// <summary>
+		/// Measures the ground between two boxes, from the nearest point of one to the nearest of the other
+		/// </summary>
+		/// <param name="a">One box</param>
+		/// <param name="b">The other</param>
+		/// <returns>The distance, in meters, or 0 when they touch or overlap</returns>
+		internal static float Apart(Box a, Box b)
+		{
+			float x = Mathf.Max(0f, Mathf.Max(a.Min.x - b.Max.x, b.Min.x - a.Max.x));
+			float y = Mathf.Max(0f, Mathf.Max(a.Min.y - b.Max.y, b.Min.y - a.Max.y));
+			return(Mathf.Sqrt(x * x + y * y));
 		}
 
 		/// <summary>
@@ -970,15 +1033,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Lays a building out at the free plot that keeps the city smallest - a corner by the plaza first, then along the
 		/// roads and lanes, reaching least far from the plaza along the grid lines and then nearest the plaza's middle
-		/// (see ReachCost) - among those a rule allows
+		/// (see ReachCost) - among those a rule allows, and when it's to stand by another building, with the ground
+		/// between them counting against a plot too (see NearCost)
 		/// </summary>
 		/// <param name="plan">The layout, added to</param>
 		/// <param name="building">The building</param>
 		/// <param name="frontages">The stretches of road edge</param>
 		/// <param name="taken">The ground the plaza's road and the roads take, grown by Gap</param>
 		/// <param name="allowed">Which plots it may take, by stretch and how far along it, or null for any</param>
+		/// <param name="near">The building it's to stand by, or null for none</param>
 		/// <returns>False when there's no room for it, when it's noted as left out</returns>
-		internal static bool Place(Plan plan, Building building, List<Frontage> frontages, List<Box> taken, System.Func<Frontage, float, bool> allowed)
+		internal static bool Place(Plan plan, Building building, List<Frontage> frontages, List<Box> taken, System.Func<Frontage, float, bool> allowed, Placed near = null)
 		{
 			Placed best = null;
 			float bestCost = float.MaxValue;
@@ -993,7 +1058,7 @@ namespace VikingVillages
 					}
 					Placed placed = At(building, frontage, offset);
 					// A corner by the plaza comes ahead of any plot along a road
-					float cost = (placed.AtCorner ? 0f : 100000f) + Farthest(placed.Box) * ReachCost + placed.Center.magnitude;
+					float cost = (placed.AtCorner ? 0f : 100000f) + Farthest(placed.Box) * ReachCost + placed.Center.magnitude + ((near != null) ? Apart(placed.Box, near.Box) * NearCost : 0f);
 					if (cost >= bestCost || !FacesItsRoad(placed, frontage, offset) || !Fits(placed, taken, plan))
 					{
 						continue;
