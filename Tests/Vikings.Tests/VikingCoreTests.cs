@@ -436,8 +436,8 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that heading up a steep enough slope is a climb, straight up it or at an angle, counting only the way
-		/// across the ground
+		/// Checks that heading up a steep enough slope is a climb, straight up it or at an angle, toward somewhere higher,
+		/// level or only a little lower
 		/// </summary>
 		/// <param name="x">The way the viking moves along x</param>
 		/// <param name="y">The way it moves along y</param>
@@ -446,13 +446,15 @@ namespace Kriona.Vikings.Tests
 		[InlineData(1f, 0f, 0f)]
 		[InlineData(1f, 0f, 1f)]
 		[InlineData(1f, 5f, 0f)]
+		[InlineData(1f, -0.2f, 0f)]
 		public void ClimbsHeadingUpASlope(float x, float y, float z)
 		{
 			Assert.True(VikingCore.IsClimbStep(SlopeUpX, new Vector3(x, y, z), true));
 		}
 
 		/// <summary>
-		/// Checks that heading down a slope, across it, mostly across it, or not moving isn't a climb
+		/// Checks that heading down a slope, across it, mostly across it, or not moving isn't a climb, nor is heading up
+		/// it toward somewhere well below, like up a stepladder's rail on the way down the stepladder
 		/// </summary>
 		/// <param name="x">The way the viking moves along x</param>
 		/// <param name="y">The way it moves along y</param>
@@ -463,6 +465,7 @@ namespace Kriona.Vikings.Tests
 		[InlineData(0.2f, 0f, 1f)]
 		[InlineData(0f, 0f, 0f)]
 		[InlineData(0f, 1f, 0f)]
+		[InlineData(1f, -1f, 0f)]
 		public void DoesntClimbOtherWays(float x, float y, float z)
 		{
 			Assert.False(VikingCore.IsClimbStep(SlopeUpX, new Vector3(x, y, z), true));

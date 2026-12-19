@@ -150,11 +150,14 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// How a PC viking runs up a slope it would only walk elsewhere - the least the ground has to slope, in
-		/// degrees, how straight up it has to be heading, as the share of its way that goes up the slope, and how long it
-		/// keeps running once it's no longer climbing, in seconds, so it doesn't slow down on a bump halfway up
+		/// degrees, how straight up it has to be heading, as the share of its way that goes up the slope, how far down the
+		/// way it's going can lead and still be a climb, as the share of its way that goes down, so a slope it brushes on
+		/// its way down, like a stepladder's rail, isn't run up, and how long it keeps running once it's no longer
+		/// climbing, in seconds, so it doesn't slow down on a bump halfway up
 		/// </summary>
 		private const float ClimbAngle = 20f;
 		private const float ClimbHeading = 0.3f;
+		private const float ClimbDrop = 0.3f;
 		private const float ClimbHold = 1f;
 
 		/// <summary>

@@ -10,8 +10,8 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Has a living viking walk while there's no danger and it's at home, and move at its full pace once
 		/// there's danger - when it's alerted, has a target, or was hurt in the last few seconds - or it's away from its
-		/// village's core or on the road to a village, or it's climbing a slope or taking a run-up to a fence, so it
-		/// makes it over
+		/// village's core or on the road to a village, or it's climbing a slope on its way up (see Climbing) or taking a
+		/// run-up to a fence, so it makes it over
 		/// </summary>
 		/// <remarks>
 		/// A creature moves at its jog whenever it isn't running, which for a viking built from the player is a quick
@@ -66,8 +66,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether a PC viking is climbing a slope - on ground sloping at least ClimbAngle and heading up it -
-		/// or was within the last ClimbHold seconds
+		/// Checks whether a PC viking is climbing a slope - on ground sloping at least ClimbAngle and heading up it,
+		/// with the way it's going not leading down (see IsClimbStep) - or was within the last ClimbHold seconds
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool Climbing()
@@ -81,10 +81,11 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks whether a step is a climb - on the ground, which slopes at least ClimbAngle, heading up it at least
-		/// ClimbHeading of the way
+		/// ClimbHeading of the way, with the way it's going leading down no more than ClimbDrop of it
 		/// </summary>
 		/// <param name="normal">The ground's normal</param>
-		/// <param name="moveDir">Which way the viking is moving, where only its way across the ground counts</param>
+		/// <param name="moveDir">Which way the viking is moving - its way across the ground against the slope, and its
+		/// height, which BaseAI.MoveTowards keeps from the way toward where it's going, against ClimbDrop</param>
 		/// <param name="onGround">Whether it's on the ground</param>
 		/// <returns>True when it is</returns>
 		internal static bool IsClimbStep(Vector3 normal, Vector3 moveDir, bool onGround)
@@ -93,7 +94,7 @@ namespace Kriona.Vikings
 			heading.y = 0f;
 			Vector3 downhill = new Vector3(normal.x, 0f, normal.z);
 			bool sloped = (onGround && Vector3.Angle(normal, Vector3.up) >= ClimbAngle);
-			return(sloped && heading.sqrMagnitude > 0.01f && downhill.sqrMagnitude > 0.0001f && Vector3.Dot(heading.normalized, downhill.normalized) <= -ClimbHeading);
+			return(sloped && heading.sqrMagnitude > 0.01f && downhill.sqrMagnitude > 0.0001f && Vector3.Dot(heading.normalized, downhill.normalized) <= -ClimbHeading && moveDir.y >= -ClimbDrop);
 		}
 
 		/// <summary>
