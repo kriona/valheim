@@ -1066,6 +1066,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a target seen from inside a farmhouse's shut door is only walked to from outside when the path
+		/// from inside ends behind the low wall and the one from outside ends by it - as for the beehive behind the
+		/// north Farmhouse in Plains-22 - and not when the path from inside reaches it, as for a chest in the room
+		/// against that wall, or when neither path does
+		/// </summary>
+		[Fact]
+		public void TargetIsOnlyReachedFromOutsideWhenTheInsidePathFallsShort()
+		{
+			Vector3 hive = new Vector3(4110.3f, 48.8f, 4806.3f);
+			Vector3 behindWall = new Vector3(4110.3f, 48.6f, 4795.8f);
+			Vector3 byHive = new Vector3(4109.5f, 48.6f, 4805.4f);
+			Assert.True(DoorGeometry.ReachedOnlyFromOutside(behindWall, byHive, hive));
+			Vector3 chest = new Vector3(4110.3f, 49.1f, 4796.8f);
+			Vector3 outsideWall = new Vector3(4110.3f, 48.6f, 4798.2f);
+			Assert.False(DoorGeometry.ReachedOnlyFromOutside(behindWall, outsideWall, chest));
+			Vector3 farOff = new Vector3(4104.0f, 47.6f, 4798.7f);
+			Assert.False(DoorGeometry.ReachedOnlyFromOutside(behindWall, farOff, hive));
+			Assert.False(DoorGeometry.ReachedOnlyFromOutside(byHive, byHive, hive));
+		}
+
+		/// <summary>
 		/// Checks that a door's doorway middle is found halfway between the ends of its snap points along its width, from
 		/// the game's doors' own snap points - in the middle for the wooden door, the iron gate and both gates, though the
 		/// gates have more snap points at one end than the other, and a meter along from the ashwood door's position,
