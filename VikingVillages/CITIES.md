@@ -498,7 +498,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 2 chests of onion seeds - starts with 2 stacks
   - 2 chests of barley - starts with 2 stacks
   - 2 chests of flax - starts with 1 stack
-  - 1 chest of tools and things passing through: a butcher knife, 3 cultivators (the Farmer's, the Farm Guard's and a spare for the Weaver), 2 scythes (the Farmer's and the Weaver's), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
+  - 1 chest of tools and things passing through: a butcher knife, 4 cultivators (the Farmer's, the Farm Guard's, and two for the Weaver's flax and Vikings farming for the day), 2 scythes (the Farmer's and the Weaver's), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
 - ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
 
 ### Maintenance Worker
@@ -553,7 +553,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
 - Work:
   - Craft arrows
   - Stock tools
-  - ✅Make the farm tools the Farmhouses are short of - 2 scythes, 3 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
+  - ✅Make the farm tools the Farmhouses are short of - 2 scythes, 4 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
@@ -589,7 +589,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
 - Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
-- ✅Keeps the Farmhouse's spare cultivator in their pack through their work time, and puts it back when it ends. They take a scythe from the Farmhouse each time they harvest the flax, and put it back after (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- ✅Takes a scythe and a cultivator from the Farmhouse each time they tend the flax, and puts them back after (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:

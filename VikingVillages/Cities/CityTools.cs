@@ -12,10 +12,11 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How many of each farm tool a Farmhouse keeps - a scythe for its Farmer and one for the Weaver, and a cultivator
-		/// for its Farmer, one for its Farm Guard and a spare for the Weaver
+		/// for its Farmer and one for its Farm Guard, with the rest for the Weaver's flax and for vikings farming for the
+		/// day
 		/// </summary>
 		internal const int ScythesPerFarm = 2;
-		internal const int CultivatorsPerFarm = 3;
+		internal const int CultivatorsPerFarm = 4;
 		internal const int KnivesPerFarm = 1;
 
 		/// <summary>
@@ -45,9 +46,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a profession keeps a farm tool in its pack through its workday rather than putting it back
-		/// after each job in the fields - the Farmer its cultivator and scythe, and the Farm Guard and the Weaver a
-		/// cultivator. The Weaver harvests only the flax, now and then, so it takes a scythe from the Farmhouse for each
-		/// harvest and puts it back after
+		/// after each job in the fields - the Farmer its cultivator and scythe, and the Farm Guard a cultivator. The Weaver
+		/// tends only the flax, now and then, so it takes what it needs from the Farmhouse for each round in the fields
+		/// and puts it back after
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="prefab">The tool's prefab name</param>
@@ -59,7 +60,6 @@ namespace VikingVillages
 				case CityProfessions.Profession.Farmer:
 					return(prefab == VillageLife.CultivatorPrefab || prefab == VillageLife.ScythePrefab);
 				case CityProfessions.Profession.FarmGuard:
-				case CityProfessions.Profession.Weaver:
 					return(prefab == VillageLife.CultivatorPrefab);
 			}
 			return(false);
@@ -68,15 +68,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a profession leaves the chests' tools of a kind to the Farmers and Farm Guards short of one (see
 		/// LeftToKeepers) - a cultivator, for every profession that doesn't keep one through its workday, like a viking
-		/// farming for the day. The Farmers and Farm Guards keep the cultivators all day, so one taken for a job of a
-		/// day's farming leaves a Farmer with none to plant with
+		/// farming for the day, but the Weaver, whose flax is its own work. The Farmers and Farm Guards keep the
+		/// cultivators all day, so one taken for a job of a day's farming leaves a Farmer with none to plant with
 		/// </summary>
 		/// <param name="profession">The viking's own profession</param>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <returns>True when it does</returns>
 		internal static bool HeldBackFor(CityProfessions.Profession profession, string prefab)
 		{
-			return(prefab == VillageLife.CultivatorPrefab && !Keeps(profession, prefab));
+			return(prefab == VillageLife.CultivatorPrefab && !Keeps(profession, prefab) && profession != CityProfessions.Profession.Weaver);
 		}
 
 		/// <summary>

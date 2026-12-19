@@ -998,8 +998,8 @@ namespace VikingVillages
 		/// cultivator down. A cultivator or scythe that breaks is repaired at the forge before it works on, and it plants
 		/// nothing while every cultivator is broken and no station can repair one, and harvests by hand while every
 		/// scythe is. What it harvests is put away as loot once the planting is done or its pack is full - it repairs its
-		/// tools at the forge, then puts them and what's left back in a chest, all but the tools a city's Farmer, Farm
-		/// Guard or Weaver keeps through its workday (see CityTools.Keeps)
+		/// tools at the forge, then puts them and what's left back in a chest, all but the tools a city's Farmer or Farm
+		/// Guard keeps through its workday (see CityTools.Keeps)
 		/// </summary>
 		private class FarmJob : Job
 		{

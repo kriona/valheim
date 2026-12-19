@@ -15,7 +15,7 @@ namespace VikingVillages.Tests
 		public void KeepsEachToolPerFarm()
 		{
 			Assert.Equal(2, CityTools.PerFarm(VillageLife.ScythePrefab));
-			Assert.Equal(3, CityTools.PerFarm(VillageLife.CultivatorPrefab));
+			Assert.Equal(4, CityTools.PerFarm(VillageLife.CultivatorPrefab));
 			Assert.Equal(1, CityTools.PerFarm(VillageLife.ButcherKnifePrefab));
 			Assert.Equal(0, CityTools.PerFarm("Hammer"));
 		}
@@ -30,21 +30,21 @@ namespace VikingVillages.Tests
 			Dictionary<string, int> held = new Dictionary<string, int>
 			{
 				{ VillageLife.ScythePrefab, 3 },
-				{ VillageLife.CultivatorPrefab, 6 }
+				{ VillageLife.CultivatorPrefab, 8 }
 			};
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(held, 2));
 			held[VillageLife.ScythePrefab] = 4;
-			held[VillageLife.CultivatorPrefab] = 5;
+			held[VillageLife.CultivatorPrefab] = 7;
 			held[VillageLife.ButcherKnifePrefab] = 2;
 			Assert.Equal(new List<string> { VillageLife.CultivatorPrefab }, CityTools.Short(held, 2));
-			held[VillageLife.CultivatorPrefab] = 6;
+			held[VillageLife.CultivatorPrefab] = 8;
 			Assert.Empty(CityTools.Short(held, 2));
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(new Dictionary<string, int>(), 1));
 		}
 
 		/// <summary>
 		/// Checks which farm tools each profession keeps through its workday - the Farmer a cultivator and a scythe, the
-		/// Farm Guard and the Weaver a cultivator, and no one the butcher knife or anything else
+		/// Farm Guard a cultivator, and no one else any tool, the Weaver included
 		/// </summary>
 		[Fact]
 		public void KeepsToolsByProfession()
@@ -53,13 +53,13 @@ namespace VikingVillages.Tests
 			Assert.True(CityTools.Keeps(CityProfessions.Profession.Farmer, VillageLife.ScythePrefab));
 			Assert.True(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.ScythePrefab));
-			Assert.True(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
+			Assert.False(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.ScythePrefab));
 			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
 			{
 				Assert.False(CityTools.Keeps(profession, VillageLife.ButcherKnifePrefab));
 				Assert.False(CityTools.Keeps(profession, "Hammer"));
-				if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard && profession != CityProfessions.Profession.Weaver)
+				if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard)
 				{
 					Assert.False(CityTools.Keeps(profession, VillageLife.CultivatorPrefab));
 					Assert.False(CityTools.Keeps(profession, VillageLife.ScythePrefab));
@@ -88,7 +88,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that only a profession that doesn't keep a cultivator leaves the chests' cultivators to the Farmers and
-		/// Farm Guards, and that no other tool is held back
+		/// Farm Guards, the Weaver taking one for its flax all the same, and that no other tool is held back
 		/// </summary>
 		[Fact]
 		public void HoldsBackCultivatorsFromThoseWhoDontKeepThem()
