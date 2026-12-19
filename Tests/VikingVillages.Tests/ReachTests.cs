@@ -200,47 +200,91 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the side aim lies straight out from the eyes, at the height of the collider's middle
+		/// Checks that a viking in front of a chest and off toward one end has the chest's front facing it first and the
+		/// end second, whatever the height of its eyes
 		/// </summary>
 		[Fact]
-		public void SideTargetIsLevelWithTheMiddle()
+		public void FacingSidesPutTheFrontFirstThenTheEnd()
 		{
-			Vector3 target = VillageLife.SideTarget(new Vector3(4050.6f, 46.2f, 4738f), new Vector3(4051.6f, 45.06f, 4739.3f));
-			Assert.Equal(4050.6f, target.x, 4);
-			Assert.Equal(45.06f, target.y, 4);
-			Assert.Equal(4738f, target.z, 4);
+			int count = VillageLife.FacingSides(Vector3.right, Vector3.forward, new Vector3(1f, 1.34f, 1.18f), out Vector3 first, out Vector3 second);
+			Assert.Equal(2, count);
+			AssertSame(Vector3.forward, first);
+			AssertSame(Vector3.right, second);
 		}
 
 		/// <summary>
-		/// Checks that where the Smith stopped by the Plains Smithy's black metal chest under a shelf and another chest,
-		/// the ray to the chest's middle passes over the shelf's front edge, and the ray to the middle of the chest's
-		/// side facing it passes under it
+		/// Checks that a viking straight in front of a chest has only its front facing it
 		/// </summary>
 		[Fact]
-		public void SideAimPassesUnderTheShelfOverAChest()
+		public void FacingSidesFromStraightInFrontAreTheFrontAlone()
 		{
-			Vector3 eye = new Vector3(4050.6f, 44.6f + 1.6f, 4738f);
-			Vector3 middle = new Vector3(4051.6f, 45.06f, 4739.3f);
-			const float shelfFront = 4738.61f;
-			const float shelfBottom = 45.45f;
-			// The chest's collider is 1.68m wide and 1.24m deep at its middle's height
-			Vector3 target = VillageLife.SideTarget(eye, middle);
-			Vector3 side = new Vector3(Mathf.Clamp(target.x, middle.x - 0.84f, middle.x + 0.84f), target.y, middle.z - 0.62f);
-			Assert.True(HeightAt(eye, middle, shelfFront) > shelfBottom);
-			Assert.True(HeightAt(eye, side, shelfFront) < shelfBottom);
+			int count = VillageLife.FacingSides(Vector3.right, Vector3.forward, new Vector3(0f, 1.3f, 1.1f), out Vector3 first, out Vector3 _);
+			Assert.Equal(1, count);
+			AssertSame(Vector3.forward, first);
 		}
 
 		/// <summary>
-		/// Finds how high a ray between two points is where it crosses a line of z
+		/// Checks that the sides facing a viking follow the way the collider is turned - its back and its right, for a
+		/// collider turned a quarter to the right with the viking mostly behind it
+		/// </summary>
+		[Fact]
+		public void FacingSidesFollowTheCollidersTurn()
+		{
+			int count = VillageLife.FacingSides(Vector3.back, Vector3.right, new Vector3(-1.2f, 0.5f, -0.3f), out Vector3 first, out Vector3 second);
+			Assert.Equal(2, count);
+			AssertSame(Vector3.left, first);
+			AssertSame(Vector3.back, second);
+		}
+
+		/// <summary>
+		/// Checks that where the vikings stopped by the Plains Smithy's lower black metal chest - 1m toward its end and
+		/// 1.2m out from its middle, past the end of the alcove it stands in - the ray to the middle of its front passes
+		/// between the alcove's half walls and under the shelf the upper chest stands on, while the ray to the corner of
+		/// its front nearest them meets the end of a half wall. Measured from the lower chest's middle along its length,
+		/// its base and out its front, with the game's eyes 1.808m above the feet
+		/// </summary>
+		[Fact]
+		public void SmithyChestFrontMiddleIsSeenPastTheAlcovesWall()
+		{
+			Vector3 eye = new Vector3(1f, 1.808f, 1.2f);
+			Vector3 middle = new Vector3(0.002f, 0.464f, 0.02f);
+			const float alcoveFront = 0.694f;
+			const float wallInside = 0.88f;
+			const float shelfBottom = 0.893f;
+			int count = VillageLife.FacingSides(Vector3.right, Vector3.forward, eye - middle, out Vector3 first, out Vector3 _);
+			Assert.Equal(2, count);
+			AssertSame(Vector3.forward, first);
+			Vector3 frontMiddle = VillageLife.AimPoint(new Vector3(0.002f, 0.464f, 0.613f), middle, VillageLife.AimInset);
+			Vector3 past = PointAt(eye, frontMiddle, alcoveFront);
+			Assert.True(Mathf.Abs(past.x) < wallInside);
+			Assert.True(past.y < shelfBottom);
+			Vector3 corner = new Vector3(0.887f, 0.333f, 0.614f);
+			Assert.True(PointAt(eye, corner, alcoveFront).x >= wallInside);
+		}
+
+		/// <summary>
+		/// Checks that a side found is the one expected
+		/// </summary>
+		/// <param name="expected">The side expected</param>
+		/// <param name="actual">The side found</param>
+		private static void AssertSame(Vector3 expected, Vector3 actual)
+		{
+			Assert.Equal(expected.x, actual.x, 4);
+			Assert.Equal(expected.y, actual.y, 4);
+			Assert.Equal(expected.z, actual.z, 4);
+		}
+
+		/// <summary>
+		/// Finds where a ray between two points crosses a line of z
 		/// </summary>
 		/// <param name="from">Where the ray starts</param>
 		/// <param name="to">Where it ends</param>
 		/// <param name="z">The z it crosses</param>
-		/// <returns>The height there</returns>
-		private static float HeightAt(Vector3 from, Vector3 to, float z)
+		/// <returns>The point there</returns>
+		private static Vector3 PointAt(Vector3 from, Vector3 to, float z)
 		{
 			float along = (z - from.z) / (to.z - from.z);
-			return(from.y + (to.y - from.y) * along);
+			return(from + (to - from) * along);
 		}
 	}
 }

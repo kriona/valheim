@@ -107,9 +107,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking reaches something to use it from where it stands, the way Player.FindHoverObject
 		/// lets a player - the nearest point of its colliders within InteractReach of the viking's eyes, and a ray from
-		/// the eyes toward that point, or else toward the middle of the thing, or else toward the middle of the side of
-		/// its nearest collider facing the viking, meeting the thing before anything else on the game's interact layers
-		/// but the characters'. Kept for the frame
+		/// the eyes toward that point, or else toward the middle of the thing, or else toward the middle of each side of
+		/// its nearest collider facing the viking (see SideRaysReach), meeting the thing before anything else on the
+		/// game's interact layers but the characters'. Kept for the frame
 		/// </summary>
 		/// <param name="thing">The thing</param>
 		/// <returns>True when it reaches it</returns>
@@ -368,9 +368,10 @@ namespace VikingVillages
 				reachBlocker = null;
 				return(true);
 			}
-			// The side facing the viking at its middle's height is where a player looks at a chest whose top lies under
-			// a shelf or another chest, which both rays above pass over from close by
-			if (nearestCollider != null && RayReaches(eye, AimPoint(ClosestPointOn(nearestCollider, SideTarget(eye, nearestMiddle)), nearestMiddle, AimInset), owner))
+			// The middle of a side facing the viking is where a player looks at a chest whose top lies under a shelf or
+			// another chest, which both rays above pass over from close by. The middle stays in sight of a viking off to
+			// one end of the chest, where a wall closing in that end hides the corner nearest it
+			if (nearestCollider != null && SideRaysReach(eye, nearestCollider, nearestMiddle, owner))
 			{
 				reachBlocker = null;
 				return(true);
@@ -393,15 +394,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the point whose nearest point on a collider is the middle of its side facing the viking - straight out
-		/// from the viking's eyes, at the height of the collider's middle
+		/// Casts a ray from the viking's eyes to the middle of each side of a collider that faces it (see FacingSides), at
+		/// the height of the collider's middle, and checks whether one meets the thing first. Each side's middle is found
+		/// by a ray in from outside it, which lands at that height even on a side that leans back, like a chest's front
 		/// </summary>
 		/// <param name="eye">Where the viking's eyes are</param>
+		/// <param name="collider">The collider</param>
 		/// <param name="middle">The collider's middle</param>
-		/// <returns>The point</returns>
-		internal static Vector3 SideTarget(Vector3 eye, Vector3 middle)
+		/// <param name="owner">The transform the thing's colliders lie under</param>
+		/// <returns>True when a ray reaches the thing</returns>
+		private bool SideRaysReach(Vector3 eye, Collider collider, Vector3 middle, Transform owner)
 		{
-			return(new Vector3(eye.x, middle.y, eye.z));
+			Transform turn = collider.transform;
+			int count = FacingSides(turn.right, turn.forward, eye - middle, out Vector3 first, out Vector3 second);
+			float far = collider.bounds.extents.magnitude + 1f;
+			for (int i = 0; i < count; i++)
+			{
+				Vector3 side = ((i == 0) ? first : second);
+				if (collider.Raycast(new Ray(middle + side * far, -side), out RaycastHit hit, far) && RayReaches(eye, AimPoint(hit.point, middle, AimInset), owner))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds the sides of a collider that face the viking - of its right, left, front and back, seen from above, those
+		/// the way from its middle to the viking leans toward, the one it leans toward more first
+		/// </summary>
+		/// <param name="right">The collider's right</param>
+		/// <param name="forward">The collider's forward</param>
+		/// <param name="toward">The way from the collider's middle to the viking's eyes</param>
+		/// <param name="first">Given the side the way leans toward more, level and of length 1</param>
+		/// <param name="second">Given the other side it leans toward, when there is one</param>
+		/// <returns>How many sides face the viking - 0, 1 or 2</returns>
+		internal static int FacingSides(Vector3 right, Vector3 forward, Vector3 toward, out Vector3 first, out Vector3 second)
+		{
+			first = Vector3.zero;
+			second = Vector3.zero;
+			right.y = 0f;
+			forward.y = 0f;
+			toward.y = 0f;
+			if (right.sqrMagnitude < 0.0001f || forward.sqrMagnitude < 0.0001f)
+			{
+				return(0);
+			}
+			right.Normalize();
+			forward.Normalize();
+			float across = Vector3.Dot(toward, right);
+			float ahead = Vector3.Dot(toward, forward);
+			Vector3 end = ((across >= 0f) ? right : -right);
+			Vector3 front = ((ahead >= 0f) ? forward : -forward);
+			across = Mathf.Abs(across);
+			ahead = Mathf.Abs(ahead);
+			if (across <= 0f && ahead <= 0f)
+			{
+				return(0);
+			}
+			first = ((ahead >= across) ? front : end);
+			if (across <= 0f || ahead <= 0f)
+			{
+				return(1);
+			}
+			second = ((ahead >= across) ? end : front);
+			return(2);
 		}
 
 		/// <summary>
