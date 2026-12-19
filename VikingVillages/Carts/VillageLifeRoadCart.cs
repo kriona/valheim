@@ -422,7 +422,7 @@ namespace VikingVillages
 				return(false);
 			}
 			ZDO zdo = chest.m_nview.GetZDO();
-			return(Utils.DistanceXZ(chest.transform.position, middle) <= DisbandLootReach && !Avoided(zdo.m_uid) && !HeldByPlayer(chest) && zdo.GetInt(ZDOVars.s_inUse) == 0 && !chest.IsInUse());
+			return(Utils.DistanceXZ(chest.transform.position, middle) <= DisbandLootReach && !Avoided(zdo.m_uid) && !OpenByOther(chest));
 		}
 
 		/// <summary>

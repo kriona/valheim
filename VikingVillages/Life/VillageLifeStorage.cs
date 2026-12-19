@@ -142,20 +142,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether another viking or a player has a chest open - marked in use by anyone but this viking, or held
-		/// by a player standing at it (see HeldByPlayer)
+		/// Checks whether a player or another game has a chest open - marked in use by anyone but this viking and the
+		/// other vikings this game runs (see OpenByOtherFor), or held by a player standing at it (see HeldByPlayer)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when they have</returns>
 		private bool OpenByOther(Container chest)
 		{
-			if (HeldByPlayer(chest))
+			bool inUse = (chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse());
+			bool sharedHere = (inUse && chest != openChest && chest.m_nview.IsOwner() && OpenByVikingHere(chest));
+			return(OpenByOtherFor(HeldByPlayer(chest), inUse, chest == openChest, sharedHere));
+		}
+
+		/// <summary>
+		/// Works out whether a chest is open to a viking - vikings run by the same game share a chest it owns, since they
+		/// all change the one copy of it and every change is saved as it's made, while a player or another game having it
+		/// open keeps them out, as changes made anywhere but the chest's owner are lost
+		/// </summary>
+		/// <param name="heldByPlayer">Whether a player of another game stands at it while their game owns it</param>
+		/// <param name="inUse">Whether it's marked in use</param>
+		/// <param name="openedByThis">Whether this viking has it open</param>
+		/// <param name="sharedHere">Whether this game owns it and another viking it runs has it open</param>
+		/// <returns>True when someone else has it open</returns>
+		internal static bool OpenByOtherFor(bool heldByPlayer, bool inUse, bool openedByThis, bool sharedHere)
+		{
+			if (heldByPlayer)
 			{
 				return(true);
 			}
-			// The chest this viking has open for itself is in use only by it
-			bool inUse = (chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse());
-			return(inUse && chest != openChest);
+			return(inUse && !openedByThis && !sharedHere);
+		}
+
+		/// <summary>
+		/// Checks whether any viking this game runs has a chest open (see ShowChestOpen) - a viking's life runs only on
+		/// the game that owns it, so only those have a chest open
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when one has</returns>
+		private static bool OpenByVikingHere(Container chest)
+		{
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.openChest == chest)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -263,6 +296,70 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// How far from the chest that keeps an item a stop-gap chest for it may stand, in meters (see StopGapChestFor) -
+		/// far enough for any of a building's chests, and short of the same building on another farm
+		/// </summary>
+		private const float StopGapReach = 15f;
+
+		/// <summary>
+		/// Finds a chest of a city's to put an item in for now while a player or another game has the chest that keeps it
+		/// open - the nearest of the viking's usable chests in the same building, whatever it keeps, with room for any of
+		/// it. The Maintenance Worker's Sort the Chests, or a Farmer at the end of their shift in a Farmhouse, carries it
+		/// on to the chest that keeps it (see FindSortWork)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="keeper">The busy chest that keeps it</param>
+		/// <returns>The chest, or null outside a city or when no chest of the building has room</returns>
+		private Container StopGapChestFor(ItemDrop.ItemData item, Container keeper)
+		{
+			string building = BuildingOfRole(CityChests.RoleNameOf(keeper));
+			if (building == null)
+			{
+				return(null);
+			}
+			bool anywhere = PutsAnywhere();
+			Container best = null;
+			float bestDistance = float.MaxValue;
+			foreach (Container chest in UsableChests())
+			{
+				if (chest == keeper || BuildingOfRole(CityChests.RoleNameOf(chest)) != building || CityChests.KeepsOf(chest) == null || Vector3.Distance(chest.transform.position, keeper.transform.position) > StopGapReach || !MayPutIn(chest, item, anywhere) || StopGapRoom(chest, item) <= 0)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				if (distance < bestDistance)
+				{
+					best = chest;
+					bestDistance = distance;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Reads the building's design name from a city chest's role's name (see CityChests.RoleName)
+		/// </summary>
+		/// <param name="role">The role's name, like "Bakery:1"</param>
+		/// <returns>The building's name, like "Bakery", or null for a chest with no role</returns>
+		internal static string BuildingOfRole(string role)
+		{
+			int colon = (string.IsNullOrEmpty(role) ? -1 : role.LastIndexOf(':'));
+			return((colon > 0) ? role.Substring(0, colon) : null);
+		}
+
+		/// <summary>
+		/// Works out how many of an item a stop-gap chest takes (see StopGapChestFor) - the room on its stacks of the item
+		/// and its empty slots, whatever it keeps
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The item</param>
+		/// <returns>How many fit</returns>
+		private static int StopGapRoom(Container chest, ItemDrop.ItemData item)
+		{
+			return(StackRoom(chest, item) + chest.GetInventory().GetEmptySlots() * Mathf.Max(1, item.m_shared.m_maxStackSize));
 		}
 
 		/// <summary>
@@ -1016,7 +1113,7 @@ namespace VikingVillages
 				{
 					why = "a player holds it";
 				}
-				else if ((zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse()) && chest != openChest)
+				else if (OpenByOther(chest))
 				{
 					why = "in use";
 				}
@@ -1277,15 +1374,17 @@ namespace VikingVillages
 		/// <param name="chest">The chest</param>
 		/// <param name="loot">The loot, in the viking's inventory</param>
 		/// <param name="most">The most of it to put in</param>
+		/// <param name="stopGap">True for a chest that doesn't keep it, which takes it for now (see StopGapChestFor)</param>
 		/// <returns>True when it put any of it in</returns>
-		private bool PutLoot(Container chest, ItemDrop.ItemData loot, int most = int.MaxValue)
+		private bool PutLoot(Container chest, ItemDrop.ItemData loot, int most = int.MaxValue, bool stopGap = false)
 		{
 			if (!OpenChest(chest))
 			{
 				return(false);
 			}
 			Inventory store = chest.GetInventory();
-			int amount = Mathf.Min(Mathf.Min(loot.m_stack, most), ChestRoom(chest, loot, UsableChests()));
+			int room = (stopGap ? StopGapRoom(chest, loot) : ChestRoom(chest, loot, UsableChests()));
+			int amount = Mathf.Min(Mathf.Min(loot.m_stack, most), room);
 			if (amount <= 0)
 			{
 				return(false);
@@ -1299,6 +1398,10 @@ namespace VikingVillages
 				return(false);
 			}
 			TestLog.Count(LoggedCraftLeftover(loot) ? "Put back after crafting" : "Put in chests", TestLog.ItemName(item), amount);
+			if (stopGap)
+			{
+				TestLog.Count("Put in a stop-gap chest while the chest keeping it was open, by role and item", CityChests.RoleNameOf(chest) + ": " + TestLog.ItemName(item), amount);
+			}
 			if (job is LootJob looting && looting.NightFood() && VikingFood.IsFood(item))
 			{
 				TestLog.Count("Food put away at dusk or night", TestLog.ItemName(item), amount);

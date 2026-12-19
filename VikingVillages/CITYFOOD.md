@@ -1,6 +1,6 @@
 # How a City Feeds Itself
 
-This is how the code makes a city feed itself today, read from the code at the Plains-22 test run's build. It's not the plan in [CITIES.md](CITIES.md). Each step names the code that runs it, under `VikingVillages\`. [Where the Rules Break Their Spirit](#where-the-rules-break-their-spirit) at the end lists each place the code works against what its rule is for, with what it did in Plains-22.
+This is how the code makes a city feed itself today. It was first read from the code at the Plains-22 test run's build, and is updated as entries are fixed. It's not the plan in [CITIES.md](CITIES.md). Each step names the code that runs it, under `VikingVillages\`. [Where the Rules Break Their Spirit](#where-the-rules-break-their-spirit) at the end lists each place the code works against what its rule is for, with what it did in Plains-22.
 
 Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cities\CityChests.cs` lists them.
 
@@ -60,8 +60,10 @@ Several different counts decide what gets done. None of them agree on what's cou
 | Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:62-74`) | Chests, carried and lying in the city | The room of the chests keeping it | Forage quests |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
-- a chest another viking or a player has open
+- a chest a player has open, or that a viking run by another game has open
 - a chest this viking couldn't reach in the last 60s
+
+Vikings run by the same game share a chest (`OpenByOther`, `Life\VillageLifeStorage.cs:150`). In single player, that's every viking.
 
 Carried items and items on the ground are never in them.
 
@@ -285,10 +287,12 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1080-1126, 2043-2072`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`)
 
-3. **A chest someone has open disappears from every count.** `UsableChests` drops a chest another viking has open (`VillageLifeStorage.cs:20-35`). For that moment:
-   - a farmer at the Farmhouse onion chest hides its onions from the Chef's hold-back and the other farmers
-   - a looter at Bakery:1 hides the flour from the Baker
+3. **A chest a player has open disappears from every count.** `UsableChests` drops a chest a player or another game has open (`VillageLifeStorage.cs:20-35`). For as long as they hold it:
+   - the Farmhouse onion chest hides its onions from the Chef's hold-back and the farmers
+   - Bakery:1 hides the flour from the Baker
    - a source chest's room reads as unlimited
+
+   Plains-22 ran before vikings shared chests, so any viking at a chest hid it this way. Now another viking at a chest no longer does
 
 4. **While behind, the hold-back covers every quarter.** JOBS.md says a city holds back only what it has left to plant today. The code adds every other quarter's empty spots while behind (`VillageLifeFarmJob.cs:273`). Plains-22 fell behind on day 29 and never caught up, so the hold-back grew from 118 to 366 onions
 
@@ -304,9 +308,9 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 9. **Half a windmill or nothing.** A trip goes only when the load plus the flour inside reaches half a windmill (`VillageLifeMillJob.cs:103, 191-194`). A windmill holding under 25 flour with no barley to add is never emptied. Its flour waits until the game drops a stack at 50. Plains-22 day 42: the windmills held 139 ground flour while the Bakery held 5 (`Plains-22.log:53750`)
 
-10. **The flour run can't see a busy flour chest.** While Bakery:1 is open by another viking, its room reads as unlimited and the run is skipped (`VillageLifeMillJob.cs:223-231`). That's exactly when looters queue there with flour
+10. **The flour run can't see a busy flour chest.** While a player has Bakery:1 open, its room reads as unlimited and the run is skipped (`VillageLifeMillJob.cs:223-231`). In Plains-22 a looter at Bakery:1 did the same, which happened whenever looters queued there with flour. Vikings now share the chest, so only a player holding it skips the run
 
-11. **The flour the windmills drop is left to a few vikings.** The Baker's trip only counts flour inside a windmill, not the stacks on the ground. NPC looters, the Farmers among them, don't loot outside the walls. So the stacks wait for a PC Farm Guard, Hunter, Woodcutter or Forager. They carry it through other jobs, then queue at the one chest that takes flour. Plains-22: Solvi picked up 50 at 07:54 on day 41, went to eat, and put it away at 09:34. The Baker missed flour twice in between (`Plains-22.log:48632`). Up to 7 looters waited at Bakery:1 at once (`:48632-48637`), and 50 flour lay on the ground from 09:07 to 15:14 on day 42
+11. **The flour the windmills drop is left to a few vikings.** The Baker's trip only counts flour inside a windmill, not the stacks on the ground. NPC looters, the Farmers among them, don't loot outside the walls. So the stacks wait for a PC Farm Guard, Hunter, Woodcutter or Forager. They carry it through other jobs, then queue at the one chest that takes flour. Plains-22: Solvi picked up 50 at 07:54 on day 41, went to eat, and put it away at 09:34. The Baker missed flour twice in between (`Plains-22.log:48632`). Up to 7 looters waited at Bakery:1 at once (`:48632-48637`), and 50 flour lay on the ground from 09:07 to 15:14 on day 42. Looters now share Bakery:1, so there's no queue. One that finds a player holding it puts the flour in another Bakery chest after 20s, and the Maintenance Worker sorts it into Bakery:1 later. The flour still waits for someone to pick it up
 
 12. **Farmers grind without counting the flour already made.** What's wanted is Bakery:1's room less the barley queued (`VillageLifeMillJob.cs:349-360`). Flour inside the windmills, on the ground or carried isn't taken off
 

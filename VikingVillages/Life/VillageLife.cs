@@ -2226,9 +2226,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <remarks>
 		/// The chest's own way of opening counts it as used by the local player, who a dedicated server doesn't have,
-		/// so it's marked in use the way that does, which shows it open and keeps players and other vikings out of it
-		/// meanwhile - Usable lets this viking keep using it. A chest that's no longer free to use is left as it is, and
-		/// OpenChest then finds it can't be used
+		/// so it's marked in use the way that does, which shows it open and keeps players and vikings run by other games
+		/// out of it meanwhile - the vikings this game runs share it (see OpenByOther). A chest that's no longer free to
+		/// use is left as it is, and OpenChest then finds it can't be used
 		/// </remarks>
 		/// <param name="chest">The chest</param>
 		private void ShowChestOpen(Container chest)
@@ -2241,6 +2241,7 @@ namespace VikingVillages
 			{
 				ShowChestClosed();
 			}
+			bool alreadyOpen = (openChest != chest && OpenByVikingHere(chest));
 			chest.m_nview.ClaimOwnership();
 			// What a player moved in or out of it before it was handed over is loaded first, since the game doesn't load a
 			// chest marked in use
@@ -2249,7 +2250,11 @@ namespace VikingVillages
 			chest.UpdateUseVisual();
 			if (openChest != chest)
 			{
-				VillageSignals.SendEffect(VillageSignals.ChestOpenEffect, chest.m_nview.GetZDO().m_uid);
+				// A chest another viking here already has open is open to see and hear
+				if (!alreadyOpen)
+				{
+					VillageSignals.SendEffect(VillageSignals.ChestOpenEffect, chest.m_nview.GetZDO().m_uid);
+				}
 				openChestSince = Time.time;
 			}
 			openChest = chest;
@@ -2257,13 +2262,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Shows the chest the viking opened as closed again
+		/// Shows the chest the viking opened as closed again, once no other viking this game runs has it open
 		/// </summary>
 		private void ShowChestClosed()
 		{
 			Container chest = openChest;
 			openChest = null;
-			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid())
+			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || OpenByVikingHere(chest))
 			{
 				return;
 			}

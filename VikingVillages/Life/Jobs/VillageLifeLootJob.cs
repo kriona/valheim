@@ -133,7 +133,14 @@ namespace VikingVillages
 			private bool busyGivenUp;
 
 			/// <summary>
-			/// How long the viking waits for chests another viking or a player has open, in all, in seconds
+			/// The chest it gave up waiting by, or null, and whether the chest it's taking what it carries to is a stop-gap
+			/// in the same building (see StopGapChestFor)
+			/// </summary>
+			private Container givenUpChest;
+			private bool stopGap;
+
+			/// <summary>
+			/// How long the viking waits for chests a player or another game has open, in all, in seconds
 			/// </summary>
 			private const float BusyWaitTime = 20f;
 
@@ -458,8 +465,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to the best chest for what it carries (see FindChestFor), opens it and puts in as much as it takes,
 			/// going on to the next chest with the rest - leaving a chest it can't get to alone and trying another. With no
-			/// chest it may use taking any of it, it waits by one with room that another viking or a player has open, for
-			/// up to BusyWaitTime seconds (see WaitForBusyChest), as a city keeps each item in only a chest or two. Once no
+			/// chest it may use taking any of it, it waits by one with room that a player or another game has open, for up
+			/// to BusyWaitTime seconds (see WaitForBusyChest), as a city keeps each item in only a chest or two, and then
+			/// puts it in another chest of the same building for now (see StopGapChestFor). Once no
 			/// chest takes any more of it, what a missing piece takes to build back, like a destroyed barrel's hoop, it keeps
 			/// to build the piece back (see KeepForRebuild), and ammo goes to the village's archers whose bows shoot it, as
 			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
@@ -481,8 +489,9 @@ namespace VikingVillages
 				{
 					return(Dump(dt));
 				}
-				// Waiting by a chest another has open, it looks for a chest again every RoomCheckInterval
-				if (busyChest != null && Time.time < nextRoomCheck)
+				// Waiting by a chest another has open, it looks again as soon as that chest is free, and for any other chest
+				// every RoomCheckInterval
+				if (busyChest != null && Time.time < nextRoomCheck && !life.Usable(busyChest))
 				{
 					WaitByBusyChest(dt);
 					return(false);
@@ -490,22 +499,38 @@ namespace VikingVillages
 				if (chest == null || !life.Usable(chest) || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
-					// A chest that takes only part of it stays the one it's at while it's still the best there is
-					if (chest == null || !life.Usable(chest) || !HasRoom(chest, carried, life.UsableChests()))
+					// A chest that takes only part of it stays the one it's at while it's still the best there is, and a
+					// stop-gap chest while no chest that keeps it takes any
+					if (chest == null || !life.Usable(chest) || stopGap || !HasRoom(chest, carried, life.UsableChests()))
 					{
 						Container found = life.FindChestFor(carried);
+						if (found == null && stopGap && chest != null && life.Usable(chest) && StopGapRoom(chest, carried) > 0)
+						{
+							found = chest;
+						}
+						else
+						{
+							stopGap = false;
+						}
 						if (found != chest)
 						{
 							chest = found;
 							actAt = -1f;
 						}
 					}
+					if (chest == null && WaitForBusyChest(dt, carried))
+					{
+						return(false);
+					}
+					// Once it has given up waiting, it puts it in a chest of the same building for now
+					if (chest == null && givenUpChest != null)
+					{
+						chest = life.StopGapChestFor(carried, givenUpChest);
+						stopGap = (chest != null);
+						actAt = -1f;
+					}
 					if (chest == null)
 					{
-						if (WaitForBusyChest(dt, carried))
-						{
-							return(false);
-						}
 						life.ai.StopMoving();
 						// What a missing piece takes to build back, like a destroyed barrel's hoop, it keeps to build it
 						if (life.KeepForRebuild(carried))
@@ -550,7 +575,7 @@ namespace VikingVillages
 						return(false);
 					}
 					actAt = -1f;
-					if (life.PutLoot(chest, carried))
+					if (life.PutLoot(chest, carried, int.MaxValue, stopGap))
 					{
 						// What it still carries - the rest of a stack the chest took part of, or more loot - goes in the
 						// same chest when that takes all of it, or else in the best chest for it
@@ -612,6 +637,7 @@ namespace VikingVillages
 				{
 					EndBusyWait("gave up after " + BusyWaitTime.ToString("F0") + "s");
 					busyGivenUp = true;
+					givenUpChest = busy;
 					return(false);
 				}
 				busyChest = busy;

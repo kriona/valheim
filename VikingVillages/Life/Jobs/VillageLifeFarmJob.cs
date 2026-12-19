@@ -2250,7 +2250,7 @@ namespace VikingVillages
 				kind = "held by a player";
 				return("a player has it");
 			}
-			if ((zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse()) && chest != openChest)
+			if (OpenByOther(chest))
 			{
 				kind = "open for another";
 				return("open for another viking (" + ChestHolder(chest, out string _) + ")");
