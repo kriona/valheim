@@ -175,7 +175,7 @@ The Chef wakes at 5:00 and works 6:00-17:00 (`Cities\CitySchedule.cs:55`). With 
 
 Its chores, in order:
 1. **Deliver** meals in the last 1.5 hours of work, or at once when a source chest has room for less than a stack (`Life\Jobs\VillageLifeDeliverJob.cs:48-92, 194`)
-2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`). Less than a stack only decides when it goes early. Every fetch takes as much as the Cookhouse chest has room for, up to what the viking can carry (`FindFetchWork`, `:243-273`)
+2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`). Less than a stack only decides when it goes early. Every fetch takes as much as the Cookhouse chest has room for, up to what the viking can carry and the farm can spare (`FindFetchWork`, `:276-315`)
 3. **Cook** lox meat on the iron cooking stations (`FindCookWork`, `Life\VillageLifeFood.cs:17-73`):
    - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
    - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`, `Life\Jobs\VillageLifeMealJob.cs:511-611`)
@@ -192,7 +192,7 @@ A meal is made when all of these hold (`FindMealWork`, `VillageLifeMealJob.cs:10
 
 It makes up to 10 at a time, never more than the chests hold past the hold-back (`CityMealBatch`, `:284-301`). It picks the food that feeds most, not the one most needed.
 
-The farm fetch (`FindFetchWork`, `VillageLifeDeliverJob.cs:243-272`) moves onions from the nearest Farmhouse onion chest to Cookhouse:0. It takes as many as Cookhouse:0 has room for, with no check of the planting hold-back.
+The farm fetch (`FindFetchWork`, `VillageLifeDeliverJob.cs:276-315`) moves onions from the nearest Farmhouse onion chest to Cookhouse:0. It takes as many as Cookhouse:0 has room for, up to what the farm can spare. The farm spares what its onion chests hold past the planting hold-back, less what other vikings carry (`FarmSpare`, `:236-267`). With nothing to spare, the Chef skips the trip.
 
 ## The Baker
 
@@ -350,7 +350,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 17. **The cooks' "enough" is only "the source chest is full".** The rule: cook until the food chests are full and every household has 3 days. The code checks only the source chest's room (`Life\VillageLifeCity.cs:458-465`). It never looks at the food level or the households. It also makes the food that feeds most, not the one the city lacks (`VillageLifeMealJob.cs:169-208`)
 
-18. **The Chef's farm fetch ignores the hold-back.** It moves onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room (`VillageLifeDeliverJob.cs:243-272`). The count doesn't change, but the planting onions move away from the fields, and the farmers walk into the city for them
+18. **Fixed: the Chef's farm fetch ignored the hold-back.** It moved onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room, so the planting onions left the farm and the farmers walked into the city for them. Now it takes only what the farm can spare past the hold-back (see [The Chef](#the-chef))
 
 19. **Cooked food isn't always put away between rounds.** A cook stows what it carries only in the best chest for it, and only when that's within 12m (`VillageLifeCookJob.cs:542-566`). Otherwise it carries the food until a Loot job **(guess at how often)**
 

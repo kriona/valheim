@@ -47,6 +47,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the farm spares only what its chests hold past the fields' hold-back, less what other vikings carry
+		/// toward it
+		/// </summary>
+		/// <param name="onFarm">How many the farm's chests hold</param>
+		/// <param name="fieldHeld">How many the fields hold back</param>
+		/// <param name="carried">How many other vikings carry</param>
+		/// <param name="expected">How many it spares</param>
+		[Theory]
+		[InlineData(200, 0, 0, 200)]
+		[InlineData(200, 120, 0, 80)]
+		[InlineData(100, 120, 0, 0)]
+		[InlineData(200, 120, 50, 130)]
+		[InlineData(200, 120, 300, 200)]
+		[InlineData(0, 0, 0, 0)]
+		public void FarmSparesPastTheHoldBack(int onFarm, int fieldHeld, int carried, int expected)
+		{
+			Assert.Equal(expected, VillageLife.FarmSpare(onFarm, fieldHeld, carried));
+		}
+
+		/// <summary>
 		/// Checks that a deliverer takes what a chest is short of, up to what's left in the chest it's kept in, what it can
 		/// carry and what fits in its free slots past the stacks the trip already takes
 		/// </summary>

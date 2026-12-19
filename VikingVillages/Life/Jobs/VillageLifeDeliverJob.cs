@@ -234,9 +234,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item the farm can spare from the chests it's kept in there - all but what the fields
+		/// still hold back to plant with (see FieldHeld), less what the city's other vikings carry toward that
+		/// </summary>
+		/// <param name="onFarm">How many the farm's chests of it hold</param>
+		/// <param name="fieldHeld">How many the fields hold back (see VillageLife.FieldHeld)</param>
+		/// <param name="carried">How many the city's other vikings carry</param>
+		/// <returns>How many, or 0</returns>
+		internal static int FarmSpare(int onFarm, int fieldHeld, int carried)
+		{
+			return(Mathf.Max(0, onFarm - Mathf.Max(0, fieldHeld - carried)));
+		}
+
+		/// <summary>
+		/// Works out how many of a fetch's item the farm can spare (see FarmSpare) from its chests the item is kept in
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="fetch">The fetch</param>
+		/// <returns>How many</returns>
+		private int FarmSpare(List<Container> chests, CityDeliveries.Fetch fetch)
+		{
+			int onFarm = 0;
+			foreach (Container chest in chests)
+			{
+				if (System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0)
+				{
+					onFarm += CityChests.Held(chest, fetch.Item);
+				}
+			}
+			int fieldHeld = FieldHeld(village, fetch.Item);
+			return(FarmSpare(onFarm, fieldHeld, ((fieldHeld > 0) ? CarriedByOthers(fetch.Item) : 0)));
+		}
+
+		/// <summary>
 		/// Finds something for a city's Chef to fetch from the farm (see CityDeliveries.Fetches) - onions or lox meat for
-		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes
-		/// and they can carry
+		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes,
+		/// they can carry and the farm can spare past what the fields hold back to plant with (see FarmSpare)
 		/// </summary>
 		/// <param name="shortOnly">True to fetch only for a chest that has run short (see FetchShort)</param>
 		/// <returns>The job, or null when the chests are full or the farm has none</returns>
@@ -262,11 +295,21 @@ namespace VikingVillages
 				Container from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
 				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
 				int room = ((sample != null) ? CityChests.RoomIn(CityChests.KeepsOf(to), to, sample) : 0);
-				if (room <= 0 || (shortOnly && !FetchShort(CityChests.Held(to, fetch.Item), sample.m_shared.m_maxStackSize)) || !ClaimWork(to.m_nview.GetZDO().m_uid))
+				if (room <= 0 || (shortOnly && !FetchShort(CityChests.Held(to, fetch.Item), sample.m_shared.m_maxStackSize)))
 				{
 					continue;
 				}
-				return(new SortChestsJob(this, from, to, fetch.Item, room, ChestRun.Fetch));
+				int take = Mathf.Min(room, FarmSpare(chests, fetch));
+				if (take <= 0)
+				{
+					TestLog.Count("Farm fetches left for the planting, by item", fetch.Item);
+					continue;
+				}
+				if (!ClaimWork(to.m_nview.GetZDO().m_uid))
+				{
+					continue;
+				}
+				return(new SortChestsJob(this, from, to, fetch.Item, take, ChestRun.Fetch));
 			}
 			return(null);
 		}
