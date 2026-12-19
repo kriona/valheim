@@ -1615,8 +1615,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking can come to a village now - with no enemy in it or within EnemyReach of its edge that
-		/// holds it back (see Village.FindHoldingEnemy), or none for longer than EnemyPatience with no raid on (see
-		/// EnemyHoldsBack), and a spot to come from (see FindArrivalSpot)
+		/// holds it back (see Village.FindHoldingEnemy), or for a city none inside its walls and no raid on, or none for
+		/// longer than EnemyPatience with no raid on (see EnemyHoldsBack), and a spot to come from (see FindArrivalSpot)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where it would come from</param>
@@ -1630,9 +1630,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking can come to a village now from a spot of its own, in or out of a player's sight - with
-		/// no enemy in the village or within EnemyReach of it that holds it back (see Village.FindHoldingEnemy), or none
-		/// for longer than EnemyPatience with no raid on (see EnemyHoldsBack), none within ArrivalClear of the spot, and the
-		/// spot's zone finished loading
+		/// no enemy in the village or within EnemyReach of it that holds it back (see Village.FindHoldingEnemy), or for a
+		/// city none inside its walls and no raid on, or none for longer than EnemyPatience with no raid on (see
+		/// EnemyHoldsBack), none within ArrivalClear of the spot, for a city none holding its way in from the spot (see
+		/// WayInClear), and the spot's zone finished loading
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where it would come from</param>
@@ -1640,10 +1641,14 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		internal static bool ReadyToArriveAt(Village village, Vector3 spot, out string why)
 		{
+			if (CityRaided(village, out why))
+			{
+				return(false);
+			}
 			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
-				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + Coords.Of(enemy.transform.position);
+				why = HeldPhrase(village, enemy);
 				return(false);
 			}
 			if (!ZoneSettled(spot))
@@ -1657,8 +1662,61 @@ namespace VikingVillages
 				why = "a hostile " + Utils.GetPrefabName(near.gameObject) + " within " + ArrivalClear.ToString("F0") + "m of " + Coords.Of(spot);
 				return(false);
 			}
+			if (!WayInClear(village, spot, ref why))
+			{
+				return(false);
+			}
 			why = "";
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a raid on a city keeps vikings from coming to it - its gates shut for it, wherever its enemies
+		/// are
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="why">Set to why it does, or "" when it doesn't</param>
+		/// <returns>True when it does</returns>
+		private static bool CityRaided(Village village, out string why)
+		{
+			why = ((village.IsCity() && VillageRaids.On(village)) ? "a raid on the city" : "");
+			return(why.Length > 0);
+		}
+
+		/// <summary>
+		/// Says what enemy holds back the vikings due to come to a village (see Village.FindHoldingEnemy)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>The phrase, like "a hostile Lox in the village or within 10m of it, at (4238 4636 33)"</returns>
+		private static string HeldPhrase(Village village, Character enemy)
+		{
+			string where = (village.IsCity() ? "inside the city's walls" : "in the village or within " + EnemyReach.ToString("F0") + "m of it");
+			return("a hostile " + Utils.GetPrefabName(enemy.gameObject) + " " + where + ", at " + Coords.Of(enemy.transform.position));
+		}
+
+		/// <summary>
+		/// Checks whether the way into a city from a spot outside it is clear - no enemy outside its walls near the gate
+		/// nearest the spot or the way there (see CityGates.WayInHeldBy) - so its newcomers and quests coming home come in
+		/// by a gate no enemy holds. Any other village's way in is clear
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">The spot outside</param>
+		/// <param name="held">Set to what holds the way when it isn't clear, and left as it was when it is</param>
+		/// <returns>True when it's clear</returns>
+		private static bool WayInClear(Village village, Vector3 spot, ref string held)
+		{
+			if (!village.IsCity())
+			{
+				return(true);
+			}
+			Character enemy = CityGates.WayInHeldBy(village, spot, out Vector3 gate);
+			if (enemy == null)
+			{
+				return(true);
+			}
+			held = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " at " + Coords.Of(enemy.transform.position) + " holds the way in from " + Coords.Of(spot) + " through the gate at " + Coords.Of(gate);
+			return(false);
 		}
 
 		/// <summary>
@@ -1711,15 +1769,19 @@ namespace VikingVillages
 		{
 			spot = Vector3.zero;
 			outside = false;
+			if (CityRaided(village, out why))
+			{
+				return(false);
+			}
 			Character enemy = village.FindHoldingEnemy(EnemyReach);
 			if (EnemyHoldsBack(village, enemy, true))
 			{
-				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + Coords.Of(enemy.transform.position);
+				why = HeldPhrase(village, enemy);
 				return(false);
 			}
-			if (!FindArrivalSpot(village, toward, out spot, out outside))
+			if (!FindArrivalSpot(village, toward, out spot, out outside, out string held))
 			{
-				why = "no spot out of every player's sight and " + ArrivalClear.ToString("F0") + "m from every enemy for it to come from yet";
+				why = "no spot out of every player's sight and " + ArrivalClear.ToString("F0") + "m from every enemy" + ((held.Length > 0) ? ", with a way in through a gate no enemy holds," : "") + " for it to come from yet" + ((held.Length > 0) ? " - " + held : "");
 				return(false);
 			}
 			why = "";
@@ -1731,16 +1793,19 @@ namespace VikingVillages
 		/// fence, so it walks in, or beside one of the houses of its core when there's no open ground outside, like a
 		/// village with nothing but water or cliffs around its fence - with no enemy within ArrivalClear of it. When
 		/// there's open ground outside but a player can see every spot tried, it waits for another look - for up to
-		/// SpotPatience seconds, after which any spot clear of enemies will do, near a player or in their sight. A viking
-		/// coming from a point comes from the spot nearest it of those tried
+		/// SpotPatience seconds, after which any spot clear of enemies will do, near a player or in their sight. A city's
+		/// spot outside also needs its way in through the gate nearest it clear (see WayInClear), so its vikings come in by
+		/// a gate no enemy holds. A viking coming from a point comes from the spot nearest it of those tried
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="toward">The point it comes from, or zero for any side</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="outside">Whether it's outside the fence</param>
+		/// <param name="held">Set to what held the way in from the last spot passed over for it, or "" when none was</param>
 		/// <returns>False when none was found</returns>
-		private static bool FindArrivalSpot(Village village, Vector3 toward, out Vector3 spot, out bool outside)
+		private static bool FindArrivalSpot(Village village, Vector3 toward, out Vector3 spot, out bool outside, out string held)
 		{
+			held = "";
 			ZDOID id = village.Zdo.m_uid;
 			// A search broken off, by the village unloading or an enemy coming near, starts over
 			if (!searchingSince.TryGetValue(id, out float since) || !lastSearch.TryGetValue(id, out float last) || Time.time - last > CheckInterval * 3f)
@@ -1762,11 +1827,12 @@ namespace VikingVillages
 					break;
 				}
 				open = true;
-				if ((anywhere || Hidden(spot)) && Village.FindEnemyNear(spot, ArrivalClear) == null)
+				if ((anywhere || Hidden(spot)) && Village.FindEnemyNear(spot, ArrivalClear) == null && WayInClear(village, spot, ref held))
 				{
 					if (toward == Vector3.zero)
 					{
 						searchingSince.Remove(id);
+						CountOtherGate(held);
 						return(true);
 					}
 					if (!found || Utils.DistanceXZ(spot, toward) < Utils.DistanceXZ(best, toward))
@@ -1780,6 +1846,7 @@ namespace VikingVillages
 			{
 				spot = best;
 				searchingSince.Remove(id);
+				CountOtherGate(held);
 				return(true);
 			}
 			if (open)
@@ -1794,6 +1861,18 @@ namespace VikingVillages
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts a city's spot to come from found by another gate than one an enemy holds (see FindArrivalSpot)
+		/// </summary>
+		/// <param name="held">What held the way in from a spot passed over, or "" when none was</param>
+		private static void CountOtherGate(string held)
+		{
+			if (held.Length > 0)
+			{
+				TestLog.Count("Vikings", "spot to come to a city from found by another gate than one an enemy holds");
+			}
 		}
 
 		/// <summary>

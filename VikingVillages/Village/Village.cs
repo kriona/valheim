@@ -2258,21 +2258,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds every enemy within a reach of the village that holds back its quests and the vikings due to come to it -
 		/// a hostile creature (see IsHostile) the PC vikings would fight (see VillageLife.HoldsVillageBack), so none waits
-		/// on one that no viking ever goes after
+		/// on one that no viking ever goes after. In a city only one inside its walls counts, as one outside holds back
+		/// only the way through the gate it's near (see CityGates.WayInHeldBy)
 		/// </summary>
 		/// <param name="reach">How far outside the village counts, in meters</param>
 		/// <returns>The enemies</returns>
 		public List<Character> FindHoldingEnemies(float reach)
 		{
-			List<Character> enemies = new List<Character>();
-			foreach (Character character in Character.GetAllCharacters())
-			{
-				if (IsHostile(character) && DistanceOutside(character.transform.position) <= reach && VillageLife.HoldsVillageBack(character))
-				{
-					enemies.Add(character);
-				}
-			}
-			return(enemies);
+			return(FindHoldingEnemies((Vector3 at) => HoldsFrom(at, reach)));
 		}
 
 		/// <summary>
@@ -2283,14 +2276,55 @@ namespace VikingVillages
 		/// <returns>The enemy, or null when there's none</returns>
 		public Character FindHoldingEnemy(float reach)
 		{
+			return(FindHoldingEnemy((Vector3 at) => HoldsFrom(at, reach)));
+		}
+
+		/// <summary>
+		/// Finds every enemy that would hold the village back (see FindHoldingEnemies) standing where a check says
+		/// </summary>
+		/// <param name="where">Checks where it stands</param>
+		/// <returns>The enemies</returns>
+		public List<Character> FindHoldingEnemies(System.Predicate<Vector3> where)
+		{
+			List<Character> enemies = new List<Character>();
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (IsHostile(character) && DistanceOutside(character.transform.position) <= reach && VillageLife.HoldsVillageBack(character))
+				if (IsHostile(character) && where(character.transform.position) && VillageLife.HoldsVillageBack(character))
+				{
+					enemies.Add(character);
+				}
+			}
+			return(enemies);
+		}
+
+		/// <summary>
+		/// Finds an enemy that would hold the village back (see FindHoldingEnemies) standing where a check says
+		/// </summary>
+		/// <param name="where">Checks where it stands</param>
+		/// <returns>The enemy, or null when there's none</returns>
+		public Character FindHoldingEnemy(System.Predicate<Vector3> where)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (IsHostile(character) && where(character.transform.position) && VillageLife.HoldsVillageBack(character))
 				{
 					return(character);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy standing at a point is near enough to hold back the village's quests and the vikings
+		/// due to come to it - within a reach of its edge, or for a city, inside its walls, since a city's ground reaches
+		/// far past them and its vikings come and go by whichever gate no enemy holds (see CityGates.WayInHeldBy)
+		/// </summary>
+		/// <param name="point">Where the enemy stands</param>
+		/// <param name="reach">How far outside the village counts, in meters</param>
+		/// <returns>True when it is</returns>
+		private bool HoldsFrom(Vector3 point, float reach)
+		{
+			return(IsCity() ? CityBounds.Inside(this, point) : DistanceOutside(point) <= reach);
 		}
 
 		/// <summary>

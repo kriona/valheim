@@ -6,10 +6,12 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The enemies near a village that hold back its quests, picking one or setting one out (see VillageQuests.Pick and
-	/// LookAt) - every enemy within Reach of its edge the PC vikings would fight (see Village.FindHoldingEnemies), but for
-	/// one that has been after no one outside the village's walls - or its ground, for a village without walls - for
-	/// VillageRespawn.EnemyPatience, which no longer does - noted for a city's PC vikings to go after while they hold a
-	/// quest back (see VillageLife.UpdateClearWay)
+	/// LookAt) - every enemy within Reach of its edge the PC vikings would fight (see Village.FindHoldingEnemies), or for a
+	/// city every one inside its walls, and those by its gates while every gate has one (see CityGates.GateHolders), as
+	/// its quests leave by a gate no enemy holds (see VillageQuests.ExitOf) - but for one that has been after no one
+	/// outside the village's walls - or its ground, for a village without walls - for VillageRespawn.EnemyPatience,
+	/// which no longer does - noted for a city's PC vikings to go after while they hold a quest back (see
+	/// VillageLife.UpdateClearWay)
 	/// </summary>
 	internal static class QuestHold
 	{
@@ -64,7 +66,18 @@ namespace VikingVillages
 			Dictionary<ZDOID, float> idleSince = new Dictionary<ZDOID, float>();
 			HashSet<ZDOID> waitedOut = new HashSet<ZDOID>();
 			List<Character> holding = new List<Character>();
-			foreach (Character enemy in village.FindHoldingEnemies(Reach))
+			List<Character> found = village.FindHoldingEnemies(Reach);
+			// A city's quests leave by a gate no enemy holds, so those by its gates outside its walls are weighed too, and
+			// hold them back only while every gate has one
+			List<List<Character>> byGate = (village.IsCity() ? CityGates.GateHolders(village) : null);
+			if (byGate != null)
+			{
+				foreach (List<Character> atGate in byGate)
+				{
+					found.AddRange(atGate.FindAll((Character enemy) => !found.Contains(enemy)));
+				}
+			}
+			foreach (Character enemy in found)
 			{
 				ZDOID enemyId = enemy.GetZDOID();
 				bool after = VillageLife.AfterSomeone(enemy);
@@ -81,6 +94,10 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " no longer waits on " + VillageQuests.EnemyPhrase(village, enemy) + " - after no one outside its walls for " + (now - since).ToString("F0") + "s");
 					TestLog.Count("Quests", "enemy after no one outside the walls waited out");
 				}
+			}
+			if (byGate != null && !EveryGateHeld(byGate, (Character enemy) => holding.Contains(enemy)))
+			{
+				holding.RemoveAll((Character enemy) => !Inside(village, enemy.transform.position));
 			}
 			hold.Enemies = holding;
 			hold.IdleSince = idleSince;
@@ -157,6 +174,30 @@ namespace VikingVillages
 		internal static bool Holds(bool afterSomeone, bool inside, float idleSince, float now)
 		{
 			return(afterSomeone || inside || now - idleSince < VillageRespawn.EnemyPatience);
+		}
+
+		/// <summary>
+		/// Checks whether every one of a city's gates is held - each with an enemy by it that holds the quests back - so
+		/// none is left for them to leave by
+		/// </summary>
+		/// <typeparam name="T">What an enemy is told by</typeparam>
+		/// <param name="byGate">The enemies by each gate (see CityGates.GateHolders)</param>
+		/// <param name="holds">Checks whether an enemy holds the quests back</param>
+		/// <returns>True when every gate is held, false too for a city with no gates</returns>
+		internal static bool EveryGateHeld<T>(List<List<T>> byGate, System.Predicate<T> holds)
+		{
+			if (byGate.Count == 0)
+			{
+				return(false);
+			}
+			foreach (List<T> atGate in byGate)
+			{
+				if (!atGate.Exists(holds))
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>

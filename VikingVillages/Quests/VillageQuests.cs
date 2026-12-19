@@ -367,6 +367,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, KeyValuePair<float, float>> gateUnknown = new Dictionary<ZDOID, KeyValuePair<float, float>>();
 
 		/// <summary>
+		/// When each city whose spots outside tried all had their way out through a gate held by an enemy last looked, by
+		/// Time.time, by its ZDO (see ExitOf)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> exitHeld = new Dictionary<ZDOID, float>();
+
+		/// <summary>
 		/// Reads a village's quests, in the order they were picked - a city can have several out at once (see
 		/// QuestRules.MostAtOnce)
 		/// </summary>
@@ -473,6 +479,7 @@ namespace VikingVillages
 			exits.Clear();
 			exitUnknown.Clear();
 			gateUnknown.Clear();
+			exitHeld.Clear();
 			routesAsked.Clear();
 			passedOver.Clear();
 			notPicked.Clear();
@@ -2404,7 +2411,8 @@ namespace VikingVillages
 		/// seconds. When no spot outside was found while some of those tried couldn't be judged yet, as their zones
 		/// hadn't settled or their navmesh wasn't built, the way out isn't known yet, and nothing is kept, so it's looked
 		/// at again - for up to QuestRules.ExitWait, after which the village counts as trapped. A city's way out isn't
-		/// known yet either while it waits for its gates (see WaitsForGates)
+		/// known yet either while it waits for its gates (see WaitsForGates), or while every spot tried has its way through
+		/// the gate nearest it held by an enemy (see ExitHeldBy), and one kept is worked out again once its gate is held
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The spot, whether the village is trapped, and whether that's known yet</returns>
@@ -2416,7 +2424,8 @@ namespace VikingVillages
 			{
 				return(new Exit { At = Time.time, Spot = village.RallyPoint(), Trapped = true, Known = false });
 			}
-			if (exits.TryGetValue(id, out Exit known) && Time.time - known.At < TrappedKeep)
+			// A city's way out kept is worked out again once an enemy holds the gate it goes through
+			if (exits.TryGetValue(id, out Exit known) && Time.time - known.At < TrappedKeep && (known.Trapped || ExitHeldBy(village, known.Spot, out Vector3 _) == null))
 			{
 				return(known);
 			}
@@ -2427,6 +2436,8 @@ namespace VikingVillages
 			List<string> failed = new List<string>();
 			bool noSpot = false;
 			Village.OpenMisses misses = null;
+			int held = 0;
+			string heldBy = "";
 			for (int i = 0; i < TrappedTries && Pathfinding.instance != null; i++)
 			{
 				misses = new Village.OpenMisses();
@@ -2434,6 +2445,14 @@ namespace VikingVillages
 				{
 					noSpot = true;
 					break;
+				}
+				// A city's quests leave by a gate no enemy holds
+				Character enemy = ExitHeldBy(village, spot, out Vector3 gate);
+				if (enemy != null)
+				{
+					held++;
+					heldBy = "the last by a hostile " + Utils.GetPrefabName(enemy.gameObject) + " at " + Coords.Of(enemy.transform.position) + " on the way from " + Coords.Of(spot) + " through the gate at " + Coords.Of(gate);
+					continue;
 				}
 				lastTried = spot;
 				if (Pathfinding.instance.GetPath(from, spot, path, Pathfinding.AgentType.Humanoid, true))
@@ -2444,6 +2463,23 @@ namespace VikingVillages
 				}
 				failed.Add(Coords.Of(spot) + ", " + PathFailure(from, spot, path));
 			}
+			// With every spot tried by a held gate, the city waits for a later look rather than taking itself as trapped
+			if (exit.Trapped && held > 0)
+			{
+				bool fresh = (!exitHeld.TryGetValue(id, out float lastLook) || Time.time - lastLook > QuestRules.ExitWaitGap);
+				exitHeld[id] = Time.time;
+				if (fresh)
+				{
+					TestLog.Count("Quests", "way out held by an enemy at every gate tried, looked at again");
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Quest: the city at " + Coords.Of(village.Farm) + " waits for a way out by a gate no enemy holds - " + held + " of the spots outside it tried had theirs held, " + heldBy);
+					}
+				}
+				exit.Known = false;
+				return(exit);
+			}
+			exitHeld.Remove(id);
 			if (exit.Trapped && noSpot && misses.NotKnownYet())
 			{
 				bool noted = exitUnknown.TryGetValue(id, out KeyValuePair<float, float> wait);
@@ -2487,6 +2523,20 @@ namespace VikingVillages
 			}
 			exits[id] = exit;
 			return(exit);
+		}
+
+		/// <summary>
+		/// Finds an enemy holding a city's way out to a spot outside it, near the gate nearest the spot or the way there
+		/// (see CityGates.WayInHeldBy) - none for any other village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">The spot outside</param>
+		/// <param name="gate">Set to the gate nearest the spot, or zero for a village that isn't a city</param>
+		/// <returns>The enemy, or null when none holds the way</returns>
+		private static Character ExitHeldBy(Village village, Vector3 spot, out Vector3 gate)
+		{
+			gate = Vector3.zero;
+			return(village.IsCity() ? CityGates.WayInHeldBy(village, spot, out gate) : null);
 		}
 
 		/// <summary>

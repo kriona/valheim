@@ -1,10 +1,12 @@
+using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the enemies that hold a village back (see QuestHold and VillageLife.HoldsVillageBack) and a city's PC vikings
-	/// going after them (see VillageLife.UpdateClearWay)
+	/// Tests the enemies that hold a village back (see QuestHold, VillageLife.HoldsVillageBack and CityGates.OnWayIn) and
+	/// a city's PC vikings going after them (see VillageLife.UpdateClearWay)
 	/// </summary>
 	public class CityClearWayTests
 	{
@@ -128,6 +130,43 @@ namespace VikingVillages.Tests
 			Assert.True(QuestHold.Fresh(10f, 10f + QuestHold.Keep));
 			Assert.False(QuestHold.Fresh(10f, 10f + QuestHold.Keep + 0.1f));
 			Assert.False(QuestHold.Fresh(float.MinValue, 10f));
+		}
+
+		/// <summary>
+		/// Checks that an enemy holds a city's way in from a spot outside only near the gate it goes through or near the
+		/// way there - not off to the side, behind the spot or by another gate
+		/// </summary>
+		[Fact]
+		public void WayInHeldNearGateOrWay()
+		{
+			Vector2 spot = new Vector2(0f, 150f);
+			Vector2 gate = new Vector2(0f, 40f);
+			float reach = CityGates.WayGateReach;
+			float clear = CityGates.WayClear;
+			Assert.True(CityGates.OnWayIn(spot, gate, new Vector2(25f, 45f), reach, clear));
+			Assert.True(CityGates.OnWayIn(spot, gate, new Vector2(15f, 100f), reach, clear));
+			Assert.True(CityGates.OnWayIn(spot, gate, new Vector2(0f, 165f), reach, clear));
+			Assert.False(CityGates.OnWayIn(spot, gate, new Vector2(25f, 100f), reach, clear));
+			Assert.False(CityGates.OnWayIn(spot, gate, new Vector2(0f, 175f), reach, clear));
+			Assert.False(CityGates.OnWayIn(spot, gate, new Vector2(50f, 0f), reach, clear));
+			Assert.True(CityGates.OnWayIn(gate, gate, new Vector2(10f, 40f), 0f, clear));
+		}
+
+		/// <summary>
+		/// Checks that a city's quests are held back by enemies outside its walls only while every gate has one holding
+		/// them, and never for a city with no gates
+		/// </summary>
+		[Fact]
+		public void QuestsHeldOnlyWithEveryGateHeld()
+		{
+			System.Predicate<int> holds = (int enemy) => enemy != 3;
+			List<List<int>> allHeld = new List<List<int>> { new List<int> { 1 }, new List<int> { 2, 3 } };
+			List<List<int>> oneWaitedOut = new List<List<int>> { new List<int> { 1 }, new List<int> { 3 } };
+			List<List<int>> oneClear = new List<List<int>> { new List<int> { 1 }, new List<int>() };
+			Assert.True(QuestHold.EveryGateHeld(allHeld, holds));
+			Assert.False(QuestHold.EveryGateHeld(oneWaitedOut, holds));
+			Assert.False(QuestHold.EveryGateHeld(oneClear, holds));
+			Assert.False(QuestHold.EveryGateHeld(new List<List<int>>(), holds));
 		}
 	}
 }

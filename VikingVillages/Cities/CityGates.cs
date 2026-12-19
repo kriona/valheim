@@ -100,6 +100,13 @@ namespace VikingVillages
 		internal const double PassFresh = 10.0;
 
 		/// <summary>
+		/// How near a city's gate an enemy outside its walls holds back the way in and out through it, and how near the
+		/// way from a spot outside to the gate nearest it, in meters (see WayInHeldBy)
+		/// </summary>
+		internal const float WayGateReach = 30f;
+		internal const float WayClear = 20f;
+
+		/// <summary>
 		/// How far past the moat's far bank a city's viking shut out at night stands to call up to the guards, in meters
 		/// </summary>
 		internal const float CallPast = 3f;
@@ -1091,6 +1098,105 @@ namespace VikingVillages
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Finds an enemy outside a city's walls that holds back the way into it from a spot outside - one that would hold
+		/// the city back (see Village.FindHoldingEnemy) on the way from the spot to the gate nearest it (see OnWayIn) - so
+		/// a viking coming to the city, or a quest setting out, uses a spot by another gate
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="spot">The spot outside</param>
+		/// <param name="gate">Set to the gate nearest the spot, in world space on the city's level ground</param>
+		/// <returns>The enemy, or null when none holds the way, or the city's plan can't be made or has no gates</returns>
+		internal static Character WayInHeldBy(Village city, Vector3 spot, out Vector3 gate)
+		{
+			gate = Vector3.zero;
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null || plan.Walls.Gates.Length == 0 || !NearestGate(city, spot, out gate))
+			{
+				return(null);
+			}
+			Vector2 from = new Vector2(spot.x, spot.z);
+			Vector2 to = new Vector2(gate.x, gate.z);
+			return(city.FindHoldingEnemy((Vector3 at) => OnWayIn(from, to, new Vector2(at.x, at.z), WayGateReach, WayClear) && !CityBounds.Inside(city, at)));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy stands on the way into a city from a spot outside - within a reach of the gate the way
+		/// goes through, or within a distance of the straight way from the spot to the gate
+		/// </summary>
+		/// <param name="spot">The spot outside</param>
+		/// <param name="gate">The gate</param>
+		/// <param name="enemy">Where the enemy stands</param>
+		/// <param name="gateReach">How near the gate holds the way, in meters</param>
+		/// <param name="wayClear">How near the way holds it, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnWayIn(Vector2 spot, Vector2 gate, Vector2 enemy, float gateReach, float wayClear)
+		{
+			if ((enemy - gate).sqrMagnitude <= gateReach * gateReach)
+			{
+				return(true);
+			}
+			Vector2 way = gate - spot;
+			float length = way.sqrMagnitude;
+			float along = ((length > 0f) ? Mathf.Clamp01(Vector2.Dot(enemy - spot, way) / length) : 0f);
+			return((enemy - (spot + way * along)).sqrMagnitude <= wayClear * wayClear);
+		}
+
+		/// <summary>
+		/// Finds the enemies outside a city's walls holding back the way through each of its gates - those that would hold
+		/// the city back (see Village.FindHoldingEnemies) within WayGateReach of the gate
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>The enemies by each gate, in the order of the plan's gates, or null when the city's plan can't be made
+		/// or has no gates</returns>
+		internal static List<List<Character>> GateHolders(Village city)
+		{
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null || plan.Walls.Gates.Length == 0)
+			{
+				return(null);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			Vector2[] gates = new Vector2[plan.Walls.Gates.Length];
+			List<List<Character>> byGate = new List<List<Character>>();
+			for (int i = 0; i < gates.Length; i++)
+			{
+				gates[i] = new Vector2(anchor.x + plan.Walls.Gates[i].x, anchor.z + plan.Walls.Gates[i].y);
+				byGate.Add(new List<Character>());
+			}
+			foreach (Character enemy in city.FindHoldingEnemies((Vector3 at) => WithinGate(gates, new Vector2(at.x, at.z), WayGateReach) && !CityBounds.Inside(city, at)))
+			{
+				Vector2 stands = new Vector2(enemy.transform.position.x, enemy.transform.position.z);
+				for (int i = 0; i < gates.Length; i++)
+				{
+					if ((gates[i] - stands).sqrMagnitude <= WayGateReach * WayGateReach)
+					{
+						byGate[i].Add(enemy);
+					}
+				}
+			}
+			return(byGate);
+		}
+
+		/// <summary>
+		/// Checks whether a point is within a reach of any of a city's gates
+		/// </summary>
+		/// <param name="gates">Where the gates stand</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">The reach, in meters</param>
+		/// <returns>True when it is</returns>
+		private static bool WithinGate(Vector2[] gates, Vector2 point, float reach)
+		{
+			foreach (Vector2 gate in gates)
+			{
+				if ((gate - point).sqrMagnitude <= reach * reach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
