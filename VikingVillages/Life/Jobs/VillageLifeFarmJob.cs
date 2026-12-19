@@ -226,6 +226,15 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, FieldScan> fieldScans = new Dictionary<ZDOID, FieldScan>();
 
 		/// <summary>
+		/// Forgets what was seen of each village's fields, and the looks at a city's under way, as the world is left
+		/// </summary>
+		internal static void ForgetFieldLooks()
+		{
+			fieldLooks.Clear();
+			fieldScans.Clear();
+		}
+
+		/// <summary>
 		/// Starts what's seen of a village's fields, with nothing seen yet
 		/// </summary>
 		/// <returns>What's seen</returns>
