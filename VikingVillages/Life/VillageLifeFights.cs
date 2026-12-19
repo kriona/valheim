@@ -1022,14 +1022,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether a monster counts as in a viking's village, for a threat (see CountsAsThreat) - inside a city's
-		/// walls when only those count, so one idling out on its farms is left to those clearing the way (see
-		/// UpdateClearWay), and otherwise anywhere on the village's ground
+		/// Works out whether a monster counts as in a viking's village for a threat (see CountsAsThreat), or loot for
+		/// gathering it with a monster near (see FindLoot) - inside a city's walls when only those count, so a monster
+		/// idling out on its farms is left to those clearing the way (see UpdateClearWay), and otherwise anywhere on the
+		/// village's ground
 		/// </summary>
 		/// <param name="wallsOnly">Whether only a city's walls count - asked for in a city</param>
-		/// <param name="insideWalls">Whether the monster is inside the city's walls, looked at only when they count</param>
-		/// <param name="onGround">Whether the monster is on the village's ground, looked at only when the walls don't
-		/// count</param>
+		/// <param name="insideWalls">Whether it's inside the city's walls, looked at only when they count</param>
+		/// <param name="onGround">Whether it's on the village's ground, looked at only when the walls don't count</param>
 		/// <returns>True when it counts as in it</returns>
 		internal static bool CountsAsInVillage(bool wallsOnly, bool insideWalls, bool onGround)
 		{
