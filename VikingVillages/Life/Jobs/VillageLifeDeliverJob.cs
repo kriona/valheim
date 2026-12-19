@@ -42,7 +42,8 @@ namespace VikingVillages
 		/// delivered from (see SourceFilled), so their making goes on. One trip takes each item from the nearest chest
 		/// it's kept in to every chest it's delivered to whose building's chests of it hold less than 3 days of it for
 		/// those who live there (see HeldInBuilding), the nearest first - as much as each is short of and has room for,
-		/// up to what the chests it's kept in hold and they can carry (see DeliveryTake)
+		/// up to what the chests it's kept in hold past what they keep back (see CityDeliveries.KeptBack) and they can
+		/// carry (see DeliveryTake)
 		/// </summary>
 		/// <returns>The job, or null when every place has its food and mead, or nothing is due to go out</returns>
 		private Job FindDeliveryWork()
@@ -114,15 +115,16 @@ namespace VikingVillages
 			int slotsLeft = inventory.m_width * inventory.m_height - inventory.m_inventory.Count;
 			foreach (string item in items)
 			{
-				Container from = Nearest(chests.FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityDeliveries.Sources[item] && CityChests.Held(chest, item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
+				int keptBack = CityDeliveries.KeptBack(item);
+				Container from = Nearest(chests.FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityDeliveries.Sources[item] && CityChests.Held(chest, item) > keptBack && !Avoided(chest.m_nview.GetZDO().m_uid)));
 				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == item) : null);
 				if (sample == null)
 				{
 					continue;
 				}
-				int sourceHeld = CityChests.Held(from, item);
+				int sourceHeld = CityChests.Held(from, item) - keptBack;
 				int maxStack = Mathf.Max(1, sample.m_shared.m_maxStackSize);
-				float burnTime = (CityFood.CityMeal(item) ? CityFood.BurnTime(item) : 0f);
+				float burnTime = (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f);
 				int planned = 0;
 				foreach (Container to in destinations)
 				{

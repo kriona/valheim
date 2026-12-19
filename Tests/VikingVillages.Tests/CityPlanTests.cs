@@ -1226,7 +1226,8 @@ namespace VikingVillages.Tests
 		public void PlansChestStock()
 		{
 			CityPlan plan = Make(5);
-			int bakery = plan.Items.FindAll((CityPlan.Item item) => item.Stock != null && item.Stock.Entries.Exists((CityStock.Entry entry) => entry.Item == "Cloudberry")).Count;
+			// The Bakery's cloudberry chest, apart from the households' delivered cloudberries
+			int bakery = plan.Items.FindAll((CityPlan.Item item) => item.Stock != null && item.Stock.Entries.Exists((CityStock.Entry entry) => entry.Item == "Cloudberry" && !entry.Household)).Count;
 			Assert.Equal(1, bakery);
 			int farmTools = plan.Items.FindAll((CityPlan.Item item) => item.Stock != null && item.Stock.Entries.Exists((CityStock.Entry entry) => entry.Item == "Scythe")).Count;
 			Assert.Equal(plan.Farms.Count, farmTools);

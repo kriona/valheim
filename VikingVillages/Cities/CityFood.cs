@@ -7,19 +7,32 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings keep up onion soup, cooked
-	/// lox meat and lox meat pies, NPC vikings onion soup and bread, each eaten again once it's 60% worn off (see
-	/// VikingFood.CityTopUpShare). A city is low on food when its chests hold less than 3 days of those meals for every
-	/// viking, and very low below 2 days, staying very low until it has 3 days again, so it stocks up before the
+	/// lox meat and lox meat pies, NPC vikings onion soup, bread and cloudberries, each eaten again once it's 60% worn
+	/// off (see VikingFood.CityTopUpShare). A PC viking eats cloudberries only with none of its own food to eat. A city
+	/// is low on food when its chests hold less than 3 days of its meals for every viking - the cooked food, without the
+	/// cloudberries - and very low below 2 days, staying very low until it has 3 days again, so it stocks up before the
 	/// Adventurers go back to their quests. While it's low, its NPC vikings leave the onion soup to the PC vikings, and
 	/// with none of the PC vikings' food left they go without
 	/// </summary>
 	internal static class CityFood
 	{
 		/// <summary>
+		/// The cloudberries NPC vikings keep up beside their meals, which PC vikings eat only with none of their own food
+		/// to eat (see Eats)
+		/// </summary>
+		internal const string Cloudberry = "Cloudberry";
+
+		/// <summary>
 		/// The foods PC and NPC vikings keep up
 		/// </summary>
 		internal static readonly string[] PCDiet = { "OnionSoup", "CookedLoxMeat", "LoxPie" };
-		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread" };
+		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread", Cloudberry };
+
+		/// <summary>
+		/// The NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
+		/// chest in the Bakery would hold far more days of them than the kitchens' chests hold of the meals
+		/// </summary>
+		internal static readonly string[] NPCMeals = { "OnionSoup", "Bread" };
 
 		/// <summary>
 		/// The Dvergr foods the Merchant buys from a Dvergr envoy (see CityEnvoyTrade), which PC vikings keep up too,
@@ -123,13 +136,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a food is one either kind of city viking keeps up, which is what the city's food is counted in
+		/// Checks whether a food is one of the city's meals, which is what the city's food is counted in - what either kind
+		/// of city viking keeps up but the cloudberries (see NPCMeals)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <returns>True when it is</returns>
 		internal static bool CityMeal(string prefab)
 		{
-			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCDiet, prefab) >= 0 || System.Array.IndexOf(DvergrFoods, prefab) >= 0);
+			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCMeals, prefab) >= 0 || System.Array.IndexOf(DvergrFoods, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a food is one either kind of city viking keeps up - the city's meals and the cloudberries
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <returns>True when it is</returns>
+		internal static bool DietFood(string prefab)
+		{
+			return(CityMeal(prefab) || InDiet(prefab, true));
+		}
+
+		/// <summary>
+		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), and for a PC viking
+		/// with none of its own food to eat, the cloudberries
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="ownFoodGone">Whether a PC viking has none of its own food to eat</param>
+		/// <returns>True when it does</returns>
+		internal static bool Eats(string prefab, bool npc, bool ownFoodGone)
+		{
+			return(InDiet(prefab, npc) || (!npc && ownFoodGone && prefab == Cloudberry));
 		}
 
 		/// <summary>
@@ -250,7 +287,7 @@ namespace VikingVillages
 			pcFoodLeft[id] = (pcFood > 0);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet, BurnTime));
-			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCDiet, BurnTime));
+			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCMeals, BurnTime));
 			int pcs = 0;
 			int npcs = 0;
 			foreach (Character viking in village.Vikings())

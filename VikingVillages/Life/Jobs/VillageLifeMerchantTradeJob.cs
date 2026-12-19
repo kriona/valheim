@@ -409,9 +409,15 @@ namespace VikingVillages
 					continue;
 				}
 				int slots = chest.GetInventory().GetWidth() * chest.GetInventory().GetHeight();
+				bool destination = CityDeliveries.IsDestination(CityChests.RoleNameOf(chest));
 				foreach (CityChests.Kept kept in keeps)
 				{
 					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware))
+					{
+						continue;
+					}
+					// The cloudberries delivered to the households are theirs, so only the Bakery's chest of them runs low
+					if (destination && CityDeliveries.Sources.ContainsKey(kept.Item))
 					{
 						continue;
 					}

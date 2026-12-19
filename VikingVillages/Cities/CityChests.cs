@@ -62,10 +62,17 @@ namespace VikingVillages
 		public static readonly int BuiltKey = "kriona.VikingVillages.cityChestBuilt".GetStableHashCode();
 
 		/// <summary>
-		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest and tavern keeps (see Served), and
-		/// the barracks' food chests all but the bread, which its PC vikings don't eat
+		/// The meals and mead the Chef, Baker and Brewer deliver, which every misc chest and tavern keeps a share of (see
+		/// Served), and the barracks' food chests all but the bread, which its PC vikings don't eat. The cloudberries the
+		/// Baker delivers too are kept as a count instead (see ServedCloudberries)
 		/// </summary>
 		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie", "MeadStaminaMedium", "MeadHealthMedium" };
+
+		/// <summary>
+		/// The most cloudberries for the NPC vikings who live there a misc chest or tavern keeps - 2 stacks, past the 3
+		/// days the Baker delivers to a tavern (see CityDeliveries.Target)
+		/// </summary>
+		internal const int ServedCloudberries = 100;
 
 		/// <summary>
 		/// The most of each Dvergr food the Merchant buys from a Dvergr envoy (see CityEnvoyTrade) a misc chest, tavern or
@@ -165,12 +172,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What every misc chest and tavern keeps for those who live there to eat - a share of the chest for each
-		/// delivered food and mead, and the Dvergr foods outside the shares (see DvergrFood)
+		/// delivered food and mead, and the cloudberries and the Dvergr foods outside the shares (see ServedCloudberries
+		/// and DvergrFood)
 		/// </summary>
 		/// <returns>What it keeps</returns>
 		private static Kept[] Served()
 		{
-			return(All(DeliveredFood).Concat(DvergrFood()).ToArray());
+			return(All(DeliveredFood).Concat(new[] { N(CityFood.Cloudberry, ServedCloudberries) }).Concat(DvergrFood()).ToArray());
 		}
 
 		/// <summary>
@@ -218,6 +226,12 @@ namespace VikingVillages
 		/// Chef leaves alone
 		/// </summary>
 		internal const int BakeryLoxMeat = 40;
+
+		/// <summary>
+		/// The cloudberries the Baker delivers none of, kept in the Bakery's cloudberry chest for their lox meat pies -
+		/// two batches of 10 pies at 2 cloudberries each
+		/// </summary>
+		internal const int BakeryCloudberries = 40;
 
 		/// <summary>
 		/// The Storage Hall's resources, each with a chest of its own and kept past it in the overflow chests

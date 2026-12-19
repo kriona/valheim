@@ -10,7 +10,7 @@ namespace VikingVillages.Tests
 	{
 		/// <summary>
 		/// Checks that every delivered item has a chest it's kept in that keeps it, and every building delivered to keeps
-		/// it in one of its chests - but for the bread in the barracks, whose PC vikings don't eat it
+		/// it in one of its chests - but for the bread and cloudberries in the barracks, whose PC vikings don't eat them
 		/// </summary>
 		[Fact]
 		public void DeliversBetweenChestsThatKeepIt()
@@ -29,11 +29,32 @@ namespace VikingVillages.Tests
 					}
 					foreach (KeyValuePair<string, bool> building in kept)
 					{
-						Assert.True(building.Value || (building.Key == CityDesigns.BarracksName && item == "Bread"), building.Key + " doesn't keep " + item);
+						Assert.True(building.Value || (building.Key == CityDesigns.BarracksName && (item == "Bread" || item == CityFood.Cloudberry)), building.Key + " doesn't keep " + item);
 					}
 				}
 			}
 			Assert.Empty(CityDeliveries.Delivers(CityProfessions.Profession.Watch));
+		}
+
+		/// <summary>
+		/// Checks that the Baker delivers the cloudberries past those kept back for their lox meat pies, and that a tavern
+		/// keeps room for the 3 days of them it's delivered - cloudberries lasting 900 seconds
+		/// </summary>
+		[Fact]
+		public void DeliversCloudberriesPastThePies()
+		{
+			Assert.Contains(CityFood.Cloudberry, CityDeliveries.Delivers(CityProfessions.Profession.Baker));
+			Assert.Equal(CityChests.BakeryCloudberries, CityDeliveries.KeptBack(CityFood.Cloudberry));
+			Assert.Equal(0, CityDeliveries.KeptBack("Bread"));
+			Assert.True(CityDeliveries.IsDestination(CityDesigns.TavernName + ":0"));
+			Assert.False(CityDeliveries.IsDestination(CityDeliveries.Sources[CityFood.Cloudberry]));
+			Assert.False(CityDeliveries.IsDestination(null));
+			CityChests.Kept[] keeps = CityChests.RoleFrom(CityDesigns.TavernName + ":0");
+			CityChests.Kept kept = CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = CityFood.Cloudberry, MaxStack = 50 });
+			Assert.NotNull(kept);
+			int limit = CityChests.Limit(keeps, kept, 24, 50);
+			Assert.Equal(CityChests.ServedCloudberries, limit);
+			Assert.True(CityDeliveries.Target(CityFood.Cloudberry, 0, CityStock.TavernNPCs, 1800f, 900f) <= limit);
 		}
 
 		/// <summary>
@@ -77,6 +98,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(3 * 3 * 4, CityDeliveries.Target("CookedLoxMeat", 4, 2, 1800f, 1000f));
 			Assert.Equal(3 * 3 * 6, CityDeliveries.Target("OnionSoup", 4, 2, 1800f, 1000f));
 			Assert.Equal(3 * 3 * 2, CityDeliveries.Target("Bread", 4, 2, 1800f, 1000f));
+			Assert.Equal(3 * 3 * 2, CityDeliveries.Target(CityFood.Cloudberry, 4, 2, 1800f, 1000f));
 			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f));
 			Assert.Equal(0, CityDeliveries.Target("LoxPie", 0, 2, 1800f, 1000f));
 		}

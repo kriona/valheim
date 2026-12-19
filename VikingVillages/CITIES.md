@@ -405,6 +405,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
   - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
+  - ✅Deliver cloudberries with the food, keeping back 40 for the lox meat pies (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅Works late while the city is low on food and there's still baking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Collect Food From the Farmer, Deliver Food
 - With the food chests full, they still go to the farm to grind barley, until the barley flour chest is full too - then they stop going
@@ -644,10 +645,12 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 - PC Vikings eat 3 foods in the morning - onion soup, cooked lox meat and lox meat pie - and each again once it's 60% worn off (40% left)
 - ✅PC Vikings also eat the Misthare Supreme, Honey Glazed Chicken and Meat Platters the city buys from a Dvergr envoy, ahead of their own foods while there are any - the taverns, the barracks and every misc chest keep up to 20 of each (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
-- NPC Vikings eat 2 - onion soup and bread - the same way
+- ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way
+- ✅PC Vikings eat cloudberries only to fill a place none of their own foods can fill
+- ✅The city's food level counts its meals without the cloudberries
 - In a raid, a Viking low on a food eats it straight away
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings
-- Each Viking starts out having just eaten their own diet's foods - a PC Viking onion soup, cooked lox meat and lox meat pie, an NPC Viking onion soup and bread - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
+- Each Viking starts out having just eaten their own diet's foods - a PC Viking onion soup, cooked lox meat and lox meat pie, an NPC Viking onion soup, bread and cloudberries - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
 - The barracks' 5 food chests, each tavern's food chest and each house's misc chest start with 3 days of food and mead for the Vikings who live there, and the Cookhouse's and Bakery's chests of food with 3 days more for everyone outside the barracks - far short of full, so the Chef and Baker have cooking to do from the start. A new city starts with about 4 days of meals, enough food
 
 ## Gates

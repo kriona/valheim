@@ -9,7 +9,7 @@ Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cit
 1. Farmers and Farm Guards grow onions, barley and flax on the two farms outside the gates. The harvest goes to the Farmhouse chests
 2. Farmers put barley in the farms' 10 windmills. The Baker empties them, and the flour goes to the Bakery's flour chest
 3. Lox come from the farms' pens, slaughtered by Farmers and Farm Guards, and from hunt quests. The meat goes to the Cookhouse's lox meat chest
-4. Cloudberries come from forage quests and go to the Bakery
+4. Cloudberries come from forage quests and go to the Bakery, for the lox meat pies and the NPC Vikings
 5. The Chef fetches onions from the Farmhouse, cooks lox meat and makes onion soup
 6. The Baker makes bread and lox meat pies
 7. The Chef and Baker deliver meals to the barracks, taverns and houses
@@ -19,7 +19,9 @@ Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cit
 | Diet | Foods |
 | --- | --- |
 | PC Vikings | Onion Soup, Cooked Lox Meat, Lox Meat Pie - and the Dvergr foods ahead of these while there are any |
-| NPC Vikings | Onion Soup, Bread |
+| NPC Vikings | Onion Soup, Bread, Cloudberries |
+
+A PC viking eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`, `Life\VillageLifeFood.cs:731-747`). The food level leaves the cloudberries out, since the Bakery's chest of them would hold far more days than the meal chests (`CityFood.NPCMeals`).
 
 A viking eats a food again once 60% of it has worn off (`Vikings\VikingFood.cs:63`).
 
@@ -57,7 +59,7 @@ Several different counts decide what gets done. None of them agree on what's cou
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:235-264, 365`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, `CityFood.cs:428-453`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
-| Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:62-74`) | Chests, carried and lying in the city | The room of the chests keeping it | Forage quests |
+| Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:63-135`) | Chests, carried and lying in the city, less what the delivery chests hold | The room of the chests keeping it, leaving out the delivery chests | Forage quests |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
 - a chest a player has open, or that a viking run by another game has open
@@ -253,9 +255,10 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 
 ## Deliveries
 
-- The Chef delivers Onion Soup and Cooked Lox Meat. The Baker delivers Bread and Lox Meat Pies (`Cities\CityDeliveries.cs:33-62`)
+- The Chef delivers Onion Soup and Cooked Lox Meat. The Baker delivers Bread, Lox Meat Pies and Cloudberries (`Cities\CityDeliveries.cs:34-83`)
+- The Baker keeps back 40 cloudberries for the pies (`KeptBack`, `:122-125`)
 - Each goes to the barracks' food chests, the taverns, the Jarl's house and each house's misc chest. A cook skips its own house
-- A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:141-149`)
+- A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:164-172`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
 
 ## Taking From Other Vikings
@@ -281,8 +284,8 @@ Nothing checks hunger partway through a job. The periodic look for work during a
 
 ### Where From
 
-- A viking eats from its home's chests first, then from any usable chest within its profession's range (`FindFoodChest`, `Life\VillageLifeFood.cs:682-717`)
-- An NPC leaves onion soup to the PCs while food is low, and everything when no PC food is left (`CityLeavesFood`, `:518-530`)
+- A viking eats from its home's chests first, then from any usable chest within its profession's range (`FoodChestFor`, `Life\VillageLifeFood.cs:754-789`)
+- An NPC leaves onion soup to the PCs while food is low, and everything when no PC food is left, cloudberries included (`CityLeavesFood`, `:566-578`)
 - A wounded viking eats anything that's food, with no diet check, putting stamina food first when it has none yet (`FoodIn`, `:447-510`)
 
 ### Restocking

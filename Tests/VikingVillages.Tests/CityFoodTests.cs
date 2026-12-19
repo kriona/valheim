@@ -48,6 +48,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that NPC vikings keep up cloudberries as their third food, which PC vikings eat only with none of their
+		/// own, and that the city's food is counted without them
+		/// </summary>
+		[Fact]
+		public void CloudberriesForNPCsAndPCsWithout()
+		{
+			Assert.True(CityFood.InDiet(CityFood.Cloudberry, true));
+			Assert.False(CityFood.InDiet(CityFood.Cloudberry, false));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, true, false));
+			Assert.False(CityFood.Eats(CityFood.Cloudberry, false, false));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, false, true));
+			Assert.False(CityFood.Eats("Bread", false, true));
+			Assert.True(CityFood.Eats("LoxPie", false, false));
+			Assert.False(CityFood.CityMeal(CityFood.Cloudberry));
+			Assert.True(CityFood.DietFood(CityFood.Cloudberry));
+			Assert.True(CityFood.DietFood("LoxPie"));
+			Assert.False(CityFood.DietFood("MeadHealthMedium"));
+			Assert.Equal(3, CityFood.NPCDiet.Length);
+			Assert.DoesNotContain(CityFood.Cloudberry, CityFood.NPCMeals);
+		}
+
+		/// <summary>
 		/// Checks each diet, and that an NPC viking leaves the onion soup to the PC vikings while the city is low, and
 		/// every food once the PC vikings' is gone
 		/// </summary>

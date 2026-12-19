@@ -163,15 +163,15 @@ namespace VikingVillages
 		internal static readonly int StartingCapes = Mathf.Max(0, CityCrafts.Target(CityCrafts.LoxCape) - CapesShort);
 
 		/// <summary>
-		/// The food a house's misc chest starts with - 3 days of each of the city's meals for its 2 vikings, as much as
-		/// the Chef and Baker deliver to it (see CityDeliveries.Target)
+		/// The food a house's misc chest starts with - 3 days of each of the city's meals and the cloudberries for its 2
+		/// vikings, as much as the Chef and Baker deliver to it (see CityDeliveries.Target)
 		/// </summary>
 		/// <param name="entries">The chest's other entries</param>
 		/// <returns>The chest's entries, with the food after them</returns>
 		private static Entry[] WithHouseFood(params Entry[] entries)
 		{
 			List<Entry> all = new List<Entry>(entries);
-			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread" })
+			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread", CityFood.Cloudberry })
 			{
 				all.Add(F(food, HousePCs, HouseNPCs));
 			}
@@ -307,7 +307,7 @@ namespace VikingVillages
 			{
 				CityDesigns.TavernName, new[]
 				{
-					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
+					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F(CityFood.Cloudberry, 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
 					new[] { N(TankardPrefab, SharedSleepers / CityDesigns.Taverns) },
 					new Entry[0],
 					new Entry[0]

@@ -552,8 +552,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking keeping its foods up leaves a food - one that isn't in its diet, or for an NPC
-		/// viking, one it leaves to the PC vikings while the city is low on food (see CityFood)
+		/// Whether the PC viking found none of its own food to eat when it last looked for a chest to keep its foods up
+		/// from, so it eats the NPC vikings' cloudberries (see FindFoodChest and CityFood.Eats)
+		/// </summary>
+		private bool ownFoodGone;
+
+		/// <summary>
+		/// Checks whether a city viking keeping its foods up leaves a food - one it doesn't eat (see CityFood.Eats), or
+		/// for an NPC viking, one it leaves to the PC vikings while the city is low on food (see CityFood)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <returns>True when it leaves it, and false outside a city</returns>
@@ -564,7 +570,7 @@ namespace VikingVillages
 				return(false);
 			}
 			bool npc = Peaceful();
-			if (!CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))
+			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone))
 			{
 				return(true);
 			}
@@ -717,11 +723,35 @@ namespace VikingVillages
 		/// it can eat now, and keeping its foods up, the one holding the food it eats first of all of them (see FoodIn),
 		/// the nearest of those alike, or for an NPC viking the nearest with stamina food it eats (see StaminaFoodIn) - a
 		/// city viking looking in its home's chests first, and only at chests where its profession lets it walk (see
-		/// CityReaches), since eating takes it nowhere past that
+		/// CityReaches), since eating takes it nowhere past that. A city's PC viking keeping its foods up with a place free
+		/// and none of its own food to eat looks again for the cloudberries (see ownFoodGone)
 		/// </summary>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The chest, or null when there's none</returns>
 		private Container FindFoodChest(bool topUp)
+		{
+			if (!topUp)
+			{
+				return(FoodChestFor(false));
+			}
+			ownFoodGone = false;
+			Container chest = FoodChestFor(true);
+			// Only a free place is filled with them, so a PC viking never keeps them up in place of its own food once
+			// that's back
+			if (chest != null || village == null || !village.IsCity() || Peaceful() || !body.Food.HasFreePlace())
+			{
+				return(chest);
+			}
+			ownFoodGone = true;
+			return(FoodChestFor(true));
+		}
+
+		/// <summary>
+		/// Finds the chest the viking eats from (see FindFoodChest), with what it eats as it stands
+		/// </summary>
+		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
+		/// <returns>The chest, or null when there's none</returns>
+		private Container FoodChestFor(bool topUp)
 		{
 			List<Container> usable = UsableChests().FindAll((Container chest) => CityReaches(chest.transform.position));
 			Dictionary<Container, ItemDrop.ItemData> foods = new Dictionary<Container, ItemDrop.ItemData>();

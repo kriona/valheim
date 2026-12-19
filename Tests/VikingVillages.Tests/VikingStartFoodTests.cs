@@ -88,11 +88,12 @@ namespace VikingVillages.Tests
 			Assert.Same(CityFood.NPCDiet, VikingStartFood.StartFoods(4, true, true));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, false));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, true));
-			// An NPC viking of a city carries only onion soup and bread
+			// An NPC viking of a city carries only onion soup, bread and cloudberries
 			List<KeyValuePair<string, int>> carried = VikingStartFood.Carried(VikingStartFood.StartFoods(4, true, true), new List<float> { 0f, 0.9f, 0.4f, 0.6f, 1f });
-			Assert.Equal(new KeyValuePair<string, int>("OnionSoup", 2), carried[0]);
-			Assert.Equal(new KeyValuePair<string, int>("Bread", 3), carried[1]);
-			Assert.Equal(2, carried.Count);
+			Assert.Equal(new KeyValuePair<string, int>("OnionSoup", 1), carried[0]);
+			Assert.Equal(new KeyValuePair<string, int>("Bread", 2), carried[1]);
+			Assert.Equal(new KeyValuePair<string, int>(CityFood.Cloudberry, 2), carried[2]);
+			Assert.Equal(3, carried.Count);
 			Assert.True(VikingStartFood.EatenCount >= CityFood.PCDiet.Length);
 		}
 	}

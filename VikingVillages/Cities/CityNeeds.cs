@@ -53,8 +53,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
 		/// city already has of them lying about or carried, each with how many more they take - only when that's at least
-		/// what one forager brings home from the fewest plants a forage picks (see ForageRoom). A city's vikings pick
-		/// nothing past its ground, so these quests are all its Foragers' work
+		/// what one forager brings home from the fewest plants a forage picks (see ForageRoom). The cloudberries the Baker
+		/// has delivered are left out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's
+		/// vikings pick nothing past its ground, so these quests are all its Foragers' work
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="holdings">What the city has, in its chests, carried by its vikings and lying in it</param>
@@ -64,7 +65,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>>();
 			foreach (string item in Foraged)
 			{
-				int room = ForageRoom(KeptLimit(chests, item), holdings.Count(item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
+				int room = ForageRoom(KeptLimit(chests, item), holdings.Count(item) - DeliveredHeld(chests, item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
 				if (room > 0)
 				{
 					wanted.Add(new KeyValuePair<string, int>(item, room));
@@ -88,8 +89,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts how many of an item the chests food is delivered to hold (see CityDeliveries.IsDestination)
+		/// </summary>
+		/// <param name="chests">The city's chests</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many</returns>
+		private static int DeliveredHeld(List<Container> chests, string item)
+		{
+			int held = 0;
+			foreach (Container chest in chests)
+			{
+				if (CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)))
+				{
+					held += CityChests.Held(chest, item);
+				}
+			}
+			return(held);
+		}
+
+		/// <summary>
 		/// Works out the most of an item the chests that keep it by name keep in all (see CityChests.Limit) - leaving out
-		/// a chest that keeps it only as overflow or on its way
+		/// a chest that keeps it only as overflow or on its way, and the chests food is delivered to, which keep only what
+		/// they're delivered
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="item">The item's prefab name</param>
@@ -109,7 +130,7 @@ namespace VikingVillages
 			{
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
 				CityChests.Kept kept = ((keeps != null) ? CityChests.KeptBy(keeps, facts) : null);
-				if (kept == null || kept.Item != item || kept.Overflow || kept.Passing)
+				if (kept == null || kept.Item != item || kept.Overflow || kept.Passing || CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)))
 				{
 					continue;
 				}
