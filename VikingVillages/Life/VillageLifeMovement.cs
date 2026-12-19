@@ -141,7 +141,8 @@ namespace VikingVillages
 		/// only from when it last stopped doing those, so a night in bed isn't taken for being stuck the morning after,
 		/// and from the last piece of work done where it stands at this job or the one before (see Job.WorkedAt), so a
 		/// cook putting food on and taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper
-		/// standing at its post job after job, nor an NPC viking standing inside out of danger, or the job it takes up
+		/// standing at its post job after job, nor a viking sparring with the training dummy, nor an NPC viking standing
+		/// inside out of danger, or the job it takes up
 		/// after - with what the job says it's doing and what moved the viking
 		/// last, and its climbing path and how it moves along it while it climbs toward a spot up top (see ClimbText and
 		/// ClimbMoveNote), once for each job, so a job

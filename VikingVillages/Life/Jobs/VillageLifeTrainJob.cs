@@ -607,7 +607,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Swings at the dummy whenever its last swing is done and SwingGapMin to SwingGapMax has passed
+			/// Swings at the dummy whenever its last swing is done and SwingGapMin to SwingGapMax has passed, noting each
+			/// swing as the job's work (see Job.WorkedAt)
 			/// </summary>
 			/// <returns>False, as it keeps sparring</returns>
 			private bool Swing()
@@ -619,6 +620,8 @@ namespace VikingVillages
 					if (life.humanoid.StartAttack(dummy, false))
 					{
 						swung++;
+						// Each swing is the job's work, so sparring from one spot all session isn't taken for being stuck
+						Worked();
 						nextSwing = Time.time + Random.Range(SwingGapMin, SwingGapMax);
 					}
 				}
@@ -626,7 +629,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Shoots a wooden arrow at the dummy every TrainShotInterval, aiming over it for the arrow's drop
+			/// Shoots a wooden arrow at the dummy every TrainShotInterval, aiming over it for the arrow's drop, noting each
+			/// shot as the job's work (see Job.WorkedAt)
 			/// </summary>
 			/// <returns>True once its wooden arrows have run out</returns>
 			private bool Shoot()
@@ -644,6 +648,8 @@ namespace VikingVillages
 					if (life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
 					{
 						swung++;
+						// Each shot is the job's work, so shooting from one spot all session isn't taken for being stuck
+						Worked();
 						nextSwing = Time.time + TrainShotInterval;
 					}
 				}
