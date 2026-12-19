@@ -57,15 +57,18 @@ namespace VikingVillages
 		/// has delivered are left out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's
 		/// vikings pick nothing past its ground, so these quests are all its Foragers' work
 		/// </summary>
-		/// <param name="chests">The city's chests</param>
-		/// <param name="holdings">What the city has, in its chests, carried by its vikings and lying in it</param>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
-		internal static List<KeyValuePair<string, int>> Forage(List<Container> chests, VillageHoldings holdings)
+		internal static List<KeyValuePair<string, int>> Forage(CityLedger ledger)
 		{
 			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>>();
+			if (ledger == null)
+			{
+				return(wanted);
+			}
 			foreach (string item in Foraged)
 			{
-				int room = ForageRoom(KeptLimit(chests, item), holdings.Count(item) - DeliveredHeld(chests, item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
+				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), ledger.Usable(item), QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
 				if (room > 0)
 				{
 					wanted.Add(new KeyValuePair<string, int>(item, room));
@@ -89,25 +92,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of an item the chests food is delivered to hold (see CityDeliveries.IsDestination)
-		/// </summary>
-		/// <param name="chests">The city's chests</param>
-		/// <param name="item">The item's prefab name</param>
-		/// <returns>How many</returns>
-		private static int DeliveredHeld(List<Container> chests, string item)
-		{
-			int held = 0;
-			foreach (Container chest in chests)
-			{
-				if (CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)))
-				{
-					held += CityChests.Held(chest, item);
-				}
-			}
-			return(held);
-		}
-
-		/// <summary>
 		/// Works out the most of an item the chests that keep it by name keep in all (see CityChests.Limit) - leaving out
 		/// a chest that keeps it only as overflow or on its way, and the chests food is delivered to, which keep only what
 		/// they're delivered
@@ -115,7 +99,7 @@ namespace VikingVillages
 		/// <param name="chests">The city's chests</param>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>How many, or 0 when the game has no such item or no chest keeps it</returns>
-		private static int KeptLimit(List<Container> chests, string item)
+		internal static int KeptLimit(List<Container> chests, string item)
 		{
 			UnityEngine.GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);

@@ -57,16 +57,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Each city's food level when it was last worked out, by its anchor's ZDO, for keeping it very low until it
-		/// recovers and for writing changes to the log
+		/// Each city's food level when it was last read from its ledger, by its anchor's ZDO, kept while none of its
+		/// vikings are loaded
 		/// </summary>
 		private static readonly Dictionary<ZDOID, Level> levels = new Dictionary<ZDOID, Level>();
-
-		/// <summary>
-		/// How often a city's food is counted again, in seconds, and when each was last counted
-		/// </summary>
-		private const float CountInterval = 10f;
-		private static readonly Dictionary<ZDOID, float> countedAt = new Dictionary<ZDOID, float>();
 
 		/// <summary>
 		/// Whether each city's chests held any of the PC vikings' food when they were last counted
@@ -251,25 +245,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out a city's food level, counting the city's meals in its chests and carried by its loaded vikings - the
-		/// day's food each restocked (see CityRestock) - against what its vikings eat in a day,
-		/// at most every CountInterval seconds, and writing a change to the log. With none of its vikings loaded, it
-		/// keeps the level it last worked out (see KeptLevel) and writes nothing, so the first line written is for a
-		/// city with vikings in it. Its chests the vikings use are listed only when they're counted, since a viking
-		/// checks the level for each food it looks at
+		/// Gets a city's food level from its ledger (see CityLedger), noting it and its count for the log - or while the
+		/// ledger has no count, with none of the city's vikings loaded, the level it last had (see KeptLevel)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>Its level</returns>
 		internal static Level Of(Village village)
 		{
 			ZDOID id = village.Zdo.m_uid;
-			bool known = levels.TryGetValue(id, out Level was);
-			if (countedAt.TryGetValue(id, out float at) && Time.time - at < CountInterval)
+			CityLedger ledger = CityLedger.Of(village);
+			if (ledger != null)
 			{
-				return(KeptLevel(known, was));
+				pcFoodLeft[id] = ledger.PCFoodLeft;
 			}
-			countedAt[id] = Time.time;
-			List<Container> chests = VillageLife.VillageChests(village);
+			if (ledger == null || !ledger.FoodCounted)
+			{
+				return(KeptLevel(levels.TryGetValue(id, out Level was), was));
+			}
+			levels[id] = ledger.Food;
+			counts[id] = ledger.FoodCount;
+			return(ledger.Food);
+		}
+
+		/// <summary>
+		/// Counts a city's food for its ledger (see CityLedger), the city's meals in its chests and carried by its loaded
+		/// vikings - the day's food each restocked (see CityRestock) - against what its vikings eat in a day, writing a
+		/// change of its level to the log. With none of its vikings loaded, it counts nothing and writes nothing, so the
+		/// first line written is for a city with vikings in it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">The city's chests</param>
+		/// <param name="carried">What its loaded vikings carry, by prefab name</param>
+		/// <param name="known">Whether its level was counted before</param>
+		/// <param name="was">Its level when it was last counted</param>
+		/// <param name="level">Given its level</param>
+		/// <param name="count">Given its count</param>
+		/// <param name="pcFoodLeftNow">Given whether its chests hold any of the PC vikings' food, counted either way</param>
+		/// <returns>False when none of its vikings are loaded to count against</returns>
+		internal static bool CountFood(Village village, List<Container> chests, Dictionary<string, int> carried, bool known, Level was, out Level level, out Count count, out bool pcFoodLeftNow)
+		{
+			level = KeptLevel(known, was);
+			count = default;
 			int food = 0;
 			int pcFood = 0;
 			foreach (Container chest in chests)
@@ -284,7 +300,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			pcFoodLeft[id] = (pcFood > 0);
+			pcFoodLeftNow = (pcFood > 0);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet, BurnTime));
 			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCMeals, BurnTime));
@@ -300,34 +316,27 @@ namespace VikingVillages
 				{
 					pcs++;
 				}
-				// The day's food each carries is the city's too (see CityRestock)
-				Inventory carried = ((viking is Humanoid humanoid) ? humanoid.GetInventory() : null);
-				if (carried == null)
+			}
+			// The day's food each carries is the city's too (see CityRestock)
+			foreach (KeyValuePair<string, int> item in carried)
+			{
+				if (CityMeal(item.Key))
 				{
-					continue;
-				}
-				foreach (ItemDrop.ItemData item in carried.GetAllItems())
-				{
-					if (item.m_dropPrefab != null && CityMeal(PrefabNames.Of(item.m_dropPrefab)))
-					{
-						food += item.m_stack;
-					}
+					food += item.Value;
 				}
 			}
 			if (pcs + npcs == 0)
 			{
-				return(KeptLevel(known, was));
+				return(false);
 			}
 			float days = Days(food, pcs * pcMeals + npcs * npcMeals);
-			Level level = LevelFor(days, KeptLevel(known, was));
-			levels[id] = level;
-			Count count = new Count { Food = food, Days = days, PCs = pcs, NPCs = npcs };
-			counts[id] = count;
+			level = LevelFor(days, KeptLevel(known, was));
+			count = new Count { Food = food, Days = days, PCs = pcs, NPCs = npcs };
 			if (!known || level != was)
 			{
 				Plugin.Log.LogInfo("City: the food of the city at " + Coords.Of(village.Farm) + " is " + DescribeCount(level, count));
 			}
-			return(level);
+			return(true);
 		}
 
 		/// <summary>
@@ -457,23 +466,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city still needs lox meat - holding less in all its chests, the Farmhouse's among them, than
-		/// the Cookhouse's chest of it keeps (see LoxMeatWanted)
+		/// Checks whether a city still needs lox meat, by its ledger (see LoxMeatShort)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when it needs more</returns>
+		internal static bool LoxMeatNeeded(Village village)
+		{
+			CityLedger ledger = CityLedger.Of(village);
+			return(ledger != null && ledger.LoxMeatShort > 0);
+		}
+
+		/// <summary>
+		/// Works out how much less lox meat a city holds in all its chests, the Farmhouse's among them, than the
+		/// Cookhouse's chest of it keeps (see LoxMeatWanted)
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
-		/// <returns>True when it needs more, and false when it has no chest of lox meat</returns>
-		internal static bool LoxMeatNeeded(List<Container> chests)
+		/// <returns>How much less, or 0 when it has enough or no chest of lox meat</returns>
+		internal static int LoxMeatShort(List<Container> chests)
 		{
 			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == LoxMeatChest);
 			if (store == null)
 			{
-				return(false);
+				return(0);
 			}
 			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(LoxMeat) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
 			if (drop == null)
 			{
-				return(false);
+				return(0);
 			}
 			Inventory inventory = store.GetInventory();
 			int wanted = LoxMeatWanted(inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
@@ -481,12 +501,8 @@ namespace VikingVillages
 			foreach (Container chest in chests)
 			{
 				held += CityChests.Held(chest, LoxMeat);
-				if (held >= wanted)
-				{
-					return(false);
-				}
 			}
-			return(true);
+			return(Mathf.Max(0, wanted - held));
 		}
 
 		/// <summary>
@@ -495,9 +511,9 @@ namespace VikingVillages
 		internal static void Forget()
 		{
 			levels.Clear();
-			countedAt.Clear();
 			pcFoodLeft.Clear();
 			counts.Clear();
+			CityLedger.Forget();
 		}
 	}
 }

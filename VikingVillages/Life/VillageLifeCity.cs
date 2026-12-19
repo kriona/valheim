@@ -496,7 +496,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool CityHuntWanted()
 		{
-			return(village == null || !village.IsCity() || CityFood.LoxMeatNeeded(VillageChests(village)));
+			return(village == null || !village.IsCity() || CityFood.LoxMeatNeeded(village));
 		}
 
 		/// <summary>

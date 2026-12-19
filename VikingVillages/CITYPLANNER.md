@@ -1,6 +1,6 @@
 # City Planner
 
-A design for a city-level planner. It decides what the city needs done, and each Viking decides how to do their part. Nothing here is built yet.
+A design for a city-level planner. It decides what the city needs done, and each Viking decides how to do their part. A ✅ marks what's built.
 
 ## Why
 
@@ -34,21 +34,23 @@ The planner never moves a Viking or picks their next step.
 
 ## The Ledger
 
-The ledger is the city's count of what it has. The game that owns the city's anchor works it out every few seconds while the city is loaded (`Village.IsOwner`).
+✅ The ledger is the city's count of what it has (`Cities\CityLedger.cs`, counted by `VillageLife.CountLedger`). The game that owns the city's anchor counts it every 5 seconds while the city is loaded (`Village.IsOwner`).
 
 It counts:
 
-- Each item in the city's chests, by chest role (like `Bakery:0`)
+- Each item in the city's chests, apart from the chests food is delivered to, whose items are counted on their own as the households'
 - What each city Viking carries, read from the inventory saved on their ZDO for Vikings other games run (as `LookAtCarriers` does)
 - What lies on the ground inside the city
-- What's on the way: what quests out now are bringing home, and what the Merchant has bought from a trader due to arrive
+- What's on the way: what the city's quests are for and what a trip to a trader buys, and once a quest has set out, what its Vikings and the cart bring home
 - The hold-backs: the fields' planting, the Bakery's lox meat and cloudberries
-- The food level (see `CityFood.Of`)
-- Who lives in each building, PC and NPC
+- How much of each foraged plant its chests keep, and how much lox meat it's short
+- The food level, with its meals, days and PC and NPC Vikings (see `CityFood.Of`)
 
-It's written to the anchor's ZDO, so every game reads the same counts. The Smith's orders already live on a ZDO this way (`CityOrders`).
+It's written to the anchor's ZDO, so every game reads the same counts. It's written when its counts change, and at least every 20 seconds. A game reads its own count when the anchor's is missing or more than a minute old. The Smith's orders already live on a ZDO this way (`CityOrders`).
 
-The rules that read the city's counts today read the ledger instead. Each Viking stops scanning every chest for itself.
+The food level, the Foragers' room and whether the city needs lox meat read the ledger. The rest of the rules that read the city's counts move to it as their orders are built. Each Viking stops scanning every chest for itself.
+
+Who lives in each building is left for the orders that need it.
 
 ## Work Orders
 
@@ -115,7 +117,7 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 
 Each stage runs in game and can be tested before the next.
 
-1. **The ledger.** Count the city on the anchor's game, what's on the way included, and write it to the anchor's ZDO. The existing rules read from it, with no change in what the Vikings do. The test log compares the ledger with the counts it replaces.
+1. ✅ **The ledger.** Count the city on the anchor's game, what's on the way included, and write it to the anchor's ZDO. The existing rules read from it, with no change in what the Vikings do. The test log compares the anchor's ledger with each other game's own count (`City ledger differences from this game's own count, by what`).
 2. **The food chain's orders.** Make, Deliver, Fetch and Stock orders for the Chef, Baker, Maintenance Worker and Farmers, with claims across games. Working late and taking up a profession for the day go by the orders.
 3. **Quests.** The needs list and the shared priority list, read by the city's quest checks, and the planner's say in who can be spared.
 4. **Everything else.** The Brewer, the Smith and the Merchant's buying.
@@ -128,6 +130,6 @@ Each stage runs in game and can be tested before the next.
 
 ## Open Questions
 
-- How often the ledger is counted - every 5 seconds is the starting guess
+- How often the ledger is counted - every 5 seconds, until a test run shows its cost
 - Whether an order shows in a Viking's debug hover text, and a command lists a city's orders
 - Whether a Viking run by another game may start an order before its claim is answered, and give it back if the claim is refused

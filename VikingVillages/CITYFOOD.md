@@ -53,13 +53,15 @@ No Bakery chest keeps lox meat.
 
 Several different counts decide what gets done. None of them agree on what's counted.
 
+The food level, lox meat needed and forage room are read from the city's ledger (see [CITYPLANNER.md](CITYPLANNER.md#the-ledger)). The game that owns the city's anchor counts the ledger every 5 seconds, and every game reads that count.
+
 | Check | What it counts | Against | Decides |
 | --- | --- | --- | --- |
-| The food level (`CityFood.Of`, `Cities\CityFood.cs:226-294`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
+| The food level (`CityFood.Of`, counted by `CityFood.CountFood`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:235-264, 365`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
-| Lox meat needed (`CityFood.LoxMeatNeeded`, `CityFood.cs:428-453`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
-| Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:63-135`) | Chests, carried and lying in the city, less what the delivery chests hold | The room of the chests keeping it, leaving out the delivery chests | Forage quests |
+| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
+| Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
 - a chest a player has open, or that a viking run by another game has open

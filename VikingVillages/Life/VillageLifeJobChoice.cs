@@ -591,7 +591,7 @@ namespace VikingVillages
 		/// <returns>The job, or null outside a city, when it has lox meat enough, or with no lox to slaughter</returns>
 		private Job FindCitySlaughterWork()
 		{
-			if (village == null || !village.IsCity() || Wounded() || OtherDoing(HuntingKey) || OtherDoing(SlaughteringKey) || LeavesToNPC("Slaughter") || !CityFood.LoxMeatNeeded(VillageChests(village)))
+			if (village == null || !village.IsCity() || Wounded() || OtherDoing(HuntingKey) || OtherDoing(SlaughteringKey) || LeavesToNPC("Slaughter") || !CityFood.LoxMeatNeeded(village))
 			{
 				return(null);
 			}

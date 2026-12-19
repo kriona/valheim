@@ -1151,8 +1151,8 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it needs neither or can't spare the vikings for it</returns>
 		private static Choice CityGatherChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
-			List<Container> chests = VillageLife.VillageChests(village);
-			if (CityFood.LoxMeatNeeded(chests))
+			CityLedger ledger = CityLedger.Of(village);
+			if (CityFood.LoxMeatNeeded(village))
 			{
 				Choice hunt = Spared(village, Possible(book, holdings, QuestKind.Hunt, "", 0));
 				if (hunt != null)
@@ -1160,7 +1160,7 @@ namespace VikingVillages
 					return(hunt);
 				}
 			}
-			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(chests, holdings))
+			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(ledger))
 			{
 				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, plant.Key, plant.Value));
 				if (forage != null)
