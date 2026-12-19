@@ -85,6 +85,12 @@ namespace VikingVillages
 			public Dictionary<string, int> Dropped = new Dictionary<string, int>();
 
 			/// <summary>
+			/// Once the piece is taken down, the other pieces taken down with it, each noted the way it is, like the other
+			/// half of a Dvergr Wood curved wall
+			/// </summary>
+			public List<Step> Along = new List<Step>();
+
+			/// <summary>
 			/// For a vv_levelground run rather than a piece, what it changed, or null
 			/// </summary>
 			public GroundUndo Ground;
@@ -115,6 +121,12 @@ namespace VikingVillages
 		/// </summary>
 		private static Step removing;
 		private static List<ZNetView> made;
+
+		/// <summary>
+		/// The step whose piece is being taken down right now, by the hammer or by undoing or redoing, which notes the
+		/// other pieces taken down with it, or null
+		/// </summary>
+		private static Step goingStep;
 
 		/// <summary>
 		/// Gets the history of the world being played, letting go of one from another, along with what can be redone
@@ -234,6 +246,40 @@ namespace VikingVillages
 			removing = new Step { Placed = false, Piece = zdo.m_uid, Name = PieceName(wear.GetComponent<Piece>()) };
 			NoteData(removing, zdo);
 			made = new List<ZNetView>();
+			goingStep = removing;
+		}
+
+		/// <summary>
+		/// Notes a piece taken down while another is being taken down - by another mod that takes pieces down together,
+		/// like Dvergr Wood's curved wall halves - taking it over first, so it goes on this client at once
+		/// </summary>
+		/// <param name="wear">The piece's wear</param>
+		internal static void NoteAlong(WearNTear wear)
+		{
+			Step step = goingStep;
+			ZNetView view = ((wear != null) ? wear.m_nview : null);
+			if (step == null || view == null || !view.IsValid())
+			{
+				return;
+			}
+			ZDOID id = view.GetZDO().m_uid;
+			if (id == step.Piece || step.Along.Exists((Step along) => along.Piece == id))
+			{
+				return;
+			}
+			view.ClaimOwnership();
+			Step noted = new Step { Placed = false, Piece = id, Name = PieceName(wear.GetComponent<Piece>()) };
+			NoteData(noted, view.GetZDO());
+			step.Along.Add(noted);
+		}
+
+		/// <summary>
+		/// Lets go of the pieces noted as taken down with a step's piece that are still standing
+		/// </summary>
+		/// <param name="step">The step</param>
+		private static void KeepGoneAlong(Step step)
+		{
+			step.Along.RemoveAll((Step along) => ZNetScene.instance.FindInstance(along.Piece) != null);
 		}
 
 		/// <summary>
@@ -272,10 +318,12 @@ namespace VikingVillages
 			List<ZNetView> views = made;
 			removing = null;
 			made = null;
+			goingStep = null;
 			if (step == null || ZNetScene.instance == null || ZNetScene.instance.FindInstance(step.Piece) != null)
 			{
 				return;
 			}
+			KeepGoneAlong(step);
 			NoteDrops(step, views);
 			Note(step);
 		}
@@ -476,8 +524,11 @@ namespace VikingVillages
 			NoteData(step, view.GetZDO());
 			Piece piece = standing.GetComponent<Piece>();
 			WearNTear wear = standing.GetComponent<WearNTear>();
+			List<Step> wentBefore = step.Along;
+			step.Along = new List<Step>();
 			List<ZNetView> views = new List<ZNetView>();
 			made = views;
+			goingStep = step;
 			try
 			{
 				if (wear != null)
@@ -492,11 +543,23 @@ namespace VikingVillages
 					}
 					ZNetScene.instance.Destroy(standing);
 				}
+				// What went with the piece before goes with it again, even when the mod that took it down is gone
+				foreach (Step along in wentBefore)
+				{
+					GameObject still = ZNetScene.instance.FindInstance(along.Piece);
+					WearNTear alongWear = ((still != null) ? still.GetComponent<WearNTear>() : null);
+					if (alongWear != null)
+					{
+						alongWear.Remove(free);
+					}
+				}
 			}
 			finally
 			{
 				made = null;
+				goingStep = null;
 			}
+			KeepGoneAlong(step);
 			NoteDrops(step, views);
 			player.m_removeEffects.Create(step.Position, Quaternion.identity);
 			return("Took down the " + step.Name + " " + what + (free ? "" : ", dropping what it's built of"));
@@ -617,6 +680,24 @@ namespace VikingVillages
 					}
 				}
 			}
+			Rebuild(step);
+			foreach (Step along in step.Along)
+			{
+				if (ZNetScene.instance.GetPrefab(along.Prefab) != null)
+				{
+					Rebuild(along);
+				}
+			}
+			return("Built back the " + step.Name + " " + what + ((free || step.Dropped.Count == 0) ? "" : ", taking back " + Describe(step.Dropped)));
+		}
+
+		/// <summary>
+		/// Makes a piece taken down again from its network data as it was just before it went, noting the new piece in its
+		/// step
+		/// </summary>
+		/// <param name="step">The piece's step, or one of the pieces taken down with a step's piece</param>
+		private static void Rebuild(Step step)
+		{
 			ZDO zdo = ZDOMan.instance.CreateNewZDO(step.Position, step.Prefab);
 			zdo.Deserialize(new ZPackage(step.Data));
 			// A client sends the server only the objects whose data has changed since it last did
@@ -628,7 +709,6 @@ namespace VikingVillages
 			{
 				piece.m_placeEffect.Create(built.transform.position, built.transform.rotation, built.transform);
 			}
-			return("Built back the " + step.Name + " " + what + ((free || step.Dropped.Count == 0) ? "" : ", taking back " + Describe(step.Dropped)));
 		}
 
 		/// <summary>

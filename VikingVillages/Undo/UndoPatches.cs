@@ -172,14 +172,14 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Notes the piece the local player takes down with the hammer as it starts to go, for vv_undo's history (see
-	/// UndoHistory)
+	/// Notes the piece the local player takes down with the hammer as it starts to go, and any other piece taken down
+	/// with it, for vv_undo's history (see UndoHistory)
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Remove))]
 	public static class UndoRemovedPatch
 	{
 		/// <summary>
-		/// Notes the piece, when the local player is taking it down
+		/// Notes the piece, when the local player is taking it down or it goes with a piece being taken down
 		/// </summary>
 		/// <param name="__instance">The piece's wear</param>
 		private static void Prefix(WearNTear __instance)
@@ -188,6 +188,10 @@ namespace VikingVillages
 			{
 				UndoHistory.Removing = false;
 				UndoHistory.BeginRemove(__instance);
+			}
+			else
+			{
+				UndoHistory.NoteAlong(__instance);
 			}
 		}
 	}
