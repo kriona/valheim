@@ -162,7 +162,10 @@ namespace VikingVillages
 		/// big to see as fenced in from its far side as well as a small one, and out of it, fenced in (see
 		/// Village.FencedIn). A path
 		/// says nothing while the ground under the viking or the open ground is being unloaded (see
-		/// VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then
+		/// VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then. A shut door
+		/// cuts the path off too, so a viking inside one of the village's houses whose outer doors lead to it (see
+		/// VikingDoors.OuterDoorReaches) isn't penned either - like on a balcony or at a ladder's head upstairs, open to
+		/// the sky, with the house's door shut for the night
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool Penned()
@@ -187,7 +190,16 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(!WayToOpenGround(feet, open));
+			if (WayToOpenGround(feet, open))
+			{
+				return(false);
+			}
+			if (village.HouseAround(feet, PenHousePadding, out VillagePaths.House house) && VikingDoors.OuterDoorReaches(feet, house))
+			{
+				TestLog.Count("Pen checks with no whole path, left out", "inside a house its outer doors lead to");
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>

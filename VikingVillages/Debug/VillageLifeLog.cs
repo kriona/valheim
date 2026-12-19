@@ -2311,7 +2311,9 @@ namespace VikingVillages
 		/// Finds a point on the navmesh on the floor beside a bed or other piece of furniture - at one of the points
 		/// beside its solid colliders' bounds (see BedSides.Points), the side facing the viking first, within
 		/// BedSideProbe of it and no more than BedSideRise above or below the floor the piece stands on, which is where
-		/// the piece itself stands
+		/// the piece itself stands, and in sight of the piece's middle on that floor (see VikingDoors.InSight). A piece
+		/// against a wall has a point past the wall, which can have navmesh at the same height, like a balcony outside
+		/// an upstairs room
 		/// </summary>
 		/// <param name="piece">The bed or other piece</param>
 		/// <param name="point">Given the point, or the piece's position when there's none</param>
@@ -2346,9 +2348,14 @@ namespace VikingVillages
 			// With the viking right over the bed's middle there's no side facing it, so the sides are numbered from the
 			// first point
 			int first = ((points.Count > 4) ? 0 : 1);
+			Vector3 middle = new Vector3(bounds.center.x, floor, bounds.center.z);
 			for (int i = 0; i < points.Count; i++)
 			{
 				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, points[i], BedSideProbe, Pathfinding.AgentType.Humanoid) || Mathf.Abs(valid.y - floor) > BedSideRise)
+				{
+					continue;
+				}
+				if (!VikingDoors.InSight(middle, valid, null))
 				{
 					continue;
 				}

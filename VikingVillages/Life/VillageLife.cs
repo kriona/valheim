@@ -1533,6 +1533,12 @@ namespace VikingVillages
 		private const float RoofGiveUpTime = 15f;
 
 		/// <summary>
+		/// How far past a house's walls a viking still counts as inside it for whether it's in a pen (see Penned), in
+		/// meters - past the wall's thickness, onto a balcony's edge
+		/// </summary>
+		private const float PenHousePadding = 1f;
+
+		/// <summary>
 		/// How the viking gets out of water it stands about in - seconds between checks, the least it moves between two
 		/// checks to count as on its way somewhere, in meters, how far it looks for dry ground, how far apart the rings
 		/// and how many directions it looks in, how far above the water level ground is dry, in meters, and seconds it

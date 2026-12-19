@@ -2944,6 +2944,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether any of a house's outer doors leads to a spot inside it - the path from just inside the door
+		/// reaching it (see ReachesNear), over any area, its ladders included, the way DescribeHouseDoors finds the doors
+		/// and their paths. The door being shut doesn't matter, since a viking walking out opens it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="house">The house it's inside</param>
+		/// <returns>True when one does</returns>
+		internal static bool OuterDoorReaches(Vector3 spot, VillagePaths.House house)
+		{
+			FindDoors(house.Center, house.HalfSize + HouseDoorReach);
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				if (DoorGeometry.NotOuterWhy(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen) != null || !Village.InHouse(house, info.Floor, HouseDoorPadding))
+				{
+					continue;
+				}
+				Vector3 inside = DoorGeometry.SidePoint(info, DoorGeometry.OuterRoomSide(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen));
+				if (ReachesNear(inside, spot, out NavMeshPathStatus _, out Vector3 _))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Describes for the log how a door's rooms were found - its sides' scores (see SideScore), and whether the way to
 		/// the open ground with it shut made them other than the scores did (see FindRoomSides)
 		/// </summary>
