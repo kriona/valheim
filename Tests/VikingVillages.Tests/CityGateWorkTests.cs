@@ -81,5 +81,29 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.WorksGatesFrom(new Vector3(-spot.x, 10f, spot.z), spot, gate, inward));
 			Assert.False(VillageLife.WorksGatesFrom(new Vector3(spot.x, 13f, spot.z), spot, gate, inward));
 		}
+
+		/// <summary>
+		/// Checks that a gate guard works the gates in a fight only while it keeps clear of a tough monster or takes cover
+		/// from it, with the monster farther from its spot than the vikings keeping clear stand
+		/// </summary>
+		/// <param name="keepsClear">Whether it keeps clear of the monster</param>
+		/// <param name="charging">Whether it charges the monster</param>
+		/// <param name="holdingOff">Whether it holds the monster off</param>
+		/// <param name="caught">Whether the monster caught it</param>
+		/// <param name="afterIt">Whether the monster is after it</param>
+		/// <param name="toSpot">How far the monster is from its spot</param>
+		/// <param name="expected">True when it works the gates</param>
+		[Theory]
+		[InlineData(true, false, false, false, false, 30f, true)]
+		[InlineData(false, false, false, false, false, 30f, false)]
+		[InlineData(true, true, false, false, false, 30f, false)]
+		[InlineData(true, false, true, false, false, 30f, false)]
+		[InlineData(true, false, false, true, false, 30f, false)]
+		[InlineData(true, false, false, false, true, 30f, false)]
+		[InlineData(true, false, false, false, false, 10f, false)]
+		public void WorksTheGatesWhileKeepingClear(bool keepsClear, bool charging, bool holdingOff, bool caught, bool afterIt, float toSpot, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WorksGatesInFight(keepsClear, charging, holdingOff, caught, afterIt, toSpot, 11f));
+		}
 	}
 }

@@ -2601,6 +2601,12 @@ namespace VikingVillages
 				{
 					return(true);
 				}
+				bool gateWork = UpdateFightGateWork(dt, ai.m_targetCreature);
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: working the gates", partStart);
+				if (gateWork)
+				{
+					return(true);
+				}
 				bool kiting = UpdateKite(dt, ai.m_targetCreature);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
 				if (kiting)

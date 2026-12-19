@@ -1,4 +1,5 @@
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -35,10 +36,11 @@ namespace VikingVillages
 		/// place, the one on the ground at once and the one on the wall once they've waited a while (see
 		/// CityGates.WorksGates)
 		/// </summary>
+		/// <param name="groundOnly">True to find it only for the guard of a gate's place on the ground</param>
 		/// <returns>The job, or null when there's none for it</returns>
-		private Job FindGateWork()
+		private GateWorkJob FindGateWork(bool groundOnly = false)
 		{
-			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate)
+			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || (groundOnly && role.Index % 2 != 0))
 			{
 				return(null);
 			}
@@ -73,6 +75,93 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How often a gate guard keeping clear of a tough monster looks for the gates waiting for it, in seconds
+		/// </summary>
+		private const float FightGateWorkInterval = 1f;
+
+		/// <summary>
+		/// The gates the gate guard is opening or closing while it keeps clear of a tough monster (see
+		/// UpdateFightGateWork), and when it next looks for them waiting, in Time.time seconds
+		/// </summary>
+		private GateWorkJob fightGateWork;
+		private float nextFightGateWork;
+
+		/// <summary>
+		/// Has a city's gate guard on the ground at its gate open or close the gates waiting for it (see FindGateWork)
+		/// while it keeps clear of a tough monster or takes cover from it, so gates opened at night don't stand open
+		/// through a fight (see WorksGatesInFight)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The enemy it fights</param>
+		/// <returns>True while it works the gates, so the rest of its fighting is skipped</returns>
+		private bool UpdateFightGateWork(float dt, Character target)
+		{
+			if (fightGateWork == null)
+			{
+				if (Time.time < nextFightGateWork)
+				{
+					return(false);
+				}
+				nextFightGateWork = Time.time + FightGateWorkInterval;
+			}
+			if (target == null || target.IsDead())
+			{
+				fightGateWork = null;
+				return(false);
+			}
+			GateWorkJob work = (fightGateWork ?? FindGateWork(true));
+			if (work == null)
+			{
+				return(false);
+			}
+			BaseAI theirs = target.GetBaseAI();
+			bool afterIt = (theirs != null && theirs.GetTargetCreature() == humanoid);
+			float toSpot = Utils.DistanceXZ(target.transform.position, work.Spot);
+			bool keepsClear = Kites(target);
+			bool caught = (takingCover && Time.time < corneredUntil);
+			if (!WorksGatesInFight(keepsClear, chargingAt == target, holdingOff, caught, afterIt, toSpot, MonsterThreat.Reach(target) + SupportKeep))
+			{
+				fightGateWork = null;
+				return(false);
+			}
+			if (fightGateWork == null)
+			{
+				fightGateWork = work;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("City: " + LogName() + " " + (takingCover ? "takes cover from " : "keeps clear of ") + TestLog.Name(target) + " at " + Coords.Of(target.transform.position) + ", " + toSpot.ToString("F0") + "m from its spot at " + Coords.Of(work.Spot, "F1") + ", so it goes to " + (work.Opens ? "open" : "close") + " the gates first");
+				}
+				TestLog.Count("City", "Gate guards working the gates in a fight");
+			}
+			mover = "working the gates in a fight";
+			if (fightGateWork.Tick(dt))
+			{
+				fightGateWork = null;
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a gate guard works the gates waiting for it in a fight - while it keeps clear of a tough monster
+		/// or takes cover from it, but not while it charges the monster, holds it off behind its shield, is caught by it or
+		/// is the one it's after, nor with the monster as near the spot it works the gates from as the vikings keeping
+		/// clear stand from it
+		/// </summary>
+		/// <param name="keepsClear">Whether it keeps clear of the monster (see Kites)</param>
+		/// <param name="charging">Whether it charges the monster with its fellows</param>
+		/// <param name="holdingOff">Whether it holds the monster off behind its shield</param>
+		/// <param name="caught">Whether the monster caught it taking cover, so it fights back</param>
+		/// <param name="afterIt">Whether the monster is after it</param>
+		/// <param name="toSpot">How far the monster is from the spot it works the gates from, in meters</param>
+		/// <param name="clearance">How far from the monster the vikings keeping clear of it stand, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool WorksGatesInFight(bool keepsClear, bool charging, bool holdingOff, bool caught, bool afterIt, float toSpot, float clearance)
+		{
+			return(keepsClear && !charging && !holdingOff && !caught && !afterIt && toSpot > clearance);
+		}
+
+		/// <summary>
 		/// Opening or closing the city's gates
 		/// </summary>
 		private class GateWorkJob : Job
@@ -100,6 +189,28 @@ namespace VikingVillages
 				this.gate = gate;
 				this.inward = inward;
 				this.open = open;
+			}
+
+			/// <summary>
+			/// Where the guard stands to work the gate, just inside it
+			/// </summary>
+			public Vector3 Spot
+			{
+				get
+				{
+					return(spot);
+				}
+			}
+
+			/// <summary>
+			/// Whether the guard opens the gates, or closes them
+			/// </summary>
+			public bool Opens
+			{
+				get
+				{
+					return(open);
+				}
 			}
 
 			/// <summary>
