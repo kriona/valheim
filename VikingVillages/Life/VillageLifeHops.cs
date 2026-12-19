@@ -1161,11 +1161,24 @@ namespace VikingVillages
 		/// <returns>The words, like "the wood_gate at (...), 0.4m off", or that there's nothing within HopReach</returns>
 		private string FirstInFront(float height, Vector3 way)
 		{
+			return(FirstAlong(height, way, HopReach));
+		}
+
+		/// <summary>
+		/// Names the nearest thing along a way from the viking at a height above its feet, within a reach - a building
+		/// piece, a rock or a creature, not the viking itself
+		/// </summary>
+		/// <param name="height">How far above its feet to look, in meters</param>
+		/// <param name="way">The way to look, level and of length 1</param>
+		/// <param name="reach">How far to look, in meters</param>
+		/// <returns>The words, like "the wood_gate at (...), 0.4m off", or that there's nothing within the reach</returns>
+		private string FirstAlong(float height, Vector3 way, float reach)
+		{
 			if (blockMask == 0)
 			{
 				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
 			}
-			int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * height, way, blockHits, HopReach, blockMask, QueryTriggerInteraction.Ignore);
+			int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * height, way, blockHits, reach, blockMask, QueryTriggerInteraction.Ignore);
 			int nearest = -1;
 			for (int i = 0; i < count; i++)
 			{
@@ -1176,7 +1189,7 @@ namespace VikingVillages
 			}
 			if (nearest < 0)
 			{
-				return("nothing within " + HopReach.ToString("F1") + "m");
+				return("nothing within " + reach.ToString("F1") + "m");
 			}
 			RaycastHit hit = blockHits[nearest];
 			Character character = hit.collider.GetComponentInParent<Character>();

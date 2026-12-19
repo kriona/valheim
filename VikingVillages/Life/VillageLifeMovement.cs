@@ -143,7 +143,8 @@ namespace VikingVillages
 		/// cook putting food on and taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper
 		/// standing at its post job after job, nor an NPC viking standing inside out of danger, or the job it takes up
 		/// after - with what the job says it's doing and what moved the viking
-		/// last, and its climbing path while it climbs toward a spot up top (see ClimbText), once for each job, so a job
+		/// last, and its climbing path and how it moves along it while it climbs toward a spot up top (see ClimbText and
+		/// ClimbMoveNote), once for each job, so a job
 		/// that never finishes can be found
 		/// </summary>
 		private void LogIfStuck()
@@ -167,7 +168,7 @@ namespace VikingVillages
 			loggedStuck = job;
 			TestLog.Count("Troubles", "stuck at a job");
 			TestLog.Count("Stuck, by job", LogJobName());
-			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? Coords.Of(village.Farm) : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
+			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? Coords.Of(village.Farm) : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() + ", " + ClimbMoveNote() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
 		}
 
 		/// <summary>

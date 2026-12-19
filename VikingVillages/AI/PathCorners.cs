@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
@@ -95,6 +96,86 @@ namespace VikingVillages
 				return(", its way there leaving the navmesh " + along.ToString("F1") + "m on" + start);
 			}
 			return(", its way there on the navmesh" + start);
+		}
+
+		/// <summary>
+		/// How far past a viking's body the colliders around a corner it couldn't get to are looked for, how far above
+		/// its feet the look starts, in meters, how many of them are named (see CornerBlockNote), and the colliders found
+		/// </summary>
+		private const float CornerBlockSlack = 0.2f;
+		private const float CornerBlockFrom = 0.3f;
+		private const int CornerBlocksNamed = 4;
+		private static readonly Collider[] cornerHits = new Collider[16];
+
+		/// <summary>
+		/// Names for the log what a viking's body would meet standing on a corner of its path it couldn't get to - the
+		/// colliders it collides with within CornerBlockSlack past its body, from CornerBlockFrom above its feet up to its
+		/// head, nearest first, each with how far it stands from the corner seen from above, its layer, and whether the
+		/// navmesh is built around that layer (see Pathfinding.m_layers) - so a piece the body meets that the navmesh lets
+		/// the path pass close by shows
+		/// </summary>
+		/// <param name="character">The viking</param>
+		/// <param name="corner">The corner</param>
+		/// <returns>The words, like "; around the corner the piece_walltorch at (...), 0.3m off, on its piece_nonsolid
+		/// layer, left out of the navmesh", or nothing when it has no body</returns>
+		internal static string CornerBlockNote(Character character, Vector3 corner)
+		{
+			CapsuleCollider body = character.m_collider;
+			if (body == null || Pathfinding.instance == null)
+			{
+				return("");
+			}
+			float radius = body.radius + CornerBlockSlack;
+			float low = CornerBlockFrom + radius;
+			float high = Mathf.Max(low, body.height - radius);
+			int mask = CollidesWith(character.gameObject.layer);
+			int count = Physics.OverlapCapsuleNonAlloc(corner + Vector3.up * low, corner + Vector3.up * high, radius, cornerHits, mask, QueryTriggerInteraction.Ignore);
+			List<KeyValuePair<float, string>> found = new List<KeyValuePair<float, string>>();
+			for (int i = 0; i < count; i++)
+			{
+				Collider collider = cornerHits[i];
+				if (collider == null || collider.transform.IsChildOf(character.transform))
+				{
+					continue;
+				}
+				Vector3 nearest = collider.ClosestPointOnBounds(corner + Vector3.up * low);
+				float off = Utils.DistanceXZ(nearest, corner);
+				int layer = collider.gameObject.layer;
+				bool baked = ((Pathfinding.instance.m_layers.value & (1 << layer)) != 0);
+				WearNTear piece = collider.GetComponentInParent<WearNTear>();
+				Character other = collider.GetComponentInParent<Character>();
+				string name = ((other != null) ? TestLog.Name(other, "F1") : "the " + Utils.GetPrefabName((piece != null) ? piece.gameObject : collider.gameObject) + " at " + Coords.Of(nearest, "F1"));
+				found.Add(new KeyValuePair<float, string>(off, name + ", " + off.ToString("F2") + "m off, on its " + LayerMask.LayerToName(layer) + " layer, " + (baked ? "in the navmesh" : "left out of the navmesh")));
+			}
+			if (found.Count == 0)
+			{
+				return("; around the corner nothing within " + radius.ToString("F2") + "m");
+			}
+			found.Sort((a, b) => a.Key.CompareTo(b.Key));
+			List<string> names = new List<string>();
+			for (int i = 0; i < found.Count && i < CornerBlocksNamed; i++)
+			{
+				names.Add(found[i].Value);
+			}
+			return("; around the corner " + string.Join(" | ", names));
+		}
+
+		/// <summary>
+		/// Works out the layers a layer's colliders collide with, from the physics settings' collision matrix
+		/// </summary>
+		/// <param name="layer">The layer</param>
+		/// <returns>The layer mask</returns>
+		private static int CollidesWith(int layer)
+		{
+			int mask = 0;
+			for (int other = 0; other < 32; other++)
+			{
+				if (!Physics.GetIgnoreLayerCollision(layer, other))
+				{
+					mask |= (1 << other);
+				}
+			}
+			return(mask);
 		}
 
 		/// <summary>

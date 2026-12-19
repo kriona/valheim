@@ -119,6 +119,25 @@ namespace VikingVillages
 		private Vector3 climbFromEnd = Vector3.positiveInfinity;
 
 		/// <summary>
+		/// For the "Route flip:" line (see NoteRouteFlip) - the spot the viking's walk toward a spot up top was last noted
+		/// for, whether it climbed its own path there then rather than walked, what moved it the last time it climbed and
+		/// the last time it walked, and when it switched between climbing and walking within the last RouteFlipWindow
+		/// seconds, oldest first
+		/// </summary>
+		private Vector3 routeTarget = Vector3.positiveInfinity;
+		private bool routeClimbing;
+		private string routeClimbMover;
+		private string routeWalkMover;
+		private readonly List<float> routeFlips = new List<float>();
+
+		/// <summary>
+		/// How long the switches between climbing and walking toward one spot are counted over, in seconds, and how many
+		/// there are at most in that time before the "Route flip:" line is written (see NoteRouteFlip)
+		/// </summary>
+		private const float RouteFlipWindow = 10f;
+		private const int RouteFlipMost = 4;
+
+		/// <summary>
 		/// How long a Watch viking that found no way up to its spot, or gave up its walk there, keeps watch on the ground
 		/// instead before trying up top again, in seconds
 		/// </summary>
@@ -573,11 +592,106 @@ namespace VikingVillages
 					upEnd = UpEnd.NoPath;
 					return(true);
 				}
+				NoteRouteFlip(spot, true, reach, level);
 				upEnd = UpEnd.ClimbStuck;
 				return(CheckStuck(spot, corner, true));
 			}
 			upEnd = UpEnd.WalkGivenUp;
-			return(Go(dt, spot, reach, run));
+			bool done = Go(dt, spot, reach, run);
+			NoteRouteFlip(spot, false, reach, level);
+			return(done);
+		}
+
+		/// <summary>
+		/// Notes, in test or debug mode, whether the viking climbed its own path toward a spot up top or walked there this
+		/// update (see GoUp), counting each switch between the two while the spot stays within ClimbSearchMove of where it
+		/// was - and writes the "Route flip:" line once it switches more than RouteFlipMost times within RouteFlipWindow
+		/// seconds, starting the count over, so a viking whose climb and walk lead opposite ways shows
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="climbing">True when it climbed, false when it walked</param>
+		/// <param name="reach">How near the spot its walk has to get, in meters</param>
+		/// <param name="level">How far below or above the spot it can stand within its reach and be there, in
+		/// meters</param>
+		private void NoteRouteFlip(Vector3 spot, bool climbing, float reach, float level)
+		{
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			if (climbing)
+			{
+				routeClimbMover = mover;
+			}
+			else
+			{
+				routeWalkMover = mover;
+			}
+			bool same = (Vector3.Distance(spot, routeTarget) < ClimbSearchMove);
+			routeTarget = spot;
+			if (!same)
+			{
+				routeClimbing = climbing;
+				routeFlips.Clear();
+				return;
+			}
+			if (climbing == routeClimbing)
+			{
+				return;
+			}
+			routeClimbing = climbing;
+			float now = Time.time;
+			routeFlips.Add(now);
+			while (routeFlips.Count > 0 && now - routeFlips[0] > RouteFlipWindow)
+			{
+				routeFlips.RemoveAt(0);
+			}
+			if (routeFlips.Count <= RouteFlipMost)
+			{
+				return;
+			}
+			int flips = routeFlips.Count;
+			routeFlips.Clear();
+			LogRouteFlip(spot, reach, level, flips);
+		}
+
+		/// <summary>
+		/// Writes the "Route flip:" line for a viking switching back and forth between climbing its own path toward a spot
+		/// up top and walking there (see NoteRouteFlip) - how many times, what moved it each way, the inputs to
+		/// ClimbsUp as they stand now (how far above and away the spot is, whether it has been climbing there lately and
+		/// stands over a ladder's rungs, and what ClimbsToward and ClimbsFromUnder make of them), the door its walk heads
+		/// for (see VikingDoors.DebugLine), its climbing path (see ClimbText) and the next corner of the path its walk
+		/// follows - and counts it by the two movers
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="reach">How near the spot its walk has to get, in meters</param>
+		/// <param name="level">How far below or above the spot it can stand within its reach and be there, in
+		/// meters</param>
+		/// <param name="flips">How many times it switched within RouteFlipWindow seconds</param>
+		private void LogRouteFlip(Vector3 spot, float reach, float level, int flips)
+		{
+			string climbMover = (routeClimbMover ?? "none");
+			string walkMover = (routeWalkMover ?? "none");
+			TestLog.Count("Route flips between climbing and walking up, by movers", climbMover + " / " + walkMover);
+			Vector3 position = transform.position;
+			bool lately = (climbFound && Time.time - climbedAt < ClimbKeepTime && Vector3.Distance(climbSearchedFor, spot) < ClimbSearchMove);
+			float above = spot.y - position.y;
+			float across = Utils.DistanceXZ(position, spot);
+			bool onRungs = LadderLinks.OverLadder(position, out _);
+			bool toward = ClimbsToward(above, across, lately, onRungs);
+			bool under = ClimbsFromUnder(above, across, reach, level, lately);
+			string door = VikingDoors.DebugLine(humanoid).Trim();
+			string walkNext = "no corners left on its walk's path";
+			if (straightAt >= 0f && Time.time - straightAt < StraightNoteTime)
+			{
+				walkNext = "its walk's straight way to " + Coords.Of(straightTo, "F1") + ", " + Utils.DistanceXZ(straightTo, position).ToString("F1") + "m away";
+			}
+			else if (ai.m_path != null && ai.m_path.Count > 0)
+			{
+				Vector3 next = ai.m_path[0];
+				walkNext = "its walk's path's next corner at " + Coords.Of(next, "F1") + ", " + Utils.DistanceXZ(next, position).ToString("F1") + "m away and " + (next.y - position.y).ToString("F1") + "m above, " + ai.m_path.Count + " corners left";
+			}
+			Plugin.Log.LogInfo("Route flip: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") switched " + flips + " times in " + RouteFlipWindow.ToString("F0") + "s between climbing and walking to " + Coords.Of(spot, "F1") + " - moved by " + climbMover + " and " + walkMover + "; the spot " + above.ToString("F1") + "m above it and " + across.ToString("F1") + "m away, " + (lately ? "climbing there lately" : "not climbing there lately") + ", " + (onRungs ? "over a ladder's rungs" : "off the ladders") + ", climbing toward it " + (toward ? "yes" : "no") + ", climbing from under it " + (under ? "yes" : "no") + "; " + ((door.Length > 0) ? door : "no door on its way") + "; " + ClimbText() + "; " + walkNext);
 		}
 
 		/// <summary>
@@ -840,6 +954,39 @@ namespace VikingVillages
 			string from = (float.IsPositiveInfinity(climbFromEnd.x) ? "from where it stood" : "from the end of the run it was on at " + Coords.Of(climbFromEnd, "F1"));
 			string ladder = (climbOnLadder ? ((LadderLinks.OnLadder(transform.position, out _) ? "on" : "hopping over") + " a ladder's rungs, keeping the path until it's off") : "off the ladders");
 			return("climbing its own path to " + Coords.Of(climbSearchedFor, "F1") + ", " + found + ", " + climbPath.Count + " corners left, " + next + ", searched " + (Time.time - climbSearchedAt).ToString("F1") + "s ago " + from + ", " + ladder);
+		}
+
+		/// <summary>
+		/// Describes for the log how a viking climbing toward a spot up top moves (see GoUp) - whether it's trying to
+		/// move, how far its way off turns from its climbing path's next corner, how fast it goes and whether the game
+		/// lets it move at all (see VikingPoses.MoveHold), and what stands between it and that corner at its knees and its
+		/// body (see FirstAlong)
+		/// </summary>
+		/// <returns>The words, like "trying to move, 12 degrees off its next corner, at 0.00m/s, free to move; toward the
+		/// corner at its knees nothing within 5.6m, at its body the stone_pillar at (...), 0.4m off"</returns>
+		private string ClimbMoveNote()
+		{
+			Vector3 position = transform.position;
+			Vector3 move = humanoid.GetMoveDir();
+			move.y = 0f;
+			Vector3 velocity = humanoid.m_body.linearVelocity;
+			velocity.y = 0f;
+			string speed = "at " + velocity.magnitude.ToString("F2") + "m/s, " + VikingPoses.MoveHold(humanoid);
+			if (!climbFound || climbPath.Count == 0)
+			{
+				return(((move.sqrMagnitude > 0.01f) ? "trying to move" : "not trying to move") + ", " + speed + "; no corner left on its climbing path");
+			}
+			Vector3 corner = climbPath[0];
+			Vector3 way = corner - position;
+			way.y = 0f;
+			float reach = way.magnitude;
+			if (reach < 0.01f)
+			{
+				return(((move.sqrMagnitude > 0.01f) ? "trying to move" : "not trying to move") + ", " + speed + "; standing on its climbing path's next corner");
+			}
+			way /= reach;
+			string trying = ((move.sqrMagnitude > 0.01f) ? "trying to move, " + Vector3.Angle(move, way).ToString("F0") + " degrees off its next corner" : "not trying to move");
+			return(trying + ", " + speed + "; toward the corner at its knees " + FirstAlong(KneeProbeHeight, way, reach) + ", at its body " + FirstAlong(BodyProbeHeight, way, reach) + PathCorners.WayNote(ai, position, corner));
 		}
 
 		/// <summary>

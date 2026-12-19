@@ -37,7 +37,8 @@ namespace VikingVillages
 		/// Walks a viking straight at the corner of its path ahead of it in place of the game's move, when it keeps to the
 		/// corner (see PathCorners.KeepCorner) for no more than PathCorners.HoldMax seconds - leaving a path found for
 		/// somewhere else to the game's move, which finds it afresh. Writes to the log when it walks on past a corner it
-		/// kept to for that long without getting to it
+		/// kept to for that long without getting to it, with what its body would meet there (see
+		/// PathCorners.CornerBlockNote)
 		/// </summary>
 		/// <param name="__instance">The AI moving</param>
 		/// <param name="point">Where it's going</param>
@@ -91,7 +92,7 @@ namespace VikingVillages
 					TestLog.Count("Path corners", "walked on past without getting to it");
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Corner: " + TestLog.Name(character, "F1") + " walks on past the corner of its path at " + Coords.Of(corner, "F1") + ", still " + toCorner.ToString("F2") + "m off after " + PathCorners.HoldMax.ToString("F0") + "s, its way on to " + Coords.Of(past, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on");
+						Plugin.Log.LogInfo("Corner: " + TestLog.Name(character, "F1") + " walks on past the corner of its path at " + Coords.Of(corner, "F1") + ", still " + toCorner.ToString("F2") + "m off after " + PathCorners.HoldMax.ToString("F0") + "s, its way on to " + Coords.Of(past, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + PathCorners.CornerBlockNote(character, corner));
 					}
 				}
 				return(true);
