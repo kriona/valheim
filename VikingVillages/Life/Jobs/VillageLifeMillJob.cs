@@ -386,11 +386,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel
+		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel. In a
+		/// city, only the Baker fuels the Bakery's oven, which the Farmers grinding on the farms are nowhere near
 		/// </summary>
-		/// <returns>The job, or null when no oven needs fuel the village has</returns>
+		/// <returns>The job, or null when no oven needs fuel the village has, or for a city's viking other than the
+		/// Baker</returns>
 		private Job FindOvenFuelWork()
 		{
+			if (village.IsCity() && !IsCityBaker())
+			{
+				return(null);
+			}
 			CookingStation oven = VillageOven();
 			if (oven == null || !oven.m_useFuel || oven.m_fuelItem == null || oven.GetFuel() > oven.m_maxFuel / 2f)
 			{

@@ -563,6 +563,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is a city's Farmer or Farm Guard in its work time, who waits at a gate while an enemy
+		/// is near its farm and tends the fields ahead of the loot, and leaves the loot lying about to the rest of the city
+		/// (see FindOwnWork)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool FarmsFirst()
+		{
+			if (village == null || !village.IsCity() || !CityLets(CityChores.Chore.Farm))
+			{
+				return(false);
+			}
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			return(profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.FarmGuard);
+		}
+
+		/// <summary>
 		/// Finds work slaughtering one of a city's lox for a Farmer or Farm Guard - only while the city still needs lox
 		/// meat (see CityFood.LoxMeatNeeded), however much other food it has
 		/// </summary>
@@ -673,8 +689,10 @@ namespace VikingVillages
 		/// burning, until the weather clears, then with no hammer that works getting one (see FindHammerWork), then a
 		/// missing piece of a pen's fence to build back (see FindPenFenceWork) - this and all the work that builds,
 		/// repairs or takes down a piece only with a hammer that works (see HasHammer) - then for a city's Brewer not
-		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then putting away loot it already carries, then loot lying around the
-		/// village to put in a chest - which a city's Chef and Baker leave to others in their work time - then for a
+		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then for a city's Farmer or
+		/// Farm Guard in its work time waiting at a gate while an enemy is near its farm and then the fields to tend (see
+		/// FarmsFirst), then putting away loot it already carries, then loot lying around the village to put in a chest -
+		/// which a city's Chef, Baker, Farmers and Farm Guards leave to others in their work time - then for a
 		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
 		/// the raw food it carries or the chests hold at a cooking station, then for a city's Baker short of flour the
 		/// windmills to fill and empty (see BakerShortOfFlour), then a meal at the cauldron (see
@@ -701,7 +719,8 @@ namespace VikingVillages
 		/// what it takes, or foraging for its flint or stone (see FindGoalWork) - then the oven to fuel and barley or flax to grind or spin (see
 		/// FindMillWork), then tools for the chests (see FindToolStockWork), then with Zombie
 		/// Apocalypse a weapon of its own to line with silver (see FindLiningWork) and silver arrows to restock (see
-		/// FindSilverArrowWork), then the village's fields to tend (see FindFarmWork), then its hungry hens to feed (see
+		/// FindSilverArrowWork), then for anyone else who tends them the village's fields (see FindFarmWork), then its
+		/// hungry hens to feed (see
 		/// FindFeedWork), then beehives -
 		/// leaving out work that needs wood for a while after it found none to gather, unless there's wood in the
 		/// village's chests
@@ -769,14 +788,32 @@ namespace VikingVillages
 			{
 				return(ripeRound);
 			}
+			// A city's Farmers and Farm Guards wait at a gate while an enemy is near their farm, then tend the fields, ahead
+			// of the loot - the crops are on a clock, and what they carry is mostly what they plant with
+			bool farmsFirst = (own && FarmsFirst());
+			if (farmsFirst)
+			{
+				Job firstWait = FindFarmGateWait();
+				if (firstWait != null)
+				{
+					return(firstWait);
+				}
+				Job firstFarm = NPCFirst(FindFarmWork(), "Farm");
+				start = PerfLog.Next(PerfLog.FindGroup, "farm", start);
+				if (firstFarm != null)
+				{
+					return(firstFarm);
+				}
+			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
 			// The village's chores are left to an NPC viking with nothing better to do (see NPCFirst) - but loot a PC
 			// viking already carries it puts away itself. A city's Chef and Baker leave the loot lying about to the rest of
-			// the city in their work time, so their cooking comes first, and only put away what they carry
+			// the city in their work time, so their cooking comes first, and its Farmers and Farm Guards leave it too, so
+			// their packs keep room for what they plant with. Each only puts away what it carries
 			bool carrying = (CarriedLoot() != null);
-			bool leavesLoot = (!carrying && village.IsCity() && CityLets(CityChores.Chore.Cook));
+			bool leavesLoot = (!carrying && village.IsCity() && (CityLets(CityChores.Chore.Cook) || farmsFirst));
 			Job lootWork = ((own && !leavesLoot) ? FindLootWork(false) : null);
 			if (!carrying)
 			{
@@ -1152,14 +1189,9 @@ namespace VikingVillages
 			{
 				return(silverArrows);
 			}
-			// A city's Farmer inside the walls waits at a gate while an enemy is near, going back out to the fields once
-			// it's gone
-			Job farmWait = (CityLets(CityChores.Chore.Farm) ? FindFarmGateWait() : null);
-			if (farmWait != null)
-			{
-				return(farmWait);
-			}
-			Job farm = (CityLets(CityChores.Chore.Farm) ? NPCFirst(FindFarmWork(), "Farm") : null);
+			// The fields of anyone else who tends them - a village's vikings, a city's Weaver and those who took up Farmer
+			// for the day - come last
+			Job farm = ((CityLets(CityChores.Chore.Farm) && !farmsFirst) ? NPCFirst(FindFarmWork(), "Farm") : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "farm", start);
 			if (farm != null)
 			{

@@ -23,8 +23,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Sends a city's PC viking after an enemy that holds its city back, dropping what it's doing - one keeping one of
 		/// its Farmers waiting at a gate (see GateWaitJob.HeldBy) or holding back one of its quests (see QuestHold.HeldBy).
-		/// Who goes is worked out by ClearsFarmersWay and ClearsQuestsWay: every viking that took up Farmer for the day,
-		/// in its work time, for the Farmers, and every Adventurer at home and every viking picked for a quest still
+		/// Who goes is worked out by ClearsFarmersWay and ClearsQuestsWay: every Farm Guard in its work time or working
+		/// late and every viking that took up Farmer for the day, in its work time, for the Farmers, and every Adventurer at home and every viking picked for a quest still
 		/// waiting to set out, in their work or free time (see DefendsCityAt), for either. Each goes after the nearest such
 		/// enemy it can - leaving alone one out of reach (see OutOfReach), outside the walls at night (see
 		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge) or already fought by
@@ -46,7 +46,9 @@ namespace VikingVillages
 				return;
 			}
 			CitySchedule.Activity? activity = CityActivity();
+			bool working = (activity == CitySchedule.Activity.Work || workingLate);
 			bool helper = (activity == CitySchedule.Activity.Work && DayProfession() == CityProfessions.Profession.Farmer);
+			bool farmGuard = (working && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard);
 			bool adventurer = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer);
 			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
 			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting);
@@ -56,7 +58,7 @@ namespace VikingVillages
 			Character enemy = null;
 			float nearestDistance = float.MaxValue;
 			bool forFarmers = false;
-			if (ClearsFarmersWay(helper, adventurer || waiting, leaving, defends))
+			if (ClearsFarmersWay(helper || farmGuard, adventurer || waiting, leaving, defends))
 			{
 				enemy = NearestHolder(farmersHeld, archer, null, ref nearestDistance);
 				forFarmers = (enemy != null);
@@ -78,9 +80,9 @@ namespace VikingVillages
 			grudgeUntil = Time.time + GrudgeTime;
 			Interrupt(forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests");
 			Engage(enemy);
-			string who = (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out"));
+			string who = (farmGuard ? "a Farm Guard" : (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out")));
 			Plugin.Log.LogInfo("City: " + LogName() + ", " + who + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which " + (forFarmers ? "keeps the Farmers in" : "holds back the city's quests") + (Flings(enemy) ? ", with its bow" : ""));
-			TestLog.Count("City", (helper ? "Farmer for the day" : (adventurer ? "Adventurer" : "Viking picked for a quest")) + " went after an enemy " + (forFarmers ? "keeping the Farmers in" : "holding back the quests"));
+			TestLog.Count("City", (farmGuard ? "Farm Guard" : (helper ? "Farmer for the day" : (adventurer ? "Adventurer" : "Viking picked for a quest"))) + " went after an enemy " + (forFarmers ? "keeping the Farmers in" : "holding back the quests"));
 		}
 
 		/// <summary>
@@ -137,11 +139,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether a city's viking goes after an enemy keeping its Farmers waiting at a gate - one that took up
-		/// Farmer for the day, in its work time, and an Adventurer at home or one picked for a quest still waiting to set
-		/// out, in its work or free time, but not one leaving on a quest
+		/// Works out whether a city's viking goes after an enemy keeping its Farmers waiting at a gate - a Farm Guard or
+		/// one that took up Farmer for the day, in its work time, and an Adventurer at home or one picked for a quest
+		/// still waiting to set out, in its work or free time, but not one leaving on a quest
 		/// </summary>
-		/// <param name="farmerForDay">Whether it took up Farmer for the day and it's its work time</param>
+		/// <param name="farmerForDay">Whether it's a Farm Guard or took up Farmer for the day, and it's its work
+		/// time</param>
 		/// <param name="staysForQuests">Whether it's an Adventurer, or picked for a quest waiting to set out</param>
 		/// <param name="leaving">Whether it's on a quest that's setting out</param>
 		/// <param name="defends">Whether its schedule leaves it free to (see DefendsCityAt)</param>

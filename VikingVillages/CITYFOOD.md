@@ -89,13 +89,15 @@ Carried items and items on the ground are never in them.
 
 At most a quarter of the city's vikings farm at once, 16 of 62 (`AllowedDoing`, `Life\VillageLife.cs:144`).
 
-A Farmer's chores come in this order (`FindOwnWork`, `Life\VillageLifeJobChoice.cs:710-1186`):
-1. Put away what it carries
-2. Slaughter
-3. Fuel the oven, then fill a windmill
-4. Wait at the gate when an enemy is near its farm
-5. Tend the fields
+A Farmer's chores come in this order (`FindOwnWork`, `Life\VillageLifeJobChoice.cs:729-1210`):
+1. Wait at the gate when an enemy is near its farm
+2. Tend the fields
+3. Put away what it carries
+4. Slaughter
+5. Fill a windmill
 6. Feed the livestock
+
+Farm Guards keep the same order, without the gate wait (`FarmsFirst`, `:571`). In their work time, both leave loot lying about to others, so their packs keep room for planting stock. They still pick up what a lox they slaughtered drops. Only the Baker fuels the oven (`FindOvenFuelWork`, `Life\Jobs\VillageLifeMillJob.cs:394`). Farm Guards in their work time go after an enemy keeping a Farmer at the gate, as Adventurers do (`UpdateClearWay`, `Life\VillageLifeCityClearWay.cs:35`).
 
 ### A Farm Job
 
@@ -354,7 +356,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 24. **"A full chest of a food means its ingredients aren't harvested" isn't built.** A crop is harvested while a single chest has room for the viking's carried stack plus the pick (`VillageLifeFarmJob.cs:792-797`). The meal chests aren't looked at. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
 
-25. **Slaughter comes before the fields.** A Farmer's chores put slaughter and the windmills ahead of tending the fields (`VillageLifeJobChoice.cs:888, 1124, 1162`). Lox meat is "needed" nearly always (entry 14), so the first free Farmer often slaughters first, against "harvesting happens as early in the day as it can"
+25. **Fixed: slaughter came before the fields.** A Farmer's chores put slaughter and the windmills ahead of tending the fields. Lox meat is "needed" nearly always (entry 14), so the first free Farmer often slaughtered first, against "harvesting happens as early in the day as it can". The fields now come ahead of loot, slaughter and the windmills for Farmers and Farm Guards (see [Who Farms](#who-farms)). Taking up Farmer for the day keeps the old order
 
 26. **Farm Guards start an hour after the Farmers.** CITIES.md says they keep the Farmers' schedule. The code gives them 7:00-17:00 with up to 30 minutes late (`Cities\CitySchedule.cs:49, 85-101`), so planting starts after the harvest
 
