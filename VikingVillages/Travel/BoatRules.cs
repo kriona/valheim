@@ -296,13 +296,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where a quest's boats come back into the world from - QuestSailIn along its sea from the shore it set
-		/// sail from, or the sea's far end when it's shorter - and the road home from there, back to that shore
+		/// Finds where a quest's boats come back into the world from - a reach along its sea from the shore it set sail
+		/// from, at most QuestSailIn, or the sea's far end when it's shorter - and the road home from there, back to that
+		/// shore
 		/// </summary>
 		/// <param name="sea">The quest's sea (see QuestSea)</param>
+		/// <param name="reach">How far along the sea they come back from, in meters</param>
 		/// <param name="home">Set to the road home, by sea, ending at the shore the quest set sail from</param>
 		/// <returns>Where the boats come back from, on the sea</returns>
-		internal static Vector3 SailInFrom(TravelRoad sea, out TravelRoad home)
+		internal static Vector3 SailInFrom(TravelRoad sea, float reach, out TravelRoad home)
 		{
 			home = new TravelRoad();
 			int last = sea.Count - 1;
@@ -316,9 +318,9 @@ namespace VikingVillages
 			for (int i = 1; i <= last; i++)
 			{
 				covered += TravelRoad.Flat(sea.Points[i - 1], sea.Points[i]);
-				if (covered >= QuestSailIn)
+				if (covered >= reach)
 				{
-					float over = covered - QuestSailIn;
+					float over = covered - reach;
 					float leg = TravelRoad.Flat(sea.Points[i - 1], sea.Points[i]);
 					start = Vector3.Lerp(sea.Points[i], sea.Points[i - 1], (leg > 0f) ? over / leg : 0f);
 					at = i;

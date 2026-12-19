@@ -531,12 +531,7 @@ namespace VikingVillages
 					}
 					break;
 				case QuestPhase.Leaving:
-					if (!record.Members.Exists((string member) => FindMember(village, member) != null))
-					{
-						record.Phase = QuestPhase.Away;
-						Write(village, record);
-						Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " has set out, due back " + DuePhrase(record));
-					}
+					LookAtLeaving(village, record);
 					break;
 				case QuestPhase.Away:
 					if (EnvMan.instance != null && QuestRules.GiveUpOnQuest((now - record.Due) / (double)NetTime.Ticks(1f), EnvMan.instance.m_dayLengthSec, runFor))
@@ -550,6 +545,45 @@ namespace VikingVillages
 				default:
 					Remove(village, record.Id);
 					break;
+			}
+		}
+
+		/// <summary>
+		/// Notes a quest that's leaving gone once none of its vikings is still in the village to leave. One standing frozen
+		/// out of every player's simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a
+		/// quest none of whose vikings left, all of them frozen like that, is given up on
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, leaving</param>
+		private static void LookAtLeaving(Village village, QuestRecord record)
+		{
+			List<Character> found = new List<Character>();
+			foreach (string member in record.Members)
+			{
+				Character viking = FindMember(village, member);
+				if (viking != null)
+				{
+					found.Add(viking);
+				}
+			}
+			if (found.Exists((Character viking) => !VillageLife.RunByNobody(viking)))
+			{
+				return;
+			}
+			if (found.Count > 0 && found.Count == record.Members.Count)
+			{
+				Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as none of its vikings can leave - " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + " standing frozen out of every player's simulated area");
+				TestLog.Count("Quests", record.Kind + " given up on, its vikings frozen");
+				Remove(village, record.Id);
+				return;
+			}
+			record.Phase = QuestPhase.Away;
+			Write(village, record);
+			string behind = ((found.Count > 0) ? ", leaving behind " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + ", standing frozen out of every player's simulated area" : "");
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " has set out, due back " + DuePhrase(record) + behind);
+			if (found.Count > 0)
+			{
+				TestLog.Count("Quests", "vikings left behind frozen", found.Count);
 			}
 		}
 
@@ -1726,6 +1760,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// One standing frozen out of every player's simulated area can't walk out on it (see VillageLife.RunByNobody)
+				if (VillageLife.RunByNobody(humanoid))
+				{
+					continue;
+				}
 				// An NPC viking only goes on the quests that don't fight or take a weapon to the work (see NPCQuests.Allows)
 				if (VikingCore.IsNPCViking(humanoid) && !NPCQuests.Allows(kind))
 				{
@@ -2105,10 +2144,21 @@ namespace VikingVillages
 		private const float SailHomeWatch = BoatRules.QuestSailIn + 60f;
 
 		/// <summary>
+		/// Where a quest's boats sailing home come back from (see SailInStart) - the least distance out along the sea they
+		/// come back from, in meters, how much nearer the shore each try after the first is, how much deeper than a boat
+		/// needs the water there has to be, and how far around each boat's spot a game has to run, as far as its seats and
+		/// a little drift reach, so no one on board stands frozen past the edge of where any game runs
+		/// </summary>
+		private const float SailInLeast = 40f;
+		private const float SailInStep = 10f;
+		private const float SailInDepth = 2f;
+		private const float SailInClear = 15f;
+
+		/// <summary>
 		/// Brings a quest that sailed from its village home by boat while a player is near enough to see - each of its
-		/// boats with any of its crew still living back out at sea (see BoatRules.SailInFrom), with them on board, sailing
-		/// in to the shore it set sail from, where it's left for the village or broken up (see KeepsBoat). A boat whose
-		/// crew all died is lost with them
+		/// boats with any of its crew still living back out at sea (see SailInStart), with them on board, sailing in to the
+		/// shore it set sail from, where it's left for the village or broken up (see KeepsBoat). A boat whose crew all died
+		/// is lost with them
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
@@ -2118,17 +2168,25 @@ namespace VikingVillages
 		internal static bool SailHome(Village village, List<ZDO> vikings, TravelEntry entry, List<byte[]> living)
 		{
 			QuestRecord record = Read(village, entry.QuestId);
-			if (record == null || !record.BySea || living.Count == 0 || ZNetScene.instance == null)
+			if (record == null || !record.BySea || living.Count == 0 || ZNetScene.instance == null || ZoneSystem.instance == null)
 			{
 				return(false);
 			}
+			// The sea's points are the middles of the squares its road was planned on, at height 0
 			Vector3 shore = record.Sea.Points[0];
+			shore.y = ZoneSystem.instance.m_waterLevel;
 			if (!Player.IsPlayerInRange(shore, SailHomeWatch))
 			{
 				return(false);
 			}
 			Dictionary<string, byte[]> alive = LivingById(living);
-			Vector3 start = BoatRules.SailInFrom(record.Sea, out TravelRoad home);
+			int boats = record.Boats.FindAll((QuestBoat plan) => plan.Crew.Exists((string member) => alive.ContainsKey(member))).Count;
+			if (!SailInStart(record.Sea, (boats / 2) * VikingBoat.SailInSpacing, out TravelRoad home, out Vector3 start, out float reach))
+			{
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " has nowhere out at sea to sail home to the village at " + Coords.Of(village.Farm) + " from - no spot " + SailInLeast.ToString("F0") + "m to " + BoatRules.QuestSailIn.ToString("F0") + "m out from " + Coords.Of(shore) + " with water deep enough that a game runs - so its boats are moored and its vikings come home the usual way");
+				TestLog.Count("Quests", record.Kind + " moored with nowhere to sail home from");
+				return(false);
+			}
 			Vector3 facing = ((home.Count > 1) ? home.Points[1] : shore) - start;
 			facing.y = 0f;
 			Vector3 side = Vector3.Cross(Vector3.up, (facing.sqrMagnitude > 0.01f) ? facing.normalized : Vector3.forward);
@@ -2173,9 +2231,92 @@ namespace VikingVillages
 				}
 				boat.StartHomeward();
 			}
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + Coords.Of(village.Farm) + " in " + placed + " boats, from " + Coords.Of(start));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + Coords.Of(village.Farm) + " in " + placed + " boats, from " + Coords.Of(start) + ", " + reach.ToString("F0") + "m out along its sea");
 			TestLog.Count("Quests", record.Kind + " sailed home");
 			return(placed > 0);
+		}
+
+		/// <summary>
+		/// Finds where a quest's boats sailing home come back from - as far out along its sea as BoatRules.QuestSailIn, or
+		/// nearer the shore a SailInStep at a time down to SailInLeast, until the spot is on water deeper than SailInDepth
+		/// and a game runs everything within SailInClear of each boat's spot (see RunAround)
+		/// </summary>
+		/// <param name="sea">The quest's sea (see BoatRules.QuestSea)</param>
+		/// <param name="spread">How far to either side of the spot the boats go, in meters</param>
+		/// <param name="home">Set to the road home from the spot</param>
+		/// <param name="start">Set to the spot, on the water</param>
+		/// <param name="reach">Set to how far out along the sea the spot is, in meters</param>
+		/// <returns>False when no spot is</returns>
+		private static bool SailInStart(TravelRoad sea, float spread, out TravelRoad home, out Vector3 start, out float reach)
+		{
+			float water = ZoneSystem.instance.m_waterLevel;
+			for (reach = BoatRules.QuestSailIn; reach >= SailInLeast; reach -= SailInStep)
+			{
+				start = BoatRules.SailInFrom(sea, reach, out home);
+				start.y = water;
+				if (ZoneSystem.instance.GetGroundHeight(start) < water - SailInDepth && RunAround(start, SailInClear + spread))
+				{
+					return(true);
+				}
+			}
+			home = null;
+			start = Vector3.zero;
+			return(false);
+		}
+
+		/// <summary>
+		/// How many points, evenly spaced around a spot, RunAround looks at
+		/// </summary>
+		private const int RunAroundPoints = 8;
+
+		/// <summary>
+		/// Checks whether a game runs a spot and RunAroundPoints points evenly spaced around it at a distance (see
+		/// RunByAnyone)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="radius">How far around it, in meters</param>
+		/// <returns>True when one runs them all</returns>
+		private static bool RunAround(Vector3 spot, float radius)
+		{
+			if (!RunByAnyone(spot))
+			{
+				return(false);
+			}
+			for (int i = 0; i < RunAroundPoints; i++)
+			{
+				float angle = i * Mathf.PI * 2f / RunAroundPoints;
+				if (!RunByAnyone(spot + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius))
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether any player's game runs a point - this one's own, or a peer's - by the area the game hands it,
+		/// which takes in the wards they reach and the village they're in (see AreaRunner and VillageSimulation.CoversRun)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when one does</returns>
+		private static bool RunByAnyone(Vector3 point)
+		{
+			if (ZNet.instance == null || ZDOMan.instance == null)
+			{
+				return(false);
+			}
+			if (!ZNet.instance.IsDedicated() && ZDOMan.instance.IsInPeerActiveArea(point, ZDOMan.GetSessionID()))
+			{
+				return(true);
+			}
+			foreach (ZNetPeer peer in ZNet.instance.GetPeers())
+			{
+				if (peer.IsReady() && ZDOMan.instance.IsInPeerActiveArea(point, peer.m_uid))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

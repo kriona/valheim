@@ -316,14 +316,30 @@ namespace VikingVillages.Tests
 		public void AQuestsBoatsComeBackFromOutAtSea()
 		{
 			TravelRoad sea = RoadOf((0f, false), (100f, true), (300f, true), (450f, false));
-			Vector3 start = BoatRules.SailInFrom(sea, out TravelRoad home);
+			Vector3 start = BoatRules.SailInFrom(sea, BoatRules.QuestSailIn, out TravelRoad home);
 			Assert.Equal(BoatRules.QuestSailIn, start.x, 2);
 			Assert.Equal(start, home.Points[0]);
 			Assert.Equal(new Vector3(100f, 30f, 0f), home.Points[home.Count - 1]);
 			Assert.True(home.SeaLeg(home.Count - 1));
 			// A sea shorter than that, they come back from its far end
 			TravelRoad short1 = RoadOf((0f, false), (80f, true), (120f, false));
-			Assert.Equal(80f, BoatRules.SailInFrom(short1, out TravelRoad _).x, 2);
+			Assert.Equal(80f, BoatRules.SailInFrom(short1, BoatRules.QuestSailIn, out TravelRoad _).x, 2);
+		}
+
+		[Fact]
+		public void AQuestsBoatsComeBackFromNearerTheShoreWhenAskedTo()
+		{
+			TravelRoad sea = RoadOf((0f, false), (100f, true), (300f, true), (450f, false));
+			// Still past the sea's first point, they sail in by it
+			Vector3 start = BoatRules.SailInFrom(sea, 120f, out TravelRoad home);
+			Assert.Equal(120f, start.x, 2);
+			Assert.Equal(2, home.Count);
+			Assert.Equal(new Vector3(100f, 30f, 0f), home.Points[1]);
+			// Short of it, the road home is only the spot itself, and they sail in to the shore from there
+			start = BoatRules.SailInFrom(sea, 60f, out home);
+			Assert.Equal(60f, start.x, 2);
+			Assert.Equal(1, home.Count);
+			Assert.Equal(start, home.Points[0]);
 		}
 
 		[Fact]
