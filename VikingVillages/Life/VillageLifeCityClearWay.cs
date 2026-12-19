@@ -21,16 +21,23 @@ namespace VikingVillages
 		private float nextClearWayCheck;
 
 		/// <summary>
+		/// The enemy holding its city back that the viking was last sent after (see UpdateClearWay), which with a bow it
+		/// counts on shooting itself from wherever it is (see KeepsClear)
+		/// </summary>
+		private Character clearingWayAt;
+
+		/// <summary>
 		/// Sends a city's PC viking after an enemy that holds its city back, dropping what it's doing - one keeping one of
 		/// its Farmers waiting at a gate (see GateWaitJob.HeldBy) or holding back one of its quests (see QuestHold.HeldBy).
 		/// Who goes is worked out by ClearsFarmersWay and ClearsQuestsWay: every Farm Guard in its work time or working
 		/// late and every viking that took up Farmer for the day, in its work time, for the Farmers, and every Adventurer at home and every viking picked for a quest still
 		/// waiting to set out, in their work or free time (see DefendsCityAt), for either. Each goes after the nearest such
 		/// enemy it can - leaving alone one out of reach (see OutOfReach), outside the walls at night (see
-		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge) or already fought by
-		/// enough of them (see LeavesToOthers), and one that throws vikings far (see Flings) unless it has a bow (see
-		/// GoesAfterHolder). One already fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on
-		/// this client are seen, and the quests only of a city this client runs
+		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge), already fought by
+		/// enough of them (see LeavesToOthers) or one it let go (see LetsGoOf), and one that throws vikings far (see
+		/// Flings) unless it has a bow (see GoesAfterHolder), which it then shoots (see clearingWayAt). One already
+		/// fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on this client are seen, and the
+		/// quests only of a city this client runs
 		/// </summary>
 		private void UpdateClearWay()
 		{
@@ -78,6 +85,7 @@ namespace VikingVillages
 			}
 			grudge = enemy;
 			grudgeUntil = Time.time + GrudgeTime;
+			clearingWayAt = enemy;
 			Interrupt(forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests");
 			Engage(enemy);
 			string who = (farmGuard ? "a Farm Guard" : (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out")));
@@ -104,8 +112,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// The grudge it takes against it sets how far past the city's edge it follows it
-				if (!FollowsPastEdge(enemy, true) || OutOfReach(enemy) || LeftOutsideAtNight(enemy.transform.position) || LeavesToOthers(enemy))
+				// The grudge it takes against it sets how far past the city's edge it follows it, and one it gave up on is left
+				// alone as long as it leaves it so (see LetsGoOf)
+				if (!FollowsPastEdge(enemy, true) || OutOfReach(enemy) || LeftOutsideAtNight(enemy.transform.position) || LeavesToOthers(enemy) || LetsGoOf(enemy))
 				{
 					continue;
 				}

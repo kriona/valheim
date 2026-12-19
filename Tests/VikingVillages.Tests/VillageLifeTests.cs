@@ -1419,23 +1419,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking counts as someone to shoot a tough monster only with a bow, within 30 meters of it and
-		/// with its shot at it not blocked with nowhere to shoot it from - one that hasn't weighed a shot yet counting
+		/// Checks that a viking counts as someone to shoot a tough monster only with a bow, within 30 meters of it or sent
+		/// after it to clear its city's way, from however far off, and with its shot at it not blocked with nowhere to
+		/// shoot it from - one that hasn't weighed a shot yet counting
 		/// </summary>
 		/// <param name="hasBow">Whether it has a bow</param>
 		/// <param name="distance">How far it is from the monster, in meters</param>
 		/// <param name="blocked">Whether its shot is blocked with nowhere to shoot from</param>
+		/// <param name="clearing">Whether it was sent after the monster to clear its city's way</param>
 		/// <param name="expected">Whether it counts</param>
 		[Theory]
-		[InlineData(true, 10f, false, true)]
-		[InlineData(true, 30f, false, true)]
-		[InlineData(true, 30.1f, false, false)]
-		[InlineData(true, 100f, false, false)]
-		[InlineData(true, 10f, true, false)]
-		[InlineData(false, 10f, false, false)]
-		public void CountsAShooterOnlyWithAShot(bool hasBow, float distance, bool blocked, bool expected)
+		[InlineData(true, 10f, false, false, true)]
+		[InlineData(true, 30f, false, false, true)]
+		[InlineData(true, 30.1f, false, false, false)]
+		[InlineData(true, 100f, false, false, false)]
+		[InlineData(true, 10f, true, false, false)]
+		[InlineData(false, 10f, false, false, false)]
+		[InlineData(true, 180f, false, true, true)]
+		[InlineData(false, 180f, false, true, false)]
+		[InlineData(false, 10f, false, true, false)]
+		[InlineData(true, 180f, true, true, false)]
+		public void CountsAShooterOnlyWithAShot(bool hasBow, float distance, bool blocked, bool clearing, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.CountsAsShooter(hasBow, distance, blocked));
+			Assert.Equal(expected, VillageLife.CountsAsShooter(hasBow, distance, blocked, clearing));
 		}
 
 		/// <summary>
