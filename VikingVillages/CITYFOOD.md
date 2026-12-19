@@ -55,7 +55,7 @@ Several different counts decide what gets done. None of them agree on what's cou
 | --- | --- | --- | --- |
 | The food level (`CityFood.Of`, `Cities\CityFood.cs:226-294`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
-| The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:242-275, 390`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
+| The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:235-264, 365`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, `CityFood.cs:428-453`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Hunt quests and slaughter |
 | Forage room (`CityNeeds.Forage`, `Cities\CityNeeds.cs:62-74`) | Chests, carried and lying in the city | The room of the chests keeping it | Forage quests |
 
@@ -73,8 +73,9 @@ Carried items and items on the ground are never in them.
 
 - Each field is split into 4 quarters by row. One quarter is ready each day (`Cities\CityFields.cs:22, 90, 350`)
 - The Farmers harvest the ready quarter and plant it again
-- A city is behind when any loaded spot outside today's quarter has nothing growing (`CityFields.cs:396-406`, looked at every 60s). While behind, every quarter is worked
-- While food is low, ripe barley in the quarters beside today's is harvested too (`CityFields.cs:169-177`)
+- A loaded spot outside today's quarter with nothing growing is planted after today's quarter (`PlantsAnyQuarter`, `Life\Jobs\VillageLifeFarmJob.cs:544`, looked at every 60s). Only working late keeps to today's quarter
+- Ripe crops outside today's quarter wait for their own day (`CityFields.WorkedToday`, `CityFields.cs:169`). A crop takes 2.78 days to grow, so a spot planted more than about a day after its quarter's day isn't ripe on the next one and waits another 4 days
+- While food is low, ripe barley in the quarters beside today's is harvested too (`CityFields.cs:169-182`)
 - 1 spot in 4 of an onion field is a seed spot, planted with an onion. The rest are planted with onion seeds (`Farming\Crops.cs:333`)
 
 ### Who Farms
@@ -98,12 +99,12 @@ A Farmer's chores come in this order (`FindOwnWork`, `Life\VillageLifeJobChoice.
 
 ### A Farm Job
 
-From `Life\Jobs\VillageLifeFarmJob.cs:851-2156`:
+From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 1. The viking takes a scythe if it will harvest, and a cultivator if anything needs planting. It never crafts one in a city
-2. It takes seeds for every empty spot in the city, both farms, less what its own harvest will give (`PlanReady`, `:1034-1126`). Every worker does this alone, with nothing dividing the spots between them
+2. It takes seeds for every empty spot in the city, both farms, less what its own harvest will give (`PlanReady`, `:1000-1092`). Every worker does this alone, with nothing dividing the spots between them
 3. It replants each spot it harvests first, then harvests the nearest ripe crop, then plants the nearest empty spot
-4. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:826-831`)
-5. Planting takes from carried seeds, then the carried harvest, then a chest. A chest trip takes enough for every empty spot in the city, up to what the viking can carry (`:1991-2072`)
+4. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:792-797`)
+5. Planting takes from carried seeds, then the carried harvest, then a chest. A chest trip takes enough for every empty spot in the city, up to what the viking can carry (`:1957-2038`)
 6. At the end, the Farmers and Farm Guards keep their tools through the workday. Leftover seeds and the harvest are carried until a later Loot job puts them away
 
 ### Tools
@@ -283,9 +284,9 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Planting Stock
 
-1. **The onion hold-back asks the chests for onions the farmers already carry.** The rule: keep enough onions to plant the empty spots. The code counts every empty spot's planting cost but only the onions in usable chests (`VillageLifeMealJob.cs:406-432`, `VillageLifeFarmJob.cs:356-363`). The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
+1. **The onion hold-back asks the chests for onions the farmers already carry.** The rule: keep enough onions to plant the empty spots. The code counts every empty spot's planting cost but only the onions in usable chests (`VillageLifeMealJob.cs:406-432`, `VillageLifeFarmJob.cs:331-338`). The farmers set out with seeds for every empty spot and keep their harvest in their packs, so the chests must hold a second full set. Plains-22: "the fields hold back 321 Onion ..., the chests hold 39" with 1,709 onions in the city (`Plains-22.log:58045`). The Chef made no onion soup 110 times. The fields harvested 7,590 onions and planted 1,867
 
-2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1080-1126, 2043-2072`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`)
+2. **Every farmer takes seeds for the whole city.** The rule: set out with what the day's work takes. The code sizes each worker's take on every empty spot on both farms (`VillageLifeFarmJob.cs:1046-1092, 2009-2038`), and up to 16 work at once. The chests drain into packs, which feeds entry 1, and other farmers find no chest holds what they need. Plains-22: Hildigunn died carrying 425 Onion and 787 Onion Seeds, her pack full. Farm Guard Grima found "329 take Onion" and planted nothing in 807s (`Plains-22.log:65658`)
 
 3. **A chest a player has open disappears from every count.** `UsableChests` drops a chest a player or another game has open (`VillageLifeStorage.cs:20-35`). For as long as they hold it:
    - the Farmhouse onion chest hides its onions from the Chef's hold-back and the farmers
@@ -294,13 +295,13 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
    Plains-22 ran before vikings shared chests, so any viking at a chest hid it this way. Now another viking at a chest no longer does
 
-4. **While behind, the hold-back covers every quarter.** JOBS.md says a city holds back only what it has left to plant today. The code adds every other quarter's empty spots while behind (`VillageLifeFarmJob.cs:273`). Plains-22 fell behind on day 29 and never caught up, so the hold-back grew from 118 to 366 onions
+4. **Fixed: the hold-back covered every quarter while behind.** In Plains-22 a city fell behind once any spot outside today's quarter was empty, and then worked every quarter. Plains-22 fell behind on day 29 and never caught up, so the hold-back grew from 118 to 366 onions. Now every empty spot is planted today, so the hold-back covering them all matches what's left to plant today
 
-5. **The city can't catch up (guess).** Seed spots need onions from usable chests, which entries 1-3 keep empty. The low-food barley rule harvests barley beside today's quarter but doesn't queue it for replanting (`ReplantSpot`, `VillageLifeFarmJob.cs:127`), so those spots go empty and mark the city behind. Behind makes entry 4 apply, and every day-worker finds a Farmer chore
+5. **Fixed: the city couldn't catch up.** While behind, every quarter's ripe crops were harvested too, which left more spots empty. The barley harvested beside today's quarter while food was low wasn't replanted (`ReplantSpot`), which put the city behind. Now harvests keep to today's quarter, and every harvested spot is replanted at once. Seed spots still need onions from usable chests, which entries 1-3 can keep empty
 
-6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:96`), with the same blind spots as entry 1. While behind it's every empty barley spot in the city. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
+6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:96`), with the same blind spots as entry 1. It counts every empty barley spot in the city. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
 
-7. **A spot growing on untilled ground is charged its full planting cost**, though it only needs tilling (`VillageLifeFarmJob.cs:338, 356`). Small in Plains-22
+7. **A spot growing on untilled ground is charged its full planting cost**, though it only needs tilling (`VillageLifeFarmJob.cs:313, 331`). Small in Plains-22
 
 ### Flour
 
@@ -334,7 +335,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Who Works the Fields
 
-20. **Taking up a profession means "a chore right now", not "the city needs it".** The first candidate with any job at that moment is kept for the day (`VillageLifeCityDayWork.cs:29-75`). Plains-22 was behind all run, so Farmer always had a chore. The Woodcutters farmed every day and never chopped, and wood fell from 450 to 227. Maintenance Worker always finds chests to sort
+20. **Taking up a profession means "a chore right now", not "the city needs it".** The first candidate with any job at that moment is kept for the day (`VillageLifeCityDayWork.cs:29-75`). Plains-22 was behind all run, so Farmer always had a chore. An empty spot in any quarter is still a Farmer chore, though those spots are now planted sooner. The Woodcutters farmed every day and never chopped, and wood fell from 450 to 227. Maintenance Worker always finds chests to sort
 
 21. **A Hunter never hunts at home, so it always takes up something else**, whether lox meat is needed or not. Nobody took up Hunter in Plains-22
 
@@ -342,7 +343,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 23. **Farmers work whatever the food level.** CITIES.md's "with enough food, their work time is free time" isn't built, and nothing gates taking up Farmer on the food level
 
-24. **"A full chest of a food means its ingredients aren't harvested" isn't built.** A crop is harvested while a single chest has room for the viking's carried stack plus the pick (`VillageLifeFarmJob.cs:826-831`). The meal chests aren't looked at. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
+24. **"A full chest of a food means its ingredients aren't harvested" isn't built.** A crop is harvested while a single chest has room for the viking's carried stack plus the pick (`VillageLifeFarmJob.cs:792-797`). The meal chests aren't looked at. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
 
 25. **Slaughter comes before the fields.** A Farmer's chores put slaughter and the windmills ahead of tending the fields (`VillageLifeJobChoice.cs:888, 1124, 1162`). Lox meat is "needed" nearly always (entry 14), so the first free Farmer often slaughters first, against "harvesting happens as early in the day as it can"
 
@@ -350,7 +351,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 27. **Too few tools for anyone who takes up Farmer.** One cultivator and one scythe are left after the keepers take theirs. Plains-22: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe. 19 cultivators broke
 
-28. **"Flax comes last" isn't built.** Harvests go by today's quarter, then distance (`VillageLifeFarmJob.cs:704-733`)
+28. **"Flax comes last" isn't built.** Harvests in today's quarter go by distance (`VillageLifeFarmJob.cs:677-701`)
 
 ### Eating
 

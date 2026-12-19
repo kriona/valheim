@@ -106,8 +106,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the spot of the village's fields a crop it harvests grows on, to plant it again right after - not a
 		/// vine's, which goes on growing, a spot the viking leaves to others (see LeavesSpot), one the Harvest Festival
-		/// leaves (see FestivalLeaves), or in a city one outside the quarter planted today while the city is caught up
-		/// (see AnyQuarter)
+		/// leaves (see FestivalLeaves), or in a city one outside today's quarter while it keeps to today's (see
+		/// PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="point">Where the crop stands</param>
@@ -124,7 +124,7 @@ namespace VikingVillages
 					Crops.Crop fieldCrop = Crops.Find(field.Crop);
 					if (CityFields.SpotAt(field, point, fieldCrop != null && fieldCrop.SeedSapling != null, out spot))
 					{
-						found = !CityFields.LeftToday(village, spot.Position, false, false, AnyQuarter(look));
+						found = !CityFields.LeftToday(village, spot.Position, false, false, PlantsAnyQuarter());
 						break;
 					}
 				}
@@ -163,7 +163,7 @@ namespace VikingVillages
 		/// are its own, see CityFields), the spots with nothing growing or something growing on ground that isn't tilled,
 		/// which won't grow until it is - in a city, those of today's quarter - how many of each thing it holds back to
 		/// plant them with (see FieldHeld), and when it was looked at, by Time.time. In a city, also today's quarter, the
-		/// spots like that outside it, whether that makes it behind (see CityFields.Behind) and when those were looked
+		/// spots like that outside it, which are planted after today's (see PlantsAnyQuarter), and when those were looked
 		/// at, by Time.time
 		/// </summary>
 		private class FieldLook
@@ -175,7 +175,6 @@ namespace VikingVillages
 			public Dictionary<string, int> Held;
 			public int Ready = -1;
 			public List<FarmPlots.Spot> Other;
-			public bool Behind;
 			public float OtherAt;
 		}
 
@@ -185,15 +184,9 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, FieldLook> fieldLooks = new Dictionary<ZDOID, FieldLook>();
 
 		/// <summary>
-		/// How often a city's fields outside today's quarter are looked at for spots with nothing growing (see
-		/// CityFields.Behind), in seconds
+		/// How often a city's fields outside today's quarter are looked at for spots with nothing growing, in seconds
 		/// </summary>
-		private const float BehindLookInterval = 60f;
-
-		/// <summary>
-		/// The quarters of the spots with nothing growing outside today's quarter, reused for each city's look at them
-		/// </summary>
-		private static readonly List<int> emptyQuarters = new List<int>();
+		private const float OtherLookInterval = 60f;
 
 		/// <summary>
 		/// Looks at a village's fields, or gets what was seen of them in the last FieldLookInterval seconds
@@ -232,9 +225,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks at the quarter of a city's fields that's ready today (see CityFields), and every BehindLookInterval
-		/// seconds at the other quarters too, for spots with nothing growing that leave it behind (see LookAtOtherQuarters)
-		/// - and holds back what the spots that need planting take, so only what's left to plant is kept from the meals
+		/// Looks at the quarter of a city's fields that's ready today (see CityFields), and every OtherLookInterval
+		/// seconds at the other quarters too, for spots with nothing growing (see LookAtOtherQuarters) - and holds back
+		/// what the spots that need planting take, in every quarter, so only what's left to plant is kept from the meals
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="look">What's seen, added to</param>
@@ -257,36 +250,29 @@ namespace VikingVillages
 				}
 			}
 			look.Ready = ready;
-			if (known != null && known.OtherAt >= 0f && known.Ready == ready && Time.time - known.OtherAt < BehindLookInterval)
+			if (known != null && known.OtherAt >= 0f && known.Ready == ready && Time.time - known.OtherAt < OtherLookInterval)
 			{
 				look.Other = known.Other;
-				look.Behind = known.Behind;
 				look.OtherAt = known.OtherAt;
 			}
 			else
 			{
-				LookAtOtherQuarters(village, fields, ready, look, (known != null && known.Behind));
+				LookAtOtherQuarters(fields, ready, look);
 			}
 			CountHeld(look.Held, look.Empty, growthOfCrop);
-			if (look.Behind)
-			{
-				CountHeld(look.Held, look.Other, growthOfCrop);
-			}
+			CountHeld(look.Held, look.Other, growthOfCrop);
 		}
 
 		/// <summary>
 		/// Looks at a city's fields outside today's quarter for loaded spots with nothing growing, or something growing on
-		/// ground that isn't tilled, which leave the city behind (see CityFields.Behind) - writing to the log when it
-		/// falls behind or catches up
+		/// ground that isn't tilled - one left empty while no one was near, or barley harvested beside today's quarter
+		/// while the city was low on food
 		/// </summary>
-		/// <param name="village">The city</param>
-		/// <param name="fields">Its fields</param>
+		/// <param name="fields">The city's fields</param>
 		/// <param name="ready">Today's ready quarter</param>
 		/// <param name="look">What's seen, added to</param>
-		/// <param name="wasBehind">Whether it was behind at its last look</param>
-		private static void LookAtOtherQuarters(Village village, List<CityFarms.FieldRecord> fields, int ready, FieldLook look, bool wasBehind)
+		private static void LookAtOtherQuarters(List<CityFarms.FieldRecord> fields, int ready, FieldLook look)
 		{
-			emptyQuarters.Clear();
 			foreach (CityFarms.FieldRecord field in fields)
 			{
 				Crops.Crop crop = Crops.Find(field.Crop);
@@ -301,22 +287,11 @@ namespace VikingVillages
 						if (ZoneSystem.instance.IsZoneLoaded(spot.Position) && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
 						{
 							look.Other.Add(spot);
-							emptyQuarters.Add(quarter);
 						}
 					}
 				}
 			}
 			look.OtherAt = Time.time;
-			look.Behind = CityFields.Behind(emptyQuarters, ready);
-			if (look.Behind == wasBehind)
-			{
-				return;
-			}
-			TestLog.Count("City fields falling behind and catching up", (look.Behind ? "fell behind" : "caught up"));
-			if (TestLog.On || Player.m_debugMode)
-			{
-				Plugin.Log.LogInfo("Fields: " + VillageNames.Get(village) + (look.Behind ? " falls behind - " + look.Other.Count + " spots outside today's quarter " + ready + " have nothing growing, so its fields are worked in any quarter, today's first" : " has caught up - every spot outside today's quarter " + ready + " has something growing"));
-			}
 		}
 
 		/// <summary>
@@ -381,8 +356,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a village holds back in its chests to plant its fields with, so its seed plants always have a
 		/// carrot or onion to grow from and its barley something to sow, rather than all of it going into meals or being
-		/// eaten - as many of a thing as all its spots planted with it take, and in a city, only as many as the spots of
-		/// its quarter ready today that need planting take (see LookAtCityFields)
+		/// eaten - as many of a thing as all its spots planted with it take, and in a city, only as many as its spots that
+		/// need planting take, in any quarter (see LookAtCityFields)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The prefab name of what a spot is planted with</param>
@@ -504,8 +479,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking has work in the village's fields - something grown to harvest, or a spot with nothing
 		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with - only
-		/// the flax for a city's Weaver (see TendsFlaxOnly), and in a city, in any quarter while it's behind (see
-		/// AnyQuarter)
+		/// the flax for a city's Weaver (see TendsFlaxOnly), and in a city, a spot to plant in any quarter (see
+		/// PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
 		/// <param name="todayOnly">True to look only at a city's quarter for today, as for working late</param>
@@ -518,11 +493,11 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (FindHarvest(look, todayOnly) != null)
+			if (FindHarvest(look) != null)
 			{
 				return(true);
 			}
-			bool anyQuarter = AnyQuarter(look, todayOnly);
+			bool anyQuarter = PlantsAnyQuarter(todayOnly);
 			if ((look.Empty.Count == 0 && !(anyQuarter && look.Other.Count > 0)) || !FieldToolReady(CultivatorPrefab, out bool _))
 			{
 				return(false);
@@ -560,15 +535,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking works a city's fields in any quarter now rather than only today's - while the city
-		/// is behind (see CityFields.Behind), unless it's working late, which keeps to today's quarter
+		/// Checks whether the viking plants a city's spots with nothing growing in any quarter, today's first, rather
+		/// than only today's - unless it's working late, which keeps to today's quarter. Harvests keep to today's quarter
+		/// either way (see CityFields.WorkedToday)
 		/// </summary>
-		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="todayOnly">True when only today's quarter counts anyway, as for working late</param>
 		/// <returns>True when it does</returns>
-		private bool AnyQuarter(FieldLook look, bool todayOnly = false)
+		private bool PlantsAnyQuarter(bool todayOnly = false)
 		{
-			return(look.Behind && !todayOnly && !workingLate);
+			return(!todayOnly && !workingLate);
 		}
 
 		/// <summary>
@@ -668,7 +643,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a scythe's swing clears away a plant so its spot can be planted again - one in the village's
-		/// fields that isn't healthy, in a city only in today's quarter of its fields unless it's behind (see AnyQuarter). A plant with no
+		/// fields that isn't healthy, in a city in any quarter unless it keeps to today's (see PlantsAnyQuarter). A plant with no
 		/// room to grow is left, since a crop grown beside it crowds it until that crop is picked, and the game's status
 		/// is only looked at again every 10 seconds, after the swing that picked it (see Plant.SUpdate)
 		/// </summary>
@@ -682,7 +657,7 @@ namespace VikingVillages
 			global::Plant.Status status = plant.GetStatus();
 			Vector3 point = plant.transform.position;
 			bool city = village.IsCity();
-			if (status == global::Plant.Status.Healthy || !InFields(look, point, city) || (city && CityFields.LeftToday(village, point, false, false, AnyQuarter(look))))
+			if (status == global::Plant.Status.Healthy || !InFields(look, point, city) || (city && CityFields.LeftToday(village, point, false, false, PlantsAnyQuarter())))
 			{
 				return(false);
 			}
@@ -694,55 +669,47 @@ namespace VikingVillages
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
 		/// city, the Farmers harvest, the Weaver its flax, and one who took up Farmer for the day only once the Farmers'
-		/// work time is half over (see LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields),
-		/// or while the city is behind, any quarter, today's first (see AnyQuarter) - on the Harvest Festival's morning
-		/// only its onions and barley (see FestivalLeaves)
+		/// work time is half over (see LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields) -
+		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
-		/// <param name="todayOnly">True to harvest only a city's quarter for today, as for working late</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(FieldLook look, bool todayOnly = false)
+		private Pickable FindHarvest(FieldLook look)
 		{
-			HarvestRules rules = RulesForHarvest(look, todayOnly);
+			HarvestRules rules = RulesForHarvest(look);
 			if (rules == null)
 			{
 				return(null);
 			}
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
-			bool nearestToday = false;
 			foreach (Pickable pickable in LoadedPickables())
 			{
 				if (pickable == null || pickable.m_nview == null)
 				{
 					continue;
 				}
-				Vector3 at = pickable.m_nview.transform.position;
-				float distance = Vector3.Distance(at, transform.position);
-				// While the city is behind, a crop of today's quarter comes ahead of a nearer one in another
-				bool today = (!rules.Behind || !CityFields.LeftToday(village, at, true, rules.FoodLow, false));
-				if (!CityFields.WorkedFirst(today, distance, nearestToday, nearestDistance) || !Harvests(rules, pickable, out ItemDrop.ItemData _))
+				float distance = Vector3.Distance(pickable.m_nview.transform.position, transform.position);
+				if (distance >= nearestDistance || !Harvests(rules, pickable, out ItemDrop.ItemData _))
 				{
 					continue;
 				}
 				nearest = pickable;
 				nearestDistance = distance;
-				nearestToday = today;
 			}
 			return(nearest);
 		}
 
 		/// <summary>
 		/// What decides whether the viking harvests something in the village's fields now (see Harvests) - what was seen
-		/// of them, whether it's a city, whether it's low on food and whether it's behind and harvested in any quarter
-		/// (see AnyQuarter), whether the viking only tends the flax, and the chests it may use
+		/// of them, whether it's a city, whether it's low on food, whether the viking only tends the flax, and the chests
+		/// it may use
 		/// </summary>
 		private class HarvestRules
 		{
 			public FieldLook Look;
 			public bool City;
 			public bool FoodLow;
-			public bool Behind;
 			public bool FlaxOnly;
 			public List<Container> Chests;
 		}
@@ -751,17 +718,16 @@ namespace VikingVillages
 		/// Works out what decides whether the viking harvests something in the village's fields now (see Harvests)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
-		/// <param name="todayOnly">True to harvest only a city's quarter for today, as for working late</param>
 		/// <returns>The rules, or null when it harvests nothing - the fields have nothing to work, or it leaves the harvest
 		/// to its city's Farmers (see LeavesHarvestToFarmers)</returns>
-		private HarvestRules RulesForHarvest(FieldLook look, bool todayOnly = false)
+		private HarvestRules RulesForHarvest(FieldLook look)
 		{
 			bool city = village.IsCity();
 			if (!look.Any || (city && LeavesHarvestToFarmers()))
 			{
 				return(null);
 			}
-			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), Behind = (city && AnyQuarter(look, todayOnly)), FlaxOnly = TendsFlaxOnly(), Chests = UsableChests() });
+			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), FlaxOnly = TendsFlaxOnly(), Chests = UsableChests() });
 		}
 
 		/// <summary>
@@ -788,8 +754,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking harvests a pickable - a crop ready to pick in the village's fields, or berries on a
 		/// vine, that no other viking is after and the viking has room to carry, with a chest that has room for it, only
-		/// the flax for a city's Weaver, and in a city only today's quarter of the fields unless it's behind (see
-		/// CityFields) - on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
+		/// the flax for a city's Weaver, and in a city only today's quarter of the fields (see CityFields) - on the
+		/// Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="rules">What decides it (see RulesForHarvest)</param>
 		/// <param name="pickable">The pickable</param>
@@ -808,8 +774,8 @@ namespace VikingVillages
 				return(false);
 			}
 			// A city harvests only the quarter of its fields that's ready today, and while it's low on food, the barley
-			// beside it - or any quarter while it's behind (see CityFields)
-			if (rules.City && (CityFields.LeftToday(village, view.transform.position, true, rules.FoodLow, rules.Behind) || FestivalLeaves(view.transform.position)))
+			// beside it (see CityFields)
+			if (rules.City && (CityFields.LeftToday(village, view.transform.position, true, rules.FoodLow, false) || FestivalLeaves(view.transform.position)))
 			{
 				return(false);
 			}
@@ -1073,8 +1039,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out what it gets before it sets out (see GetReady) - whether it harvests a crop a scythe harvests,
-			/// whether it plants any spot, those of the crops it harvests included (see ReplantSpot) and in a city that's
-			/// behind those outside today's quarter (see AnyQuarter), and how many of each thing those spots take that the
+			/// whether it plants any spot, those of the crops it harvests included (see ReplantSpot) and in a city those
+			/// outside today's quarter (see PlantsAnyQuarter), and how many of each thing those spots take that the
 			/// crops it harvests don't give and it doesn't carry (see SeedsToTake)
 			/// </summary>
 			private void PlanReady()
@@ -1084,7 +1050,7 @@ namespace VikingVillages
 				Dictionary<string, int> gives = new Dictionary<string, int>();
 				bool flaxOnly = life.TendsFlaxOnly();
 				PlanSpots(look.Empty, flaxOnly, needed);
-				if (life.AnyQuarter(look))
+				if (life.PlantsAnyQuarter())
 				{
 					PlanSpots(look.Other, flaxOnly, needed);
 				}
@@ -1251,7 +1217,7 @@ namespace VikingVillages
 			/// Picks what to do next - the nearest spot it harvested to plant again (see PickReplant), then the nearest
 			/// thing grown to harvest, or else the nearest spot with nothing growing that it has or can get what to plant it
 			/// with, while it has or the village has a cultivator it can plant with (see FieldToolReady) - claiming it. In a
-			/// city that's behind, today's quarter comes first, then the rest (see AnyQuarter)
+			/// city, today's quarter comes first, then the rest (see PlantsAnyQuarter)
 			/// </summary>
 			/// <returns>False when there's nothing left to do</returns>
 			private bool PickNext()
@@ -1288,10 +1254,10 @@ namespace VikingVillages
 					}
 					return(false);
 				}
-				// Today's quarter comes first, and a city that's behind plants the rest after it
+				// Today's quarter comes first, and a city plants the rest after it
 				bool flaxOnly = life.TendsFlaxOnly();
 				PickSpot(look.Empty, flaxOnly);
-				if (planting == null && life.AnyQuarter(look))
+				if (planting == null && life.PlantsAnyQuarter())
 				{
 					PickSpot(look.Other, flaxOnly);
 				}
@@ -1442,7 +1408,7 @@ namespace VikingVillages
 			/// are, how many another viking has claimed, and for each thing a spot is planted with that it neither carries
 			/// nor finds in a chest it may use, how many spots take it and why the chests holding it are left out (see
 			/// DescribeHolders), after why it gave up on its last spot (see GiveUpSpot) - those outside a city's quarter for
-			/// today included while it's behind (see AnyQuarter)
+			/// today included (see PlantsAnyQuarter)
 			/// </summary>
 			/// <param name="look">What was seen of the fields</param>
 			private void StopNoSpot(FieldLook look)
@@ -1452,7 +1418,7 @@ namespace VikingVillages
 				Dictionary<string, bool> available = new Dictionary<string, bool>();
 				bool flaxOnly = life.TendsFlaxOnly();
 				List<FarmPlots.Spot> empty = look.Empty;
-				if (life.AnyQuarter(look) && look.Other.Count > 0)
+				if (life.PlantsAnyQuarter() && look.Other.Count > 0)
 				{
 					empty = new List<FarmPlots.Spot>(look.Empty);
 					empty.AddRange(look.Other);
@@ -2035,8 +2001,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out how many of what it plants with it takes from a chest at once - as many as the spots with
-			/// nothing growing that take it, those outside a city's quarter for today included while it's behind (see
-			/// AnyQuarter), as much of it as fits in its pack (see TakeCraft)
+			/// nothing growing that take it, those outside a city's quarter for today included (see PlantsAnyQuarter), as
+			/// much of it as fits in its pack (see TakeCraft)
 			/// </summary>
 			/// <param name="item">The item's prefab name</param>
 			/// <returns>How many</returns>
@@ -2044,7 +2010,7 @@ namespace VikingVillages
 			{
 				FieldLook look = LookAtFields(life.village);
 				int wanted = WantedFor(look.Empty, item);
-				if (life.AnyQuarter(look))
+				if (life.PlantsAnyQuarter())
 				{
 					wanted += WantedFor(look.Other, item);
 				}

@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
 		/// Farmer starts as its work time ends with the day's plots not done, and stops once they are or its schedule has
-		/// it waking up or at work again. Only today's quarter counts, even while the city is behind (see AnyQuarter)
+		/// it waking up or at work again. Only today's quarter counts (see PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>

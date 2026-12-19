@@ -339,7 +339,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 - The fields run on a 4-day rotation: each field is split into 4 quarters by its rows, and a new city's crops are planted a quarter at each stage - the first just planted, the second and third 30 and 60 minutes older, and the last grown already, ready to harvest - so one quarter is ready each day, the last on the day the city was built and each before it in turn. A city built on a world's first day can't plant the third quarter before the world's clock started, so it's younger and ripens later on the second day (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - The rotation runs on the world's days, so a city no player reached for a while finds its ripe crops waiting for their quarter's day to come round again. When the day's quarter was left part harvested or planted - any of its spots empty - the rotation moves on with the days the city was gone as it runs again (see [The People](#the-people)), so the Farmers come back to the quarter they were working, rather than leaving its empty spots for 4 days and the rest of it for a whole round
-- A city with an empty spot outside the day's quarter has fallen behind, and its Farmers work every quarter until each spot has something growing again, the day's quarter first (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- An empty spot outside the day's quarter is planted again right away, after the day's quarter, while what's ripe there waits for its own day (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 
 ### The Portal Hub
 
