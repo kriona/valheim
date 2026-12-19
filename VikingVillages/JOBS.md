@@ -88,7 +88,8 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First |
 | [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
-| [Sort the chests](#sort-the-chests) | In a city, after adding lighting - a shop's wood nearly out ahead of repairing | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
+| [Bring in the flour](#bring-in-the-flour) | In a city, after adding lighting | Empty the windmills and carry their flour to the Bakery | Only a city's Maintenance Worker |
+| [Sort the chests](#sort-the-chests) | In a city, after bringing in the flour - a shop's wood nearly out ahead of repairing | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
 | [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
@@ -868,7 +869,7 @@ With nothing else to brew, by day, the Brewer goes round the city's beehives - t
 
 ### Sort the Chests
 
-Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to. Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
+Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to and the flour is brought in. Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
 
 1. A shop's wood chest - the Bakery's, Cookhouse's and Brewery's up to 200 wood, the Smith's up to 400 - below what it keeps is stocked from the Storage Hall's wood chests, the emptiest first, carrying as much as it's short of and they can carry. One below 20 wood is stocked ahead of the repairs
 2. Then something in a chest that doesn't keep it - a stack of stone in a shop's chest, say - or that only passes through, is carried to the nearest chest that keeps it with room for it, as much as that chest takes and they can carry. Something whose chest is full or open to a player stays where it is until it's free. Anything but lox meat in the Farmhouse's chests they leave to the Farmers, below
@@ -936,6 +937,10 @@ From the Plains on, every 20 seconds by day, one Viking at each station. In a [c
 1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time. In a city, only the Baker fuels the oven
 2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough - barley from another Viking when no chest holds it (see [Taking From Another Viking](#taking-from-another-viking)) - to make up the 20, less what the windmills or spinning wheels already have in them, and put it in a piece at a time, the way they smelt. They go to the windmill or spinning wheel with room for the most, the nearest of those alike. A trip fills at least half of it, or else all the chests want - so a nearly full windmill waits rather than being topped up a few at a time. What it makes is picked up as loot. A [city](CITIES.md#baker) grinds barley until the Bakery's barley flour chest is full rather than up to 20, so the Baker has enough to bake with
 3. In a city, the Baker goes to the windmills right after cooking, ahead of making a meal, when the chests hold less flour than a bread dough takes, and otherwise in this job's turn, as the Farmers do. The Baker also counts the flour a windmill holds ground toward which one to go to. Once they've filled it, they empty it with its switch, the way a player does, and carry the flour to the Bakery's flour chest
+
+### Bring In the Flour
+
+A [city's](CITIES.md#maintenance-worker) Maintenance Worker brings the windmills' flour in for the Baker, so it reaches the Bakery whatever the Baker is busy with. Every 20 seconds by day, in their work time, once the repairs, the fire and the lights are seen to, they look at the windmills. They go to the one with the most flour, counting what it holds ground and the stacks it dropped at its output, once that's at least half a windmill. They count no more than the Bakery's flour chest has room for. They empty it with its switch, pick up the flour and put it in the Bakery's flour chest. Like their repairs, they leave a windmill alone while an enemy is within 20 meters of it, and one another Viking is at.
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 

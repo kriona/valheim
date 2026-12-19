@@ -253,6 +253,16 @@ namespace VikingVillages
 		private const float MadePickTime = 20f;
 
 		/// <summary>
+		/// Gets where a station drops what it made - its output point, or the station itself when it has none
+		/// </summary>
+		/// <param name="smelter">The station</param>
+		/// <returns>The spot</returns>
+		private static Vector3 MadeOutput(Smelter smelter)
+		{
+			return((smelter.m_outputPoint != null) ? smelter.m_outputPoint.position : smelter.transform.position);
+		}
+
+		/// <summary>
 		/// Smelting by day - taking the ore and fuel from the village's chests, walking to the smelter, which it has
 		/// claimed, and putting the fuel in, then the ore, a piece at a time, the way a player does. It smelts with what
 		/// it could get when the chests run out or it can carry no more, and what it doesn't put in goes back in a chest.
@@ -322,7 +332,7 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				string at = ((smelter != null) ? Utils.GetPrefabName(smelter.gameObject) : "a smelter no longer loaded");
-				if (pickUntil >= 0f)
+				if (pickUntil >= 0f || (ore == null && fuel == null))
 				{
 					return("Taking " + made + " out of " + at);
 				}
@@ -410,14 +420,19 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the station's empty switch and uses it, the way a player does, to have it drop what it holds made at
-			/// its output - when it has a switch and holds any
+			/// its output - when it has a switch and holds any. With none held but some lying at its output, it walks over to
+			/// the station first, so the time it keeps at picking it up starts there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True when it can't get to the switch</returns>
+			/// <returns>True when it can't get to the switch or the station</returns>
 			private bool EmptyOut(float dt)
 			{
 				if (smelter.m_emptyOreSwitch == null || smelter.GetProcessedQueueSize() <= 0)
 				{
+					if (NearestMade() != null && !life.WalkToReach(dt, smelter.gameObject, MadeOutput(smelter), SmelterReach))
+					{
+						return(life.moveFailed);
+					}
 					emptied = true;
 					pickUntil = Time.time;
 					return(false);
@@ -495,7 +510,7 @@ namespace VikingVillages
 			/// <returns>The item, or null when there's none</returns>
 			private ZNetView NearestMade()
 			{
-				Vector3 output = ((smelter.m_outputPoint != null) ? smelter.m_outputPoint.position : smelter.transform.position);
+				Vector3 output = MadeOutput(smelter);
 				ZNetView nearest = null;
 				float nearestDistance = MadePickRadius;
 				foreach (ItemDrop drop in LoadedDrops())

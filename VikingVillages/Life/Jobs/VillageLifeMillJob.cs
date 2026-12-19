@@ -125,6 +125,82 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When a city's Maintenance Worker next looks at the windmills for flour to bring in (see FindFlourWork), by
+		/// Time.time
+		/// </summary>
+		private float nextFlourCheck;
+
+		/// <summary>
+		/// Finds a windmill for a city's Maintenance Worker to bring the flour in from by day - the one with the most
+		/// flour ground inside it and lying at its output, no more than the Bakery's flour chest has room for (see
+		/// MillWanted), the nearest of those alike, when that's at least half a windmill (see MillTripWorth). It leaves
+		/// out a windmill another viking is at and one with an enemy near it outside the walls (see AvoidsWorkAt). It
+		/// empties the windmill and picks up the flour, carrying it as loot for the Bakery's flour chest (see SmeltJob),
+		/// so the flour comes in whatever the Baker is busy with
+		/// </summary>
+		/// <returns>The job, or null when no windmill holds enough flour or the Bakery wants none</returns>
+		private Job FindFlourWork()
+		{
+			if (Time.time < nextFlourCheck || IsNight() || IsDusk())
+			{
+				return(null);
+			}
+			nextFlourCheck = Time.time + MillCheckInterval;
+			int wanted = MillWanted(CityFlour, UsableChests());
+			if (wanted <= 0)
+			{
+				return(null);
+			}
+			Smelter best = null;
+			int bestHeld = 0;
+			float bestDistance = 0f;
+			foreach (Smelter mill in VillageSmelters(CropUse.WindmillPrefab))
+			{
+				int held = MillHeldTaken(mill.GetProcessedQueueSize() + MadeLying(mill, CityFlour), wanted);
+				int least = Mathf.Max(1, Mathf.CeilToInt(mill.m_maxOre * MillLeastShare));
+				if (!MillTripWorth(0, 0, held, least) || !IsFree(mill.m_nview) || AvoidsWorkAt(mill.transform.position))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(mill.transform.position, transform.position);
+				if (best == null || held > bestHeld || (held == bestHeld && distance < bestDistance))
+				{
+					best = mill;
+					bestHeld = held;
+					bestDistance = distance;
+				}
+			}
+			if (best == null || !ClaimObject(best.m_nview))
+			{
+				return(null);
+			}
+			TestLog.Count("Windmills emptied by the Maintenance Worker", "trips");
+			TestLog.Count("Windmills emptied by the Maintenance Worker", "flour seen to bring in", bestHeld);
+			return(new SmeltJob(this, best, null, 0, null, 0, CityFlour));
+		}
+
+		/// <summary>
+		/// Counts what a station made lying at its output, within MadePickRadius of it - what a windmill drops by itself
+		/// once a stack is ground, waiting to be picked up
+		/// </summary>
+		/// <param name="mill">The station</param>
+		/// <param name="made">The prefab name of what it makes</param>
+		/// <returns>How many</returns>
+		private int MadeLying(Smelter mill, string made)
+		{
+			Vector3 output = MadeOutput(mill);
+			int lying = 0;
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && drop.m_itemData.m_dropPrefab.name == made && Vector3.Distance(drop.transform.position, output) <= MadePickRadius && !ClaimedByOther(drop.m_nview.GetZDO().m_uid))
+				{
+					lying += drop.m_itemData.m_stack;
+				}
+			}
+			return(lying);
+		}
+
+		/// <summary>
 		/// Checks whether the viking works a kind of Plains station - any outside a city, and in a city only those of its
 		/// profession or the one it works at today (see CityChores.MillsAt)
 		/// </summary>

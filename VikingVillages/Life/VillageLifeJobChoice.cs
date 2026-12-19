@@ -1090,7 +1090,14 @@ namespace VikingVillages
 			{
 				return(lights);
 			}
-			// Once the fires, lights and repairs are seen to, a city's chests are sorted and its shops stocked with wood
+			// Once the fires, lights and repairs are seen to, a city's windmills are emptied and their flour brought in for
+			// the Baker, then its chests sorted and its shops stocked with wood
+			Job flour = (CityLets(CityChores.Chore.Flour) ? FindFlourWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "flour", start);
+			if (flour != null)
+			{
+				return(flour);
+			}
 			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "sort", start);
 			if (sort != null)
