@@ -7,6 +7,7 @@ using Kriona.Shared;
 namespace DvergrWood
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+	[BepInDependency(DvergrCategory.JotunnGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
 		public const string PluginGuid = "kriona.DvergrWood";
@@ -46,7 +47,7 @@ namespace DvergrWood
 		{
 			Log = Logger;
 			ModSwitch.Bind(Config);
-			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
+			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, except for a player with build costs turned off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
 			BuildableByPlayer.SettingChanged += (sender, args) => OnBuildableChanged();
 			StopFlicker = Config.Bind("Flicker", "StopFlicker", true, "Keeps build pieces from flickering where they overlap, like a beam snapped to a pole, by drawing one in front of the other - false draws them as the game does");
 			Spacing = Config.Bind("Flicker", "Spacing", 4f, new ConfigDescription("How far apart, in millimeters, overlapping pieces' surfaces are kept - each rank pushes a piece's surfaces out by this much more, and pieces of the same rank differ by up to this much. Raise it if pieces still flicker from far away", new AcceptableValueRange<float>(0.5f, 20f)));
@@ -65,10 +66,11 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Puts the Dvergr wood pieces on the hammer, dresses those loaded meanwhile, pushes out every loaded piece's
-		/// meshes and gives pieces built like another that piece's snap points as the mod is turned on, and takes them
-		/// off the hammer, puts every loaded one back to a wood piece, puts every piece's meshes back and takes the snap
-		/// points away as it's turned off
+		/// Puts the Dvergr wood pieces on the hammer and the Dvergr pieces in their category, dresses those loaded
+		/// meanwhile, pushes out every loaded piece's meshes and gives pieces built like another that piece's snap points
+		/// as the mod is turned on, and takes them off the hammer, puts the Dvergr pieces back in their own categories,
+		/// puts every loaded one back to a wood piece, puts every piece's meshes back and takes the snap points away as
+		/// it's turned off
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
@@ -81,11 +83,13 @@ namespace DvergrWood
 			}
 			else
 			{
+				DvergrCategory.PutBack();
 				DvergrPieces.RemoveFromHammer();
 				DvergrPieces.UndressAll();
 				PieceDepth.RestoreAll();
 			}
 			BorrowedSnapPoints.ApplyAll(on);
+			DvergrPieces.Refresh();
 		}
 
 		/// <summary>
@@ -122,20 +126,13 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Puts the Dvergr wood pieces on the hammer or takes them off as BuildableByPlayer changes, while the mod is on
+		/// (see DvergrPieces.Sync)
 		/// </summary>
 		private static void OnBuildableChanged()
 		{
-			if (!ModSwitch.IsOn)
+			if (ModSwitch.IsOn)
 			{
-				return;
-			}
-			if (BuildableByPlayer.Value)
-			{
-				DvergrPieces.AddToHammer();
-			}
-			else
-			{
-				DvergrPieces.RemoveFromHammer();
+				DvergrPieces.Sync();
 			}
 		}
 

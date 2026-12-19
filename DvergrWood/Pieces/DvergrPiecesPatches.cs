@@ -77,4 +77,24 @@ namespace DvergrWood
 			DvergrPieces.Loaded(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Puts the Dvergr wood pieces on the hammer as the local player turns build costs off, as an admin can with nocost,
+	/// and takes them off again as they turn them back on unless players can build them (see DvergrPieces.Sync)
+	/// </summary>
+	[HarmonyPatch(typeof(Player), nameof(Player.ToggleNoPlacementCost))]
+	public static class DvergrPiecesNoCostPatch
+	{
+		/// <summary>
+		/// Puts them on or takes them off once the setting has changed
+		/// </summary>
+		/// <param name="__instance">The player</param>
+		private static void Postfix(Player __instance)
+		{
+			if (__instance == Player.m_localPlayer)
+			{
+				DvergrPieces.Sync();
+			}
+		}
+	}
 }

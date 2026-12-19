@@ -12,9 +12,11 @@ Each costs as much Yggdrasil wood as its wood piece costs wood and requires a bl
 
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 
-Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.
+With [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/) installed, the build menu gets a Dvergr tag holding every Dvergr piece on the hammer while you can build the Dvergr wood pieces. That includes the game's own, like the Dvergr wood pole (large), and those other mods add.
 
 The Dvergr Stair Corner Wood Left from More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)) snaps like the Dvergr Spiral Staircase Left, which it's built like.
+
+Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.
 
 ## No Flickering
 
@@ -29,7 +31,7 @@ Build pieces no longer flicker where they overlap, like a beam snapped to a pole
 `BepInEx\config\kriona.DvergrWood.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
 - `Enabled` - `false` takes the Dvergr wood pieces off the hammer, shows the ones you've built as wood pieces (default `true`)
-- `BuildableByPlayer` - `false` takes the Dvergr wood pieces off the hammer, while the ones already built stay Dvergr wood (default `true`)
+- `BuildableByPlayer` - `false` takes the Dvergr wood pieces off the hammer, while the ones already built stay Dvergr wood (default `true`). An admin who turns off build costs with `nocost` can still build them
 	- **Note:** a mod that bundles this one can make the default `false` by adding `[BepInDependency("kriona.DvergrWood.NotBuildableByPlayer", BepInDependency.DependencyFlags.SoftDependency)]` to its plugin class, so only its own structures use Dvergr wood
 - `StopFlicker` - `false` draws overlapping pieces as the game does (default `true`)
 - `Spacing` - how far apart overlapping surfaces are kept, in millimeters, from 0.5 to 20. Raise it if pieces still flicker from far away (default `4`)

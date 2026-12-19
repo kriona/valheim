@@ -120,6 +120,11 @@ namespace DvergrWood
 		private static PieceTable hammer;
 
 		/// <summary>
+		/// The hammer's list of pieces, or null before a world has loaded or when the hammer is missing
+		/// </summary>
+		internal static PieceTable Hammer => hammer;
+
+		/// <summary>
 		/// The piece being placed, from its copy's swap for the game's piece until it's placed
 		/// </summary>
 		private static Kind placing;
@@ -168,10 +173,35 @@ namespace DvergrWood
 				Plugin.Log.LogInfo("Made " + built + " Dvergr wood pieces in " + planks.name + ", with " + DvergrSkin.PlankMeshCount + " meshes laid with planks");
 			}
 			hammer = FindHammer(scene);
-			if (ModSwitch.IsOn)
+			// The hammer is kept across worlds, so pieces an admin had on it in the last are taken off again
+			Sync();
+		}
+
+		/// <summary>
+		/// Checks whether the pieces go on the hammer - while players can build them (see Plugin.BuildableByPlayer), or
+		/// while the local player has build costs turned off, as an admin can with nocost
+		/// </summary>
+		/// <returns>True when they do</returns>
+		internal static bool Buildable()
+		{
+			return(Plugin.BuildableByPlayer.Value || (Player.m_localPlayer != null && Player.m_localPlayer.NoCostCheat()));
+		}
+
+		/// <summary>
+		/// Puts the pieces on the hammer while the mod is on and they're buildable (see Buildable), or takes them off, and
+		/// updates the build menu, which shows the Dvergr category only while they're buildable (see DvergrCategory)
+		/// </summary>
+		public static void Sync()
+		{
+			if (ModSwitch.IsOn && Buildable())
 			{
 				AddToHammer();
 			}
+			else
+			{
+				RemoveFromHammer();
+			}
+			Refresh();
 		}
 
 		/// <summary>
@@ -302,11 +332,11 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Puts the pieces on the hammer, each group after the last of the game's pieces in it, each piece whose game
-		/// piece the hammer has - while players can build them (see Plugin.BuildableByPlayer)
+		/// piece the hammer has - while they're buildable (see Buildable)
 		/// </summary>
 		public static void AddToHammer()
 		{
-			if (hammer == null || !Plugin.BuildableByPlayer.Value)
+			if (hammer == null || !Buildable())
 			{
 				return;
 			}
@@ -377,7 +407,7 @@ namespace DvergrWood
 		/// Has the local player learn the pieces they have the materials for, and updates their build menu when they hold
 		/// the hammer
 		/// </summary>
-		private static void Refresh()
+		internal static void Refresh()
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null)
