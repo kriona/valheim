@@ -43,8 +43,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks which farm tools each profession keeps through its workday - the Farmer and the Weaver a cultivator and a
-		/// scythe, the Farm Guard a cultivator, and no one the butcher knife or anything else
+		/// Checks which farm tools each profession keeps through its workday - the Farmer a cultivator and a scythe, the
+		/// Farm Guard and the Weaver a cultivator, and no one the butcher knife or anything else
 		/// </summary>
 		[Fact]
 		public void KeepsToolsByProfession()
@@ -54,7 +54,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.Keeps(CityProfessions.Profession.FarmGuard, VillageLife.ScythePrefab));
 			Assert.True(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
-			Assert.True(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.ScythePrefab));
+			Assert.False(CityTools.Keeps(CityProfessions.Profession.Weaver, VillageLife.ScythePrefab));
 			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
 			{
 				Assert.False(CityTools.Keeps(profession, VillageLife.ButcherKnifePrefab));

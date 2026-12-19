@@ -582,7 +582,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
 - Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
-- ✅Keeps a scythe and the Farmhouse's spare cultivator in their pack through their work time, and puts them back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- ✅Keeps the Farmhouse's spare cultivator in their pack through their work time, and puts it back when it ends. They take a scythe from the Farmhouse each time they harvest the flax, and put it back after (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:

@@ -113,8 +113,8 @@ From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 ### Tools
 
 - The two farms have 4 scythes and 6 cultivators between them (`Cities\CityTools.cs:17-19`)
-- 2 Farmers, 2 Farm Guards and the Weaver keep 3 scythes and 5 cultivators all day (`CityTools.cs:54-65`)
-- That leaves 1 of each for everyone who takes up Farmer
+- 2 Farmers, 2 Farm Guards and the Weaver keep 2 scythes and 5 cultivators all day (`CityTools.cs:55-66`). The Weaver takes a scythe only to harvest the flax and puts it back after
+- That leaves 2 scythes and 1 cultivator for the Weaver's flax harvest and everyone who takes up Farmer
 - A broken tool is gone until the Smith's goal makes another
 
 ### Slaughter

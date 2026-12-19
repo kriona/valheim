@@ -45,8 +45,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a profession keeps a farm tool in its pack through its workday rather than putting it back
-		/// after each job in the fields - the Farmer its cultivator and scythe, the Farm Guard its cultivator, and the
-		/// Weaver a scythe and the spare cultivator
+		/// after each job in the fields - the Farmer its cultivator and scythe, and the Farm Guard and the Weaver a
+		/// cultivator. The Weaver harvests only the flax, now and then, so it takes a scythe from the Farmhouse for each
+		/// harvest and puts it back after
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="prefab">The tool's prefab name</param>
@@ -56,9 +57,9 @@ namespace VikingVillages
 			switch (profession)
 			{
 				case CityProfessions.Profession.Farmer:
-				case CityProfessions.Profession.Weaver:
 					return(prefab == VillageLife.CultivatorPrefab || prefab == VillageLife.ScythePrefab);
 				case CityProfessions.Profession.FarmGuard:
+				case CityProfessions.Profession.Weaver:
 					return(prefab == VillageLife.CultivatorPrefab);
 			}
 			return(false);

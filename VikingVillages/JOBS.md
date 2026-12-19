@@ -977,7 +977,7 @@ A [city's](CITIES.md#farmer) Farmers and Farm Guards tend the fields in their wo
 
 Each of a city's Farmers and Farm Guards has a home farm, one of each to each farm in turn. A Farmer's home farm is the one outside the gate they wait at in the morning. They harvest and plant there first, taking only what their home farm's spots take, from its Farmhouse chests. They go over to the other farm only once their own has nothing left to harvest or plant. Wherever they plant, they take what they plant with from that farm's Farmhouse first, and from another chest only when none there holds it.
 
-A [city's](CITIES.md#farmer) Farmers and Weaver keep a cultivator and a scythe in their pack through their work time, and its Farm Guards a cultivator, rather than putting them away after each job. They put them away when their work time ends. A Viking carrying a cultivator or scythe on its way to a chest works with that one rather than fetching another.
+A [city's](CITIES.md#farmer) Farmers keep a cultivator and a scythe in their pack through their work time, and its Farm Guards and Weaver a cultivator, rather than putting them away after each job. The Weaver takes a scythe from the Farmhouse each time they harvest the flax and puts it back after. They put them away when their work time ends. A Viking carrying a cultivator or scythe on its way to a chest works with that one rather than fetching another.
 
 When the chest holding the cultivator or scythe is one another Viking or you have open, they take one from another chest holding one, or else walk up to it and wait until it's free - up to 20 seconds, as with loot. In a city they never craft one in its place, since the Smith makes them (see [Work Toward the Goal](#work-toward-the-goal)).
 
