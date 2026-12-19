@@ -19,14 +19,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far in front of the dummy the viking stands to train hand to hand, how near that spot it starts, how far
-		/// from the dummy it can be and still swing at it, in meters, how long it steps toward the spot once walking has
-		/// got it near before it starts from where it is, in seconds, how much farther than where it got to it can be
-		/// knocked before it walks back, in meters, and the least and most it waits between one swing ending and the
-		/// next, in seconds
+		/// from the dummy it can be and still swing at it, in meters, how near the spot walking gets it before it steps
+		/// straight onto it, in meters, how long it steps toward the spot before it starts from where it is, in seconds,
+		/// how much farther than where it got to it can be knocked before it walks back, in meters, and the least and
+		/// most it waits between one swing ending and the next, in seconds
 		/// </summary>
 		private const float TrainStand = 1.5f;
 		private const float TrainFront = 0.6f;
 		private const float TrainReach = 2.5f;
+		private const float TrainStepIn = 2.5f;
 		private const float TrainCloseIn = 3f;
 		private const float TrainKnockSlack = 1f;
 		private const float SwingGapMin = 0.4f;
@@ -702,10 +703,12 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks the viking to its spot in front of the dummy - along its path until it's as near as walking gets it,
 			/// then stepping straight onto the spot, within TrainFront, for up to TrainCloseIn seconds, and starting from
-			/// wherever it got to then. Sparring hand to hand from short of the spot, it walks back only once it's knocked
-			/// TrainKnockSlack farther from the dummy than that, so it doesn't keep stepping and stopping at the edge of
-			/// its reach. Once walking has got it near, its stuck and pacing checks start over, so each walk back after
-			/// it's knocked away is judged on its own
+			/// wherever it got to then. Hand to hand, walking gets it within TrainStepIn, since the navmesh can stop short
+			/// of the spot by the dummy, where a walk would get no nearer and be given up. An archer's spot lies out in
+			/// the open, so walking gets it within ArriveReach. Sparring hand to hand from short of the spot, it walks
+			/// back only once it's knocked TrainKnockSlack farther from the dummy than that, so it doesn't keep stepping
+			/// and stopping at the edge of its reach. Once walking has got it near, its stuck and pacing checks start
+			/// over, so each walk back after it's knocked away is judged on its own
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="front">The spot</param>
@@ -721,9 +724,10 @@ namespace VikingVillages
 					holdReach = TrainReach;
 					return(true);
 				}
-				// Walking counts as there within ArriveReach of the spot, farther than it stands to spar - and once it's
-				// stepping onto the spot, it keeps stepping unless it's knocked well away
-				if (off > ArriveReach + ((closingSince < 0f) ? 0f : TrainKnockSlack))
+				// Walking counts as there within ArriveReach of the spot, or TrainStepIn hand to hand, farther than it
+				// stands to spar - and once it's stepping onto the spot, it keeps stepping unless it's knocked well away
+				float near = (bow ? ArriveReach : TrainStepIn);
+				if (off > near + ((closingSince < 0f) ? 0f : TrainKnockSlack))
 				{
 					closingSince = -1f;
 					life.mover = "walking to the training dummy";
