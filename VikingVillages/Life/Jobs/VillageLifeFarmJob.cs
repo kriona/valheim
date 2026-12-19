@@ -164,7 +164,8 @@ namespace VikingVillages
 		/// which won't grow until it is - in a city, those of today's quarter - how many of each thing it holds back to
 		/// plant them with (see FieldHeld), and when the look at it started, by Time.time. In a city, also today's
 		/// quarter, the spots like that outside it, which are planted after today's (see PlantsAnyQuarter), and when the
-		/// look at those started, by Time.time
+		/// look at those started, by Time.time. Untilled holds the spots of both lists seen with something growing, which
+		/// only need their ground tilled again, by SpotKey
 		/// </summary>
 		private class FieldLook
 		{
@@ -176,6 +177,18 @@ namespace VikingVillages
 			public int Ready = -1;
 			public List<FarmPlots.Spot> Other;
 			public float OtherAt;
+			public HashSet<Vector3Int> Untilled;
+		}
+
+		/// <summary>
+		/// Gets the key a spot of the fields is known by - where it stands, to the nearest 10 centimeters - as it's
+		/// claimed and noted in what was seen of the fields (see FieldLook.Untilled)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The key</returns>
+		private static Vector3Int SpotKey(FarmPlots.Spot spot)
+		{
+			return(Vector3Int.RoundToInt(spot.Position * 10f));
 		}
 
 		/// <summary>
@@ -218,7 +231,7 @@ namespace VikingVillages
 		/// <returns>What's seen</returns>
 		private static FieldLook NewLook()
 		{
-			return(new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>(), Other = new List<FarmPlots.Spot>(), OtherAt = -1f });
+			return(new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>(), Other = new List<FarmPlots.Spot>(), OtherAt = -1f, Untilled = new HashSet<Vector3Int>() });
 		}
 
 		/// <summary>
@@ -303,7 +316,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a look at a city's fields - taking in the quarters outside today's when they were last looked at
-		/// OtherLookInterval seconds ago or more, or on another day, and otherwise keeping what was seen of them
+		/// OtherLookInterval seconds ago or more, or on another day, and otherwise keeping what was seen of them, which
+		/// of them only need tilling included
 		/// </summary>
 		/// <param name="known">What was seen of its fields before, or null</param>
 		/// <param name="ready">Today's ready quarter</param>
@@ -322,39 +336,58 @@ namespace VikingVillages
 			{
 				look.Other = known.Other;
 				look.OtherAt = known.OtherAt;
+				foreach (FarmPlots.Spot spot in known.Other)
+				{
+					Vector3Int key = SpotKey(spot);
+					if (known.Untilled.Contains(key))
+					{
+						look.Untilled.Add(key);
+					}
+				}
 			}
 			return(new FieldScan { Look = look, Others = others, Visit = (FarmPlots.Spot spot, bool today) => LookAtCitySpot(look, spot, today) });
 		}
 
 		/// <summary>
 		/// Notes a spot of a city's fields as one to plant when its ground is loaded and it needs planting (see
-		/// NeedsPlanting) - with today's quarter's, or with those outside it
+		/// NoteNeedsPlanting) - with today's quarter's, or with those outside it
 		/// </summary>
 		/// <param name="look">What's seen, added to</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="today">Whether it's in today's quarter</param>
 		private static void LookAtCitySpot(FieldLook look, FarmPlots.Spot spot, bool today)
 		{
-			if (ZoneSystem.instance.IsZoneLoaded(spot.Position) && NeedsPlanting(spot))
+			if (ZoneSystem.instance.IsZoneLoaded(spot.Position))
 			{
-				(today ? look.Empty : look.Other).Add(spot);
+				NoteNeedsPlanting(look, (today ? look.Empty : look.Other), spot);
 			}
 		}
 
 		/// <summary>
-		/// Checks whether a spot of the fields needs planting - nothing growing on it, or something growing on ground
-		/// that isn't tilled, which won't grow until it is
+		/// Notes a spot of the fields as one to plant when it needs planting - nothing growing on it, or something growing
+		/// on ground that isn't tilled, which won't grow until it is and only needs its ground tilled again (see
+		/// FieldLook.Untilled)
 		/// </summary>
+		/// <param name="look">What's seen, added to</param>
+		/// <param name="spots">The list of what's seen it goes in</param>
 		/// <param name="spot">The spot</param>
-		/// <returns>True when it does</returns>
-		private static bool NeedsPlanting(FarmPlots.Spot spot)
+		private static void NoteNeedsPlanting(FieldLook look, List<FarmPlots.Spot> spots, FarmPlots.Spot spot)
 		{
-			return(!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position));
+			bool growing = FarmFields.Growing(spot);
+			if (growing && FarmFields.Tilled(spot.Position))
+			{
+				return;
+			}
+			if (growing)
+			{
+				look.Untilled.Add(SpotKey(spot));
+			}
+			spots.Add(spot);
 		}
 
 		/// <summary>
 		/// Notes the spot of a village's fields as one to plant when its ground is loaded and it needs planting (see
-		/// NeedsPlanting), and what it's planted with toward what's held back for them
+		/// NoteNeedsPlanting), and what it's planted with toward what's held back for them
 		/// </summary>
 		/// <param name="look">What's seen, added to</param>
 		/// <param name="spot">The spot</param>
@@ -363,10 +396,28 @@ namespace VikingVillages
 		{
 			string cost = PlantCost(spot, out int amount);
 			AddHeld(look.Held, cost, amount);
-			if (loaded && NeedsPlanting(spot))
+			if (loaded)
 			{
-				look.Empty.Add(spot);
+				NoteNeedsPlanting(look, look.Empty, spot);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking has or can get what a spot is planted with, working it out only once for each
+		/// thing - a look through every spot with nothing growing asks for the same few things again and again
+		/// </summary>
+		/// <param name="cost">The prefab name of what the spot is planted with</param>
+		/// <param name="known">What's been worked out so far, by prefab name, added to</param>
+		/// <param name="check">Works out whether the viking has or can get something</param>
+		/// <returns>True when it has or can get it</returns>
+		internal static bool CanPlantWith(string cost, Dictionary<string, bool> known, System.Func<string, bool> check)
+		{
+			if (!known.TryGetValue(cost, out bool has))
+			{
+				has = check(cost);
+				known[cost] = has;
+			}
+			return(has);
 		}
 
 		/// <summary>
@@ -556,20 +607,25 @@ namespace VikingVillages
 				return(false);
 			}
 			bool flaxOnly = TendsFlaxOnly();
-			return(PlantableSpot(look.Empty, flaxOnly, ref missing) || (anyQuarter && PlantableSpot(look.Other, flaxOnly, ref missing)));
+			Dictionary<string, bool> available = new Dictionary<string, bool>();
+			return(PlantableSpot(look, look.Empty, flaxOnly, available, ref missing) || (anyQuarter && PlantableSpot(look, look.Other, flaxOnly, available, ref missing)));
 		}
 
 		/// <summary>
 		/// Checks whether one of some spots of the fields with nothing growing is one the viking can plant - not one it
 		/// leaves to others or the Harvest Festival leaves, and one it has or the chests hold what it's planted with
 		/// </summary>
+		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="spots">The spots</param>
 		/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+		/// <param name="available">Whether it has or the chests hold each thing a spot is planted with, by prefab name,
+		/// added to (see CanPlantWith)</param>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, when it's
 		/// still null</param>
 		/// <returns>True when one is</returns>
-		private bool PlantableSpot(List<FarmPlots.Spot> spots, bool flaxOnly, ref string missing)
+		private bool PlantableSpot(FieldLook look, List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, bool> available, ref string missing)
 		{
+			System.Func<string, bool> canGet = (string item) => CarriedCraft(item) > 0 || ChestWithCraft(item) != null;
 			foreach (FarmPlots.Spot spot in spots)
 			{
 				string cost = PlantCost(spot, out int _);
@@ -578,7 +634,7 @@ namespace VikingVillages
 					continue;
 				}
 				// A plant on ground that isn't tilled only needs its ground tilled again
-				if (FarmFields.Growing(spot) || CarriedCraft(cost) > 0 || ChestWithCraft(cost) != null)
+				if (look.Untilled.Contains(SpotKey(spot)) || CanPlantWith(cost, available, canGet))
 				{
 					return(true);
 				}
@@ -1474,10 +1530,11 @@ namespace VikingVillages
 				plants = true;
 				// Today's quarter comes first, and a city plants the rest after it
 				bool flaxOnly = life.TendsFlaxOnly();
-				PickSpot(look.Empty, flaxOnly, farm);
+				Dictionary<string, bool> available = new Dictionary<string, bool>();
+				PickSpot(look, look.Empty, flaxOnly, farm, available);
 				if (planting == null && life.PlantsAnyQuarter())
 				{
-					PickSpot(look.Other, flaxOnly, farm);
+					PickSpot(look, look.Other, flaxOnly, farm, available);
 				}
 				plantingHarvested = -1f;
 				hitAt = -1f;
@@ -1490,20 +1547,25 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Picks the nearest of some spots with nothing growing that it has or can get what to plant it with, claiming it
-			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to
+			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to. A spot seen
+			/// with something growing only needs tilling, which takes nothing
 			/// </summary>
+			/// <param name="look">What was seen of the village's fields</param>
 			/// <param name="spots">The spots</param>
 			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
 			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
-			private void PickSpot(List<FarmPlots.Spot> spots, bool flaxOnly, int farm)
+			/// <param name="available">Whether it has or can get each thing a spot is planted with, by prefab name, added
+			/// to (see CanPlantWith)</param>
+			private void PickSpot(FieldLook look, List<FarmPlots.Spot> spots, bool flaxOnly, int farm, Dictionary<string, bool> available)
 			{
 				float nearest = float.MaxValue;
+				System.Func<string, bool> hasToPlant = HasToPlant;
 				foreach (FarmPlots.Spot spot in spots)
 				{
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || (!FarmFields.Growing(spot) && PlantStock(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || (!look.Untilled.Contains(key) && !CanPlantWith(cost, available, hasToPlant)))
 					{
 						continue;
 					}
@@ -1581,6 +1643,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking has what a spot is planted with (see PlantStock) or a chest it may use holds it
+			/// </summary>
+			/// <param name="cost">The prefab name of what the spot is planted with</param>
+			/// <returns>True when it has or can get it</returns>
+			private bool HasToPlant(string cost)
+			{
+				return(PlantStock(cost) > 0 || life.ChestWithCraft(cost) != null);
+			}
+
+			/// <summary>
 			/// Uses up what a spot is planted with - from what it carries for planting first, then from what it harvested
 			/// </summary>
 			/// <param name="cost">The prefab name of what the spot is planted with</param>
@@ -1631,6 +1703,7 @@ namespace VikingVillages
 				int claimed = 0;
 				Dictionary<string, int> lacking = new Dictionary<string, int>();
 				Dictionary<string, bool> available = new Dictionary<string, bool>();
+				System.Func<string, bool> hasToPlant = HasToPlant;
 				bool flaxOnly = life.TendsFlaxOnly();
 				List<FarmPlots.Spot> empty = look.Empty;
 				if (life.PlantsAnyQuarter() && look.Other.Count > 0)
@@ -1645,21 +1718,17 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (life.ClaimedByOther(SpotKey(spot)))
+					Vector3Int spotKey = SpotKey(spot);
+					if (life.ClaimedByOther(spotKey))
 					{
 						claimed++;
 						continue;
 					}
-					if (FarmFields.Growing(spot))
+					if (look.Untilled.Contains(spotKey))
 					{
 						continue;
 					}
-					if (!available.TryGetValue(cost, out bool has))
-					{
-						has = (PlantStock(cost) > 0 || life.ChestWithCraft(cost) != null);
-						available[cost] = has;
-					}
-					if (!has)
+					if (!CanPlantWith(cost, available, hasToPlant))
 					{
 						lacking.TryGetValue(cost, out int spots);
 						lacking[cost] = spots + 1;
@@ -1697,16 +1766,6 @@ namespace VikingVillages
 				string spot = ((planting != null) ? planting.Value.Crop + (planting.Value.Seed ? " seeds" : "") + " spot at " + Coords.Of(planting.Value.Position, "F1") : "spot");
 				spotWhy = "the " + spot + " - " + why;
 				Stop(key, spotWhy);
-			}
-
-			/// <summary>
-			/// Gets the key a spot is claimed by - where it stands, to the nearest 10 centimeters
-			/// </summary>
-			/// <param name="spot">The spot</param>
-			/// <returns>The key</returns>
-			private static Vector3Int SpotKey(FarmPlots.Spot spot)
-			{
-				return(Vector3Int.RoundToInt(spot.Position * 10f));
 			}
 
 			/// <summary>
@@ -2270,6 +2329,7 @@ namespace VikingVillages
 					FieldLook look = LookAtFields(life.village);
 					look.Empty.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);
 					look.Other.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);
+					look.Untilled.Remove(key);
 				}
 				planting = null;
 				plantingHarvested = -1f;

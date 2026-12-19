@@ -123,5 +123,29 @@ namespace VikingVillages.Tests
 			Assert.Equal(-1, VillageLife.NearestSpot(spots, new Vector3(0.5f, 0f, 0.6f), 0.5f));
 			Assert.Equal(-1, VillageLife.NearestSpot(new List<FarmPlots.Spot>(), Vector3.zero, 0.5f));
 		}
+
+		/// <summary>
+		/// Checks that whether a viking has or can get what a spot is planted with is worked out once for each thing,
+		/// however many spots ask, and kept whether it's there or not
+		/// </summary>
+		[Fact]
+		public void WorksOutWhatItCanPlantWithOnce()
+		{
+			Dictionary<string, int> asked = new Dictionary<string, int>();
+			System.Func<string, bool> check = (string item) =>
+			{
+				asked.TryGetValue(item, out int before);
+				asked[item] = before + 1;
+				return(item == "OnionSeeds");
+			};
+			Dictionary<string, bool> known = new Dictionary<string, bool>();
+			for (int i = 0; i < 50; i++)
+			{
+				Assert.True(VillageLife.CanPlantWith("OnionSeeds", known, check));
+				Assert.False(VillageLife.CanPlantWith("Barley", known, check));
+			}
+			Assert.Equal(1, asked["OnionSeeds"]);
+			Assert.Equal(1, asked["Barley"]);
+		}
 	}
 }
