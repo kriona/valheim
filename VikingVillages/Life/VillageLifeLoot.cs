@@ -355,7 +355,7 @@ namespace VikingVillages
 			float reach = (mayLeave ? LootReach : 0f);
 			// A city's ground reaches past its walls, so a city viking is kept to its range as well
 			bool city = (village.IsCity() && !Travelling());
-			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful()) : CityRange.Range.Anywhere);
+			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful(), RangeProfession()) : CityRange.Range.Anywhere);
 			List<KeyValuePair<float, ZNetView>> found = new List<KeyValuePair<float, ZNetView>>();
 			List<Vector3> gathering = OthersGathering();
 			foreach (ItemDrop drop in LoadedDrops())

@@ -410,15 +410,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where loot lying around may take a city viking (see FindLoot) - for an NPC viking only inside the
-		/// walls, whatever its profession, and for a PC viking wherever its jobs may take it
+		/// Works out where loot lying around may take a city viking (see FindLoot) - for a PC viking wherever its jobs may
+		/// take it, for an NPC Farmer, Baker or Maintenance Worker inside the walls and out on the farms, whose windmills
+		/// and fields their work takes them to, and for any other NPC viking only inside the walls
 		/// </summary>
 		/// <param name="range">Where the viking's jobs may take it (see CityRangeNow)</param>
 		/// <param name="npc">True for an NPC viking</param>
+		/// <param name="profession">The profession it works as now (see RangeProfession)</param>
 		/// <returns>The range</returns>
-		internal static CityRange.Range LootRange(CityRange.Range range, bool npc)
+		internal static CityRange.Range LootRange(CityRange.Range range, bool npc, CityProfessions.Profession profession)
 		{
-			return(npc ? CityRange.Range.City : range);
+			if (!npc)
+			{
+				return(range);
+			}
+			if (range == CityRange.Range.City || (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.Baker && profession != CityProfessions.Profession.MaintenanceWorker))
+			{
+				return(CityRange.Range.City);
+			}
+			return(CityRange.Range.CityAndFarm);
 		}
 
 		/// <summary>

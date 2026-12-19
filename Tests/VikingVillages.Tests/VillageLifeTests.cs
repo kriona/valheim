@@ -2710,16 +2710,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that loot lying around keeps a city's NPC vikings inside the walls whatever their range, and a PC viking
-		/// to its own range
+		/// Checks that loot lying around keeps a city's NPC vikings inside the walls whatever their range, but for the
+		/// Farmers, Baker and Maintenance Worker, who loot out on the farms too - never past them, and never outside the
+		/// walls while their range keeps them in - and a PC viking to its own range
 		/// </summary>
 		[Fact]
 		public void LootKeepsNPCVikingsInsideTheWalls()
 		{
+			CityProfessions.Profession[] farmLooters = { CityProfessions.Profession.Farmer, CityProfessions.Profession.Baker, CityProfessions.Profession.MaintenanceWorker };
 			foreach (CityRange.Range range in new[] { CityRange.Range.City, CityRange.Range.CityAndFarm, CityRange.Range.Anywhere })
 			{
-				Assert.Equal(CityRange.Range.City, VillageLife.LootRange(range, true));
-				Assert.Equal(range, VillageLife.LootRange(range, false));
+				Assert.Equal(CityRange.Range.City, VillageLife.LootRange(range, true, CityProfessions.Profession.Chef));
+				Assert.Equal(CityRange.Range.City, VillageLife.LootRange(range, true, CityProfessions.Profession.Tavernkeeper));
+				Assert.Equal(range, VillageLife.LootRange(range, false, CityProfessions.Profession.Hunter));
+				foreach (CityProfessions.Profession looter in farmLooters)
+				{
+					Assert.Equal(((range == CityRange.Range.City) ? CityRange.Range.City : CityRange.Range.CityAndFarm), VillageLife.LootRange(range, true, looter));
+				}
 			}
 		}
 
