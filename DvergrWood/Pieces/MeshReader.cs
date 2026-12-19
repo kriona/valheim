@@ -7,17 +7,20 @@ namespace DvergrWood
 {
 	/// <summary>
 	/// Reads a mesh the game keeps only on the graphics card, like the 67° walls', back from its buffers there - its
-	/// vertices, normals, colors and triangles
+	/// vertices, normals, tangents, texture coordinates, colors and triangles
 	/// </summary>
 	internal static class MeshReader
 	{
 		/// <summary>
-		/// What was read of a mesh - each part's triangles numbered from the first vertex
+		/// What was read of a mesh - its tangents, texture coordinates and colors when it has them, and each part's
+		/// triangles numbered from the first vertex
 		/// </summary>
 		internal class Read
 		{
 			public Vector3[] Positions;
 			public Vector3[] Normals;
+			public Vector4[] Tangents;
+			public Vector2[] Uvs;
 			public Color32[] Colors;
 			public int[][] Parts;
 		}
@@ -67,6 +70,16 @@ namespace DvergrWood
 			Read read = new Read();
 			read.Positions = Vectors(mesh, position, count, streams);
 			read.Normals = Vectors(mesh, normal, count, streams);
+			if (Find(mesh, VertexAttribute.Tangent, out VertexAttributeDescriptor tangent) && tangent.dimension >= 4)
+			{
+				float[][] values = Floats(mesh, tangent, 4, count, streams);
+				read.Tangents = Array.ConvertAll(values, (float[] value) => new Vector4(value[0], value[1], value[2], value[3]));
+			}
+			if (Find(mesh, VertexAttribute.TexCoord0, out VertexAttributeDescriptor uv) && uv.dimension >= 2)
+			{
+				float[][] values = Floats(mesh, uv, 2, count, streams);
+				read.Uvs = Array.ConvertAll(values, (float[] value) => new Vector2(value[0], value[1]));
+			}
 			if (Find(mesh, VertexAttribute.Color, out VertexAttributeDescriptor color) && color.dimension >= 4)
 			{
 				read.Colors = Colors(mesh, color, count, streams);
@@ -160,6 +173,34 @@ namespace DvergrWood
 			{
 				int at = i * stride + offset;
 				values[i] = new Vector3(Component(data, at, descriptor.format), Component(data, at + size, descriptor.format), Component(data, at + size * 2, descriptor.format));
+			}
+			return(values);
+		}
+
+		/// <summary>
+		/// Unpacks the first parts of an attribute for each vertex
+		/// </summary>
+		/// <param name="mesh">The mesh</param>
+		/// <param name="descriptor">How the attribute is held</param>
+		/// <param name="parts">How many of its parts to unpack</param>
+		/// <param name="count">How many vertices there are</param>
+		/// <param name="streams">The buffers fetched so far</param>
+		/// <returns>Each vertex's parts</returns>
+		private static float[][] Floats(Mesh mesh, VertexAttributeDescriptor descriptor, int parts, int count, Dictionary<int, byte[]> streams)
+		{
+			byte[] data = Stream(mesh, descriptor.stream, streams);
+			int stride = mesh.GetVertexBufferStride(descriptor.stream);
+			int offset = mesh.GetVertexAttributeOffset(descriptor.attribute);
+			int size = FormatSize(descriptor.format);
+			float[][] values = new float[count][];
+			for (int i = 0; i < count; i++)
+			{
+				int at = i * stride + offset;
+				values[i] = new float[parts];
+				for (int part = 0; part < parts; part++)
+				{
+					values[i][part] = Component(data, at + size * part, descriptor.format);
+				}
 			}
 			return(values);
 		}

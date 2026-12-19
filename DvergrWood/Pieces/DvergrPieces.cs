@@ -24,8 +24,9 @@ namespace DvergrWood
 		/// and the piece show, the group it's listed with on the hammer, whether it's a single board (see IconReskin), the
 		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
 		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), which way it faces when it's a curved
-		/// wall (see CurvedWall) or 0, the skin its ZDO is marked with (see SkinKey), the copy once built, the hash of the
-		/// game's piece and the Dvergr piece it shows once found
+		/// wall (see CurvedWall) or 0, which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
+		/// whether a curved floor's planks are turned to run across the other way, the skin its ZDO is marked with (see SkinKey), the copy once built, the hash of the game's piece and the Dvergr
+		/// piece it shows once found
 		/// </summary>
 		internal class Kind
 		{
@@ -37,6 +38,8 @@ namespace DvergrWood
 			public string Model;
 			public bool Weathered;
 			public int CurveSide;
+			public int FloorSide;
+			public bool FloorTurned;
 			public int Skin = DvergrFloorSkin;
 			public GameObject Prefab;
 			public int SourceHash;
@@ -73,6 +76,10 @@ namespace DvergrWood
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
 			new Kind { Source = "wood_floor_1x1", PrefabName = "DvergrWoodFloor1x1", DisplayName = "Dvergr Wood Floor 1x1", Group = "floor" },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", Model = FloorPrefab },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Convex", DisplayName = "Dvergr Wood Floor 2x2 (Convex)", Group = "floor", Model = FloorPrefab, FloorSide = 1, Skin = 20 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Concave", DisplayName = "Dvergr Wood Floor 2x2 (Concave)", Group = "floor", Model = FloorPrefab, FloorSide = -1, Skin = 22 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConvexTurned", DisplayName = "Dvergr Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = 1, FloorTurned = true, Skin = 24 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConcaveTurned", DisplayName = "Dvergr Wood Floor 2x2 (Concave, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = -1, FloorTurned = true, Skin = 26 },
 			new Kind { Source = "wood_stair", PrefabName = "DvergrWoodStairs", DisplayName = "Dvergr Wood Stairs", Group = "stairs" },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true },
@@ -258,6 +265,12 @@ namespace DvergrWood
 			else if (kind.ModelPrefab != null)
 			{
 				DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
+				if (kind.FloorSide != 0 && !CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
+				{
+					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curved floor needs");
+					Object.Destroy(built);
+					return(null);
+				}
 			}
 			else if (kind.Weathered)
 			{
@@ -309,6 +322,10 @@ namespace DvergrWood
 			if (kind.CurveSide != 0)
 			{
 				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.CurveSide));
+			}
+			else if (kind.FloorSide != 0)
+			{
+				icon = IconRender.Make(built, piece.m_icon, FloorView());
 			}
 			if (icon == null)
 			{
@@ -523,6 +540,17 @@ namespace DvergrWood
 		}
 
 		/// <summary>
+		/// How a curved floor is turned for its icon - seen from well above, with the pole at its far corner, so the
+		/// curve runs across the icon
+		/// </summary>
+		/// <returns>The turn</returns>
+		private static Quaternion FloorView()
+		{
+			// The pole is at the floor's -x, -z corner, which a -45° turn puts straight away from the camera
+			return(Quaternion.Euler(55f, 0f, 0f) * Quaternion.Euler(0f, -45f, 0f));
+		}
+
+		/// <summary>
 		/// Forgets the piece being placed once the placing is done, whether or not it got as far as Placed
 		/// </summary>
 		public static void DonePlacing()
@@ -612,7 +640,7 @@ namespace DvergrWood
 				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, curve, dressed.m_name, cost);
+			gameObject.AddComponent<DvergrSkin>().Dress(planks, kind.ModelPrefab, kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
 			PieceDepth.Reshaped(gameObject);
 		}
 

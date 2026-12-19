@@ -161,7 +161,7 @@ namespace DvergrWood
 		/// finds them as the wall wakes, which a wall placed or dressed while loaded is already past
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
-		private static void RefreshRenderers(GameObject gameObject)
+		internal static void RefreshRenderers(GameObject gameObject)
 		{
 			if (MaterialMan.instance != null && MaterialMan.instance.m_blocks.ContainsKey(gameObject.GetInstanceID()))
 			{
@@ -411,7 +411,7 @@ namespace DvergrWood
 		/// Gives a snow renderer bounds that hold its mesh, made taller as WearNTear.Awake makes them
 		/// </summary>
 		/// <param name="snow">The snow's renderer</param>
-		private static void FitSnowBounds(MeshRenderer snow)
+		internal static void FitSnowBounds(MeshRenderer snow)
 		{
 			snow.ResetBounds();
 			Bounds bounds = snow.bounds;

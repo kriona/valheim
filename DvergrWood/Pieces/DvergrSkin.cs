@@ -74,15 +74,19 @@ namespace DvergrWood
 
 		/// <summary>
 		/// Dresses the piece it's on - as half of a curved wall when it's one, in the Dvergr model's own parts when it has
-		/// one, in its worn look's wood when it's weathered, or its own parts in the Dvergr material
+		/// one, cut along the curve when it's a curved floor, in its worn look's wood when it's weathered, or its own parts
+		/// in the Dvergr material
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes</param>
 		/// <param name="model">The Dvergr piece whose parts it shows (see Remodel), or null to keep its own</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
 		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
+		/// <param name="floorSide">For a curved floor, +1 for the convex floor and -1 for the concave floor (see
+		/// CurvedFloor), and 0 for any other piece</param>
+		/// <param name="floorTurned">Whether a curved floor's planks are turned to run across the other way</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, GameObject model, bool weathered, CurvedWall.Part curve, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, GameObject model, bool weathered, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
 		{
 			CurvedWall.Changes changes = new CurvedWall.Changes();
 			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
@@ -92,6 +96,10 @@ namespace DvergrWood
 			else if (model != null)
 			{
 				Remodel(gameObject, model, swapped, added);
+				if (floorSide != 0 && CurvedFloor.Cut(gameObject, floorSide, floorTurned, changes))
+				{
+					curveChanges = changes;
+				}
 			}
 			else if (weathered)
 			{

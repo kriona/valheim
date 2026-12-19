@@ -2,16 +2,18 @@
 
 Allows Dvergr wood pieces to be built:
 
-- Floors (1x1, 2x2), stairs, spiral staircases (left and right) and ladder
+- Floors (1x1, 2x2), stairs and ladder
 - Beams (1 m, 2 m, 26°, 45° and 67°) and poles (1 m and 2 m)
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
-- **New:** curved walls (full and half)
 - Roof crosses (26°, 45° and 67°)
 - Door, gate and shutter
+- **New:** curved walls (full and half), curved floors (2x2 convex and concave) and spiral staircases (left and right)
 
 Each costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The spiral staircases are the game's Dvergr spiral staircases in the darker wood of the Dvergr towns' stairs, and cost the same.
 
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
+
+<img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">
 
 With [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/) installed, the build menu gets a Dvergr tag holding every Dvergr piece on the hammer while you can build the Dvergr wood pieces. That includes the game's own, like the Dvergr wood pole (large), and those other mods add.
 
