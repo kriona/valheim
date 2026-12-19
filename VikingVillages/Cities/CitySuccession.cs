@@ -190,11 +190,11 @@ namespace VikingVillages
 			ZDO spouse = CityMarriage.SpouseOf(dead, living);
 			if (spouse != null)
 			{
-				spouse.Set(CityMarriage.SpouseKey, ZDOID.None);
+				CityMarriage.Unbind(spouse);
 				spouse.Set(EngagedKey, false);
 				spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + VikingNames.Get(dead)).Trim('\n'));
 			}
-			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.Of(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = (zdo.GetZDOID(CityMarriage.SpouseKey) != ZDOID.None) });
+			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.Of(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) });
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
 			VillagePaths.House? house = CityHomes.For(village, dead);
 			if (profession == CityProfessions.Profession.Jarl && spouse == null && WatchSucceeds(village, living, members, house, pick))
@@ -216,7 +216,7 @@ namespace VikingVillages
 					village.Adopt(taker, house.Value);
 				}
 				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + TestLog.Name(dead) + "'s place as " + CityProfessions.Name(profession));
-				if (spouse != null && spouse != taker && taker.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None)
+				if (spouse != null && spouse != taker && !CityMarriage.IsWed(taker))
 				{
 					Engage(taker, spouse);
 				}
@@ -231,8 +231,7 @@ namespace VikingVillages
 					return;
 				}
 				ZDO mover = living[match];
-				mover.Set(CityMarriage.SpouseKey, spouse.m_uid);
-				spouse.Set(CityMarriage.SpouseKey, mover.m_uid);
+				CityMarriage.Bind(mover, spouse);
 				VillagePaths.House? home = CityHomes.For(village, spouse);
 				if (home.HasValue)
 				{
@@ -289,8 +288,7 @@ namespace VikingVillages
 		/// <param name="spouse">The widow or widower</param>
 		private static void Engage(ZDO taker, ZDO spouse)
 		{
-			taker.Set(CityMarriage.SpouseKey, spouse.m_uid);
-			spouse.Set(CityMarriage.SpouseKey, taker.m_uid);
+			CityMarriage.Bind(taker, spouse);
 			taker.Set(EngagedKey, true);
 			spouse.Set(EngagedKey, true);
 			long today = ((EnvMan.instance != null) ? EnvMan.instance.GetDay() : 0L);

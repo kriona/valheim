@@ -58,8 +58,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
-			GameObject found = ((id != ZDOID.None) ? ZNetScene.instance.FindInstance(id) : null);
+			GameObject found = CityMarriage.LoadedSpouseObject(nview.GetZDO());
 			VillageLife other = ((found != null) ? found.GetComponent<VillageLife>() : null);
 			if (other == null || other.humanoid == null || other.humanoid.IsDead() || other.nview == null || !other.nview.IsValid())
 			{
@@ -79,7 +78,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(nview.GetZDO().GetZDOID(CityMarriage.SpouseKey) == other.nview.GetZDO().m_uid);
+			return(CityMarriage.IsSpouse(nview.GetZDO(), other.nview.GetZDO()));
 		}
 
 		/// <summary>

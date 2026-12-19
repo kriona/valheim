@@ -46,8 +46,8 @@ namespace VikingVillages
 		/// <summary>
 		/// On a city's generator, the two vikings marrying at its wedding
 		/// </summary>
-		public static readonly KeyValuePair<int, int> CoupleFirstKey = ZDO.GetHashZDOID("kriona.VikingVillages.cityWeddingFirst");
-		public static readonly KeyValuePair<int, int> CoupleSecondKey = ZDO.GetHashZDOID("kriona.VikingVillages.cityWeddingSecond");
+		public static readonly ZdoLink CoupleFirst = new ZdoLink("kriona.VikingVillages.cityWeddingFirst");
+		public static readonly ZdoLink CoupleSecond = new ZdoLink("kriona.VikingVillages.cityWeddingSecond");
 
 		/// <summary>
 		/// How many days a new city waits before its first Harvest Festival can be prepared, and how many days two of its
@@ -277,12 +277,12 @@ namespace VikingVillages
 			second = null;
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
-			List<ZDO> folk = zdos.FindAll((ZDO zdo) => CityFolk.IsTownsfolk(zdo) && zdo.GetZDOID(CityMarriage.SpouseKey) != ZDOID.None);
+			List<ZDO> folk = zdos.FindAll((ZDO zdo) => CityFolk.IsTownsfolk(zdo) && CityMarriage.IsWed(zdo));
 			long earliest = long.MaxValue;
 			foreach (ZDO zdo in folk)
 			{
 				ZDO spouse = CityMarriage.SpouseOf(zdo, folk);
-				if (spouse == null || spouse.GetZDOID(CityMarriage.SpouseKey) != zdo.m_uid || !zdo.GetBool(CitySuccession.EngagedKey))
+				if (spouse == null || !CityMarriage.IsSpouse(spouse, zdo) || !zdo.GetBool(CitySuccession.EngagedKey))
 				{
 					continue;
 				}
@@ -299,7 +299,7 @@ namespace VikingVillages
 				foreach (ZDO zdo in folk)
 				{
 					ZDO spouse = CityMarriage.SpouseOf(zdo, folk);
-					if (spouse != null && spouse.GetZDOID(CityMarriage.SpouseKey) == zdo.m_uid)
+					if (spouse != null && CityMarriage.IsSpouse(spouse, zdo))
 					{
 						first = zdo;
 						second = spouse;
@@ -318,8 +318,8 @@ namespace VikingVillages
 		/// <param name="second">The other</param>
 		internal static void PrepareWedding(Village village, ZDO first, ZDO second)
 		{
-			village.Zdo.Set(CoupleFirstKey, first.m_uid);
-			village.Zdo.Set(CoupleSecondKey, second.m_uid);
+			CoupleFirst.Set(village.Zdo, first);
+			CoupleSecond.Set(village.Zdo, second);
 			SetShow(village, WeddingShow);
 			Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " prepares for the wedding of " + TestLog.Name(first) + " and " + TestLog.Name(second));
 			Set(village, new Step(Stage.PrepareWedding, EnvMan.instance.GetDay()));
@@ -351,15 +351,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the couple of a city's wedding
+		/// Finds the couple of a city's wedding, among the city's vikings this client has, loaded or not - only while
+		/// one is being prepared or held, since the links stay noted after it, and one to a viking that has since died
+		/// would look through the city's vikings on every call
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="first">One of the couple, or null when it isn't known here</param>
-		/// <param name="second">The other, or null when it isn't known here</param>
+		/// <param name="first">One of the couple, or null when it isn't known here or there's no wedding</param>
+		/// <param name="second">The other, or null when it isn't known here or there's no wedding</param>
 		internal static void CoupleOf(Village village, out ZDO first, out ZDO second)
 		{
-			first = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(village.Zdo.GetZDOID(CoupleFirstKey)) : null);
-			second = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(village.Zdo.GetZDOID(CoupleSecondKey)) : null);
+			first = null;
+			second = null;
+			Stage stage = Of(village);
+			if (stage != Stage.PrepareWedding && stage != Stage.Wedding)
+			{
+				return;
+			}
+			float reach = village.Radius + VillagePortals.FarmMatch;
+			first = CoupleFirst.FindNear(village.Zdo, village.Middle, reach);
+			second = CoupleSecond.FindNear(village.Zdo, village.Middle, reach);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is one of the couple of a city's wedding
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it is</returns>
+		internal static bool InCouple(Village village, ZDO zdo)
+		{
+			return(CoupleFirst.Points(village.Zdo, zdo) || CoupleSecond.Points(village.Zdo, zdo));
 		}
 
 		/// <summary>
@@ -371,11 +392,11 @@ namespace VikingVillages
 		private static bool CoupleHolds(Village village)
 		{
 			CoupleOf(village, out ZDO first, out ZDO second);
-			if (first != null && first.GetZDOID(CityMarriage.SpouseKey) != village.Zdo.GetZDOID(CoupleSecondKey))
+			if (first != null && !CityMarriage.Spouse.PointsLike(first, CoupleSecond, village.Zdo))
 			{
 				return(false);
 			}
-			return(second == null || second.GetZDOID(CityMarriage.SpouseKey) == village.Zdo.GetZDOID(CoupleFirstKey));
+			return(second == null || CityMarriage.Spouse.PointsLike(second, CoupleFirst, village.Zdo));
 		}
 
 		/// <summary>
@@ -483,7 +504,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl || zdo.m_uid == village.Zdo.GetZDOID(CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CoupleSecondKey));
+			return(CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl || InCouple(village, zdo));
 		}
 
 		/// <summary>

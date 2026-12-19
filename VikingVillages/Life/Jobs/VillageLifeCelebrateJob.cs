@@ -367,11 +367,15 @@ namespace VikingVillages
 			{
 				stage = CityCelebration.Of(life.village);
 				ZDO zdo = life.nview.GetZDO();
-				ZDOID first = life.village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey);
-				ZDOID second = life.village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey);
-				inCouple = (Wedding() && (zdo.m_uid == first || zdo.m_uid == second));
-				firstOfCouple = (zdo.m_uid == first);
-				partnerId = (inCouple ? (firstOfCouple ? second : first) : ZDOID.None);
+				firstOfCouple = CityCelebration.CoupleFirst.Points(life.village.Zdo, zdo);
+				inCouple = (Wedding() && (firstOfCouple || CityCelebration.CoupleSecond.Points(life.village.Zdo, zdo)));
+				partnerId = ZDOID.None;
+				if (inCouple)
+				{
+					CityCelebration.CoupleOf(life.village, out ZDO first, out ZDO second);
+					ZDO partner = (firstOfCouple ? second : first);
+					partnerId = ((partner != null) ? partner.m_uid : ZDOID.None);
+				}
 				role = (life.IsCityJarl() ? CelebrateRole.Jarl : (inCouple ? CelebrateRole.Couple : CelebrateRole.Crowd));
 				Vector3 fire = life.PlazaFireSpot();
 				faceAt = fire;

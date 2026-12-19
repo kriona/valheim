@@ -37,8 +37,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 home = nview.GetZDO().GetVec3(Village.HomeKey, Vector3.zero);
-			ZDOID spouseId = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
-			GameObject found = ((spouseId != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(spouseId) : null);
+			GameObject found = CityMarriage.LoadedSpouseObject(nview.GetZDO());
 			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
 			if (spouse != null && spouse.job is GatherJob together)
 			{
@@ -251,7 +250,7 @@ namespace VikingVillages
 			{
 				return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up, FestivalFieldsLeft(profession, scheduled, hour)));
 			}
-			bool couple = (zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey));
+			bool couple = CityCelebration.InCouple(village, zdo);
 			if (profession == CityProfessions.Profession.Jarl && scheduled == CitySchedule.Activity.Sleep)
 			{
 				scheduled = CityWedding.JarlMorning(scheduled, hour, JarlWeddingWake());

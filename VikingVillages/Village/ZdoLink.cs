@@ -168,6 +168,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the link on a ZDO points at the same ZDO as another link, without finding it
+		/// </summary>
+		/// <param name="from">The ZDO the link is noted on</param>
+		/// <param name="other">The other link</param>
+		/// <param name="otherFrom">The ZDO the other link is noted on</param>
+		/// <returns>True when both point at the same ZDO</returns>
+		public bool PointsLike(ZDO from, ZdoLink other, ZDO otherFrom)
+		{
+			return(otherFrom != null && ZdoLinkRules.Matches(from.GetLong(tagKey, 0L), otherFrom.GetLong(other.tagKey, 0L)));
+		}
+
+		/// <summary>
 		/// Finds the ZDO the link on a ZDO points at - the one it was last found by while it still carries the tag, or
 		/// else the first of the ZDOs given that carries it, as after the world loads, which the client that owns the
 		/// ZDO the link is noted on notes as the one last found

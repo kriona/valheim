@@ -73,7 +73,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ZDO betrothed = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(CityMarriage.SpouseKey)) : null);
+			ZDO betrothed = CityMarriage.SpouseIn(zdo, village);
 			if ((engaged && betrothed == null) || (!engaged && (first == null || second == null)))
 			{
 				return(null);

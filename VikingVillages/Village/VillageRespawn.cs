@@ -1421,7 +1421,7 @@ namespace VikingVillages
 		{
 			ZDO spouse = null;
 			System.Predicate<CityProfessions.Profession> side = null;
-			if (waiting > 0 && zdo.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None)
+			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
 				bool npc = (CityFolk.KindFor(village, vikings, out bool jarl) == VikingCore.NPCPrefabHash);
 				side = CityMarriage.SpouseSide(CityProfessions.Of(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, npc);
@@ -1438,7 +1438,7 @@ namespace VikingVillages
 			spouse.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(spouse);
 			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
-			if (spouse.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None && side(CityProfessions.Of(spouse)))
+			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.Of(spouse)))
 			{
 				CityMarriage.Marry(village, zdo, spouse);
 				TestLog.Count("City couples", "arrived together");

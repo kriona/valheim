@@ -82,7 +82,7 @@ namespace VikingVillages
 		{
 			foreach (VillageLife life in All)
 			{
-				if (life != null && life.active && life.village == city && life.nview != null && life.nview.IsValid() && life.nview.IsOwner() && !life.humanoid.IsDead() && EnvoyLife.IsJarlSpouse(life.nview.GetZDO()))
+				if (life != null && life.active && life.village == city && life.nview != null && life.nview.IsValid() && life.nview.IsOwner() && !life.humanoid.IsDead() && EnvoyLife.IsJarlSpouse(city, life.nview.GetZDO()))
 				{
 					return(life);
 				}
@@ -163,7 +163,7 @@ namespace VikingVillages
 				return(EnvoyLife.Hosts(village, profession) ? new HostEnvoyJob(this, profession, false) : null);
 			}
 			bool spouse = (profession != CityProfessions.Profession.Jarl);
-			if (spouse && !EnvoyLife.IsJarlSpouse(nview.GetZDO()))
+			if (spouse && !EnvoyLife.IsJarlSpouse(village, nview.GetZDO()))
 			{
 				return(null);
 			}
@@ -199,7 +199,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private bool SpouseWithEnvoy()
 		{
-			if (EnvoyLife.All.Count == 0 || !EnvoyLife.IsJarlSpouse(nview.GetZDO()))
+			if (EnvoyLife.All.Count == 0 || !EnvoyLife.IsJarlSpouse(village, nview.GetZDO()))
 			{
 				return(false);
 			}

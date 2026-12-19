@@ -1838,8 +1838,7 @@ namespace VikingVillages
 			if (kind == QuestKind.BuyFireworks && village.IsCity())
 			{
 				Humanoid merchant = fit.Find((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Merchant);
-				ZDOID spouse = ((merchant != null) ? merchant.m_nview.GetZDO().GetZDOID(CityMarriage.SpouseKey) : ZDOID.None);
-				Humanoid partner = ((spouse != ZDOID.None) ? fit.Find((Humanoid viking) => viking.m_nview.GetZDO().m_uid == spouse) : null);
+				Humanoid partner = ((merchant != null) ? fit.Find((Humanoid viking) => CityMarriage.IsSpouse(merchant.m_nview.GetZDO(), viking.m_nview.GetZDO())) : null);
 				if (partner != null)
 				{
 					fit.Remove(partner);

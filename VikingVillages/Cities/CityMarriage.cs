@@ -14,9 +14,9 @@ namespace VikingVillages
 	internal static class CityMarriage
 	{
 		/// <summary>
-		/// On a city viking, its spouse's ZDOID
+		/// On a city viking, the link to its spouse
 		/// </summary>
-		public static readonly KeyValuePair<int, int> SpouseKey = ZDO.GetHashZDOID("kriona.VikingVillages.citySpouse");
+		public static readonly ZdoLink Spouse = new ZdoLink("kriona.VikingVillages.citySpouse");
 
 		/// <summary>
 		/// Checks whether a profession is always married
@@ -126,7 +126,7 @@ namespace VikingVillages
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
 			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.Of(other) != CityProfessions.Profession.None);
-			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.Of(other), IsNPC(other), other.GetZDOID(SpouseKey) != ZDOID.None));
+			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.Of(other), IsNPC(other), IsWed(other)));
 			int index = PickSpouse(CityProfessions.Of(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
 			if (index < 0)
 			{
@@ -144,8 +144,7 @@ namespace VikingVillages
 		/// <param name="spouse">The other</param>
 		public static void Marry(Village village, ZDO zdo, ZDO spouse)
 		{
-			zdo.Set(SpouseKey, spouse.m_uid);
-			spouse.Set(SpouseKey, zdo.m_uid);
+			Bind(zdo, spouse);
 			bool married = IsMarried(CityProfessions.Of(zdo));
 			ZDO keeper = (married ? zdo : spouse);
 			ZDO mover = (married ? spouse : zdo);
@@ -196,8 +195,84 @@ namespace VikingVillages
 		/// <returns>The spouse's ZDO, or null when it has none there</returns>
 		public static ZDO SpouseOf(ZDO zdo, List<ZDO> vikings)
 		{
-			ZDOID id = ((zdo != null) ? zdo.GetZDOID(SpouseKey) : ZDOID.None);
-			return((id != ZDOID.None) ? vikings.Find((ZDO other) => other.m_uid == id) : null);
+			return(((zdo != null) ? Spouse.Find(zdo, vikings) : null));
+		}
+
+		/// <summary>
+		/// Finds a city viking's spouse among the characters loaded here
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The spouse's ZDO, or null when it has none or it isn't loaded</returns>
+		public static ZDO LoadedSpouseOf(ZDO zdo)
+		{
+			return(((zdo != null) ? Spouse.Find(zdo, ZdoLink.LoadedCharacters()) : null));
+		}
+
+		/// <summary>
+		/// Finds a city viking's spouse among the city's vikings this client has, loaded or not
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="city">The city</param>
+		/// <returns>The spouse's ZDO, or null when it has none or none is found</returns>
+		public static ZDO SpouseIn(ZDO zdo, Village city)
+		{
+			if (zdo == null || city == null)
+			{
+				return(null);
+			}
+			return(Spouse.FindNear(zdo, city.Middle, city.Radius + VillagePortals.FarmMatch));
+		}
+
+		/// <summary>
+		/// Finds a city viking's spouse among the characters loaded here, as the viking it is
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The spouse, or null when it has none or it isn't loaded</returns>
+		public static GameObject LoadedSpouseObject(ZDO zdo)
+		{
+			ZDO spouse = LoadedSpouseOf(zdo);
+			return(((spouse != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(spouse.m_uid) : null));
+		}
+
+		/// <summary>
+		/// Leaves a city viking unmarried
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		public static void Unbind(ZDO zdo)
+		{
+			Spouse.Clear(zdo);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking is married
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it is</returns>
+		public static bool IsWed(ZDO zdo)
+		{
+			return(Spouse.IsSet(zdo));
+		}
+
+		/// <summary>
+		/// Checks whether one city viking is married to another
+		/// </summary>
+		/// <param name="zdo">One viking's ZDO</param>
+		/// <param name="other">The other's ZDO</param>
+		/// <returns>True when the first's spouse is the other</returns>
+		public static bool IsSpouse(ZDO zdo, ZDO other)
+		{
+			return(Spouse.Points(zdo, other));
+		}
+
+		/// <summary>
+		/// Links two city vikings as each other's spouse
+		/// </summary>
+		/// <param name="zdo">One viking's ZDO</param>
+		/// <param name="spouse">The other's ZDO</param>
+		public static void Bind(ZDO zdo, ZDO spouse)
+		{
+			Spouse.Set(zdo, spouse);
+			Spouse.Set(spouse, zdo);
 		}
 	}
 }

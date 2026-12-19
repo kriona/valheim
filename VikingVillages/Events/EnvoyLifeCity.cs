@@ -115,9 +115,10 @@ namespace VikingVillages
 		/// Checks whether a city viking is married or engaged to the Jarl - the Merchant aside, who keeps with the
 		/// envoy's mages in their own shop
 		/// </summary>
+		/// <param name="city">The city</param>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <returns>True when it is</returns>
-		public static bool IsJarlSpouse(ZDO zdo)
+		public static bool IsJarlSpouse(Village city, ZDO zdo)
 		{
 			if (zdo == null || ZDOMan.instance == null)
 			{
@@ -128,8 +129,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			ZDOID id = zdo.GetZDOID(CityMarriage.SpouseKey);
-			ZDO spouse = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
+			ZDO spouse = CityMarriage.SpouseIn(zdo, city);
 			return(spouse != null && CityProfessions.Of(spouse) == CityProfessions.Profession.Jarl);
 		}
 
@@ -148,7 +148,7 @@ namespace VikingVillages
 			{
 				return(Hosts(city, profession));
 			}
-			if (profession != CityProfessions.Profession.Jarl && !IsJarlSpouse(zdo))
+			if (profession != CityProfessions.Profession.Jarl && !IsJarlSpouse(city, zdo))
 			{
 				return(false);
 			}
