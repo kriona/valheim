@@ -3,33 +3,49 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmer or Farm Guard working late to finish the day's plots (see CityLateWork), and the gate guards and
-	/// Farm Guards using Yagluth's power for the Farmers
+	/// A city's Farmer or Farm Guard working late to finish the day's plots, and its Chef or Baker working late to cook
+	/// while the city is low on food (see CityLateWork), and the gate guards and Farm Guards using Yagluth's power for
+	/// the Farmers
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Whether the viking is working late, and when it next looks at whether the plots are done, in Time.time seconds
+		/// Whether the viking is working late, and when it next looks at whether its work is done, in Time.time seconds
 		/// </summary>
 		private bool workingLate;
 		private float nextLateCheck;
 
 		/// <summary>
+		/// When a city's cook was last seen at its kitchen's work, in Time.time seconds (see CityLateWork.KitchenWorkLeft)
+		/// </summary>
+		private float kitchenWorkAt = -1000f;
+
+		/// <summary>
+		/// How long a viking working late after dark with nothing to do just now stands about before looking again, in
+		/// seconds
+		/// </summary>
+		private const float LateWorkPause = 5f;
+
+		/// <summary>
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
-		/// Farmer or Farm Guard starts as its work time ends with the day's plots not done, and stops once they are or its
-		/// schedule has it waking up or at work again. Only today's quarter counts (see PlantsAnyQuarter)
+		/// Farmer, Farm Guard, Chef or Baker starts as its work time ends with its work not done (see LateWorkLeft), and
+		/// stops once it is or its schedule has it waking up or at work again
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
 		private CitySchedule.Activity LateActivity(CitySchedule.Activity scheduled)
 		{
 			ZDO zdo = nview.GetZDO();
+			if (AtKitchenWork())
+			{
+				kitchenWorkAt = Time.time;
+			}
 			if (workingLate)
 			{
 				if (Time.time >= nextLateCheck)
 				{
 					nextLateCheck = Time.time + CityLateWork.CheckInterval;
-					if (!CityLateWork.KeepsLate(scheduled, FarmWorkHere(out string _, true)))
+					if (!CityLateWork.KeepsLate(scheduled, LateWorkLeft(CityProfessions.Of(zdo))))
 					{
 						SetWorkingLate(false);
 						Plugin.Log.LogInfo("City: " + LogName() + " stopped working late at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
@@ -46,15 +62,65 @@ namespace VikingVillages
 			{
 				return(scheduled);
 			}
-			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, FarmWorkHere(out string _, true)))
+			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, LateWorkLeft(profession)))
 			{
 				return(scheduled);
 			}
 			SetWorkingLate(true);
 			nextLateCheck = Time.time + CityLateWork.CheckInterval;
-			Plugin.Log.LogInfo("City: " + LogName() + " works late to finish the day's plots");
+			Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
 			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
 			return(CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking still has the work it works late for - a cook its kitchen's work while the city
+		/// is low on food (see CityLateWork.KitchenWorkLeft), and a Farmer or Farm Guard today's quarter of the fields
+		/// (see PlantsAnyQuarter)
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <returns>True when it has</returns>
+		private bool LateWorkLeft(CityProfessions.Profession profession)
+		{
+			if (CityLateWork.CooksLate(profession))
+			{
+				return(CityLateWork.KitchenWorkLeft(CityFood.Of(village), Time.time - kitchenWorkAt, AtKitchenWork()));
+			}
+			return(FarmWorkHere(out string _, true));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is at a kitchen's work - cooking, making a meal or fueling an oven
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool AtKitchenWork()
+		{
+			return(job is CookJob || job is MealJob || job is OvenFuelJob);
+		}
+
+		/// <summary>
+		/// Checks whether the day's over for work at the kitchens and the Plains stations - at dusk and night, unless the
+		/// viking is working late
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool KitchenDayOver()
+		{
+			return((IsDusk() || IsNight()) && !workingLate);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking hurries through its work, running everywhere (see CityLateWork.Hurries)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool HurriesAtWork()
+		{
+			CitySchedule.Activity? activity = CityActivity();
+			if (!activity.HasValue)
+			{
+				return(false);
+			}
+			ZDO zdo = nview.GetZDO();
+			return(CityLateWork.Hurries(CityProfessions.Of(zdo), workingLate, activity.Value, CitySchedule.UntilPartEndNow(zdo)));
 		}
 
 		/// <summary>

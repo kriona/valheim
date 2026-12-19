@@ -260,6 +260,7 @@ Unless the profession says otherwise:
 - A Viking whose wake-up time isn't fixed wakes up a random 0-30 minutes late, which pushes the rest of their day back - but they still gather at the tavern at 20:00, their free time just ending early. The Watch wake up 0-10 minutes late, leaving them 20-30 minutes to get to their shift
 - ✅Waking up, a Viking may yawn or stretch ([Wake Up](JOBS.md#wake-up) in JOBS.md)
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
+- ✅([The People](LOGIC.md#the-people) in LOGIC.md) A Farmer, Chef or Baker runs everywhere in the last hour of their work time and while working late
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) Outside the city - past the walls and the moat, in the fields, the wilds or on the road - a city's Vikings always run
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) A city stops while no player is near it. Coming back after a game hour or more, its Vikings start where their schedule has them now rather than where they stood, owing their wake-up jobs if they slept through it, and the food left cooking and the fires are paused for the time it was gone
 - ✅([Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md, [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md) A Viking whose work starts outside the gates - the Farmers, and the Weaver on a day the flax is ready to harvest, waking at 5:00 like them - aims to reach the gate at 5:55, so they're out as the gates open at 6:00. While they wait, they chat briefly with the gate guards about starting the day, and the Farmers about the city's food stores too
@@ -404,6 +405,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
   - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
+- ✅Works late while the city is low on food and there's still baking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Collect Food From the Farmer, Deliver Food
 - With the food chests full, they still go to the farm to grind barley, until the barley flour chest is full too - then they stop going
 - Bakery chests:
@@ -447,6 +449,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
   - Make onion soup, up to 10 at a time, while the lox meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food
+- ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
 - Cookhouse chests:

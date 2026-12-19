@@ -3,13 +3,14 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests when a city's Farmers and Farm Guards work late, and which gate guards go out with them (see CityLateWork)
+	/// Tests when a city's Farmers, Farm Guards, Chef and Baker work late and hurry, and which gate guards go out with
+	/// them (see CityLateWork)
 	/// </summary>
 	public class CityLateWorkTests
 	{
 		/// <summary>
-		/// Checks that only a Farmer or Farm Guard whose plots aren't done starts working late, and only as work gives way
-		/// to time off
+		/// Checks that only a viking who works late with work left starts working late, and only as work gives way to
+		/// time off
 		/// </summary>
 		[Fact]
 		public void StartsOnlyForFarmersAndFarmGuardsWithPlotsLeft()
@@ -38,18 +39,57 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that working late leaves only the fields and the farm's drops, and that each gate has 2 guards' places
+		/// Checks that the Chef and Baker work late too, but only while the city is low on food and they've been at their
+		/// kitchen's work lately
+		/// </summary>
+		[Fact]
+		public void CooksWorkLateOnlyWhileFoodIsLow()
+		{
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Chef, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Baker, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
+			Assert.False(CityLateWork.CooksLate(CityProfessions.Profession.Brewer));
+			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, 1000f, true));
+			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.VeryLow, CityLateWork.KitchenWorkRecent, false));
+			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, CityLateWork.KitchenWorkRecent + 1f, false));
+			Assert.False(CityLateWork.KitchenWorkLeft(CityFood.Level.Enough, 0f, true));
+		}
+
+		/// <summary>
+		/// Checks that working late leaves a Farmer or Farm Guard only the fields and the farm's drops, and a cook only
+		/// its cooking, meals and oven fuel, and that each gate has 2 guards' places
 		/// </summary>
 		[Fact]
 		public void LimitsChoresAndGates()
 		{
-			Assert.True(CityLateWork.LateChore(CityChores.Chore.Farm));
-			Assert.True(CityLateWork.LateChore(CityChores.Chore.FarmDrops));
-			Assert.False(CityLateWork.LateChore(CityChores.Chore.Mill));
+			Assert.True(CityLateWork.LateChore(CityProfessions.Profession.Farmer, CityChores.Chore.Farm));
+			Assert.True(CityLateWork.LateChore(CityProfessions.Profession.FarmGuard, CityChores.Chore.FarmDrops));
+			Assert.False(CityLateWork.LateChore(CityProfessions.Profession.Farmer, CityChores.Chore.Mill));
+			Assert.False(CityLateWork.LateChore(CityProfessions.Profession.Farmer, CityChores.Chore.Cook));
+			Assert.True(CityLateWork.LateChore(CityProfessions.Profession.Chef, CityChores.Chore.Cook));
+			Assert.True(CityLateWork.LateChore(CityProfessions.Profession.Chef, CityChores.Chore.Meal));
+			Assert.True(CityLateWork.LateChore(CityProfessions.Profession.Baker, CityChores.Chore.Mill));
+			Assert.False(CityLateWork.LateChore(CityProfessions.Profession.Chef, CityChores.Chore.Fetch));
+			Assert.False(CityLateWork.LateChore(CityProfessions.Profession.Baker, CityChores.Chore.Farm));
 			Assert.Equal(0, CityLateWork.GateOf(0));
 			Assert.Equal(0, CityLateWork.GateOf(1));
 			Assert.Equal(1, CityLateWork.GateOf(2));
 			Assert.Equal(1, CityLateWork.GateOf(3));
+		}
+
+		/// <summary>
+		/// Checks that a Farmer, Chef or Baker hurries while working late or in the last hour of work, and no one else
+		/// does
+		/// </summary>
+		[Fact]
+		public void HurriesLateOrInTheLastHour()
+		{
+			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Farmer, true, CitySchedule.Activity.Work, 24f));
+			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Work, 1f));
+			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 0.5f));
+			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 1.5f));
+			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Free, 0.5f));
+			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.FarmGuard, true, CitySchedule.Activity.Work, 0.5f));
+			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Brewer, false, CitySchedule.Activity.Work, 0.5f));
 		}
 	}
 }

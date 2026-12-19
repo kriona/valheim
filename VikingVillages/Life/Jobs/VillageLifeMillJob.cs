@@ -54,20 +54,21 @@ namespace VikingVillages
 		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
 		/// it (see MillTripWorth). In a city, a viking works only its profession's kind of station (see MillsAt). A
 		/// city's Baker counts the flour a windmill holds ground toward it too, and takes that
-		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob)
+		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob). A Baker working late
+		/// only fuels the ovens, leaving the windmills out on the farms for the day
 		/// </summary>
 		/// <param name="flourOnly">True to look only at the windmills, for a Baker short of flour to bake with (see
 		/// BakerShortOfFlour)</param>
 		/// <returns>The job, or null when there's nothing to do at them</returns>
 		private Job FindMillWork(bool flourOnly = false)
 		{
-			if (Time.time < nextMillCheck || IsNight() || IsDusk())
+			if (Time.time < nextMillCheck || KitchenDayOver())
 			{
 				return(null);
 			}
 			nextMillCheck = Time.time + MillCheckInterval;
 			Job fuel = FindOvenFuelWork();
-			if (fuel != null)
+			if (fuel != null || workingLate)
 			{
 				return(fuel);
 			}
@@ -538,10 +539,11 @@ namespace VikingVillages
 			/// Fetches the fuel, then walks to the oven and puts it in
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has put in all it carries, can't get to the oven, or it's dusk</returns>
+			/// <returns>True once it has put in all it carries, can't get to the oven, or it's dusk and it isn't working
+			/// late</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk() || oven == null || oven.m_nview == null || !oven.m_nview.IsValid())
+				if (life.KitchenDayOver() || oven == null || oven.m_nview == null || !oven.m_nview.IsValid())
 				{
 					return(true);
 				}

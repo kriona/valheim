@@ -88,7 +88,8 @@ namespace VikingVillages
 		private static readonly int[] MealStationHashes = { VillageCooking.CauldronHash, VillageCooking.PrepTableHash };
 
 		/// <summary>
-		/// Finds a meal for the viking to make by day at one of the village's meal stations - its cookhouse's cauldron,
+		/// Finds a meal for the viking to make by day, or while it's working late (see KitchenDayOver), at one of the
+		/// village's meal stations - its cookhouse's cauldron,
 		/// or from the Plains on its food preparation table - the one that feeds best,
 		/// by its health and stamina, among the foods whose recipe the station's level allows - counting the dough or
 		/// uncooked pie an oven of the village's bakes by the food it bakes into, like bread dough by the bread - the
@@ -110,9 +111,9 @@ namespace VikingVillages
 				NoteMealMiss(noteMiss, "looked within 15s");
 				return(null);
 			}
-			if (IsNight() || IsDusk() || ObjectDB.instance == null)
+			if (KitchenDayOver() || ObjectDB.instance == null)
 			{
-				NoteMealMiss(noteMiss, "dusk or night");
+				NoteMealMiss(noteMiss, "dusk or night, not working late");
 				return(null);
 			}
 			// Stranded off its navmesh, like partway up a ladder, its walk to the chests can only fail and leave them alone

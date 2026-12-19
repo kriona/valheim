@@ -1,11 +1,11 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmers and Farm Guards working late to finish the day's plots (see CITIES.md's Farmer) - one whose work
-	/// time ends with the day's quarter of the fields still to harvest or plant keeps at work, skipping free time, the
-	/// tavern and sleep, until it's done. At night the gates open for them only as they pass through, as for any viking
-	/// (see CityGates.PassingKey), and a guard of the gate nearest a Farmer goes out and keeps guard by them until
-	/// they're back in - a Farm Guard guards itself
+	/// A city's Farmers and Farm Guards working late to finish the day's plots, and its Chef and Baker working late to
+	/// cook while the city is low on food (see CITIES.md's Farmer and Chef) - one whose work time ends with work left
+	/// keeps at work, skipping free time, the tavern and sleep, until it's done. At night the gates open for them only
+	/// as they pass through, as for any viking (see CityGates.PassingKey), and a guard of the gate nearest a Farmer goes
+	/// out and keeps guard by them until they're back in - a Farm Guard guards itself
 	/// </summary>
 	internal static class CityLateWork
 	{
@@ -15,54 +15,116 @@ namespace VikingVillages
 		internal static readonly int WorkingLateKey = "kriona.VikingVillages.cityWorkingLate".GetStableHashCode();
 
 		/// <summary>
-		/// Seconds between a viking working late's looks at whether the plots are done
+		/// Seconds between a viking working late's looks at whether its work is done
 		/// </summary>
 		internal const float CheckInterval = 30f;
 
 		/// <summary>
-		/// Checks whether a viking of a profession works late when the day's plots aren't done - a Farmer or a Farm Guard
+		/// How long since a cook was last at its kitchen's work - cooking, making a meal, fueling the oven, delivering or
+		/// fetching - that it still counts as having work it can do, in seconds (see KitchenWorkLeft)
+		/// </summary>
+		internal const float KitchenWorkRecent = 90f;
+
+		/// <summary>
+		/// How long before its work time ends a Farmer, Chef or Baker hurries through its work, running everywhere, in
+		/// hours (see Hurries)
+		/// </summary>
+		internal const float HurryHours = 1f;
+
+		/// <summary>
+		/// Checks whether a viking of a profession works late when its work isn't done - a Farmer or a Farm Guard with
+		/// the day's plots left, and the Chef or Baker with cooking left while the city is low on food (see CooksLate)
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <returns>True when it does</returns>
 		internal static bool WorksLate(CityProfessions.Profession profession)
 		{
-			return(profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.FarmGuard);
+			return(profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.FarmGuard || CooksLate(profession));
+		}
+
+		/// <summary>
+		/// Checks whether a viking of a profession works late at its kitchen, rather than in the fields - the Chef or the
+		/// Baker
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool CooksLate(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Chef || profession == CityProfessions.Profession.Baker);
+		}
+
+		/// <summary>
+		/// Checks whether a cook still has kitchen work it can do to work late for - while the city is low on food, when
+		/// it's at its kitchen's work now or was within KitchenWorkRecent
+		/// </summary>
+		/// <param name="level">The city's food level</param>
+		/// <param name="sinceKitchenWork">How long since it was last at its kitchen's work, in seconds</param>
+		/// <param name="atKitchenWork">Whether it's at its kitchen's work now</param>
+		/// <returns>True when it has</returns>
+		internal static bool KitchenWorkLeft(CityFood.Level level, float sinceKitchenWork, bool atKitchenWork)
+		{
+			return(level != CityFood.Level.Enough && (atKitchenWork || sinceKitchenWork <= KitchenWorkRecent));
 		}
 
 		/// <summary>
 		/// Checks whether a viking starts working late, as its schedule takes it off work - one who works late (see
-		/// WorksLate) whose plots aren't done, going to free time, the tavern or sleep
+		/// WorksLate) whose work isn't done, going to free time, the tavern or sleep
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="was">What its schedule had it doing</param>
 		/// <param name="now">What its schedule has it doing now</param>
-		/// <param name="plotsLeft">Whether the day's plots still have work left</param>
+		/// <param name="workLeft">Whether its work isn't done - the day's plots, or for a cook its kitchen's work (see
+		/// KitchenWorkLeft)</param>
 		/// <returns>True when it does</returns>
-		internal static bool StartsLate(CityProfessions.Profession profession, CitySchedule.Activity was, CitySchedule.Activity now, bool plotsLeft)
+		internal static bool StartsLate(CityProfessions.Profession profession, CitySchedule.Activity was, CitySchedule.Activity now, bool workLeft)
 		{
-			return(WorksLate(profession) && was == CitySchedule.Activity.Work && OffWork(now) && plotsLeft);
+			return(WorksLate(profession) && was == CitySchedule.Activity.Work && OffWork(now) && workLeft);
 		}
 
 		/// <summary>
-		/// Checks whether a viking working late keeps at it - until the plots are done, or its schedule has it waking up
-		/// or at work again
+		/// Checks whether a viking working late keeps at it - until its work is done, or its schedule has it waking up or
+		/// at work again
 		/// </summary>
 		/// <param name="now">What its schedule has it doing now</param>
-		/// <param name="plotsLeft">Whether the day's plots still have work left</param>
+		/// <param name="workLeft">Whether its work isn't done</param>
 		/// <returns>True when it does</returns>
-		internal static bool KeepsLate(CitySchedule.Activity now, bool plotsLeft)
+		internal static bool KeepsLate(CitySchedule.Activity now, bool workLeft)
 		{
-			return(OffWork(now) && plotsLeft);
+			return(OffWork(now) && workLeft);
 		}
 
 		/// <summary>
-		/// Checks whether a viking working late takes on a chore - only the fields, and taking in the farm's drops
+		/// Checks whether a viking working late takes on a chore - a Farmer or Farm Guard only the fields and taking in
+		/// the farm's drops, and a cook only its cooking, its meals and the oven's fuel, which comes with the mill chore
 		/// </summary>
+		/// <param name="profession">The viking's profession</param>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
-		internal static bool LateChore(CityChores.Chore chore)
+		internal static bool LateChore(CityProfessions.Profession profession, CityChores.Chore chore)
 		{
+			if (CooksLate(profession))
+			{
+				return(chore == CityChores.Chore.Cook || chore == CityChores.Chore.Meal || chore == CityChores.Chore.Mill);
+			}
 			return(chore == CityChores.Chore.Farm || chore == CityChores.Chore.FarmDrops);
+		}
+
+		/// <summary>
+		/// Checks whether a viking hurries through its work, running everywhere - a Farmer, Chef or Baker working late,
+		/// or at work with HurryHours or less until its work time ends
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <param name="workingLate">Whether it's working late</param>
+		/// <param name="activity">What it's doing now, working late counting as work</param>
+		/// <param name="hoursLeft">How long until its work time ends, in hours</param>
+		/// <returns>True when it does</returns>
+		internal static bool Hurries(CityProfessions.Profession profession, bool workingLate, CitySchedule.Activity activity, float hoursLeft)
+		{
+			if (profession != CityProfessions.Profession.Farmer && !CooksLate(profession))
+			{
+				return(false);
+			}
+			return(workingLate || (activity == CitySchedule.Activity.Work && hoursLeft <= HurryHours));
 		}
 
 		/// <summary>

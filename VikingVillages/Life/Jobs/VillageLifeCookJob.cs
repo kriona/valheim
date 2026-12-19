@@ -14,14 +14,14 @@ namespace VikingVillages
 		/// Checks whether a cook sets off for a chest for more raw food - only with nothing on its stations done or still
 		/// cooking, since done food burns once it has been on as long again as it took to cook, and a trip to a chest
 		/// can take longer while the stations it holds are left to no other viking - with room on a lit station, carrying
-		/// none, not having tried a chest since it last took food off, and not from dusk on
+		/// none, not having tried a chest since it last took food off, and not from dusk on unless it's working late
 		/// </summary>
 		/// <param name="done">Whether done food is on its stations</param>
 		/// <param name="carries">Whether it carries raw food a station with room cooks</param>
 		/// <param name="cooking">Whether food is still cooking on its lit stations</param>
 		/// <param name="room">Whether a lit station of its has room</param>
 		/// <param name="tried">Whether it has tried a chest since it last took food off</param>
-		/// <param name="evening">Whether it's dusk or night</param>
+		/// <param name="evening">Whether it's dusk or night and it isn't working late</param>
 		/// <returns>True when it does</returns>
 		internal static bool FetchesRaw(bool done, bool carries, bool cooking, bool room, bool tried, bool evening)
 		{
@@ -32,7 +32,7 @@ namespace VikingVillages
 		/// For the test log, says why a cook's job ended with nothing done, cooking or to put on its stations - dusk or
 		/// night, no lit station with room, or what went wrong on its last trip for raw food
 		/// </summary>
-		/// <param name="evening">Whether it's dusk or night</param>
+		/// <param name="evening">Whether it's dusk or night and it isn't working late</param>
 		/// <param name="room">Whether a lit station of its has room</param>
 		/// <param name="fetchMiss">What went wrong on its last trip for raw food, or null when nothing did</param>
 		/// <returns>Why</returns>
@@ -100,12 +100,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking makes a meal at the cauldron or food preparation table while its food cooks - a
-		/// city's cook whose profession makes meals, in its work time, by day the way meals are made (see FindMealWork)
+		/// city's cook whose profession makes meals, in its work time, by day or while working late the way meals are made
+		/// (see FindMealWork)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool MakesMealsWhileCooking()
 		{
-			return(village != null && village.IsCity() && !IsDusk() && !IsNight() && CityLets(CityChores.Chore.Meal));
+			return(village != null && village.IsCity() && !KitchenDayOver() && CityLets(CityChores.Chore.Meal));
 		}
 
 		/// <summary>
@@ -366,8 +367,9 @@ namespace VikingVillages
 				// Food over a fire that has gone out - burned down, or put out by the rain - would never cook, so it isn't
 				// waited on, and is left for when the fire is lit again (see FindTendStation)
 				CookingStation cooking = stations.Find((CookingStation cooker) => cooker.HaveUncookedItem() && VillageCooking.IsLit(cooker));
-				// From dusk on it only finishes what's on the stations, rather than fetching more to cook into the night
-				if (FetchesRaw(done != null, raw != null, cooking != null, roomy != null, chestTried, IsDusk() || IsNight()))
+				// From dusk on it only finishes what's on the stations, rather than fetching more to cook into the night,
+				// unless it's working late
+				if (FetchesRaw(done != null, raw != null, cooking != null, roomy != null, chestTried, life.KitchenDayOver()))
 				{
 					if (life.village != null && life.village.IsCity())
 					{
@@ -424,7 +426,7 @@ namespace VikingVillages
 				}
 				if (done == null && raw == null && cooking == null)
 				{
-					ending = CookEnding(IsDusk() || IsNight(), roomy != null, fetchMiss);
+					ending = CookEnding(life.KitchenDayOver(), roomy != null, fetchMiss);
 					return(true);
 				}
 				PauseSideMeal((done != null) ? "done food" : "raw food to put on");

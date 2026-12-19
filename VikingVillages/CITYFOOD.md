@@ -130,7 +130,11 @@ A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaught
 
 ### Working Late
 
-Farmers and Farm Guards work late (`CityLateWork.WorksLate`, `Cities\CityLateWork.cs:27`). They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`Life\VillageLifeCityLate.cs:24-58`). A Farm Guard never harvests, so it works late only for the planting. A gate guard goes out with each Farmer at night, but not with a Farm Guard.
+Farmers and Farm Guards work late (`CityLateWork.WorksLate`, `Cities\CityLateWork.cs:40`). They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`LateActivity`, `Life\VillageLifeCityLate.cs:36-77`). A Farm Guard never harvests, so it works late only for the planting. A gate guard goes out with each Farmer at night, but not with a Farm Guard.
+
+The Chef and Baker work late while the city's food is low or very low (`CityLateWork.KitchenWorkLeft`, `:62-65`). They need to have cooked, made a meal or fueled the oven in the last 90s. Working late, they only cook, make meals and fuel the ovens (`LateChore`, `:103-110`), through dusk and night. The Baker leaves the windmills for the day. They stop once the food is back to enough, or after 90s with none of that work.
+
+Farmers, the Chef and the Baker run everywhere while working late and in their last hour of work (`CityLateWork.Hurries`, `:122-129`).
 
 ## Windmills and Flour
 

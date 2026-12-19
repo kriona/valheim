@@ -446,7 +446,7 @@ namespace VikingVillages
 				return(true);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(chore)) || (FestivalCropsOnly() && chore != CityChores.Chore.Farm))
+			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(CityProfessions.Of(nview.GetZDO()), chore)) || (FestivalCropsOnly() && chore != CityChores.Chore.Farm))
 			{
 				return(false);
 			}

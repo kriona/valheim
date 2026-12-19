@@ -259,12 +259,12 @@ namespace VikingVillages
 					return(new WatchJob(this));
 				}
 				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime, in
-				// the tavern, and in its free time before that, out and about
+				// the tavern, and in its free time before that, out and about - and one working late goes on to its work
 				if (NightBedtime())
 				{
 					return(new RestJob(this));
 				}
-				if (!freeEvening)
+				if (!freeEvening && !workingLate)
 				{
 					return(new GatherJob(this, false));
 				}
@@ -279,10 +279,10 @@ namespace VikingVillages
 				// Food left on a station is taken off before the village gathers, so it doesn't burn in the night, and food
 				// carried for a chest is put in one, a viking wounded or with foods that won't last until dawn eats, one
 				// whose torches won't see it through the dark crafts one, and one with a forsaken power another of the
-				// village doesn't know teaches it to them
+				// village doesn't know teaches it to them - and one working late goes on to its work
 				Job tend = FindTendWork();
 				Job dusk = (tend ?? FindCarriedFoodWork() ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork());
-				if (dusk != null || !freeEvening)
+				if (dusk != null || (!freeEvening && !workingLate))
 				{
 					return(dusk ?? new GatherJob(this, false));
 				}
@@ -291,6 +291,12 @@ namespace VikingVillages
 			if (work != null)
 			{
 				return(work);
+			}
+			// Working late after dark with nothing to do just now, it waits where it is for more rather than strolling
+			// about, until it stops working late (see LateActivity)
+			if (workingLate && (IsNight() || IsDusk()))
+			{
+				return(new IdleJob(this, LateWorkPause));
 			}
 			// In the rain it doesn't stroll about or pet the animals - it stands about out of the rain instead. The Swamp's
 			// own drizzle, which hardly lets up, doesn't keep it in
