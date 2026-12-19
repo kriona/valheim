@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmer working late to finish the day's plots (see CityLateWork), and the gate guards and Farm Guards
-	/// using Yagluth's power for the Farmers
+	/// A city's Farmer or Farm Guard working late to finish the day's plots (see CityLateWork), and the gate guards and
+	/// Farm Guards using Yagluth's power for the Farmers
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -16,8 +16,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
-		/// Farmer starts as its work time ends with the day's plots not done, and stops once they are or its schedule has
-		/// it waking up or at work again. Only today's quarter counts (see PlantsAnyQuarter)
+		/// Farmer or Farm Guard starts as its work time ends with the day's plots not done, and stops once they are or its
+		/// schedule has it waking up or at work again. Only today's quarter counts (see PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -41,18 +41,19 @@ namespace VikingVillages
 			{
 				zdo.Set(CityLateWork.WorkingLateKey, false);
 			}
-			if (lastCityActivity != CitySchedule.Activity.Work || scheduled == CitySchedule.Activity.Work || CityProfessions.Of(zdo) != CityProfessions.Profession.Farmer)
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (lastCityActivity != CitySchedule.Activity.Work || scheduled == CitySchedule.Activity.Work || !CityLateWork.WorksLate(profession))
 			{
 				return(scheduled);
 			}
-			if (!CityLateWork.StartsLate(CityProfessions.Of(zdo), CitySchedule.Activity.Work, scheduled, FarmWorkHere(out string _, true)))
+			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, FarmWorkHere(out string _, true)))
 			{
 				return(scheduled);
 			}
 			SetWorkingLate(true);
 			nextLateCheck = Time.time + CityLateWork.CheckInterval;
 			Plugin.Log.LogInfo("City: " + LogName() + " works late to finish the day's plots");
-			TestLog.Count("City Farmers working late", "started");
+			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
 			return(CitySchedule.Activity.Work);
 		}
 

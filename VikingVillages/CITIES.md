@@ -353,6 +353,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 - Keeps the Farmers' schedule
 - Leaves the work that uses the Farming skill (harvesting) to the Farmers, and does the work that doesn't (planting, slaughtering)
+- ✅Works late until the day's planting is done, like a Farmer, but with no gate guard going out with them (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - Uses Yagluth's power for a Farmer beside them in the fields whose power from the gate guards has worn off (see [Farmer](#farmer))
 - Looks after the farms' carts
 - ✅Keeps a cultivator from the Farmhouse's chest in their pack through their work time, and puts it back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)

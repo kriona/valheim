@@ -45,7 +45,8 @@ namespace VikingVillages
 			List<Character> farmers = village.Vikings().FindAll((Character other) =>
 			{
 				ZDO zdo = ((other != null && other.m_nview != null && other.m_nview.IsValid()) ? other.m_nview.GetZDO() : null);
-				if (zdo == null || other.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey))
+				// A Farm Guard working late guards itself
+				if (zdo == null || other.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || CityProfessions.Of(zdo) != CityProfessions.Profession.Farmer)
 				{
 					return(false);
 				}

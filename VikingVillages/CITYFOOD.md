@@ -83,7 +83,7 @@ Carried items and items on the ground are never in them.
 | Who | Harvest | Plant | Slaughter | Windmills | Hours |
 | --- | --- | --- | --- | --- | --- |
 | Farmer (NPC) | Yes, first | Yes | Yes | Fills them | 6:00-17:00, and late until done |
-| Farm Guard (PC) | No | Yes | Yes | No | 7:00-17:00, waking up to 30 minutes late |
+| Farm Guard (PC) | No | Yes | Yes | No | 7:00-17:00, waking up to 30 minutes late, and late until the planting is done |
 | Weaver | Flax only | Flax only | No | No | Its own |
 | Took up Farmer for the day | From 11:30 | Yes | Yes | Fills them | Its own work time |
 
@@ -125,7 +125,7 @@ A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaught
 
 ### Working Late
 
-Only Farmers work late. They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`Life\VillageLifeCityLate.cs:24-58`).
+Farmers and Farm Guards work late (`CityLateWork.WorksLate`, `Cities\CityLateWork.cs:27`). They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`Life\VillageLifeCityLate.cs:24-58`). A Farm Guard never harvests, so it works late only for the planting. A gate guard goes out with each Farmer at night, but not with a Farm Guard.
 
 ## Windmills and Flour
 

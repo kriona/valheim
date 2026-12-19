@@ -1,11 +1,11 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmers working late to finish the day's plots (see CITIES.md's Farmer) - one whose work time ends with
-	/// the day's quarter of the fields still to harvest or plant keeps at work, skipping free time, the tavern and sleep,
-	/// until it's done. At night the gates open for them only as they pass through, as for any viking (see
-	/// CityGates.PassingKey), and the 2 guards of the gate nearest the Farmer go out and keep guard by them until
-	/// they're back in
+	/// A city's Farmers and Farm Guards working late to finish the day's plots (see CITIES.md's Farmer) - one whose work
+	/// time ends with the day's quarter of the fields still to harvest or plant keeps at work, skipping free time, the
+	/// tavern and sleep, until it's done. At night the gates open for them only as they pass through, as for any viking
+	/// (see CityGates.PassingKey), and a guard of the gate nearest a Farmer goes out and keeps guard by them until
+	/// they're back in - a Farm Guard guards itself
 	/// </summary>
 	internal static class CityLateWork
 	{
@@ -15,13 +15,23 @@ namespace VikingVillages
 		internal static readonly int WorkingLateKey = "kriona.VikingVillages.cityWorkingLate".GetStableHashCode();
 
 		/// <summary>
-		/// Seconds between a Farmer working late's looks at whether the plots are done
+		/// Seconds between a viking working late's looks at whether the plots are done
 		/// </summary>
 		internal const float CheckInterval = 30f;
 
 		/// <summary>
-		/// Checks whether a viking starts working late, as its schedule takes it off work - a Farmer whose plots aren't
-		/// done, going to free time, the tavern or sleep
+		/// Checks whether a viking of a profession works late when the day's plots aren't done - a Farmer or a Farm Guard
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool WorksLate(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Farmer || profession == CityProfessions.Profession.FarmGuard);
+		}
+
+		/// <summary>
+		/// Checks whether a viking starts working late, as its schedule takes it off work - one who works late (see
+		/// WorksLate) whose plots aren't done, going to free time, the tavern or sleep
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="was">What its schedule had it doing</param>
@@ -30,7 +40,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool StartsLate(CityProfessions.Profession profession, CitySchedule.Activity was, CitySchedule.Activity now, bool plotsLeft)
 		{
-			return(profession == CityProfessions.Profession.Farmer && was == CitySchedule.Activity.Work && OffWork(now) && plotsLeft);
+			return(WorksLate(profession) && was == CitySchedule.Activity.Work && OffWork(now) && plotsLeft);
 		}
 
 		/// <summary>

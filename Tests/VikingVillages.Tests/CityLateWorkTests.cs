@@ -3,19 +3,21 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests when a city's Farmers work late, and which gate guards go out with them (see CityLateWork)
+	/// Tests when a city's Farmers and Farm Guards work late, and which gate guards go out with them (see CityLateWork)
 	/// </summary>
 	public class CityLateWorkTests
 	{
 		/// <summary>
-		/// Checks that only a Farmer whose plots aren't done starts working late, and only as work gives way to time off
+		/// Checks that only a Farmer or Farm Guard whose plots aren't done starts working late, and only as work gives way
+		/// to time off
 		/// </summary>
 		[Fact]
-		public void StartsOnlyForFarmersWithPlotsLeft()
+		public void StartsOnlyForFarmersAndFarmGuardsWithPlotsLeft()
 		{
 			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
 			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, false));
-			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.FarmGuard, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.FarmGuard, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Hunter, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
 			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Free, CitySchedule.Activity.Tavern, true));
 			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Work, true));
 		}
