@@ -89,16 +89,17 @@ namespace VikingVillages
 			List<KeyValuePair<Container, CityChests.Kept[]>> roled = new List<KeyValuePair<Container, CityChests.Kept[]>>();
 			foreach (Container chest in chests)
 			{
-				string role = CityChests.RoleNameOf(chest);
-				if (role == null)
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps == null)
 				{
 					continue;
 				}
+				string role = CityChests.RoleNameOf(chest);
 				if (!byRole.ContainsKey(role))
 				{
 					byRole[role] = chest;
 				}
-				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, CityChests.KeepsOf(chest)));
+				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
 			}
 			foreach (CityProfessions.Profession maker in CityWorkOrders.Makers)
 			{

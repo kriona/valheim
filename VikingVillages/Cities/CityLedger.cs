@@ -346,6 +346,9 @@ namespace VikingVillages
 			{
 				return(counted.Value);
 			}
+			// Noted before counting, so a count that throws is tried again only after CountInterval rather than by every
+			// reader
+			local[id] = new KeyValuePair<float, CityLedger>(Time.time, counted.Value);
 			CityLedger ledger = VillageLife.CountLedger(village, anchor ?? counted.Value);
 			local[id] = new KeyValuePair<float, CityLedger>(Time.time, ledger);
 			return(ledger);
