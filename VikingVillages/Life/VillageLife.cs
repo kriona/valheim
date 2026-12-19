@@ -1860,6 +1860,11 @@ namespace VikingVillages
 		private bool inBed;
 
 		/// <summary>
+		/// Where the viking stood as it lay down in its bed, so it gets up on that side of the bed (see BedSideSpot)
+		/// </summary>
+		private Vector3 bedFrom;
+
+		/// <summary>
 		/// The enemy the viking is defending someone from or that hurt it, and until when it chases it past its leash
 		/// </summary>
 		private Character grudge;

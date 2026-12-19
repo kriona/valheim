@@ -65,5 +65,22 @@ namespace VikingVillages.Tests
 			float reach = new Vector2(points[0].x, points[0].z).magnitude;
 			Assert.Equal(1.15f / toward.x + BedSides.Out, reach, 3);
 		}
+
+		/// <summary>
+		/// Checks that feet on the bed's floor, a little above it or below it are on the floor, and feet up on the bed's
+		/// top, 0.38m above it, aren't
+		/// </summary>
+		/// <param name="feet">How high the feet are</param>
+		/// <param name="onFloor">Whether they're on the floor</param>
+		[Theory]
+		[InlineData(73.9f, true)]
+		[InlineData(74.0f, true)]
+		[InlineData(73.0f, true)]
+		[InlineData(74.28f, false)]
+		[InlineData(74.3f, false)]
+		public void FeetOnTheFloor(float feet, bool onFloor)
+		{
+			Assert.Equal(onFloor, BedSides.OnFloor(feet, 73.9f));
+		}
 	}
 }

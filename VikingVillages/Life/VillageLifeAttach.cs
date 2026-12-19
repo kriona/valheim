@@ -31,6 +31,7 @@ namespace VikingVillages
 			Detach();
 			attachPoint = point;
 			inBed = (piece.GetComponent<Bed>() != null);
+			bedFrom = transform.position;
 			attachColliders = piece.GetComponentsInChildren<Collider>();
 			foreach (Collider collider in attachColliders)
 			{
@@ -42,8 +43,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the viking off the bed or chair it's on - beside a chair when there's room (see ChairStand), and otherwise
-		/// a little above where it was
+		/// Gets the viking off the bed or chair it's on - onto the floor beside a bed (see BedSideSpot) or beside a chair
+		/// (see ChairStand) when there's room, and otherwise a little above where it was
 		/// </summary>
 		private void Detach()
 		{
@@ -51,12 +52,73 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (inBed && BedSideSpot(out Vector3 bedSide))
+			{
+				TestLog.Count("Getting out of bed, by where the viking stands", "beside the bed");
+				DetachTo(bedSide);
+				return;
+			}
+			if (inBed)
+			{
+				TestLog.Count("Getting out of bed, by where the viking stands", "on the bed, with no room beside it");
+			}
 			if (!inBed && ChairStand.IsChair(attachPoint) && ChairStand.FindSpot(attachPoint, humanoid.m_collider, out Vector3 beside))
 			{
 				DetachTo(beside);
 				return;
 			}
 			DetachTo((attachPoint != null) ? attachPoint.position + Vector3.up * 0.5f : transform.position);
+		}
+
+		/// <summary>
+		/// Finds where the viking getting out of its bed stands - on the floor the bed stands on, at one of the points
+		/// beside its solid colliders' bounds (see BedSides.Points), the side it lay down from first (see bedFrom), with
+		/// room for its body (see ChairStand.StandsAt) and in sight of the bed's middle, so it never stands past a wall
+		/// the bed is against
+		/// </summary>
+		/// <param name="spot">Set to where its feet go</param>
+		/// <returns>False when the bed is gone or no side has room</returns>
+		private bool BedSideSpot(out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			Bed bed = ((attachPoint != null) ? attachPoint.GetComponentInParent<Bed>() : null);
+			if (bed == null || attachColliders == null)
+			{
+				return(false);
+			}
+			bool any = false;
+			Bounds bounds = new Bounds(bed.transform.position, Vector3.zero);
+			foreach (Collider collider in attachColliders)
+			{
+				if (collider == null || collider.isTrigger || !collider.enabled)
+				{
+					continue;
+				}
+				if (!any)
+				{
+					bounds = collider.bounds;
+					any = true;
+				}
+				else
+				{
+					bounds.Encapsulate(collider.bounds);
+				}
+			}
+			if (!any)
+			{
+				return(false);
+			}
+			float floor = bed.transform.position.y;
+			Vector3 middle = new Vector3(bounds.center.x, floor, bounds.center.z);
+			foreach (Vector3 point in BedSides.Points(bounds.center, bounds.extents, floor, bedFrom))
+			{
+				if (ChairStand.StandsAt(point, floor, humanoid.m_collider, out spot) && VikingDoors.InSight(middle, spot, null))
+				{
+					return(true);
+				}
+			}
+			spot = Vector3.zero;
+			return(false);
 		}
 
 		/// <summary>

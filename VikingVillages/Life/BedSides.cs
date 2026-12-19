@@ -16,6 +16,23 @@ namespace VikingVillages
 		internal const float Out = 0.6f;
 
 		/// <summary>
+		/// How far above the floor a bed stands on a viking's feet can be and still be on that floor, in meters - less
+		/// than a bed's top, which stands 0.38m above it
+		/// </summary>
+		internal const float FloorRise = 0.2f;
+
+		/// <summary>
+		/// Checks whether a viking's feet stand on the floor a bed stands on, rather than up on the bed's top
+		/// </summary>
+		/// <param name="feet">How high its feet are</param>
+		/// <param name="floor">How high the floor the bed stands on is</param>
+		/// <returns>True when they're on the floor</returns>
+		internal static bool OnFloor(float feet, float floor)
+		{
+			return(feet - floor <= FloorRise);
+		}
+
+		/// <summary>
 		/// Works out the points beside a bed, at its floor's height - the one on the side facing the viking first, then
 		/// the middle of each side of its bounds
 		/// </summary>

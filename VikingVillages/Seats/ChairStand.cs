@@ -104,11 +104,6 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (floorMask == 0)
-			{
-				floorMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
-				roomMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
-			}
 			Vector3 right = Vector3.ProjectOnPlane(seat.right, Vector3.up).normalized;
 			Vector3 forward = Vector3.ProjectOnPlane(seat.forward, Vector3.up).normalized;
 			if (right.sqrMagnitude < 0.5f || forward.sqrMagnitude < 0.5f)
@@ -117,19 +112,46 @@ namespace VikingVillages
 			}
 			foreach (Vector3 candidate in Spots(seat.position, right, forward))
 			{
-				Vector3 from = candidate + Vector3.up * FloorLookAbove;
-				if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, FloorLookAbove + FloorDeepest, floorMask, QueryTriggerInteraction.Ignore))
+				if (StandsAt(candidate, seat.position.y, body, out spot))
 				{
-					continue;
+					return(true);
 				}
-				if (!FloorFits(seat.position.y, hit.point.y) || !HasRoom(hit.point, body))
-				{
-					continue;
-				}
-				spot = hit.point;
-				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether someone getting up can stand at a spot - on a floor under it that fits (see FloorFits) with room
+		/// for their body - the way they stand beside a chair, and beside a bed (see VillageLife.BedSideSpot)
+		/// </summary>
+		/// <param name="candidate">The spot, about level with the floor they get up onto</param>
+		/// <param name="heldHeight">How high they're held where they sit or lie, at their feet, or the floor's height</param>
+		/// <param name="body">Their body's collider</param>
+		/// <param name="spot">Set to where their feet go</param>
+		/// <returns>False when the spot has no such floor or no room</returns>
+		public static bool StandsAt(Vector3 candidate, float heldHeight, CapsuleCollider body, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			if (body == null)
+			{
+				return(false);
+			}
+			if (floorMask == 0)
+			{
+				floorMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+				roomMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+			}
+			Vector3 from = candidate + Vector3.up * FloorLookAbove;
+			if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, FloorLookAbove + FloorDeepest, floorMask, QueryTriggerInteraction.Ignore))
+			{
+				return(false);
+			}
+			if (!FloorFits(heldHeight, hit.point.y) || !HasRoom(hit.point, body))
+			{
+				return(false);
+			}
+			spot = hit.point;
+			return(true);
 		}
 
 		/// <summary>
