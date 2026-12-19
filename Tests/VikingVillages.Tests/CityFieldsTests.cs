@@ -157,6 +157,114 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes two fields of different crops, for the tests of a city's spots by quarter
+		/// </summary>
+		/// <returns>The fields</returns>
+		private static List<CityFarms.FieldRecord> TwoFields()
+		{
+			return(new List<CityFarms.FieldRecord>
+			{
+				new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = 90f, Crop = "Onion", Columns = 4, Rows = 10, Spacing = 1.5f },
+				new CityFarms.FieldRecord { Center = new Vector3(-40f, 22f, 10f), Yaw = 30f, Crop = "Barley", Columns = 5, Rows = 8, Spacing = 1f }
+			});
+		}
+
+		/// <summary>
+		/// Checks that a city's spots by quarter are each field's spots in that quarter, a field at a time, with seeds
+		/// only for a crop grown from seeds
+		/// </summary>
+		[Fact]
+		public void ListsSpotsByQuarter()
+		{
+			List<CityFarms.FieldRecord> fields = TwoFields();
+			List<FarmPlots.Spot>[] byQuarter = CityFields.SpotsByQuarter(fields, (string crop) => crop == "Onion");
+			Assert.Equal(CityFields.Quarters, byQuarter.Length);
+			for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
+			{
+				List<FarmPlots.Spot> expected = CityFields.PlantSpots(fields[0], quarter, true);
+				expected.AddRange(CityFields.PlantSpots(fields[1], quarter, false));
+				Assert.Equal(expected, byQuarter[quarter]);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a look through a city's spots takes today's quarter first, then each other quarter once
+		/// </summary>
+		[Fact]
+		public void ScansTodaysQuarterFirst()
+		{
+			for (int ready = 0; ready < CityFields.Quarters; ready++)
+			{
+				List<int> order = new List<int>();
+				for (int step = 0; step < CityFields.Quarters; step++)
+				{
+					order.Add(CityFields.ScanQuarter(step, ready));
+				}
+				Assert.Equal(ready, order[0]);
+				order.Sort();
+				Assert.Equal(new List<int> { 0, 1, 2, 3 }, order);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a look through a city's spots goes through each spot once over its steps, today's quarter first
+		/// and noted as today's, never more spots in a step than it's given, and the other quarters only when it takes
+		/// them in
+		/// </summary>
+		/// <param name="others">Whether the look takes in the quarters outside today's</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void StepsThroughSpots(bool others)
+		{
+			List<FarmPlots.Spot>[] byQuarter = CityFields.SpotsByQuarter(TwoFields(), (string crop) => false);
+			int ready = 2;
+			CityFields.ScanCursor cursor = new CityFields.ScanCursor();
+			List<FarmPlots.Spot> seen = new List<FarmPlots.Spot>();
+			int todayCount = 0;
+			bool done = false;
+			int steps = 0;
+			while (!done)
+			{
+				int before = seen.Count;
+				done = CityFields.StepScan(byQuarter, ready, others, cursor, 7, (FarmPlots.Spot spot, bool today) =>
+				{
+					if (today)
+					{
+						Assert.Equal(todayCount, seen.Count);
+						todayCount++;
+					}
+					seen.Add(spot);
+				});
+				Assert.True(seen.Count - before <= 7);
+				steps++;
+				Assert.True(steps < 1000);
+			}
+			Assert.Equal(byQuarter[ready], seen.GetRange(0, todayCount));
+			List<FarmPlots.Spot> expected = new List<FarmPlots.Spot>(byQuarter[ready]);
+			if (others)
+			{
+				for (int step = 1; step < CityFields.Quarters; step++)
+				{
+					expected.AddRange(byQuarter[CityFields.ScanQuarter(step, ready)]);
+				}
+			}
+			Assert.Equal(expected, seen);
+		}
+
+		/// <summary>
+		/// Checks that a look given room for every spot goes through them all in one step
+		/// </summary>
+		[Fact]
+		public void StepsThroughAllAtOnce()
+		{
+			List<FarmPlots.Spot>[] byQuarter = CityFields.SpotsByQuarter(TwoFields(), (string crop) => false);
+			int count = 0;
+			Assert.True(CityFields.StepScan(byQuarter, 0, true, new CityFields.ScanCursor(), int.MaxValue, (FarmPlots.Spot spot, bool today) => count++));
+			Assert.Equal(4 * 10 + 5 * 8, count);
+		}
+
+		/// <summary>
 		/// Checks that a spot counts as empty with no crop within reach of it, seen from above
 		/// </summary>
 		[Fact]

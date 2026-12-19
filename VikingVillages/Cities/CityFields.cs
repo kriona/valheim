@@ -236,6 +236,126 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists a city's spots by quarter as the vikings plant them (see PlantSpots) - each quarter's spots of every
+		/// field, a field at a time
+		/// </summary>
+		/// <param name="cityFields">The city's fields</param>
+		/// <param name="seeds">Checks whether a crop, by its name, is grown from seeds</param>
+		/// <returns>The spots, by quarter</returns>
+		internal static List<FarmPlots.Spot>[] SpotsByQuarter(List<CityFarms.FieldRecord> cityFields, System.Func<string, bool> seeds)
+		{
+			List<FarmPlots.Spot>[] byQuarter = new List<FarmPlots.Spot>[Quarters];
+			for (int quarter = 0; quarter < Quarters; quarter++)
+			{
+				byQuarter[quarter] = new List<FarmPlots.Spot>();
+				foreach (CityFarms.FieldRecord field in cityFields)
+				{
+					byQuarter[quarter].AddRange(PlantSpots(field, quarter, seeds(field.Crop)));
+				}
+			}
+			return(byQuarter);
+		}
+
+		/// <summary>
+		/// Each city's spots by quarter (see SpotsByQuarter), worked out once, by its anchor's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, List<FarmPlots.Spot>[]> quarterSpots = new Dictionary<ZDOID, List<FarmPlots.Spot>[]>();
+
+		/// <summary>
+		/// Gets a city's spots by quarter as the vikings plant them (see SpotsByQuarter), worked out once its fields are
+		/// noted on its anchor - callers only read them
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The spots, by quarter, or null for a village that isn't a city or a city whose fields aren't noted
+		/// yet</returns>
+		internal static List<FarmPlots.Spot>[] QuarterSpots(Village village)
+		{
+			List<CityFarms.FieldRecord> cityFields = Fields(village);
+			if (cityFields.Count == 0)
+			{
+				return(null);
+			}
+			if (!quarterSpots.TryGetValue(village.Zdo.m_uid, out List<FarmPlots.Spot>[] known))
+			{
+				known = SpotsByQuarter(cityFields, GrownFromSeeds);
+				quarterSpots[village.Zdo.m_uid] = known;
+			}
+			return(known);
+		}
+
+		/// <summary>
+		/// Checks whether a crop is grown from seeds, with a seed sapling of its own
+		/// </summary>
+		/// <param name="crop">The crop's name, like "Onion"</param>
+		/// <returns>True when it is</returns>
+		private static bool GrownFromSeeds(string crop)
+		{
+			Crops.Crop found = Crops.Find(crop);
+			return(found != null && found.SeedSapling != null);
+		}
+
+		/// <summary>
+		/// Where a look through a city's spots has got to (see StepScan) - the quarter it's on, counted in the order
+		/// they're looked at, and the spot in that quarter
+		/// </summary>
+		internal class ScanCursor
+		{
+			public int Step;
+			public int Index;
+		}
+
+		/// <summary>
+		/// Works out which quarter a look through a city's spots takes in its turn - today's first, then the others in
+		/// order
+		/// </summary>
+		/// <param name="step">The turn, from 0</param>
+		/// <param name="ready">Today's ready quarter</param>
+		/// <returns>The quarter</returns>
+		internal static int ScanQuarter(int step, int ready)
+		{
+			if (step == 0)
+			{
+				return(ready);
+			}
+			int quarter = step - 1;
+			return((quarter >= ready) ? quarter + 1 : quarter);
+		}
+
+		/// <summary>
+		/// Goes on through a city's spots from where a look has got to, up to some spots - today's quarter first, then
+		/// the other quarters when they're looked at too (see ScanQuarter)
+		/// </summary>
+		/// <param name="byQuarter">The spots, by quarter (see SpotsByQuarter)</param>
+		/// <param name="ready">Today's ready quarter</param>
+		/// <param name="others">Whether the other quarters are looked at too</param>
+		/// <param name="cursor">Where the look has got to, moved on</param>
+		/// <param name="most">How many spots to go through at most</param>
+		/// <param name="visit">Called with each spot and whether it's in today's quarter</param>
+		/// <returns>True once every spot has been gone through</returns>
+		internal static bool StepScan(List<FarmPlots.Spot>[] byQuarter, int ready, bool others, ScanCursor cursor, int most, System.Action<FarmPlots.Spot, bool> visit)
+		{
+			int steps = (others ? Quarters : 1);
+			int left = most;
+			while (cursor.Step < steps)
+			{
+				List<FarmPlots.Spot> spots = byQuarter[ScanQuarter(cursor.Step, ready)];
+				while (cursor.Index < spots.Count)
+				{
+					if (left <= 0)
+					{
+						return(false);
+					}
+					visit(spots[cursor.Index], cursor.Step == 0);
+					cursor.Index++;
+					left--;
+				}
+				cursor.Step++;
+				cursor.Index = 0;
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Finds the spot of a field a point stands on, as PlantSpots lists it - the nearest to it, for a crop standing on
 		/// one, say
 		/// </summary>
@@ -412,11 +532,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the cities' fields as the world is left
+		/// Forgets the cities' fields and their spots as the world is left
 		/// </summary>
 		internal static void Forget()
 		{
 			fields.Clear();
+			quarterSpots.Clear();
 		}
 	}
 }

@@ -162,9 +162,9 @@ namespace VikingVillages
 		/// What was last seen of a village's fields - whether it has any to work, its plots (none in a city, whose fields
 		/// are its own, see CityFields), the spots with nothing growing or something growing on ground that isn't tilled,
 		/// which won't grow until it is - in a city, those of today's quarter - how many of each thing it holds back to
-		/// plant them with (see FieldHeld), and when it was looked at, by Time.time. In a city, also today's quarter, the
-		/// spots like that outside it, which are planted after today's (see PlantsAnyQuarter), and when those were looked
-		/// at, by Time.time
+		/// plant them with (see FieldHeld), and when the look at it started, by Time.time. In a city, also today's
+		/// quarter, the spots like that outside it, which are planted after today's (see PlantsAnyQuarter), and when the
+		/// look at those started, by Time.time
 		/// </summary>
 		private class FieldLook
 		{
@@ -189,7 +189,41 @@ namespace VikingVillages
 		private const float OtherLookInterval = 60f;
 
 		/// <summary>
-		/// Looks at a village's fields, or gets what was seen of them in the last FieldLookInterval seconds
+		/// How many of a city's spots a look at its fields goes through in a frame (see LookAtCityFields)
+		/// </summary>
+		private const int ScanSpotsPerFrame = 150;
+
+		/// <summary>
+		/// A look at a city's fields under way, spread over frames (see LookAtCityFields) - what's seen so far, whether
+		/// it takes in the quarters outside today's, where it has got to, what notes each spot it goes through, and the
+		/// frame it last went on in
+		/// </summary>
+		private class FieldScan
+		{
+			public FieldLook Look;
+			public bool Others;
+			public CityFields.ScanCursor Cursor = new CityFields.ScanCursor();
+			public System.Action<FarmPlots.Spot, bool> Visit;
+			public int Frame = -1;
+		}
+
+		/// <summary>
+		/// The looks at each city's fields under way, by its anchor's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, FieldScan> fieldScans = new Dictionary<ZDOID, FieldScan>();
+
+		/// <summary>
+		/// Starts what's seen of a village's fields, with nothing seen yet
+		/// </summary>
+		/// <returns>What's seen</returns>
+		private static FieldLook NewLook()
+		{
+			return(new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>(), Other = new List<FarmPlots.Spot>(), OtherAt = -1f });
+		}
+
+		/// <summary>
+		/// Looks at a village's fields, or gets what was seen of them in the last FieldLookInterval seconds - a city's
+		/// over several frames, giving what was seen before until the new look is done (see LookAtCityFields)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What was seen</returns>
@@ -199,118 +233,137 @@ namespace VikingVillages
 			{
 				return(known);
 			}
-			long start = PerfLog.Start();
-			FieldLook look = new FieldLook { At = Time.time, Plots = new List<FarmPlots.Plot>(), Empty = new List<FarmPlots.Spot>(), Held = new Dictionary<string, int>(), Other = new List<FarmPlots.Spot>(), OtherAt = -1f };
 			if (village.IsCity())
 			{
-				LookAtCityFields(village, look, known);
-				PerfLog.End(PerfLog.FindGroup, "fields: look at a city's", start);
+				return(LookAtCityFields(village, known));
 			}
-			else
+			long start = PerfLog.Start();
+			FieldLook look = NewLook();
+			look.Plots = FarmPlots.Of(village.Zdo);
+			look.Any = (look.Plots.Count > 0);
+			foreach (FarmPlots.Plot plot in look.Plots)
 			{
-				look.Plots = FarmPlots.Of(village.Zdo);
-				look.Any = (look.Plots.Count > 0);
-				foreach (FarmPlots.Plot plot in look.Plots)
+				bool loaded = ZoneSystem.instance.IsZoneLoaded(plot.Center);
+				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 				{
-					bool loaded = ZoneSystem.instance.IsZoneLoaded(plot.Center);
-					foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
-					{
-						LookAtSpot(look, spot, loaded);
-					}
+					LookAtSpot(look, spot, loaded);
 				}
-				PerfLog.End(PerfLog.FindGroup, "fields: look at a village's", start);
 			}
+			PerfLog.End(PerfLog.FindGroup, "fields: look at a village's", start);
 			fieldLooks[village.Zdo.m_uid] = look;
 			return(look);
 		}
 
 		/// <summary>
 		/// Looks at the quarter of a city's fields that's ready today (see CityFields), and every OtherLookInterval
-		/// seconds at the other quarters too, for spots with nothing growing (see LookAtOtherQuarters) - and holds back
-		/// what the spots that need planting take, in every quarter, so only what's left to plant is kept from the meals
+		/// seconds at the other quarters too, for spots with nothing growing - one left empty while no one was near, or
+		/// barley harvested beside today's quarter while the city was low on food - and holds back what the spots that
+		/// need planting take, in every quarter, so only what's left to plant is kept from the meals. The look goes
+		/// through ScanSpotsPerFrame spots a frame, today's quarter first, giving what was seen before until it's done,
+		/// so a city's many spots don't all take their time in one frame - all at once when nothing was seen before
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="look">What's seen, added to</param>
 		/// <param name="known">What was seen of its fields before, or null</param>
-		private static void LookAtCityFields(Village village, FieldLook look, FieldLook known)
+		/// <returns>What was seen</returns>
+		private static FieldLook LookAtCityFields(Village village, FieldLook known)
 		{
-			List<CityFarms.FieldRecord> fields = CityFields.Fields(village);
+			ZDOID id = village.Zdo.m_uid;
 			int ready = CityFields.ReadyToday(village);
-			look.Any = (fields.Count > 0 && ready >= 0);
-			if (!look.Any)
+			List<FarmPlots.Spot>[] spots = CityFields.QuarterSpots(village);
+			if (spots == null || ready < 0)
 			{
-				return;
+				fieldScans.Remove(id);
+				FieldLook none = NewLook();
+				fieldLooks[id] = none;
+				return(none);
 			}
-			foreach (CityFarms.FieldRecord field in fields)
+			// A look started on another day starts over, since today's quarter comes first
+			if (!fieldScans.TryGetValue(id, out FieldScan scan) || scan.Look.Ready != ready)
 			{
-				Crops.Crop crop = Crops.Find(field.Crop);
-				foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, ready, crop != null && crop.SeedSapling != null))
-				{
-					LookAtSpot(look, spot, ZoneSystem.instance.IsZoneLoaded(spot.Position), false);
-				}
+				scan = StartScan(known, ready);
+				fieldScans[id] = scan;
 			}
+			else if (known != null && scan.Frame == Time.frameCount)
+			{
+				return(known);
+			}
+			long start = PerfLog.Start();
+			scan.Frame = Time.frameCount;
+			bool done = CityFields.StepScan(spots, ready, scan.Others, scan.Cursor, ((known == null) ? int.MaxValue : ScanSpotsPerFrame), scan.Visit);
+			if (done)
+			{
+				fieldScans.Remove(id);
+				CountHeld(scan.Look.Held, scan.Look.Empty, growthOfCrop);
+				CountHeld(scan.Look.Held, scan.Look.Other, growthOfCrop);
+				fieldLooks[id] = scan.Look;
+			}
+			PerfLog.End(PerfLog.FindGroup, "fields: look at a city's", start);
+			return(done ? scan.Look : known);
+		}
+
+		/// <summary>
+		/// Starts a look at a city's fields - taking in the quarters outside today's when they were last looked at
+		/// OtherLookInterval seconds ago or more, or on another day, and otherwise keeping what was seen of them
+		/// </summary>
+		/// <param name="known">What was seen of its fields before, or null</param>
+		/// <param name="ready">Today's ready quarter</param>
+		/// <returns>The look</returns>
+		private static FieldScan StartScan(FieldLook known, int ready)
+		{
+			FieldLook look = NewLook();
+			look.Any = true;
 			look.Ready = ready;
-			if (known != null && known.OtherAt >= 0f && known.Ready == ready && Time.time - known.OtherAt < OtherLookInterval)
+			bool others = (known == null || known.OtherAt < 0f || known.Ready != ready || Time.time - known.OtherAt >= OtherLookInterval);
+			if (others)
+			{
+				look.OtherAt = Time.time;
+			}
+			else
 			{
 				look.Other = known.Other;
 				look.OtherAt = known.OtherAt;
 			}
-			else
-			{
-				LookAtOtherQuarters(fields, ready, look);
-			}
-			CountHeld(look.Held, look.Empty, growthOfCrop);
-			CountHeld(look.Held, look.Other, growthOfCrop);
+			return(new FieldScan { Look = look, Others = others, Visit = (FarmPlots.Spot spot, bool today) => LookAtCitySpot(look, spot, today) });
 		}
 
 		/// <summary>
-		/// Looks at a city's fields outside today's quarter for loaded spots with nothing growing, or something growing on
-		/// ground that isn't tilled - one left empty while no one was near, or barley harvested beside today's quarter
-		/// while the city was low on food
+		/// Notes a spot of a city's fields as one to plant when its ground is loaded and it needs planting (see
+		/// NeedsPlanting) - with today's quarter's, or with those outside it
 		/// </summary>
-		/// <param name="fields">The city's fields</param>
-		/// <param name="ready">Today's ready quarter</param>
 		/// <param name="look">What's seen, added to</param>
-		private static void LookAtOtherQuarters(List<CityFarms.FieldRecord> fields, int ready, FieldLook look)
+		/// <param name="spot">The spot</param>
+		/// <param name="today">Whether it's in today's quarter</param>
+		private static void LookAtCitySpot(FieldLook look, FarmPlots.Spot spot, bool today)
 		{
-			foreach (CityFarms.FieldRecord field in fields)
+			if (ZoneSystem.instance.IsZoneLoaded(spot.Position) && NeedsPlanting(spot))
 			{
-				Crops.Crop crop = Crops.Find(field.Crop);
-				for (int quarter = 0; quarter < CityFields.Quarters; quarter++)
-				{
-					if (quarter == ready)
-					{
-						continue;
-					}
-					foreach (FarmPlots.Spot spot in CityFields.PlantSpots(field, quarter, crop != null && crop.SeedSapling != null))
-					{
-						if (ZoneSystem.instance.IsZoneLoaded(spot.Position) && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
-						{
-							look.Other.Add(spot);
-						}
-					}
-				}
+				(today ? look.Empty : look.Other).Add(spot);
 			}
-			look.OtherAt = Time.time;
 		}
 
 		/// <summary>
-		/// Notes the spot of the fields as one to plant when its ground is loaded and it has nothing growing, or something
-		/// growing on ground that isn't tilled, and what it's planted with toward what's held back for them when that's
-		/// counted for every spot
+		/// Checks whether a spot of the fields needs planting - nothing growing on it, or something growing on ground
+		/// that isn't tilled, which won't grow until it is
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it does</returns>
+		private static bool NeedsPlanting(FarmPlots.Spot spot)
+		{
+			return(!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position));
+		}
+
+		/// <summary>
+		/// Notes the spot of a village's fields as one to plant when its ground is loaded and it needs planting (see
+		/// NeedsPlanting), and what it's planted with toward what's held back for them
 		/// </summary>
 		/// <param name="look">What's seen, added to</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="loaded">Whether its ground is loaded</param>
-		/// <param name="holds">True to count what it's planted with toward what's held back</param>
-		private static void LookAtSpot(FieldLook look, FarmPlots.Spot spot, bool loaded, bool holds = true)
+		private static void LookAtSpot(FieldLook look, FarmPlots.Spot spot, bool loaded)
 		{
-			if (holds)
-			{
-				string cost = PlantCost(spot, out int amount);
-				AddHeld(look.Held, cost, amount);
-			}
-			if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
+			string cost = PlantCost(spot, out int amount);
+			AddHeld(look.Held, cost, amount);
+			if (loaded && NeedsPlanting(spot))
 			{
 				look.Empty.Add(spot);
 			}
