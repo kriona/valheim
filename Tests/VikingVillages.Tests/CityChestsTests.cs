@@ -245,6 +245,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Bakery's misc chest keeps lox meat for the Baker's pies, short by what it's missing of
+		/// BakeryLoxMeat, stocked from the Cookhouse's lox meat chest and never from the Farmhouse's, which only passes it
+		/// through - and that no cook takes it from the Bakery
+		/// </summary>
+		[Fact]
+		public void StocksBakeryLoxMeat()
+		{
+			CityChests.Kept[] misc = CityChests.RoleFrom("Bakery:5");
+			Assert.Equal(CityChests.BakeryLoxMeat, CityChests.CountShort(misc, CityFood.LoxMeat, 0));
+			Assert.Equal(CityChests.BakeryLoxMeat - 15, CityChests.CountShort(misc, CityFood.LoxMeat, 15));
+			Assert.Equal(0, CityChests.CountShort(misc, CityFood.LoxMeat, CityChests.BakeryLoxMeat + 5));
+			Assert.True(CityChests.KeepsCount(misc, CityFood.LoxMeat));
+			Assert.False(CityChests.Misplaced(misc, Item(CityFood.LoxMeat)));
+			CityChests.Kept[] cookhouse = CityChests.RoleFrom("Cookhouse:2");
+			Assert.Equal(0, CityChests.CountShort(cookhouse, CityFood.LoxMeat, 0));
+			Assert.False(CityChests.KeepsCount(cookhouse, CityFood.LoxMeat));
+			Assert.True(CityChests.StoreOf(cookhouse, CityFood.LoxMeat));
+			Assert.False(CityChests.StoreOf(misc, CityFood.LoxMeat));
+			Assert.False(CityChests.StoreOf(CityChests.RoleFrom(CityDesigns.FarmhouseName + ":9"), CityFood.LoxMeat));
+		}
+
+		/// <summary>
 		/// Checks that the overflow chests keep the resources only as overflow, and a bad role name has no role
 		/// </summary>
 		[Fact]

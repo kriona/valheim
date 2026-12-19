@@ -213,6 +213,13 @@ namespace VikingVillages
 		internal const int BakeWaitSlots = 10;
 
 		/// <summary>
+		/// The lox meat the Bakery's misc chest keeps for the Baker's lox meat pies - two batches of 10 pies at 2 lox meat
+		/// each - which the Maintenance Worker brings over from the Cookhouse (see VillageLife.FindStockWork) and the
+		/// Chef leaves alone
+		/// </summary>
+		internal const int BakeryLoxMeat = 40;
+
+		/// <summary>
 		/// The Storage Hall's resources, each with a chest of its own and kept past it in the overflow chests
 		/// </summary>
 		private static readonly string[] Resources = { "Wood", "Stone", "Feathers", "Resin", "FineWood", "RoundLog" };
@@ -231,7 +238,7 @@ namespace VikingVillages
 					All("Bread"),
 					// The dough and unbaked pies waiting for the ovens, kept beside the wood, which fills only 4 of the slots
 					new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S("LoxPieUncooked", BakeWaitSlots) },
-					Misc()
+					Misc(N(CityFood.LoxMeat, BakeryLoxMeat))
 				}
 			},
 			{
@@ -595,6 +602,43 @@ namespace VikingVillages
 				}
 			}
 			return(0);
+		}
+
+		/// <summary>
+		/// Works out how much of an item a chest keeping a set count of it, like the Bakery's lox meat, is short of
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="held">How much of it the chest holds</param>
+		/// <returns>How much more it keeps, or 0 for a chest that's full or doesn't keep a count of it</returns>
+		internal static int CountShort(Kept[] keeps, string item, int held)
+		{
+			Kept kept = System.Array.Find(keeps, (Kept each) => each.Item == item && each.Count > 0);
+			return((kept != null) ? Mathf.Max(0, kept.Count - held) : 0);
+		}
+
+		/// <summary>
+		/// Checks whether a chest keeps a set count of an item for its building's own use, like the Bakery's lox meat for
+		/// the Baker's pies, which no cook takes to cook
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsCount(Kept[] keeps, string item)
+		{
+			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == item && kept.Count > 0));
+		}
+
+		/// <summary>
+		/// Checks whether a chest is one a chest keeping a set count of an item is stocked from - keeping the item by its
+		/// share for good, like the Cookhouse's lox meat chest, rather than only on its way through
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool StoreOf(Kept[] keeps, string item)
+		{
+			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == item && kept.Count == 0 && !kept.Passing));
 		}
 
 		/// <summary>

@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds a city chest for the Maintenance Worker to carry something out of - wood for a shop's wood chest below
-		/// the most it keeps, fetched from the Storage Hall, or something in a chest it doesn't belong in, or only passes
+		/// the most it keeps, fetched from the Storage Hall, then lox meat for the Bakery's chest of it below the count it
+		/// keeps, fetched from the Cookhouse (see FindStockWork), or something in a chest it doesn't belong in, or only passes
 		/// through, carried to the nearest chest that keeps it with room for it (see CityChests), leaving the livestock's
 		/// drops in the Farmhouse's chests to the Farmers (see IsFarmDrop). Something whose chest is full stays where it is
 		/// until there's room
@@ -38,6 +39,11 @@ namespace VikingVillages
 			if (wood != null || urgentOnly)
 			{
 				return(wood);
+			}
+			Job lox = FindStockWork(roled, CityFood.LoxMeat);
+			if (lox != null)
+			{
+				return(lox);
 			}
 			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
 			{
@@ -158,6 +164,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds an item for a chest keeping a set count of it short of that count - the Bakery's lox meat for the Baker's
+		/// pies - the emptiest first, from the nearest chest that keeps it for good and holds some (see
+		/// CityChests.StoreOf), like the Cookhouse's lox meat chest
+		/// </summary>
+		/// <param name="roled">The city's chests with roles the viking may use</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The job, or null when every such chest has its count or no chest has any to spare</returns>
+		private Job FindStockWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, string item)
+		{
+			Container emptiest = null;
+			int emptiestHeld = int.MaxValue;
+			int wanted = 0;
+			foreach (KeyValuePair<Container, CityChests.Kept[]> chest in roled)
+			{
+				int held = CityChests.Held(chest.Key, item);
+				int shortBy = CityChests.CountShort(chest.Value, item, held);
+				if (shortBy > 0 && held < emptiestHeld && !ClaimedByOther(chest.Key.m_nview.GetZDO().m_uid))
+				{
+					emptiest = chest.Key;
+					emptiestHeld = held;
+					wanted = shortBy;
+				}
+			}
+			if (emptiest == null)
+			{
+				return(null);
+			}
+			Container store = Nearest(roled.FindAll((KeyValuePair<Container, CityChests.Kept[]> chest) => CityChests.StoreOf(chest.Value, item) && CityChests.Held(chest.Key, item) > 0).ConvertAll((KeyValuePair<Container, CityChests.Kept[]> chest) => chest.Key));
+			if (store == null || !ClaimWork(emptiest.m_nview.GetZDO().m_uid))
+			{
+				return(null);
+			}
+			return(new SortChestsJob(this, store, emptiest, item, wanted, ChestRun.Stock));
+		}
+
+		/// <summary>
 		/// Finds the chest a misplaced item goes to - the nearest other chest with a role that keeps it for good, rather
 		/// than only on its way, and has room for some of it
 		/// </summary>
@@ -197,6 +239,7 @@ namespace VikingVillages
 		{
 			Sort,
 			ShopWood,
+			Stock,
 			Fetch,
 			FarmDrops
 		}
@@ -218,7 +261,7 @@ namespace VikingVillages
 			private float actAt = -1f;
 
 			/// <summary>
-			/// Makes the job, with the chest it takes from, or for wood the shop's chest, already claimed
+			/// Makes the job, with the chest it takes from, or for stocking a chest that chest, already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="source">The chest it takes from</param>
@@ -314,6 +357,8 @@ namespace VikingVillages
 			{
 				case ChestRun.ShopWood:
 					return("Stocking a shop's wood");
+				case ChestRun.Stock:
+					return("Stocking a shop's ingredients");
 				case ChestRun.Fetch:
 					return("Fetching from the farm");
 				case ChestRun.FarmDrops:

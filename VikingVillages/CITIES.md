@@ -412,7 +412,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
   - 1 chest of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood, and 10 stacks each of the bread dough and unbaked lox meat pies waiting for the ovens - starts with 50 wood
-  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
+  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and 40 lox meat for the pies, which the Maintenance Worker brings over from the Cookhouse and the Chef leaves alone - starts with the 40 lox meat
 
 ### Brewer
 
@@ -505,6 +505,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
 - ✅**Bring In the Flour** ([Bring In the Flour](JOBS.md#bring-in-the-flour) in JOBS.md) - once the fires, lights and repairs are seen to, empties the windmill with the most flour, at least half a windmill, and carries its flour to the Bakery's flour chest, so the Baker's flour doesn't wait on the Baker
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
 - Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
+- ✅Keeps 40 lox meat in the Bakery's misc chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
 - Fuels the lights, going into people's homes to fuel theirs too - the only Viking whose work takes them up into another Viking's upstairs (see [Homes and Beds](#homes-and-beds)). Coal comes from the Smith. The resin candles in the buildings get resin, which the game doesn't let you give one without Torch Chores' Refill Candles setting. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there but the candles, which Torch Chores fills only with that setting on
 - Neither the Vikings nor Torch Chores ever fuel a light or fire with fine wood or core wood. The game's fires only burn plain wood, and the Vikings already keep both for the recipes that ask for them, so this holds as long as a fire from another mod doesn't take them
 - Storage Hall chests:

@@ -196,12 +196,12 @@ The Baker keeps the Chef's hours.
 Its chores, in order:
 1. **Deliver**, the same as the Chef
 2. **Cook** at the oven: dough or unbaked pies from a usable chest, while the oven is lit
-3. **A side meal** while the oven bakes: bread dough from chests within 12m of the oven. In practice that's Bakery:1's flour
+3. **A side meal** while the oven bakes: bread dough or unbaked pies from chests within 12m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
 4. **The flour run**, when flour is under 10
-5. **A meal** from any usable chest. This is the only way it makes lox meat pies, since the lox meat is in the Cookhouse about 50m away
+5. **A meal** from any usable chest, which can reach the Cookhouse's lox meat about 50m away
 6. **The mill chore**, which also fuels the oven when it's at half or less
 
-There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is whatever the Chef left in Cookhouse:2.
+There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is the 40 the Bakery's misc chest keeps (Bakery:5), which the Maintenance Worker stocks from Cookhouse:2 when sorting the chests (`FindStockWork`, `Life\Jobs\VillageLifeSortChestsJob.cs:174`). The Chef never takes it to cook (`RawIn`, `Life\VillageLifeFood.cs:271`). Past those 40, it's whatever the Chef left in Cookhouse:2.
 
 ## Hunters
 
@@ -333,7 +333,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 ### Lox Meat
 
-13. **The Baker can't reach lox meat.** The rule: the Baker gets lox meat from the Chef and makes pies 10 at a time. No Bakery chest keeps lox meat, the Baker's side meal only uses chests within 12m of the oven, and the Baker has no fetch. Its only way is a meal from any chest, after the oven work ends, which bread keeps going all day. The Chef's cooking takes all but 2 lox meat, one pie's worth (`VillageLifeMealJob.cs:555-569`). Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
+13. **Fixed: the Baker couldn't reach lox meat.** Bakery:5 now keeps 40 lox meat, enough for two batches of 10 pies, and starts with it. The Maintenance Worker keeps it stocked from Cookhouse:2, and the Chef doesn't cook it (see [The Baker](#the-baker)). It's within 12m of the oven, so the Baker's side meal can make pies. What Plains-22 saw: the rule: the Baker gets lox meat from the Chef and makes pies 10 at a time. No Bakery chest keeps lox meat, the Baker's side meal only uses chests within 12m of the oven, and the Baker has no fetch. Its only way is a meal from any chest, after the oven work ends, which bread keeps going all day. The Chef's cooking takes all but 2 lox meat, one pie's worth (`VillageLifeMealJob.cs:555-569`). Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
 
 14. **Lox meat "needed" counts only raw meat.** The rule: with enough food that takes lox meat, the Hunters needn't hunt. The code counts raw lox meat in loaded chests against about 1,200 (`CityFood.cs:428-453`), ignoring cooked meat, pies and the food level. Hunting and slaughter stay on while the meals are full. They stop once 1,200 raw meat sits anywhere, even where the cooks don't reach it
 

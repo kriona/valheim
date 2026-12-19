@@ -260,7 +260,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds raw food in a chest that a cooking station cooks, of which the village's chests hold more than they hold
-		/// back for meals at the cauldron (see MealHeld) - in a city, only what the viking cooks there (see CityCooks)
+		/// back for meals at the cauldron (see MealHeld) - in a city, only what the viking cooks there (see CityCooks),
+		/// and none a chest keeps a set count of for its building, like the Bakery's lox meat for the Baker's pies (see
+		/// CityChests.KeepsCount)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="station">The station</param>
@@ -269,7 +271,8 @@ namespace VikingVillages
 		private ItemDrop.ItemData RawIn(Container chest, CookingStation station, List<Container> chests)
 		{
 			List<Container> city = (village.IsCity() ? chests : null);
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests) > 0 && CityCooks(station, item, city)));
+			CityChests.Kept[] keeps = ((city != null) ? CityChests.KeepsOf(chest) : null);
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && (keeps == null || !CityChests.KeepsCount(keeps, PrefabNames.Of(item.m_dropPrefab))) && SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests) > 0 && CityCooks(station, item, city)));
 		}
 
 		/// <summary>

@@ -204,7 +204,7 @@ namespace VikingVillages
 					new[] { F("LoxPie", OthersPCs, OthersNPCs) },
 					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
-					Misc()
+					WithHouseFood(N(CapPrefab, 2), N(TankardPrefab, 2), N(CityFood.LoxMeat, CityChests.BakeryLoxMeat))
 				}
 			},
 			{
