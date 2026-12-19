@@ -14,6 +14,8 @@ Each costs as much Yggdrasil wood as its wood piece costs wood and requires a bl
 
 Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.
 
+The Dvergr Stair Corner Wood Left from More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)) snaps like the Dvergr Spiral Staircase Left, which it's built like.
+
 ## No Flickering
 
 Build pieces no longer flicker where they overlap, like a beam snapped to a pole. Where their surfaces meet, one is always drawn in front of the other.

@@ -65,9 +65,10 @@ namespace DvergrWood
 		}
 
 		/// <summary>
-		/// Puts the Dvergr wood pieces on the hammer, dresses those loaded meanwhile and pushes out every loaded piece's
-		/// meshes as the mod is turned on, and takes them off the hammer, puts every loaded one back to a wood piece and
-		/// puts every piece's meshes back as it's turned off
+		/// Puts the Dvergr wood pieces on the hammer, dresses those loaded meanwhile, pushes out every loaded piece's
+		/// meshes and gives pieces built like another that piece's snap points as the mod is turned on, and takes them
+		/// off the hammer, puts every loaded one back to a wood piece, puts every piece's meshes back and takes the snap
+		/// points away as it's turned off
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
@@ -84,6 +85,7 @@ namespace DvergrWood
 				DvergrPieces.UndressAll();
 				PieceDepth.RestoreAll();
 			}
+			BorrowedSnapPoints.ApplyAll(on);
 		}
 
 		/// <summary>
