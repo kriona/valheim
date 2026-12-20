@@ -51,10 +51,12 @@ namespace DvergrBuildPieces
 		private bool hadHoverText;
 
 		/// <summary>
-		/// The prop's own chest, renamed for the piece it was built as, and the name the game gave it
+		/// The prop's own chest, renamed and resized for the piece it was built as, and the name and size the game gave it
 		/// </summary>
 		private Container renamedChest;
 		private string oldChestName;
+		private int oldChestWidth;
+		private int oldChestHeight;
 
 		/// <summary>
 		/// Dresses the prop it's on as the piece it was built as
@@ -107,7 +109,7 @@ namespace DvergrBuildPieces
 			Container chest = GetComponent<Container>();
 			if (chest != null)
 			{
-				RenameChest(chest, like.m_name);
+				RenameChest(chest, like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
 			}
 			else if (kind.Prop.ChestWidth > 0)
 			{
@@ -117,28 +119,50 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Names the prop's own chest, and the inventory it shows when opened, for the piece it was built as
+		/// Names the prop's own chest, and the inventory it shows when opened, for the piece it was built as, and gives it
+		/// the piece's size when it has one
 		/// </summary>
+		/// <remarks>
+		/// A chest keeps the items it loads outside its slots, so none are lost when it's made smaller again (see Undress)
+		/// </remarks>
 		/// <param name="chest">The prop's chest</param>
 		/// <param name="name">The piece's name</param>
-		private void RenameChest(Container chest, string name)
+		/// <param name="width">How many slots wide it's made, or 0 to keep its size</param>
+		/// <param name="height">How many slots high it's made</param>
+		private void RenameChest(Container chest, string name, int width, int height)
 		{
 			renamedChest = chest;
 			oldChestName = chest.m_name;
-			SetChestName(chest, name);
+			oldChestWidth = chest.m_width;
+			oldChestHeight = chest.m_height;
+			if (width > 0 && height > 0)
+			{
+				SetChest(chest, name, width, height);
+			}
+			else
+			{
+				SetChest(chest, name, chest.m_width, chest.m_height);
+			}
 		}
 
 		/// <summary>
-		/// Sets a chest's name and its inventory's, when it has made its inventory
+		/// Sets a chest's name and size and its inventory's, when it has made its inventory
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="name">The name</param>
-		private static void SetChestName(Container chest, string name)
+		/// <param name="width">How many slots wide it is</param>
+		/// <param name="height">How many slots high it is</param>
+		private static void SetChest(Container chest, string name, int width, int height)
 		{
 			chest.m_name = name;
-			if (chest.m_inventory != null)
+			chest.m_width = width;
+			chest.m_height = height;
+			Inventory inventory = chest.m_inventory;
+			if (inventory != null)
 			{
-				chest.m_inventory.m_name = name;
+				inventory.m_name = name;
+				inventory.m_width = width;
+				inventory.m_height = height;
 			}
 		}
 
@@ -187,7 +211,7 @@ namespace DvergrBuildPieces
 		{
 			if (renamedChest != null)
 			{
-				SetChestName(renamedChest, oldChestName);
+				SetChest(renamedChest, oldChestName, oldChestWidth, oldChestHeight);
 				renamedChest = null;
 			}
 			if (addedChest != null)

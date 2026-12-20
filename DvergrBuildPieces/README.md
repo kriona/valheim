@@ -12,7 +12,7 @@ Allows Dvergr wood pieces to be built:
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place.
 
-The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty, and the crate is a small chest (3x2). The bed can't be slept in.
+The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The Dvergr Chest holds as much as a reinforced chest, the Large Dvergr Chest as much as a blackmetal chest, and the crate is a small chest (3x2). The bed can't be slept in.
 
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 

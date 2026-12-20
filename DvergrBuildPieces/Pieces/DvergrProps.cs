@@ -19,8 +19,8 @@ namespace DvergrBuildPieces
 	{
 		/// <summary>
 		/// What makes a game prop buildable - what it costs, the station it's built at, the build menu's category, the
-		/// size of a chest's inventory when it's given one, the piece whose snap points it takes (see
-		/// BorrowedSnapPoints), whether its icon is drawn from its model in place of the game's, the wood piece whose icon
+		/// size of its chest's inventory when it's given one or its own is resized, the game chest it takes that size
+		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), whether its icon is drawn from its model in place of the game's, the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
 		/// and the game piece whose description it shows
 		/// </summary>
@@ -31,6 +31,7 @@ namespace DvergrBuildPieces
 			public Piece.PieceCategory Category = Piece.PieceCategory.Furniture;
 			public int ChestWidth;
 			public int ChestHeight;
+			public string ChestSizeFrom;
 			public string SnapsFrom;
 			public bool DrawnIcon;
 			public string PlankIconFrom;
@@ -140,6 +141,20 @@ namespace DvergrBuildPieces
 			if (kind.Prop.SnapsFrom != null)
 			{
 				BorrowedSnapPoints.CopyTo(scene, built, kind.Prop.SnapsFrom);
+			}
+			if (kind.Prop.ChestSizeFrom != null)
+			{
+				GameObject sizedBy = scene.GetPrefab(kind.Prop.ChestSizeFrom);
+				Container sizedChest = ((sizedBy != null) ? sizedBy.GetComponent<Container>() : null);
+				if (sizedChest != null)
+				{
+					kind.Prop.ChestWidth = sizedChest.m_width;
+					kind.Prop.ChestHeight = sizedChest.m_height;
+				}
+				else
+				{
+					Plugin.Log.LogWarning(kind.PrefabName + " takes the size of " + kind.Prop.ChestSizeFrom + ", which is missing - it keeps its own");
+				}
 			}
 			if (kind.Prop.DescriptionFrom != null)
 			{
