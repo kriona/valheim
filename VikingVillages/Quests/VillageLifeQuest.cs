@@ -1605,7 +1605,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops crafting a torch, letting go of the station and what the viking carried for it
+			/// Stops crafting a torch, letting go of the station and what the viking carried for it, and clearing a walk to
+			/// the station given up, as ending a job does (see StopJob), so its walk out of the village isn't taken for
+			/// failed
 			/// </summary>
 			private void StopTorch()
 			{
@@ -1613,6 +1615,7 @@ namespace VikingVillages
 				{
 					torchJob.End();
 					torchJob = null;
+					life.moveFailed = false;
 				}
 			}
 

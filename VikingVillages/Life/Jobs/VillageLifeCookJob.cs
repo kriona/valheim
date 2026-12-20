@@ -604,6 +604,9 @@ namespace VikingVillages
 				{
 					sideMeal.End();
 					sideMeal = null;
+					// A meal that gave up its walk ends with the walk marked failed, which ending a job clears (see
+					// StopJob) - cleared here too, so the cook's next walk, or the next meal's, isn't taken for failed
+					life.moveFailed = false;
 					return(false);
 				}
 				return(true);
