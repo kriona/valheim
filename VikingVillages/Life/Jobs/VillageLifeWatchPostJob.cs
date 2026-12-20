@@ -1014,8 +1014,10 @@ namespace VikingVillages
 		/// was made, that path's corners, whether a whole path leads there with the areas
 		/// it leaves out left out and with the roofs walked too, how far the spot's own patch of navmesh reaches toward
 		/// it and how near a navmesh tile's edge that ends, where a path walking every area first enters an area the
-		/// viking's paths leave out when only such a path leads there (see DescribeCut), and the tiles of the viking and
-		/// the spot - counting each why (see CityWallTops.WhyNoWayUp) every time
+		/// viking's paths leave out when only such a path leads there (see DescribeCut), the tiles of the viking and
+		/// the spot, its route to the spot through the doors worked out again (see VikingDoors.DescribeRouteFor), and for a
+		/// spot inside a house, how it stands toward the house's doors (see VikingDoors.DescribeHouseDoors) - counting each
+		/// why (see CityWallTops.WhyNoWayUp) every time, and what the route came to each time the line is written
 		/// </summary>
 		/// <param name="spot">The spot up top</param>
 		private void LogNoWayUp(Vector3 spot)
@@ -1057,7 +1059,14 @@ namespace VikingVillages
 			{
 				cut = "; " + DescribeCut(from, spot, agent, settings.m_areaMask);
 			}
-			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its climbing path's search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + Coords.Of(reach, "F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge" + cut + "; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
+			string route = VikingDoors.DescribeRouteFor(humanoid, spot, out string outcome);
+			TestLog.Count("Way up lines, by the route worked out again", outcome);
+			string houseDoors = "";
+			if (village != null && village.HouseAround(spot, 0f, out VillagePaths.House house))
+			{
+				houseDoors = "; " + VikingDoors.DescribeHouseDoors(spot, house, out int _, out bool _);
+			}
+			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its climbing path's search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + Coords.Of(reach, "F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge" + cut + "; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile) + "; " + route + houseDoors);
 		}
 
 		/// <summary>

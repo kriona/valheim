@@ -2293,7 +2293,10 @@ namespace VikingVillages
 		/// beside the bed stands (see FloorBeside and DescribeMiss) - or the spot itself when the floor beside it has no
 		/// navmesh - how far across and above or below it stood from the bed's nearest edge and what its reach found
 		/// (see Reaches), and counts what was wrong. The spot, the bed's spawn point, lies on the bed's top, whose navmesh
-		/// no path reaches, so the paths are tested to the floor beside it
+		/// no path reaches, so the paths are tested to the floor beside it. For the spot itself, which the viking's walk
+		/// heads for, it adds the viking's route there through the doors worked out again (see
+		/// VikingDoors.DescribeRouteFor) and how the spot stands toward its house's doors (see
+		/// VikingDoors.DescribeHouseDoors), counting what the route came to
 		/// </summary>
 		/// <param name="bed">The bed</param>
 		/// <param name="spot">Where it walked to lie down in it</param>
@@ -2319,7 +2322,15 @@ namespace VikingVillages
 				Reaches(bed.gameObject);
 				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking across and " + Mathf.Abs(rise).ToString("F1") + "m " + ((rise >= 0f) ? "above" : "below") + " its feet, " + DescribeReach();
 			}
-			return(" - it walked to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge);
+			string route = VikingDoors.DescribeRouteFor(humanoid, spot, out string outcome);
+			TestLog.Count("Beds out of reach, by the route worked out again", outcome);
+			string houseDoors = "";
+			if (village != null && village.HouseAround(spot, 0f, out VillagePaths.House house))
+			{
+				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int _, out bool _);
+			}
+			string own = "; for the bed's own spot, " + route + houseDoors;
+			return(" - it walked to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge + own);
 		}
 
 		/// <summary>

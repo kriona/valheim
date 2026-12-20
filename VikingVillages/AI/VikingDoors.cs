@@ -2263,6 +2263,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log how a viking's way to a target goes through the doors - its route worked out again from
+		/// where it stands (see FindRoute), the door that picks and the notes of why (see routeNotes), against the door
+		/// its walk holds now (see Steer), which is put back afterward so its walk goes on as it was. That tells a target
+		/// whose rooms' doors were never found from one whose door was found and left out, and from one picked and then
+		/// dropped by the walk
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="target">Where it's heading</param>
+		/// <param name="outcome">Set to what the route came to, for the totals - "through no door", "through the door its
+		/// walk holds" or "through a door its walk doesn't hold"</param>
+		/// <returns>The words, like "its route worked out again goes through the door at (...) from side 1 - ...; its walk
+		/// holding no door"</returns>
+		internal static string DescribeRouteFor(Character viking, Vector3 target, out string outcome)
+		{
+			outcome = "through no door";
+			if (viking == null)
+			{
+				return("no route worked out, with no viking");
+			}
+			VikingState state = states.GetOrCreateValue(viking);
+			Door held = state.RouteDoor;
+			int heldSide = state.RouteSide;
+			routeNoteList.Clear();
+			routeNotes = routeNoteList;
+			FindRoute(state, viking, viking.transform.position, target);
+			routeNotes = null;
+			Door found = state.RouteDoor;
+			int foundSide = state.RouteSide;
+			state.RouteDoor = held;
+			state.RouteSide = heldSide;
+			if (found != null)
+			{
+				outcome = ((found == held && foundSide == heldSide) ? "through the door its walk holds" : "through a door its walk doesn't hold");
+			}
+			string foundText = ((found != null) ? "goes through " + DoorName(found) + " from side " + foundSide : "goes through no door");
+			string heldText = ((held != null) ? DoorName(held) + " from side " + heldSide + (IsUsable(held) ? "" : ", no longer one the vikings use") : "no door");
+			return("its route worked out again " + foundText + " - " + string.Join("; ", routeNoteList) + "; its walk holding " + heldText);
+		}
+
+		/// <summary>
 		/// Takes out of a viking's way the doors of the rooms it would go through that it can't use (see FindRoute) - the
 		/// door it went back and forth through on its way to the same target (see NoteCrossing), only while it's a gate or
 		/// stands open, joining the ground either side of it; leaving, a gate it would go through into a pen its target
