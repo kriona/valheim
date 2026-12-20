@@ -25,14 +25,33 @@ namespace Kriona.Join
 	}
 
 	/// <summary>
-	/// Adds the Only For This Connection button between No and Yes on the mod's question (see JoinPopup)
+	/// Puts back the popup's sizes the mod's question changed before any popup is shown (see JoinPopupLayout)
+	/// </summary>
+	[HarmonyPatch(typeof(UnifiedPopup), nameof(UnifiedPopup.ResetUI))]
+	[KeepPatched]
+	internal static class JoinPromptResetPatch
+	{
+		/// <summary>
+		/// Puts back the game's layout once the game has hidden the buttons
+		/// </summary>
+		/// <param name="__instance">The popup window</param>
+		private static void Postfix(UnifiedPopup __instance)
+		{
+			JoinPopupLayout.Restore(__instance);
+		}
+	}
+
+	/// <summary>
+	/// Adds the Only For This Connection button between No and Yes on the mod's question (see JoinPopup), spreading
+	/// the three out
 	/// </summary>
 	[HarmonyPatch(typeof(UnifiedPopup), nameof(UnifiedPopup.ShowYesNo))]
 	[KeepPatched]
 	internal static class JoinPromptButtonPatch
 	{
 		/// <summary>
-		/// Shows the game's middle button with its label and answer once the game has set up Yes and No
+		/// Shows the game's middle button with its label and answer once the game has set up Yes and No, and spreads
+		/// out the three buttons
 		/// </summary>
 		/// <param name="__instance">The popup window</param>
 		/// <param name="popup">The popup being shown</param>
@@ -45,6 +64,7 @@ namespace Kriona.Join
 			__instance.buttonCenterText.text = JoinPrompt.ThisConnectionLabel;
 			__instance.buttonCenter.gameObject.SetActive(true);
 			__instance.buttonCenter.onClick.AddListener(() => join.thisConnectionCallback?.Invoke());
+			JoinPopupLayout.Spread(__instance);
 		}
 	}
 }
