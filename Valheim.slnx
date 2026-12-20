@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Tests/">
+    <Project Path="Tests/BuildWater.Tests/BuildWater.Tests.csproj" />
     <Project Path="Tests/CraftingSearch.Tests/CraftingSearch.Tests.csproj" />
     <Project Path="Tests/CraftMore.Tests/CraftMore.Tests.csproj" />
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="Tests/WhosOnline.Tests/WhosOnline.Tests.csproj" />
     <Project Path="Tests/ZombieApocalypse.Tests/ZombieApocalypse.Tests.csproj" />
   </Folder>
+  <Project Path="BuildWater/BuildWater.csproj" />
   <Project Path="ChestPeek/ChestPeek.csproj" />
   <Project Path="CraftingSearch/CraftingSearch.csproj" />
   <Project Path="CraftMore/CraftMore.csproj" />

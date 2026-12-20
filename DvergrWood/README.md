@@ -15,8 +15,6 @@ Each costs as much Yggdrasil wood as its wood piece costs wood and requires a bl
 
 <img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">
 
-With [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/) installed, the build menu gets a Dvergr tag holding every Dvergr piece on the hammer while you can build the Dvergr wood pieces. That includes the game's own, like the Dvergr wood pole (large), and those other mods add.
-
 The Dvergr Stair Corner Wood Left from More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)) snaps like the Dvergr Spiral Staircase Left, which it's built like.
 
 Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.

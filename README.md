@@ -6,6 +6,7 @@ A library of Valheim mods I've made.
 
 | Mod | Description | Nexus Mods | Thunderstore |
 | --- | --- | --- | --- |
+| [Build Water](BuildWater) | Lets admins build water for pools, ponds and moats. | | |
 | [Chest Peek](ChestPeek) | Hover over a chest to see what's inside without opening it, and spot full or empty chests at a glance. | [Mod 4341](https://www.nexusmods.com/valheim/mods/4341) | [Link](https://thunderstore.io/c/valheim/p/Kriona/ChestPeek/) |
 | [Craft More](CraftMore) | Hold Ctrl to craft a full stack, or Alt to craft as many as you have the materials for. Gain experience for each craft rather than for each batch. | [Mod 4427](https://www.nexusmods.com/valheim/mods/4427) | [Link](https://thunderstore.io/c/valheim/p/Kriona/CraftMore/) |
 | [Crafting Search](CraftingSearch) | Adds a search box above the items you can craft, listing only the recipes whose name or materials match what you type. Press F with the inventory open to start typing. | [Mod 5156](https://www.nexusmods.com/valheim/mods/5156) | [Link](https://thunderstore.io/c/valheim/p/Kriona/CraftingSearch/) |
