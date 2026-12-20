@@ -53,7 +53,8 @@ namespace VikingVillages
 		/// village's stations of the kind already have queued, and hold more of it than the fields hold back for planting
 		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
 		/// it (see MillTripWorth). In a city, a viking works only its profession's kind of station (see MillsAt). A
-		/// city's Baker counts the flour a windmill holds ground toward it too, and takes that
+		/// city's Baker counts the flour a windmill holds ground toward it too - which while the Bakery is short of flour
+		/// is worth the trip however little it is (see MillLeast) - and takes that
 		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob). A Baker working late
 		/// only fuels the ovens, leaving the windmills out on the farms for the day
 		/// </summary>
@@ -79,6 +80,13 @@ namespace VikingVillages
 			{
 				mills.AddRange(VillageSmelters(SpinningWheelPrefab));
 			}
+			int bakeryFlour = 0;
+			int dayNeed = 0;
+			int maxStack = 0;
+			if (baker)
+			{
+				FlourNeeds(out bakeryFlour, out dayNeed, out maxStack);
+			}
 			Smelter best = null;
 			string bestFrom = null;
 			string bestMade = null;
@@ -102,7 +110,9 @@ namespace VikingVillages
 					bool takesOut = (baker && made == CityFlour);
 					int held = (takesOut ? MillHeldTaken(mill.GetProcessedQueueSize(), wanted) : 0);
 					int least = Mathf.Max(1, Mathf.CeilToInt(mill.m_maxOre * MillLeastShare));
-					if (!MillTripWorth(load, needed, held, least) || !IsFree(mill.m_nview))
+					// The flour it takes out may be worth the trip on its own while the Bakery is short of it (see MillLeast)
+					bool flourWorth = (takesOut && MillTripWorth(0, 0, held, MillLeast(mill.m_maxOre, bakeryFlour, dayNeed, maxStack)));
+					if (!(MillTripWorth(load, needed, held, least) || flourWorth) || !IsFree(mill.m_nview))
 					{
 						continue;
 					}
@@ -132,12 +142,20 @@ namespace VikingVillages
 		private float nextFlourCheck;
 
 		/// <summary>
+		/// The windmills a city's Maintenance Worker has emptied in the round of them it's on while the Bakery is short of
+		/// flour (see FindFlourWork), by their ZDOs, which last only the session as a round does
+		/// </summary>
+		private readonly HashSet<ZDOID> flourRound = new HashSet<ZDOID>();
+
+		/// <summary>
 		/// Finds a windmill for a city's Maintenance Worker to bring the flour in from by day - the one with the most
 		/// flour ground inside it and lying at its output, no more than the Bakery's flour chest has room for (see
-		/// MillWanted), the nearest of those alike, when that's at least half a windmill (see MillTripWorth). It leaves
-		/// out a windmill another viking is at and one with an enemy near it outside the walls (see AvoidsWorkAt). It
-		/// empties the windmill and picks up the flour, carrying it as loot for the Bakery's flour chest (see SmeltJob),
-		/// so the flour comes in whatever the Baker is busy with
+		/// MillWanted), the nearest of those alike, when that's at least half a windmill, or any at all while the Bakery
+		/// is short of flour (see MillLeast). It leaves out a windmill another viking is at and one with an enemy near
+		/// it outside the walls (see AvoidsWorkAt). It empties the windmill and picks up the flour, carrying it as loot
+		/// for the Bakery's flour chest (see SmeltJob), so the flour comes in whatever the Baker is busy with. While the
+		/// Bakery is short, it goes on to the next windmill holding flour as soon as it's done, a round of them that
+		/// visits each once and ends when none it hasn't been to holds any
 		/// </summary>
 		/// <returns>The job, or null when no windmill holds enough flour or the Bakery wants none</returns>
 		private Job FindFlourWork()
@@ -150,16 +168,19 @@ namespace VikingVillages
 			int wanted = MillWanted(CityFlour, UsableChests());
 			if (wanted <= 0)
 			{
+				EndFlourRound();
 				return(null);
 			}
+			FlourNeeds(out int bakeryFlour, out int dayNeed, out int maxStack);
 			Smelter best = null;
 			int bestHeld = 0;
+			int bestLeast = 0;
 			float bestDistance = 0f;
 			foreach (Smelter mill in VillageSmelters(CropUse.WindmillPrefab))
 			{
 				int held = MillHeldTaken(mill.GetProcessedQueueSize() + MadeLying(mill, CityFlour), wanted);
-				int least = Mathf.Max(1, Mathf.CeilToInt(mill.m_maxOre * MillLeastShare));
-				if (!MillTripWorth(0, 0, held, least) || !IsFree(mill.m_nview) || AvoidsWorkAt(mill.transform.position))
+				int least = MillLeast(mill.m_maxOre, bakeryFlour, dayNeed, maxStack);
+				if (!MillTripWorth(0, 0, held, least) || flourRound.Contains(mill.m_nview.GetZDO().m_uid) || !IsFree(mill.m_nview) || AvoidsWorkAt(mill.transform.position))
 				{
 					continue;
 				}
@@ -168,16 +189,42 @@ namespace VikingVillages
 				{
 					best = mill;
 					bestHeld = held;
+					bestLeast = least;
 					bestDistance = distance;
 				}
 			}
 			if (best == null || !ClaimObject(best.m_nview))
 			{
+				EndFlourRound();
 				return(null);
+			}
+			flourRound.Add(best.m_nview.GetZDO().m_uid);
+			if (bestLeast <= 1)
+			{
+				// The Bakery is short, so it looks for the next windmill as soon as this one is done
+				nextFlourCheck = 0f;
 			}
 			TestLog.Count("Windmills emptied by the Maintenance Worker", "trips");
 			TestLog.Count("Windmills emptied by the Maintenance Worker", "flour seen to bring in", bestHeld);
+			if (bestLeast > 1)
+			{
+				EndFlourRound();
+			}
 			return(new SmeltJob(this, best, null, 0, null, 0, CityFlour));
+		}
+
+		/// <summary>
+		/// Ends a city's Maintenance Worker's round of the windmills (see FindFlourWork), counting for the test log how
+		/// many it emptied in it
+		/// </summary>
+		private void EndFlourRound()
+		{
+			if (flourRound.Count == 0)
+			{
+				return;
+			}
+			TestLog.Count("Windmill rounds by the Maintenance Worker, by trips", flourRound.Count.ToString());
+			flourRound.Clear();
 		}
 
 		/// <summary>
@@ -280,6 +327,88 @@ namespace VikingVillages
 		internal static int MillHeldTaken(int held, int wanted)
 		{
 			return(Mathf.Max(0, Mathf.Min(held, wanted)));
+		}
+
+		/// <summary>
+		/// Works out the least flour a windmill holds ground for a trip to take it out to be worth it - half a windmill
+		/// (see MillLeastShare), or any at all while the Bakery's flour chest is short, holding less than a day's baking
+		/// or less than a stack
+		/// </summary>
+		/// <param name="maxOre">How much barley the windmill holds</param>
+		/// <param name="bakeryFlour">How much flour the Bakery's flour chest holds</param>
+		/// <param name="dayNeed">How much flour a day's baking takes (see DayBakingFlour), 0 when it isn't known</param>
+		/// <param name="maxStack">How much flour makes a stack, 0 when it isn't known</param>
+		/// <returns>The least, at least 1</returns>
+		internal static int MillLeast(int maxOre, int bakeryFlour, int dayNeed, int maxStack)
+		{
+			if (bakeryFlour < Mathf.Max(dayNeed, maxStack))
+			{
+				return(1);
+			}
+			return(Mathf.Max(1, Mathf.CeilToInt(maxOre * MillLeastShare)));
+		}
+
+		/// <summary>
+		/// Gets what decides how little flour a windmill may hold for a trip to it (see MillLeast) - what the Bakery's
+		/// flour chest holds, how much flour a day's baking takes and how much flour makes a stack
+		/// </summary>
+		/// <param name="bakeryFlour">Given what the Bakery's flour chest holds</param>
+		/// <param name="dayNeed">Given how much flour a day's baking takes, 0 when it isn't known</param>
+		/// <param name="maxStack">Given how much flour makes a stack, 0 when it isn't known</param>
+		private void FlourNeeds(out int bakeryFlour, out int dayNeed, out int maxStack)
+		{
+			bakeryFlour = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				if (CityChests.RoleNameOf(chest) == CityFlourChest)
+				{
+					bakeryFlour += CityChests.Held(chest, CityFlour);
+				}
+			}
+			dayNeed = DayBakingFlour();
+			ItemDrop.ItemData sample = RoomSample(CityFlour);
+			maxStack = ((sample != null) ? sample.m_shared.m_maxStackSize : 0);
+		}
+
+		/// <summary>
+		/// Works out how much flour a day of the Baker's foods takes - for each food the oven bakes that the Baker makes
+		/// (see CityFood.Makes), what the city's vikings whose diet has it eat of it in a day (see CityDeliveries.Target),
+		/// in crafts of what the oven bakes it from, and the flour each craft takes
+		/// </summary>
+		/// <returns>How much, or 0 when the city's food hasn't been counted or it has no oven loaded</returns>
+		private int DayBakingFlour()
+		{
+			CookingStation oven = ((village != null && village.IsCity()) ? VillageOven() : null);
+			if (oven == null || ObjectDB.instance == null || !CityFood.LastCount(village, out CityFood.Level _, out CityFood.Count count))
+			{
+				return(0);
+			}
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			int flour = 0;
+			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
+			{
+				ItemDrop baked = BakedFrom(recipe, oven);
+				string food = ((baked != null) ? baked.gameObject.name : null);
+				if (food == null || !CityFood.Makes(CityProfessions.Profession.Baker, food))
+				{
+					continue;
+				}
+				int perCraft = 0;
+				foreach (Piece.Requirement requirement in recipe.m_resources)
+				{
+					if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == CityFlour)
+					{
+						perCraft += CraftAmount(requirement, 1);
+					}
+				}
+				if (perCraft <= 0)
+				{
+					continue;
+				}
+				float perDay = CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food)) / CityDeliveries.Days;
+				flour += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
+			}
+			return(flour);
 		}
 
 		/// <summary>

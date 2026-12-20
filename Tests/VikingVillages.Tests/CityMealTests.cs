@@ -5,7 +5,7 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
 	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad,
-	/// MillLoadWorth, MillTripWorth and MillHeldTaken), and when the Baker goes to the windmills ahead of baking (see
+	/// MillLoadWorth, MillTripWorth, MillHeldTaken and MillLeast), and when the Baker goes to the windmills ahead of baking (see
 	/// BakerMillsFirst)
 	/// </summary>
 	public class CityMealTests
@@ -161,6 +161,30 @@ namespace VikingVillages.Tests
 		public void MillHeldTakenGoesNoFurtherThanTheChestsWant(int held, int wanted, int expected)
 		{
 			Assert.Equal(expected, VillageLife.MillHeldTaken(held, wanted));
+		}
+
+		/// <summary>
+		/// Checks that a windmill's flour is worth a trip at half a windmill, or at any at all while the Bakery's flour
+		/// chest holds less than a day's baking or less than a stack
+		/// </summary>
+		/// <param name="maxOre">How much barley the windmill holds</param>
+		/// <param name="bakeryFlour">How much flour the Bakery's flour chest holds</param>
+		/// <param name="dayNeed">How much flour a day's baking takes</param>
+		/// <param name="maxStack">How much flour makes a stack</param>
+		/// <param name="expected">The least flour worth a trip</param>
+		[Theory]
+		[InlineData(50, 400, 120, 50, 25)]
+		[InlineData(50, 120, 120, 50, 25)]
+		[InlineData(50, 119, 120, 50, 1)]
+		[InlineData(50, 9, 120, 50, 1)]
+		[InlineData(50, 60, 0, 50, 25)]
+		[InlineData(50, 49, 0, 50, 1)]
+		[InlineData(50, 49, 30, 50, 1)]
+		[InlineData(50, 0, 0, 0, 25)]
+		[InlineData(1, 400, 120, 50, 1)]
+		public void MillLeastDropsWhileTheBakeryIsShort(int maxOre, int bakeryFlour, int dayNeed, int maxStack, int expected)
+		{
+			Assert.Equal(expected, VillageLife.MillLeast(maxOre, bakeryFlour, dayNeed, maxStack));
 		}
 
 		/// <summary>
