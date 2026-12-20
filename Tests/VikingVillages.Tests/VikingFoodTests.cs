@@ -85,6 +85,55 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that any food could fit with a place free, whatever is left of the foods eaten
+		/// </summary>
+		[Fact]
+		public void AnyRoomWithAPlaceFree()
+		{
+			Assert.True(VikingFood.AnyRoom(new List<VikingFood.Meal>(), 1000L, (int prefab) => 500L));
+			Assert.True(VikingFood.AnyRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L) }, 1000L, (int prefab) => 500L));
+		}
+
+		/// <summary>
+		/// Checks that with three foods eaten, a food could fit only once one of them is below its own share left
+		/// </summary>
+		/// <param name="until">Until when the third food lasts, in ticks</param>
+		/// <param name="expected">Whether any food could fit</param>
+		[Theory]
+		[InlineData(5000L, false)]
+		[InlineData(1700L, false)]
+		[InlineData(1699L, true)]
+		public void AnyRoomOnceAFoodIsBelowItsShare(long until, bool expected)
+		{
+			List<VikingFood.Meal> meals = new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L), Meal(9, until) };
+			Assert.Equal(expected, VikingFood.AnyRoom(meals, 1000L, (int prefab) => ((prefab == 9) ? 700L : 500L)));
+		}
+
+		/// <summary>
+		/// Checks that whenever HasRoom lets a food fit - one of those eaten or one that isn't - AnyRoom says one could,
+		/// so a viking for which it says none could skips no food it would eat
+		/// </summary>
+		/// <param name="until">Until when the third food lasts, in ticks</param>
+		[Theory]
+		[InlineData(5000L)]
+		[InlineData(1700L)]
+		[InlineData(1699L)]
+		[InlineData(1001L)]
+		public void AnyRoomWheneverAFoodFits(long until)
+		{
+			List<VikingFood.Meal> meals = new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 1400L), Meal(9, until) };
+			System.Func<int, long> eatAgainOf = (int prefab) => ((prefab == 9) ? 700L : 500L);
+			foreach (int prefab in new[] { 1, 2, 9, 42 })
+			{
+				if (VikingFood.HasRoom(meals, prefab, 1000L, eatAgainOf(prefab)))
+				{
+					Assert.True(VikingFood.AnyRoom(meals, 1000L, eatAgainOf));
+				}
+			}
+			Assert.True(VikingFood.AnyRoom(meals.GetRange(0, 2), 1000L, eatAgainOf));
+		}
+
+		/// <summary>
 		/// Checks how much of a food's health it adds - all of it when just eaten or longer, none once worn off, and
 		/// more than half at half time, since it fades slowly at first
 		/// </summary>

@@ -368,6 +368,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether any food could fit beside the meals a viking has eaten (see HasRoom) - with fewer than MaxMeals
+		/// foods eaten, or with one of them less than its share left - so when it's false, no food fits
+		/// </summary>
+		/// <param name="meals">The meals that still last</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		/// <param name="eatAgainOf">Gives how much of a food it has eaten is left when it eats it again, in ticks, by the
+		/// food's prefab hash</param>
+		/// <returns>True when one could</returns>
+		internal static bool AnyRoom(List<Meal> meals, long now, System.Func<int, long> eatAgainOf)
+		{
+			if (meals.Count < MaxMeals)
+			{
+				return(true);
+			}
+			foreach (Meal meal in meals)
+			{
+				if (meal.Until - now < eatAgainOf(meal.Prefab))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether the viking could eat any food now (see AnyRoom), for a look through the chests to skip when it
+		/// couldn't - eating again at the share CanTopUp and CanTopUpStamina use while keeping its foods up, and at the
+		/// share CanEat uses while wounded
+		/// </summary>
+		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
+		/// <param name="lastFor">How long its foods have to last when keeping them up, in seconds - until dawn at dusk
+		/// and at night, or 0</param>
+		/// <returns>True when it could</returns>
+		public bool MightEat(bool topUp, float lastFor)
+		{
+			if (viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null)
+			{
+				return(false);
+			}
+			bool city = InCity();
+			return(AnyRoom(ReadShared(viking.m_nview.GetZDO()), NetTime.Now(), (int prefab) =>
+			{
+				ItemDrop.ItemData food = FoodOf(ObjectDB.instance.GetItemPrefab(prefab));
+				if (food == null)
+				{
+					return(0L);
+				}
+				float burn = BurnTime(food);
+				return(NetTime.Ticks(burn * (topUp ? TopUpAt(city, lastFor, burn) : EatAgainShare)));
+			}));
+		}
+
+		/// <summary>
 		/// Orders foods for a viking keeping its foods up, or packing for a trip - the weakest first, by health, then the
 		/// slowest to heal, so the strongest food is left for the wounded and fights. Every food raises its max health, so
 		/// any of them keeps its foods up

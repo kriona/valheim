@@ -731,6 +731,15 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none</returns>
 		private Container FindFoodChest(bool topUp)
 		{
+			// A city has a hundred chests or more to look through, and a fed viking has no room for any food in them
+			if (!body.Food.MightEat(topUp, TopUpFor()))
+			{
+				if (topUp)
+				{
+					ownFoodGone = false;
+				}
+				return(null);
+			}
 			if (!topUp)
 			{
 				return(FoodChestFor(false));

@@ -621,7 +621,7 @@ namespace VikingVillages
 					return(new EatJob(this, pantry, false));
 				}
 			}
-			Container topUp = (FoodToSpare() ? FindFoodChest(true) : null);
+			Container topUp = ((body.Food.MightEat(true, TopUpFor()) && FoodToSpare()) ? FindFoodChest(true) : null);
 			NoteMealsWithout(topUp != null);
 			if (topUp != null)
 			{
@@ -678,7 +678,8 @@ namespace VikingVillages
 			// the wounded
 			if (Time.time >= eatAgainAt)
 			{
-				Container pantry = (FoodToSpare() ? FindFoodChest(true) : null);
+				// FoodToSpare counts every chest of a village, so a viking with no room for a food skips it
+				Container pantry = ((body.Food.MightEat(true, TopUpFor()) && FoodToSpare()) ? FindFoodChest(true) : null);
 				NoteMealsWithout(pantry != null);
 				if (pantry != null)
 				{
