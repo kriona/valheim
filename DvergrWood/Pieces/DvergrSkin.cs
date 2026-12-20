@@ -238,6 +238,20 @@ namespace DvergrWood
 		/// <param name="before">Gets each swapped renderer with its materials and mesh before, or null to keep none</param>
 		public static void Swap(GameObject gameObject, Material material, List<Swapped> before)
 		{
+			Swap(gameObject, gameObject.transform, material, before);
+		}
+
+		/// <summary>
+		/// Swaps every wood material in a part of a piece's renderers for another, and the mesh of each such renderer for a
+		/// copy with planks laid along it at the scale it's drawn at in the piece - for a part like a beam's look, whose
+		/// own transform stretches its mesh to the beam's length
+		/// </summary>
+		/// <param name="gameObject">The part</param>
+		/// <param name="root">The piece</param>
+		/// <param name="material">The material its wood takes</param>
+		/// <param name="before">Gets each swapped renderer with its materials and mesh before, or null to keep none</param>
+		public static void Swap(GameObject gameObject, Transform root, Material material, List<Swapped> before)
+		{
 			foreach (MeshRenderer renderer in gameObject.GetComponentsInChildren<MeshRenderer>(true))
 			{
 				Material[] materials = renderer.sharedMaterials;
@@ -261,7 +275,7 @@ namespace DvergrWood
 				Mesh mesh = ((filter != null) ? filter.sharedMesh : null);
 				before?.Add(new Swapped { Renderer = renderer, Materials = materials, Filter = filter, Mesh = mesh });
 				renderer.sharedMaterials = changed;
-				Mesh planks = PlankMesh(mesh, ScaleUnder(renderer.transform, gameObject.transform));
+				Mesh planks = PlankMesh(mesh, ScaleUnder(renderer.transform, root));
 				if (planks != null)
 				{
 					filter.sharedMesh = planks;

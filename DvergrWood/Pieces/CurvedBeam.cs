@@ -108,7 +108,7 @@ namespace DvergrWood
 			}
 			if (material != null)
 			{
-				DvergrSkin.Swap(look, material, changes?.Swapped);
+				DvergrSkin.Swap(look, root, material, changes?.Swapped);
 			}
 			foreach (MeshFilter filter in filters)
 			{
