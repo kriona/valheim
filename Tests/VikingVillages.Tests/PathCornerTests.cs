@@ -45,5 +45,26 @@ namespace VikingVillages.Tests
 			Assert.False(PathCorners.KeepCorner(0.5f, 0.5f, false));
 			Assert.False(PathCorners.KeepCorner(0.7f, 0.5f, false));
 		}
+
+		/// <summary>
+		/// Checks that a point counts as off the navmesh only once the nearest navmesh is farther than CornerReached
+		/// </summary>
+		[Fact]
+		public void OffNavmeshPastCornerReached()
+		{
+			Assert.False(PathCorners.OffNavmesh(0f));
+			Assert.False(PathCorners.OffNavmesh(PathCorners.CornerReached));
+			Assert.True(PathCorners.OffNavmesh(PathCorners.CornerReached + 0.01f));
+		}
+
+		/// <summary>
+		/// Checks that a viking on a floor's edge beside a stairwell, 0.2m or 0.8m from the navmesh, is off it
+		/// </summary>
+		[Fact]
+		public void OffNavmeshBesideStairwell()
+		{
+			Assert.True(PathCorners.OffNavmesh(0.2f));
+			Assert.True(PathCorners.OffNavmesh(0.8f));
+		}
 	}
 }

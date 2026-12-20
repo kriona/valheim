@@ -45,13 +45,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a point the nearest navmesh is looked for, to tell whether the point is off it, in meters (see
+		/// LeavesNavmesh)
+		/// </summary>
+		private const float OffNavmeshLook = 1.5f;
+
+		/// <summary>
+		/// Checks whether a point stands off the navmesh - farther than CornerReached from the nearest of it, seen from
+		/// above, as a viking does on a floor's edge beside a stairwell, which the navmesh keeps clear of
+		/// </summary>
+		/// <param name="fromNavmesh">How far the nearest navmesh is from the point, seen from above, in meters</param>
+		/// <returns>True when it's off it</returns>
+		internal static bool OffNavmesh(float fromNavmesh)
+		{
+			return(fromNavmesh > CornerReached);
+		}
+
+		/// <summary>
 		/// Checks whether the straight way between two points leaves the navmesh a creature's AI walks on, in the areas
-		/// its paths take
+		/// its paths take. A way from a point off the navmesh (see OffNavmesh) leaves it right away, since the navmesh's
+		/// straight-line check starts it from the nearest navmesh, which would count the way of a viking standing beside
+		/// the navmesh as clear while its body walks into what the navmesh keeps clear of
 		/// </summary>
 		/// <param name="ai">The creature's AI</param>
 		/// <param name="from">Where the way starts</param>
 		/// <param name="to">Where it ends</param>
-		/// <param name="along">Given how far along the way it leaves the navmesh, in meters, or 0 when it doesn't</param>
+		/// <param name="along">Given how far along the way it leaves the navmesh, in meters, or 0 when it doesn't or
+		/// starts off it</param>
 		/// <returns>True when it leaves it, false when it stays on it or there's no navmesh to check against</returns>
 		internal static bool LeavesNavmesh(BaseAI ai, Vector3 from, Vector3 to, out float along)
 		{
@@ -66,6 +86,10 @@ namespace VikingVillages
 				return(false);
 			}
 			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			if (NavMesh.SamplePosition(from, out NavMeshHit nearest, OffNavmeshLook, filter) && OffNavmesh(Utils.DistanceXZ(nearest.position, from)))
+			{
+				return(true);
+			}
 			if (!NavMesh.Raycast(from, to, out NavMeshHit hit, filter))
 			{
 				return(false);
