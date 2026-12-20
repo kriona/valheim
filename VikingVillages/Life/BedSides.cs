@@ -22,6 +22,42 @@ namespace VikingVillages
 		internal const float FloorRise = 0.2f;
 
 		/// <summary>
+		/// How far from a point beside a bed the navmesh is looked for, and how far above or below the point it can be
+		/// and still count as the point's floor, in meters (see NearNavmesh)
+		/// </summary>
+		internal const float NavmeshSnap = 0.3f;
+		internal const float NavmeshRise = 0.3f;
+
+		/// <summary>
+		/// Checks whether the navmesh found near a point beside a bed is the floor the point stands on, within
+		/// NavmeshRise of it, rather than a roof or a bed's top above or the floor below
+		/// </summary>
+		/// <param name="found">Whether any navmesh was found within NavmeshSnap of the point</param>
+		/// <param name="rise">How far the navmesh found is above the point, in meters - below it when less than 0</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearNavmesh(bool found, float rise)
+		{
+			return(found && Mathf.Abs(rise) <= NavmeshRise);
+		}
+
+		/// <summary>
+		/// Picks where a viking getting out of bed stands among the points beside the bed with room for it, in their
+		/// order (see Points) - the first near the navmesh (see NearNavmesh), so it never stands in a pocket between the
+		/// bed and a wall with no way out, and otherwise the first of them
+		/// </summary>
+		/// <param name="nearNavmesh">For each point with room, whether it's near the navmesh</param>
+		/// <returns>The point's index, or -1 when there's none</returns>
+		internal static int Pick(IList<bool> nearNavmesh)
+		{
+			if (nearNavmesh.Count == 0)
+			{
+				return(-1);
+			}
+			int near = nearNavmesh.IndexOf(true);
+			return((near >= 0) ? near : 0);
+		}
+
+		/// <summary>
 		/// Checks whether a viking's feet stand on the floor a bed stands on, rather than up on the bed's top
 		/// </summary>
 		/// <param name="feet">How high its feet are</param>

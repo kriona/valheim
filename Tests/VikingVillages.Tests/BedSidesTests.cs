@@ -82,5 +82,45 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(onFloor, BedSides.OnFloor(feet, 73.9f));
 		}
+
+		/// <summary>
+		/// Checks that navmesh found at the point's own floor counts, a little above or below it too, and that none
+		/// found, or a roof or bed's top above it, doesn't
+		/// </summary>
+		/// <param name="found">Whether navmesh was found</param>
+		/// <param name="rise">How far above the point it was</param>
+		/// <param name="near">Whether it counts</param>
+		[Theory]
+		[InlineData(true, 0f, true)]
+		[InlineData(true, 0.25f, true)]
+		[InlineData(true, -0.3f, true)]
+		[InlineData(true, 0.4f, false)]
+		[InlineData(true, 2.3f, false)]
+		[InlineData(false, 0f, false)]
+		public void NavmeshAtTheFloor(bool found, float rise, bool near)
+		{
+			Assert.Equal(near, BedSides.NearNavmesh(found, rise));
+		}
+
+		/// <summary>
+		/// Checks that the first side near the navmesh is picked over an earlier one with room that isn't, as in a
+		/// pocket between the bed and a wall
+		/// </summary>
+		[Fact]
+		public void PicksFirstSideOnNavmesh()
+		{
+			Assert.Equal(2, BedSides.Pick(new List<bool> { false, false, true, true }));
+			Assert.Equal(0, BedSides.Pick(new List<bool> { true, false }));
+		}
+
+		/// <summary>
+		/// Checks that with no side near the navmesh the first with room is picked, and with none at all nothing is
+		/// </summary>
+		[Fact]
+		public void FallsBackToFirstSide()
+		{
+			Assert.Equal(0, BedSides.Pick(new List<bool> { false, false }));
+			Assert.Equal(-1, BedSides.Pick(new List<bool>()));
+		}
 	}
 }

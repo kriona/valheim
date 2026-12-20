@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -52,9 +54,9 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (inBed && BedSideSpot(out Vector3 bedSide))
+			if (inBed && BedSideSpot(out Vector3 bedSide, out bool onNavmesh))
 			{
-				TestLog.Count("Getting out of bed, by where the viking stands", "beside the bed");
+				TestLog.Count("Getting out of bed, by where the viking stands", (onNavmesh ? "beside the bed" : "beside the bed, off the navmesh"));
 				DetachTo(bedSide);
 				return;
 			}
@@ -74,13 +76,16 @@ namespace VikingVillages
 		/// Finds where the viking getting out of its bed stands - on the floor the bed stands on, at one of the points
 		/// beside its solid colliders' bounds (see BedSides.Points), the side it lay down from first (see bedFrom), with
 		/// room for its body (see ChairStand.StandsAt) and in sight of the bed's middle, so it never stands past a wall
-		/// the bed is against
+		/// the bed is against - the first of them on the navmesh at the floor's height, and otherwise the first with room
+		/// (see BedSides.Pick)
 		/// </summary>
 		/// <param name="spot">Set to where its feet go</param>
+		/// <param name="onNavmesh">Set to whether the spot is on the navmesh (see BedSides.NearNavmesh)</param>
 		/// <returns>False when the bed is gone or no side has room</returns>
-		private bool BedSideSpot(out Vector3 spot)
+		private bool BedSideSpot(out Vector3 spot, out bool onNavmesh)
 		{
 			spot = Vector3.zero;
+			onNavmesh = false;
 			Bed bed = ((attachPoint != null) ? attachPoint.GetComponentInParent<Bed>() : null);
 			if (bed == null || attachColliders == null)
 			{
@@ -110,15 +115,32 @@ namespace VikingVillages
 			}
 			float floor = bed.transform.position.y;
 			Vector3 middle = new Vector3(bounds.center.x, floor, bounds.center.z);
+			List<Vector3> roomy = new List<Vector3>();
+			List<bool> nearNavmesh = new List<bool>();
 			foreach (Vector3 point in BedSides.Points(bounds.center, bounds.extents, floor, bedFrom))
 			{
-				if (ChairStand.StandsAt(point, floor, humanoid.m_collider, out spot) && VikingDoors.InSight(middle, spot, null))
+				if (!ChairStand.StandsAt(point, floor, humanoid.m_collider, out Vector3 standing) || !VikingDoors.InSight(middle, standing, null))
 				{
-					return(true);
+					continue;
+				}
+				bool found = NavmeshPoints.FindValidPoint(out Vector3 navmesh, standing, BedSides.NavmeshSnap, ai.m_pathAgentType);
+				bool near = BedSides.NearNavmesh(found, navmesh.y - standing.y);
+				roomy.Add(standing);
+				nearNavmesh.Add(near);
+				// The sides after the first on the navmesh aren't needed
+				if (near)
+				{
+					break;
 				}
 			}
-			spot = Vector3.zero;
-			return(false);
+			int pick = BedSides.Pick(nearNavmesh);
+			if (pick < 0)
+			{
+				return(false);
+			}
+			spot = roomy[pick];
+			onNavmesh = nearNavmesh[pick];
+			return(true);
 		}
 
 		/// <summary>
