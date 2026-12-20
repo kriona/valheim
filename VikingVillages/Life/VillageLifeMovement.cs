@@ -1212,7 +1212,7 @@ namespace VikingVillages
 					if (moveFailed)
 					{
 						moveFailed = false;
-						DropRoute(target);
+						DropRoute(target, way);
 					}
 					else
 					{
@@ -1948,8 +1948,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes to the log once, as the viking's tries at walking somewhere without getting anywhere reach HeldLogTime
 		/// seconds (see FreeIfTrapped), what holds it - where it stands and walks to, what moves it, the corner of its
-		/// path ahead, how long since its count toward giving up the walk last started over and why (see CheckStuck), and
-		/// how long its pacing has been followed (see WalkProgress) - so a walk that neither gives up nor gets anywhere
+		/// path ahead, in a city its way along the roads (see DescribeRoad), how long since its count toward giving up the
+		/// walk last started over and why (see CheckStuck), and how long its pacing has been followed (see WalkProgress) -
+		/// so a walk that neither gives up nor gets anywhere
 		/// can be told apart from one waiting at a door or chasing a spot that keeps moving. Counted by why the count
 		/// last started over
 		/// </summary>
@@ -1965,7 +1966,8 @@ namespace VikingVillages
 			string target = (float.IsInfinity(stuckTarget.x) ? "nowhere noted" : Coords.Of(stuckTarget, "F1") + ", " + WalkDistance(transform.position, stuckTarget, false).ToString("F1") + "m off");
 			string corner = ((ai.m_path != null && ai.m_path.Count > 0) ? Coords.Of(ai.m_path[0], "F1") + ", " + Utils.DistanceXZ(transform.position, ai.m_path[0]).ToString("F2") + "m off, " + ai.m_path.Count + " corners left" : "none");
 			string pacing = ((walkProgress.Since > 0f) ? (Time.time - walkProgress.Since).ToString("F0") + "s, giving up at " + WalkProgress.GiveUpAfter.ToString("F0") + "s" : "not followed");
-			Plugin.Log.LogInfo("Held: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") has tried to walk for " + HeldLogTime.ToString("F0") + "s without getting anywhere, within " + StillReach.ToString("F0") + "m of " + Coords.Of(stillAt, "F1") + " - on its way to " + target + ", moved by " + mover + ", its path's next corner " + corner + " - its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + why + ", giving up at " + StuckTime.ToString("F0") + "s, its pacing followed for " + pacing + ", freed at " + FreeAfter.ToString("F0") + "s");
+			string road = ((village != null && village.IsCity()) ? ", " + DescribeRoad() : "");
+			Plugin.Log.LogInfo("Held: " + LogName() + " (" + ((job != null) ? job.Describe() : "no job") + ") has tried to walk for " + HeldLogTime.ToString("F0") + "s without getting anywhere, within " + StillReach.ToString("F0") + "m of " + Coords.Of(stillAt, "F1") + " - on its way to " + target + ", moved by " + mover + ", its path's next corner " + corner + road + " - its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + why + ", giving up at " + StuckTime.ToString("F0") + "s, its pacing followed for " + pacing + ", freed at " + FreeAfter.ToString("F0") + "s");
 		}
 
 		/// <summary>

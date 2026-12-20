@@ -1407,9 +1407,10 @@ namespace VikingVillages
 				{
 					if (TestLog.On || Player.m_debugMode)
 					{
-						string left = life.ChestLeftOut(cultivatorChest, out string _);
+						// What went wrong at the chest comes first, as for the scythe (see GetScythe)
+						string left = (cultivatorRun.Missed ?? life.ChestLeftOut(cultivatorChest, out string _));
 						string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + Coords.Of(cultivatorChest.transform.position, "F1") : "its chest, now gone");
-						Stop("couldn't get the cultivator", "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
+						Stop("couldn't get the cultivator, " + (cultivatorRun.MissedKind ?? "no miss noted"), "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
 					}
 					failed = true;
 					return(true);
@@ -1964,8 +1965,10 @@ namespace VikingVillages
 				}
 				if (scytheRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(ScythePrefab) == null)
 				{
-					string left = life.ChestLeftOut(scytheChest, out string _);
-					HarvestByHand("couldn't get the scythe", "it didn't get the scythe from " + ((scytheChest != null) ? Utils.GetPrefabName(scytheChest.gameObject) + " at " + Coords.Of(scytheChest.transform.position, "F1") : "its chest, now gone") + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed"));
+					// What went wrong at the chest comes first - once the run gives up on it, the chest is left alone, which
+					// ChestLeftOut would give whether or not the viking got to it
+					string left = (scytheRun.Missed ?? life.ChestLeftOut(scytheChest, out string _));
+					HarvestByHand("couldn't get the scythe, " + (scytheRun.MissedKind ?? "no miss noted"), "it didn't get the scythe from " + ((scytheChest != null) ? Utils.GetPrefabName(scytheChest.gameObject) + " at " + Coords.Of(scytheChest.transform.position, "F1") : "its chest, now gone") + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed"));
 				}
 			}
 

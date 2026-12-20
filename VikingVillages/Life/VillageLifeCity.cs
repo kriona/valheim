@@ -379,6 +379,17 @@ namespace VikingVillages
 		private int roadStep;
 
 		/// <summary>
+		/// Where the viking stood when it last worked out its way along the roads, when, by Time.time, and how many
+		/// stretches of that way it has given up on since, for the log (see DescribeRoad and DropRoute) - and when it next
+		/// writes a stretch given up on to the log, so one viking writes at most one every RoadDropLogGap seconds
+		/// </summary>
+		private Vector3 roadPlannedFrom;
+		private float roadPlannedAt = -1f;
+		private int roadDrops;
+		private float nextRoadDropLog;
+		private const float RoadDropLogGap = 30f;
+
+		/// <summary>
 		/// Each city's road network, by its plan, worked out the first time one of its vikings walks along it
 		/// </summary>
 		private static readonly Dictionary<CityPlan, CityRoads> roadNetworks = new Dictionary<CityPlan, CityRoads>();
@@ -873,6 +884,9 @@ namespace VikingVillages
 			{
 				roadTarget = target;
 				roadStep = 0;
+				roadPlannedFrom = transform.position;
+				roadPlannedAt = Time.time;
+				roadDrops = 0;
 				long routeStart = PerfLog.Start();
 				roadRoute = PlanRoute(target);
 				PerfLog.End(PerfLog.LifeGroup, "city road routing", routeStart);
@@ -904,13 +918,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking walk straight to a spot from here on, once it finds no way along a stretch of road
+		/// Has the viking walk straight to a spot from here on, once it finds no way along a stretch of road - writing to
+		/// the log, at most once every RoadDropLogGap seconds, the point along the roads it gave up on and how its walk
+		/// there stood (see DescribeRoad)
 		/// </summary>
 		/// <param name="target">The spot</param>
-		private void DropRoute(Vector3 target)
+		/// <param name="way">The point along the roads it gave up on</param>
+		private void DropRoute(Vector3 target, Vector3 way)
 		{
+			roadDrops++;
+			if ((TestLog.On || Player.m_debugMode) && Time.time >= nextRoadDropLog)
+			{
+				nextRoadDropLog = Time.time + RoadDropLogGap;
+				string corner = ((ai.m_path != null && ai.m_path.Count > 0) ? Coords.Of(ai.m_path[0], "F1") + ", " + Utils.DistanceXZ(transform.position, ai.m_path[0]).ToString("F1") + "m off, " + ai.m_path.Count + " corners left" : "none");
+				Plugin.Log.LogInfo("Road: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") gives up the roads to " + Coords.Of(target, "F1") + ", " + Utils.DistanceXZ(transform.position, target).ToString("F1") + "m off, at the point along them at " + Coords.Of(way, "F1") + ", " + Utils.DistanceXZ(transform.position, way).ToString("F1") + "m off - " + DescribeRoad() + ", moved by " + mover + ", its path's next corner " + corner + ", the game AI's last search " + (ai.FoundPath() ? "found a path" : "found no path") + ", its count toward giving up started over " + (Time.time - stuckSince).ToString("F0") + "s ago, as " + StuckRestartNote());
+			}
 			EndRoute(target);
 			TestLog.Count("City road walks given up, by job", LogJobName());
+		}
+
+		/// <summary>
+		/// Describes for the log the viking's way along the city's roads - the point it walks to next and how far off it
+		/// is, or that it walks straight to its spot, where it stood when it worked the way out and how long ago, and how
+		/// many stretches of it it gave up on since
+		/// </summary>
+		/// <returns>The description, like "walking along the roads, point 1 of 4 at (...), 5.2m off, the way worked out
+		/// from (...) 80s ago, 0 stretches given up on since"</returns>
+		private string DescribeRoad()
+		{
+			if (roadPlannedAt < 0f)
+			{
+				return("no way along the roads worked out yet");
+			}
+			bool along = (roadRoute != null && roadStep < roadRoute.Count);
+			string next = (along ? "walking along the roads, point " + (roadStep + 1) + " of " + roadRoute.Count + " at " + Coords.Of(roadRoute[roadStep], "F1") + ", " + Utils.DistanceXZ(transform.position, roadRoute[roadStep]).ToString("F1") + "m off" : "walking straight to its spot, off the roads");
+			return(next + ", the way worked out from " + Coords.Of(roadPlannedFrom, "F1") + " " + (Time.time - roadPlannedAt).ToString("F0") + "s ago, " + roadDrops + " stretches given up on since");
 		}
 
 		/// <summary>

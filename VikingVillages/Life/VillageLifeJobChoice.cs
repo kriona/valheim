@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1352,6 +1353,133 @@ namespace VikingVillages
 			store.RemoveItem(stored, 1);
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			return(tool);
+		}
+
+		/// <summary>
+		/// Which of TakeTool's checks left a viking that reached a chest without the tool it was after
+		/// </summary>
+		internal enum ToolMiss
+		{
+			None,
+			Unusable,
+			NoneLeft,
+			NoSlot,
+			TooLaden
+		}
+
+		/// <summary>
+		/// Works out which of TakeTool's checks leaves the viking without the tool, in the order TakeTool makes them -
+		/// the chest no longer free to use, none left in it that isn't carried for a chest, no empty slot in the viking's
+		/// inventory, or no room left in what it can carry
+		/// </summary>
+		/// <param name="usable">Whether the chest is free to use</param>
+		/// <param name="inChest">How many of the tool the chest holds that aren't carried for a chest</param>
+		/// <param name="emptySlot">Whether the viking's inventory has an empty slot</param>
+		/// <param name="weightRoom">How many of the tool the viking can carry before it's as laden as it can be</param>
+		/// <returns>The check, or None when it takes one</returns>
+		internal static ToolMiss ToolMissFor(bool usable, int inChest, bool emptySlot, int weightRoom)
+		{
+			if (!usable)
+			{
+				return(ToolMiss.Unusable);
+			}
+			if (inChest <= 0)
+			{
+				return(ToolMiss.NoneLeft);
+			}
+			if (!emptySlot)
+			{
+				return(ToolMiss.NoSlot);
+			}
+			return((weightRoom < 1) ? ToolMiss.TooLaden : ToolMiss.None);
+		}
+
+		/// <summary>
+		/// Names one of TakeTool's checks for the log and the totals
+		/// </summary>
+		/// <param name="miss">The check</param>
+		/// <returns>Its name, like "none left in it"</returns>
+		internal static string ToolMissName(ToolMiss miss)
+		{
+			switch (miss)
+			{
+				case ToolMiss.Unusable:
+					return("the chest not free to use");
+				case ToolMiss.NoneLeft:
+					return("none left in it");
+				case ToolMiss.NoSlot:
+					return("no empty slot");
+				case ToolMiss.TooLaden:
+					return("too laden");
+			}
+			return("nothing wrong");
+		}
+
+		/// <summary>
+		/// Counts the items in a chest a viking takes as a tool - those it wants that aren't carried for a chest - and
+		/// those it wants that are
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="wanted">Which items it takes</param>
+		/// <param name="carried">Set to how many it wants are carried for a chest</param>
+		/// <returns>How many it could take</returns>
+		private static int ToolsIn(Container chest, System.Predicate<ItemDrop.ItemData> wanted, out int carried)
+		{
+			carried = 0;
+			int free = 0;
+			if (chest == null || chest.GetInventory() == null)
+			{
+				return(0);
+			}
+			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+			{
+				if (!wanted(item))
+				{
+					continue;
+				}
+				if (VikingItems.IsCarried(item))
+				{
+					carried += item.m_stack;
+				}
+				else
+				{
+					free += item.m_stack;
+				}
+			}
+			return(free);
+		}
+
+		/// <summary>
+		/// Describes for the log why the viking took no tool from a chest it reached (see ToolMissFor) - with how many of
+		/// it the chest held when the viking picked it, before it opened it, which loads what's in it, and now, how full
+		/// and laden the viking is, and where it stands toward the spot to stand at to use the chest (see ChestStand),
+		/// whether its path reaches that spot - counting which check failed and that way to the spot
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="wanted">Which items it takes</param>
+		/// <param name="atPick">How many of them the chest held when the viking picked it, not carried for a chest</param>
+		/// <param name="beforeOpen">How many it held just before the viking opened it</param>
+		/// <param name="miss">Set to the check that failed</param>
+		/// <returns>The description</returns>
+		private string DescribeToolMiss(Container chest, System.Predicate<ItemDrop.ItemData> wanted, int atPick, int beforeOpen, out ToolMiss miss)
+		{
+			int free = ToolsIn(chest, wanted, out int carried);
+			Inventory inventory = humanoid.GetInventory();
+			bool emptySlot = (inventory.FindEmptySlot(false).x >= 0);
+			ItemDrop.ItemData sample = ((chest != null) ? chest.GetInventory().GetAllItems().Find(wanted) : null);
+			int weightRoom = ((sample != null) ? WeightRoom(sample) : int.MaxValue);
+			miss = ToolMissFor(chest != null && Usable(chest), free, emptySlot, weightRoom);
+			TestLog.Count("Tool chests reached with nothing taken, by why", ToolMissName(miss));
+			string held = "the chest held " + atPick + " when it was picked, " + beforeOpen + " just before the viking opened it and " + free + " now, with " + carried + " more carried for a chest";
+			string pack = inventory.m_inventory.Count + " of its " + (inventory.m_width * inventory.m_height) + " slots used, carrying " + inventory.GetTotalWeight().ToString("F0") + " of " + body.GetMaxCarryWeight().ToString("F0") + ((sample != null) ? ", the tool weighing " + sample.m_shared.m_weight.ToString("F1") : "");
+			string spot = "no spot to stand at to use it";
+			if (chest != null && ChestStand(chest, out Vector3 stand))
+			{
+				bool whole = (Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, stand, Pathfinding.AgentType.Humanoid));
+				TestLog.Count("Tool chests reached with nothing taken, by the way to the spot to use it", (whole ? "a whole path" : "no whole path"));
+				spot = "its spot to use it at " + Coords.Of(stand, "F1") + ", " + Utils.DistanceXZ(transform.position, stand).ToString("F1") + "m from the viking's feet, with " + (whole ? "a" : "no") + " whole path from the viking to it, the viking " + (OffItsNavmesh() ? "off" : "on") + " its navmesh";
+			}
+			return(ToolMissName(miss) + " - " + held + "; " + pack + "; " + spot);
 		}
 
 		/// <summary>

@@ -75,11 +75,21 @@ namespace VikingVillages
 			private float nextFreeLook;
 
 			/// <summary>
-			/// The chest the viking set out to take the item from, or null when it crafts it from the start, and why it
-			/// came away from that chest without the item, for the log, or null when it didn't
+			/// The chest the viking set out to take the item from, or null when it crafts it from the start, why it came
+			/// away from that chest without the item, for the log, or null when it didn't, and that in short, for the
+			/// totals, like "took nothing from its chest"
 			/// </summary>
 			public readonly Container Tried;
 			public string Missed;
+			public string MissedKind;
+
+			/// <summary>
+			/// When the viking picked the chest it's after, in Time.time seconds, where it stood then, and how many of the
+			/// item the chest held that weren't carried for a chest, for the log when it takes nothing from it
+			/// </summary>
+			private float pickedAt;
+			private Vector3 pickedFrom;
+			private int heldAtPick;
 
 			/// <summary>
 			/// Starts getting the item, with the station it's crafted at already claimed when it's crafted
@@ -99,6 +109,17 @@ namespace VikingVillages
 				prefab = craftPrefab;
 				craft = recipe;
 				mayCraft = craftsWhenMissed;
+				NotePick();
+			}
+
+			/// <summary>
+			/// Notes when and where the viking picked the chest it's after, and how many of the item it held then
+			/// </summary>
+			private void NotePick()
+			{
+				pickedAt = Time.time;
+				pickedFrom = life.transform.position;
+				heldAtPick = ((source != null && (TestLog.On || Player.m_debugMode)) ? ToolsIn(source, takes, out int _) : 0);
 			}
 
 			/// <summary>
@@ -119,7 +140,7 @@ namespace VikingVillages
 						{
 							return(WaitForBusyChest(dt));
 						}
-						FromChestFailed(false, (TestLog.On || Player.m_debugMode) ? life.UnusableWhy(source) : null);
+						FromChestFailed(false, (TestLog.On || Player.m_debugMode) ? life.UnusableWhy(source) : null, "its chest not free to use");
 						return(craft == null);
 					}
 					EndBusyWait("the chest was free");
@@ -127,10 +148,12 @@ namespace VikingVillages
 					{
 						return(false);
 					}
+					bool logging = (TestLog.On || Player.m_debugMode);
+					int beforeOpen = (logging ? ToolsIn(source, takes, out int _) : 0);
 					got = life.TakeTool(source, takes);
 					if (got == null)
 					{
-						FromChestFailed(true, "it took nothing from it");
+						FromChestFailed(true, (logging ? LogTookNothing(beforeOpen) : "it took nothing from it"), "took nothing from its chest");
 						return(craft == null);
 					}
 					source = null;
@@ -149,9 +172,11 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="avoid">True to leave the chest alone for a while</param>
 			/// <param name="why">Why it came away without the item, for the log (see Missed), or null</param>
-			private void FromChestFailed(bool avoid, string why)
+			/// <param name="kind">Why in short, for the totals (see MissedKind)</param>
+			private void FromChestFailed(bool avoid, string why, string kind)
 			{
 				Missed = why;
+				MissedKind = kind;
 				if (avoid && source != null)
 				{
 					life.Avoid(source.m_nview);
@@ -162,6 +187,21 @@ namespace VikingVillages
 				{
 					craft = null;
 				}
+			}
+
+			/// <summary>
+			/// Writes to the log that the viking reached the chest it's after and took nothing from it - why (see
+			/// DescribeToolMiss), and when and where it picked the chest
+			/// </summary>
+			/// <param name="beforeOpen">How many of the item the chest held just before the viking opened it, not carried
+			/// for a chest</param>
+			/// <returns>Why, in short, for Missed</returns>
+			private string LogTookNothing(int beforeOpen)
+			{
+				string why = life.DescribeToolMiss(source, takes, heldAtPick, beforeOpen, out ToolMiss miss);
+				string picked = "picked " + (Time.time - pickedAt).ToString("F0") + "s ago from " + Coords.Of(pickedFrom, "F1") + ", " + Utils.DistanceXZ(pickedFrom, source.transform.position).ToString("F1") + "m from it";
+				Plugin.Log.LogInfo("Tool chest: " + TestLog.Name(life.humanoid, "F1") + " (" + life.LogJobName() + ") took no " + prefab + " from " + Utils.GetPrefabName(source.gameObject) + " at " + Coords.Of(source.transform.position, "F1") + ", " + picked + " - " + why);
+				return("it took nothing from it - " + ToolMissName(miss));
 			}
 
 			/// <summary>
@@ -185,6 +225,7 @@ namespace VikingVillages
 					busyFound = true;
 					EndBusyWait("went to another chest holding one");
 					source = free;
+					NotePick();
 					actAt = -1f;
 					return(false);
 				}
@@ -192,7 +233,7 @@ namespace VikingVillages
 				{
 					string holder = ((TestLog.On || Player.m_debugMode) ? " - " + life.ChestHolder(source, out string _) : "");
 					EndBusyWait("gave up after " + ToolBusyWait.ToString("F0") + "s");
-					FromChestFailed(false, "it waited " + ToolBusyWait.ToString("F0") + "s by it while another had it open" + holder);
+					FromChestFailed(false, "it waited " + ToolBusyWait.ToString("F0") + "s by it while another had it open" + holder, "its chest open for another");
 					return(craft == null);
 				}
 				busyFound = true;
@@ -204,7 +245,7 @@ namespace VikingVillages
 					{
 						life.moveFailed = false;
 						EndBusyWait("couldn't get to it");
-						FromChestFailed(true, "it couldn't get to it");
+						FromChestFailed(true, "it couldn't get to it", "couldn't get to its chest");
 						return(craft == null);
 					}
 					return(false);
@@ -380,7 +421,7 @@ namespace VikingVillages
 						life.moveFailed = false;
 						if (target == source)
 						{
-							FromChestFailed(true, "it couldn't get to it");
+							FromChestFailed(true, "it couldn't get to it", "couldn't get to its chest");
 						}
 						else
 						{

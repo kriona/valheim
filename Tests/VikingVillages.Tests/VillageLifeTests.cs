@@ -2819,6 +2819,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking that reached a tool chest and took nothing is told which check failed, in the order the
+		/// tool is taken - the chest free to use, a tool left in it, an empty slot, then room in what it can carry
+		/// </summary>
+		[Fact]
+		public void ATakenNothingNamesTheFirstCheckThatFailed()
+		{
+			Assert.Equal(VillageLife.ToolMiss.None, VillageLife.ToolMissFor(true, 1, true, 1));
+			Assert.Equal(VillageLife.ToolMiss.Unusable, VillageLife.ToolMissFor(false, 0, false, 0));
+			Assert.Equal(VillageLife.ToolMiss.NoneLeft, VillageLife.ToolMissFor(true, 0, false, 0));
+			Assert.Equal(VillageLife.ToolMiss.NoSlot, VillageLife.ToolMissFor(true, 2, false, 0));
+			Assert.Equal(VillageLife.ToolMiss.TooLaden, VillageLife.ToolMissFor(true, 2, true, 0));
+			Assert.Equal(VillageLife.ToolMiss.None, VillageLife.ToolMissFor(true, 2, true, int.MaxValue));
+		}
+
+		/// <summary>
 		/// Checks that an item's durability is worked out as a share of its most, and that an item with none counts as
 		/// unworn, so it's never taken for repairs
 		/// </summary>
