@@ -59,7 +59,7 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// The pieces, in the order the hammer lists them - each group after the last of the game's pieces in it
+		/// The pieces, in the order the hammer lists them (see AddToHammer)
 		/// </summary>
 		private static readonly Kind[] kinds = new Kind[]
 		{
@@ -144,6 +144,13 @@ namespace DvergrBuildPieces
 		/// </summary>
 		internal const string TanGroup = "tan";
 		private static readonly string[] TanGamePieces = { "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" };
+
+		/// <summary>
+		/// The game's piece the Dvergr wood pieces follow on the hammer, the crystal wall, and the piece they go just before
+		/// when it's missing, the hexagonal gate
+		/// </summary>
+		private const string DvergrWoodAfter = "crystal_wall_1x1";
+		private const string DvergrWoodBefore = "piece_hexagonal_door";
 
 		/// <summary>
 		/// The game's Dvergr pieces moved to just before another of the game's pieces while the tan group is on the hammer,
@@ -558,11 +565,12 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Puts the pieces on the hammer, each group after the last of the game's pieces in it, each piece whose game
-		/// piece the hammer has - those that are buildable (see Buildable). The game's props aren't on the hammer, so
-		/// they're listed with the game's pieces of their group, or at the end when their group has none, and another
-		/// mod's entries for them are taken off (see DvergrProps.HideOthers). The tan group follows the last of the
-		/// Dvergr wood pieces, with the game's pieces in its wood moved after it (see MoveTanGamePieces)
+		/// Puts the pieces on the hammer that are buildable (see Buildable), each piece whose game piece the hammer has -
+		/// the Dvergr wood pieces together after the game's crystal wall (see DvergrWoodAnchor), the curved pieces in the
+		/// game's wood after the last of the game's pieces in their group, and the groups only of props at the end. The
+		/// tan group follows the last of the Dvergr wood pieces, with the game's pieces in its wood moved after it (see
+		/// MoveTanGamePieces). The game's props aren't on the hammer, so another mod's entries for them are taken off
+		/// (see DvergrProps.HideOthers)
 		/// </summary>
 		public static void AddToHammer()
 		{
@@ -581,42 +589,23 @@ namespace DvergrBuildPieces
 			}
 			foreach (string group in groups)
 			{
-				int after = ((group == TanGroup) ? LastDvergrWood() : GameAnchor(group));
-				if (after < 0)
+				if (group != TanGroup && ListedWithGamePieces(group))
 				{
-					if (!HasProps(group))
-					{
-						continue;
-					}
-					after = hammer.m_pieces.Count - 1;
+					Place(kind => kind.Group == group && kind.Wood, GameAnchor(group), ref added);
 				}
-				bool any = false;
-				foreach (Kind kind in kinds)
+			}
+			Place(IsDvergrWood, DvergrWoodAnchor(), ref added);
+			int tan = Place(kind => kind.Group == TanGroup, LastDvergrWood(), ref added);
+			if (tan >= 0)
+			{
+				MoveTanGamePieces(tan);
+				MoveGamePiecesBefore();
+			}
+			foreach (string group in groups)
+			{
+				if (group != TanGroup && !ListedWithGamePieces(group))
 				{
-					if (kind.Group != group || kind.Prefab == null || !Buildable(kind))
-					{
-						continue;
-					}
-					int at = hammer.m_pieces.IndexOf(kind.Prefab);
-					if (at >= 0)
-					{
-						after = Mathf.Max(after, at);
-						any = true;
-						continue;
-					}
-					if (kind.Prop == null && !hammer.m_pieces.Exists(piece => piece != null && piece.name == kind.Source))
-					{
-						continue;
-					}
-					after++;
-					hammer.m_pieces.Insert(after, kind.Prefab);
-					added = true;
-					any = true;
-				}
-				if (group == TanGroup && any)
-				{
-					MoveTanGamePieces(after);
-					MoveGamePiecesBefore();
+					Place(kind => kind.Group == group, hammer.m_pieces.Count - 1, ref added);
 				}
 			}
 			DvergrProps.HideOthers(hammer, kinds);
@@ -624,6 +613,63 @@ namespace DvergrBuildPieces
 			{
 				Refresh();
 			}
+		}
+
+		/// <summary>
+		/// Puts pieces on the hammer after a place, in the order the hammer lists them - those picked that are buildable
+		/// (see Buildable), each piece whose game piece the hammer has, with each already on the hammer moving the place
+		/// to after it
+		/// </summary>
+		/// <param name="picked">Whether a piece is one of those put on</param>
+		/// <param name="after">The index of the piece they follow, or -1 to put them at the end</param>
+		/// <param name="added">Set to true when any is put on</param>
+		/// <returns>The index of the last of them on the hammer, or -1 when none is</returns>
+		private static int Place(System.Predicate<Kind> picked, int after, ref bool added)
+		{
+			if (after < 0)
+			{
+				after = hammer.m_pieces.Count - 1;
+			}
+			int last = -1;
+			foreach (Kind kind in kinds)
+			{
+				if (!picked(kind) || kind.Prefab == null || !Buildable(kind))
+				{
+					continue;
+				}
+				int at = hammer.m_pieces.IndexOf(kind.Prefab);
+				if (at >= 0)
+				{
+					after = Mathf.Max(after, at);
+					last = after;
+					continue;
+				}
+				if (kind.Prop == null && !hammer.m_pieces.Exists(piece => piece != null && piece.name == kind.Source))
+				{
+					continue;
+				}
+				after++;
+				hammer.m_pieces.Insert(after, kind.Prefab);
+				added = true;
+				last = after;
+			}
+			return(last);
+		}
+
+		/// <summary>
+		/// Finds where the Dvergr wood pieces go on the hammer - after the game's crystal wall, or just before its
+		/// hexagonal gate when the hammer has no crystal wall
+		/// </summary>
+		/// <returns>The index of the piece they follow, or -1 when the hammer has neither</returns>
+		private static int DvergrWoodAnchor()
+		{
+			int after = hammer.m_pieces.FindIndex(piece => piece != null && piece.name == DvergrWoodAfter);
+			if (after >= 0)
+			{
+				return(after);
+			}
+			int before = hammer.m_pieces.FindIndex(piece => piece != null && piece.name == DvergrWoodBefore);
+			return((before > 0) ? before - 1 : -1);
 		}
 
 		/// <summary>
@@ -645,25 +691,18 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Checks whether a group holds any game props
+		/// Checks whether a piece is one of the Dvergr wood pieces - those of the groups listed with the game's wood
+		/// pieces, leaving out the tan group and the curved pieces in the game's wood
 		/// </summary>
-		/// <param name="group">The group</param>
-		/// <returns>True when it does</returns>
-		private static bool HasProps(string group)
+		/// <param name="kind">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool IsDvergrWood(Kind kind)
 		{
-			foreach (Kind kind in kinds)
-			{
-				if (kind.Group == group && kind.Prop != null)
-				{
-					return(true);
-				}
-			}
-			return(false);
+			return(!kind.Wood && kind.Group != TanGroup && ListedWithGamePieces(kind.Group));
 		}
 
 		/// <summary>
-		/// Finds the last of the Dvergr wood pieces on the hammer - those of the groups listed with the game's wood pieces,
-		/// leaving out the curved pieces in the game's wood
+		/// Finds the last of the Dvergr wood pieces on the hammer (see IsDvergrWood)
 		/// </summary>
 		/// <returns>Its index, or -1 when none is on the hammer</returns>
 		private static int LastDvergrWood()
@@ -671,7 +710,7 @@ namespace DvergrBuildPieces
 			int last = -1;
 			foreach (Kind kind in kinds)
 			{
-				if (kind.Prefab != null && !kind.Wood && kind.Group != TanGroup && ListedWithGamePieces(kind.Group))
+				if (kind.Prefab != null && IsDvergrWood(kind))
 				{
 					last = Mathf.Max(last, hammer.m_pieces.IndexOf(kind.Prefab));
 				}
