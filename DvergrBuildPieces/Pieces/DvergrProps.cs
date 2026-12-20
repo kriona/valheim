@@ -20,8 +20,9 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// What makes a game prop buildable - what it costs, the station it's built at, the build menu's category, the
 		/// size of a chest's inventory when it's given one, the piece whose snap points it takes (see
-		/// BorrowedSnapPoints), the game piece whose icon it shows in place of its own, and the wood piece whose icon it
-		/// shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon)
+		/// BorrowedSnapPoints), the game piece whose icon it shows in place of its own, the wood piece whose icon it
+		/// shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon), and
+		/// the game piece whose description it shows
 		/// </summary>
 		internal class Prop
 		{
@@ -33,6 +34,7 @@ namespace DvergrBuildPieces
 			public string SnapsFrom;
 			public string IconFrom;
 			public string PlankIconFrom;
+			public string DescriptionFrom;
 		}
 
 		/// <summary>
@@ -137,6 +139,19 @@ namespace DvergrBuildPieces
 			if (kind.Prop.SnapsFrom != null)
 			{
 				BorrowedSnapPoints.CopyTo(scene, built, kind.Prop.SnapsFrom);
+			}
+			if (kind.Prop.DescriptionFrom != null)
+			{
+				GameObject describedBy = scene.GetPrefab(kind.Prop.DescriptionFrom);
+				Piece describedPiece = ((describedBy != null) ? describedBy.GetComponent<Piece>() : null);
+				if (describedPiece != null)
+				{
+					piece.m_description = describedPiece.m_description;
+				}
+				else
+				{
+					Plugin.Log.LogWarning(kind.PrefabName + " shows the description of " + kind.Prop.DescriptionFrom + ", which is missing - it keeps its own");
+				}
 			}
 			if (kind.Prop.IconFrom != null)
 			{
