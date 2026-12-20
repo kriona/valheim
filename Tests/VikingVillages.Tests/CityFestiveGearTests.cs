@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using UnityEngine;
 using Stage = VikingVillages.CityCelebration.Stage;
 using Errand = VikingVillages.CityFestiveGear.Errand;
 using Activity = VikingVillages.CitySchedule.Activity;
@@ -47,6 +49,38 @@ namespace VikingVillages.Tests
 			Assert.False(CityFestiveGear.RunsAt(Errand.FetchNow, Activity.Sleep));
 			Assert.True(CityFestiveGear.RunsAt(Errand.Return, Activity.Free));
 			Assert.False(CityFestiveGear.RunsAt(Errand.Return, Activity.Tavern));
+		}
+
+		/// <summary>
+		/// Checks that a home in a tavern or the barracks is shared, and that a home in a house, no home or a home in no
+		/// building of the city isn't
+		/// </summary>
+		[Fact]
+		public void FindsSharedHomes()
+		{
+			List<CityHomes.Place> places = new List<CityHomes.Place>
+			{
+				Place("Barracks", new Vector3(10f, 0f, 10f)),
+				Place("Tavern_2", new Vector3(-20f, 5f, 0f)),
+				Place("WeaverShop", new Vector3(0f, 0f, 30f)),
+			};
+			Assert.True(CityFestiveGear.LivesShared(places, new Vector3(10.5f, 3f, 10f)));
+			Assert.True(CityFestiveGear.LivesShared(places, new Vector3(-20f, 0f, 0.5f)));
+			Assert.False(CityFestiveGear.LivesShared(places, new Vector3(0f, 0f, 30f)));
+			Assert.False(CityFestiveGear.LivesShared(places, Vector3.zero));
+			Assert.False(CityFestiveGear.LivesShared(places, new Vector3(12f, 0f, 10f)));
+			Assert.False(CityFestiveGear.LivesShared(new List<CityHomes.Place>(), new Vector3(10f, 0f, 10f)));
+		}
+
+		/// <summary>
+		/// Makes a city building of a design around a house
+		/// </summary>
+		/// <param name="design">The design's name</param>
+		/// <param name="center">The house's middle</param>
+		/// <returns>The building</returns>
+		private static CityHomes.Place Place(string design, Vector3 center)
+		{
+			return(new CityHomes.Place { Design = design, House = new VillagePaths.House { Center = center } });
 		}
 	}
 }

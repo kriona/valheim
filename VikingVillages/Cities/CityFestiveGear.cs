@@ -162,12 +162,22 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool LivesShared(Village village, ZDO zdo)
 		{
-			Vector3 home = zdo.GetVec3(Village.HomeKey, Vector3.zero);
+			return(LivesShared(CityHomes.Places(village), zdo.GetVec3(Village.HomeKey, Vector3.zero)));
+		}
+
+		/// <summary>
+		/// Checks whether a home is in one of a city's taverns or its barracks, rather than a house of its own
+		/// </summary>
+		/// <param name="places">The city's buildings (see CityHomes.Places)</param>
+		/// <param name="home">Where the viking's home is, or Vector3.zero for none</param>
+		/// <returns>True when it is</returns>
+		internal static bool LivesShared(List<CityHomes.Place> places, Vector3 home)
+		{
 			if (home == Vector3.zero)
 			{
 				return(false);
 			}
-			foreach (CityHomes.Place place in CityHomes.Places(village))
+			foreach (CityHomes.Place place in places)
 			{
 				if (Utils.DistanceXZ(place.House.Center, home) <= CityHomes.Match)
 				{
@@ -187,16 +197,17 @@ namespace VikingVillages
 		internal static int Lent(Village village, string prefab)
 		{
 			int lent = 0;
+			List<CityHomes.Place> places = CityHomes.Places(village);
 			foreach (Character viking in village.Vikings())
 			{
 				Humanoid humanoid = viking as Humanoid;
-				if (humanoid == null || humanoid.m_nview == null || !humanoid.m_nview.IsValid() || !LivesShared(village, humanoid.m_nview.GetZDO()))
+				if (humanoid == null || humanoid.m_nview == null || !humanoid.m_nview.IsValid() || !LivesShared(places, humanoid.m_nview.GetZDO().GetVec3(Village.HomeKey, Vector3.zero)))
 				{
 					continue;
 				}
 				foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 				{
-					if (!VikingItems.IsCarried(item) && item.m_dropPrefab != null && item.m_dropPrefab.name == prefab)
+					if (!VikingItems.IsCarried(item) && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab)
 					{
 						lent += item.m_stack;
 					}

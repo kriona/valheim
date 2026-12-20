@@ -440,7 +440,7 @@ namespace VikingVillages
 			}
 			Inventory store = chest.GetInventory();
 			int taken = 0;
-			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == name && !VikingItems.IsCarried(stored)))
+			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && PrefabNames.Of(stored.m_dropPrefab) == name && !VikingItems.IsCarried(stored)))
 			{
 				if (taken >= wanted)
 				{
@@ -472,7 +472,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<string, int> other in plan.Others)
 			{
 				int left = other.Value;
-				foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryCraft) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == other.Key))
+				foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryCraft) && carried.m_dropPrefab != null && PrefabNames.Of(carried.m_dropPrefab) == other.Key))
 				{
 					if (left <= 0)
 					{
