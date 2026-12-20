@@ -296,6 +296,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point outside the ring road's outer edge, on the walls, their stairs or a tower jutting out past
+		/// them, is on the walls' strip, while one over the city inside it, like a house's upstairs, isn't
+		/// </summary>
+		/// <param name="x">The point's x, in the city's coordinates</param>
+		/// <param name="z">The point's z, in the city's coordinates</param>
+		/// <param name="expected">Whether it's on the walls' strip</param>
+		[Theory]
+		[InlineData(47f, 0f, true)]
+		[InlineData(0f, -48f, true)]
+		[InlineData(53f, 53f, true)]
+		[InlineData(44.9f, 10f, false)]
+		[InlineData(-30f, 12f, false)]
+		[InlineData(0f, 0f, false)]
+		public void TellsTheWallsFromUpstairsInTheCity(float x, float z, bool expected)
+		{
+			CityWalls.Plan walls = new CityWalls.Plan
+			{
+				Line = CityLayout.Box.Of(new Vector2(-50f, -50f), new Vector2(50f, 50f)),
+				RingOuter = CityLayout.Box.Of(new Vector2(-45f, -45f), new Vector2(45f, 45f))
+			};
+			Assert.Equal(expected, CityWallTops.OnWallStrip(new Vector2(x, z), walls));
+		}
+
+		/// <summary>
 		/// Checks that a miss up top only stands once every navmesh tile there has been built since the first look found
 		/// none, with the zone there settled - a tile never built, the first look, a tile last built before it, as one
 		/// built while the walls there were unloaded, or a zone still settling all keep looking

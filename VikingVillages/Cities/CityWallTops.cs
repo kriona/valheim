@@ -120,6 +120,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point seen from above is on the walls' strip - outside the ring road's outer edge, where the
+		/// walls, their stairs, gates and towers stand - rather than over the city inside them, like a house's upstairs
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="walls">The city's walls</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnWallStrip(Vector2 point, CityWalls.Plan walls)
+		{
+			return(!walls.RingOuter.Contains(point));
+		}
+
+		/// <summary>
 		/// Checks whether a height is at the walkway's, no lower than WalkwayRise above the city's ground - which a spot
 		/// part way up a tower's stepladders or the walls' stairs isn't, though it's up top for IsUpTop
 		/// </summary>

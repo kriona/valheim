@@ -219,16 +219,17 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that each way a Watch viking's walk up ends is counted under its own why, a walk given up on a
-		/// ladder's rungs apart from one up on the walls
+		/// ladder's rungs apart from one up on the walls, and one upstairs in the city inside them apart from both
 		/// </summary>
 		[Fact]
 		public void NamesWhyTheWatchKeepsBelow()
 		{
-			Assert.Equal("no way up found", VillageLife.UpEndName(VillageLife.UpEnd.NoPath, false, false));
-			Assert.Equal("climb got stuck", VillageLife.UpEndName(VillageLife.UpEnd.ClimbStuck, false, false));
-			Assert.Equal("walk given up up on the walls", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true, false));
-			Assert.Equal("walk given up on a ladder up", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, true));
-			Assert.Equal("walk given up on the way", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, false));
+			Assert.Equal("no way up found", VillageLife.UpEndName(VillageLife.UpEnd.NoPath, false, true, false));
+			Assert.Equal("climb got stuck", VillageLife.UpEndName(VillageLife.UpEnd.ClimbStuck, false, true, false));
+			Assert.Equal("walk given up up on the walls", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true, true, false));
+			Assert.Equal("walk given up upstairs", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, true, false, false));
+			Assert.Equal("walk given up on a ladder up", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, true, true));
+			Assert.Equal("walk given up on the way", VillageLife.UpEndName(VillageLife.UpEnd.WalkGivenUp, false, true, false));
 		}
 
 		/// <summary>

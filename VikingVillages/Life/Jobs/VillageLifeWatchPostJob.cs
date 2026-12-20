@@ -357,7 +357,7 @@ namespace VikingVillages
 			}
 			else if (CityWatch.UpTop(role) && Time.time < noWayUpUntil)
 			{
-				TestLog.Count("City", "Watch kept on the ground after finding no way up, " + role.Kind);
+				TestLog.Count("City", "Watch kept below while its way up failed, " + role.Kind);
 			}
 			else if (idle.HasValue)
 			{
@@ -438,9 +438,8 @@ namespace VikingVillages
 		/// Has a Watch viking that found no way up to its spot, got stuck climbing up to it, or gave up its walk there,
 		/// keep watch on the ground below for NoWayUpTime seconds, saying so in the log and counting it - which of the
 		/// three it was (see GoUp), for a stuck climb how far below the spot it got, whether it stands on the navmesh, what
-		/// touches it and its climbing path, and for a walk
-		/// given up, whether up on the walls already, on a ladder's rungs up to them or on its way, what moved it and the
-		/// door its way went through
+		/// touches it and its climbing path, and for a walk given up, whether up on the walls already, upstairs in the city
+		/// inside them, on a ladder's rungs up to them or on its way, what moved it and the door its way went through
 		/// </summary>
 		/// <param name="role">Its role on watch</param>
 		/// <param name="spot">The spot up top it was going to</param>
@@ -453,7 +452,11 @@ namespace VikingVillages
 			// A ladder's rungs rise past the walkway's least height on the way up a tower, so a viking on them is on its way
 			bool onRungs = LadderLinks.OnLadder(position, out _);
 			bool upTop = (CityWallTops.IsUpTop(position.y, level) && !onRungs);
-			TestLog.Count("Watch kept on the ground, by why", UpEndName(upEnd, upTop, onRungs));
+			// Up high inside the ring road is a house's upstairs, like the barracks' loft, rather than the walls
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			Vector3 anchor = village.Zdo.GetPosition();
+			bool onWalls = (plan == null || CityWallTops.OnWallStrip(new Vector2(position.x - anchor.x, position.z - anchor.z), plan.Walls));
+			TestLog.Count("Watch kept on the ground, by why", UpEndName(upEnd, upTop, onWalls, onRungs));
 			string post = "its post at " + role.Kind + " " + role.Index + ", " + Coords.Of(spot, "F1");
 			string below = ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes";
 			if (upEnd == UpEnd.NoPath)
@@ -467,7 +470,7 @@ namespace VikingVillages
 				return;
 			}
 			string door = VikingDoors.DebugLine(humanoid).Trim();
-			string where = (upTop ? "up on the walls already" : (onRungs ? "on a ladder up to it" : "on its way there"));
+			string where = (upTop ? (onWalls ? "up on the walls already" : "upstairs") : (onRungs ? "on a ladder up to it" : "on its way there"));
 			Plugin.Log.LogInfo("City: " + LogName() + " gives up its walk to " + post + ", " + where + " - moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + below);
 		}
 
@@ -494,10 +497,12 @@ namespace VikingVillages
 		/// Names why a Watch viking keeps watch on the ground below, for its count (see KeepWatchBelow)
 		/// </summary>
 		/// <param name="end">How its walk toward its spot up top ended</param>
-		/// <param name="upTop">Whether it stands up on the walls already</param>
+		/// <param name="upTop">Whether it stands up high, at the walls' height or near it</param>
+		/// <param name="onWalls">Whether it stands on the walls' strip (see CityWallTops.OnWallStrip), not upstairs in
+		/// the city inside them</param>
 		/// <param name="onRungs">Whether it stands on a ladder's rungs</param>
 		/// <returns>The why</returns>
-		internal static string UpEndName(UpEnd end, bool upTop, bool onRungs)
+		internal static string UpEndName(UpEnd end, bool upTop, bool onWalls, bool onRungs)
 		{
 			if (end == UpEnd.NoPath)
 			{
@@ -509,7 +514,7 @@ namespace VikingVillages
 			}
 			if (upTop)
 			{
-				return("walk given up up on the walls");
+				return(onWalls ? "walk given up up on the walls" : "walk given up upstairs");
 			}
 			return(onRungs ? "walk given up on a ladder up" : "walk given up on the way");
 		}
