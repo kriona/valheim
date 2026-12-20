@@ -1746,6 +1746,18 @@ namespace VikingVillages
 		/// <returns>True when it gave up</returns>
 		private bool CheckStuck(Vector3 target, Vector3 hopToward, bool climbing)
 		{
+			// A walk paused for a fight or other work, like a Baker's meal while it tends the ovens, starts its count over
+			// from where the viking stands, rather than counting the pause as time held up
+			float now = Time.time;
+			float sinceChecked = now - stuckCheckedAt;
+			bool paused = WalkPaused(stuckCheckedAt, now);
+			stuckCheckedAt = now;
+			if (paused)
+			{
+				ResetStuck();
+				stuckRestart = StuckRestart.Paused;
+				stuckRestartBy = sinceChecked;
+			}
 			float distance = WalkDistance(transform.position, target, climbing);
 			if (walkProgress.Note(transform.position, target, distance, Time.time))
 			{
@@ -1861,6 +1873,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking's walk was paused since it was last checked for getting anywhere (see CheckStuck) -
+		/// unchecked for more than WalkProgress.Gap seconds, as while it fought or did other work, which checks it every
+		/// update while it walks
+		/// </summary>
+		/// <param name="lastChecked">When it was last checked, in seconds, or below 0 before its first walk</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>True when it was paused</returns>
+		internal static bool WalkPaused(float lastChecked, float now)
+		{
+			return(lastChecked >= 0f && now - lastChecked > WalkProgress.Gap);
+		}
+
+		/// <summary>
 		/// Measures how far apart two points are for CheckStuck - across the ground for a walk, whose way can climb and
 		/// drop with the ground, or in 3D for a viking climbing toward a spot above it, which it can stand right under
 		/// </summary>
@@ -1907,7 +1932,8 @@ namespace VikingVillages
 			SpotMoved,
 			GotNearer,
 			Moved,
-			TriedWayOut
+			TriedWayOut,
+			Paused
 		}
 
 		/// <summary>
@@ -1918,7 +1944,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes why the viking's count toward giving up its walk starts over (see CheckStuck), leaving the reason
-		/// ResetStuck or a door wait gave when the walk was forgotten
+		/// ResetStuck, a door wait or a paused walk gave when the walk was forgotten
 		/// </summary>
 		/// <param name="targetMoved">How far the spot it walks to moved, in meters</param>
 		/// <param name="distance">How far it is from the spot, in meters</param>
@@ -1928,7 +1954,11 @@ namespace VikingVillages
 		{
 			if (float.IsInfinity(stuckTarget.x))
 			{
-				stuckRestartBy = 0f;
+				// A pause keeps how long it lasted, which CheckStuck noted as it forgot the walk
+				if (stuckRestart != StuckRestart.Paused)
+				{
+					stuckRestartBy = 0f;
+				}
 				return;
 			}
 			if (targetMoved > 0.5f)
@@ -1966,6 +1996,8 @@ namespace VikingVillages
 					return("it moved " + stuckRestartBy.ToString("F1") + "m");
 				case StuckRestart.TriedWayOut:
 					return("it tried a door, a sidestep or a jump to get out");
+				case StuckRestart.Paused:
+					return("its walk paused for " + stuckRestartBy.ToString("F0") + "s");
 				default:
 					return("its walk started over");
 			}

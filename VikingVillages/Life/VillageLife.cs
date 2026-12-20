@@ -1893,8 +1893,15 @@ namespace VikingVillages
 		private float stuckSince;
 
 		/// <summary>
+		/// When the viking's walk was last checked for getting anywhere (see CheckStuck), in Time.time seconds, or below 0
+		/// before its first walk
+		/// </summary>
+		private float stuckCheckedAt = -1f;
+
+		/// <summary>
 		/// Why the viking's count toward giving up its walk last started over, and by how many meters for one that
-		/// moved or got nearer, for the log when it's held up (see LogIfHeld)
+		/// moved or got nearer, or for how many seconds for a walk that paused, for the log when it's held up (see
+		/// LogIfHeld)
 		/// </summary>
 		private StuckRestart stuckRestart;
 		private float stuckRestartBy;

@@ -2974,6 +2974,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a walk checked every update, or after a hitch of a few seconds, keeps its count toward giving up
+		/// </summary>
+		[Fact]
+		public void WalkCheckedOftenIsntPaused()
+		{
+			Assert.False(VillageLife.WalkPaused(100f, 100.05f));
+			Assert.False(VillageLife.WalkPaused(100f, 100f + WalkProgress.Gap));
+		}
+
+		/// <summary>
+		/// Checks that a walk left unchecked for longer than WalkProgress.Gap, like a Baker's meal put off while they tend
+		/// the ovens or a walk broken off for a fight, counts as paused, so its count toward giving up starts over
+		/// </summary>
+		[Fact]
+		public void WalkUncheckedForAWhileIsPaused()
+		{
+			Assert.True(VillageLife.WalkPaused(100f, 100.1f + WalkProgress.Gap));
+			Assert.True(VillageLife.WalkPaused(100f, 160f));
+		}
+
+		/// <summary>
+		/// Checks that a viking's first walk isn't counted as paused
+		/// </summary>
+		[Fact]
+		public void FirstWalkIsntPaused()
+		{
+			Assert.False(VillageLife.WalkPaused(-1f, 500f));
+		}
+
+		/// <summary>
 		/// Checks that a viking doesn't step on when it's already on the navmesh nearest the spot, farther from it than the
 		/// game stops a walk, or on another floor than it
 		/// </summary>
