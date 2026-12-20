@@ -380,6 +380,12 @@ namespace VikingVillages
 			public Door PenSideDoor;
 
 			/// <summary>
+			/// The gate its route last left out for going through it into a pen its target isn't in (see GoesIntoPen), so
+			/// that's written to the log once rather than each time its route is worked out
+			/// </summary>
+			public Door PenPastDoor;
+
+			/// <summary>
 			/// The doors into its target's rooms it was found to have no way to the point before (see NoWayToDoor), and
 			/// until when that's kept wherever it stands, in Time.time seconds
 			/// </summary>
@@ -2023,7 +2029,8 @@ namespace VikingVillages
 		/// on from past the door leads back in through its doorway (see PathBackIn), so it leaves the room the way its
 		/// path goes rather than crossing back and forth, and an open door its own path leaves the room without going
 		/// through (see PathLeavesAnotherWay), as from the room under a barracks' bunks, whose passage under the stairs
-		/// leads to their foot.
+		/// leads to their foot. Nor does it leave through a gate into a pen its target isn't in (see GoesIntoPen), as for
+		/// a viking upstairs or on the landing below heading down past the gate onto a balcony.
 		/// A room with its own door inside a house, like a bedroom upstairs, is walked to through its door by a viking in
 		/// the same house rather than out of the house (see DoorInHouse), and by a viking outside through the house's
 		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms). Going in,
@@ -2035,7 +2042,8 @@ namespace VikingVillages
 		/// DoorOnOtherFloor), as for a door off a tavern's upper landing over a viking crossing the ground floor. Going in
 		/// to a target seen only in rooms whose doors were all left out, it goes in by the house's outer doors whose floor
 		/// inside reaches the target (see FindHouseRooms), as for a bed on a tavern's top floor just past the line of the
-		/// gate at the head of its stairs, seen only through a loft's door across that floor
+		/// gate at the head of its stairs, seen only through a loft's door across that floor - unless it's inside that
+		/// house already (see InsideHouseAlready), when it walks its path
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="viking">The viking, for the log</param>
@@ -2100,6 +2108,15 @@ namespace VikingVillages
 			{
 				NoteRoute("every door of the target's rooms left out, so going in by its house's outer doors");
 				FindHouseRooms(target, rooms, null);
+				// A viking already inside the house, in the room an outer door leads to or with its own path reaching the
+				// target, as on the ladders up to a bed past a balcony's gate, walks its path rather than out that door
+				// to come back in
+				if (rooms.Count > 0 && InsideHouseAlready(rooms, position, target, walker))
+				{
+					NoteRoute("already inside the house the target is reached from, so walking its path");
+					part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the house's outer doors", part);
+					return(false);
+				}
 				LeaveOutDoors(rooms, false, state, walker, viking, position, target);
 				part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the house's outer doors", part);
 			}
@@ -2136,6 +2153,28 @@ namespace VikingVillages
 				state.RouteSide = outerSide;
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a viking whose target is reached in through its house's outer doors (see FindRoute) is inside the
+		/// house already - in the room one of those doors leads to, or with its own navmesh path reaching the target (see
+		/// OwnPathTo), as on a ladder's rungs, in no room by sight - so it walks its path rather than out through that door
+		/// to come back in. Counts it when it is
+		/// </summary>
+		/// <param name="rooms">The house's rooms the target is in, by its outer doors</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="target">Where it's heading</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <returns>True when it is</returns>
+		private static bool InsideHouseAlready(List<Room> rooms, Vector3 position, Vector3 target, VikingState walker)
+		{
+			bool inRoom = rooms.Exists((Room theirs) => vikingRooms.Exists((Room own) => own.Door == theirs.Door && own.Side == theirs.Side));
+			if (!inRoom && !OwnPathTo(position, target, walker).Reaches)
+			{
+				return(false);
+			}
+			TestLog.Count("Ways in by a house's outer door, the rooms the target was seen in left out", (inRoom ? "not taken, in the room it leads to already" : "not taken, its own path reaching the target"));
+			return(true);
 		}
 
 		/// <summary>
@@ -2226,9 +2265,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes out of a viking's way the doors of the rooms it would go through that it can't use (see FindRoute) - the
 		/// door it went back and forth through on its way to the same target (see NoteCrossing), only while it's a gate or
-		/// stands open, joining the ground either side of it; leaving, a door other than a gate whose room's floor has no
-		/// way down from the viking (see NoWayDown), whose walk on leads back in (see PathBackIn), or that the viking's own
-		/// path leaves the room without going through (see PathLeavesAnotherWay); going in, a gate it would come through
+		/// stands open, joining the ground either side of it; leaving, a gate it would go through into a pen its target
+		/// isn't in (see GoesIntoPen), or a door other than a gate whose room's floor has no way down from the viking (see
+		/// NoWayDown), whose walk on leads back in (see PathBackIn), or that the viking's own path leaves the room without
+		/// going through (see PathLeavesAnotherWay); going in, a gate it would come through
 		/// from the pen's side (see ComesFromPen), a door other than a gate whose walk on leads back out (see
 		/// PathBackOut), or one whose point before it the viking has no way to (see NoWayToDoor); and either way, a door
 		/// standing wholly on another floor (see DoorOnOtherFloor)
@@ -2249,6 +2289,7 @@ namespace VikingVillages
 			}
 			if (leaving)
 			{
+				rooms.RemoveAll((Room room) => LeftOut(room, "it goes through it into a pen its target isn't in", GoesIntoPen(room, walker, viking, target)));
 				rooms.RemoveAll((Room room) => !room.Info.Gate && (LeftOut(room, "its room's floor has no way down from it", NoWayDown(room, position, walker)) || LeftOut(room, "its walk on leads back in", PathBackIn(room, target)) || LeftOut(room, "its own path leaves the room another way", PathLeavesAnotherWay(room, position, target, walker, viking))));
 			}
 			else
@@ -2344,6 +2385,39 @@ namespace VikingVillages
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves out " + DoorName(door) + " - its way in would come through it from side " + penSide + ", a pen it isn't in, so it goes in another way");
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a gate out of one of a viking's rooms is left out of its way out for going through it into the
+		/// pen on its other side, which its target isn't in (see DoorGeometry.LeavesIntoPen) - as for the gate onto a
+		/// house's balcony upstairs, fenced in and open to the sky, which would have a viking on the floor inside, or on a
+		/// landing in sight of it, head out onto a balcony that leads nowhere rather than down the ladders. Writes to the
+		/// log and counts it the first time it's left out of a viking's way, until another gate is
+		/// </summary>
+		/// <param name="room">The viking's room</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <param name="target">Where it's heading</param>
+		/// <returns>True when it's left out</returns>
+		private static bool GoesIntoPen(Room room, VikingState walker, Character viking, Vector3 target)
+		{
+			Door door = room.Door;
+			int penSide = -room.Side;
+			bool targetInPen = targetRooms.Exists((Room theirs) => theirs.Door == door && theirs.Side == penSide);
+			if (!DoorGeometry.LeavesIntoPen(room.Info.FrontPen, room.Info.BackPen, room.Side, targetInPen))
+			{
+				return(false);
+			}
+			if (walker != null && walker.PenPastDoor != door)
+			{
+				walker.PenPastDoor = door;
+				TestLog.Count("Doors left out of the way, by why", "going out into a pen its target isn't in");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves out " + DoorName(door) + " - its way out would go through it to side " + penSide + ", a pen its target isn't in, so it goes another way");
 				}
 			}
 			return(true);
@@ -5087,6 +5161,23 @@ namespace VikingVillages
 		{
 			bool penBefore = ((roomSide > 0) ? backPen : frontPen);
 			return(penBefore && !inPen);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's way out of a room beside a gate goes through it into the pen on its other side, which
+		/// it never takes unless its target is in that pen - as for a gate out onto a house's balcony upstairs, fenced in
+		/// and open to the sky, which leads nowhere else
+		/// </summary>
+		/// <param name="frontPen">Whether the side the door faces is a pen</param>
+		/// <param name="backPen">Whether the side behind it is a pen</param>
+		/// <param name="roomSide">The side of the door the viking's room is on, 1 for the side it faces or -1 for behind
+		/// it</param>
+		/// <param name="targetInPen">Whether the viking's target is in the pen on the other side</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeavesIntoPen(bool frontPen, bool backPen, int roomSide, bool targetInPen)
+		{
+			bool penPast = ((roomSide > 0) ? backPen : frontPen);
+			return(penPast && !targetInPen);
 		}
 
 		/// <summary>
