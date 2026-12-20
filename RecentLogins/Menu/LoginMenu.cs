@@ -12,7 +12,8 @@ namespace RecentLogins.Menu
 	/// </summary>
 	/// <remarks>
 	/// The list sits on the main menu's canvas, so it goes when the menu's scene unloads and is made again the next
-	/// time the menu shows. It only shows while the menu's buttons do and no popup is open. The title takes the font
+	/// time the menu shows. It only shows while the menu's buttons do, and can't be clicked while a popup is open.
+	/// The title takes the font
 	/// and size of the menu's buttons, and the cards the font of the world list. The menu fades in through the alpha
 	/// of the canvas groups above its buttons, which the list copies, and the list sits just after the menu among the
 	/// canvas's children, so the black screen the menu fades in from and the loading screen that fades in over it
@@ -155,7 +156,7 @@ namespace RecentLogins.Menu
 				shownProfiles = menu.m_profiles;
 				ColorBorders(borders, SettingsFile.Colors, shownProfiles);
 			}
-			bool show = cards.Count > 0 && menu.m_menuList.activeInHierarchy && !UnifiedPopup.IsVisible();
+			bool show = cards.Count > 0 && menu.m_menuList.activeInHierarchy;
 			if (root.gameObject.activeSelf != show)
 			{
 				root.gameObject.SetActive(show);
@@ -164,7 +165,7 @@ namespace RecentLogins.Menu
 			{
 				return;
 			}
-			FollowFade();
+			FollowFade(UnifiedPopup.IsVisible());
 			if (fontSize != shownFontSize)
 			{
 				shownFontSize = fontSize;
@@ -302,9 +303,11 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Fades the list with the menu's buttons - as see-through as they are, and only clickable while they are
+		/// Fades the list with the menu's buttons - as see-through as they are, and only clickable while they are and no
+		/// popup is open
 		/// </summary>
-		private void FollowFade()
+		/// <param name="popupOpen">Whether one of the game's popups is open</param>
+		private void FollowFade(bool popupOpen)
 		{
 			float alpha = 1f;
 			bool interactable = true;
@@ -324,8 +327,8 @@ namespace RecentLogins.Menu
 				}
 			}
 			fade.alpha = alpha;
-			fade.interactable = interactable;
-			fade.blocksRaycasts = blocksRaycasts;
+			fade.interactable = interactable && !popupOpen;
+			fade.blocksRaycasts = blocksRaycasts && !popupOpen;
 		}
 
 		/// <summary>
@@ -537,8 +540,8 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Asks in the game's yes/no popup whether to remove a login from the list, and removes it on yes - the list
-		/// then shows the next most recent login in its place
+		/// Asks in the game's yes/no popup, with Yes on the left, whether to remove a login from the list, and removes it
+		/// on yes - the list then shows the next most recent login in its place
 		/// </summary>
 		/// <param name="login">The login</param>
 		private static void ConfirmRemove(Login login)
@@ -546,11 +549,14 @@ namespace RecentLogins.Menu
 			UnifiedPopup.Push(new YesNoPopup(LoginText.RemoveHeader, LoginText.RemoveQuestion(login), () =>
 			{
 				LoginStore.Remove(login);
+				PopupSides.Restore();
 				UnifiedPopup.Pop();
 			}, () =>
 			{
+				PopupSides.Restore();
 				UnifiedPopup.Pop();
 			}, false));
+			PopupSides.YesOnLeft();
 		}
 
 		/// <summary>
