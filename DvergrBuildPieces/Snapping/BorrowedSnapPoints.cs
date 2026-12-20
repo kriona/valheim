@@ -11,8 +11,8 @@ namespace DvergrBuildPieces
 	/// <remarks>
 	/// The Dvergr towns' wooden corner stair has the Dvergr spiral staircase's meshes and colliders but no snap points,
 	/// and More Vanilla Build Prefabs gives it one at each corner of its box, which the spiral staircase's replace. The
-	/// large wood beam has none, and gets one at the middle of each end, where More Vanilla Build Prefabs puts them, so
-	/// beams join end to end
+	/// large wood beam and pole and the 4x4 wood wall have none, and get them where More Vanilla Build Prefabs puts
+	/// them - at the middle of each end of the beam and pole, so they join end to end, and at each corner of the wall
 	/// </remarks>
 	internal static class BorrowedSnapPoints
 	{
@@ -41,12 +41,15 @@ namespace DvergrBuildPieces
 		};
 
 		/// <summary>
-		/// The props given snap points at set places, by prefab name, with the places in the prop's space - the large wood
-		/// beam is 6m long along x, from its middle
+		/// The props given snap points at set places, by prefab name, with the places in the prop's space, from its middle -
+		/// the large wood beam is 6m long along x, the large pole 4m tall along y, and the 4x4 wall 4.4m wide along x and
+		/// 4m tall along y
 		/// </summary>
 		private static readonly Dictionary<string, Vector3[]> addedAt = new Dictionary<string, Vector3[]>(StringComparer.OrdinalIgnoreCase)
 		{
 			{ "dvergrprops_wood_beam", new Vector3[] { new Vector3(3f, 0f, 0f), new Vector3(-3f, 0f, 0f) } },
+			{ "dvergrprops_wood_pole", new Vector3[] { new Vector3(0f, 2f, 0f), new Vector3(0f, -2f, 0f) } },
+			{ "dvergrprops_wood_wall", new Vector3[] { new Vector3(2.2f, 2f, 0f), new Vector3(-2.2f, 2f, 0f), new Vector3(2.2f, -2f, 0f), new Vector3(-2.2f, -2f, 0f) } },
 		};
 
 		/// <summary>
@@ -191,7 +194,7 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Adds a snap point at each of a list of places in a piece's space, marked as given by this mod, leaving out the
-		/// places where the piece already has one - More Vanilla Build Prefabs gives the large beam the same ones
+		/// places where the piece already has one - More Vanilla Build Prefabs gives these props the same ones
 		/// </summary>
 		/// <param name="to">The root of the piece given them</param>
 		/// <param name="places">Where they go</param>
