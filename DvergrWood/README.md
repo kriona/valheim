@@ -7,7 +7,7 @@ Allows Dvergr wood pieces to be built:
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
 - Roof crosses (26°, 45° and 67°)
 - Door, gate and shutter
-- **New:** curved walls (full, half and quarter), curved floors (2x2 convex and concave) and spiral staircases (left and right)
+- **New:** curved walls (full, half and quarter), curved beams that fit on top of the curved walls (2 m on the quarter walls, 4 m on the full and half walls), curved floors (2x2 convex and concave) and spiral staircases (left and right)
 
 Each costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The spiral staircases are the game's Dvergr spiral staircases in the darker wood of the Dvergr towns' stairs, and cost the same.
 
@@ -34,7 +34,7 @@ Build pieces no longer flicker where they overlap, like a beam snapped to a pole
 - `Enabled` - `false` takes the Dvergr wood pieces off the hammer, shows the ones you've built as wood pieces (default `true`)
 - `BuildableByPlayer` - `false` takes the Dvergr wood pieces off the hammer, while the ones already built stay Dvergr wood (default `true`). An admin who turns off build costs with `nocost` can still build them
 	- **Note:** a mod that bundles this one can make the default `false` by adding `[BepInDependency("kriona.DvergrWood.NotBuildableByPlayer", BepInDependency.DependencyFlags.SoftDependency)]` to its plugin class, so only its own structures use Dvergr wood
-- `CurvedWoodPieces` - `true` adds the curved walls and floors in regular wood too, costing wood at a workbench (default `false`). An admin who turns off build costs with `nocost` can always build them
+- `CurvedWoodPieces` - `true` adds the curved walls, beams and floors in regular wood too, costing wood at a workbench (default `false`). An admin who turns off build costs with `nocost` can always build them
 - `StopFlicker` - `false` draws overlapping pieces as the game does (default `true`)
 - `Spacing` - how far apart overlapping surfaces are kept, in millimeters, from 0.5 to 20. Raise it if pieces still flicker from far away (default `4`)
 - `Ranks` - which pieces are drawn in front of others, by prefab name, each with a rank from 0 to 10, like `piece_dvergr_pole:2, wood_beam*:1`. A higher rank is drawn in front. A `*` at the end of a name covers every prefab starting with what comes before it. Pieces not listed are rank 0, and where two of the same rank overlap, which is in front differs from place to place (default empty)

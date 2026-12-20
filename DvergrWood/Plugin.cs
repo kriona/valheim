@@ -54,7 +54,7 @@ namespace DvergrWood
 			ModSwitch.Bind(Config);
 			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, except for a player with build costs turned off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
 			BuildableByPlayer.SettingChanged += (sender, args) => OnBuildableChanged();
-			CurvedWoodPieces = Config.Bind("General", "CurvedWoodPieces", false, "Puts the curved walls and floors on the hammer in the game's wood too, costing wood at a workbench - false leaves them off, except for a player with build costs turned off, while those already built stay curved");
+			CurvedWoodPieces = Config.Bind("General", "CurvedWoodPieces", false, "Puts the curved walls, beams and floors on the hammer in the game's wood too, costing wood at a workbench - false leaves them off, except for a player with build costs turned off, while those already built stay curved");
 			CurvedWoodPieces.SettingChanged += (sender, args) => OnBuildableChanged();
 			StopFlicker = Config.Bind("Flicker", "StopFlicker", true, "Keeps build pieces from flickering where they overlap, like a beam snapped to a pole, by drawing one in front of the other - false draws them as the game does");
 			Spacing = Config.Bind("Flicker", "Spacing", 4f, new ConfigDescription("How far apart, in millimeters, overlapping pieces' surfaces are kept - each rank pushes a piece's surfaces out by this much more, and pieces of the same rank differ by up to this much. Raise it if pieces still flicker from far away", new AcceptableValueRange<float>(0.5f, 20f)));

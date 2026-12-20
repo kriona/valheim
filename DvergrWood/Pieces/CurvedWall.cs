@@ -8,7 +8,8 @@ namespace DvergrWood
 	/// The curved walls - an arc of the wall's slats around a spiral staircase (see CurveLayout), placed as two of the
 	/// game's walls, each marked as half of the curve and showing its half once dressed (see Shape). Without the mod
 	/// they're the two walls. The two halves know each other, so they're taken down, broken, repaired and
-	/// highlighted together (see CurvedWallPatches)
+	/// highlighted together (see CurvedWallPatches). A curved beam's two beams are placed and paired the same way, and
+	/// shaped by CurvedBeam
 	/// </summary>
 	internal static class CurvedWall
 	{
@@ -53,7 +54,7 @@ namespace DvergrWood
 
 		/// <summary>
 		/// What a curved wall's piece shows - the curve it's half of, which way the curve faces, and which half, or the
-		/// whole curve for the hammer's copy
+		/// whole curve for the hammer's copy, and whether it's a curved beam's (see CurvedBeam)
 		/// </summary>
 		internal class Part
 		{
@@ -61,6 +62,7 @@ namespace DvergrWood
 			public int Side;
 			public int Mirror;
 			public bool Whole;
+			public bool Beam;
 		}
 
 		/// <summary>
@@ -92,6 +94,10 @@ namespace DvergrWood
 		/// <returns>False when the wall isn't built the way a curve needs, leaving it unchanged</returns>
 		public static bool Shape(GameObject gameObject, Part part, Material material, Changes changes)
 		{
+			if (part.Beam)
+			{
+				return(CurvedBeam.Shape(gameObject, part, material, changes));
+			}
 			WearNTear wear = gameObject.GetComponent<WearNTear>();
 			BoxCollider box = gameObject.GetComponent<BoxCollider>();
 			if (wear == null || box == null || wear.m_new == null || wear.m_new.transform.Find(PlanksChild) == null)
@@ -100,18 +106,7 @@ namespace DvergrWood
 			}
 			List<CurveLayout.Pose> halves = new List<CurveLayout.Pose>();
 			List<int> mirrors = new List<int>();
-			if (part.Whole)
-			{
-				halves.Add(new CurveLayout.Pose());
-				mirrors.Add(1);
-				halves.Add(part.Arc.Partner(part.Side));
-				mirrors.Add(-1);
-			}
-			else
-			{
-				halves.Add(new CurveLayout.Pose());
-				mirrors.Add(part.Mirror);
-			}
+			Halves(part, halves, mirrors);
 			Transform root = gameObject.transform;
 			foreach (GameObject look in new GameObject[] { wear.m_new, wear.m_worn, wear.m_broken })
 			{
@@ -126,6 +121,24 @@ namespace DvergrWood
 			wear.m_colliders = null;
 			RefreshRenderers(gameObject);
 			return(true);
+		}
+
+		/// <summary>
+		/// Lists the halves a piece shows - its own, or for the whole curve its own and the other, where the other sits in
+		/// its space
+		/// </summary>
+		/// <param name="part">What it shows</param>
+		/// <param name="halves">Gets where each half sits in the piece's space</param>
+		/// <param name="mirrors">Gets which half each is, +1 for the first and -1 for the second</param>
+		internal static void Halves(Part part, List<CurveLayout.Pose> halves, List<int> mirrors)
+		{
+			halves.Add(new CurveLayout.Pose());
+			mirrors.Add(part.Whole ? 1 : part.Mirror);
+			if (part.Whole)
+			{
+				halves.Add(part.Arc.Partner(part.Side));
+				mirrors.Add(-1);
+			}
 		}
 
 		/// <summary>
@@ -323,7 +336,7 @@ namespace DvergrWood
 		/// <param name="root">The wall</param>
 		/// <param name="part">What it shows</param>
 		/// <param name="changes">Gets the points left out, or null to keep none</param>
-		private static void MoveSnapPoints(Transform root, Part part, Changes changes)
+		internal static void MoveSnapPoints(Transform root, Part part, Changes changes)
 		{
 			int mirror = (part.Whole ? 1 : part.Mirror);
 			Vector3 far = part.Arc.FarEnd(part.Side);
@@ -353,7 +366,7 @@ namespace DvergrWood
 		/// <param name="snow">The wall's snow</param>
 		/// <param name="part">What it shows</param>
 		/// <param name="changes">Gets the snow's mesh before, or null to keep none</param>
-		private static void BendSnow(Transform root, MeshRenderer snow, Part part, Changes changes)
+		internal static void BendSnow(Transform root, MeshRenderer snow, Part part, Changes changes)
 		{
 			MeshFilter filter = snow.GetComponent<MeshFilter>();
 			Mesh mesh = ((filter != null) ? filter.sharedMesh : null);
@@ -387,13 +400,9 @@ namespace DvergrWood
 			Vector3[] normals = mesh.normals;
 			int[] triangles = mesh.triangles;
 			Vector2[] uv = mesh.uv;
-			List<CurveLayout.Pose> halves = new List<CurveLayout.Pose> { new CurveLayout.Pose() };
-			List<int> mirrors = new List<int> { (part.Whole ? 1 : part.Mirror) };
-			if (part.Whole)
-			{
-				halves.Add(part.Arc.Partner(part.Side));
-				mirrors.Add(-1);
-			}
+			List<CurveLayout.Pose> halves = new List<CurveLayout.Pose>();
+			List<int> mirrors = new List<int>();
+			Halves(part, halves, mirrors);
 			List<Vector3> outVertices = new List<Vector3>();
 			List<Vector3> outNormals = new List<Vector3>();
 			List<Vector2> outUv = new List<Vector2>();
@@ -572,7 +581,7 @@ namespace DvergrWood
 		/// <param name="part">The part</param>
 		/// <param name="root">The wall</param>
 		/// <returns>The scale</returns>
-		private static Vector3 ScaleUnder(Transform part, Transform root)
+		internal static Vector3 ScaleUnder(Transform part, Transform root)
 		{
 			Vector3 scale = Vector3.one;
 			for (Transform at = part; at != null && at != root; at = at.parent)

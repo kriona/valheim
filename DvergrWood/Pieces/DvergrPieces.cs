@@ -24,9 +24,10 @@ namespace DvergrWood
 		/// and the piece show, the group it's listed with on the hammer, whether it's a single board (see IconReskin), the
 		/// game's Dvergr piece whose own parts it shows when it has one (see DvergrSkin.Remodel), whether it's a game Dvergr
 		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), which way it faces when it's a curved
-		/// wall (see CurvedWall) or 0, the curve a curved wall follows (see CurveLayout), which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
-		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall or floor in
-		/// the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
+		/// wall or beam (see CurvedWall) or 0, whether it's a curved beam (see CurvedBeam), the curve a curved wall or beam
+		/// follows (see CurveLayout), which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
+		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall, beam or
+		/// floor in the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
 		/// SkinKey), the copy once built, the hash of the game's piece and the Dvergr piece it shows once found
 		/// </summary>
 		internal class Kind
@@ -39,6 +40,7 @@ namespace DvergrWood
 			public string Model;
 			public bool Weathered;
 			public int CurveSide;
+			public bool Beam;
 			public CurveLayout Arc = CurveLayout.Arc90;
 			public int FloorSide;
 			public bool FloorTurned;
@@ -59,6 +61,10 @@ namespace DvergrWood
 			new Kind { Source = "wood_beam_26", PrefabName = "DvergrWoodBeam26", DisplayName = "Dvergr Wood Beam 26°", Group = "beam", OneBoard = true },
 			new Kind { Source = "wood_beam_45", PrefabName = "DvergrWoodBeam45", DisplayName = "Dvergr Wood Beam 45°", Group = "beam", OneBoard = true },
 			new Kind { Source = "wood_beam_67", PrefabName = "DvergrWoodBeam67", DisplayName = "Dvergr Wood Beam 67°", Group = "beam", OneBoard = true },
+			new Kind { Source = "wood_beam_1", PrefabName = "DvergrWoodBeamCurved2", DisplayName = "Dvergr Wood Beam Curved 2 m", Group = "beam", CurveSide = 1, Beam = true, Arc = CurveLayout.Arc45, Skin = 64 },
+			new Kind { Source = "wood_beam", PrefabName = "DvergrWoodBeamCurved", DisplayName = "Dvergr Wood Beam Curved 4 m", Group = "beam", CurveSide = 1, Beam = true, Skin = 60 },
+			new Kind { Source = "wood_beam_1", PrefabName = "CurvedWoodBeam2", DisplayName = "Wood Beam Curved 2 m", Group = "beam", CurveSide = 1, Beam = true, Arc = CurveLayout.Arc45, Wood = true, Skin = 66 },
+			new Kind { Source = "wood_beam", PrefabName = "CurvedWoodBeam", DisplayName = "Wood Beam Curved 4 m", Group = "beam", CurveSide = 1, Beam = true, Wood = true, Skin = 62 },
 			new Kind { Source = "wood_pole", PrefabName = "DvergrWoodPole", DisplayName = "Dvergr Wood Pole 1 m", Group = "pole", OneBoard = true },
 			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodPole2", DisplayName = "Dvergr Wood Pole 2 m", Group = "pole", OneBoard = true },
 			new Kind { Source = "wood_wall_quarter", PrefabName = "DvergrWoodWall1x1", DisplayName = "Dvergr Wood Wall 1x1", Group = "wall" },
@@ -294,7 +300,7 @@ namespace DvergrWood
 			built.name = kind.PrefabName;
 			if (kind.CurveSide != 0)
 			{
-				if (!CurvedWall.Shape(built, new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Whole = true }, (kind.Wood ? null : planks), null))
+				if (!CurvedWall.Shape(built, new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Whole = true, Beam = kind.Beam }, (kind.Wood ? null : planks), null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curve needs");
 					Object.Destroy(built);
@@ -705,7 +711,7 @@ namespace DvergrWood
 			Piece.Requirement[] cost = dressed.m_resources;
 			if (kind.CurveSide != 0)
 			{
-				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror };
+				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror, Beam = kind.Beam };
 				Kind straight = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
 				Piece wall = gameObject.GetComponent<Piece>();
 				if (straight != null)
