@@ -194,13 +194,19 @@ namespace VikingVillages
 		public static void Update()
 		{
 			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				// Compared by reference, since Unity's == finds a destroyed Pathfinding equal to null
+				if (!ReferenceEquals(linkedIn, null))
+				{
+					RemoveAll();
+					linkedIn = null;
+				}
+				return;
+			}
 			if (pathfinding != linkedIn)
 			{
 				RemoveAll();
-				if (pathfinding == null)
-				{
-					return;
-				}
 				linkedIn = pathfinding;
 				foreach (Pathfinding.AgentType agent in NavmeshRoofs.VikingAgents)
 				{
