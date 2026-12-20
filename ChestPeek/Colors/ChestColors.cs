@@ -7,8 +7,8 @@ namespace ChestPeek
 {
 	/// <summary>
 	/// Recolors the metal fittings of an empty or completely full chest - the wood chest's rope rings and front circle, the
-	/// Dvergr chests' metal, what's inside a Dvergr crate, and on the other chests the parts their metallic mask marks as
-	/// metal - and in debug mode, red on a chest Viking Villages' vikings couldn't get to lately
+	/// Dvergr chests' metal, the diagonal braces on a Dvergr crate's sides, and on the other chests the parts their
+	/// metallic mask marks as metal - and in debug mode, red on a chest Viking Villages' vikings couldn't get to lately
 	/// </summary>
 	/// <remarks>
 	/// Each chest material gets a copy whose main texture is tinted where the fittings are, shared by every chest
@@ -53,20 +53,25 @@ namespace ChestPeek
 
 		/// <summary>
 		/// Materials tinted all over rather than by a metallic mask or Regions, since the whole material is the part to
-		/// recolor - the Dvergr chests' metal, and what's inside a Dvergr crate
+		/// recolor - the Dvergr chests' metal
 		/// </summary>
 		private static readonly HashSet<string> WholeMaterials = new HashSet<string>
 		{
 			"dvergr_metal_furnmiture",
-			"dvergr_metal_furnmiture_worn",
-			"CrateContentOpaque_mat",
-			"Crate_Content"
+			"dvergr_metal_furnmiture_worn"
 		};
+
+		/// <summary>
+		/// The strip of the Dvergr crate's texture that the diagonal braces across its sides are mapped onto, which
+		/// nothing else on the crate uses, as a polygon in UV coordinates
+		/// </summary>
+		private static readonly Vector2[] CrateBraces = { new Vector2(0.815f, 0.48f), new Vector2(0.955f, 0.48f), new Vector2(0.955f, 0.96f), new Vector2(0.815f, 0.96f) };
 
 		/// <summary>
 		/// Texture areas to tint for materials without a metallic mask, as polygons in UV coordinates - the wood
 		/// chest's rope rings are mapped onto the pale patch at the top of its texture, which nothing else uses, and
-		/// the circle on its front onto the outline of its own faces, with the front panel's faces right around it
+		/// the circle on its front onto the outline of its own faces, with the front panel's faces right around it. The
+		/// Dvergr crate, new and worn, has its braces tinted (see CrateBraces)
 		/// </summary>
 		private static readonly Dictionary<string, Vector2[][]> Regions = new Dictionary<string, Vector2[][]>
 		{
@@ -76,6 +81,12 @@ namespace ChestPeek
 					new Vector2[] { new Vector2(0.46f, 0.77f), new Vector2(0.76f, 0.77f), new Vector2(0.76f, 1f), new Vector2(0.46f, 1f) },
 					new Vector2[] { new Vector2(0.0095f, 0.6895f), new Vector2(0.0116f, 0.6054f), new Vector2(0.012f, 0.5919f), new Vector2(0.0138f, 0.5888f), new Vector2(0.0491f, 0.599f), new Vector2(0.0692f, 0.6237f), new Vector2(0.0689f, 0.6613f), new Vector2(0.045f, 0.6858f), new Vector2(0.0113f, 0.6931f) }
 				}
+			},
+			{
+				"Crate_mat", new Vector2[][] { CrateBraces }
+			},
+			{
+				"Crate_worn_mat", new Vector2[][] { CrateBraces }
 			}
 		};
 
@@ -194,9 +205,10 @@ namespace ChestPeek
 			{
 				Restore(container);
 			}
-			foreach (KeyValuePair<Material, Material> copy in originals)
+			foreach (Material copy in originals.Keys)
 			{
-				DestroyCopy(copy.Key, copy.Value);
+				Object.Destroy(copy.mainTexture);
+				Object.Destroy(copy);
 			}
 			originals.Clear();
 			emptyMaterials.Clear();
@@ -320,25 +332,10 @@ namespace ChestPeek
 			}
 			foreach (Material copy in oldCopies)
 			{
-				DestroyCopy(copy, originals[copy]);
 				originals.Remove(copy);
+				Object.Destroy(copy.mainTexture);
+				Object.Destroy(copy);
 			}
-		}
-
-		/// <summary>
-		/// Destroys a tinted copy of a material and the texture made for it - a copy colored without a texture of its
-		/// own keeps the original's, which isn't destroyed
-		/// </summary>
-		/// <param name="copy">The tinted copy</param>
-		/// <param name="original">The material it was made from</param>
-		private static void DestroyCopy(Material copy, Material original)
-		{
-			Texture texture = copy.mainTexture;
-			if (texture != null && (original == null || texture != original.mainTexture))
-			{
-				Object.Destroy(texture);
-			}
-			Object.Destroy(copy);
 		}
 
 		/// <summary>
@@ -502,17 +499,16 @@ namespace ChestPeek
 		/// <remarks>
 		/// The copy's _MetalColor is white - the blackmetal chest's is a green tint that would otherwise be multiplied
 		/// into the chosen color - and so is the _Color of one of WholeMaterials, like the copper tint of the Dvergr
-		/// chests' metal. One of WholeMaterials without a main texture takes the color as its _Color
+		/// chests' metal
 		/// </remarks>
 		/// <param name="original">The chest's own material</param>
 		/// <param name="color">The color to tint the fittings</param>
 		/// <returns>The tinted copy, or null when the material has no main texture or nothing marked to tint</returns>
 		private static Material MakeTinted(Material original, Color color)
 		{
-			bool whole = WholeMaterials.Contains(original.name);
 			if (!original.HasProperty(MainTexId) || !(original.GetTexture(MainTexId) is Texture2D main))
 			{
-				return((whole && original.HasProperty(ColorId)) ? MakeColored(original, color) : null);
+				return(null);
 			}
 			int scale = (Regions.ContainsKey(original.name) ? RegionScale : 1);
 			int width = main.width * scale;
@@ -560,25 +556,11 @@ namespace ChestPeek
 			{
 				tinted.SetColor(MetalColorId, Color.white);
 			}
-			if (whole && tinted.HasProperty(ColorId))
+			if (WholeMaterials.Contains(original.name) && tinted.HasProperty(ColorId))
 			{
 				tinted.SetColor(ColorId, new Color(1f, 1f, 1f, original.GetColor(ColorId).a));
 			}
 			return(tinted);
-		}
-
-		/// <summary>
-		/// Copies a material without a main texture with the color as its own, keeping its alpha
-		/// </summary>
-		/// <param name="original">The chest's own material</param>
-		/// <param name="color">The color</param>
-		/// <returns>The copy</returns>
-		private static Material MakeColored(Material original, Color color)
-		{
-			Material colored = new Material(original);
-			colored.name = original.name + " (" + Plugin.PluginName + ")";
-			colored.SetColor(ColorId, new Color(color.r, color.g, color.b, original.GetColor(ColorId).a));
-			return(colored);
 		}
 
 		/// <summary>

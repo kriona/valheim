@@ -7,7 +7,7 @@ Hover over a chest to see what's inside without opening it, and spot full or emp
 - Respects wards - chests you don't have access to stay hidden
 - Recolors a container when it's completely full - every slot holding a full stack - and optionally when it's empty
 - Works on wood chests (the rope rings and the circle on the front), reinforced chests, personal chests, barrels, blackmetal chests, grausten chests and wardrobes
-- Works on the Dvergr chests (their metal) and Dvergr crates (what's inside) you build with Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194))
+- Works on the Dvergr chests (their metal) and Dvergr crates (the diagonal braces on their sides) you build with Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194))
 
 ## Screenshots
 
