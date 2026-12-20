@@ -131,6 +131,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a walk into the city from a spot on a farm's path heads for the gate first, never back out along
+		/// the path behind it - so a viking put down on the path works out a way in from where it stands
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		public void HeadsInAlongTheFarmPath(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			CityRoads roads = CityRoads.Of(plan);
+			Vector2 building = BuildingsWithPaths(plan)[0];
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				float far = Vector2.Dot(CityRoads.FarmPathEnd(farm) - farm.Gate, farm.Out);
+				foreach (float share in new[] { 0.25f, 0.5f, 0.75f })
+				{
+					Vector2 from = farm.Gate + farm.Out * (far * share);
+					List<Vector2> route = roads.Route(from, building);
+					Assert.NotNull(route);
+					Assert.True(Vector2.Distance(route[0], farm.Gate) < 1f, "Seed " + seed + ": the walk from " + from + " first heads for " + route[0] + ", not the gate at " + farm.Gate);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks where a city's vikings' jobs may take them - inside the walls for all, the farms and their farmhouses'
 		/// chests only for those that go out to them, and anywhere for the Hunters
 		/// </summary>

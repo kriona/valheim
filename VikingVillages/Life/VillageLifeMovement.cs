@@ -407,8 +407,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a viking being freed down a little above a spot, standing still with its walk, its progress on it and its
-		/// AI's path forgotten
+		/// Puts a viking being freed down a little above a spot, standing still with its walk, its progress on it, its
+		/// AI's path and its way along the city's roads forgotten
 		/// </summary>
 		/// <param name="spot">The spot, on the navmesh</param>
 		/// <returns>Where it was put</returns>
@@ -422,6 +422,9 @@ namespace VikingVillages
 			// again from here, where its path is bent around the fires (see FireSafety.BendPath)
 			ai.m_path.Clear();
 			ai.m_lastFindPathTime = float.NegativeInfinity;
+			// The way along the roads was worked out from where it stood, so its next point can lie far behind the new
+			// spot - the next walk along them works it out again from here (see CityRoadStep)
+			roadRoute = null;
 			ResetStuck();
 			return(freed);
 		}
