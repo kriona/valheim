@@ -346,6 +346,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a design's beehives lie toward where they stand on the whole, seen from above, and nowhere with
+		/// none or with them spread around its middle
+		/// </summary>
+		[Fact]
+		public void FindsItsBeehivesSide()
+		{
+			// Like the Brewery's, at the back corner of an 18 by 20 meter building
+			List<Vector3> brewery = new List<Vector3> { new Vector3(-8f, 2.2f, -7f), new Vector3(-8f, 2.2f, -9f), new Vector3(-6f, 2.2f, -9f), new Vector3(-4f, 2.2f, -9f), new Vector3(-2f, 2.2f, -9f), new Vector3(-2f, 2.2f, -7f) };
+			Vector3 direction = VillageBlueprints.HiveDirection(brewery);
+			Assert.True(direction.z < -0.8f && direction.x < 0f, "The hives lie toward " + direction);
+			Assert.Equal(1f, direction.magnitude, 3);
+			Assert.Equal(0f, direction.y, 3);
+			AssertNear(Vector3.zero, VillageBlueprints.HiveDirection(new List<Vector3>()));
+			AssertNear(Vector3.zero, VillageBlueprints.HiveDirection(new List<Vector3> { new Vector3(5f, 0f, 0f), new Vector3(-5f, 0f, 0f), new Vector3(0f, 0f, 5f), new Vector3(0f, 0f, -5f) }));
+		}
+
+		/// <summary>
 		/// Checks that how high a door stands doesn't turn the design
 		/// </summary>
 		[Fact]

@@ -504,6 +504,7 @@ namespace VikingVillages
 				{
 					mirrored.Add(entry.Value);
 					entry.Value.Door = BlueprintMirror.Flip(entry.Value.Door);
+					entry.Value.Hives = BlueprintMirror.Flip(entry.Value.Hives);
 				}
 			}
 			bool[] stairsHigh = new bool[4];

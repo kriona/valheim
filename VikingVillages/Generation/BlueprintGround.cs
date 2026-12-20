@@ -51,6 +51,7 @@ namespace VikingVillages
 				Stations = new List<string>(design.Stations),
 				Half = design.Half,
 				DoorDirection = design.DoorDirection,
+				HiveDirection = design.HiveDirection,
 				Doors = design.Doors,
 				Beds = design.Beds,
 				Chests = design.Chests,

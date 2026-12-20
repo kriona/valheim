@@ -180,6 +180,12 @@ namespace VikingVillages
 			/// Which way its doors face out from its middle, before it's turned, and how many it has
 			/// </summary>
 			public Vector3 DoorDirection = Vector3.forward;
+
+			/// <summary>
+			/// Which way its beehives lie from its middle, before it's turned, or zero when it has none or they're spread
+			/// around it - for a city laying it out with open ground on that side (see CityLayout.TowardOpenGround)
+			/// </summary>
+			public Vector3 HiveDirection;
 			public int Doors;
 			public int Beds;
 			public int Chests;
@@ -746,8 +752,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the prefab of each of a design's pieces, leaving out those the game doesn't have or that aren't
-		/// building pieces, works out which way its doors face, and notes its fires, whether each stands on a floor, its
-		/// crafting stations and their upgrades
+		/// building pieces, works out which way its doors face and which side its beehives are on, and notes its fires,
+		/// whether each stands on a floor, its crafting stations and their upgrades
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="village">Whether it's a village design, which isn't used without a door, a tier and a biome's
@@ -758,6 +764,7 @@ namespace VikingVillages
 			Dictionary<string, int> unknown = new Dictionary<string, int>();
 			Dictionary<string, int> notPieces = new Dictionary<string, int>();
 			List<Vector3> doors = new List<Vector3>();
+			List<Vector3> hives = new List<Vector3>();
 			List<Part> kept = new List<Part>();
 			List<Part> floors = design.Parts.FindAll((Part part) => BlueprintPlan.IsFloor(part.Prefab));
 			foreach (Part part in design.Parts)
@@ -779,6 +786,10 @@ namespace VikingVillages
 				{
 					design.Doors++;
 					doors.Add(part.Position);
+				}
+				if (prefab.GetComponent<Beehive>() != null)
+				{
+					hives.Add(part.Position);
 				}
 				if (prefab.GetComponent<Bed>() != null)
 				{
@@ -816,6 +827,7 @@ namespace VikingVillages
 			{
 				design.DoorDirection = DoorDirection(doors);
 			}
+			design.HiveDirection = HiveDirection(hives);
 			if (!village)
 			{
 				design.Usable = (design.Parts.Count > 0);
@@ -886,6 +898,32 @@ namespace VikingVillages
 				sum += new Vector3(door.x, 0f, door.z);
 			}
 			return((sum.sqrMagnitude > 0.01f) ? sum.normalized : Vector3.forward);
+		}
+
+		/// <summary>
+		/// How far from a design's middle its beehives stand on average, at least, for them to be on one side of it
+		/// (see HiveDirection), in meters
+		/// </summary>
+		private const float HiveSideLeast = 1f;
+
+		/// <summary>
+		/// Works out which way a design's beehives lie from its middle, seen from above - toward where they are on the
+		/// whole, or zero when it has none or they're spread around it
+		/// </summary>
+		/// <param name="hives">Where its beehives stand, around its middle</param>
+		/// <returns>The direction, level and of length 1, or zero</returns>
+		internal static Vector3 HiveDirection(List<Vector3> hives)
+		{
+			if (hives.Count == 0)
+			{
+				return(Vector3.zero);
+			}
+			Vector3 sum = Vector3.zero;
+			foreach (Vector3 hive in hives)
+			{
+				sum += new Vector3(hive.x, 0f, hive.z);
+			}
+			return((sum.magnitude / hives.Count >= HiveSideLeast) ? sum.normalized : Vector3.zero);
 		}
 
 		/// <summary>

@@ -19,7 +19,9 @@ namespace VikingVillages
 	/// row facing each road and a row behind it facing the lane. One tavern takes a corner
 	/// by the plaza ahead of the rest, then the other tavern and the barracks take the plots nearest the plaza along the
 	/// first two gates' roads, and once every building is laid out the Player House trades plots with the building
-	/// farthest from the barracks it can (see AwayFromBarracks). Of the Cookhouse and the Bakery, the one laid out second
+	/// farthest from the barracks it can (see AwayFromBarracks), and a building with beehives on one side, like the
+	/// Brewery, trades plots with the one leaving the most open ground on that side (see TowardOpenGround). Of the
+	/// Cookhouse and the Bakery, the one laid out second
 	/// goes right after the first, at the plot that keeps the city smallest with the ground between them counting against
 	/// it (see KitchensInTurn). A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
 	/// the walls' ring road instead. A city is laid out several times, keeping the one reaching least far from the
@@ -110,14 +112,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A building to lay out - its design's name, half its footprint across (x) and deep (z) before it's turned, and
-		/// which way its doors face out from its middle before it's turned
+		/// A building to lay out - its design's name, half its footprint across (x) and deep (z) before it's turned, which
+		/// way its doors face out from its middle before it's turned, and which way its beehives lie from its middle before
+		/// it's turned, or zero when it has none on one side (see TowardOpenGround)
 		/// </summary>
 		public class Building
 		{
 			public string Name;
 			public Vector2 Half;
 			public Vector2 Door = new Vector2(0f, 1f);
+			public Vector2 Hives;
 			public Kind Kind;
 		}
 
@@ -430,6 +434,7 @@ namespace VikingVillages
 				}
 			}
 			AwayFromBarracks(plan, taken);
+			TowardOpenGround(plan, taken);
 			plan.Inside = plan.PlazaRoad;
 			foreach (Placed placed in plan.Buildings)
 			{
@@ -542,6 +547,127 @@ namespace VikingVillages
 				plan.Buildings[house] = movedHouse;
 				plan.Buildings[swapWith] = movedOther;
 			}
+		}
+
+		/// <summary>
+		/// How far past a building with beehives the ground on their side is looked over for other buildings, in meters -
+		/// the 30 the game's cover rays reach (see Cover.GetCoverForPoint)
+		/// </summary>
+		internal const float HiveReach = 30f;
+
+		/// <summary>
+		/// Moves each building with beehives on one side to the plot leaving the most open ground on that side (see
+		/// OpenGround), since buildings standing close there can leave its hives too covered for their bees (see
+		/// Beehive.HaveFreeSpace) - swapping it with another building going wherever there's room, when each fits the
+		/// other's plot, so the city takes the same plots it would have. The Player House keeps its plot far from the
+		/// barracks, the kitchens theirs by each other, and a building with beehives is never moved for another's
+		/// </summary>
+		/// <param name="plan">The layout, with every building laid out</param>
+		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
+		internal static void TowardOpenGround(Plan plan, List<Box> taken)
+		{
+			for (int i = 0; i < plan.Buildings.Count; i++)
+			{
+				Placed standing = plan.Buildings[i];
+				if (!Tradable(standing.Building) || standing.Building.Hives == Vector2.zero)
+				{
+					continue;
+				}
+				float most = OpenGround(plan.PlazaRoad, plan.Buildings, standing);
+				int swapWith = -1;
+				Placed movedHives = null;
+				Placed movedOther = null;
+				for (int j = 0; j < plan.Buildings.Count; j++)
+				{
+					Placed other = plan.Buildings[j];
+					if (j == i || !Tradable(other.Building) || other.Building.Hives != Vector2.zero)
+					{
+						continue;
+					}
+					Placed hivesThere = At(standing.Building, other.Frontage, other.Offset);
+					Placed otherHere = At(other.Building, standing.Frontage, standing.Offset);
+					if (!Swaps(plan, standing, other, hivesThere, otherHere, taken))
+					{
+						continue;
+					}
+					List<Placed> swapped = new List<Placed>(plan.Buildings);
+					swapped[i] = otherHere;
+					swapped[j] = hivesThere;
+					float open = OpenGround(plan.PlazaRoad, swapped, hivesThere);
+					if (open <= most + 0.01f)
+					{
+						continue;
+					}
+					most = open;
+					swapWith = j;
+					movedHives = hivesThere;
+					movedOther = otherHere;
+				}
+				if (swapWith >= 0)
+				{
+					plan.Buildings[i] = movedHives;
+					plan.Buildings[swapWith] = movedOther;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a building may trade plots to give another building's beehives open ground - one going wherever
+		/// there's room, but for the kitchens, which keep their plots by each other (see TowardOpenGround)
+		/// </summary>
+		/// <param name="building">The building</param>
+		/// <returns>True when it may</returns>
+		internal static bool Tradable(Building building)
+		{
+			return(building.Kind == Kind.Building && !IsKitchen(building));
+		}
+
+		/// <summary>
+		/// Gets the side of a building its beehives lie on, once it's turned
+		/// </summary>
+		/// <param name="placed">The building as it stands</param>
+		/// <returns>The side, an index into Sides</returns>
+		internal static int HiveSide(Placed placed)
+		{
+			Vector2 hives = Turn(placed.Building.Hives, placed.Yaw);
+			int side = 0;
+			for (int i = 1; i < Sides.Length; i++)
+			{
+				if (Vector2.Dot(hives, Sides[i]) > Vector2.Dot(hives, Sides[side]))
+				{
+					side = i;
+				}
+			}
+			return(side);
+		}
+
+		/// <summary>
+		/// Measures the open ground on the side of a building its beehives lie on - out to the nearest other building in
+		/// line with it on that side within HiveReach, or with none, out past the city's edge and across the walls' ring
+		/// road, at most HiveReach
+		/// </summary>
+		/// <param name="plazaRoad">The plaza's road</param>
+		/// <param name="buildings">The buildings laid out, the one measured among them</param>
+		/// <param name="hives">The building with beehives, as it stands</param>
+		/// <returns>The open ground, in meters</returns>
+		internal static float OpenGround(Box plazaRoad, List<Placed> buildings, Placed hives)
+		{
+			int side = HiveSide(hives);
+			Box edge = plazaRoad;
+			foreach (Placed placed in buildings)
+			{
+				edge = edge.Union(placed.Box);
+			}
+			float open = Mathf.Min(HiveReach, Reach(edge, side) - Reach(hives.Box, side) + Gap + CityWalls.RingRoadWidth);
+			Box behind = CityWalls.Stretched(hives.Box, side, HiveReach);
+			foreach (Placed other in buildings)
+			{
+				if (other != hives && other.Box.Overlaps(behind))
+				{
+					open = Mathf.Min(open, Apart(hives.Box, other.Box));
+				}
+			}
+			return(open);
 		}
 
 		/// <summary>

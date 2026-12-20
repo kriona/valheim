@@ -409,6 +409,112 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a building's beehives' side turns with it
+		/// </summary>
+		[Fact]
+		public void HiveSideTurnsWithTheBuilding()
+		{
+			CityLayout.Building brewery = new CityLayout.Building { Name = "Brewery", Half = new Vector2(9f, 10f), Hives = new Vector2(-0.3f, -0.95f) };
+			Assert.Equal(2, CityLayout.HiveSide(new CityLayout.Placed { Building = brewery, Yaw = 0f }));
+			Assert.Equal(3, CityLayout.HiveSide(new CityLayout.Placed { Building = brewery, Yaw = 90f }));
+			Assert.Equal(0, CityLayout.HiveSide(new CityLayout.Placed { Building = brewery, Yaw = 180f }));
+			Assert.Equal(1, CityLayout.HiveSide(new CityLayout.Placed { Building = brewery, Yaw = 270f }));
+		}
+
+		/// <summary>
+		/// Checks the open ground on a building's beehives' side - out to the nearest building in line with it there,
+		/// leaving out one beside it, or with none, out to the city's edge and across the walls' ring road
+		/// </summary>
+		[Fact]
+		public void MeasuresOpenGroundByTheHives()
+		{
+			CityLayout.Box plazaRoad = CityLayout.Box.Of(new Vector2(-10f, -10f), new Vector2(10f, 10f));
+			CityLayout.Building brewery = new CityLayout.Building { Name = "Brewery", Half = new Vector2(5f, 5f), Hives = new Vector2(0f, -1f) };
+			CityLayout.Placed hives = new CityLayout.Placed { Building = brewery, Center = new Vector2(0f, -20f), Box = CityLayout.Box.Of(new Vector2(-5f, -25f), new Vector2(5f, -15f)) };
+			CityLayout.Placed beside = new CityLayout.Placed { Building = new CityLayout.Building { Name = "Beside" }, Box = CityLayout.Box.Of(new Vector2(6f, -40f), new Vector2(16f, -15f)) };
+			List<CityLayout.Placed> buildings = new List<CityLayout.Placed> { hives, beside };
+			// The edge is where the building beside it reaches, 15 meters past the hives' side, and the ring road lies past it
+			Assert.Equal(15f + CityLayout.Gap + CityWalls.RingRoadWidth, CityLayout.OpenGround(plazaRoad, buildings, hives), 3);
+			CityLayout.Placed behind = new CityLayout.Placed { Building = new CityLayout.Building { Name = "Behind" }, Box = CityLayout.Box.Of(new Vector2(-8f, -38f), new Vector2(2f, -31f)) };
+			buildings.Add(behind);
+			Assert.Equal(6f, CityLayout.OpenGround(plazaRoad, buildings, hives), 3);
+			buildings.Remove(beside);
+			buildings.Remove(behind);
+			Assert.Equal(CityLayout.Gap + CityWalls.RingRoadWidth, CityLayout.OpenGround(plazaRoad, buildings, hives), 3);
+		}
+
+		/// <summary>
+		/// Checks that a building with beehives on one side trades plots for more open ground there, never less than it
+		/// had where it was laid out, with every building still placed, clear of each other and facing a way in
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		[InlineData(99)]
+		public void HivesGetOpenGround(int seed)
+		{
+			CityLayout.Plan without = CityLayout.Lay(new Vector2(14f, 14f), HiveCity(false), Seeded(seed));
+			CityLayout.Plan with = CityLayout.Lay(new Vector2(14f, 14f), HiveCity(true), Seeded(seed));
+			Assert.Empty(with.Unplaced);
+			CityLayout.Placed before = without.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == "Brewery");
+			before.Building.Hives = new Vector2(0f, -1f);
+			CityLayout.Placed after = with.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == "Brewery");
+			float openBefore = CityLayout.OpenGround(without.PlazaRoad, without.Buildings, before);
+			float openAfter = CityLayout.OpenGround(with.PlazaRoad, with.Buildings, after);
+			Assert.True(openAfter >= openBefore - 0.01f, "The hives' open ground went from " + openBefore + "m to " + openAfter + "m");
+			Assert.Equal(without.Buildings.Count, with.Buildings.Count);
+			for (int i = 0; i < with.Buildings.Count; i++)
+			{
+				for (int j = i + 1; j < with.Buildings.Count; j++)
+				{
+					Assert.False(with.Buildings[i].Box.Overlaps(with.Buildings[j].Box.Grow(CityLayout.Gap - 0.01f)), with.Buildings[i].Building.Name + " crowds " + with.Buildings[j].Building.Name);
+				}
+			}
+			AssertFrontsFaceAWay(with);
+		}
+
+		/// <summary>
+		/// Checks that over several layouts, the beehives' trade for open ground moves the building with them at least
+		/// once, so the trade isn't left out
+		/// </summary>
+		[Fact]
+		public void HivesTradePlotsSometimes()
+		{
+			int moved = 0;
+			foreach (int seed in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })
+			{
+				CityLayout.Plan without = CityLayout.Lay(new Vector2(14f, 14f), HiveCity(false), Seeded(seed));
+				CityLayout.Plan with = CityLayout.Lay(new Vector2(14f, 14f), HiveCity(true), Seeded(seed));
+				Vector2 before = without.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == "Brewery").Center;
+				Vector2 after = with.Buildings.Find((CityLayout.Placed placed) => placed.Building.Name == "Brewery").Center;
+				if (Vector2.Distance(before, after) > 0.01f)
+				{
+					moved++;
+				}
+			}
+			Assert.True(moved > 0, "The Brewery never moved for its hives");
+		}
+
+		/// <summary>
+		/// Makes the buildings of a city with a Brewery-sized building among houses of a few sizes
+		/// </summary>
+		/// <param name="hives">Whether the Brewery has its beehives at its back, or none on one side</param>
+		/// <returns>The buildings</returns>
+		private static List<CityLayout.Building> HiveCity(bool hives)
+		{
+			List<CityLayout.Building> buildings = Buildings();
+			buildings.Add(new CityLayout.Building { Name = "Brewery", Half = new Vector2(9f, 10f), Hives = (hives ? new Vector2(0f, -1f) : Vector2.zero) });
+			for (int i = 0; i < 20; i++)
+			{
+				buildings.Add(new CityLayout.Building { Name = "House " + i, Half = new Vector2(7f + (i % 3) * 2f, 7f + (i % 2) * 2f) });
+			}
+			return(buildings);
+		}
+
+		/// <summary>
 		/// Checks the ground between two boxes - none when they touch, along one axis when they're side by side, and
 		/// corner to corner when they're apart on both
 		/// </summary>

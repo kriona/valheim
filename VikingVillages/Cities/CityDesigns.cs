@@ -529,7 +529,7 @@ namespace VikingVillages
 		private CityLayout.Building Building(int index, CityLayout.Kind kind)
 		{
 			VillageBlueprints.Design design = Buildings[index];
-			return(new CityLayout.Building { Name = design.Name, Half = design.Half, Door = new Vector2(design.DoorDirection.x, design.DoorDirection.z), Kind = kind });
+			return(new CityLayout.Building { Name = design.Name, Half = design.Half, Door = new Vector2(design.DoorDirection.x, design.DoorDirection.z), Hives = new Vector2(design.HiveDirection.x, design.HiveDirection.z), Kind = kind });
 		}
 	}
 }
