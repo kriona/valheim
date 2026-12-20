@@ -7,7 +7,8 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests which of a city's Watch keep watch up on the walls and where (see CityWatch.TopPointsFor), the probes
 	/// that find the walkway around a spot (see CityWallTops), and why one found none and how soon it looks again (see
-	/// CityWallTops.JudgeMiss and VillageLife.StintFor)
+	/// CityWallTops.JudgeMiss and VillageLife.StintFor), and how often one at its post keeps the navmesh under it (see
+	/// VillageLife.NavmeshKeepDue)
 	/// </summary>
 	public class CityWallTopsTests
 	{
@@ -278,6 +279,20 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(5f, VillageLife.StintFor(true));
 			Assert.Equal(60f, VillageLife.StintFor(false));
+		}
+
+		/// <summary>
+		/// Checks that a Watch viking standing at its post marks the navmesh under it as in use as soon as it stands
+		/// there, and again every NavmeshKeep seconds, well within the 30 seconds after which the game drops a tile
+		/// nothing has used
+		/// </summary>
+		[Fact]
+		public void KeepsTheNavmeshUnderAPostInUse()
+		{
+			Assert.True(VillageLife.NavmeshKeepDue(-1f, 100f));
+			Assert.False(VillageLife.NavmeshKeepDue(100f, 100f + VillageLife.NavmeshKeep - 0.1f));
+			Assert.True(VillageLife.NavmeshKeepDue(100f, 100f + VillageLife.NavmeshKeep));
+			Assert.True(VillageLife.NavmeshKeep < 30f);
 		}
 
 		/// <summary>

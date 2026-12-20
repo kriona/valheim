@@ -28,6 +28,14 @@ namespace VikingVillages
 		private const float NavmeshRetry = 5f;
 
 		/// <summary>
+		/// How often a Watch viking standing at its post marks the navmesh tile under it as in use, in seconds - sooner
+		/// than the game's 30 seconds (Pathfinding.m_tileTimeout) after which it drops a tile no creature's path or search
+		/// has used, which would take the walkway it stands on out of the navmesh, so its next look for its spot up top
+		/// (see TopSpots) finds none
+		/// </summary>
+		internal const float NavmeshKeep = 20f;
+
+		/// <summary>
 		/// How far below a spot up on the walls a viking has to be, within ClimbNear of it seen from above, to climb toward
 		/// it rather than walk (see ClimbToward), and how near a corner of its path it has to be to take it as passed, in
 		/// meters
@@ -400,6 +408,30 @@ namespace VikingVillages
 		internal static float StintFor(bool lookSoon)
 		{
 			return(lookSoon ? NavmeshRetry : WatchStint);
+		}
+
+		/// <summary>
+		/// Checks whether a Watch viking standing at its post marks the navmesh tile under it as in use again (see
+		/// NavmeshKeep)
+		/// </summary>
+		/// <param name="keptAt">When it last did, in Time.time seconds, or below 0 when it hasn't yet</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <returns>True when it's due</returns>
+		internal static bool NavmeshKeepDue(float keptAt, float now)
+		{
+			return(keptAt < 0f || now - keptAt >= NavmeshKeep);
+		}
+
+		/// <summary>
+		/// Marks the navmesh tile under the viking as in use, so the game keeps it while the viking stands still (see
+		/// NavmeshKeep)
+		/// </summary>
+		private void KeepNavmeshUnder()
+		{
+			if (Pathfinding.instance != null && ai != null)
+			{
+				Pathfinding.instance.PokePoint(transform.position, ai.m_pathAgentType);
+			}
 		}
 
 		/// <summary>
@@ -1215,6 +1247,12 @@ namespace VikingVillages
 			private float nextLook;
 
 			/// <summary>
+			/// When the viking last marked the navmesh tile under it as in use while standing (see NavmeshKeep), or below
+			/// 0 when it hasn't yet
+			/// </summary>
+			private float navmeshKeptAt = -1f;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -1346,11 +1384,16 @@ namespace VikingVillages
 			/// <summary>
 			/// Looks out now and then - the way the sign marking its spot faces, or else away from the city's middle -
 			/// standing there counting as the job's work (see Job.WorkedAt), so a lookout at its post stint after stint
-			/// isn't taken for being stuck
+			/// isn't taken for being stuck - and keeps the navmesh under it (see NavmeshKeep)
 			/// </summary>
 			private void LookOut()
 			{
 				Worked();
+				if (NavmeshKeepDue(navmeshKeptAt, Time.time))
+				{
+					navmeshKeptAt = Time.time;
+					life.KeepNavmeshUnder();
+				}
 				if (Time.time < nextLook)
 				{
 					return;
