@@ -62,7 +62,7 @@ namespace VikingVillages
 					Place(part, new Vector2(0f, 0.5f), new Vector2(-CoinGap, 0f), new Vector2(CoinCountWidth, CoinPileSize));
 					part.pivot = new Vector2(1f, 0.5f);
 					text.alignment = TextAlignmentOptions.MidlineRight;
-					text.enableWordWrapping = false;
+					text.textWrappingMode = TextWrappingModes.NoWrap;
 					text.overflowMode = TextOverflowModes.Overflow;
 					if (child.name == "coins")
 					{

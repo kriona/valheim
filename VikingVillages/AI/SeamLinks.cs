@@ -306,7 +306,7 @@ namespace VikingVillages
 						continue;
 					}
 					NavMeshLinkInstance link = NavMesh.AddLink(new NavMeshLinkData { startPosition = from, endPosition = to, width = LinkWidth, costModifier = pathfinding.m_linkCost, bidirectional = true, agentTypeID = settings.m_build.agentTypeID, area = LinkArea });
-					if (link.valid)
+					if (NavMesh.IsLinkValid(link))
 					{
 						edge.Links.Add(link);
 						starts.Add(from);
@@ -452,7 +452,7 @@ namespace VikingVillages
 		{
 			foreach (NavMeshLinkInstance link in edge.Links)
 			{
-				if (link.valid)
+				if (NavMesh.IsLinkValid(link))
 				{
 					NavMesh.RemoveLink(link);
 				}

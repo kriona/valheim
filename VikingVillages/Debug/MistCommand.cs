@@ -92,11 +92,11 @@ namespace VikingVillages
 		private static void Hide()
 		{
 			Hidden = true;
-			foreach (MistEmitter emitter in Object.FindObjectsOfType<MistEmitter>(true))
+			foreach (MistEmitter emitter in Object.FindObjectsByType<MistEmitter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
 				Clear(emitter.m_psystem);
 			}
-			foreach (DistantFogEmitter emitter in Object.FindObjectsOfType<DistantFogEmitter>(true))
+			foreach (DistantFogEmitter emitter in Object.FindObjectsByType<DistantFogEmitter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
 				foreach (ParticleSystem system in emitter.m_psystems)
 				{
