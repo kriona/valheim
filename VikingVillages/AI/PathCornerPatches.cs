@@ -14,12 +14,14 @@ namespace VikingVillages
 	public static class VikingPathCornerPatch
 	{
 		/// <summary>
-		/// The corner a viking last kept walking to, since when, and whether it has walked on past it
+		/// The corner a viking last kept walking to, since when, when it last kept to it, and whether it has walked on
+		/// past it
 		/// </summary>
 		private class Hold
 		{
 			public Vector3 Corner = Vector3.positiveInfinity;
 			public float Since;
+			public float Last;
 			public bool Passed;
 		}
 
@@ -35,7 +37,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks a viking straight at the corner of its path ahead of it in place of the game's move, when it keeps to the
-		/// corner (see PathCorners.KeepCorner) for no more than PathCorners.HoldMax seconds - leaving a path found for
+		/// corner (see PathCorners.KeepCorner) for no more than PathCorners.HoldMax seconds, counted afresh each time it
+		/// comes back to the corner (see PathCorners.HoldStartsOver) - leaving a path found for
 		/// somewhere else to the game's move, which finds it afresh. Writes to the log when it walks on past a corner it
 		/// kept to for that long without getting to it, with what its body would meet there (see
 		/// PathCorners.CornerBlockNote)
@@ -76,7 +79,9 @@ namespace VikingVillages
 				return(true);
 			}
 			Hold hold = holds.GetOrCreateValue(__instance);
-			if (Vector3.Distance(hold.Corner, corner) > SameCorner)
+			bool startsOver = PathCorners.HoldStartsOver(Vector3.Distance(hold.Corner, corner) <= SameCorner, Time.time - hold.Last);
+			hold.Last = Time.time;
+			if (startsOver)
 			{
 				hold.Corner = corner;
 				hold.Since = Time.time;

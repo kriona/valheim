@@ -47,6 +47,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a hold starts over for a corner other than the one last kept to, however recently
+		/// </summary>
+		[Fact]
+		public void HoldStartsOverForAnotherCorner()
+		{
+			Assert.True(PathCorners.HoldStartsOver(false, 0f));
+			Assert.True(PathCorners.HoldStartsOver(false, 10f));
+		}
+
+		/// <summary>
+		/// Checks that a hold on the same corner runs on from one update to the next
+		/// </summary>
+		[Fact]
+		public void HoldRunsOnForSameCornerKeptUp()
+		{
+			Assert.False(PathCorners.HoldStartsOver(true, 0.05f));
+			Assert.False(PathCorners.HoldStartsOver(true, PathCorners.HoldGap));
+		}
+
+		/// <summary>
+		/// Checks that coming back to the same corner after a gap, as on the way back down the stairs, starts the hold
+		/// over
+		/// </summary>
+		[Fact]
+		public void HoldStartsOverForSameCornerComeBackTo()
+		{
+			Assert.True(PathCorners.HoldStartsOver(true, PathCorners.HoldGap + 0.01f));
+			Assert.True(PathCorners.HoldStartsOver(true, 30f));
+		}
+
+		/// <summary>
 		/// Checks that a point counts as off the navmesh only once the nearest navmesh is farther than CornerReached
 		/// </summary>
 		[Fact]

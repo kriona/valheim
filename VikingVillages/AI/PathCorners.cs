@@ -29,6 +29,26 @@ namespace VikingVillages
 		internal const float HoldMax = 2f;
 
 		/// <summary>
+		/// How long a viking can go without keeping to its corner before coming back to the same corner starts its hold
+		/// over, in seconds - longer than the gaps between its AI's updates, so a hold kept up from one update to the next
+		/// runs on
+		/// </summary>
+		internal const float HoldGap = 0.5f;
+
+		/// <summary>
+		/// Checks whether a viking's hold on the corner of its path ahead of it starts over - a corner other than the one
+		/// it last kept to, or the same one come back to more than HoldGap seconds after it last kept to it, as on its way
+		/// back down the stairs it came up
+		/// </summary>
+		/// <param name="sameCorner">Whether the corner is the one it last kept to</param>
+		/// <param name="sinceLast">How long since it last kept to that corner, in seconds</param>
+		/// <returns>True when the hold starts over</returns>
+		internal static bool HoldStartsOver(bool sameCorner, float sinceLast)
+		{
+			return(!sameCorner || sinceLast > HoldGap);
+		}
+
+		/// <summary>
 		/// Checks whether a viking keeps walking to the corner of its path ahead of it rather than the game dropping it -
 		/// within the reach the game drops it at, not yet within CornerReached of it, with the straight way from where it
 		/// stands to the corner after leaving the navmesh
