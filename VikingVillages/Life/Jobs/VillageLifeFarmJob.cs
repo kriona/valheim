@@ -1255,6 +1255,10 @@ namespace VikingVillages
 				{
 					foreach (Pickable pickable in LoadedPickables())
 					{
+						if (pickable == null || pickable.m_nview == null)
+						{
+							continue;
+						}
 						if (!life.OnFarm(pickable.transform.position, farm) || !life.Harvests(rules, pickable, out ItemDrop.ItemData _))
 						{
 							continue;
