@@ -602,7 +602,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a chest for the viking to eat from at dusk or at night while it's up - wounded, as by day (see FindWork),
-		/// or with food enough in the chests to go around, keeping its foods up so they last until dawn (see TopUpFor).
+		/// or with food enough in the chests to go around, keeping its foods up so they last until dawn (see TopUpFor and
+		/// FindTopUpChest).
 		/// A city viking eats the food it has of its own first (see EatOwnInCity). It's only asked while the viking picks
 		/// a job, never while it's in bed
 		/// </summary>
@@ -621,7 +622,7 @@ namespace VikingVillages
 					return(new EatJob(this, pantry, false));
 				}
 			}
-			Container topUp = ((body.Food.MightEat(true, TopUpFor()) && FoodToSpare()) ? FindFoodChest(true) : null);
+			Container topUp = FindTopUpChest();
 			NoteMealsWithout(topUp != null);
 			if (topUp != null)
 			{
@@ -654,7 +655,7 @@ namespace VikingVillages
 		/// Finds the eating and resting the viking does as its own work (see FindOwnWork) - a city viking first eating
 		/// the day's food it restocked from home (see EatOwnInCity), then when it's wounded, eating from a chest and then
 		/// resting by the fire until it's rested, then eating to keep its foods up while there's food enough to go around
-		/// (see FoodToSpare)
+		/// (see FindTopUpChest)
 		/// </summary>
 		/// <returns>The job, or null when it doesn't eat or rest now</returns>
 		private Job FindEatWork()
@@ -678,8 +679,7 @@ namespace VikingVillages
 			// the wounded
 			if (Time.time >= eatAgainAt)
 			{
-				// FoodToSpare counts every chest of a village, so a viking with no room for a food skips it
-				Container pantry = ((body.Food.MightEat(true, TopUpFor()) && FoodToSpare()) ? FindFoodChest(true) : null);
+				Container pantry = FindTopUpChest();
 				NoteMealsWithout(pantry != null);
 				if (pantry != null)
 				{

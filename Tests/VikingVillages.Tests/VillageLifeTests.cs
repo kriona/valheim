@@ -1864,6 +1864,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking keeping its foods up looks through the chests again at once after finding a chest to eat
+		/// from, and 15 seconds later after finding nothing
+		/// </summary>
+		/// <param name="found">Whether the look found a chest</param>
+		/// <param name="expected">When it next looks</param>
+		[Theory]
+		[InlineData(true, 100f)]
+		[InlineData(false, 115f)]
+		public void TopUpLooksAgainLaterAfterFindingNothing(bool found, float expected)
+		{
+			Assert.Equal(expected, VillageLife.NextTopUpLook(found, 100f));
+		}
+
+		/// <summary>
 		/// Checks that the food the vikings may eat leaves out what the fields hold back of each kind, counting the rest
 		/// of a kind the chests hold more of, and nothing of a kind they hold less of
 		/// </summary>

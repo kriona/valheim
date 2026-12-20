@@ -644,6 +644,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a viking keeping its foods up waits to look through the chests again after it found nothing to eat,
+		/// in seconds
+		/// </summary>
+		internal const float TopUpRetryTime = 15f;
+
+		/// <summary>
+		/// When the viking next looks through the chests to keep its foods up, in Time.time seconds
+		/// </summary>
+		private float topUpLookAt;
+
+		/// <summary>
+		/// Finds the chest a viking keeping its foods up eats from, while there's food enough to go around (see
+		/// FoodToSpare) - looking only when it has room for a food (see VikingFood.MightEat), and after a look that found
+		/// nothing, only once TopUpRetryTime has passed (see NextTopUpLook)
+		/// </summary>
+		/// <returns>The chest, or null when it doesn't eat from one now</returns>
+		private Container FindTopUpChest()
+		{
+			// FoodToSpare counts every chest of a village, so a viking with no room for a food skips it
+			if (Time.time < topUpLookAt || !body.Food.MightEat(true, TopUpFor()))
+			{
+				return(null);
+			}
+			Container chest = (FoodToSpare() ? FindFoodChest(true) : null);
+			topUpLookAt = NextTopUpLook(chest != null, Time.time);
+			return(chest);
+		}
+
+		/// <summary>
+		/// Works out when a viking keeping its foods up next looks through the chests - at once after a look that found a
+		/// chest to eat from, and TopUpRetryTime later after one that found nothing
+		/// </summary>
+		/// <param name="found">True when the look found a chest</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <returns>When it next looks, in Time.time seconds</returns>
+		internal static float NextTopUpLook(bool found, float now)
+		{
+			return((found ? now : now + TopUpRetryTime));
+		}
+
+		/// <summary>
 		/// For the test log, how many of the viking's free places for a food it has already been counted as going without
 		/// (see NoteMealsWithout)
 		/// </summary>
