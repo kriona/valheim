@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -95,6 +96,16 @@ namespace VikingVillages
 		private ItemDrop.ItemData CarriedLoot()
 		{
 			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot)));
+		}
+
+		/// <summary>
+		/// Finds the loot the viking carries for a chest, passing over some stacks of it
+		/// </summary>
+		/// <param name="skip">The stacks to pass over</param>
+		/// <returns>The loot, or null when it carries none but those</returns>
+		private ItemDrop.ItemData CarriedLoot(HashSet<ItemDrop.ItemData> skip)
+		{
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !skip.Contains(item)));
 		}
 
 		/// <summary>

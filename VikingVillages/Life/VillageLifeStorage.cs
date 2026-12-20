@@ -1418,10 +1418,11 @@ namespace VikingVillages
 		/// <param name="discard">True to mark it as not to be stored</param>
 		/// <param name="why">Why it's put down, for the log, and for the totals of what's dropped outside</param>
 		/// <param name="detail">More about why, for the log only</param>
-		private void PutDownLoot(bool discard, string why, string detail = "")
+		/// <param name="item">The stack of loot to put down, or null for the first it carries</param>
+		private void PutDownLoot(bool discard, string why, string detail = "", ItemDrop.ItemData item = null)
 		{
-			ItemDrop.ItemData loot = CarriedLoot();
-			if (loot == null)
+			ItemDrop.ItemData loot = ((item != null) ? item : CarriedLoot());
+			if (loot == null || !humanoid.GetInventory().ContainsItem(loot))
 			{
 				return;
 			}

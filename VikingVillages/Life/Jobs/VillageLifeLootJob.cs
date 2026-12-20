@@ -124,6 +124,17 @@ namespace VikingVillages
 			private string dumpDetail;
 
 			/// <summary>
+			/// The stack the viking is carrying out of the village to drop there
+			/// </summary>
+			private ItemDrop.ItemData dumpItem;
+
+			/// <summary>
+			/// The stacks of loot the viking holds on to for now in this job - no chest takes them and it can't drop them
+			/// outside yet - so it goes on to put away the rest of what it carries (see HoldOn)
+			/// </summary>
+			private readonly HashSet<ItemDrop.ItemData> heldOn = new HashSet<ItemDrop.ItemData>();
+
+			/// <summary>
 			/// The chest with room for what the viking carries that another viking or a player has open, which it waits by
 			/// rather than give up on it (see WaitForBusyChest), when it started waiting, in Time.time seconds, or -1 while
 			/// it isn't, and whether it has given up waiting in this job
@@ -229,8 +240,33 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				ItemDrop.ItemData carried = life.CarriedLoot();
+				ItemDrop.ItemData carried = NextCarried();
 				return((carried != null) ? PutAway(dt, carried) : true);
+			}
+
+			/// <summary>
+			/// Finds the next stack of loot the viking carries to put away, passing over those it holds on to for now
+			/// </summary>
+			/// <returns>The stack, or null when there's none left</returns>
+			private ItemDrop.ItemData NextCarried()
+			{
+				return(life.CarriedLoot(heldOn));
+			}
+
+			/// <summary>
+			/// Holds on to a stack of loot no chest takes that the viking can't drop outside yet, for the next time it puts
+			/// loot away, and goes on to the next stack it carries
+			/// </summary>
+			/// <param name="carried">The stack</param>
+			/// <returns>True when it carries nothing else to put away</returns>
+			private bool HoldOn(ItemDrop.ItemData carried)
+			{
+				heldOn.Add(carried);
+				chest = null;
+				stopGap = false;
+				actAt = -1f;
+				nextRoomCheck = 0f;
+				return(NextCarried() == null);
 			}
 
 			/// <summary>
@@ -260,7 +296,7 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			public bool DeliversFarmTool()
 			{
-				return(FarmToolChest(life.CarriedLoot(), chest));
+				return(FarmToolChest(NextCarried(), chest));
 			}
 
 			/// <summary>
@@ -472,13 +508,14 @@ namespace VikingVillages
 			/// to build the piece back (see KeepForRebuild), and ammo goes to the village's archers whose bows shoot it, as
 			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
 			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
-			/// village's pile there instead (see FindDumpSpot), holding on to it while there's nowhere to drop it, for
-			/// DumpGiveUpTime seconds before it puts it down where it stands - and wood or food no chest has room for it
-			/// puts down where it stands
+			/// village's pile there instead (see FindDumpSpot). It holds on to it while it may not leave (see HoldOn), and
+			/// while there's nowhere to drop it, for up to DumpGiveUpTime seconds before it puts it down where it stands. A city viking
+			/// whose profession keeps it in the city puts it down where it stands, for one who may leave to carry out, as it
+			/// does wood or food no chest has room for
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
-			/// <returns>True once it's put away, put down or dropped outside, or it's holding on to it for now</returns>
+			/// <returns>True once it carries nothing else to put away but what it holds on to for now</returns>
 			private bool PutAway(float dt, ItemDrop.ItemData carried)
 			{
 				if (farmWorker != null && carried.m_dropPrefab != null)
@@ -535,33 +572,42 @@ namespace VikingVillages
 						// What a missing piece takes to build back, like a destroyed barrel's hoop, it keeps to build it
 						if (life.KeepForRebuild(carried))
 						{
-							return(life.CarriedLoot() == null);
+							return(NextCarried() == null);
 						}
 						if (KindOf(carried) != StoreKind.Other)
 						{
-							life.PutDownLoot(false, "no chest has room for it", life.DescribeKeepers(carried));
-							return(life.CarriedLoot() == null);
+							life.PutDownLoot(false, "no chest has room for it", life.DescribeKeepers(carried), carried);
+							return(NextCarried() == null);
 						}
 						// Ammo the village's archers shoot they carry as spares, and only what's past that is thrown away
 						if (life.GiveSpareAmmo(carried))
 						{
-							return(life.CarriedLoot() == null);
+							return(NextCarried() == null);
+						}
+						// A city viking whose profession keeps it in the city never may carry it out, so it leaves it where it
+						// stands for one who may
+						if (life.KeptToCity())
+						{
+							life.PutDownLoot(false, "no chest has room for it, and its work keeps it in the city", life.DescribeKeepers(carried), carried);
+							return(NextCarried() == null);
 						}
 						if (!life.MayLeave())
 						{
 							life.dumpAgainAt = Time.time + DumpRetryTime;
-							return(true);
+							return(HoldOn(carried));
 						}
 						dumpWhy = life.NoChestWhy(carried, out dumpDetail);
 						if (!life.FindDumpSpot(out dumpSpot))
 						{
-							if (!life.DumpLater())
+							if (life.DumpLater())
 							{
-								life.PutDownLoot(true, dumpWhy, dumpDetail + ", and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s");
+								return(HoldOn(carried));
 							}
-							return(true);
+							life.PutDownLoot(true, dumpWhy, dumpDetail + ", and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s", carried);
+							return(NextCarried() == null);
 						}
 						life.dumpNowhereSince = -1f;
+						dumpItem = carried;
 						dumping = true;
 						life.UpdateOuting(true);
 						return(false);
@@ -580,7 +626,7 @@ namespace VikingVillages
 						// What it still carries - the rest of a stack the chest took part of, or more loot - goes in the
 						// same chest when that takes all of it, or else in the best chest for it
 						nextRoomCheck = 0f;
-						return(life.CarriedLoot() == null);
+						return(NextCarried() == null);
 					}
 					chest = null;
 					return(false);
@@ -712,10 +758,11 @@ namespace VikingVillages
 				life.moveFailed = false;
 				life.ai.StopMoving();
 				VikingPoses.Interact(life.humanoid);
-				life.PutDownLoot(true, dumpWhy, dumpDetail);
+				life.PutDownLoot(true, dumpWhy, dumpDetail, dumpItem);
+				dumpItem = null;
 				dumping = false;
 				chest = null;
-				return(life.CarriedLoot() == null);
+				return(NextCarried() == null);
 			}
 
 			/// <summary>

@@ -186,8 +186,9 @@ namespace VikingVillages
 					}
 				}
 				// The job puts the raw food away too rather than leaving it for a station, since no cooking work could be
-				// had for it. A viking holding on to something it can't drop outside yet doesn't pick up more
-				return((Time.time >= dumpAgainAt) ? new LootJob(this, null, fight, false, false) : null);
+				// had for it. A viking holding on to something it can't drop outside yet doesn't pick up more, and puts away
+				// only the rest of what it carries, when a chest takes any of it
+				return((Time.time >= dumpAgainAt || CarriedLootHasChest()) ? new LootJob(this, null, fight, false, false) : null);
 			}
 			dumpNowhereSince = -1f;
 			ZNetView loot = FindLoot(out Vector3 stand, fight);
@@ -197,6 +198,22 @@ namespace VikingVillages
 				return(new LootJob(this, loot, fight, false, true, ReachFromStand(Utils.DistanceXZ(stand, loot.transform.position))));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a chest takes any of the loot the viking carries (see FindChestFor)
+		/// </summary>
+		/// <returns>True when one does</returns>
+		private bool CarriedLootHasChest()
+		{
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsCarriedFor(item, CarryLoot) && FindChestFor(item) != null)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
