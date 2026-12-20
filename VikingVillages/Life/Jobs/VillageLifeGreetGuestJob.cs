@@ -186,6 +186,9 @@ namespace VikingVillages
 					return(false);
 				}
 				life.ai.StopMoving();
+				// Go isn't called this near, so the time it waits here isn't counted as held up on its walk, and the next step
+				// toward a traveler who moves off is a walk of its own for the stuck and pacing checks (see WalkProgress)
+				life.ResetStuck();
 				life.Face(guest.transform.position);
 				if (guest.job != null && !(guest.job is StrollJob) && !(guest.job is IdleJob))
 				{
@@ -269,6 +272,8 @@ namespace VikingVillages
 					return(false);
 				}
 				life.ai.StopMoving();
+				// Go isn't called this near, so the time it waits here isn't counted as held up on its walk (see GreetGuestJob)
+				life.ResetStuck();
 				life.Face(guest.transform.position);
 				if (!guest.FreeToTalk())
 				{
