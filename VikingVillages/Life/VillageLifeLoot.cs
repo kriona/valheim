@@ -143,12 +143,15 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = drop.m_itemData;
+				long weighStart = PerfLog.Start();
 				if (chests == null)
 				{
 					chests = UsableChests();
 					mayLeave = MayLeave();
 				}
-				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, false)) && !NeededToRebuild(item)))
+				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, false)) || NeededToRebuild(item)));
+				PerfLog.End(PerfLog.LifeGroup, "grabbing loot going by: weighing up", weighStart);
+				if (!wanted)
 				{
 					continue;
 				}

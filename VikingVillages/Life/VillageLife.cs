@@ -3035,6 +3035,7 @@ namespace VikingVillages
 				return(true);
 			}
 			UpdateSpouseKiss();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "city catch-up and kisses", partStart);
 			if (!traveler)
 			{
 				UpdateGrab();
