@@ -70,11 +70,11 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		[Fact]
-		public void PiecesKeptForThoseBuiltLeaveTheHammerForTheGamesProps()
+		public void PiecesKeptForThoseBuiltLeaveTheHammerForAPieceOfTheirName()
 		{
 			foreach (DvergrPieces.Kind old in DvergrPieces.Kinds.Where(kind => kind.OffHammer))
 			{
-				Assert.Contains(Props(), prop => prop.DisplayName == old.DisplayName);
+				Assert.Contains(DvergrPieces.Kinds, kind => !kind.OffHammer && kind.DisplayName == old.DisplayName);
 			}
 		}
 	}

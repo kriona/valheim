@@ -5,8 +5,8 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// The Dvergr wood pieces - the game's wood beams, poles, walls, roof crosses, floor, stairs, ladder, door, gate and
-	/// shutter drawn in the planks of the Dvergr's wood floor, the Dvergr's wood floor itself on the wood floor 2x2 and
+	/// The Dvergr wood pieces - the game's wood beams, poles, walls, roof crosses, floors, stairs, ladder, door, gate and
+	/// shutter drawn in the planks of the Dvergr's wood floor, the Dvergr's wood floor itself on the curved floors and
 	/// the game's Dvergr spiral staircase in its worn wood, like the Dvergr towns' corner stair, built with the hammer
 	/// from Yggdrasil wood in place of wood at a black forge - and the game's Dvergr props built as they are (see
 	/// DvergrProps)
@@ -100,8 +100,8 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_wall_roof_top_45", PrefabName = "DvergrWoodRoofCross45", DisplayName = "Dvergr Wood Roof Cross 45°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
 			new Kind { Source = "wood_floor_1x1", PrefabName = "DvergrWoodFloor1x1", DisplayName = "Dvergr Wood Floor 1x1", Group = "floor" },
-			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Remodeled", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", Model = FloorPrefab, OffHammer = true },
-			new Kind { Source = FloorPrefab, PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_floor" } },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor" },
+			new Kind { Source = FloorPrefab, PrefabName = "DvergrWoodFloor2x2Prop", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", OffHammer = true, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_floor" } },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Convex", DisplayName = "Dvergr Wood Floor 2x2 (Convex)", Group = "floor", Model = FloorPrefab, FloorSide = 1, Skin = 20 },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Concave", DisplayName = "Dvergr Wood Floor 2x2 (Concave)", Group = "floor", Model = FloorPrefab, FloorSide = -1, Skin = 22 },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConvexTurned", DisplayName = "Dvergr Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = 1, FloorTurned = true, Skin = 24 },
