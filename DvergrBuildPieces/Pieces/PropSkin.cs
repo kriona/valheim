@@ -51,6 +51,12 @@ namespace DvergrBuildPieces
 		private bool hadHoverText;
 
 		/// <summary>
+		/// The prop's own chest, renamed for the piece it was built as, and the name the game gave it
+		/// </summary>
+		private Container renamedChest;
+		private string oldChestName;
+
+		/// <summary>
 		/// Dresses the prop it's on as the piece it was built as
 		/// </summary>
 		/// <param name="kind">The prop</param>
@@ -98,11 +104,42 @@ namespace DvergrBuildPieces
 				refund = () => piece.DropResources();
 				destructible.m_onDestroyed = (Action)Delegate.Combine(destructible.m_onDestroyed, refund);
 			}
-			if (kind.Prop.ChestWidth > 0 && GetComponent<Container>() == null)
+			Container chest = GetComponent<Container>();
+			if (chest != null)
+			{
+				RenameChest(chest, like.m_name);
+			}
+			else if (kind.Prop.ChestWidth > 0)
 			{
 				MakeChest(like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
 			}
 			All.Add(this);
+		}
+
+		/// <summary>
+		/// Names the prop's own chest, and the inventory it shows when opened, for the piece it was built as
+		/// </summary>
+		/// <param name="chest">The prop's chest</param>
+		/// <param name="name">The piece's name</param>
+		private void RenameChest(Container chest, string name)
+		{
+			renamedChest = chest;
+			oldChestName = chest.m_name;
+			SetChestName(chest, name);
+		}
+
+		/// <summary>
+		/// Sets a chest's name and its inventory's, when it has made its inventory
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="name">The name</param>
+		private static void SetChestName(Container chest, string name)
+		{
+			chest.m_name = name;
+			if (chest.m_inventory != null)
+			{
+				chest.m_inventory.m_name = name;
+			}
 		}
 
 		/// <summary>
@@ -148,6 +185,11 @@ namespace DvergrBuildPieces
 		/// </summary>
 		public void Undress()
 		{
+			if (renamedChest != null)
+			{
+				SetChestName(renamedChest, oldChestName);
+				renamedChest = null;
+			}
 			if (addedChest != null)
 			{
 				DestroyImmediate(addedChest);
