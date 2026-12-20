@@ -111,7 +111,7 @@ namespace RecentLogins.Menu
 		/// </summary>
 		/// <param name="login">The login</param>
 		/// <returns>The world's name</returns>
-		private static string WorldShown(Login login)
+		internal static string WorldShown(Login login)
 		{
 			return(string.IsNullOrEmpty(login.WorldName) ? login.WorldFile : login.WorldName);
 		}

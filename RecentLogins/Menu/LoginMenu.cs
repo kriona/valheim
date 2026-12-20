@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RecentLogins.Logins;
+using RecentLogins.Settings;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -102,10 +103,11 @@ namespace RecentLogins.Menu
 		private readonly List<RectTransform> cardRemoves = new List<RectTransform>();
 
 		/// <summary>
-		/// The border settings' version the borders were last colored for, and the main menu's list of characters,
-		/// whose stats show the bosses each has killed, they were colored from
+		/// The border settings' and name colors' versions the borders were last colored for, and the main menu's list of
+		/// characters, whose stats show the bosses each has killed, they were colored from
 		/// </summary>
 		private int shownBorderVersion = -1;
+		private int shownColorsVersion = -1;
 		private List<PlayerProfile> shownProfiles;
 
 		/// <summary>
@@ -120,7 +122,7 @@ namespace RecentLogins.Menu
 		/// <summary>
 		/// Makes the list once the main menu exists, shows it while the menu's buttons show and there are logins to
 		/// list, makes the cards again when the list or the settings change, and colors their borders again when the
-		/// border settings or the menu's characters change
+		/// border settings, the name colors or the menu's characters change
 		/// </summary>
 		/// <param name="count">The most logins to show</param>
 		/// <param name="corner">The corner the list sits in</param>
@@ -146,11 +148,12 @@ namespace RecentLogins.Menu
 				MakeCards(menu, LoginStore.Recent(count));
 				shownBorderVersion = -1;
 			}
-			if (borders.Version != shownBorderVersion || menu.m_profiles != shownProfiles)
+			if (borders.Version != shownBorderVersion || SettingsFile.ColorsVersion != shownColorsVersion || menu.m_profiles != shownProfiles)
 			{
 				shownBorderVersion = borders.Version;
+				shownColorsVersion = SettingsFile.ColorsVersion;
 				shownProfiles = menu.m_profiles;
-				ColorBorders(borders, shownProfiles);
+				ColorBorders(borders, SettingsFile.Colors, shownProfiles);
 			}
 			bool show = cards.Count > 0 && menu.m_menuList.activeInHierarchy && !UnifiedPopup.IsVisible();
 			if (root.gameObject.activeSelf != show)
@@ -203,18 +206,24 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Colors each card's border for the latest boss its character has killed - the one its login noted, or a later
-		/// one the character's profile counts as killed - or hides it when the border is turned off
+		/// Colors each card's border in the color given to its names (see NameColors), or else for the latest boss
+		/// its character has killed - the one its login noted, or a later one the character's profile counts as killed -
+		/// hiding it when the card has no name color and the boss border is turned off
 		/// </summary>
 		/// <param name="borders">The boss border settings</param>
+		/// <param name="nameColors">The colors given to names</param>
 		/// <param name="profiles">The main menu's characters, or null before it has listed them</param>
-		private void ColorBorders(BossBorders borders, List<PlayerProfile> profiles)
+		private void ColorBorders(BossBorders borders, NameColors nameColors, List<PlayerProfile> profiles)
 		{
 			for (int i = 0; i < cardBorders.Count; i++)
 			{
 				Login login = cardLogins[i];
-				PlayerProfile profile = profiles?.Find(p => p != null && Login.SameName(p.GetFilename(), login.CharacterFile));
-				Color? color = borders.ColorFor(Bosses.Strongest(login.Boss, BossReader.Killed(profile)));
+				Color? color = nameColors.ColorFor(login);
+				if (!color.HasValue)
+				{
+					PlayerProfile profile = profiles?.Find(p => p != null && Login.SameName(p.GetFilename(), login.CharacterFile));
+					color = borders.ColorFor(Bosses.Strongest(login.Boss, BossReader.Killed(profile)));
+				}
 				foreach (Image edge in cardBorders[i])
 				{
 					edge.gameObject.SetActive(color.HasValue);

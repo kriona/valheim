@@ -4,6 +4,7 @@ using BepInEx.Logging;
 using Kriona.Shared;
 using RecentLogins.Logins;
 using RecentLogins.Menu;
+using RecentLogins.Settings;
 
 namespace RecentLogins
 {
@@ -27,14 +28,14 @@ namespace RecentLogins
 		private ConfigEntry<int> margin;
 		private BossBorders borders;
 		private readonly LoginMenu menu = new LoginMenu();
-		private ConfigWatcher watcher;
 
 		/// <summary>
-		/// Binds the settings, watches the config file for changes and applies the patches
+		/// Binds the settings, reads the name colors, watches the config file for changes and applies the patches
 		/// </summary>
 		private void Awake()
 		{
 			Log = Logger;
+			SettingsFile.Prepare(Config);
 			ModSwitch.Bind(Config);
 			count = Config.Bind("General", "Count", 4, new ConfigDescription("Number of recent logins to show - each is a character and the world they played, on a server or your own", new AcceptableValueRange<int>(1, 20)));
 			QuickStart = Config.Bind("General", "QuickStart", false, "Skip the logos and the intro cinematic when Valheim starts, so the main menu fades in as soon as the game has loaded");
@@ -42,7 +43,7 @@ namespace RecentLogins
 			fontSize = Config.Bind("Display", "FontSize", 20, new ConfigDescription("Size of the text on each login's card - the title takes the size of the main menu's buttons", new AcceptableValueRange<int>(8, 60)));
 			margin = Config.Bind("Display", "Margin", 20, new ConfigDescription("Gap between the list and the edges of the screen", new AcceptableValueRange<int>(0, 500)));
 			borders = new BossBorders(Config);
-			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			SettingsFile.Start(Logger, PluginName);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -65,7 +66,7 @@ namespace RecentLogins
 		/// </summary>
 		private void Update()
 		{
-			watcher.Update();
+			SettingsFile.Update();
 			if (ModSwitch.IsOn)
 			{
 				DevMode.Update();
@@ -90,7 +91,7 @@ namespace RecentLogins
 		private void OnDestroy()
 		{
 			menu.Destroy();
-			watcher?.Dispose();
+			SettingsFile.Stop();
 			ModSwitch.Stop();
 		}
 	}

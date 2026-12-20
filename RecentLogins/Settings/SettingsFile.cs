@@ -25,7 +25,7 @@ namespace RecentLogins.Settings
 		public static NameColors Colors { get; private set; } = NameColors.None;
 
 		/// <summary>
-		/// Goes up each time the file is read, so the cards' text is written again with its colors
+		/// Goes up each time the file is read, so the cards' borders are colored again
 		/// </summary>
 		public static int ColorsVersion { get; private set; }
 

@@ -1,18 +1,16 @@
 # Recent Logins
 
-Lists your most recent logins in the top-right corner of the main menu, each on a card showing the character you played and the world you played them in, most recent first. Click a card to log back in.
+Lists your most recent logins in the top-right corner of the main menu. Click a card to log back in.
 
-- Worlds on a server count as well as your own, showing the server's name as the Join menu shows it in place of the world's
-- Each card says when you last played it - when you logged off, quit or lost the connection, e.g. "3 hours ago", "yesterday" or the date once it's more than a month ago
 - A character shows once for each world they've played, so the same character can be listed several times
-- Clicking a card picks its character, then starts the world
 - A red X allows you to remove a login from the list
 - A border around each card shows how far the character has progressed (by the latest boss they've killed)
-- With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)), if you run `vv_dev`, the card will say "(VV Dev Mode)". Logging back in runs `vv_dev` again
+- You can give a character, world or server its own border color (see [Name Colors](#name-colors))
+- With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)), if you run `vv_dev`, the card will say "(VV Dev Mode)", and logging in runs `vv_dev` again
 
 The list is kept in `RecentLogins.json` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 
-Optional: turn on `QuickStart` to skip the logos and the intro cinematic when Valheim starts, so the main menu fades in as soon as the game has loaded. Joining a server from an invite or with `+connect` still goes directly to the server.
+Optional: turn on `QuickStart` to skip the logos and the intro cinematic when Valheim starts. Joining a server from an invite or with `+connect` still goes directly to the server.
 
 <img src="images/recent-logins.jpg" alt="Your most recent logins" width="323">
 
@@ -36,6 +34,21 @@ Optional: turn on `QuickStart` to skip the logos and the intro cinematic when Va
 | YagluthColor | D9C09AFF | Border color when the latest boss killed is Yagluth, in the Plains (light tan) |
 | QueenColor | 9B59D0FF | Border color when the latest boss killed is The Queen, in the Mistlands (purple) |
 | FaderColor | D33A2CFF | Border color for a character who has killed Fader, in the Ashlands (red) |
+
+### Name Colors
+
+The `[Name Colors]` section at the end of the config file gives the cards of a character, world or server a border color in place of the boss's, one line each:
+
+```
+Color = Kriona #00FF00
+Color = Alice's World #FFFFFF
+Color = Kriona, 127.0.0.1:2456 #C896FF
+```
+
+- A line names a character, a world, a server or a server's address
+- List several names split by commas to color only the cards with all of them, like Kriona on the server at 127.0.0.1:2456
+- The color is `RRGGBB` in hex, or `RRGGBBAA` with its alpha
+- When a card matches more than one line, like Kriona in Alice's World above, the line further down wins
 
 ## Installation
 
