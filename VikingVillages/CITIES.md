@@ -406,7 +406,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
   - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
-  - ✅Deliver cloudberries with the food, keeping back 40 for the lox meat pies (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
+  - ✅Deliver cloudberries with the food, keeping back 100 for the lox meat pies (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅Works late while the city is low on food and there's still baking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Collect Food From the Farmer, Deliver Food
 - With the food chests full, they still go to the farm to grind barley, until the barley flour chest is full too - then they stop going

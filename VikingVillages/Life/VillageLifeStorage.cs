@@ -550,9 +550,9 @@ namespace VikingVillages
 					continue;
 				}
 				// A city's overflow chest, or one an item only passes through, only takes what its main chests have no
-				// room for
+				// room for, and a chest food is delivered to only what the chest it's delivered from has no room for
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
-				if (keeps != null && CityChests.RanksLast(keeps, item))
+				if (keeps != null && (CityChests.RanksLast(keeps, item) || CityDeliveries.TakesAfterSource(CityChests.RoleNameOf(chest), (item.m_dropPrefab != null) ? item.m_dropPrefab.name : null)))
 				{
 					rank += OverflowRank;
 				}

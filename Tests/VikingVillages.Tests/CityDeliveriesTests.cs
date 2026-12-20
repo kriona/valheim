@@ -37,6 +37,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a place a food is delivered to takes that food put away only after the chest it's delivered from,
+		/// so the Foragers' cloudberries go to the Bakery, and takes anything else as any chest does
+		/// </summary>
+		[Fact]
+		public void DeliveredFoodGoesToItsSourceFirst()
+		{
+			Assert.True(CityDeliveries.TakesAfterSource(CityDesigns.TavernName + ":0", CityFood.Cloudberry));
+			Assert.True(CityDeliveries.TakesAfterSource(CityDesigns.BarracksName + ":3", "OnionSoup"));
+			Assert.False(CityDeliveries.TakesAfterSource(CityDeliveries.Sources[CityFood.Cloudberry], CityFood.Cloudberry));
+			Assert.False(CityDeliveries.TakesAfterSource("Bakery:5", CityFood.LoxMeat));
+			Assert.False(CityDeliveries.TakesAfterSource(null, CityFood.Cloudberry));
+			Assert.False(CityDeliveries.TakesAfterSource(CityDesigns.TavernName + ":0", null));
+		}
+
+		/// <summary>
 		/// Checks that the Baker delivers the cloudberries past those kept back for their lox meat pies, and that a tavern
 		/// keeps room for the 3 days of them it's delivered - cloudberries lasting 900 seconds
 		/// </summary>

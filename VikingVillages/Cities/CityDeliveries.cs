@@ -135,6 +135,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a chest takes an item a viking puts away only once the chest it's delivered from has no room
+		/// for it - a place a food is delivered to, for that food - so what's brought home, like the Foragers'
+		/// cloudberries, goes to the shop that delivers it
+		/// </summary>
+		/// <param name="role">The chest's role's name, or null for a chest with none</param>
+		/// <param name="item">The item's prefab, or null</param>
+		/// <returns>True when it does</returns>
+		internal static bool TakesAfterSource(string role, string item)
+		{
+			return(item != null && Sources.ContainsKey(item) && IsDestination(role));
+		}
+
+		/// <summary>
 		/// Checks whether a profession delivers to a chest - one of the destinations, but for the Chef's and Baker's own
 		/// house's
 		/// </summary>

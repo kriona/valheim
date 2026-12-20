@@ -229,9 +229,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The cloudberries the Baker delivers none of, kept in the Bakery's cloudberry chest for their lox meat pies -
-		/// two batches of 10 pies at 2 cloudberries each
+		/// five batches of 10 pies at 2 cloudberries each, the 2 stacks the chest starts with
 		/// </summary>
-		internal const int BakeryCloudberries = 40;
+		internal const int BakeryCloudberries = 100;
 
 		/// <summary>
 		/// The Storage Hall's resources, each with a chest of its own and kept past it in the overflow chests

@@ -260,7 +260,8 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 ## Deliveries
 
 - The Chef delivers Onion Soup and Cooked Lox Meat. The Baker delivers Bread, Lox Meat Pies and Cloudberries (`Cities\CityDeliveries.cs:34-83`)
-- The Baker keeps back 40 cloudberries for the pies (`KeptBack`, `:122-125`)
+- The Baker keeps back 100 cloudberries for the pies (`KeptBack`)
+- Foraged cloudberries go to Bakery:0 first, since a delivery destination ranks after the delivered food's source chest when a viking puts it away (`TakesAfterSource`, `Life\VillageLifeStorage.cs:552-558`)
 - Each goes to the barracks' food chests, the taverns, the Jarl's house and each house's misc chest. A cook skips its own house
 - A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:164-172`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
