@@ -261,5 +261,29 @@ namespace VikingVillages
 			}
 			return("");
 		}
+
+		/// <summary>
+		/// Says for the log whether a viking stands on the navmesh it walks on (see OffNavmesh), and how far off it
+		/// when it doesn't
+		/// </summary>
+		/// <param name="agent">The agent the viking walks as</param>
+		/// <param name="from">Where the viking stands</param>
+		/// <returns>The words, like "on the navmesh", "0.6m off the navmesh, beside it at (...)" or "with no navmesh within
+		/// 1.5m"</returns>
+		internal static string StandNote(Pathfinding.AgentType agent, Vector3 from)
+		{
+			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(agent) : null);
+			if (settings == null)
+			{
+				return("with no navmesh to check against");
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			if (!NavMesh.SamplePosition(from, out NavMeshHit nearest, OffNavmeshLook, filter))
+			{
+				return("with no navmesh within " + OffNavmeshLook.ToString("F1") + "m");
+			}
+			float off = Utils.DistanceXZ(nearest.position, from);
+			return(OffNavmesh(off) ? off.ToString("F1") + "m off the navmesh, beside it at " + Coords.Of(nearest.position, "F1") : "on the navmesh");
+		}
 	}
 }

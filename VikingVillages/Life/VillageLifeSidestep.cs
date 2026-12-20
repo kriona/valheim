@@ -66,19 +66,26 @@ namespace VikingVillages
 		/// navmesh, nearest that corner (see Sidesteps.Pick). With none, it slides round what its body is pressed against
 		/// toward its way on (see SlideSpot), as a corner the navmesh puts right at a piece, like a chair's back, has no
 		/// straight way to it from anywhere. It starts the viking stepping there (see Sidestepping) and writes to the log
-		/// what it found. It checks once each time it's held up
+		/// what it found. It checks once each time it's held up. A viking climbing toward a spot up top goes by its
+		/// climbing path (see ClimbToward), except on a ladder's rungs or hopping over them, whose path is searched from
+		/// the run's end
 		/// </summary>
 		/// <param name="target">Where it's walking</param>
+		/// <param name="climbing">True when it climbs its own path toward the spot</param>
 		/// <returns>True when it steps aside</returns>
-		private bool TrySidestep(Vector3 target)
+		private bool TrySidestep(Vector3 target, bool climbing)
 		{
 			sidestepTried = true;
-			if (ai == null || ai.m_path == null || ai.m_path.Count == 0 || straightAt >= 0f || !humanoid.IsOnGround())
+			List<Vector3> path = (climbing ? (climbFound ? climbPath : null) : ((ai != null) ? ai.m_path : null));
+			// Walking straight through a doorway leaves its AI's path as it was, and over a ladder's rungs its climbing path
+			// starts at the run's end, so either way the path's corner is no way on from where it stands
+			bool offPath = (climbing ? climbOnLadder : straightAt >= 0f);
+			if (ai == null || path == null || path.Count == 0 || offPath || !humanoid.IsOnGround())
 			{
 				return(false);
 			}
 			Vector3 from = transform.position;
-			Vector3 corner = ai.m_path[0];
+			Vector3 corner = path[0];
 			if (!Sidesteps.Wedged(PathCorners.LeavesNavmesh(ai, from, corner, out float along), along))
 			{
 				return(false);
@@ -118,7 +125,7 @@ namespace VikingVillages
 			Vector3 contact = from;
 			if (!found && PressedAgainst(out pressed, out contact))
 			{
-				slid = SlideSpot(from, contact, target, out step);
+				slid = SlideSpot(from, contact, target, path, out step);
 			}
 			TestLog.Count("Troubles", (found ? "stepped aside off something holding it up" : (slid ? "slid round something it was pressed against" : "held up against something with nowhere to step aside to")));
 			if (TestLog.On || Player.m_debugMode)
@@ -144,7 +151,7 @@ namespace VikingVillages
 						outcome += (slid ? "and slides round " + piece + ", to " + Coords.Of(step, "F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
 					}
 				}
-				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", its way to its path's corner at " + Coords.Of(corner, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
+				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", its way to its " + (climbing ? "climbing " : "") + "path's corner at " + Coords.Of(corner, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
 			}
 			if (!found && !slid)
 			{
@@ -236,13 +243,14 @@ namespace VikingVillages
 		/// <param name="from">Where the viking stands</param>
 		/// <param name="contact">Where it touches what it's pressed against</param>
 		/// <param name="target">Where it's walking</param>
+		/// <param name="path">The corners of the path it walks along</param>
 		/// <param name="spot">Set to the spot, or to where it stands when there's none</param>
 		/// <returns>True when there's a spot it has room to slide to</returns>
-		private bool SlideSpot(Vector3 from, Vector3 contact, Vector3 target, out Vector3 spot)
+		private bool SlideSpot(Vector3 from, Vector3 contact, Vector3 target, List<Vector3> path, out Vector3 spot)
 		{
 			spot = from;
 			float body = ((humanoid.m_collider != null) ? humanoid.m_collider.radius : SidestepBody);
-			if (!Sidesteps.SlideAround(from, contact, Sidesteps.WayOn(ai.m_path, contact, target), body, out Vector3 slide))
+			if (!Sidesteps.SlideAround(from, contact, Sidesteps.WayOn(path, contact, target), body, out Vector3 slide))
 			{
 				return(false);
 			}
@@ -299,8 +307,9 @@ namespace VikingVillages
 				if (sidestepSlid && ai != null)
 				{
 					// The game finds a path again no sooner than a second after the last, and to the same spot no sooner
-					// than five, so this clears the wait
+					// than five, so this clears the wait, and a climbing path is searched again too (see ClimbToward)
 					ai.m_lastFindPathTime = 0f;
+					climbSearchedAt = float.NegativeInfinity;
 				}
 				sidestepSlid = false;
 				return(false);

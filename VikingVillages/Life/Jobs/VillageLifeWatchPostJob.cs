@@ -405,7 +405,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a Watch viking that found no way up to its spot, got stuck climbing up to it, or gave up its walk there,
 		/// keep watch on the ground below for NoWayUpTime seconds, saying so in the log and counting it - which of the
-		/// three it was (see GoUp), for a stuck climb how far below the spot it got and its climbing path, and for a walk
+		/// three it was (see GoUp), for a stuck climb how far below the spot it got, whether it stands on the navmesh, what
+		/// touches it and its climbing path, and for a walk
 		/// given up, whether up on the walls already, on a ladder's rungs up to them or on its way, what moved it and the
 		/// door its way went through
 		/// </summary>
@@ -430,7 +431,7 @@ namespace VikingVillages
 			}
 			if (upEnd == UpEnd.ClimbStuck)
 			{
-				Plugin.Log.LogInfo("City: " + LogName() + " gets stuck climbing up to " + post + ", " + (spot.y - position.y).ToString("F1") + "m below it - " + ClimbText() + below);
+				Plugin.Log.LogInfo("City: " + LogName() + " gets stuck climbing up to " + post + ", " + (spot.y - position.y).ToString("F1") + "m below it, standing " + PathCorners.StandNote(ai.m_pathAgentType, position) + ", touching " + TouchingNote() + " - " + ClimbText() + below);
 				return;
 			}
 			string door = VikingDoors.DebugLine(humanoid).Trim();
@@ -579,6 +580,12 @@ namespace VikingVillages
 		{
 			if (ClimbsUp(spot, reach, level))
 			{
+				// Wedged against something on its climb, it steps aside first (see TrySidestep)
+				if (Sidestepping(spot))
+				{
+					climbedAt = Time.time;
+					return(false);
+				}
 				mover = MoverFor("climbing path");
 				walkedThisUpdate = true;
 				climbedAt = Time.time;

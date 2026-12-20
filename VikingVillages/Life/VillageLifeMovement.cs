@@ -1806,7 +1806,7 @@ namespace VikingVillages
 				return(false);
 			}
 			// Wedged against something it cut the corner of, it steps aside onto clear floor once before it tries jumping
-			if (!sidestepTried && !climbing && Time.time - stuckSince >= HopAfter && TrySidestep(target))
+			if (!sidestepTried && Time.time - stuckSince >= HopAfter && TrySidestep(target, climbing))
 			{
 				stuckSince = Time.time;
 				stuckRestart = StuckRestart.TriedWayOut;
