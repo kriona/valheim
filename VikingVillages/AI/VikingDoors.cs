@@ -374,16 +374,16 @@ namespace VikingVillages
 			public Door OwnPathDoor;
 
 			/// <summary>
-			/// The gate its route last left out for coming through it from the pen side (see EntersFromPen), so that's
-			/// written to the log once rather than each time its route is worked out
+			/// The gates its route left out for coming through them from the pen side (see ComesFromPen), written to the
+			/// log and counted once for each target rather than each time its route is worked out
 			/// </summary>
-			public Door PenSideDoor;
+			public readonly LoggedGates PenSideGates = new LoggedGates();
 
 			/// <summary>
-			/// The gate its route last left out for going through it into a pen its target isn't in (see GoesIntoPen), so
-			/// that's written to the log once rather than each time its route is worked out
+			/// The gates its route left out for going through them into a pen its target isn't in (see GoesIntoPen),
+			/// written to the log and counted once for each target rather than each time its route is worked out
 			/// </summary>
-			public Door PenPastDoor;
+			public readonly LoggedGates PenPastGates = new LoggedGates();
 
 			/// <summary>
 			/// The doors into its target's rooms it was found to have no way to the point before (see NoWayToDoor), and
@@ -666,6 +666,34 @@ namespace VikingVillages
 			public bool Reaches;
 			public readonly List<Vector3> Corners = new List<Vector3>();
 			public float Until;
+		}
+
+		/// <summary>
+		/// The gates a viking's route left out for one reason and wrote to the log on its way to a target, and the target
+		/// they were written for - so each gate is written and counted once for each target, however the route turns
+		/// between two gates left out alike, like the gates onto a house's two balconies
+		/// </summary>
+		private class LoggedGates
+		{
+			public readonly HashSet<Door> Doors = new HashSet<Door>();
+			public Vector3 Target = Vector3.positiveInfinity;
+
+			/// <summary>
+			/// Notes a gate left out on the way to a target, starting over when the target is another one, more than
+			/// LoopTargetMove from the one the gates were noted for
+			/// </summary>
+			/// <param name="door">The gate</param>
+			/// <param name="target">Where the viking is heading</param>
+			/// <returns>True the first time the gate is noted for the target</returns>
+			public bool First(Door door, Vector3 target)
+			{
+				if (Vector3.Distance(target, Target) > LoopTargetMove)
+				{
+					Doors.Clear();
+					Target = target;
+				}
+				return(Doors.Add(door));
+			}
 		}
 
 		/// <summary>
@@ -2402,7 +2430,7 @@ namespace VikingVillages
 		/// the pen's side, which the viking doesn't stand in (see DoorGeometry.EntersFromPen) - as for the gate onto a
 		/// house's balcony upstairs, fenced in and open to the sky, which would have a viking climbing up inside the house
 		/// head for the balcony it has no way onto. Writes to the log and counts it the first time it's left out of a
-		/// viking's way, until another gate is
+		/// viking's way to each target (see LoggedGates)
 		/// </summary>
 		/// <param name="room">The target's room</param>
 		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
@@ -2418,9 +2446,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (walker != null && walker.PenSideDoor != door)
+			if (walker != null && walker.PenSideGates.First(door, target))
 			{
-				walker.PenSideDoor = door;
 				TestLog.Count("Doors left out of the way, by why", "going in from a pen's side it isn't in");
 				if (TestLog.On || Player.m_debugMode)
 				{
@@ -2435,7 +2462,7 @@ namespace VikingVillages
 		/// pen on its other side, which its target isn't in (see DoorGeometry.LeavesIntoPen) - as for the gate onto a
 		/// house's balcony upstairs, fenced in and open to the sky, which would have a viking on the floor inside, or on a
 		/// landing in sight of it, head out onto a balcony that leads nowhere rather than down the ladders. Writes to the
-		/// log and counts it the first time it's left out of a viking's way, until another gate is
+		/// log and counts it the first time it's left out of a viking's way to each target (see LoggedGates)
 		/// </summary>
 		/// <param name="room">The viking's room</param>
 		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
@@ -2451,9 +2478,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (walker != null && walker.PenPastDoor != door)
+			if (walker != null && walker.PenPastGates.First(door, target))
 			{
-				walker.PenPastDoor = door;
 				TestLog.Count("Doors left out of the way, by why", "going out into a pen its target isn't in");
 				if (TestLog.On || Player.m_debugMode)
 				{
