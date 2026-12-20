@@ -5,7 +5,7 @@ namespace BuildWater
 {
 	/// <summary>
 	/// The water pieces' shapes, which never change since a piece's prefab holds its shape - the 1x1 and 2x2 squares,
-	/// and the 2x2 cut along the quarter circle Dvergr Wood's curved walls follow: the convex quarter circle inside the
+	/// and the 2x2 cut along the quarter circle Dvergr Build Pieces' curved walls follow: the convex quarter circle inside the
 	/// curve and the concave rest of the square outside it
 	/// </summary>
 	internal enum WaterShape
@@ -34,7 +34,7 @@ namespace BuildWater
 	/// <remarks>
 	/// Points are on the ground, x and z, in a piece's own space, with its middle at 0 and its bottom at y 0. Every
 	/// piece is Height tall. The curved pieces' quarter circle is Radius around the pole at the square's -x, -z corner,
-	/// like Dvergr Wood's curved floors, cut into straight stretches. Outlines run counterclockwise seen from above
+	/// like Dvergr Build Pieces' curved floors, cut into straight stretches. Outlines run counterclockwise seen from above
 	/// </remarks>
 	internal static class WaterShapes
 	{
@@ -44,7 +44,7 @@ namespace BuildWater
 		public const float Height = 1f;
 
 		/// <summary>
-		/// The curve's radius, Dvergr Wood's curved walls'
+		/// The curve's radius, Dvergr Build Pieces' curved walls'
 		/// </summary>
 		public const float Radius = 2f;
 

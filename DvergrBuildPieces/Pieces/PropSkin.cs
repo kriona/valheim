@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DvergrBuildPieces
+{
+	/// <summary>
+	/// A game prop built as a piece (see DvergrProps) - given a piece when it has none, the prop's name and cost, which
+	/// it drops when it's taken down in place of the prop's own loot, and a chest's inventory when it's given one - and
+	/// what it was before, to put back as the mod is turned off
+	/// </summary>
+	internal class PropSkin : MonoBehaviour
+	{
+		/// <summary>
+		/// Every dressed prop loaded here
+		/// </summary>
+		public static readonly HashSet<PropSkin> All = new HashSet<PropSkin>();
+
+		/// <summary>
+		/// The piece added to the prop, or the piece's name, description, cost, station, category, icon, place effect and
+		/// whether it could be removed before when it had one
+		/// </summary>
+		private Piece addedPiece;
+		private Piece ownPiece;
+		private string oldName;
+		private string oldDescription;
+		private Piece.Requirement[] oldResources;
+		private CraftingStation oldStation;
+		private Piece.PieceCategory oldCategory;
+		private Sprite oldIcon;
+		private EffectList oldPlaceEffect;
+		private bool oldCanBeRemoved;
+
+		/// <summary>
+		/// The prop's loot tables emptied, with what they held before
+		/// </summary>
+		private readonly List<KeyValuePair<DropOnDestroyed, DropTable>> emptied = new List<KeyValuePair<DropOnDestroyed, DropTable>>();
+
+		/// <summary>
+		/// The prop that breaks without wear, which drops its cost when it's broken, and what it calls to drop it
+		/// </summary>
+		private Destructible destructible;
+		private Action refund;
+
+		/// <summary>
+		/// The chest added to the prop, and the hover text taken off it so the chest's shows
+		/// </summary>
+		private Container addedChest;
+		private string oldHoverText;
+		private float oldHoverOffset;
+		private bool hadHoverText;
+
+		/// <summary>
+		/// Dresses the prop it's on as the piece it was built as
+		/// </summary>
+		/// <param name="kind">The prop</param>
+		/// <param name="pieceAdded">Whether the prop's piece was added to it for its placing</param>
+		public void Dress(DvergrPieces.Kind kind, bool pieceAdded)
+		{
+			Piece like = kind.Prefab.GetComponent<Piece>();
+			Piece piece = GetComponent<Piece>();
+			if (piece == null)
+			{
+				piece = gameObject.AddComponent<Piece>();
+				addedPiece = piece;
+			}
+			else if (pieceAdded)
+			{
+				addedPiece = piece;
+			}
+			else
+			{
+				ownPiece = piece;
+				oldName = piece.m_name;
+				oldDescription = piece.m_description;
+				oldResources = piece.m_resources;
+				oldStation = piece.m_craftingStation;
+				oldCategory = piece.m_category;
+				oldIcon = piece.m_icon;
+				oldPlaceEffect = piece.m_placeEffect;
+				oldCanBeRemoved = piece.m_canBeRemoved;
+			}
+			DvergrProps.Dress(piece, like);
+			WearNTear wear = GetComponent<WearNTear>();
+			if (wear != null && wear.m_piece == null)
+			{
+				wear.m_piece = piece;
+			}
+			foreach (DropOnDestroyed drop in GetComponents<DropOnDestroyed>())
+			{
+				emptied.Add(new KeyValuePair<DropOnDestroyed, DropTable>(drop, drop.m_dropWhenDestroyed));
+				drop.m_dropWhenDestroyed = new DropTable();
+			}
+			// Only a piece with wear drops its cost when it's broken, so a prop that breaks without wear drops it here
+			destructible = GetComponent<Destructible>();
+			if (destructible != null && wear == null)
+			{
+				refund = () => piece.DropResources();
+				destructible.m_onDestroyed = (Action)Delegate.Combine(destructible.m_onDestroyed, refund);
+			}
+			if (kind.Prop.ChestWidth > 0 && GetComponent<Container>() == null)
+			{
+				MakeChest(like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
+			}
+			All.Add(this);
+		}
+
+		/// <summary>
+		/// Gives the prop a chest's inventory, taking off its hover text so the chest's shows
+		/// </summary>
+		/// <remarks>
+		/// The chest wakes as it's added, making its inventory at the chest's default size, so the inventory is resized
+		/// before the chest first reads its items from the ZDO
+		/// </remarks>
+		/// <param name="name">The chest's name</param>
+		/// <param name="width">How many slots wide its inventory is</param>
+		/// <param name="height">How many slots high its inventory is</param>
+		private void MakeChest(string name, int width, int height)
+		{
+			HoverText hover = GetComponent<HoverText>();
+			if (hover != null)
+			{
+				hadHoverText = true;
+				oldHoverText = hover.m_text;
+				oldHoverOffset = hover.m_hoverOffset;
+				// Taken off at once, since the player's hover finds the first hoverable on the prop
+				DestroyImmediate(hover);
+			}
+			addedChest = gameObject.AddComponent<Container>();
+			addedChest.m_name = name;
+			addedChest.m_bkg = DvergrProps.ChestBackground;
+			addedChest.m_width = width;
+			addedChest.m_height = height;
+			addedChest.m_checkGuardStone = true;
+			Inventory inventory = addedChest.m_inventory;
+			if (inventory != null)
+			{
+				inventory.m_name = name;
+				inventory.m_bkg = DvergrProps.ChestBackground;
+				inventory.m_width = width;
+				inventory.m_height = height;
+			}
+		}
+
+		/// <summary>
+		/// Puts the prop back as the game made it and takes this off it - its chest's items stay in its ZDO for when the
+		/// mod is turned on again
+		/// </summary>
+		public void Undress()
+		{
+			if (addedChest != null)
+			{
+				DestroyImmediate(addedChest);
+				addedChest = null;
+				if (hadHoverText)
+				{
+					HoverText hover = gameObject.AddComponent<HoverText>();
+					hover.m_text = oldHoverText;
+					hover.m_hoverOffset = oldHoverOffset;
+				}
+			}
+			foreach (KeyValuePair<DropOnDestroyed, DropTable> entry in emptied)
+			{
+				if (entry.Key != null)
+				{
+					entry.Key.m_dropWhenDestroyed = entry.Value;
+				}
+			}
+			emptied.Clear();
+			if (destructible != null && refund != null)
+			{
+				destructible.m_onDestroyed = (Action)Delegate.Remove(destructible.m_onDestroyed, refund);
+			}
+			if (addedPiece != null)
+			{
+				WearNTear wear = GetComponent<WearNTear>();
+				if (wear != null && wear.m_piece == addedPiece)
+				{
+					wear.m_piece = null;
+				}
+				Destroy(addedPiece);
+			}
+			else if (ownPiece != null)
+			{
+				ownPiece.m_name = oldName;
+				ownPiece.m_description = oldDescription;
+				ownPiece.m_resources = oldResources;
+				ownPiece.m_craftingStation = oldStation;
+				ownPiece.m_category = oldCategory;
+				ownPiece.m_icon = oldIcon;
+				ownPiece.m_placeEffect = oldPlaceEffect;
+				ownPiece.m_canBeRemoved = oldCanBeRemoved;
+			}
+			All.Remove(this);
+			Destroy(this);
+		}
+
+		/// <summary>
+		/// Forgets the prop as it's unloaded
+		/// </summary>
+		private void OnDestroy()
+		{
+			All.Remove(this);
+		}
+	}
+}

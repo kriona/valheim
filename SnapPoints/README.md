@@ -10,7 +10,7 @@ Gives chests, resource stacks, tables, benches, banners, armor stands, item stan
 - Armor stands snap 1m apart with room for the armor, as well as close together by their bodies
 - Item stands line up in rows and grids on walls and floors, and snap to the corners of walls and floors
 - Portals snap side by side by their frames, so a portal hub lines up in a neat row
-- Dvergr Wood Beams from More Vanilla Build Prefabs snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
+- The large Dvergr Wood Beams from Dvergr Build Pieces or More Vanilla Build Prefabs snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
 - Cycle through the corners by hand with the game's snap point key (E) to pick which corner snaps
 	- You can disable snap points (hold Left Shift) to let you free-place a piece.
 
@@ -52,9 +52,9 @@ piece_chest_private = false ## Personal chest
 - `false` - takes away all of the piece's snap points
 - `inherit` - leaves the piece's snap points as the game's default
 
-Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands, the portals and the Dvergr Wood Beam from More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)) start as `true`, and everything else starts as `inherit`.
+Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands, the portals and the large Dvergr Wood Beam start as `true`, and everything else starts as `inherit`. This includes the Dvergr chests, crate, table, banner and beam from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) and More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)).
 
-Build pieces added by other mods are added to the file when a world loads.
+Build pieces added by other mods are added to the file when a world loads. The line of a piece from Dvergr Build Pieces also decides the snap points of the pieces you've built with it.
 
 ## Installation
 

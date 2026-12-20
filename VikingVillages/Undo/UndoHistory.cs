@@ -86,7 +86,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Once the piece is taken down, the other pieces taken down with it, each noted the way it is, like the other
-			/// half of a Dvergr Wood curved wall
+			/// half of a Dvergr Build Pieces curved wall
 			/// </summary>
 			public List<Step> Along = new List<Step>();
 
@@ -251,7 +251,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes a piece taken down while another is being taken down - by another mod that takes pieces down together,
-		/// like Dvergr Wood's curved wall halves - taking it over first, so it goes on this client at once
+		/// like Dvergr Build Pieces' curved wall halves - taking it over first, so it goes on this client at once
 		/// </summary>
 		/// <param name="wear">The piece's wear</param>
 		internal static void NoteAlong(WearNTear wear)

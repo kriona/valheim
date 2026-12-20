@@ -159,9 +159,18 @@ namespace SnapPoints
 			{
 				return;
 			}
+			// A prop without a piece of its own gets them too when a piece placing it is set to true, so the prop built
+			// with that piece has them (see PlacedPrefabs)
 			foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
 			{
-				if (prefab != null && prefab.GetComponent<Piece>() != null)
+				if (prefab != null && (prefab.GetComponent<Piece>() != null || PieceConfig.GetState(prefab.name) != null || prefabsWithPoints.Contains(prefab)))
+				{
+					Apply(prefab.transform, prefab.name, (on && PieceConfig.GetState(prefab.name) == true), true);
+				}
+			}
+			foreach (GameObject prefab in PlacedPrefabs.OffScene)
+			{
+				if (prefab != null)
 				{
 					Apply(prefab.transform, prefab.name, (on && PieceConfig.GetState(prefab.name) == true), true);
 				}
@@ -186,7 +195,7 @@ namespace SnapPoints
 		private static void ApplyToInstance(GameObject instance)
 		{
 			string name = Utils.GetPrefabName(instance);
-			GameObject prefab = ZNetScene.instance.GetPrefab(name);
+			GameObject prefab = PlacedPrefabs.Find(name);
 			if (prefab != null)
 			{
 				Apply(instance.transform, name, HasOwnSnapPoints(prefab.transform), false);
@@ -235,13 +244,15 @@ namespace SnapPoints
 			}
 			if (!cornersByPrefab.TryGetValue(prefabName, out Vector3[] corners))
 			{
-				GameObject prefab = (isPrefab ? root.gameObject : ZNetScene.instance.GetPrefab(prefabName));
+				GameObject prefab = (isPrefab ? root.gameObject : PlacedPrefabs.Find(prefabName));
+				// Another mod's copy of a game piece has the game piece's lid, inner part, outer square and gap
+				string shape = PlacedPrefabs.Shape(prefabName);
 				corners = GetCorners(prefab.transform);
 				cornersByPrefab[prefabName] = corners;
-				innerByPrefab[prefabName] = GetInnerCorners(prefab.transform, prefabName);
-				outerByPrefab[prefabName] = GetOuterCorners(corners, prefabName);
-				lidByPrefab[prefabName] = GetLidCorners(prefab.transform, corners, prefabName);
-				spacedByPrefab[prefabName] = ((corners != null && spacedGaps.TryGetValue(prefabName, out Vector3 gap)) ? GetSpacedCorners(corners[0], corners[6], gap) : null);
+				innerByPrefab[prefabName] = GetInnerCorners(prefab.transform, shape);
+				outerByPrefab[prefabName] = GetOuterCorners(corners, shape);
+				lidByPrefab[prefabName] = GetLidCorners(prefab.transform, corners, shape);
+				spacedByPrefab[prefabName] = ((corners != null && spacedGaps.TryGetValue(shape, out Vector3 gap)) ? GetSpacedCorners(corners[0], corners[6], gap) : null);
 				if (corners == null)
 				{
 					Plugin.Log.LogWarning(prefabName + " has no collider to place snap points around");
@@ -856,7 +867,7 @@ namespace SnapPoints
 		/// <param name="__result">Whether a pair was found</param>
 		private static void Postfix(Transform ghost, ref Transform a, ref Transform b, bool __result)
 		{
-			if (!__result || b == null || Snapping.IsOwnSnapPoint(b) || !Snapping.IsSurfacePiece(Utils.GetPrefabName(ghost.gameObject)))
+			if (!__result || b == null || Snapping.IsOwnSnapPoint(b) || !Snapping.IsSurfacePiece(PlacedPrefabs.Shape(Utils.GetPrefabName(ghost.gameObject))))
 			{
 				return;
 			}

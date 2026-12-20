@@ -6,6 +6,7 @@
 - Added an Enabled setting
 - Build pieces from More Vanilla Build Prefabs can be given snap points
 - Dvergr Wood Beams snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
+- Pieces from Dvergr Build Pieces can be given snap points, and its Dvergr chests, crate, table, banner and large beam snap by default
 
 ## 1.1.1
 - Support BepInEx Configuration Manager (reported by DB451)

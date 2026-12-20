@@ -11,7 +11,7 @@ namespace VikingVillages
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 	[BepInDependency(VillageNameHud.ClockGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	[BepInDependency(PlanBuildReload.Guid, BepInDependency.DependencyFlags.SoftDependency)]
-	[BepInDependency(DvergrWoodNotBuildableGuid, BepInDependency.DependencyFlags.SoftDependency)]
+	[BepInDependency(DvergrPiecesNotBuildableGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
 		public const string PluginGuid = "kriona.VikingVillages";
@@ -19,10 +19,10 @@ namespace VikingVillages
 		public const string PluginVersion = "1.0.0";
 
 		/// <summary>
-		/// The ID that has Dvergr Wood, which comes with this mod, start with its pieces off the hammer - no plugin has it,
-		/// so the dependency only tells Dvergr Wood
+		/// The ID that has Dvergr Build Pieces, which comes with this mod, start with its pieces off the hammer - no
+		/// plugin has it, so the dependency only tells Dvergr Build Pieces
 		/// </summary>
-		private const string DvergrWoodNotBuildableGuid = "kriona.DvergrWood.NotBuildableByPlayer";
+		private const string DvergrPiecesNotBuildableGuid = "kriona.DvergrBuildPieces.NotBuildableByPlayer";
 
 		private const string VillagesSection = "Villages";
 		private const string DvergrVikingsSection = "Dvergr Vikings";

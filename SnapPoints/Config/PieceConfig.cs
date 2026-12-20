@@ -30,6 +30,11 @@ namespace SnapPoints
 		private const string Inherit = StateEntries.Inherit;
 		private const string NotLoadedGroup = "Not loaded";
 
+		/// <summary>
+		/// The hammer's item prefab, whose group Dvergr Build Pieces' pieces are listed in
+		/// </summary>
+		private const string HammerPrefab = "Hammer";
+
 		private static readonly string[] header =
 		{
 			"## " + Plugin.PluginName,
@@ -45,7 +50,8 @@ namespace SnapPoints
 
 		/// <summary>
 		/// Containers, resource stacks, tables, benches, banners, armor stands, item stands and portals - pieces that are built in rows and stacks - and the
-		/// Dvergr Wood Beam that More Vanilla Build Prefabs makes buildable, whose only snap points are at its ends, set to true until the file says otherwise
+		/// Dvergr wood beam that Dvergr Build Pieces and More Vanilla Build Prefabs make buildable, whose only snap points are at its ends, set to true until the file
+		/// says otherwise. The Dvergr props are named by the game's prefabs, which a piece placing them takes its default from (see PlacedPrefabs)
 		/// </summary>
 		private static readonly HashSet<string> defaultOn = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 		{
@@ -58,7 +64,7 @@ namespace SnapPoints
 			"ArmorStand", "ArmorStand_Female", "ArmorStand_Male",
 			"itemstand", "itemstandh",
 			"portal_wood", "portal_stone", "portal",
-			"dvergrprops_wood_beam",
+			"dvergrprops_wood_beam", "TreasureChest_dvergrtower", "TreasureChest_dvergrtown", "dvergrprops_crate", "dvergrprops_table", "dvergrprops_banner",
 		};
 
 		/// <summary>
@@ -301,7 +307,8 @@ namespace SnapPoints
 		}
 
 		/// <summary>
-		/// Takes the true or false lines into the states used for snapping
+		/// Takes the true or false lines into the states used for snapping - a prefab placed by another mod's piece taking
+		/// the piece's when its own line is inherit or it has none (see PlacedPrefabs)
 		/// </summary>
 		/// <param name="lineStates">Value by prefab name, null for inherit</param>
 		private static void SetStates(Dictionary<string, bool?> lineStates)
@@ -314,6 +321,14 @@ namespace SnapPoints
 				{
 					states[line.Key] = line.Value.Value;
 					statesByHash[line.Key.GetStableHashCode()] = line.Value.Value;
+				}
+			}
+			foreach (KeyValuePair<string, string> piece in PlacedPrefabs.Placing)
+			{
+				if (!states.ContainsKey(piece.Value) && lineStates.TryGetValue(piece.Key, out bool? value) && value.HasValue)
+				{
+					states[piece.Value] = value.Value;
+					statesByHash[piece.Value.GetStableHashCode()] = value.Value;
 				}
 			}
 			AnyOff = states.ContainsValue(false);
@@ -401,13 +416,16 @@ namespace SnapPoints
 		/// The build pieces of every tool, leaving out terrain tools like paths and leveling that have no shape to snap
 		/// </summary>
 		/// <remarks>
-		/// A piece that more than one tool builds is listed under the first tool by name
+		/// A piece that more than one tool builds is listed under the first tool by name. Dvergr Build Pieces' pieces are
+		/// listed under the hammer even while they're off it, since they can be put on it at any time (see
+		/// PlacedPrefabs.DvergrPieces)
 		/// </remarks>
 		/// <param name="scene">The scene holding the prefab list</param>
 		/// <returns>Display name by prefab name, by tool name, both sorted</returns>
 		private static SortedDictionary<string, SortedDictionary<string, string>> GetBuildPieces(ZNetScene scene)
 		{
 			SortedDictionary<string, PieceTable> tables = new SortedDictionary<string, PieceTable>(StringComparer.OrdinalIgnoreCase);
+			string hammerTool = null;
 			foreach (GameObject prefab in scene.m_prefabs)
 			{
 				ItemDrop item = (prefab == null ? null : prefab.GetComponent<ItemDrop>());
@@ -422,9 +440,14 @@ namespace SnapPoints
 					toolName += " (" + prefab.name + ")";
 				}
 				tables[toolName] = table;
+				if (prefab.name == HammerPrefab)
+				{
+					hammerTool = toolName;
+				}
 			}
 			SortedDictionary<string, SortedDictionary<string, string>> groups = new SortedDictionary<string, SortedDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
 			HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			PlacedPrefabs.Clear();
 			foreach (KeyValuePair<string, PieceTable> table in tables)
 			{
 				SortedDictionary<string, string> group = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -439,6 +462,7 @@ namespace SnapPoints
 					{
 						continue;
 					}
+					PlacedPrefabs.Note(scene, prefab);
 					group[prefab.name] = Clean(Localize(piece.m_name));
 				}
 				if (group.Count > 0)
@@ -446,11 +470,30 @@ namespace SnapPoints
 					groups[table.Key] = group;
 				}
 			}
+			if (hammerTool != null)
+			{
+				foreach (GameObject prefab in PlacedPrefabs.DvergrPieces())
+				{
+					Piece piece = ((prefab != null) ? prefab.GetComponent<Piece>() : null);
+					if (piece == null || !seen.Add(prefab.name))
+					{
+						continue;
+					}
+					if (!groups.TryGetValue(hammerTool, out SortedDictionary<string, string> group))
+					{
+						group = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+						groups[hammerTool] = group;
+					}
+					PlacedPrefabs.Note(scene, prefab);
+					group[prefab.name] = Clean(Localize(piece.m_name));
+				}
+			}
 			return(groups);
 		}
 
 		/// <summary>
-		/// The value of a piece's line, or its default when the file has no line for it
+		/// The value of a piece's line, or its default when the file has no line for it - true for a piece set to true
+		/// by default or placing a prefab that is
 		/// </summary>
 		/// <param name="values">Value text by key, as read from the file</param>
 		/// <param name="key">The piece's prefab name</param>
@@ -459,7 +502,7 @@ namespace SnapPoints
 		{
 			if (!values.TryGetValue(key, out string text))
 			{
-				return((defaultOn.Contains(key) ? true : (bool?)null));
+				return(((defaultOn.Contains(key) || defaultOn.Contains(PlacedPrefabs.Shape(key))) ? true : (bool?)null));
 			}
 			if (bool.TryParse(text, out bool value))
 			{

@@ -45,8 +45,8 @@ namespace BuildWater.Tests
 		}
 
 		/// <summary>
-		/// Checks that the curve runs from the square's +x side to its +z side, Radius from the pole, as Dvergr Wood's
-		/// curved walls do
+		/// Checks that the curve runs from the square's +x side to its +z side, Radius from the pole, as Dvergr Build
+		/// Pieces' curved walls do
 		/// </summary>
 		[Fact]
 		public void CurveEndsAtTheCorners()
