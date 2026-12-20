@@ -143,6 +143,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The parts of a city cook's round on its stations, for the line written as each round ends (see
+		/// DescribeCookRound) - fetching raw food, walking to its stations, putting food on and taking it off, waiting by
+		/// them while the food cooks, making a meal while it cooks, putting food away, and letting the look for work in
+		/// between rounds
+		/// </summary>
+		internal enum CookRoundPart
+		{
+			Fetch,
+			Walk,
+			Load,
+			Idle,
+			Meal,
+			Stow,
+			Break
+		}
+
+		/// <summary>
+		/// What each part of a cook's round is called in the log, in CookRoundPart's order
+		/// </summary>
+		private static readonly string[] CookRoundPartNames = { "fetch", "walk", "load", "idle", "meal", "stow", "break" };
+
+		/// <summary>
+		/// Describes a city cook's round on its stations for the log - how long it took, the seconds each part that took
+		/// any took, and how many pieces it put on and took off
+		/// </summary>
+		/// <param name="seconds">The seconds each part took, in CookRoundPart's order</param>
+		/// <param name="putOn">How many pieces it put on its stations</param>
+		/// <param name="takenOff">How many pieces it took off them</param>
+		/// <returns>Like "155s: fetch 20s, load 12s, idle 80s; put on 10, took off 10"</returns>
+		internal static string DescribeCookRound(float[] seconds, int putOn, int takenOff)
+		{
+			float total = 0f;
+			List<string> parts = new List<string>();
+			for (int i = 0; i < seconds.Length && i < CookRoundPartNames.Length; i++)
+			{
+				total += seconds[i];
+				if (seconds[i] >= 0.5f)
+				{
+					parts.Add(CookRoundPartNames[i] + " " + seconds[i].ToString("F0") + "s");
+				}
+			}
+			return(total.ToString("F0") + "s: " + ((parts.Count > 0) ? string.Join(", ", parts) : "nothing timed") + "; put on " + putOn + ", took off " + takenOff);
+		}
+
+		/// <summary>
 		/// Cooking at the village's cooking stations - at the one it set out for and the others at the same fire no other
 		/// viking is at, so it cooks all it can at once - putting the raw food it carries on, fetching more from the
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
@@ -257,6 +302,15 @@ namespace VikingVillages
 			private int takenOff;
 
 			/// <summary>
+			/// For the log of a city cook's rounds (see EndRound) - the seconds each part of the round under way has taken,
+			/// in CookRoundPart's order, the part it's on, and how many pieces it had put on and taken off as the round began
+			/// </summary>
+			private readonly float[] roundSeconds = new float[CookRoundPartNames.Length];
+			private CookRoundPart roundPart = CookRoundPart.Walk;
+			private int roundPutOn;
+			private int roundTakenOff;
+
+			/// <summary>
 			/// Whether it only takes off done food before it burns, and leaves cooking more to others - for a viking pulled
 			/// off other work, or keeping guard through a raid
 			/// </summary>
@@ -318,6 +372,8 @@ namespace VikingVillages
 					ending = "its stations gone";
 					return(true);
 				}
+				// The time since the last update went to the part of the round it was on then
+				roundSeconds[(int)roundPart] += dt;
 				if (Time.time >= nextRenew)
 				{
 					nextRenew = Time.time + ClaimRenew;
@@ -329,11 +385,13 @@ namespace VikingVillages
 				BetweenRounds = false;
 				if (chest != null)
 				{
+					roundPart = CookRoundPart.Fetch;
 					PauseSideMeal("fetching raw food");
 					return(Fetch(dt));
 				}
 				if (giving != null)
 				{
+					roundPart = CookRoundPart.Fetch;
 					PauseSideMeal("fetching raw food");
 					if (giving.Tick(dt))
 					{
@@ -343,6 +401,7 @@ namespace VikingVillages
 				}
 				if (stowChest != null)
 				{
+					roundPart = CookRoundPart.Stow;
 					PauseSideMeal("putting food away");
 					return(Stow(dt));
 				}
@@ -377,6 +436,7 @@ namespace VikingVillages
 						// deliveries and the room its foods' chests have count it
 						if (StartStow())
 						{
+							roundPart = CookRoundPart.Stow;
 							PauseSideMeal("putting food away");
 							return(false);
 						}
@@ -384,12 +444,15 @@ namespace VikingVillages
 						// the farm that has come due, which ends this job
 						if (CookBreaksRound(takenOff, sideMeal != null, breakAsked))
 						{
+							roundPart = CookRoundPart.Break;
 							breakAsked = true;
 							BetweenRounds = true;
 							life.nextWorkCheck = 0f;
 							return(false);
 						}
 					}
+					EndRound();
+					roundPart = CookRoundPart.Fetch;
 					chestTried = true;
 					fetchMiss = null;
 					List<Container> chests = life.UsableChests();
@@ -422,6 +485,7 @@ namespace VikingVillages
 				// way before the job ends
 				if (WorksOnSideMeal(done != null, raw != null, cooking != null, sideMeal != null, !takeOffOnly && life.MakesMealsWhileCooking()) && WorkOnSideMeal(dt))
 				{
+					roundPart = CookRoundPart.Meal;
 					return(false);
 				}
 				if (done == null && raw == null && cooking == null)
@@ -435,6 +499,7 @@ namespace VikingVillages
 				{
 					FireSafety.CookSpot(target.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
+					roundPart = CookRoundPart.Walk;
 					bool there = (StandFor(target, spot, out Vector3 stand) ? life.Go(dt, stand, ArriveReach, false) : life.Go(dt, spot, within, false));
 					// A walk that ends by the station with something in the way still leaves it out of reach
 					if (there && !life.moveFailed)
@@ -461,9 +526,11 @@ namespace VikingVillages
 				{
 					// What's on the stations is still cooking
 					doing = "waiting for the food to cook";
+					roundPart = CookRoundPart.Idle;
 					return(false);
 				}
 				doing = ((done != null) ? "taking off done food" : "putting food on");
+				roundPart = CookRoundPart.Load;
 				if (actAt < 0f)
 				{
 					VikingPoses.Interact(life.humanoid);
@@ -901,11 +968,41 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Ends a city cook's round on its stations as it sets off for more raw food or the job ends - once it has put
+			/// food on or taken some off since the round began, so the time of a trip that brought nothing goes on into the
+			/// next round. In a test run or debug mode it writes the round (see DescribeCookRound) and counts its seconds by
+			/// part
+			/// </summary>
+			private void EndRound()
+			{
+				if (putOn == roundPutOn && takenOff == roundTakenOff)
+				{
+					return;
+				}
+				if (!takeOffOnly && life.village != null && life.village.IsCity() && (TestLog.On || Player.m_debugMode))
+				{
+					string who = CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO()));
+					for (int i = 0; i < roundSeconds.Length; i++)
+					{
+						TestLog.Count("Cook round seconds, by profession and part", who + ": " + CookRoundPartNames[i], roundSeconds[i]);
+					}
+					TestLog.Count("Cook rounds, by profession", who);
+					CookingStation first = stations.Find((CookingStation cooker) => cooker != null);
+					string at = ((first != null) ? " at " + stations.Count + ((stations.Count == 1) ? " station" : " stations") + " by " + Coords.Of(first.transform.position) : "");
+					Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid) + " (" + who + ") ends a round" + at + " - " + DescribeCookRound(roundSeconds, putOn - roundPutOn, takenOff - roundTakenOff));
+				}
+				System.Array.Clear(roundSeconds, 0, roundSeconds.Length);
+				roundPutOn = putOn;
+				roundTakenOff = takenOff;
+			}
+
+			/// <summary>
 			/// Lets go of its stations, ends the meal it was making while its food cooked, and counts for the test log how
 			/// the job ended
 			/// </summary>
 			public override void End()
 			{
+				EndRound();
 				if (TestLog.On)
 				{
 					string who = ((life.village != null && life.village.IsCity()) ? CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())) + ": " : "");

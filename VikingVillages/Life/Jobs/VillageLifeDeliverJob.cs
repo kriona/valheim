@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -296,31 +297,207 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			foreach (CityDeliveries.Fetch fetch in fetches)
 			{
-				Container to = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == fetch.To);
-				if (to == null || Avoided(to.m_nview.GetZDO().m_uid) || ClaimedByOther(to.m_nview.GetZDO().m_uid))
-				{
-					continue;
-				}
-				Container from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
-				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
-				int room = ((sample != null) ? CityChests.RoomIn(CityChests.KeepsOf(to), to, sample) : 0);
-				if (room <= 0 || (shortOnly && !FetchShort(CityChests.Held(to, fetch.Item), sample.m_shared.m_maxStackSize)))
-				{
-					continue;
-				}
-				int take = Mathf.Min(room, FarmSpare(chests, fetch));
-				if (take <= 0)
+				string why = FetchBlock(fetch, chests, shortOnly, out Container from, out Container to, out int take);
+				if (why == FetchHeldForPlanting)
 				{
 					TestLog.Count("Farm fetches left for the planting, by item", fetch.Item);
-					continue;
 				}
-				if (!ClaimOrder(CityWorkOrders.Kind.Fetch, fetch.Item) || !ClaimWork(to.m_nview.GetZDO().m_uid))
+				if (why == null && !ClaimOrder(CityWorkOrders.Kind.Fetch, fetch.Item))
 				{
+					why = ((CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, fetch.Item) == null) ? "the city has no Fetch order for it open" : "another viking holds the city's Fetch order for it");
+				}
+				if (why == null && !ClaimWork(to.m_nview.GetZDO().m_uid))
+				{
+					why = "another viking has claimed the chest it fetches for";
+				}
+				if (why != null)
+				{
+					NoteFetchSkip(fetch, shortOnly, why);
 					continue;
 				}
 				return(new SortChestsJob(this, from, to, fetch.Item, take, ChestRun.Fetch));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Why a farm fetch isn't taken when the farm's chests hold only what the fields hold back to plant with (see
+		/// FarmSpare)
+		/// </summary>
+		private const string FetchHeldForPlanting = "the farm's chests hold only what the fields hold back to plant with";
+
+		/// <summary>
+		/// Works out a farm fetch for the viking (see FindFetchWork) - the chest it fetches for, the farm's chest it takes
+		/// from and how many - or why there's none, before it claims the city's Fetch order or the chest
+		/// </summary>
+		/// <param name="fetch">The fetch</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="shortOnly">True to fetch only for a chest that has run short (see FetchShort)</param>
+		/// <param name="from">Given the farm's chest it takes from, or null</param>
+		/// <param name="to">Given the chest it fetches for, or null</param>
+		/// <param name="take">Given how many it takes, or 0</param>
+		/// <returns>Why there's no fetch, or null when there is one</returns>
+		private string FetchBlock(CityDeliveries.Fetch fetch, List<Container> chests, bool shortOnly, out Container from, out Container to, out int take)
+		{
+			from = null;
+			take = 0;
+			to = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == fetch.To);
+			if (to == null)
+			{
+				return("the chest it fetches for isn't among those it may use - not loaded, open by another viking or left alone after a miss");
+			}
+			if (Avoided(to.m_nview.GetZDO().m_uid))
+			{
+				return("it's leaving the chest it fetches for alone after a miss");
+			}
+			if (ClaimedByOther(to.m_nview.GetZDO().m_uid))
+			{
+				return("another viking has claimed the chest it fetches for");
+			}
+			from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
+			ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
+			if (sample == null)
+			{
+				return("none of the farm's chests it may use holds any");
+			}
+			int room = CityChests.RoomIn(CityChests.KeepsOf(to), to, sample);
+			if (room <= 0)
+			{
+				return("the chest it fetches for is full");
+			}
+			if (shortOnly && !FetchShort(CityChests.Held(to, fetch.Item), sample.m_shared.m_maxStackSize))
+			{
+				return("the chest it fetches for holds a stack or more");
+			}
+			take = Mathf.Min(room, FarmSpare(chests, fetch));
+			if (take <= 0)
+			{
+				return(FetchHeldForPlanting);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// For the log, why each farm fetch the viking passed over was last written and the game hour it was, by the
+		/// item and whether it looked only for a chest that has run short (see NoteFetchSkip)
+		/// </summary>
+		private readonly Dictionary<string, KeyValuePair<string, int>> fetchSkips = new Dictionary<string, KeyValuePair<string, int>>();
+
+		/// <summary>
+		/// Counts a farm fetch the viking passed over, by the item and why, and in a test run or debug mode writes it -
+		/// once a game hour for each item, or as soon as why changes - with what the chest it fetches for and the farm's
+		/// chests hold, what the fields hold back, what the city's other vikings carry and the city's Fetch order for it
+		/// </summary>
+		/// <param name="fetch">The fetch</param>
+		/// <param name="shortOnly">Whether it looked only for a chest that has run short (see FetchShort)</param>
+		/// <param name="why">Why it passed it over</param>
+		private void NoteFetchSkip(CityDeliveries.Fetch fetch, bool shortOnly, string why)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || EnvMan.instance == null)
+			{
+				return;
+			}
+			TestLog.Count("Farm fetches passed over, by item and why", fetch.Item + ": " + why);
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			string key = fetch.Item + (shortOnly ? ":short" : "");
+			if (fetchSkips.TryGetValue(key, out KeyValuePair<string, int> last) && last.Key == why && last.Value == hour)
+			{
+				return;
+			}
+			fetchSkips[key] = new KeyValuePair<string, int>(why, hour);
+			Plugin.Log.LogInfo("Fetch: " + TestLog.Name(humanoid) + " (" + LogJobName() + ") takes no " + (shortOnly ? "fetch for a short chest" : "farm fetch") + " of " + fetch.Item + " for " + fetch.To + " - " + why + "; " + DescribeFetchStock(fetch));
+		}
+
+		/// <summary>
+		/// Describes for the log where a farm fetch's item is - what the chest it fetches for and each of the farm's
+		/// chests of it hold, those the viking may not use marked, what the fields hold back, what the city's other
+		/// vikings carry, by viking, and the city's Fetch order for it
+		/// </summary>
+		/// <param name="fetch">The fetch</param>
+		/// <returns>The description</returns>
+		private string DescribeFetchStock(CityDeliveries.Fetch fetch)
+		{
+			List<Container> usable = UsableChests();
+			int toHeld = 0;
+			List<string> farm = new List<string>();
+			foreach (Container chest in VillageChests(village))
+			{
+				string role = CityChests.RoleNameOf(chest);
+				if (role == fetch.To)
+				{
+					toHeld += CityChests.Held(chest, fetch.Item);
+				}
+				else if (System.Array.IndexOf(fetch.From, role) >= 0)
+				{
+					farm.Add(role + " at " + Coords.Of(chest.transform.position) + " " + CityChests.Held(chest, fetch.Item) + (usable.Contains(chest) ? "" : " (not one it may use)"));
+				}
+			}
+			List<string> carriers = new List<string>();
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				if (other == null || other == humanoid)
+				{
+					continue;
+				}
+				int carried = 0;
+				foreach (ItemDrop.ItemData item in CarriedBy(other))
+				{
+					if (item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item && !VikingItems.IsProp(item))
+					{
+						carried += item.m_stack;
+					}
+				}
+				if (carried > 0)
+				{
+					carriers.Add(TestLog.Name(other) + " " + carried);
+				}
+			}
+			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, fetch.Item);
+			string farmText = ((farm.Count > 0) ? string.Join(", ", farm) : "none loaded");
+			string carriedText = ((carriers.Count > 0) ? string.Join(", ", carriers) : "none");
+			string orderText = ((order != null) ? "open for " + order.Amount : "not open");
+			return(fetch.To + " holds " + toHeld + ", the farm's chests of it " + farmText + ", the fields hold back " + FieldHeld(village, fetch.Item) + ", the city's other vikings carry " + carriedText + ", the city's Fetch order for it " + orderText);
+		}
+
+		/// <summary>
+		/// For the log, the game hour a city's viking last wrote up a meal it couldn't make for want of an item it
+		/// fetches from the farm, counted from the first day's (see NoteFetchMealMiss), or -1 before it has
+		/// </summary>
+		private int fetchMealMissHour = -1;
+
+		/// <summary>
+		/// Counts a city's viking making no meal for want of an item its profession fetches from the farm (see
+		/// CityDeliveries.Fetches) while the city's Fetch order for it is open, and in a test run or debug mode writes it,
+		/// once a game hour - where the item is (see DescribeFetchStock) and what its look for a fetch for a short chest
+		/// finds now (see FetchBlock)
+		/// </summary>
+		/// <param name="made">The food it makes no more of</param>
+		/// <param name="missing">The item the meal is short of, its prefab</param>
+		/// <param name="near">Whether it made the meal only from the chests by its cooking stations</param>
+		private void NoteFetchMealMiss(string made, string missing, bool near)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || village == null || !village.IsCity() || EnvMan.instance == null)
+			{
+				return;
+			}
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()));
+			int index = System.Array.FindIndex(fetches, (CityDeliveries.Fetch candidate) => candidate.Item == missing);
+			if (index < 0 || CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, missing) == null)
+			{
+				return;
+			}
+			TestLog.Count("Meals not made for want of a farm fetch, by food and item", made + ": " + missing);
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (hour == fetchMealMissHour)
+			{
+				return;
+			}
+			fetchMealMissHour = hour;
+			CityDeliveries.Fetch fetch = fetches[index];
+			string why = FetchBlock(fetch, UsableChests(), true, out Container from, out Container to, out int take);
+			string look = (why ?? "it would take " + take + " from " + CityChests.RoleNameOf(from) + " at " + Coords.Of(from.transform.position));
+			Plugin.Log.LogInfo("Fetch: " + TestLog.Name(humanoid) + " makes no " + made + (near ? " from the chests by its cooking stations" : "") + " for want of " + missing + " - " + DescribeFetchStock(fetch) + "; its look for a fetch for a short chest: " + look);
 		}
 
 		/// <summary>

@@ -2279,6 +2279,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cook's round gives its whole time and each part's, in the parts' order, leaving out parts that took
+		/// less than half a second, with the pieces it put on and took off
+		/// </summary>
+		[Fact]
+		public void CookRoundGivesEachPartsTime()
+		{
+			float[] seconds = new float[7];
+			seconds[(int)VillageLife.CookRoundPart.Fetch] = 20.2f;
+			seconds[(int)VillageLife.CookRoundPart.Walk] = 0.3f;
+			seconds[(int)VillageLife.CookRoundPart.Load] = 12.1f;
+			seconds[(int)VillageLife.CookRoundPart.Idle] = 80f;
+			seconds[(int)VillageLife.CookRoundPart.Stow] = 6.2f;
+			Assert.Equal("119s: fetch 20s, load 12s, idle 80s, stow 6s; put on 10, took off 10", VillageLife.DescribeCookRound(seconds, 10, 10));
+		}
+
+		/// <summary>
+		/// Checks that a cook's round with no part timed says so
+		/// </summary>
+		[Fact]
+		public void CookRoundSaysWhenNothingWasTimed()
+		{
+			Assert.Equal("0s: nothing timed; put on 0, took off 3", VillageLife.DescribeCookRound(new float[7], 0, 3));
+		}
+
+		/// <summary>
 		/// Checks that a smelter is given as much ore as it has room for, and the coal to smelt that and what it already
 		/// holds, as much as it has room for
 		/// </summary>

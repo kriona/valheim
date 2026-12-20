@@ -211,6 +211,10 @@ namespace VikingVillages
 				{
 					NoteFlourMiss(made, near != null, chests);
 				}
+				if (city && plan == null && missing != null && (TestLog.On || Player.m_debugMode))
+				{
+					NoteFetchMealMiss(made, missing, near != null);
+				}
 				if (plan == null && missing != null && feeds > lackingFood)
 				{
 					lacking = prefab + " (no " + missing + ")";
