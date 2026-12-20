@@ -62,8 +62,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The talk a viking sitting by the fire is having with a traveler that came up to it, staying in its seat (see
-		/// TalkSession.Seated), or null
+		/// The talk a viking sitting by the fire is having with a traveler or a city's Jarl that came up to it, staying in
+		/// its seat (see TalkSession.Seated), or null
 		/// </summary>
 		private TalkSession seatedTalk;
 
@@ -90,9 +90,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the traveler talking with this viking while it sits by the fire
+		/// Finds the traveler or Jarl talking with this viking while it sits by the fire
 		/// </summary>
-		/// <returns>The traveler, or null when there's none</returns>
+		/// <returns>The traveler or Jarl, or null when there's none</returns>
 		private VillageLife SeatedTalker()
 		{
 			return((seatedTalk != null && !seatedTalk.Over) ? seatedTalk.Leader : null);
@@ -138,7 +138,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether the partner stays sitting by the fire through the talk, keeping its own job, while the leader - a
-			/// traveler - comes up to it
+			/// traveler, or a city's Jarl welcoming a traveler (see GreetGuestJob) - comes up to it
 			/// </summary>
 			public readonly bool Seated;
 
@@ -165,7 +165,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Whether the one who started it steps in and shakes the other's hand as it starts - in the first talk between
 			/// one of the village's vikings and a traveler or one of a merchant's party, when the partner isn't staying in
-			/// its seat (see FirstMeeting), and as a city's Jarl welcomes a traveler (see GreetGuestJob)
+			/// its seat (see FirstMeeting), and as a city's Jarl welcomes a traveler who isn't sitting (see GreetGuestJob)
 			/// </summary>
 			public bool ShakeFirst;
 

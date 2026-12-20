@@ -120,7 +120,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The city's Jarl going to find a traveler new to the city - walking to them until within GreetReach, then
 		/// talking with them once they're strolling or standing about (see WelcomeTalk), stepping in and shaking their hand
-		/// as the welcome starts (see TalkSession.ShakeFirst) - giving up after GreetGiveUp seconds
+		/// as the welcome starts (see TalkSession.ShakeFirst), or welcoming them in their seat when they sit by the fire,
+		/// with no handshake (see TalkSession.Seated) - giving up after GreetGiveUp seconds
 		/// </summary>
 		private class GreetGuestJob : Job
 		{
@@ -165,7 +166,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the traveler, and once near and the traveler is free to talk, starts welcoming them, the talk taking
-			/// the job's place
+			/// the job's place - in their seat when they sit by the fire and no one else is talking with them there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it gave up, or the traveler is gone or welcomed</returns>
@@ -190,6 +191,18 @@ namespace VikingVillages
 				// toward a traveler who moves off is a walk of its own for the stuck and pacing checks (see WalkProgress)
 				life.ResetStuck();
 				life.Face(guest.transform.position);
+				if (guest.job is GatherJob gather && gather.Sitting())
+				{
+					if (guest.SeatedTalker() != null)
+					{
+						return(false);
+					}
+					TalkSession seated = new TalkSession(life, guest, Random.Range(TalkTimeMin, TalkTimeMax), true);
+					guest.seatedTalk = seated;
+					life.job = new TalkJob(life, seated);
+					life.job.Begin();
+					return(false);
+				}
 				if (guest.job != null && !(guest.job is StrollJob) && !(guest.job is IdleJob))
 				{
 					return(false);
