@@ -147,8 +147,17 @@ namespace DvergrBuildPieces
 		private static readonly string[] TanGamePieces = { "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" };
 
 		/// <summary>
-		/// The game's pieces moved to follow the tan group, each with the piece it came after before, or null when it was
-		/// first, to put back
+		/// The game's Dvergr pieces moved to just before another of the game's pieces while the tan group is on the hammer,
+		/// each with the piece it goes before
+		/// </summary>
+		private static readonly string[][] GamePiecesBefore =
+		{
+			new[] { "piece_dvergr_metal_wall_2x2", "piece_dvergr_lantern" }
+		};
+
+		/// <summary>
+		/// The game's pieces moved while the tan group is on the hammer, in the order they were moved, each with the piece
+		/// it came after before, or null when it was first, to put back
 		/// </summary>
 		private static readonly List<KeyValuePair<GameObject, GameObject>> movedGamePieces = new List<KeyValuePair<GameObject, GameObject>>();
 
@@ -602,6 +611,7 @@ namespace DvergrBuildPieces
 				if (group == TanGroup && any)
 				{
 					MoveTanGamePieces(after);
+					MoveGamePiecesBefore();
 				}
 			}
 			DvergrProps.HideOthers(hammer, kinds);
@@ -718,6 +728,35 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// Moves each of the game's pieces in GamePiecesBefore to just before the piece it goes before, when the hammer
+		/// has both, noting the piece each came after before, leaving out the mod's pieces, to put them back (see
+		/// PutBackTanGamePieces)
+		/// </summary>
+		private static void MoveGamePiecesBefore()
+		{
+			foreach (string[] pair in GamePiecesBefore)
+			{
+				GameObject piece = hammer.m_pieces.Find(entry => entry != null && entry.name == pair[0]);
+				int at = hammer.m_pieces.IndexOf(piece);
+				int before = hammer.m_pieces.FindIndex(entry => entry != null && entry.name == pair[1]);
+				if (piece == null || before < 0 || at == before - 1)
+				{
+					continue;
+				}
+				if (!movedGamePieces.Exists(entry => entry.Key == piece))
+				{
+					movedGamePieces.Add(new KeyValuePair<GameObject, GameObject>(piece, GamePieceBefore(at)));
+				}
+				hammer.m_pieces.RemoveAt(at);
+				if (at < before)
+				{
+					before--;
+				}
+				hammer.m_pieces.Insert(before, piece);
+			}
+		}
+
+		/// <summary>
 		/// Finds the last piece before a place on the hammer that isn't one of the mod's
 		/// </summary>
 		/// <param name="index">The place</param>
@@ -753,8 +792,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Puts the game's pieces moved to follow the tan group back after the pieces they came after, once none of the
-		/// group is on the hammer
+		/// Puts the game's pieces moved while the tan group is on the hammer back after the pieces they came after, once
+		/// none of the group is on the hammer - the last moved first, so each goes back into the list as it was noted
 		/// </summary>
 		private static void PutBackTanGamePieces()
 		{
@@ -765,8 +804,9 @@ namespace DvergrBuildPieces
 					return;
 				}
 			}
-			foreach (KeyValuePair<GameObject, GameObject> moved in movedGamePieces)
+			for (int i = movedGamePieces.Count - 1; i >= 0; i--)
 			{
+				KeyValuePair<GameObject, GameObject> moved = movedGamePieces[i];
 				int at = hammer.m_pieces.IndexOf(moved.Key);
 				if (at < 0)
 				{
