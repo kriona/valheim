@@ -16,8 +16,9 @@ namespace VikingVillages
 	/// point or running out of navmesh to look through - before NavMesh.CalculatePath is asked for the path itself.
 	/// CalculatePath looks through every polygon it can reach from the first point before giving up on a second it
 	/// can't reach, which across a city's whole navmesh, as from the ground outside to a spot in a house with its doors
-	/// shut, takes a few hundred milliseconds in one frame. It also tells whether a spot has a way to a village's open
-	/// ground without searching the whole navmesh (see WayOrOpen)
+	/// shut, takes a few hundred milliseconds in one frame. It tells a point cut off from where a search starts from
+	/// one that's only far, searching back from it (see EndsWithin and CutOff), and also tells whether a spot has a way
+	/// to a village's open ground without searching the whole navmesh (see WayOrOpen)
 	/// </summary>
 	internal static class PathSearch
 	{
@@ -66,6 +67,72 @@ namespace VikingVillages
 				Plugin.Log.LogWarning("Couldn't search the navmesh for paths within a number of polygons, so doors' paths and the ways out for trapped vikings are searched in full: " + exception.Message);
 				return(true);
 			}
+		}
+
+		/// <summary>
+		/// Whether a search given up found the point it went to cut off from where it started (see
+		/// EndsWithin(from, to, agentTypeID, areaMask, polygons, out cutOff))
+		/// </summary>
+		internal enum CutOff
+		{
+			No,
+			Found,
+			Known
+		}
+
+		/// <summary>
+		/// How many polygons the search back from a point looks through to find it cut off (see EndsWithin) - more than
+		/// a pen or a small patch of navmesh holds, while a search toward the rest of a city is cut short
+		/// </summary>
+		internal const int CutOffPolygons = 512;
+
+		/// <summary>
+		/// The points found cut off (see EndsWithin), remembered for 30 seconds, and how near a point has to be to one of
+		/// them to be searched toward from its end first, in meters
+		/// </summary>
+		private static readonly CutOffTargets cutOffTargets = new CutOffTargets(0.5f, 30f);
+
+		/// <summary>
+		/// Checks whether the search for a path between two points on the navmesh ends within a number of polygons, the
+		/// way EndsWithin(from, to, agentTypeID, areaMask, polygons) does, telling a point cut off from the first - on a
+		/// patch of navmesh of its own, like a spot behind a pen's shut gate - apart from one that's only far. The search
+		/// toward a point cut off looks through every polygon it reaches until it gives up, so once a search is given up
+		/// the second point is searched back from within CutOffPolygons, which runs out of navmesh at once when it's cut
+		/// off. A point found cut off is remembered, and the next search toward it starts from that end, skipping the
+		/// long search while that one still runs out. All the navmesh's links go both ways, so a search back that runs
+		/// out means there's no path either way
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <param name="cutOff">Set to whether the second point was found cut off, after the long search or from being
+		/// remembered, or No</param>
+		/// <returns>False when the search was still going after that many polygons, or the second point is cut off</returns>
+		public static bool EndsWithin(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons, out CutOff cutOff)
+		{
+			cutOff = CutOff.No;
+			float now = Time.time;
+			if (cutOffTargets.Near(to, now))
+			{
+				if (WayWithin(to, from, agentTypeID, areaMask, CutOffPolygons) == Way.None)
+				{
+					cutOff = CutOff.Known;
+					return(false);
+				}
+				cutOffTargets.Forget(to);
+			}
+			if (EndsWithin(from, to, agentTypeID, areaMask, polygons))
+			{
+				return(true);
+			}
+			if (WayWithin(to, from, agentTypeID, areaMask, CutOffPolygons) == Way.None)
+			{
+				cutOffTargets.Note(to, now);
+				cutOff = CutOff.Found;
+			}
+			return(false);
 		}
 
 		/// <summary>

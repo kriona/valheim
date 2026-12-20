@@ -2697,8 +2697,9 @@ namespace VikingVillages
 		/// Works out the game's path for a humanoid between two points (see Pathfinding.GetPath) once the navmesh's search
 		/// between them has ended within PathSearchPolygons (see PathSearch.EndsWithin) - a search still going past them
 		/// finds no path, since the game's search through a city's whole navmesh for a point it can't reach takes a few
-		/// hundred milliseconds in one frame. A point with no navmesh within PathSnap is left to the game's path alone.
-		/// The search is timed for the test log's PerfLog, and one given up is counted
+		/// hundred milliseconds in one frame, and so does a point found cut off from the first (see PathSearch.CutOff),
+		/// which is searched back from without the long search once it's known. A point with no navmesh within PathSnap
+		/// is left to the game's path alone. The search is timed for the test log's PerfLog, and one given up is counted
 		/// </summary>
 		/// <param name="from">Where the path starts</param>
 		/// <param name="to">Where it goes</param>
@@ -2718,16 +2719,36 @@ namespace VikingVillages
 			if (settings != null && Kriona.Ground.NavmeshPoints.FindValidPoint(out Vector3 start, from, PathSnap, Pathfinding.AgentType.Humanoid) && Kriona.Ground.NavmeshPoints.FindValidPoint(out Vector3 end, to, PathSnap, Pathfinding.AgentType.Humanoid))
 			{
 				long timed = PerfLog.Start();
-				bool ends = PathSearch.EndsWithin(start, end, settings.m_build.agentTypeID, settings.m_areaMask, PathSearchPolygons);
-				PerfLog.End(PerfLog.LifeGroup, (ends ? "doors: path through a doorway, search" : "doors: path through a doorway, given up"), timed);
+				bool ends = PathSearch.EndsWithin(start, end, settings.m_build.agentTypeID, settings.m_areaMask, PathSearchPolygons, out PathSearch.CutOff cutOff);
+				PerfLog.End(PerfLog.LifeGroup, (ends ? "doors: path through a doorway, search" : ((cutOff == PathSearch.CutOff.Known) ? "doors: path through a doorway, target cut off" : "doors: path through a doorway, given up")), timed);
 				if (!ends)
 				{
-					TestLog.Count("Door paths given up as too long to search", "past " + PathSearchPolygons + " polygons");
+					TestLog.Count("Door paths given up as too long to search", GiveUpWhy("a path through a doorway", cutOff));
 					givenUp = true;
 					return(false);
 				}
 			}
 			return(pathfinding.GetPath(from, to, path, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Says for the totals why a door's path search was given up (see BoundedPath and SnappedPath) - the point it went
+		/// to found cut off after the long search, known cut off and searched back from, or only far
+		/// </summary>
+		/// <param name="search">Which search it was, like "a path through a doorway"</param>
+		/// <param name="cutOff">Whether the point it went to was found cut off</param>
+		/// <returns>The words, like "a path through a doorway, the target cut off, known"</returns>
+		private static string GiveUpWhy(string search, PathSearch.CutOff cutOff)
+		{
+			if (cutOff == PathSearch.CutOff.Known)
+			{
+				return(search + ", the target cut off, known");
+			}
+			if (cutOff == PathSearch.CutOff.Found)
+			{
+				return(search + ", the target cut off, found after a long search");
+			}
+			return(search + ", past " + PathSearchPolygons + " polygons");
 		}
 
 		/// <summary>
@@ -3041,8 +3062,10 @@ namespace VikingVillages
 		/// Works out the navmesh path a humanoid walks between two points inside a house, over any area, each moved onto
 		/// the navmesh within UpstairsSnap first - near enough that a point on an upper floor isn't moved down onto the
 		/// floor below it. A search still going after PathSearchPolygons (see PathSearch) is given up, as a path ending
-		/// short where it starts, no nearer the point it goes to than the end of the path the full search would find.
-		/// Working it out is timed for the test log's PerfLog, and a search given up is counted
+		/// short where it starts, no nearer the point it goes to than the end of the path the full search would find, and
+		/// so is one toward a point found cut off from the first (see PathSearch.CutOff), which is searched back from
+		/// without the long search once it's known. Working it out is timed for the test log's PerfLog, and a search
+		/// given up is counted
 		/// </summary>
 		/// <param name="from">Where the path starts, like the point just inside a door</param>
 		/// <param name="to">Where it goes</param>
@@ -3064,10 +3087,10 @@ namespace VikingVillages
 				return(false);
 			}
 			long timed = PerfLog.Start();
-			if (!PathSearch.EndsWithin(start.position, goal.position, filter.agentTypeID, filter.areaMask, PathSearchPolygons))
+			if (!PathSearch.EndsWithin(start.position, goal.position, filter.agentTypeID, filter.areaMask, PathSearchPolygons, out PathSearch.CutOff cutOff))
 			{
-				PerfLog.End(PerfLog.LifeGroup, "doors: navmesh path, given up", timed);
-				TestLog.Count("Door paths given up as too long to search", "past " + PathSearchPolygons + " polygons");
+				PerfLog.End(PerfLog.LifeGroup, ((cutOff == PathSearch.CutOff.Known) ? "doors: navmesh path, target cut off" : "doors: navmesh path, given up"), timed);
+				TestLog.Count("Door paths given up as too long to search", GiveUpWhy("a navmesh path", cutOff));
 				status = NavMeshPathStatus.PathPartial;
 				reach = start.position;
 				return(true);
