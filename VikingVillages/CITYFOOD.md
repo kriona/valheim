@@ -200,6 +200,8 @@ It makes up to 10 at a time, never more than the chests hold past the hold-back 
 
 The farm fetch (`FindFetchWork`, `VillageLifeDeliverJob.cs:276-315`) moves onions from the nearest Farmhouse onion chest to Cookhouse:0. It takes as many as Cookhouse:0 has room for, up to what the farm can spare. The farm spares what its onion chests hold past the planting hold-back, less what other vikings carry (`FarmSpare`, `:236-267`). With nothing to spare, the Chef skips the trip.
 
+The Maintenance Worker makes the same fetch whenever the Fetch order is open, after the flour and ahead of sorting the chests (`Life\VillageLifeJobChoice.cs`). One viking at a time holds each Fetch order, so the two never go for the same item at once.
+
 ## The Baker
 
 The Baker keeps the Chef's hours.

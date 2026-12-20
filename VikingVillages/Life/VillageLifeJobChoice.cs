@@ -854,7 +854,7 @@ namespace VikingVillages
 			}
 			// A city's Chef fetches from the farm ahead of its cooking once a chest of what the Cookhouse cooks with has run
 			// short, since the meals it makes while its food cooks come from the chests by its stations (see CookJob)
-			Job shortFetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork(true) : null);
+			Job shortFetch = ((CityLets(CityChores.Chore.Fetch) && CityLets(CityChores.Chore.Cook)) ? FindFetchWork(true) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "short fetch", start);
 			if (shortFetch != null)
 			{
@@ -900,7 +900,7 @@ namespace VikingVillages
 				return(honeyRound);
 			}
 			// A city's Chef fetches what the Cookhouse cooks with from the farm, until its chests of it are full
-			Job fetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork() : null);
+			Job fetch = ((CityLets(CityChores.Chore.Fetch) && CityLets(CityChores.Chore.Cook)) ? FindFetchWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "fetch", start);
 			if (fetch != null)
 			{
@@ -1097,12 +1097,21 @@ namespace VikingVillages
 				return(lights);
 			}
 			// Once the fires, lights and repairs are seen to, a city's windmills are emptied and their flour brought in for
-			// the Baker, then its chests sorted and its shops stocked with wood
+			// the Baker, then the Cookhouse's onions and lox meat fetched from the farm, then its chests sorted and its shops
+			// stocked with wood
 			Job flour = (CityLets(CityChores.Chore.Flour) ? FindFlourWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "flour", start);
 			if (flour != null)
 			{
 				return(flour);
+			}
+			// A city's Maintenance Worker fetches what the Cookhouse cooks with from the farm whenever the city's Fetch order
+			// for it is open, so the Chef's fetches wait less on its cooking
+			Job farmFetch = ((CityLets(CityChores.Chore.Fetch) && !CityLets(CityChores.Chore.Cook)) ? FindFetchWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "farm fetch", start);
+			if (farmFetch != null)
+			{
+				return(farmFetch);
 			}
 			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "sort", start);

@@ -276,8 +276,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds something for a city's Chef to fetch from the farm (see CityDeliveries.Fetches) - onions or lox meat for
-		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes,
+		/// Finds something for a city's Chef or Maintenance Worker to fetch from the farm (see CityDeliveries.Fetches),
+		/// by its own profession or the one it works at today (see DayProfession) - onions or lox meat for the
+		/// Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes,
 		/// they can carry and the farm can spare past what the fields hold back to plant with (see FarmSpare), once they
 		/// hold the city's Fetch order for it (see ClaimOrder)
 		/// </summary>
@@ -290,6 +291,10 @@ namespace VikingVillages
 				return(null);
 			}
 			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()));
+			if (fetches.Length == 0)
+			{
+				fetches = CityDeliveries.Fetches(DayProfession());
+			}
 			if (fetches.Length == 0)
 			{
 				return(null);

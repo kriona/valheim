@@ -66,7 +66,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Trade with the trader](#trade-with-the-trader) | Day 7 | While a wandering trader is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, make mead bases and take the beehives' honey | Only a city's Brewer |
-| [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
+| [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal - for the Maintenance Worker, after bringing in the flour | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef and Maintenance Worker |
 | [Fetch flour](#grind-and-spin) | In a city, after cooking and before a meal, while the chests hold too little flour for a bread dough | Fill the windmills and take out the flour they've ground | Only a city's Baker |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
@@ -89,7 +89,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First |
 | [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
 | [Bring in the flour](#bring-in-the-flour) | In a city, after adding lighting | Empty the windmills and carry their flour to the Bakery | Only a city's Maintenance Worker |
-| [Sort the chests](#sort-the-chests) | In a city, after bringing in the flour - a shop's wood nearly out ahead of repairing | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
+| [Sort the chests](#sort-the-chests) | In a city, after fetching from the farm - a shop's wood nearly out ahead of repairing | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
 | [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
@@ -854,6 +854,8 @@ Only a [city](CITIES.md#jobs)'s Chef, Baker and Brewer do this, ahead of their c
 
 The Chef also fetches what the Cookhouse cooks with from the farm, after their cooking and meals: onions from the Farmhouse's onion chests and lox meat from its chest of things passing through, as much as the Cookhouse's chest of it has room for and they can carry, until that chest is full. They leave the farm the onions its fields still need for planting, less what the Farmers carry (see [Tend the Fields](#tend-the-fields)). Once the Cookhouse's chest of either holds less than a stack, the fetch comes ahead of their cooking, since the meals they make while their food cooks come from the Cookhouse's chests.
 
+The [Maintenance Worker](CITIES.md#maintenance-worker) fetches the same, after bringing in the flour and ahead of sorting the chests. Only one Viking at a time takes the city's fetch of each (see [Work Orders](CITYPLANNER.md#work-orders)).
+
 A city's Vikings eat from their own home's chests first, where their food is delivered, and only when those hold nothing they eat now from the city's other chests.
 
 ### Brew
@@ -869,7 +871,7 @@ With nothing else to brew, by day, the Brewer goes round the city's beehives - t
 
 ### Sort the Chests
 
-Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to and the flour is brought in. Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
+Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to, the flour is brought in and the farm's onions and lox meat are fetched (see [Deliver Food and Mead](#deliver-food-and-mead)). Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
 
 1. A shop's wood chest - the Bakery's, Cookhouse's and Brewery's up to 200 wood, the Smith's up to 400 - below what it keeps is stocked from the Storage Hall's wood chests, the emptiest first, carrying as much as it's short of and they can carry. One below 20 wood is stocked ahead of the repairs
 2. Then the Bakery's misc chest below the 40 lox meat it keeps for the Baker's pies is stocked from the Cookhouse's lox meat chest, carrying as much as it's short of and they can carry. Only one Viking at a time makes this run, the Maintenance Worker or one who took it up for the day, whichever game runs them (see [CITYPLANNER.md](CITYPLANNER.md#taking-an-order)). The Chef never takes the Bakery's lox meat to cook

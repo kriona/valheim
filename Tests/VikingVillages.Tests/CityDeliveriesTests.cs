@@ -104,6 +104,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Maintenance Worker fetches the same as the Chef, and is the only other profession to take the
+		/// fetch chore
+		/// </summary>
+		[Fact]
+		public void MaintenanceWorkerFetchesAsTheChef()
+		{
+			CityDeliveries.Fetch[] chef = CityDeliveries.Fetches(CityProfessions.Profession.Chef);
+			CityDeliveries.Fetch[] worker = CityDeliveries.Fetches(CityProfessions.Profession.MaintenanceWorker);
+			Assert.Equal(chef.Length, worker.Length);
+			for (int i = 0; i < chef.Length; i++)
+			{
+				Assert.Equal(chef[i].Item, worker[i].Item);
+				Assert.Equal(chef[i].To, worker[i].To);
+				Assert.Equal(chef[i].From, worker[i].From);
+			}
+			Assert.True(CityChores.Takes(CityProfessions.Profession.MaintenanceWorker, CityChores.Chore.Fetch));
+			Assert.False(CityChores.Takes(CityProfessions.Profession.MaintenanceWorker, CityChores.Chore.Cook));
+			Assert.False(CityChores.Takes(CityProfessions.Profession.Baker, CityChores.Chore.Fetch));
+		}
+
+		/// <summary>
 		/// Checks how much of a food or mead a place is stocked with - 3 days for those whose diet has it
 		/// </summary>
 		[Fact]

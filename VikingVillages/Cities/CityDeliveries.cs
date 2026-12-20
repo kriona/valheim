@@ -94,14 +94,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a profession fetches from the farm (see CITIES.md's Chef) - the Chef the onions and lox meat from
-		/// the Farmhouse, until the Cookhouse's chests of them are full
+		/// Lists what a profession fetches from the farm (see CITIES.md's Chef) - the Chef and the Maintenance Worker the
+		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>What it fetches, none for a profession that fetches nothing</returns>
 		internal static Fetch[] Fetches(CityProfessions.Profession profession)
 		{
-			if (profession != CityProfessions.Profession.Chef)
+			if (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker)
 			{
 				return(new Fetch[0]);
 			}
