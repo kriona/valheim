@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
+using UnityEngine;
 
 namespace Kriona.Shared
 {
@@ -14,7 +16,8 @@ namespace Kriona.Shared
 	/// Update skips its work while IsOn is false, but keeps reading the config file so the mod can be turned back on,
 	/// and the plugin's callback undoes what the mod changed outside its patches and finds again what loaded while it
 	/// was off. BepInEx writes a config file's sections in name order, so Section sorts first in it, and a mod with a
-	/// config file of its own writes Key on its first line
+	/// config file of its own writes Key on its first line. A patch class Harmony can't apply is logged and left out,
+	/// and the rest are applied (see IsPatched)
 	/// </remarks>
 	internal static class ModSwitch
 	{
@@ -51,6 +54,11 @@ namespace Kriona.Shared
 		/// Set when a deferred Enabled setting changed and ApplyPending hasn't acted on it yet
 		/// </summary>
 		private static bool pending;
+
+		/// <summary>
+		/// The patch classes Harmony failed to apply the last time they were applied
+		/// </summary>
+		private static readonly HashSet<Type> failed = new HashSet<Type>();
 
 		/// <summary>
 		/// Binds the Enabled setting in a BepInEx config file, in a section of its own that sorts first, turning the
@@ -173,11 +181,38 @@ namespace Kriona.Shared
 			Harmony harmony = (keptClasses ? kept : switched);
 			foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(ModSwitch).Assembly))
 			{
-				if (type.IsDefined(typeof(KeepPatchedAttribute), false) == keptClasses)
+				if (type.IsDefined(typeof(KeepPatchedAttribute), false) != keptClasses)
+				{
+					continue;
+				}
+				failed.Remove(type);
+				try
 				{
 					harmony.CreateClassProcessor(type).Patch();
 				}
+				catch (Exception e)
+				{
+					// Another mod's broken patch on the same method fails every later patch of it, so the rest of the
+					// mod's patches are still applied
+					failed.Add(type);
+					Debug.LogError(harmony.Id + ": couldn't apply " + type.Name + ", so what it does is left out - " + e.Message);
+				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a patch class is applied - it's marked KeepPatched or the mod is on, and Harmony didn't fail
+		/// to apply it
+		/// </summary>
+		/// <param name="type">The patch class</param>
+		/// <returns>True when it's applied</returns>
+		public static bool IsPatched(Type type)
+		{
+			if (switched == null || failed.Contains(type))
+			{
+				return(false);
+			}
+			return(IsOn || type.IsDefined(typeof(KeepPatchedAttribute), false));
 		}
 	}
 }

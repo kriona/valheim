@@ -292,28 +292,40 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Checks whether the pieces go on the hammer - while players can build them (see Plugin.BuildableByPlayer), or
-		/// while the local player has build costs turned off, as an admin can with nocost
+		/// while the local player has build costs turned off, as an admin can with nocost - and never while they can't be
+		/// placed (see Placeable)
 		/// </summary>
 		/// <returns>True when they do</returns>
 		internal static bool Buildable()
 		{
-			return(Plugin.BuildableByPlayer.Value || NoCost());
+			return(Placeable() && (Plugin.BuildableByPlayer.Value || NoCost()));
 		}
 
 		/// <summary>
 		/// Checks whether a piece goes on the hammer - a Dvergr piece while the Dvergr pieces are buildable (see Buildable),
 		/// and one in the game's wood while players can build those (see Plugin.CurvedWoodPieces) or while the local player
-		/// has build costs turned off - never one kept only for those already built
+		/// has build costs turned off - never one kept only for those already built, and none while they can't be placed
+		/// (see Placeable)
 		/// </summary>
 		/// <param name="kind">The piece</param>
 		/// <returns>True when it does</returns>
 		private static bool Buildable(Kind kind)
 		{
-			if (kind.OffHammer)
+			if (kind.OffHammer || !Placeable())
 			{
 				return(false);
 			}
 			return(kind.Wood ? (Plugin.CurvedWoodPieces.Value || NoCost()) : Buildable());
+		}
+
+		/// <summary>
+		/// Checks whether the pieces can be placed - the patches that swap a copy for the game's piece and mark it are
+		/// applied (see Placing and Placed). Without them a copy would be placed itself, which no other game can load
+		/// </summary>
+		/// <returns>True when they can</returns>
+		internal static bool Placeable()
+		{
+			return(ModSwitch.IsPatched(typeof(DvergrPiecesPlacePatch)) && ModSwitch.IsPatched(typeof(DvergrPiecesCreatorPatch)));
 		}
 
 		/// <summary>

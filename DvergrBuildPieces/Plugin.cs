@@ -71,7 +71,20 @@ namespace DvergrBuildPieces
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			JoinChoice.Init(enabled, watcher);
 			ModSwitch.Start(PluginGuid, OnSwitched);
+			WarnIfUnplaceable();
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
+		}
+
+		/// <summary>
+		/// Says in the log why the Dvergr pieces aren't on the hammer when they can't be placed, while the mod is on (see
+		/// DvergrPieces.Placeable)
+		/// </summary>
+		private static void WarnIfUnplaceable()
+		{
+			if (ModSwitch.IsOn && !DvergrPieces.Placeable())
+			{
+				Log.LogError("The Dvergr wood pieces are left off the hammer - another mod's broken patch of Player.PlacePiece or Piece.SetCreator kept this mod from patching them, so other players couldn't see the pieces placed. Updating or removing that mod, the one loaded just before the first HarmonyX error about that method, puts them back");
+			}
 		}
 
 		/// <summary>
@@ -86,6 +99,7 @@ namespace DvergrBuildPieces
 		{
 			if (on)
 			{
+				WarnIfUnplaceable();
 				DvergrPieces.AddToHammer();
 				DvergrPieces.DressLoaded();
 				PieceDepth.ShiftAll();
