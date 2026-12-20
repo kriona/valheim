@@ -74,7 +74,7 @@ namespace VikingVillages
 				return;
 			}
 			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
-			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask };
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask | JumpLinks.AreaMask };
 			float radius = settings.m_build.agentRadius;
 			float height = settings.m_build.agentHeight;
 			float tileSize = Pathfinding.instance.m_tileSize;

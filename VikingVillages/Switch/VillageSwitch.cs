@@ -97,6 +97,7 @@ namespace VikingVillages
 			CityWatch.Forget();
 			LadderLinks.RemoveAll();
 			SeamLinks.RemoveAll();
+			JumpLinks.RemoveAll();
 		}
 
 		/// <summary>

@@ -252,6 +252,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "LadderLinks", start);
 			SeamLinks.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "SeamLinks", start);
+			JumpLinks.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "JumpLinks", start);
 			NavmeshView.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "NavmeshView", start);
 			VillageNameHud.Update();

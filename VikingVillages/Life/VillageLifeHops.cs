@@ -1529,6 +1529,7 @@ namespace VikingVillages
 			{
 				LogHopEnd((hopPhase == HopPhase.Air) ? ", still off the ground after " + HopAirTime.ToString("F1") + "s" : null);
 				hopPhase = HopPhase.None;
+				EndLinkJump();
 				return(false);
 			}
 			if (hopPhase == HopPhase.BackUp)
@@ -1597,6 +1598,7 @@ namespace VikingVillages
 			{
 				LogHopEnd(null);
 				hopPhase = HopPhase.None;
+				EndLinkJump();
 			}
 			return(true);
 		}

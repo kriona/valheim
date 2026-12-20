@@ -2485,7 +2485,7 @@ namespace VikingVillages
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "clearing the way for the Farmers and quests", partStart);
 			VikingDoors.Update(humanoid, EscortsEnvoy());
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "doors", partStart);
-			bool hopping = UpdateHop();
+			bool hopping = (UpdateHop() || (StartLinkJump() && UpdateHop()));
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "hops", partStart);
 			if (hopping)
 			{

@@ -7,7 +7,8 @@ using UnityEngine.AI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Jumping up onto a ledge, down off one or across a gap the way a player does, when the viking is held up at one
+	/// Jumping up onto a ledge, down off one or across a gap the way a player does - when the viking is held up at one,
+	/// or when its path goes through a jump link (see JumpLinks)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -17,6 +18,18 @@ namespace VikingVillages
 		/// </summary>
 		private const string FenceJumps = "Fence jumps";
 		private const string LedgeJumps = "Ledge jumps";
+		private const string LinkJumps = "Jump link jumps";
+
+		/// <summary>
+		/// How long ago the viking's path can have been found for it to jump a link it leads through, in seconds - the
+		/// longest the game keeps a path for the same spot
+		/// </summary>
+		private const float LinkPathAge = 6f;
+
+		/// <summary>
+		/// The jump link the viking is jumping, or null (see StartLinkJump)
+		/// </summary>
+		private JumpLinks.Link hopLink;
 
 		/// <summary>
 		/// What the test log counts the viking's jump under, for how it ends (see LogHopEnd)
@@ -153,6 +166,76 @@ namespace VikingVillages
 				return(false);
 			}
 			return(PathSearch.HavePath(landing, target));
+		}
+
+		/// <summary>
+		/// Starts the viking's jump over the jump link its path goes through from where it stands (see JumpLinks.Next) -
+		/// while it walks the path, found lately, on the ground and moving toward the link's end - the way it jumps
+		/// anything else, with a run-up (see StartJump)
+		/// </summary>
+		/// <returns>True when it started a jump</returns>
+		private bool StartLinkJump()
+		{
+			List<Vector3> corners = ai.m_path;
+			if (corners.Count == 0 || !ai.m_lastFindPathResult || Time.time - ai.m_lastFindPathTime > LinkPathAge || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			if (!humanoid.IsOnGround() || humanoid.InWater() || humanoid.IsAttached())
+			{
+				return(false);
+			}
+			Vector3 feet = transform.position;
+			if (!JumpLinks.Next(feet, corners, out JumpLinks.Link link))
+			{
+				return(false);
+			}
+			Vector3 direction = link.End - feet;
+			direction.y = 0f;
+			Vector3 move = humanoid.GetMoveDir();
+			move.y = 0f;
+			if (direction.sqrMagnitude < 0.01f || move.sqrMagnitude < 0.01f || Vector3.Dot(move, direction) <= 0f)
+			{
+				return(false);
+			}
+			direction.Normalize();
+			JumpArc.FindFace(feet, link.End, out Vector3 face, out float top);
+			StartJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "jump link", LinkJumps);
+			hopLink = link;
+			TestLog.Count(LinkJumps, "started");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") jumps " + LedgeJumpWay(link.End.y - link.Start.y) + " along the jump link from " + Coords.Of(link.Start, "F1") + " to " + Coords.Of(link.End, "F1") + ", its edge at " + Coords.Of(face, "F1"));
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Notes how the viking's jump over a jump link went once it's down (see JumpLinks.Jumped), and has it find its
+		/// path again after a miss, so it doesn't follow the link it missed while the game keeps the path it found
+		/// </summary>
+		private void EndLinkJump()
+		{
+			if (hopLink == null)
+			{
+				return;
+			}
+			bool made = JumpLinks.Landed(hopLink, transform.position);
+			TestLog.Count(LinkJumps, (made ? "landed" : "missed"));
+			if (!made)
+			{
+				JumpLinks.Jumped(hopLink, false);
+				ai.m_lastFindPathTime = float.NegativeInfinity;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " missed the jump link from " + Coords.Of(hopLink.Start, "F1") + " to " + Coords.Of(hopLink.End, "F1") + ", down at " + Coords.Of(transform.position, "F1"));
+				}
+			}
+			else
+			{
+				JumpLinks.Jumped(hopLink, true);
+			}
+			hopLink = null;
 		}
 
 		/// <summary>

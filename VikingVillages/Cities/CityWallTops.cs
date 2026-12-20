@@ -330,6 +330,8 @@ namespace VikingVillages
 					return("stakes");
 				case LadderLinks.LadderArea:
 					return("ladder");
+				case JumpLinks.JumpArea:
+					return("jump");
 				default:
 					return("area " + area);
 			}
