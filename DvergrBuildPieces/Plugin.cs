@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using Kriona.Join;
 using Kriona.Shared;
 
 namespace DvergrBuildPieces
@@ -51,7 +52,7 @@ namespace DvergrBuildPieces
 		private void Awake()
 		{
 			Log = Logger;
-			ModSwitch.Bind(Config);
+			ConfigEntry<bool> enabled = ModSwitch.Bind(Config);
 			BuildableByPlayer = Config.Bind("General", "BuildableByPlayer", !AskedNotBuildable(), "Puts the Dvergr wood pieces on the hammer for players to build - false leaves them off, except for a player with build costs turned off, while those already built stay Dvergr wood. Starts false when a mod that comes with this one asks it to, like Viking Villages");
 			BuildableByPlayer.SettingChanged += (sender, args) => OnBuildableChanged();
 			CurvedWoodPieces = Config.Bind("General", "CurvedWoodPieces", false, "Puts the curved walls, beams and floors on the hammer in the game's wood too, costing wood at a workbench - false leaves them off, except for a player with build costs turned off, while those already built stay curved");
@@ -68,6 +69,7 @@ namespace DvergrBuildPieces
 				OnDepthChanged();
 			};
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			JoinChoice.Init(enabled, watcher);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -144,11 +146,13 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved
+		/// Reads the config file again once it has been saved, and takes down the join question once its connection has
+		/// gone
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
+			JoinPrompt.Update();
 		}
 
 		/// <summary>

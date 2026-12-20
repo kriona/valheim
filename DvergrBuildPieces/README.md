@@ -36,7 +36,7 @@ Build pieces no longer flicker where they overlap, like a beam snapped to a pole
 
 `BepInEx\config\kriona.DvergrBuildPieces.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
-- `Enabled` - `false` takes the Dvergr wood pieces off the hammer, shows the ones you've built as wood pieces and the game's props (default `true`)
+- `Enabled` - `false` takes the Dvergr wood pieces off the hammer, shows the ones you've built as wood pieces and the game's props. Joining a server that has it on while you have it off asks whether to turn it on - **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu. Turning it off while you're on that server takes you back to the main menu (default `true`)
 - `BuildableByPlayer` - `false` takes the Dvergr wood pieces off the hammer, while the ones already built stay Dvergr wood (default `true`). An admin who turns off build costs with `nocost` can still build them
 	- **Note:** a mod that bundles this one can make the default `false` by adding `[BepInDependency("kriona.DvergrBuildPieces.NotBuildableByPlayer", BepInDependency.DependencyFlags.SoftDependency)]` to its plugin class, so only its own structures use Dvergr wood
 - `CurvedWoodPieces` - `true` adds the curved walls, beams and floors in regular wood too, costing wood at a workbench (default `false`). An admin who turns off build costs with `nocost` can always build them
@@ -54,4 +54,4 @@ By hand:
 1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `DvergrBuildPieces.dll` into `BepInEx\plugins`
 
-Client-side only - the server doesn't need it. Other players need it to see the pieces as Dvergr wood.
+In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, you can still build the pieces, but players without the mod see them as wood pieces.
