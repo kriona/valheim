@@ -22,6 +22,8 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 
 ## Building
 
+With the game's `nocost` on, the hammer, hoe, cultivator and other building tools don't wear down.
+
 - `vv_undo` - needs `devcommands`. Undoes the last building piece you placed or took down with the hammer, the last ground you leveled with `vv_levelground`, or the last thing you did with PlanBuild's blueprint rune, and running it again goes further back, up to 20, for as long as you stay in the world. Pieces taken down by anything else - monsters, another player or a Viking - aren't undone. A piece that goes with the one you took down, like the other half of a Dvergr Build Pieces curved wall, comes back with it. Works on a dedicated server too
   - Leveled ground is put back as it was - only the ground points the leveling moved and painted, so ground changed around them since stays - with everything it took away built back as it was, for free, as the leveling dropped nothing, and the stone floors it laid taken up. Ground too far away to be loaded waits for you to come nearer
   - A blueprint you placed, things you deleted or ground you shaped with PlanBuild's blueprint rune are undone by PlanBuild itself, the way its `bp.undo` does. Its `bp.undo` and `bp.redo` still work, and keep `vv_undo` and `vv_redo` in step
