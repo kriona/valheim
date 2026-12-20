@@ -249,7 +249,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="collider">What's in its way</param>
 		/// <returns>True when it jumps it</returns>
-		private static bool Hoppable(Collider collider)
+		internal static bool Hoppable(Collider collider)
 		{
 			WearNTear piece = collider.GetComponentInParent<WearNTear>();
 			if (piece == null)
@@ -1367,22 +1367,8 @@ namespace VikingVillages
 			{
 				return(StepOntoSill(feet, obstacle, direction, top));
 			}
-			hopDirection = direction;
-			hopPoint = obstacle.point;
-			hopTop = top;
-			hopLeftGround = false;
-			hopGroundSince = -1f;
-			hopPiece = Utils.GetPrefabName(obstacle.collider.GetComponentInParent<WearNTear>().gameObject);
-			hopFenceTop = feet.y + top;
+			StartJump(feet, direction, obstacle.point, top, Utils.GetPrefabName(obstacle.collider.GetComponentInParent<WearNTear>().gameObject), FenceJumps);
 			hopPostsTop = PostsTop(obstacle.point, direction, feet.y + HopHeight + 1f, HopHeight + 1f, hopFenceTop);
-			hopFrom = feet.y;
-			// It only backs up for a run-up with no fire's flames within reach behind it, since it backs up without looking,
-			// and on ground that doesn't fall away behind it, which it would slide down - beside a fire or above a slope it
-			// jumps from where it stands
-			float behind = ZoneSystem.instance.GetSolidHeight(feet - direction * RunUpDistance);
-			bool backUp = (Ahead() < RunUpDistance && RunUpLevel(feet.y, behind) && !FireSafety.FlamesNear(feet, RunUpDistance + RunUpFireMargin, out Vector3 _, out float _));
-			hopPhase = (backUp ? HopPhase.BackUp : HopPhase.RunUp);
-			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
 			if (Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", " + pathNote);
@@ -1640,7 +1626,7 @@ namespace VikingVillages
 		{
 			if (hopPhase == HopPhase.RunUp)
 			{
-				TestLog.Count("Fence jumps", "never jumped");
+				TestLog.Count(hopCount, "never jumped");
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " ran at the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " for " + RunUpTime.ToString("F0") + "s without jumping, " + Ahead().ToString("F2") + "m in front of it");
@@ -1653,7 +1639,7 @@ namespace VikingVillages
 			}
 			HopOutcome outcome = HopResult(hopPoint, hopDirection, transform.position, hopFenceTop, hopPeak);
 			string how = HopOutcomeName(outcome);
-			TestLog.Count("Fence jumps", how);
+			TestLog.Count(hopCount, how);
 			if (TestLog.On || Player.m_debugMode)
 			{
 				float clearance = hopPeak - hopFenceTop;

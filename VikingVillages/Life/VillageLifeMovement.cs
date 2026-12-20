@@ -1709,9 +1709,9 @@ namespace VikingVillages
 		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
 		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
 		/// jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's held up at the head of
-		/// (see ClimbDownLadder), then jumping whatever low thing is in its way,
-		/// writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood still for
-		/// HopAfter seconds and there's no way around - writing to the log why it doesn't
+		/// (see ClimbDownLadder), then jumping whatever low thing is in its way, or up onto, down off or across a ledge
+		/// (see TryLedgeJump), writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood
+		/// still for HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
 		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
 		/// </summary>
@@ -1846,7 +1846,7 @@ namespace VikingVillages
 			}
 			if (Time.time - stuckSince >= HopAfter && hops < HopsMax && Time.time >= nextHopTry)
 			{
-				if (TryHop(hopToward, false))
+				if (TryHop(hopToward, false) || (!climbing && TryLedgeJump(target)))
 				{
 					hops++;
 					stuckSince = Time.time;
