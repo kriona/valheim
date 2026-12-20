@@ -457,8 +457,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, once a game hour, that a city's viking couldn't make a meal for want of flour - the flour in
-		/// the chests it may use and in the Bakery's flour chest, what the windmills hold ground and have queued, and the
-		/// flour lying in the city
+		/// the chests it may use and in the Bakery's flour chest, what the windmills hold ground and have queued, the
+		/// flour lying in the city, and the most one windmill holds against the least a trip takes (see MillLeast) - and
+		/// counts the misses by whether that windmill held enough for a trip
 		/// </summary>
 		/// <param name="food">The prefab name of the food it couldn't make</param>
 		/// <param name="near">True when it looked only in the chests by its cooking stations</param>
@@ -486,12 +487,23 @@ namespace VikingVillages
 			}
 			int ground = 0;
 			int queued = 0;
+			int most = 0;
+			int mostMaxOre = 0;
 			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
 			foreach (Smelter mill in mills)
 			{
 				ground += mill.GetProcessedQueueSize();
 				queued += mill.GetQueueSize();
+				int at = mill.GetProcessedQueueSize() + MadeLying(mill, CityFlour);
+				if (at > most || mostMaxOre == 0)
+				{
+					most = Mathf.Max(most, at);
+					mostMaxOre = mill.m_maxOre;
+				}
 			}
+			FlourNeeds(out int bakeryFlour, out int dayNeed, out int maxStack);
+			int least = MillLeast(mostMaxOre, bakeryFlour, dayNeed, maxStack);
+			string trip = "the most at one windmill, ground and lying at its output, " + most + ", and " + DescribeMillLeast(least, bakeryFlour, dayNeed, maxStack);
 			int lying = 0;
 			foreach (ItemDrop drop in LoadedDrops())
 			{
@@ -500,8 +512,29 @@ namespace VikingVillages
 					lying += drop.m_itemData.m_stack;
 				}
 			}
-			Plugin.Log.LogInfo("Flour: " + TestLog.Name(humanoid) + " makes no " + food + (near ? " from the chests by its cooking stations" : "") + " for want of " + CityFlour + " - the chests it may use hold " + Stored(CityFlour, chests) + ", the Bakery's flour chest " + bakery + ", " + mills.Count + " windmills hold " + ground + " ground and " + queued + " barley queued, and " + lying + " lies in the city");
+			Plugin.Log.LogInfo("Flour: " + TestLog.Name(humanoid) + " makes no " + food + (near ? " from the chests by its cooking stations" : "") + " for want of " + CityFlour + " - the chests it may use hold " + Stored(CityFlour, chests) + ", the Bakery's flour chest " + bakery + ", " + mills.Count + " windmills hold " + ground + " ground and " + queued + " barley queued, and " + lying + " lies in the city - " + trip);
 			TestLog.Count("Meals not made for want of flour, by food", food);
+			TestLog.Count("Meals not made for want of flour, by the most at one windmill", ((most <= 0) ? "none ground" : ((most < least) ? "less than a trip takes" : "enough for a trip")));
+		}
+
+		/// <summary>
+		/// Describes for the log the least flour a windmill holds for a trip to take it out (see MillLeast), and what
+		/// decided it - the Bakery's flour chest against a day's baking and a stack
+		/// </summary>
+		/// <param name="least">The least</param>
+		/// <param name="bakeryFlour">How much flour the Bakery's flour chest holds</param>
+		/// <param name="dayNeed">How much flour a day's baking takes, 0 when it isn't known</param>
+		/// <param name="maxStack">How much flour makes a stack, 0 when it isn't known</param>
+		/// <returns>Like "a trip takes at least 1, the Bakery's flour chest holding 9, below the larger of a day's baking
+		/// of 120 and a stack of 50"</returns>
+		internal static string DescribeMillLeast(int least, int bakeryFlour, int dayNeed, int maxStack)
+		{
+			string day = ((dayNeed > 0) ? "a day's baking of " + dayNeed : "a day's baking not known");
+			string stack = ((maxStack > 0) ? "a stack of " + maxStack : "a stack not known");
+			bool bakeryShort = (bakeryFlour < Mathf.Max(dayNeed, maxStack));
+			string against = (bakeryShort ? ", below the larger of " : ", at or above both ");
+			string which = (bakeryShort ? "" : ", half a windmill");
+			return("a trip takes at least " + least + which + ", the Bakery's flour chest holding " + bakeryFlour + against + day + " and " + stack);
 		}
 
 		/// <summary>

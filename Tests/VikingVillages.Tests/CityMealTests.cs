@@ -188,6 +188,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the least a trip takes is described with what decided it - the Bakery's flour chest below a day's
+		/// baking or a stack, or at or above both, at half a windmill
+		/// </summary>
+		[Fact]
+		public void MillLeastDescribesWhatDecidedIt()
+		{
+			Assert.Equal("a trip takes at least 1, the Bakery's flour chest holding 9, below the larger of a day's baking of 120 and a stack of 50", VillageLife.DescribeMillLeast(1, 9, 120, 50));
+			Assert.Equal("a trip takes at least 25, half a windmill, the Bakery's flour chest holding 400, at or above both a day's baking of 120 and a stack of 50", VillageLife.DescribeMillLeast(25, 400, 120, 50));
+			Assert.Equal("a trip takes at least 1, the Bakery's flour chest holding 30, below the larger of a day's baking not known and a stack of 50", VillageLife.DescribeMillLeast(1, 30, 0, 50));
+		}
+
+		/// <summary>
 		/// Checks that a city's Baker goes to the windmills ahead of baking only with less flour than a craft of bread
 		/// dough takes while the Bakery's flour chest has room and is loaded, and not before the recipe is known
 		/// </summary>
