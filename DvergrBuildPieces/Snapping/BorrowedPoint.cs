@@ -3,9 +3,9 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Marks a snap point taken from another piece (see BorrowedSnapPoints) - it keeps that piece's name, so the game
-	/// shows it the same way when cycling through snap points by hand, and this tells it apart from the snap points a
-	/// piece has of its own
+	/// Marks a snap point this mod gave a piece (see BorrowedSnapPoints), telling it apart from the piece's own - one
+	/// taken from another piece keeps that piece's name, so the game shows it the same way when cycling through snap
+	/// points by hand
 	/// </summary>
 	internal class BorrowedPoint : MonoBehaviour
 	{

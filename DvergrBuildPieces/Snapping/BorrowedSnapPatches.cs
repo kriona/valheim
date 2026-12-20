@@ -6,7 +6,7 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Gives the pieces their borrowed snap points once the world has started (see BorrowedSnapPoints)
+	/// Gives the pieces the snap points they lack once the world has started (see BorrowedSnapPoints)
 	/// </summary>
 	/// <remarks>
 	/// More Vanilla Build Prefabs turns its props into pieces and gives them snap points in ZoneSystem.Start, so this

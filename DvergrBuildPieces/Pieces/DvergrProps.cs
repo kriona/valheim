@@ -106,8 +106,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Builds a prop's copy for the hammer - the game's prop with a piece of its own, its cost, station, category and
-		/// name, an icon drawn of it when the game has none or it asks for one, and the snap points of the piece it takes
-		/// them from
+		/// name, an icon drawn of it when the game has none or it asks for one, and the snap points the prop is given (see
+		/// BorrowedSnapPoints)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="kind">The prop</param>
@@ -142,6 +142,7 @@ namespace DvergrBuildPieces
 			{
 				BorrowedSnapPoints.CopyTo(scene, built, kind.Prop.SnapsFrom);
 			}
+			BorrowedSnapPoints.AddPlacesTo(built, kind.Source);
 			if (kind.Prop.ChestSizeFrom != null)
 			{
 				GameObject sizedBy = scene.GetPrefab(kind.Prop.ChestSizeFrom);

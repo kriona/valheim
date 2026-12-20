@@ -5,16 +5,32 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Gives pieces built just like another piece that piece's snap points in place of their own - the Dvergr towns'
-	/// wooden corner stair has the Dvergr spiral staircase's meshes and colliders but no snap points, and More Vanilla
-	/// Build Prefabs gives it one at each corner of its box
+	/// Gives the game's props the snap points they lack - a prop built just like another piece takes that piece's snap
+	/// points in place of its own, and a prop with none gets them at set places
 	/// </summary>
+	/// <remarks>
+	/// The Dvergr towns' wooden corner stair has the Dvergr spiral staircase's meshes and colliders but no snap points,
+	/// and More Vanilla Build Prefabs gives it one at each corner of its box, which the spiral staircase's replace. The
+	/// large wood beam has none, and gets one at the middle of each end, where More Vanilla Build Prefabs puts them, so
+	/// beams join end to end
+	/// </remarks>
 	internal static class BorrowedSnapPoints
 	{
 		/// <summary>
 		/// The tag Piece.GetSnapPoints looks for on a piece's direct children
 		/// </summary>
 		private const string SnapPointTag = "snappoint";
+
+		/// <summary>
+		/// The name of the snap points added at set places, followed by each one's number - the game's own beams name
+		/// their end points so, and shows the name when cycling through snap points by hand
+		/// </summary>
+		private const string AddedName = "$hud_snappoint_edge";
+
+		/// <summary>
+		/// How close two snap points sit to count as at the same place, in meters
+		/// </summary>
+		private const float SamePlace = 0.01f;
 
 		/// <summary>
 		/// The pieces given another piece's snap points, by prefab name, with the prefab whose snap points they take
@@ -25,8 +41,17 @@ namespace DvergrBuildPieces
 		};
 
 		/// <summary>
+		/// The props given snap points at set places, by prefab name, with the places in the prop's space - the large wood
+		/// beam is 6m long along x, from its middle
+		/// </summary>
+		private static readonly Dictionary<string, Vector3[]> addedAt = new Dictionary<string, Vector3[]>(StringComparer.OrdinalIgnoreCase)
+		{
+			{ "dvergrprops_wood_beam", new Vector3[] { new Vector3(3f, 0f, 0f), new Vector3(-3f, 0f, 0f) } },
+		};
+
+		/// <summary>
 		/// The piece prefabs given snap points, so they can be taken away again when the mod is turned off without a world
-		/// loaded, and the same prefabs by the stable hash of their names, as a piece's ZDO stores its prefab
+		/// loaded, and those taking another piece's by the stable hash of their names, as a piece's ZDO stores its prefab
 		/// </summary>
 		private static readonly HashSet<GameObject> prefabsWithPoints = new HashSet<GameObject>();
 		private static readonly HashSet<int> borrowingHashes = new HashSet<int>();
@@ -44,8 +69,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Gives the pieces the snap points of the pieces they're built like while the mod is on - their prefabs, the
-		/// pieces already in the world and the placement ghost - or takes them away while it's off
+		/// Gives the pieces the snap points they lack while the mod is on - their prefabs, the pieces already in the world
+		/// and the placement ghost - or takes them away while it's off
 		/// </summary>
 		/// <remarks>
 		/// Piece prefabs outlive the world, so while the mod is off the prefabs given snap points in an earlier world
@@ -77,6 +102,10 @@ namespace DvergrBuildPieces
 				{
 					AddToPrefab(scene, pair.Key, pair.Value);
 				}
+				foreach (KeyValuePair<string, Vector3[]> pair in addedAt)
+				{
+					AddPlacesToPrefab(scene, pair.Key, pair.Value);
+				}
 			}
 			foreach (Piece piece in Piece.s_allPieces)
 			{
@@ -102,7 +131,7 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Whether a snap point was taken from another piece
+		/// Whether a snap point was given to a piece by this mod
 		/// </summary>
 		/// <param name="point">A snap point</param>
 		/// <returns>True when it's marked with BorrowedPoint</returns>
@@ -123,6 +152,62 @@ namespace DvergrBuildPieces
 			if (source != null && !HasBorrowed(copy.transform))
 			{
 				CopyPoints(source.transform, copy.transform, false);
+			}
+		}
+
+		/// <summary>
+		/// Gives the copy of a prop on the hammer the snap points the prop gets at set places, when it gets any
+		/// </summary>
+		/// <param name="copy">The copy</param>
+		/// <param name="propName">The prefab name of the game's prop it places</param>
+		public static void AddPlacesTo(GameObject copy, string propName)
+		{
+			if (addedAt.TryGetValue(propName, out Vector3[] places) && !HasBorrowed(copy.transform))
+			{
+				AddPoints(copy.transform, places);
+			}
+		}
+
+		/// <summary>
+		/// Gives a prop's prefab its snap points at set places, when it doesn't have them yet, so the props built with this
+		/// mod get them (see DvergrProps)
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="prefabName">The prop's prefab name</param>
+		/// <param name="places">Where the snap points go, in the prop's space</param>
+		private static void AddPlacesToPrefab(ZNetScene scene, string prefabName, Vector3[] places)
+		{
+			GameObject prefab = scene.GetPrefab(prefabName);
+			if (prefab == null)
+			{
+				return;
+			}
+			if (!HasBorrowed(prefab.transform))
+			{
+				AddPoints(prefab.transform, places);
+			}
+			prefabsWithPoints.Add(prefab);
+		}
+
+		/// <summary>
+		/// Adds a snap point at each of a list of places in a piece's space, marked as given by this mod, leaving out the
+		/// places where the piece already has one - More Vanilla Build Prefabs gives the large beam the same ones
+		/// </summary>
+		/// <param name="to">The root of the piece given them</param>
+		/// <param name="places">Where they go</param>
+		private static void AddPoints(Transform to, Vector3[] places)
+		{
+			for (int i = 0; i < places.Length; i++)
+			{
+				if (HasPointAt(to, places[i]))
+				{
+					continue;
+				}
+				GameObject point = new GameObject(AddedName + " " + (i + 1));
+				point.tag = SnapPointTag;
+				point.transform.SetParent(to, false);
+				point.transform.localPosition = places[i];
+				point.AddComponent<BorrowedPoint>();
 			}
 		}
 
@@ -155,15 +240,14 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Gives a piece in the world its prefab's snap points taken from another piece, or takes them away when its
-		/// prefab has none
+		/// Gives a piece in the world the snap points this mod gave its prefab, or takes them away when its prefab has none
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="instance">A placed piece or placement ghost</param>
 		private static void MatchPrefab(ZNetScene scene, GameObject instance)
 		{
 			string name = Utils.GetPrefabName(instance);
-			if (!borrowedFrom.ContainsKey(name))
+			if (!borrowedFrom.ContainsKey(name) && !addedAt.ContainsKey(name))
 			{
 				return;
 			}
@@ -185,11 +269,11 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Adds a copy of each of a piece's snap points to another piece, at the same place in its local space, marked as
-		/// taken from another piece
+		/// given by this mod
 		/// </summary>
 		/// <param name="from">The root of the piece whose snap points are copied</param>
 		/// <param name="to">The root of the piece given them</param>
-		/// <param name="borrowed">True to copy only the points taken from another piece, false only the piece's own</param>
+		/// <param name="borrowed">True to copy only the points this mod gave it, false only the piece's own</param>
 		/// <returns>How many were added</returns>
 		private static int CopyPoints(Transform from, Transform to, bool borrowed)
 		{
@@ -214,7 +298,7 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Takes away the snap points a piece was given from another piece
+		/// Takes away the snap points this mod gave a piece
 		/// </summary>
 		/// <param name="root">The piece's root transform</param>
 		/// <param name="isPrefab">Whether the piece is the prefab asset rather than an instance in the world</param>
@@ -241,7 +325,7 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Whether a piece has snap points taken from another piece
+		/// Whether a piece has snap points this mod gave it
 		/// </summary>
 		/// <param name="root">The piece's root transform</param>
 		/// <returns>True when any child is one</returns>
@@ -251,6 +335,25 @@ namespace DvergrBuildPieces
 			{
 				Transform child = root.GetChild(i);
 				if (child.CompareTag(SnapPointTag) && IsBorrowed(child))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Whether a piece has a snap point at a place in its space
+		/// </summary>
+		/// <param name="root">The piece's root transform</param>
+		/// <param name="place">The place</param>
+		/// <returns>True when a snap point sits within a centimeter of it</returns>
+		private static bool HasPointAt(Transform root, Vector3 place)
+		{
+			for (int i = 0; i < root.childCount; i++)
+			{
+				Transform child = root.GetChild(i);
+				if (child.CompareTag(SnapPointTag) && (child.localPosition - place).sqrMagnitude < SamePlace * SamePlace)
 				{
 					return(true);
 				}
