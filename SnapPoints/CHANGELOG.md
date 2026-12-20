@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.1.2
+## 1.2.0
+- Added an Enabled setting
 - Faster snapping while building next to many pieces
 - Reading the config file after it's saved no longer writes it back, so a dedicated server sharing the game's config folder can't keep rewriting it
-- Added an Enabled setting
 - Build pieces from More Vanilla Build Prefabs can be given snap points
 - Dvergr Wood Beams snap side by side, either touching or 1m apart like the decks of the Dvergr harbors
 - Pieces from Dvergr Build Pieces can be given snap points, and its Dvergr chests, crate, table, banner and large beam snap by default

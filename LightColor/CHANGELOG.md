@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.5.2
-- Colored lights check for color changes from other players 4 times a second instead of every frame, which helps performance in bases with many lights
+## 1.6.0
 - Added an Enabled setting
+- Colored lights check for color changes from other players 4 times a second instead of every frame, which helps performance in bases with many lights
 - Portals and lights seen through [Portal Preview](https://www.nexusmods.com/valheim/mods/3977)'s portal views show their colors
 - The hover text shows an object's color setting in ()s after the key, like `[L] Set light color (blue 150%)`
 
