@@ -6,9 +6,9 @@ using UnityEngine;
 namespace ChestPeek
 {
 	/// <summary>
-	/// Recolors the metal fittings of an empty or completely full chest - the wood chest's rope rings and front circle, and on the
-	/// other chests the parts their metallic mask marks as metal - and in debug mode, red on a chest Viking Villages'
-	/// vikings couldn't get to lately
+	/// Recolors the metal fittings of an empty or completely full chest - the wood chest's rope rings and front circle, the
+	/// Dvergr chests' metal, what's inside a Dvergr crate, and on the other chests the parts their metallic mask marks as
+	/// metal - and in debug mode, red on a chest Viking Villages' vikings couldn't get to lately
 	/// </summary>
 	/// <remarks>
 	/// Each chest material gets a copy whose main texture is tinted where the fittings are, shared by every chest
@@ -38,6 +38,29 @@ namespace ChestPeek
 			"piece_chest_blackmetal",
 			"piece_chest_grausten",
 			"piece_chest_warderobe"
+		};
+
+		/// <summary>
+		/// The chests that are recolored only when a player built them, by prefab name - the Dvergr chests and crate that
+		/// Dvergr Build Pieces makes buildable, which the game also places as loot and props in Dvergr towns
+		/// </summary>
+		private static readonly HashSet<string> BuiltChests = new HashSet<string>
+		{
+			"TreasureChest_dvergrtower",
+			"TreasureChest_dvergrtown",
+			"dvergrprops_crate"
+		};
+
+		/// <summary>
+		/// Materials tinted all over rather than by a metallic mask or Regions, since the whole material is the part to
+		/// recolor - the Dvergr chests' metal, and what's inside a Dvergr crate
+		/// </summary>
+		private static readonly HashSet<string> WholeMaterials = new HashSet<string>
+		{
+			"dvergr_metal_furnmiture",
+			"dvergr_metal_furnmiture_worn",
+			"CrateContentOpaque_mat",
+			"Crate_Content"
 		};
 
 		/// <summary>
@@ -76,6 +99,7 @@ namespace ChestPeek
 		private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
 		private static readonly int MetallicTexId = Shader.PropertyToID("_MetallicTex");
 		private static readonly int MetalColorId = Shader.PropertyToID("_MetalColor");
+		private static readonly int ColorId = Shader.PropertyToID("_Color");
 
 		/// <summary>
 		/// The tinted copy of each material for an empty and a full chest, or null when the material has nothing to tint
@@ -170,10 +194,9 @@ namespace ChestPeek
 			{
 				Restore(container);
 			}
-			foreach (Material copy in originals.Keys)
+			foreach (KeyValuePair<Material, Material> copy in originals)
 			{
-				Object.Destroy(copy.mainTexture);
-				Object.Destroy(copy);
+				DestroyCopy(copy.Key, copy.Value);
 			}
 			originals.Clear();
 			emptyMaterials.Clear();
@@ -297,10 +320,25 @@ namespace ChestPeek
 			}
 			foreach (Material copy in oldCopies)
 			{
+				DestroyCopy(copy, originals[copy]);
 				originals.Remove(copy);
-				Object.Destroy(copy.mainTexture);
-				Object.Destroy(copy);
 			}
+		}
+
+		/// <summary>
+		/// Destroys a tinted copy of a material and the texture made for it - a copy colored without a texture of its
+		/// own keeps the original's, which isn't destroyed
+		/// </summary>
+		/// <param name="copy">The tinted copy</param>
+		/// <param name="original">The material it was made from</param>
+		private static void DestroyCopy(Material copy, Material original)
+		{
+			Texture texture = copy.mainTexture;
+			if (texture != null && (original == null || texture != original.mainTexture))
+			{
+				Object.Destroy(texture);
+			}
+			Object.Destroy(copy);
 		}
 
 		/// <summary>
@@ -310,7 +348,28 @@ namespace ChestPeek
 		/// <returns>True for a recolored chest</returns>
 		private static bool IsChest(Container container)
 		{
-			return(container.m_rootObjectOverride == null && Chests.Contains(Utils.GetPrefabName(container.gameObject)));
+			if (container.m_rootObjectOverride != null)
+			{
+				return(false);
+			}
+			string prefabName = Utils.GetPrefabName(container.gameObject);
+			return(Chests.Contains(prefabName) || BuiltChests.Contains(prefabName));
+		}
+
+		/// <summary>
+		/// Whether a chest is left as the game colors it, being one of BuiltChests that no player built, like the loot
+		/// chests of a Dvergr tower
+		/// </summary>
+		/// <param name="container">The chest to check</param>
+		/// <returns>True when it's left alone</returns>
+		private static bool IsLeftAlone(Container container)
+		{
+			if (!BuiltChests.Contains(Utils.GetPrefabName(container.gameObject)))
+			{
+				return(false);
+			}
+			ZDO zdo = ((container.m_nview != null) ? container.m_nview.GetZDO() : null);
+			return(zdo == null || zdo.GetLong(ZDOVars.s_creator) == 0L);
 		}
 
 		/// <summary>
@@ -331,6 +390,10 @@ namespace ChestPeek
 			{
 				color = OutOfReachColor;
 				cache = outOfReachMaterials;
+			}
+			if (IsLeftAlone(container))
+			{
+				color = null;
 			}
 			foreach (Renderer renderer in container.GetComponentsInChildren<Renderer>(true))
 			{
@@ -438,16 +501,18 @@ namespace ChestPeek
 		/// </summary>
 		/// <remarks>
 		/// The copy's _MetalColor is white - the blackmetal chest's is a green tint that would otherwise be multiplied
-		/// into the chosen color
+		/// into the chosen color - and so is the _Color of one of WholeMaterials, like the copper tint of the Dvergr
+		/// chests' metal. One of WholeMaterials without a main texture takes the color as its _Color
 		/// </remarks>
 		/// <param name="original">The chest's own material</param>
 		/// <param name="color">The color to tint the fittings</param>
 		/// <returns>The tinted copy, or null when the material has no main texture or nothing marked to tint</returns>
 		private static Material MakeTinted(Material original, Color color)
 		{
+			bool whole = WholeMaterials.Contains(original.name);
 			if (!original.HasProperty(MainTexId) || !(original.GetTexture(MainTexId) is Texture2D main))
 			{
-				return(null);
+				return((whole && original.HasProperty(ColorId)) ? MakeColored(original, color) : null);
 			}
 			int scale = (Regions.ContainsKey(original.name) ? RegionScale : 1);
 			int width = main.width * scale;
@@ -495,12 +560,30 @@ namespace ChestPeek
 			{
 				tinted.SetColor(MetalColorId, Color.white);
 			}
+			if (whole && tinted.HasProperty(ColorId))
+			{
+				tinted.SetColor(ColorId, new Color(1f, 1f, 1f, original.GetColor(ColorId).a));
+			}
 			return(tinted);
 		}
 
 		/// <summary>
-		/// How much to tint each pixel of a material's main texture, from its texture area for a material listed in
-		/// Regions, otherwise from its metallic mask
+		/// Copies a material without a main texture with the color as its own, keeping its alpha
+		/// </summary>
+		/// <param name="original">The chest's own material</param>
+		/// <param name="color">The color</param>
+		/// <returns>The copy</returns>
+		private static Material MakeColored(Material original, Color color)
+		{
+			Material colored = new Material(original);
+			colored.name = original.name + " (" + Plugin.PluginName + ")";
+			colored.SetColor(ColorId, new Color(color.r, color.g, color.b, original.GetColor(ColorId).a));
+			return(colored);
+		}
+
+		/// <summary>
+		/// How much to tint each pixel of a material's main texture - all of it for one of WholeMaterials, from its
+		/// texture area for a material listed in Regions, otherwise from its metallic mask
 		/// </summary>
 		/// <param name="material">The chest's own material</param>
 		/// <param name="width">Width of the tinted texture</param>
@@ -509,6 +592,14 @@ namespace ChestPeek
 		private static float[] GetWeights(Material material, int width, int height)
 		{
 			float[] weights = new float[width * height];
+			if (WholeMaterials.Contains(material.name))
+			{
+				for (int i = 0; i < weights.Length; i++)
+				{
+					weights[i] = 1f;
+				}
+				return(weights);
+			}
 			if (Regions.TryGetValue(material.name, out Vector2[][] polygons))
 			{
 				for (int y = 0; y < height; y++)
