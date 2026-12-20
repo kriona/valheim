@@ -60,6 +60,7 @@ namespace VikingVillages.Tests
 		[InlineData(100, 120, 0, 0)]
 		[InlineData(200, 120, 50, 130)]
 		[InlineData(200, 120, 300, 200)]
+		[InlineData(100, 400, 393, 93)]
 		[InlineData(0, 0, 0, 0)]
 		public void FarmSparesPastTheHoldBack(int onFarm, int fieldHeld, int carried, int expected)
 		{

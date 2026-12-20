@@ -129,7 +129,7 @@ namespace VikingVillages
 					}
 				}
 				ledger.FetchRoom[fetch.Item] = CityChests.RoomIn(CityChests.KeepsOf(to), to, sample);
-				ledger.FarmSpare[fetch.Item] = FarmSpare(onFarm, FieldHeld(village, fetch.Item), 0);
+				ledger.FarmSpare[fetch.Item] = FarmSpare(onFarm, FieldHeld(village, fetch.Item), CityLedger.Get(ledger.Carried, fetch.Item));
 			}
 			int stockShort = 0;
 			int stockSpare = 0;

@@ -68,7 +68,7 @@ Who lives in each building is left for the orders that need it.
 Each order has:
 
 - The profession that takes it
-- An amount: a Make order fills its chest less what's on the way, and for the cooks no more than the city's meals lack for 5 days, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm can spare past the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
+- An amount: a Make order fills its chest less what's on the way, and for the cooks no more than the city's meals lack for 5 days, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm's chests can spare past the planting, counting what the city's Vikings carry toward the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
 - Whether it's urgent, which puts it first
 
 Orders come from the ledger. They're not a queue that builds up. Every game works them out from the same ledger, so every game sees the same orders. An order whose need is gone disappears, and its claim runs out. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
