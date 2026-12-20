@@ -103,6 +103,11 @@ namespace DvergrBuildPieces
 				{
 					Remodel(gameObject, model, swapped, added);
 				}
+				else if (material != null)
+				{
+					Swap(gameObject, material, swapped);
+					FarDetail.Keep(gameObject, swapped);
+				}
 				if (floorSide != 0 && CurvedFloor.Cut(gameObject, floorSide, floorTurned, changes))
 				{
 					curveChanges = changes;
@@ -154,11 +159,15 @@ namespace DvergrBuildPieces
 		public void Undress()
 		{
 			PieceDepth.Reshaping(gameObject);
+			// A curved floor is cut from the meshes laid with planks, so the cut is undone first
+			if (curveChanges != null)
+			{
+				Restore(curveChanges.Swapped);
+			}
 			Restore(swapped);
 			RemoveParts(added);
 			if (curveChanges != null)
 			{
-				Restore(curveChanges.Swapped);
 				RemoveParts(curveChanges.Added);
 				CurvedWall.Unshape(gameObject, curveChanges);
 				curveChanges = null;

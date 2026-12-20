@@ -6,10 +6,9 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// The Dvergr wood pieces - the game's wood beams, poles, walls, roof crosses, floors, stairs, ladder, door, gate and
-	/// shutter drawn in the planks of the Dvergr's wood floor, the Dvergr's wood floor itself on the curved floors and
-	/// the game's Dvergr spiral staircase in its worn wood, like the Dvergr towns' corner stair, built with the hammer
-	/// from Yggdrasil wood in place of wood at a black forge - and the game's Dvergr props built as they are (see
-	/// DvergrProps)
+	/// shutter drawn in the planks of the Dvergr's wood floor, and the game's Dvergr spiral staircase in its worn wood,
+	/// like the Dvergr towns' corner stair, built with the hammer from Yggdrasil wood in place of wood at a black forge -
+	/// and the game's Dvergr props built as they are (see DvergrProps)
 	/// </summary>
 	/// <remarks>
 	/// What's placed is the game's own wood piece, marked in its ZDO with SkinKey, and dressed in the floor's planks and
@@ -102,10 +101,10 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_floor_1x1", PrefabName = "DvergrWoodFloor1x1", DisplayName = "Dvergr Wood Floor 1x1", Group = "floor" },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor" },
 			new Kind { Source = FloorPrefab, PrefabName = "DvergrWoodFloor2x2Prop", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", OffHammer = true, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_floor" } },
-			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Convex", DisplayName = "Dvergr Wood Floor 2x2 (Convex)", Group = "floor", Model = FloorPrefab, FloorSide = 1, Skin = 20 },
-			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Concave", DisplayName = "Dvergr Wood Floor 2x2 (Concave)", Group = "floor", Model = FloorPrefab, FloorSide = -1, Skin = 22 },
-			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConvexTurned", DisplayName = "Dvergr Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = 1, FloorTurned = true, Skin = 24 },
-			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConcaveTurned", DisplayName = "Dvergr Wood Floor 2x2 (Concave, Turned Grain)", Group = "floor", Model = FloorPrefab, FloorSide = -1, FloorTurned = true, Skin = 26 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Convex", DisplayName = "Dvergr Wood Floor 2x2 (Convex)", Group = "floor", FloorSide = 1, Skin = 20 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2Concave", DisplayName = "Dvergr Wood Floor 2x2 (Concave)", Group = "floor", FloorSide = -1, Skin = 22 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConvexTurned", DisplayName = "Dvergr Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", FloorSide = 1, FloorTurned = true, Skin = 24 },
+			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2ConcaveTurned", DisplayName = "Dvergr Wood Floor 2x2 (Concave, Turned Grain)", Group = "floor", FloorSide = -1, FloorTurned = true, Skin = 26 },
 			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2Convex", DisplayName = "Wood Floor 2x2 (Convex)", Group = "floor", FloorSide = 1, Wood = true, Skin = 40 },
 			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2Concave", DisplayName = "Wood Floor 2x2 (Concave)", Group = "floor", FloorSide = -1, Wood = true, Skin = 42 },
 			new Kind { Source = "wood_floor", PrefabName = "CurvedWoodFloor2x2ConvexTurned", DisplayName = "Wood Floor 2x2 (Convex, Turned Grain)", Group = "floor", FloorSide = 1, FloorTurned = true, Wood = true, Skin = 44 },
@@ -396,6 +395,11 @@ namespace DvergrBuildPieces
 				if (kind.ModelPrefab != null)
 				{
 					DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
+				}
+				else if (!kind.Wood)
+				{
+					DvergrSkin.Swap(built, planks, null);
+					FarDetail.Keep(built, null);
 				}
 				if (kind.FloorSide != 0 && !CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
 				{

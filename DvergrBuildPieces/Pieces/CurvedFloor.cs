@@ -4,13 +4,13 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Cuts a Dvergr wood floor 2x2 along the curve of a spiral staircase and its curved walls (see FloorCut) - its
-	/// meshes and its snow cut along the curve, a rim along the cut from the bottom of what's cut to its top, and its box
-	/// collider swapped for one of the floor's shape, so nothing stands on the part that's cut away
+	/// Cuts a wood floor 2x2 along the curve of a spiral staircase and its curved walls (see FloorCut) - its meshes and
+	/// its snow cut along the curve, a rim along the cut from the bottom of what's cut to its top, and its box collider
+	/// swapped for one of the floor's shape, so nothing stands on the part that's cut away
 	/// </summary>
 	/// <remarks>
-	/// The floor is the game's wood floor 2x2 with the Dvergr floor's parts (see DvergrSkin.Remodel), so without the mod
-	/// it's a wood floor 2x2
+	/// The floor is the game's wood floor 2x2, laid with the Dvergr planks first for a Dvergr floor (see
+	/// DvergrSkin.Swap), so without the mod it's a wood floor 2x2
 	/// </remarks>
 	internal static class CurvedFloor
 	{
@@ -44,10 +44,9 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Cuts a dressed floor along the curve - its Dvergr parts' meshes and its snow - and gives it a collider of its
-		/// shape
+		/// Cuts a floor along the curve - its meshes and its snow - and gives it a collider of its shape
 		/// </summary>
-		/// <param name="gameObject">The floor, dressed in the Dvergr floor's parts</param>
+		/// <param name="gameObject">The floor, already laid with the Dvergr planks when it's a Dvergr floor</param>
 		/// <param name="side">+1 for the convex floor inside the curve, -1 for the concave floor outside it</param>
 		/// <param name="turned">Whether its planks are turned a quarter turn, to run across the other way</param>
 		/// <param name="changes">Gets what was changed, or null to keep none</param>
@@ -126,7 +125,7 @@ namespace DvergrBuildPieces
 				cut = CutMesh(mesh, toFloor, side, turned, rim);
 				if (cut == null)
 				{
-					Plugin.Log.LogWarning("Couldn't cut the mesh " + mesh.name + " along the curve - it keeps the Dvergr floor's look");
+					Plugin.Log.LogWarning("Couldn't cut the mesh " + mesh.name + " along the curve - it's shown whole");
 				}
 				else
 				{
