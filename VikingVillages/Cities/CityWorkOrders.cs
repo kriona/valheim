@@ -272,6 +272,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much of a profession's orders is undone - the amounts of all its open orders together: what it
+		/// still has to make, deliver and fetch
+		/// </summary>
+		/// <param name="orders">The city's orders</param>
+		/// <param name="profession">The profession</param>
+		/// <returns>How much, 0 with none open</returns>
+		internal static int Backlog(List<Order> orders, CityProfessions.Profession profession)
+		{
+			int total = 0;
+			foreach (Order order in orders)
+			{
+				if (order.Profession == profession)
+				{
+					total += order.Amount;
+				}
+			}
+			return(total);
+		}
+
+		/// <summary>
+		/// Orders professions by how far behind they are on their orders (see Backlog), the furthest first - those as far
+		/// behind as each other keeping the order they're given in
+		/// </summary>
+		/// <param name="orders">The city's orders</param>
+		/// <param name="professions">The professions</param>
+		/// <returns>The professions, the furthest behind first</returns>
+		internal static CityProfessions.Profession[] MostBehind(List<Order> orders, CityProfessions.Profession[] professions)
+		{
+			CityProfessions.Profession[] sorted = (CityProfessions.Profession[])professions.Clone();
+			int[] backlogs = new int[sorted.Length];
+			for (int i = 0; i < sorted.Length; i++)
+			{
+				backlogs[i] = Backlog(orders, sorted[i]);
+			}
+			// An insertion sort, so professions as far behind keep their order
+			for (int i = 1; i < sorted.Length; i++)
+			{
+				CityProfessions.Profession profession = sorted[i];
+				int backlog = backlogs[i];
+				int j = i - 1;
+				while (j >= 0 && backlogs[j] < backlog)
+				{
+					sorted[j + 1] = sorted[j];
+					backlogs[j + 1] = backlogs[j];
+					j--;
+				}
+				sorted[j + 1] = profession;
+				backlogs[j + 1] = backlog;
+			}
+			return(sorted);
+		}
+
+		/// <summary>
 		/// Finds an order of a kind for an item
 		/// </summary>
 		/// <param name="orders">The city's orders</param>

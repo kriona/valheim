@@ -267,6 +267,7 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 - Each goes to the barracks' food chests, the taverns, the Jarl's house and each house's misc chest. A cook skips its own house
 - A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:164-172`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
+- The Maintenance Worker delivers for the Chef or Baker, whichever has the larger total of open orders, in their last 1.5 hours of work or for an urgent Deliver order. It's their chore after the farm fetch, ahead of sorting the chests (`FindDeliveryHelpWork`, `CityWorkOrders.MostBehind`). The claims on the chests delivered to keep them and the cook apart
 
 ## Taking From Other Vikings
 

@@ -505,10 +505,11 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 
 NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or their spouse's house.
 
-- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Rebuild the Village, Bring In the Flour, Fetch From the Farm, Sort the Chests
+- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Rebuild the Village, Bring In the Flour, Fetch From the Farm, Deliver Food, Sort the Chests
 - Outside the walls, they keep away from enemies rather than repair or build back a piece with one near it (see [Repair the Village](JOBS.md#repair-the-village) in JOBS.md)
 - ✅**Bring In the Flour** ([Bring In the Flour](JOBS.md#bring-in-the-flour) in JOBS.md) - once the fires, lights and repairs are seen to, empties the windmill with the most flour, at least half a windmill, and carries its flour to the Bakery's flour chest, so the Baker's flour doesn't wait on the Baker
 - ✅**Fetch From the Farm** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the flour, carries onions and lox meat from the Farmhouse to the Cookhouse while the city's Fetch order for them is open, so the Chef's onions don't wait on the Chef
+- ✅**Deliver Food** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the farm fetch, delivers for the Chef or Baker, whichever has more of their orders undone, at the end of their shift or when a place is out of a food, so the cooks spend that time cooking
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
 - Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
 - ✅Keeps 40 lox meat in the Bakery's misc chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
@@ -631,7 +632,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make
-- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of it in one trip (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
+- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of it in one trip, and the Maintenance Worker helps whichever is further behind (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - **Deliver mead** - the Brewer delivers 3 days of mead to the same places, their own house included
 - **Deliver arrows** - the Smith delivers arrows to the barracks
 - **Sort the Chests** - the Maintenance Worker moves whatever's in the wrong chest to the one it belongs in (see [Maintenance Worker](#maintenance-worker))

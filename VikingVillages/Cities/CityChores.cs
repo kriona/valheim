@@ -60,7 +60,7 @@ namespace VikingVillages
 		{
 			{ Chore.PenFence, new[] { CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.FarmGuard } },
 			{ Chore.Trade, new[] { CityProfessions.Profession.Merchant } },
-			{ Chore.Deliver, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer } },
+			{ Chore.Deliver, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer, CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.Fetch, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.FarmDrops, new[] { CityProfessions.Profession.Farmer } },
 			{ Chore.Brew, new[] { CityProfessions.Profession.Brewer } },

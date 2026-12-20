@@ -1097,8 +1097,8 @@ namespace VikingVillages
 				return(lights);
 			}
 			// Once the fires, lights and repairs are seen to, a city's windmills are emptied and their flour brought in for
-			// the Baker, then the Cookhouse's onions and lox meat fetched from the farm, then its chests sorted and its shops
-			// stocked with wood
+			// the Baker, then the Cookhouse's onions and lox meat fetched from the farm, then the cooks' food delivered, then
+			// its chests sorted and its shops stocked with wood
 			Job flour = (CityLets(CityChores.Chore.Flour) ? FindFlourWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "flour", start);
 			if (flour != null)
@@ -1112,6 +1112,14 @@ namespace VikingVillages
 			if (farmFetch != null)
 			{
 				return(farmFetch);
+			}
+			// Then it delivers for the Chef or Baker, whichever is further behind on their orders, at the end of its work
+			// or to a household out of a food (see FindDeliveryHelpWork)
+			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "delivery help", start);
+			if (deliverHelp != null)
+			{
+				return(deliverHelp);
 			}
 			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "sort", start);

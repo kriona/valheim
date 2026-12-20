@@ -347,5 +347,70 @@ namespace VikingVillages.Tests
 			CityProfessions.Profession[] first = CityDayWork.OrdersFirst(order, (CityProfessions.Profession profession) => profession == CityProfessions.Profession.MaintenanceWorker || profession == CityProfessions.Profession.Farmer);
 			Assert.Equal(new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter }, first);
 		}
+
+		/// <summary>
+		/// Makes an open order
+		/// </summary>
+		/// <param name="kind">Its kind</param>
+		/// <param name="item">Its item's prefab name</param>
+		/// <param name="amount">Its amount</param>
+		/// <param name="profession">The profession that takes it</param>
+		/// <returns>The order</returns>
+		private static CityWorkOrders.Order Order(CityWorkOrders.Kind kind, string item, int amount, CityProfessions.Profession profession)
+		{
+			return(new CityWorkOrders.Order { Kind = kind, Item = item, Amount = amount, Profession = profession });
+		}
+
+		/// <summary>
+		/// Checks that a profession's backlog adds up all its open orders, of every kind, and none of another's
+		/// </summary>
+		[Fact]
+		public void BacklogAddsUpAProfessionsOrders()
+		{
+			List<CityWorkOrders.Order> orders = new List<CityWorkOrders.Order>
+			{
+				Order(CityWorkOrders.Kind.Make, "OnionSoup", 30, CityProfessions.Profession.Chef),
+				Order(CityWorkOrders.Kind.Deliver, "CookedLoxMeat", 20, CityProfessions.Profession.Chef),
+				Order(CityWorkOrders.Kind.Fetch, "Onion", 50, CityProfessions.Profession.Chef),
+				Order(CityWorkOrders.Kind.Make, "Bread", 40, CityProfessions.Profession.Baker)
+			};
+			Assert.Equal(100, CityWorkOrders.Backlog(orders, CityProfessions.Profession.Chef));
+			Assert.Equal(40, CityWorkOrders.Backlog(orders, CityProfessions.Profession.Baker));
+			Assert.Equal(0, CityWorkOrders.Backlog(orders, CityProfessions.Profession.Brewer));
+		}
+
+		/// <summary>
+		/// Checks that the cook furthest behind on their orders comes first
+		/// </summary>
+		[Fact]
+		public void MostBehindPutsTheFurthestBehindFirst()
+		{
+			List<CityWorkOrders.Order> orders = new List<CityWorkOrders.Order>
+			{
+				Order(CityWorkOrders.Kind.Deliver, "OnionSoup", 10, CityProfessions.Profession.Chef),
+				Order(CityWorkOrders.Kind.Deliver, "Bread", 25, CityProfessions.Profession.Baker),
+				Order(CityWorkOrders.Kind.Make, "LoxPie", 5, CityProfessions.Profession.Baker)
+			};
+			Assert.Equal(new[] { CityProfessions.Profession.Baker, CityProfessions.Profession.Chef }, CityWorkOrders.MostBehind(orders, CityDeliveries.Helped));
+		}
+
+		/// <summary>
+		/// Checks that cooks as far behind as each other, or with no orders open, keep the order they're given in, and
+		/// that the list given isn't changed
+		/// </summary>
+		[Fact]
+		public void MostBehindKeepsTiesInOrder()
+		{
+			CityProfessions.Profession[] cooks = { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer };
+			List<CityWorkOrders.Order> orders = new List<CityWorkOrders.Order>
+			{
+				Order(CityWorkOrders.Kind.Deliver, "OnionSoup", 20, CityProfessions.Profession.Chef),
+				Order(CityWorkOrders.Kind.Deliver, "Bread", 20, CityProfessions.Profession.Baker),
+				Order(CityWorkOrders.Kind.Make, "MeadStaminaMedium", 30, CityProfessions.Profession.Brewer)
+			};
+			Assert.Equal(new[] { CityProfessions.Profession.Brewer, CityProfessions.Profession.Chef, CityProfessions.Profession.Baker }, CityWorkOrders.MostBehind(orders, cooks));
+			Assert.Equal(cooks, CityWorkOrders.MostBehind(new List<CityWorkOrders.Order>(), cooks));
+			Assert.Equal(CityProfessions.Profession.Chef, cooks[0]);
+		}
 	}
 }

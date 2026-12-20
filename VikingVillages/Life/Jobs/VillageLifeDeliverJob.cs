@@ -56,8 +56,7 @@ namespace VikingVillages
 			}
 			ZDO zdo = nview.GetZDO();
 			CityProfessions.Profession profession = CityProfessions.Of(zdo);
-			string[] items = CityDeliveries.Delivers(profession);
-			if (items.Length == 0)
+			if (CityDeliveries.Delivers(profession).Length == 0)
 			{
 				return(null);
 			}
@@ -66,15 +65,76 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<Container> chests = UsableChests();
+			Job job = DeliveryFor(profession, false, window, UsableChests(), CityWorkOrders.Of(village));
+			if (job == null && !window)
+			{
+				nextDeliveryLook = Time.time + DeliveryLookInterval;
+			}
+			return(job);
+		}
+
+		/// <summary>
+		/// Finds a delivery for a city's Maintenance Worker, or any viking who takes on the deliveries with none of its
+		/// own to make, to make for a cook (see CityDeliveries.Helped) - the cook furthest behind on their orders first
+		/// (see CityWorkOrders.MostBehind) - in the last CityDeliveries.Window hours of its work, or for a household out of
+		/// a food (an urgent Deliver order), the way the cook would make it (see DeliveryFor). The claims on the chests
+		/// delivered to keep it and the cook from delivering to the same chest
+		/// </summary>
+		/// <returns>The job, or null when nothing is due to go out or every place has its food</returns>
+		private Job FindDeliveryHelpWork()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			ZDO zdo = nview.GetZDO();
+			if (CityDeliveries.Delivers(CityProfessions.Of(zdo)).Length > 0)
+			{
+				return(null);
+			}
+			bool window = (CitySchedule.UntilPartEndNow(zdo) <= CityDeliveries.Window);
 			List<CityWorkOrders.Order> orders = CityWorkOrders.Of(village);
+			if (!window && !orders.Exists((CityWorkOrders.Order order) => order.Kind == CityWorkOrders.Kind.Deliver && order.Urgent && System.Array.IndexOf(CityDeliveries.Helped, order.Profession) >= 0))
+			{
+				return(null);
+			}
+			if (Time.time < nextDeliveryLook)
+			{
+				return(null);
+			}
+			List<Container> chests = UsableChests();
+			foreach (CityProfessions.Profession cook in CityWorkOrders.MostBehind(orders, CityDeliveries.Helped))
+			{
+				Job job = DeliveryFor(cook, true, window, chests, orders);
+				if (job != null)
+				{
+					return(job);
+				}
+			}
+			nextDeliveryLook = Time.time + DeliveryLookInterval;
+			return(null);
+		}
+
+		/// <summary>
+		/// Plans a delivery trip of what a profession delivers (see FindDeliveryWork) and claims the chests it delivers
+		/// to - everything in the delivery window, what a household has none of, and for the deliverer itself what has
+		/// filled the chest it's delivered from (see SourceFilled)
+		/// </summary>
+		/// <param name="profession">The profession whose food and mead go out</param>
+		/// <param name="helping">Whether the viking delivers for a viking of that profession (see FindDeliveryHelpWork)</param>
+		/// <param name="window">Whether the viking is in the last CityDeliveries.Window hours of its work</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="orders">The city's orders</param>
+		/// <returns>The job, or null when nothing is due to go out or every place has its food and mead</returns>
+		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, List<Container> chests, List<CityWorkOrders.Order> orders)
+		{
 			List<string> going = new List<string>();
 			bool urgent = false;
-			foreach (string item in items)
+			foreach (string item in CityDeliveries.Delivers(profession))
 			{
-				ItemDrop.ItemData sample = RoomSample(item);
 				CityWorkOrders.Order order = CityWorkOrders.Find(orders, CityWorkOrders.Kind.Deliver, item);
 				bool outOfIt = (order != null && order.Urgent);
+				ItemDrop.ItemData sample = ((window || outOfIt || helping) ? null : RoomSample(item));
 				if (window || outOfIt || (sample != null && SourceFilled(SourceRoom(item, chests), sample.m_shared.m_maxStackSize)))
 				{
 					going.Add(item);
@@ -85,17 +145,14 @@ namespace VikingVillages
 			List<DeliveryStop> drops = ((going.Count > 0) ? PlanDeliveries(profession, going, chests, pickups) : new List<DeliveryStop>());
 			if (drops.Count == 0)
 			{
-				if (!window)
-				{
-					nextDeliveryLook = Time.time + DeliveryLookInterval;
-				}
 				return(null);
 			}
 			foreach (DeliveryStop drop in drops)
 			{
 				ClaimWork(drop.Chest.m_nview.GetZDO().m_uid);
 			}
-			TestLog.Count("Delivery trips, by why", (window ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full")));
+			string why = (window ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
+			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
 			return(new DeliverJob(this, pickups, drops));
 		}
 
@@ -589,7 +646,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city's Chef, Baker or Brewer delivering food and mead (see FindDeliveryWork) - walking to each chest the
+		/// A city's Chef, Baker or Brewer delivering food and mead (see FindDeliveryWork), or its Maintenance Worker
+		/// delivering for the Chef or Baker (see FindDeliveryHelpWork) - walking to each chest the
 		/// items are kept in and taking what the trip delivers, then to the nearest chest left that it delivers to and
 		/// putting in what that chest gets, and on to the next. What it carries is carried as loot, so what's left when
 		/// the job ends, early or with a chest out of reach, is still put away in a chest that keeps it

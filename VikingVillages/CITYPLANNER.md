@@ -59,7 +59,7 @@ Who lives in each building is left for the orders that need it.
 | Kind | Example | Taken by | Urgent |
 | --- | --- | --- | --- |
 | Make | Bake 20 bread | Chef, Baker or Brewer | While food is low, but never the Brewer's meads |
-| Deliver | Take 40 cloudberries to the households | The item's deliverer | While a household has none |
+| Deliver | Take 40 cloudberries to the households | The item's deliverer, helped by the Maintenance Worker for the Chef or Baker further behind | While a household has none |
 | Fetch | Bring 50 onions from the Farmhouse to the Cookhouse | Chef or Maintenance Worker | Never |
 | Stock | Bring 40 lox meat from the Cookhouse to the Bakery | Maintenance Worker | Never |
 | Farm | Plant 30 spots of the fields | Farmers | While food is low |

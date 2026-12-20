@@ -29,6 +29,16 @@ namespace VikingVillages
 		internal const float Window = 1.5f;
 
 		/// <summary>
+		/// The deliverers the Maintenance Worker delivers for, the cook furthest behind on their orders first (see
+		/// CityWorkOrders.MostBehind)
+		/// </summary>
+		internal static readonly CityProfessions.Profession[] Helped =
+		{
+			CityProfessions.Profession.Chef,
+			CityProfessions.Profession.Baker
+		};
+
+		/// <summary>
 		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName)
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
