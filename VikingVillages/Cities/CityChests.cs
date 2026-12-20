@@ -340,7 +340,7 @@ namespace VikingVillages
 				CityHomes.WeaverName, new[]
 				{
 					All("LinenThread"),
-					new[] { K("CapeLox"), K("CapeLinen"), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
+					new[] { N(CityCrafts.LoxCape, CityCrafts.Target(CityCrafts.LoxCape)), K("CapeLinen"), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
 					All(Cap),
 					All(Cap),
 					All(Cap),

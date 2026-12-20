@@ -179,30 +179,38 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the city wants another of an item a Weaver or Tavernkeeper crafts - its chests of it (see
 		/// CityCrafts.Chests), what the viking carries of it and what the vikings of the taverns and barracks hold of it
-		/// for a celebration (see CityFestiveGear.Lent) hold fewer than it keeps
+		/// for a celebration (see CityFestiveGear.Lent) hold fewer than it keeps - and those chests have room for another
+		/// past what the viking carries, so it never crafts one no chest takes
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>True when it does</returns>
 		private bool CityCraftWanted(string item)
 		{
 			string[] roles = CityCrafts.Chests(item);
+			ItemDrop.ItemData sample = RoomSample(item);
 			int held = 0;
+			int room = 0;
 			foreach (Container chest in UsableChests())
 			{
 				if (System.Array.IndexOf(roles, CityChests.RoleNameOf(chest)) >= 0)
 				{
 					held += CityChests.Held(chest, item);
+					if (sample != null)
+					{
+						room += CityChests.RoomIn(CityChests.KeepsOf(chest), chest, sample);
+					}
 				}
 			}
+			int carriedCount = 0;
 			foreach (ItemDrop.ItemData carried in humanoid.GetInventory().GetAllItems())
 			{
 				if (IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && PrefabNames.Of(carried.m_dropPrefab) == item)
 				{
-					held += carried.m_stack;
+					carriedCount += carried.m_stack;
 				}
 			}
-			held += CityFestiveGear.Lent(village, item);
-			return(held < CityCrafts.Target(item));
+			held += carriedCount + CityFestiveGear.Lent(village, item);
+			return(held < CityCrafts.Target(item) && room - carriedCount >= 1);
 		}
 	}
 }

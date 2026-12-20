@@ -31,6 +31,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the chests an item crafted for the city is kept in hold at least as many as the city keeps, as
+		/// reinforced chests of 24 slots and with the items not stacking, so the crafter never makes one no chest takes.
+		/// Each role is counted once, though every tavern has its own Tankard chests
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		[Theory]
+		[InlineData(CityCrafts.Cap)]
+		[InlineData(CityCrafts.LoxCape)]
+		[InlineData(CityCrafts.Crown)]
+		[InlineData(CityCrafts.Tankard)]
+		[InlineData(CityCrafts.Horn)]
+		public void ChestsHoldTarget(string item)
+		{
+			CityChests.Facts facts = new CityChests.Facts { Prefab = item, MaxStack = 1 };
+			int held = 0;
+			foreach (string role in CityCrafts.Chests(item))
+			{
+				CityChests.Kept[] keeps = CityChests.RoleFrom(role);
+				held += CityChests.Limit(keeps, CityChests.KeptBy(keeps, facts), 24, facts.MaxStack);
+			}
+			Assert.True(held >= CityCrafts.Target(item), item + "'s chests hold " + held + " of the " + CityCrafts.Target(item) + " kept");
+		}
+
+		/// <summary>
 		/// Checks how many of each the city keeps - a cap and a Tankard for every Viking sleeping in the taverns and
 		/// barracks, a lox cape for each of the 7 Adventurers, 2 crowns and a horn
 		/// </summary>
