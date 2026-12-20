@@ -411,6 +411,7 @@ namespace DvergrBuildPieces
 			else
 			{
 				DvergrSkin.Swap(built, planks, null);
+				FarDetail.Keep(built, null);
 			}
 			Piece piece = built.GetComponent<Piece>();
 			piece.m_name = kind.DisplayName;

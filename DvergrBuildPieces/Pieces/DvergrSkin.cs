@@ -19,6 +19,7 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// A renderer that was dressed - its materials and mesh before, or whether it was hidden for a Dvergr model's parts
+		/// - or an LOD group with its levels before (see FarDetail)
 		/// </summary>
 		internal class Swapped
 		{
@@ -27,6 +28,8 @@ namespace DvergrBuildPieces
 			public MeshFilter Filter;
 			public Mesh Mesh;
 			public bool Hidden;
+			public LODGroup Group;
+			public LOD[] Lods;
 		}
 
 		/// <summary>
@@ -75,7 +78,7 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// Dresses the piece it's on - as half of a curved wall when it's one, in the Dvergr model's own parts when it has
 		/// one, cut along the curve when it's a curved floor, in its worn look's wood when it's weathered, or its own parts
-		/// in the Dvergr material
+		/// in the Dvergr material, in full detail far off (see FarDetail)
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
 		/// game's wood</param>
@@ -112,6 +115,7 @@ namespace DvergrBuildPieces
 			else
 			{
 				Swap(gameObject, material, swapped);
+				FarDetail.Keep(gameObject, swapped);
 			}
 			Piece piece = GetComponent<Piece>();
 			if (piece != null)
@@ -175,13 +179,18 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Puts back each renderer dressed - shown again when it was hidden, with its materials and mesh before
+		/// Puts back each renderer dressed - shown again when it was hidden, with its materials and mesh before - and each
+		/// LOD group's levels
 		/// </summary>
 		/// <param name="entries">The renderers dressed, emptied</param>
 		private static void Restore(List<Swapped> entries)
 		{
 			foreach (Swapped entry in entries)
 			{
+				if (entry.Group != null && entry.Lods != null)
+				{
+					entry.Group.SetLODs(entry.Lods);
+				}
 				if (entry.Renderer != null)
 				{
 					if (entry.Hidden)
