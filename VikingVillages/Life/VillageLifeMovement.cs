@@ -1327,6 +1327,11 @@ namespace VikingVillages
 			}
 			bool viaDoor = VikingDoors.Steer(humanoid, target, out Vector3 waypoint, out bool direct);
 			PerfLog.End(PerfLog.LifeGroup, "walk straight: doors", partStart);
+			if (VikingDoors.GivesUpCutOff(humanoid, target, out string loopDoor))
+			{
+				GiveUpCutOff(target, loopDoor);
+				return(true);
+			}
 			mover = MoverFor(direct ? "straight through a door" : (viaDoor ? "path to a door" : "path"));
 			if (direct)
 			{
@@ -1379,6 +1384,27 @@ namespace VikingVillages
 			AskWayWhenHeldUp(waypoint, target);
 			PerfLog.End(PerfLog.LifeGroup, "walk straight: stuck checks", stuckStart);
 			return(stuck);
+		}
+
+		/// <summary>
+		/// Gives up the viking's walk to a spot cut off from where it stands, like one behind a pen's shut gate, once it
+		/// has gone back and forth through a door toward it (see VikingDoors.GivesUpCutOff), the way it gives up a walk
+		/// it gets nowhere on, so its job moves on rather than sending it through the door again
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <param name="door">The door it went back and forth through, for the log</param>
+		private void GiveUpCutOff(Vector3 target, string door)
+		{
+			TestLog.Count("Troubles", "walk given up to a spot cut off from it");
+			TestLog.Count("Walks given up for a spot cut off, by job", ((job != null) ? LogJobName() : "no job"));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Cut off: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") gives up its walk to " + Coords.Of(target, "F1") + ", " + Utils.DistanceXZ(transform.position, target).ToString("F1") + "m off - it went back and forth through " + door + " on its way there, and no path leads there from where it stands, the navmesh around the spot running out within " + PathSearch.CutOffPolygons + " polygons, as behind a shut gate");
+			}
+			ai.StopMoving();
+			moveFailed = true;
+			TestLog.Count("Walks given up, by job", LogJobName());
+			ResetStuck();
 		}
 
 		/// <summary>

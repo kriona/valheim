@@ -459,6 +459,15 @@ namespace VikingVillages
 			public float SkipUntil;
 
 			/// <summary>
+			/// The target it went back and forth through a door toward and found cut off from where it stood (see
+			/// NoteCrossing), the door, and when, in Time.time seconds, or -1 when there's none - its walk there gives up
+			/// (see GivesUpCutOff)
+			/// </summary>
+			public Vector3 CutOffTarget;
+			public Door CutOffDoor;
+			public float CutOffAt = -1f;
+
+			/// <summary>
 			/// For the log of its route's door changing while it's on a ladder run's rungs (see LogLadderRoute) - when a
 			/// "Door route:" line was last written for each door it turned to, by the door's name, and how many times its
 			/// route's door changed there since the last line
@@ -1171,6 +1180,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How soon after a viking's going back and forth through a door toward a target cut off from it is noted (see
+		/// NoteCrossing) its walk there has to look, for the walk to give up on it (see GivesUpCutOff), in seconds - the
+		/// walk looks in the same update, so one noted for another walk, like an envoy's, is let go
+		/// </summary>
+		private const float CutOffNoticed = 1f;
+
+		/// <summary>
+		/// Checks whether a viking's walk to a target gives up on it - the viking has just gone back and forth through a
+		/// door toward it (see NoteCrossing), and it was found cut off from where the viking stood, like a spot behind a
+		/// pen's shut gate - letting go of what was noted either way
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="target">Where its walk is heading</param>
+		/// <param name="door">Set to the door it went back and forth through, for the log, or null</param>
+		/// <returns>True when it gives up</returns>
+		public static bool GivesUpCutOff(Character viking, Vector3 target, out string door)
+		{
+			door = null;
+			if (viking == null || !states.TryGetValue(viking, out VikingState state) || state.CutOffAt < 0f)
+			{
+				return(false);
+			}
+			bool givesUp = (Time.time - state.CutOffAt <= CutOffNoticed && Vector3.Distance(target, state.CutOffTarget) <= LoopTargetMove);
+			door = DoorName(state.CutOffDoor);
+			state.CutOffAt = -1f;
+			state.CutOffDoor = null;
+			return(givesUp);
+		}
+
+		/// <summary>
 		/// Finds who stands in the doorway a viking is waiting at, so it can be asked to make way
 		/// </summary>
 		/// <param name="viking">The viking</param>
@@ -1774,7 +1813,8 @@ namespace VikingVillages
 		/// and forth through a pen's gate, which stands open all the while, or any door standing open, which joins the
 		/// ground the vikings walk on either side of it, its way to that target leaves the door out for LoopWindow (see
 		/// FindRoute), following its path instead. A shut door is never left out, since its path may only lead through it
-		/// once it's open
+		/// once it's open. A target found cut off from where the viking stands then (see PathSearch.CutOffFrom) is noted,
+		/// so its walk there gives up (see GivesUpCutOff)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state, with the door it has just crossed</param>
@@ -1797,6 +1837,14 @@ namespace VikingVillages
 			if (!loop)
 			{
 				return;
+			}
+			// A target cut off from where the viking stands, like a spot behind a pen's shut gate, has no way to it through
+			// any door, so its walk there gives up rather than going on back and forth
+			if (PathSearch.CutOffFrom(viking.transform.position, target))
+			{
+				state.CutOffTarget = target;
+				state.CutOffDoor = state.CrossDoor;
+				state.CutOffAt = Time.time;
 			}
 			bool skip = (info.Gate || AnyWingOpen(state.CrossDoor));
 			if (skip)

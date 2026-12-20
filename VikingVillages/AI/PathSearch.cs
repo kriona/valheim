@@ -136,6 +136,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is cut off from where a humanoid stands - the search back from the point, within
+		/// CutOffPolygons, runs out of navmesh without reaching it, as for a spot behind a pen's shut gate, so no path
+		/// leads there. A point only far, or one behind a gate standing open, isn't, and nor is a point or a spot with no
+		/// navmesh within SnapReach
+		/// </summary>
+		/// <param name="from">Where the humanoid stands</param>
+		/// <param name="to">The point</param>
+		/// <returns>True when it's cut off</returns>
+		public static bool CutOffFrom(Vector3 from, Vector3 to)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			Pathfinding.AgentSettings settings = ((pathfinding != null) ? pathfinding.GetSettings(Pathfinding.AgentType.Humanoid) : null);
+			if (settings == null || !NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, Pathfinding.AgentType.Humanoid) || !NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, Pathfinding.AgentType.Humanoid))
+			{
+				return(false);
+			}
+			return(WayWithin(end, start, settings.m_build.agentTypeID, settings.m_areaMask, CutOffPolygons) == Way.None);
+		}
+
+		/// <summary>
 		/// How many polygons the search for a way to a village's open ground looks through before the spot it starts
 		/// from is taken to be out in the open (see WayOrOpen) - far more than a pen or a house's rooms hold, while a
 		/// search across a city's whole navmesh is cut short
