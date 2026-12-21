@@ -667,7 +667,8 @@ namespace VikingVillages
 		/// PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
-		/// <param name="todayOnly">True to look only at a city's quarter for today, as for working late</param>
+		/// <param name="todayOnly">True to look only at a city's quarter for today, as for working late, the harvest a
+		/// Farm Guard leaves to the Farmers until it works late included (see LeavesHarvestToFarmers)</param>
 		/// <returns>True when it has</returns>
 		private bool FarmWorkHere(out string missing, bool todayOnly = false)
 		{
@@ -677,7 +678,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (FindHarvest(look) != null)
+			if (FindHarvest(look, -1, todayOnly) != null)
 			{
 				return(true);
 			}
@@ -693,7 +694,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether one of some spots of the fields with nothing growing is one the viking can plant - not one it
-		/// leaves to others or the Harvest Festival leaves, and one it has or the chests hold what it's planted with
+		/// leaves to others or the Harvest Festival leaves, nor one too far from the Farmers it guards (see
+		/// NearGuarded), and one it has or the chests hold what it's planted with
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="spots">The spots</param>
@@ -706,10 +708,11 @@ namespace VikingVillages
 		private bool PlantableSpot(FieldLook look, List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, bool> available, ref string missing)
 		{
 			System.Func<string, bool> canGet = (string item) => CarriedCraft(item) > 0 || ChestWithCraft(item) != null;
+			List<Vector3> guarded = GuardedPoints();
 			foreach (FarmPlots.Spot spot in spots)
 			{
 				string cost = PlantCost(spot, out int _);
-				if (cost == null || LeavesSpot(spot, flaxOnly) || FestivalLeaves(spot.Position))
+				if (cost == null || LeavesSpot(spot, flaxOnly) || FestivalLeaves(spot.Position) || !NearGuarded(spot.Position, guarded))
 				{
 					continue;
 				}
@@ -970,22 +973,25 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
-		/// city, the Farmers harvest, the Weaver its flax, and one who took up Farmer for the day only once the Farmers'
-		/// work time is half over (see LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields) -
-		/// on the Harvest Festival's morning only its onions and barley (see FestivalLeaves)
+		/// city, the Farmers harvest, the Weaver its flax, a Farm Guard while it works late, near the Farmers it guards
+		/// (see NearGuarded), and one who took up Farmer for the day only once the Farmers' work time is half over (see
+		/// LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields) - on the Harvest Festival's
+		/// morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
 		/// <param name="farm">The only city farm it harvests on (see HomeFarm), or -1 for any</param>
+		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(FieldLook look, int farm = -1)
+		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false)
 		{
-			HarvestRules rules = RulesForHarvest(look);
+			HarvestRules rules = RulesForHarvest(look, asLate);
 			if (rules == null)
 			{
 				return(null);
 			}
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
+			List<Vector3> guarded = GuardedPoints();
 			foreach (Pickable pickable in LoadedPickables())
 			{
 				if (pickable == null || pickable.m_nview == null)
@@ -993,7 +999,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Vector3.Distance(pickable.m_nview.transform.position, transform.position);
-				if (distance >= nearestDistance || !OnFarm(pickable.transform.position, farm) || !Harvests(rules, pickable, out ItemDrop.ItemData _))
+				if (distance >= nearestDistance || !OnFarm(pickable.transform.position, farm) || !NearGuarded(pickable.transform.position, guarded) || !Harvests(rules, pickable, out ItemDrop.ItemData _))
 				{
 					continue;
 				}
@@ -1021,12 +1027,13 @@ namespace VikingVillages
 		/// Works out what decides whether the viking harvests something in the village's fields now (see Harvests)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
+		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
 		/// <returns>The rules, or null when it harvests nothing - the fields have nothing to work, or it leaves the harvest
 		/// to its city's Farmers (see LeavesHarvestToFarmers)</returns>
-		private HarvestRules RulesForHarvest(FieldLook look)
+		private HarvestRules RulesForHarvest(FieldLook look, bool asLate = false)
 		{
 			bool city = village.IsCity();
-			if (!look.Any || (city && LeavesHarvestToFarmers()))
+			if (!look.Any || (city && LeavesHarvestToFarmers(asLate)))
 			{
 				return(null);
 			}
@@ -1035,17 +1042,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking leaves the harvest, which raises the Farming skill, to its city's Farmers - a Farm
-		/// Guard always, and one who took up Farmer for the day until the Farmers' work time is half over (see
-		/// CitySchedule.WorkHalfOver), so the Farmers get the harvest first - but not one helping with the Harvest
-		/// Festival's morning (see FestivalCropsOnly)
+		/// Guard until it works late, harvesting with the spare scythe beside the Farmers then, and one who took up Farmer
+		/// for the day until the Farmers' work time is half over (see CitySchedule.WorkHalfOver), so the Farmers get the
+		/// harvest first - but not one helping with the Harvest Festival's morning (see FestivalCropsOnly)
 		/// </summary>
+		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
 		/// <returns>True when it does</returns>
-		private bool LeavesHarvestToFarmers()
+		private bool LeavesHarvestToFarmers(bool asLate = false)
 		{
 			CityProfessions.Profession own = CityProfessions.Of(nview.GetZDO());
 			if (own == CityProfessions.Profession.FarmGuard)
 			{
-				return(true);
+				return(!asLate && !workingLate);
 			}
 			if (own == CityProfessions.Profession.Farmer || own == CityProfessions.Profession.Weaver || FestivalCropsOnly() || EnvMan.instance == null)
 			{
@@ -1752,8 +1760,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Picks the nearest of some spots with nothing growing that it has or can get what to plant it with, claiming it
-			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to. A spot seen
-			/// with something growing only needs tilling, which takes nothing
+			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to or too far from
+			/// the Farmers it guards (see NearGuarded). A spot seen with something growing only needs tilling, which takes
+			/// nothing
 			/// </summary>
 			/// <param name="look">What was seen of the village's fields</param>
 			/// <param name="spots">The spots</param>
@@ -1765,12 +1774,13 @@ namespace VikingVillages
 			{
 				float nearest = float.MaxValue;
 				System.Func<string, bool> hasToPlant = HasToPlant;
+				List<Vector3> guarded = life.GuardedPoints();
 				foreach (FarmPlots.Spot spot in spots)
 				{
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || (!look.Untilled.Contains(key) && !CanPlantWith(cost, available, hasToPlant)))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || !NearGuarded(spot.Position, guarded) || (!look.Untilled.Contains(key) && !CanPlantWith(cost, available, hasToPlant)))
 					{
 						continue;
 					}

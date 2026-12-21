@@ -37,7 +37,8 @@ namespace VikingVillages
 		/// enough of them (see LeavesToOthers) or one it let go (see LetsGoOf), and one that throws vikings far (see
 		/// Flings) unless it has a bow (see GoesAfterHolder), which it then shoots (see clearingWayAt). One already
 		/// fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on this client are seen, and the
-		/// quests only of a city this client runs
+		/// quests only of a city this client runs. A Farm Guard working late goes after an enemy near the Farmers it
+		/// guards (see GuardedFarmersThreats) ahead of the rest
 		/// </summary>
 		private void UpdateClearWay()
 		{
@@ -48,7 +49,8 @@ namespace VikingVillages
 			nextClearWayCheck = Time.time + ClearWayInterval;
 			List<Character> farmersHeld = FarmersHeldBy();
 			List<Character> questsHeld = QuestHold.HeldBy(village);
-			if (farmersHeld.Count == 0 && questsHeld.Count == 0)
+			List<Character> guardedThreats = GuardedFarmersThreats();
+			if (farmersHeld.Count == 0 && questsHeld.Count == 0 && guardedThreats.Count == 0)
 			{
 				return;
 			}
@@ -65,12 +67,19 @@ namespace VikingVillages
 			Character enemy = null;
 			float nearestDistance = float.MaxValue;
 			bool forFarmers = false;
-			if (ClearsFarmersWay(helper || farmGuard, adventurer || waiting, leaving, defends))
+			// A Farm Guard working late goes after what comes near the Farmers it guards ahead of anything else
+			bool forGuarded = false;
+			if (guardedThreats.Count > 0)
+			{
+				enemy = NearestHolder(guardedThreats, archer, null, ref nearestDistance);
+				forGuarded = (enemy != null);
+			}
+			if (!forGuarded && ClearsFarmersWay(helper || farmGuard, adventurer || waiting, leaving, defends))
 			{
 				enemy = NearestHolder(farmersHeld, archer, null, ref nearestDistance);
 				forFarmers = (enemy != null);
 			}
-			if (ClearsQuestsWay(adventurer || waiting, leaving, defends))
+			if (!forGuarded && ClearsQuestsWay(adventurer || waiting, leaving, defends))
 			{
 				Character questEnemy = NearestHolder(questsHeld, archer, enemy, ref nearestDistance);
 				if (questEnemy != enemy)
@@ -86,11 +95,12 @@ namespace VikingVillages
 			grudge = enemy;
 			grudgeUntil = Time.time + GrudgeTime;
 			clearingWayAt = enemy;
-			Interrupt(forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests");
+			Interrupt(forGuarded ? "guarding the Farmers working late" : (forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests"));
 			Engage(enemy);
 			string who = (farmGuard ? "a Farm Guard" : (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out")));
-			Plugin.Log.LogInfo("City: " + LogName() + ", " + who + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which " + (forFarmers ? "keeps the Farmers in" : "holds back the city's quests") + (Flings(enemy) ? ", with its bow" : ""));
-			TestLog.Count("City", (farmGuard ? "Farm Guard" : (helper ? "Farmer for the day" : (adventurer ? "Adventurer" : "Viking picked for a quest"))) + " went after an enemy " + (forFarmers ? "keeping the Farmers in" : "holding back the quests"));
+			string why = (forGuarded ? "comes near the Farmers it guards working late" : (forFarmers ? "keeps the Farmers in" : "holds back the city's quests"));
+			Plugin.Log.LogInfo("City: " + LogName() + ", " + who + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which " + why + (Flings(enemy) ? ", with its bow" : ""));
+			TestLog.Count("City", (farmGuard ? "Farm Guard" : (helper ? "Farmer for the day" : (adventurer ? "Adventurer" : "Viking picked for a quest"))) + " went after an enemy " + (forGuarded ? "near the Farmers it guards working late" : (forFarmers ? "keeping the Farmers in" : "holding back the quests")));
 		}
 
 		/// <summary>

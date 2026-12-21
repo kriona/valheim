@@ -293,6 +293,12 @@ namespace VikingVillages
 			{
 				return(work);
 			}
+			// A Farm Guard working late with no work in the fields near the Farmers it guards keeps guard by them
+			Job guardFarmers = FindGuardEscort();
+			if (guardFarmers != null)
+			{
+				return(guardFarmers);
+			}
 			// Working late after dark with nothing to do just now, it waits where it is for more rather than strolling
 			// about, until it stops working late (see LateActivity)
 			if (workingLate && (IsNight() || IsDusk()))

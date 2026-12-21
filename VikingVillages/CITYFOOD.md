@@ -88,7 +88,7 @@ Carried items and items on the ground are never in them.
 | Who | Harvest | Plant | Slaughter | Windmills | Hours |
 | --- | --- | --- | --- | --- | --- |
 | Farmer (NPC) | Yes, first | Yes | Yes | Fills them | 6:00-17:00, and late until done |
-| Farm Guard (PC) | No | Yes | Yes | No | 7:00-17:00, waking up to 30 minutes late, and late until the planting is done |
+| Farm Guard (PC) | Only working late | Yes | Yes | No | 7:00-17:00, waking up to 30 minutes late, and late while their farm's Farmers are |
 | Weaver | Flax only | Flax only | No | No | Its own |
 | Took up Farmer for the day | From 11:30 | Yes | Yes | Fills them | Its own work time |
 
@@ -136,7 +136,7 @@ A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaught
 
 ### Working Late
 
-Farmers and Farm Guards work late (`CityLateWork.WorksLate`, `Cities\CityLateWork.cs:40`). They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`LateActivity`, `Life\VillageLifeCityLate.cs:36-77`). A Farm Guard never harvests, so it works late only for the planting. A gate guard goes out with each Farmer at night, but not with a Farm Guard.
+Farmers and Farm Guards work late (`CityLateWork.WorksLate`, `Cities\CityLateWork.cs:95`). They do so when today's quarter still has work at 17:00, until it's done or 5:00 (`LateActivity`, `Life\VillageLifeCityLate.cs:54-106`). A Farm Guard works late while a Farmer of its home farm does, or with none left, while the plots have work (`CityLateWork.GuardStartsLate` and `GuardKeepsLate`). Working late, it harvests with the spare scythe and plants within 15m of those Farmers outside the walls (`GuardedPoints`), keeps by them with an `EscortJob` when there's nothing that near, and goes after any enemy within 30m of them ahead of the fields (`GuardedFarmersThreats`), not running in while one is outside. A gate guard goes out with each Farmer at night, but not with a Farm Guard.
 
 The Chef and Baker work late while the city's food is low or very low and the city has a Make order open for them, so their chests have room (`CityLateWork.KitchenWorkLeft`, see [CITYPLANNER.md](CITYPLANNER.md#work-orders)). They need to have cooked, made a meal or fueled the oven in the last 90s. Working late, they only cook, make meals and fuel the ovens (`LateChore`), through dusk and night. The Baker leaves the windmills for the day. They stop once the food is back to enough, their chests are full, or after 90s with none of that work.
 

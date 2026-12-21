@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's gate guards going out at night with a Farmer working late (see CityLateWork) - a guard of the gate
-	/// nearest the Farmer keeps guard by them, weapons drawn, until they're back in or done
+	/// nearest the Farmer keeps guard by them, weapons drawn, until they're back in or done. A Farm Guard working late
+	/// keeps by them too when it has no work in the fields near them (see FindGuardEscort)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -45,7 +46,7 @@ namespace VikingVillages
 			List<Character> farmers = village.Vikings().FindAll((Character other) =>
 			{
 				ZDO zdo = ((other != null && other.m_nview != null && other.m_nview.IsValid()) ? other.m_nview.GetZDO() : null);
-				// A Farm Guard working late guards itself
+				// A Farm Guard working late guards itself, keeping by the Farmers (see FindGuardEscort)
 				if (zdo == null || other.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || CityProfessions.Of(zdo) != CityProfessions.Profession.Farmer)
 				{
 					return(false);
@@ -75,12 +76,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeping guard by a Farmer working late outside the walls at night
+		/// Keeping guard by a Farmer working late outside the walls - a gate guard at night, and a Farm Guard working late
+		/// beside them (see FindGuardEscort)
 		/// </summary>
 		private class EscortJob : Job
 		{
 			private readonly Character farmer;
 			private readonly float side;
+			private readonly float stint;
 			private float nextLook;
 
 			/// <summary>
@@ -89,10 +92,12 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="watched">The Farmer</param>
 			/// <param name="place">The guard's place at its gate, 0 or 1, which side of the Farmer it keeps to</param>
-			public EscortJob(VillageLife owner, Character watched, int place) : base(owner)
+			/// <param name="length">How long it keeps guard before it looks again, in seconds</param>
+			public EscortJob(VillageLife owner, Character watched, int place, float length = WatchStint) : base(owner)
 			{
 				farmer = watched;
 				side = ((place == 0) ? 90f : -90f);
+				stint = length;
 			}
 
 			/// <summary>
@@ -103,19 +108,19 @@ namespace VikingVillages
 			{
 				string who = ((farmer != null) ? farmer.GetHoverName() : "nobody");
 				float off = ((farmer != null) ? Utils.DistanceXZ(life.transform.position, farmer.transform.position) : 0f);
-				return("Watch, guarding " + who + " working late, " + off.ToString("F1") + "m off");
+				return((life.workingLate ? "Working late, guarding " : "Watch, guarding ") + who + " working late, " + off.ToString("F1") + "m off");
 			}
 
 			/// <summary>
 			/// Keeps to its side of the Farmer, running to catch up when they're far off, and looks out away from them -
-			/// until day comes, its watch or stint is over, or the Farmer is back in or done
+			/// until day comes for a gate guard, its watch, work or stint is over, or the Farmer is back in or done
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done</returns>
 			public override bool Tick(float dt)
 			{
 				ZDO zdo = ((farmer != null && farmer.m_nview != null && farmer.m_nview.IsValid()) ? farmer.m_nview.GetZDO() : null);
-				if (zdo == null || farmer.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || !IsNight() || life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= WatchStint)
+				if (zdo == null || farmer.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || (!IsNight() && !life.workingLate) || life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= stint)
 				{
 					return(true);
 				}

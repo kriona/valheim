@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -25,6 +26,11 @@ namespace VikingVillages
 		/// start again until its schedule has it waking up or at work (see CityLateWork.StopEnds)
 		/// </summary>
 		private bool lateStoppedTonight;
+
+		/// <summary>
+		/// The Farmers a Farm Guard working late last wrote it works beside (see LogGuardBeside), or "" for none yet
+		/// </summary>
+		private string guardBeside = "";
 
 		/// <summary>
 		/// When a city's cook was last seen at its kitchen's work, in Time.time seconds (see CityLateWork.KitchenWorkLeft)
@@ -65,6 +71,7 @@ namespace VikingVillages
 					}
 					else
 					{
+						LogGuardBeside();
 						EatWhileLate();
 					}
 				}
@@ -91,9 +98,38 @@ namespace VikingVillages
 			SetWorkingLate(true);
 			lateSince = ((ZNet.instance != null) ? ZNet.instance.GetTimeSeconds() : -1.0);
 			nextLateCheck = Time.time + CityLateWork.CheckInterval;
+			guardBeside = "";
 			Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
 			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
+			LogGuardBeside();
 			return(CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Writes a Farm Guard working late working beside the Farmers of its farm working late (see LateFarmersOfFarm),
+		/// whenever they're others than it last wrote, and counts each time it works late beside them
+		/// </summary>
+		private void LogGuardBeside()
+		{
+			if (CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.FarmGuard)
+			{
+				return;
+			}
+			List<Character> farmers = LateFarmersOfFarm(HomeFarm(), out int _);
+			string beside = string.Join(" and ", farmers.ConvertAll((Character farmer) => TestLog.Name(farmer.m_nview.GetZDO())));
+			if (farmers.Count == 0 || beside == guardBeside)
+			{
+				return;
+			}
+			if (guardBeside.Length == 0)
+			{
+				TestLog.Count("Farm Guards working late beside the Farmers of their farm, by how many Farmers", farmers.Count.ToString());
+			}
+			guardBeside = beside;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " works late beside the " + ((farmers.Count == 1) ? "Farmer " : "Farmers ") + beside);
+			}
 		}
 
 		/// <summary>
@@ -124,8 +160,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking still has the work it works late for - a cook its kitchen's work while the city
-		/// is low on food (see CityLateWork.KitchenWorkLeft), and a Farmer or Farm Guard today's quarter of the fields
-		/// (see PlantsAnyQuarter)
+		/// is low on food (see CityLateWork.KitchenWorkLeft), a Farmer today's quarter of the fields (see
+		/// PlantsAnyQuarter), and a Farm Guard the Farmers of its farm working late, or else that quarter (see
+		/// CityLateWork.GuardStartsLate and GuardKeepsLate)
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <returns>True when it has</returns>
@@ -135,6 +172,13 @@ namespace VikingVillages
 			{
 				bool makeOpen = CityWorkOrders.Open(CityWorkOrders.Of(village), profession, CityWorkOrders.Kind.Make);
 				return(CityLateWork.KitchenWorkLeft(CityFood.Of(village), makeOpen, Time.time - kitchenWorkAt, AtKitchenWork()));
+			}
+			if (profession == CityProfessions.Profession.FarmGuard)
+			{
+				bool farmersLate = (LateFarmersOfFarm(HomeFarm(), out int farmers).Count > 0);
+				// Its own work counts only where the Farmers' doesn't decide it
+				bool ownWork = ((workingLate ? (farmers == 0) : !farmersLate) && FarmWorkHere(out string _, true));
+				return(workingLate ? CityLateWork.GuardKeepsLate(farmers, farmersLate, ownWork) : CityLateWork.GuardStartsLate(farmersLate, ownWork));
 			}
 			return(FarmWorkHere(out string _, true));
 		}

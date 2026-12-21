@@ -366,8 +366,8 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
 PC. Sleeps in the barracks, or their spouse's house.
 
 - Keeps the Farmers' schedule
-- Leaves the work that uses the Farming skill (harvesting) to the Farmers, and does the work that doesn't (planting, slaughtering)
-- ✅Works late until the day's planting is done, like a Farmer, but with no gate guard going out with them (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- Leaves the work that uses the Farming skill (harvesting) to the Farmers, and does the work that doesn't (planting, slaughtering), until they work late
+- ✅Works late while a Farmer of their farm does, with no gate guard going out with them. Working late, they guard those Farmers: they harvest with the spare scythe and plant near them, and go after any enemy near them ahead of the fields (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅Tends the fields in their work time ahead of putting away loot and their other chores, leaving the loot lying about to others, as the Farmers do
 - ✅Works their home farm first, with seeds from its own Farmhouse, one Farm Guard to each farm, and goes over to the other farm only once theirs has nothing left to plant (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅In their work time, goes after an enemy keeping a Farmer waiting at the gate (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)

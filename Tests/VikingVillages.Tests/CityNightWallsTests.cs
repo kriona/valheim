@@ -29,20 +29,22 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking outside the walls at night runs in once it's after an enemy or was just hurt, and not
-		/// otherwise, nor once it's inside or it's day
+		/// otherwise, nor once it's inside or it's day, nor while it's a Farm Guard guarding a Farmer outside
 		/// </summary>
 		/// <param name="shutOut">Whether it's outside the walls at night</param>
 		/// <param name="hasTarget">Whether it's after an enemy</param>
 		/// <param name="sinceHurt">Seconds since it was last hurt</param>
+		/// <param name="guarding">Whether it's a Farm Guard guarding a Farmer outside</param>
 		/// <param name="expected">True when it runs in</param>
 		[Theory]
-		[InlineData(true, true, 100f, true)]
-		[InlineData(true, false, 1f, true)]
-		[InlineData(true, false, 100f, false)]
-		[InlineData(false, true, 1f, false)]
-		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool expected)
+		[InlineData(true, true, 100f, false, true)]
+		[InlineData(true, false, 1f, false, true)]
+		[InlineData(true, false, 100f, false, false)]
+		[InlineData(false, true, 1f, false, false)]
+		[InlineData(true, true, 1f, true, false)]
+		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt));
+			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt, guarding));
 		}
 
 		/// <summary>

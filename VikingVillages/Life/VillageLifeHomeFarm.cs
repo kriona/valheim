@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -38,6 +39,152 @@ namespace VikingVillages
 				return(-1);
 			}
 			return(CityGateWait.FarmerGate(ProfessionRank(profession), Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length)));
+		}
+
+		/// <summary>
+		/// Lists the city's Farmers loaded here whose home farm is a farm (see HomeFarm) and who are working late, in the
+		/// order HomeFarm gives them their farms
+		/// </summary>
+		/// <param name="farm">The farm's index</param>
+		/// <param name="farmers">Set to how many Farmers loaded here have it as their home farm</param>
+		/// <returns>Those of them working late</returns>
+		private List<Character> LateFarmersOfFarm(int farm, out int farmers)
+		{
+			farmers = 0;
+			List<Character> late = new List<Character>();
+			CityPlan plan = ((village != null && village.IsCity()) ? CityBuilder.PlanOf(village.Zdo) : null);
+			if (farm < 0 || plan == null)
+			{
+				return(late);
+			}
+			int farms = Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length);
+			List<Character> all = village.Vikings().FindAll((Character other) => other != null && other.m_nview != null && other.m_nview.IsValid() && !other.IsDead() && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Farmer);
+			all.Sort(CompareByZDO);
+			for (int i = 0; i < all.Count; i++)
+			{
+				if (CityGateWait.FarmerGate(i, farms) != farm)
+				{
+					continue;
+				}
+				farmers++;
+				if (all[i].m_nview.GetZDO().GetBool(CityLateWork.WorkingLateKey))
+				{
+					late.Add(all[i]);
+				}
+			}
+			return(late);
+		}
+
+		/// <summary>
+		/// Finds the Farmers a city's Farm Guard working late guards - those of its home farm working late outside the
+		/// city's walls
+		/// </summary>
+		/// <returns>The Farmers, none for any other viking or one not working late</returns>
+		private List<Character> GuardedFarmers()
+		{
+			List<Character> guarded = new List<Character>();
+			if (!workingLate || village == null || !village.IsCity() || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.FarmGuard)
+			{
+				return(guarded);
+			}
+			foreach (Character farmer in LateFarmersOfFarm(HomeFarm(), out int _))
+			{
+				if (!CityBounds.Inside(village, farmer.transform.position))
+				{
+					guarded.Add(farmer);
+				}
+			}
+			return(guarded);
+		}
+
+		/// <summary>
+		/// Where the Farmers a Farm Guard working late guards stood, and the frame it was found on (see GuardedPoints)
+		/// </summary>
+		private List<Vector3> guardedPoints = new List<Vector3>();
+		private int guardedPointsFrame = -1;
+
+		/// <summary>
+		/// Finds where the Farmers a Farm Guard working late guards stand (see GuardedFarmers), so its work in the fields
+		/// keeps within CityLateWork.GuardWorkReach of them - once a frame, since every enemy it looks at asks
+		/// </summary>
+		/// <returns>Where they stand, none when it guards none - not to be changed</returns>
+		private List<Vector3> GuardedPoints()
+		{
+			if (guardedPointsFrame != Time.frameCount)
+			{
+				guardedPointsFrame = Time.frameCount;
+				guardedPoints = GuardedFarmers().ConvertAll((Character farmer) => farmer.transform.position);
+			}
+			return(guardedPoints);
+		}
+
+		/// <summary>
+		/// Checks whether a spot of the fields is near enough the Farmers a Farm Guard working late guards for it to work
+		/// there (see CityLateWork.GuardWorkReach) - any spot when it guards none
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <param name="guarded">Where the Farmers it guards stand (see GuardedPoints)</param>
+		/// <returns>True when it is</returns>
+		private static bool NearGuarded(Vector3 point, List<Vector3> guarded)
+		{
+			return(guarded.Count == 0 || CityLateWork.NearAny(point, guarded, CityLateWork.GuardWorkReach));
+		}
+
+		/// <summary>
+		/// Checks whether a point is near enough the Farmers a Farm Guard working late guards for it to fight there (see
+		/// CityLateWork.GuardFightReach)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is, never for a viking guarding none</returns>
+		private bool NearGuardedFight(Vector3 point)
+		{
+			return(workingLate && CityLateWork.NearAny(point, GuardedPoints(), CityLateWork.GuardFightReach));
+		}
+
+		/// <summary>
+		/// Finds the enemies a Farm Guard working late would fight (see WouldFight) within CityLateWork.GuardFightReach of
+		/// the Farmers it guards, for it to go after ahead of its work in the fields (see UpdateClearWay)
+		/// </summary>
+		/// <returns>The enemies, none when it guards no Farmer</returns>
+		private List<Character> GuardedFarmersThreats()
+		{
+			List<Character> enemies = new List<Character>();
+			List<Vector3> guarded = GuardedPoints();
+			if (guarded.Count == 0)
+			{
+				return(enemies);
+			}
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character == humanoid || !CityLateWork.NearAny(character.transform.position, guarded, CityLateWork.GuardFightReach) || !WouldFight(character, false))
+				{
+					continue;
+				}
+				enemies.Add(character);
+			}
+			return(enemies);
+		}
+
+		/// <summary>
+		/// Finds a guard by the nearest Farmer a Farm Guard working late guards, for when it has no work in the fields near
+		/// them - for FarmCheckInterval, so it looks for work again as they move on
+		/// </summary>
+		/// <returns>The job, or null when it guards no Farmer</returns>
+		private Job FindGuardEscort()
+		{
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character farmer in GuardedFarmers())
+			{
+				float distance = Utils.DistanceXZ(farmer.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = farmer;
+					nearestDistance = distance;
+				}
+			}
+			// A gate's first guard going out with a Farmer keeps to place 0's side, so the Farm Guard keeps to the other
+			return((nearest != null) ? new EscortJob(this, nearest, 1, FarmCheckInterval) : null);
 		}
 
 		/// <summary>

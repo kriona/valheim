@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -117,6 +119,36 @@ namespace VikingVillages.Tests
 			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Free, 0.5f));
 			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.FarmGuard, true, CitySchedule.Activity.Work, 0.5f));
 			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Brewer, false, CitySchedule.Activity.Work, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that a Farm Guard starts working late while the Farmers of its farm do or its plots are left, so it
+		/// starts even before they do, and keeps at it only while they do - or with no Farmer left, while its plots are
+		/// </summary>
+		[Fact]
+		public void FarmGuardWorksLateWithItsFarmers()
+		{
+			Assert.True(CityLateWork.GuardStartsLate(true, false));
+			Assert.True(CityLateWork.GuardStartsLate(false, true));
+			Assert.False(CityLateWork.GuardStartsLate(false, false));
+			Assert.True(CityLateWork.GuardKeepsLate(2, true, false));
+			Assert.False(CityLateWork.GuardKeepsLate(2, false, true));
+			Assert.True(CityLateWork.GuardKeepsLate(0, false, true));
+			Assert.False(CityLateWork.GuardKeepsLate(0, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a point counts as near others within the reach, seen from above, and never with none to be near
+		/// </summary>
+		[Fact]
+		public void FindsPointsNearOthers()
+		{
+			List<Vector3> farmers = new List<Vector3> { new Vector3(0f, 0f, 0f), new Vector3(40f, 0f, 0f) };
+			Assert.True(CityLateWork.NearAny(new Vector3(10f, 20f, 0f), farmers, CityLateWork.GuardWorkReach));
+			Assert.True(CityLateWork.NearAny(new Vector3(52f, 0f, 0f), farmers, CityLateWork.GuardWorkReach));
+			Assert.False(CityLateWork.NearAny(new Vector3(20f, 0f, 0f), farmers, CityLateWork.GuardWorkReach));
+			Assert.True(CityLateWork.NearAny(new Vector3(20f, 0f, 0f), farmers, CityLateWork.GuardFightReach));
+			Assert.False(CityLateWork.NearAny(Vector3.zero, new List<Vector3>(), CityLateWork.GuardFightReach));
 		}
 	}
 }

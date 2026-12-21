@@ -69,13 +69,14 @@ namespace VikingVillages
 					}
 				}
 			}
-			// Outside its city's walls at night it runs in rather than fight there, and stops once it's clear of the gateway
+			// Outside its city's walls at night it runs in rather than fight there, and stops once it's clear of the gateway -
+			// all but a Farm Guard working late guarding a Farmer still outside
 			bool shutOut = ShutOutAtNight();
 			if (fleeing && fleeReason == FleeReason.Night && !shutOut && RanInFarEnough())
 			{
 				RanInAtNight();
 			}
-			else if (!fleeing && RunsInAtNight(shutOut, target != null, ai.m_timeSinceHurt))
+			else if (!fleeing && RunsInAtNight(shutOut, target != null, ai.m_timeSinceHurt, (shutOut && GuardedFarmers().Count > 0)))
 			{
 				Flee(FleeReason.Night);
 			}

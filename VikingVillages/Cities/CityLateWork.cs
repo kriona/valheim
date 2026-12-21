@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -5,7 +8,8 @@ namespace VikingVillages
 	/// cook while the city is low on food (see CITIES.md's Farmer and Chef) - one whose work time ends with work left
 	/// keeps at work, skipping free time, the tavern and sleep, until it's done. At night the gates open for them only
 	/// as they pass through, as for any viking (see CityGates.PassingKey), and a guard of the gate nearest a Farmer goes
-	/// out and keeps guard by them until they're back in - a Farm Guard guards itself
+	/// out and keeps guard by them until they're back in. A Farm Guard works late while the Farmers of its farm do,
+	/// keeping near them and fighting what comes near them (see GuardKeepsLate)
 	/// </summary>
 	internal static class CityLateWork
 	{
@@ -30,6 +34,57 @@ namespace VikingVillages
 		/// hours (see Hurries)
 		/// </summary>
 		internal const float HurryHours = 1f;
+
+		/// <summary>
+		/// How near a Farmer it guards a Farm Guard working late keeps its work in the fields, and how near one an enemy
+		/// it goes after is, in meters
+		/// </summary>
+		internal const float GuardWorkReach = 15f;
+		internal const float GuardFightReach = 30f;
+
+		/// <summary>
+		/// Checks whether a Farm Guard starts working late as its work time ends - while any Farmer of its farm works late,
+		/// or its farm's plots are left to harvest or plant, since the Farmers may not have started yet
+		/// </summary>
+		/// <param name="farmersLate">Whether any Farmer of its farm works late</param>
+		/// <param name="workLeft">Whether today's quarter of the fields has work left, the harvest included</param>
+		/// <returns>True when it does</returns>
+		internal static bool GuardStartsLate(bool farmersLate, bool workLeft)
+		{
+			return(farmersLate || workLeft);
+		}
+
+		/// <summary>
+		/// Checks whether a Farm Guard working late keeps at it - while any Farmer of its farm works late, or with no
+		/// Farmer of its farm left, while its own work in the fields isn't done
+		/// </summary>
+		/// <param name="farmers">How many Farmers its farm has</param>
+		/// <param name="farmersLate">Whether any of them works late</param>
+		/// <param name="workLeft">Whether today's quarter of the fields has work left, the harvest included</param>
+		/// <returns>True when it does</returns>
+		internal static bool GuardKeepsLate(int farmers, bool farmersLate, bool workLeft)
+		{
+			return((farmers > 0) ? farmersLate : workLeft);
+		}
+
+		/// <summary>
+		/// Checks whether a point is within a reach of any of some others, seen from above
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="others">The others</param>
+		/// <param name="reach">How far counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearAny(Vector3 point, List<Vector3> others, float reach)
+		{
+			foreach (Vector3 other in others)
+			{
+				if (new Vector2(point.x - other.x, point.z - other.z).sqrMagnitude <= reach * reach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
 
 		/// <summary>
 		/// Checks whether a viking of a profession works late when its work isn't done - a Farmer or a Farm Guard with
