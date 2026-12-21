@@ -63,7 +63,8 @@ namespace VikingVillages
 			new FieldSize { Crop = "Onion", Columns = 19, Rows = 20 },
 			new FieldSize { Crop = "Onion", Columns = 20, Rows = 20 },
 			new FieldSize { Crop = "Onion", Columns = 20, Rows = 20 },
-			new FieldSize { Crop = "Barley", Columns = 18, Rows = 19 },
+			new FieldSize { Crop = "Barley", Columns = 19, Rows = 19 },
+			new FieldSize { Crop = "Barley", Columns = 19, Rows = 19 },
 			new FieldSize { Crop = "Flax", Columns = 5, Rows = 10 }
 		};
 

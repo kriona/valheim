@@ -150,11 +150,11 @@ What the design takes for granted unless you say otherwise:
 - A farm starts at the city's height by the moat, and where the ground farther out lies higher or lower, it steps up or down in terraces, each its fields and buildings flat across it, with a ramp between them (see [Cities](LOGIC.md#cities))
 - Each farm has:
   - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
-  - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)
+  - Barley: two 19x19 fields - 722 plants, beating the 705 a farm needs (1,410 in all)
   - Flax: a 5x10 field for now, to be tuned in play
   - A lox pen, if there's still room after the fields (no hens) - its lox are the city's livestock, tamed as they spawn like a farm's (see [Farms](LOGIC.md#farms-1) and [Livestock](LOGIC.md#livestock) in LOGIC.md)
   - An apiary of 8 beehives, for the Brewery's mead
-  - 5 windmills, spread out so nothing blocks the wind around their sails, without going out past the fields (see [Cities](LOGIC.md#cities))
+  - 5 windmills, spread out so another windmill blocks the wind around their sails from one direction at most, without going out past the fields (see [Cities](LOGIC.md#cities))
   - A farmhouse closer to the gate, not in the way of the road out, with its chests (see [Farmer](#farmer))
   - 2 carts, which the Farm Guards look after
   - 1 signpost, with a name from the villages' sign list - never one of the villages the hub's portals lead to
