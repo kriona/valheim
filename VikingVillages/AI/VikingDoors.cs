@@ -2140,8 +2140,9 @@ namespace VikingVillages
 		/// so a viking in that room leaves it, and one outside doesn't go in. The same way, it leaves out a room it
 		/// stands over on an upper floor that the room's floor has no way up to (see NoWayDown), as for a viking on a
 		/// tower's top, which walks off it along the walls the way its path goes, and a door out of its room whose walk
-		/// on from past the door leads back in through its doorway (see PathBackIn), so it leaves the room the way its
-		/// path goes rather than crossing back and forth, and an open door its own path leaves the room without going
+		/// on from past the door leads back in through its doorway, or for a target it finds no path to, like a chest
+		/// behind a farmhouse's shut door, whose walk on to the open ground does (see PathBackIn), so it leaves the room
+		/// the way its path goes rather than crossing back and forth, and an open door its own path leaves the room without going
 		/// through (see PathLeavesAnotherWay), as from the room under a barracks' bunks, whose passage under the stairs
 		/// leads to their foot. Nor does it leave through a gate into a pen its target isn't in (see GoesIntoPen), as for
 		/// a viking upstairs or on the landing below heading down past the gate onto a balcony.
@@ -2421,7 +2422,8 @@ namespace VikingVillages
 		/// door it went back and forth through on its way to the same target (see NoteCrossing), only while it's a gate or
 		/// stands open, joining the ground either side of it; leaving, a gate it would go through into a pen its target
 		/// isn't in (see GoesIntoPen), or a door other than a gate whose room's floor has no way down from the viking (see
-		/// NoWayDown), whose walk on leads back in (see PathBackIn), or that the viking's own path leaves the room without
+		/// NoWayDown), whose walk on leads back in, or with no path to the target found its walk on to the open ground
+		/// does (see PathBackIn), or that the viking's own path leaves the room without
 		/// going through (see PathLeavesAnotherWay); going in, a gate it would come through
 		/// from the pen's side (see ComesFromPen), a door other than a gate whose walk on leads back out (see
 		/// PathBackOut), or one whose point before it the viking has no way to (see NoWayToDoor); and either way, a door
@@ -2668,11 +2670,16 @@ namespace VikingVillages
 		/// it walks out the way its path goes. Keeps what it found for the door and target while the door stays as it is
 		/// (see DoorGeometry.ThroughPathLife), and writes to the log and counts it when it is. Like PathBackOut, it's only
 		/// looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
-		/// doorway, and the path is only searched within PathSearchPolygons (see BoundedPath), a search given up there
-		/// leaving the door in the way for only NoBackPathLife. Working it out is timed for the test log's PerfLog
+		/// doorway, and the path is only searched within PathSearchPolygons (see BoundedPath). A search given up there,
+		/// as for a chest behind a farmhouse's shut door or a field too far to search, for a target that isn't in the
+		/// room past the door (see targetRooms), looks along the path from past the door to the village's open ground
+		/// instead (see DoorGeometry.ChecksOpenGround) - so a barracks' room whose only other door leads further in, left
+		/// only back through this doorway, isn't walked into and back out of over and over. A search given up with no
+		/// path to the open ground either leaves the door in the way for only NoBackPathLife. Working it out is timed for
+		/// the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room the viking is in</param>
-		/// <param name="target">Where the viking is heading</param>
+		/// <param name="target">Where the viking is heading, with its rooms in targetRooms</param>
 		/// <returns>True when it's left out</returns>
 		private static bool PathBackIn(Room room, Vector3 target)
 		{
@@ -2699,12 +2706,34 @@ namespace VikingVillages
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, -room.Side, path);
 			}
+			string targetNote = lastPathNote;
+			bool byOpenGround = false;
+			Vector3 open = Vector3.zero;
+			Village village = Village.Find(room.Info.Floor);
+			bool targetPast = targetRooms.Exists((Room each) => each.Door == room.Door && each.Side == -room.Side);
+			if (village != null && DoorGeometry.ChecksOpenGround(givenUp, targetPast))
+			{
+				open = village.RallyPoint();
+				if (BoundedPath(past, open, path, out bool _))
+				{
+					byOpenGround = true;
+					givenUp = false;
+					back = DoorGeometry.LeadsBackOut(room.Info, -room.Side, path);
+				}
+			}
 			if (back)
 			{
-				TestLog.Count("Doors left out of the way, by why", "the path past it leads back in");
+				TestLog.Count("Doors left out of the way, by why", (byOpenGround ? "the path past it to the open ground leads back in, the target's path given up" : "the path past it leads back in"));
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way out to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the path from " + Coords.Of(past, "F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
+					if (byOpenGround)
+					{
+						Plugin.Log.LogInfo("Door: the way out to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the path from " + Coords.Of(past, "F1") + " past it to there was " + targetNote + ", and the path from there to the village's open ground at " + Coords.Of(open, "F1") + " leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
+					}
+					else
+					{
+						Plugin.Log.LogInfo("Door: the way out to " + Coords.Of(target, "F1") + " leaves out " + DoorName(room.Door) + " - the path from " + Coords.Of(past, "F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
+					}
 				}
 			}
 			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + DoorGeometry.ThroughPathLife(back, givenUp, age), Stamp = stamp });
@@ -5972,6 +6001,21 @@ namespace VikingVillages
 		internal static float ThroughPathLife(bool back, bool givenUp, float doorAge)
 		{
 			return(givenUp ? VikingDoors.NoBackPathLife : ThroughPathLife(back, doorAge));
+		}
+
+		/// <summary>
+		/// Checks whether a door out of a viking's room is judged by the path from just past it to the village's open
+		/// ground in place of the path to the target (see VikingDoors.PathBackIn) - when the search for the target's path
+		/// was given up, as for a chest behind a farmhouse's shut door or a field too far to search, and the target isn't
+		/// in the room past the door. A room past the door that's only left back through its doorway then leads nowhere
+		/// the target is
+		/// </summary>
+		/// <param name="givenUp">Whether the search for the path to the target was given up</param>
+		/// <param name="targetPast">Whether the target is in the room past the door</param>
+		/// <returns>True when it is</returns>
+		internal static bool ChecksOpenGround(bool givenUp, bool targetPast)
+		{
+			return(givenUp && !targetPast);
 		}
 
 		/// <summary>

@@ -71,6 +71,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a door out of a room is judged by the way to the open ground only when the target's path search
+		/// was given up and the target isn't in the room past the door
+		/// </summary>
+		[Fact]
+		public void OpenGroundStandsInForATargetWithNoPath()
+		{
+			Assert.True(DoorGeometry.ChecksOpenGround(true, false));
+			Assert.False(DoorGeometry.ChecksOpenGround(false, false));
+			Assert.False(DoorGeometry.ChecksOpenGround(true, true));
+			Assert.False(DoorGeometry.ChecksOpenGround(false, true));
+		}
+
+		/// <summary>
 		/// Checks that a viking's spot a few steps on along the same floor, up a step or down a ramp, shares what was
 		/// worked out for where it stood
 		/// </summary>
