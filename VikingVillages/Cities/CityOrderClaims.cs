@@ -164,7 +164,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Claims an order for a Viking, or renews its claim - at once on the anchor's game, and otherwise by asking it
+		/// Checks whether claiming an order for a Viking writes its claim anew - when no claim on it is running, or the
+		/// Viking's own is past half its time (see Renews), and never while another Viking's runs - so a Viking renewing
+		/// its claim all through a run doesn't write the anchor or send a message each time
+		/// </summary>
+		/// <param name="claims">The claims</param>
+		/// <param name="key">The order's key</param>
+		/// <param name="viking">The Viking</param>
+		/// <param name="now">The world time, in ticks</param>
+		/// <param name="claimTicks">How long a claim lasts, in ticks</param>
+		/// <returns>True when it does</returns>
+		internal static bool Rewrites(List<Claim> claims, string key, ZDOID viking, long now, long claimTicks)
+		{
+			ZDOID holder = Holder(claims, key, now);
+			if (holder == ZDOID.None)
+			{
+				return(true);
+			}
+			if (holder != viking)
+			{
+				return(false);
+			}
+			Claim held = claims.Find((Claim claim) => claim.Key == key && claim.Viking == viking && claim.Until > now);
+			return(Renews(held.Until, now, claimTicks));
+		}
+
+		/// <summary>
+		/// Claims an order for a Viking, or renews its claim (see Renew)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="order">The order</param>
@@ -172,25 +198,38 @@ namespace VikingVillages
 		/// <returns>True when the Viking holds the claim, false while another does or the anchor's game hasn't answered</returns>
 		internal static bool TryClaim(Village village, CityWorkOrders.Order order, ZDOID viking)
 		{
+			return(Renew(village, order.Key(), viking));
+		}
+
+		/// <summary>
+		/// Claims an order by its key for a Viking, or renews its claim - at once on the anchor's game, and otherwise by
+		/// asking it - writing the claim only when it's due (see Rewrites). It goes by the key alone, so a Viking whose
+		/// order closed partway through its run, as the run took what the order counted, keeps its claim until the run
+		/// ends
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="key">The order's key (see CityWorkOrders.Order.Key)</param>
+		/// <param name="viking">The Viking's ZDO</param>
+		/// <returns>True when the Viking holds the claim, false while another does or the anchor's game hasn't answered</returns>
+		internal static bool Renew(Village village, string key, ZDOID viking)
+		{
 			ZDO anchor = village.Zdo;
-			string key = order.Key();
 			long now = NetTime.Now();
-			long claimTicks = NetTime.Ticks(ClaimSeconds);
-			if (anchor.IsOwner())
-			{
-				return(Apply(anchor, key, viking));
-			}
 			List<Claim> claims = Of(anchor);
 			ZDOID holder = Holder(claims, key, now);
 			if (holder != ZDOID.None && holder != viking)
 			{
 				return(false);
 			}
-			Claim held = claims.Find((Claim claim) => claim.Key == key);
-			if (holder != viking || Renews(held.Until, now, claimTicks))
+			if (!Rewrites(claims, key, viking, now, NetTime.Ticks(ClaimSeconds)))
 			{
-				ZRoutedRpc.instance.InvokeRoutedRPC(anchor.GetOwner(), ClaimRpc, anchor.m_uid, key, viking);
+				return(true);
 			}
+			if (anchor.IsOwner())
+			{
+				return(Apply(anchor, key, viking));
+			}
+			ZRoutedRpc.instance.InvokeRoutedRPC(anchor.GetOwner(), ClaimRpc, anchor.m_uid, key, viking);
 			return(holder == viking);
 		}
 

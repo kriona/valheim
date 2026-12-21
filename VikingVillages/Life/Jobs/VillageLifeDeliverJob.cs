@@ -449,11 +449,7 @@ namespace VikingVillages
 				}
 				if (why == null && !ClaimOrder(CityWorkOrders.Kind.Fetch, fetch.Item))
 				{
-					why = ((CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, fetch.Item) == null) ? "the city has no Fetch order for it open" : "another viking holds the city's Fetch order for it");
-				}
-				if (why == null && !ClaimWork(to.m_nview.GetZDO().m_uid))
-				{
-					why = "another viking has claimed the chest it fetches for";
+					why = ((CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, fetch.Item) == null) ? "the city has no Fetch order for it open" : "another viking holds the city's Fetch order for it, or the city's game hasn't answered its claim yet");
 				}
 				if (why != null)
 				{
@@ -473,7 +469,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out a farm fetch for the viking (see FindFetchWork) - the chest it fetches for, the farm's chest it takes
-		/// from and how many - or why there's none, before it claims the city's Fetch order or the chest
+		/// from and how many - or why there's none, before it claims the city's Fetch order, which keeps any other viking
+		/// from the same fetch
 		/// </summary>
 		/// <param name="fetch">The fetch</param>
 		/// <param name="chests">The city's chests the viking may use</param>
@@ -494,10 +491,6 @@ namespace VikingVillages
 			if (Avoided(to.m_nview.GetZDO().m_uid))
 			{
 				return("it's leaving the chest it fetches for alone after a miss");
-			}
-			if (ClaimedByOther(to.m_nview.GetZDO().m_uid))
-			{
-				return("another viking has claimed the chest it fetches for");
 			}
 			from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
 			ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
@@ -556,7 +549,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log where a farm fetch's item is - what the chest it fetches for and each of the farm's
 		/// chests of it hold, those the viking may not use marked, what the fields hold back, what the city's other
-		/// vikings carry, by viking, and the city's Fetch order for it
+		/// vikings carry, by viking, and the city's Fetch order for it with who holds its claim
 		/// </summary>
 		/// <param name="fetch">The fetch</param>
 		/// <returns>The description</returns>
@@ -601,7 +594,7 @@ namespace VikingVillages
 			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, fetch.Item);
 			string farmText = ((farm.Count > 0) ? string.Join(", ", farm) : "none loaded");
 			string carriedText = ((carriers.Count > 0) ? string.Join(", ", carriers) : "none");
-			string orderText = ((order != null) ? "open for " + order.Amount : "not open");
+			string orderText = ((order != null) ? "open for " + order.Amount + DescribeOrderClaim(order) : "not open");
 			return(fetch.To + " holds " + toHeld + ", the farm's chests of it " + farmText + ", the fields hold back " + FieldHeld(village, fetch.Item) + ", the city's other vikings carry " + carriedText + ", the city's Fetch order for it " + orderText);
 		}
 

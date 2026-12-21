@@ -278,6 +278,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How often a viking on a run renews its claim on the city's order for it, in seconds - well inside the half of
+		/// CityOrderClaims.ClaimSeconds past which a claim is renewed
+		/// </summary>
+		private const float OrderRenewInterval = 10f;
+
+		/// <summary>
+		/// Renews the viking's claim on the city's work order of a kind for an item while its run goes on (see
+		/// CityOrderClaims.Renew), counting for the test log a claim another viking took after it ran out
+		/// </summary>
+		/// <param name="kind">The order's kind</param>
+		/// <param name="item">The item's prefab name</param>
+		private void RenewOrder(CityWorkOrders.Kind kind, string item)
+		{
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid())
+			{
+				return;
+			}
+			string key = new CityWorkOrders.Order { Kind = kind, Item = item }.Key();
+			if (!CityOrderClaims.Renew(village, key, nview.GetZDO().m_uid))
+			{
+				TestLog.Count("City order claims lost partway through a run, by order", key);
+			}
+		}
+
+		/// <summary>
+		/// Describes for the log who holds the claim on one of the city's work orders - named, with their job when this
+		/// game runs them
+		/// </summary>
+		/// <param name="order">The order</param>
+		/// <returns>Like " claimed by Jane (job: Delivering (14 OnionSoup, 4 chests left))", or "" when no claim on it is
+		/// running</returns>
+		private string DescribeOrderClaim(CityWorkOrders.Order order)
+		{
+			ZDOID holder = CityOrderClaims.Holder(CityOrderClaims.Of(village.Zdo), order.Key(), NetTime.Now());
+			if (holder == ZDOID.None)
+			{
+				return("");
+			}
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.nview != null && life.nview.IsValid() && life.nview.GetZDO().m_uid == holder)
+				{
+					return(" claimed by " + TestLog.Name(life.humanoid) + " (" + life.LogJob() + ")");
+				}
+			}
+			ZDO zdo = ZDOMan.instance.GetZDO(holder);
+			return(" claimed by " + ((zdo != null) ? TestLog.Name(zdo) : holder.ToString()) + " (not run by this game)");
+		}
+
+		/// <summary>
 		/// The inventories saved on the ZDOs of the vikings other games run, as CarriedBy last read them, by ZDO, with the
 		/// ZDO's revision then
 		/// </summary>

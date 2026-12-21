@@ -187,7 +187,8 @@ namespace VikingVillages
 		/// Finds an item for a chest keeping a set count of it short of that count - the Bakery's lox meat for the Baker's
 		/// pies - the emptiest first, from the nearest chest that keeps it for good and holds some (see
 		/// CityChests.StoreOf), like the Cookhouse's lox meat chest, once the viking holds the city's Stock order for it
-		/// (see ClaimOrder)
+		/// (see ClaimOrder). There's one Stock order an item, so holding it keeps any other viking from the same run,
+		/// whatever else claims the chest, like a delivery dropping food there
 		/// </summary>
 		/// <param name="roled">The city's chests with roles the viking may use</param>
 		/// <param name="item">The item's prefab name</param>
@@ -197,20 +198,11 @@ namespace VikingVillages
 			Container emptiest = null;
 			int emptiestHeld = int.MaxValue;
 			int wanted = 0;
-			bool shortClaimed = false;
 			foreach (KeyValuePair<Container, CityChests.Kept[]> chest in roled)
 			{
 				int held = CityChests.Held(chest.Key, item);
 				int shortBy = CityChests.CountShort(chest.Value, item, held);
-				if (shortBy <= 0)
-				{
-					continue;
-				}
-				if (ClaimedByOther(chest.Key.m_nview.GetZDO().m_uid))
-				{
-					shortClaimed = true;
-				}
-				else if (held < emptiestHeld)
+				if (shortBy > 0 && held < emptiestHeld)
 				{
 					emptiest = chest.Key;
 					emptiestHeld = held;
@@ -221,11 +213,7 @@ namespace VikingVillages
 			{
 				// With no short chest among those it may use, one it may not use is looked for only while the city's Stock
 				// order is open, since most looks find every chest with its count
-				if (shortClaimed)
-				{
-					NoteStockSkip(item, StockChestClaimed);
-				}
-				else if ((TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
+				if ((TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
 				{
 					NoteStockSkip(item, "the chest it stocks isn't among those it may use - not loaded, open by another viking or left alone after a miss");
 				}
@@ -242,18 +230,8 @@ namespace VikingVillages
 				NoteStockSkip(item, ((CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) == null) ? "the city has no Stock order for it open" : "another viking holds the city's Stock order for it, or the city's game hasn't answered its claim yet"));
 				return(null);
 			}
-			if (!ClaimWork(emptiest.m_nview.GetZDO().m_uid))
-			{
-				NoteStockSkip(item, StockChestClaimed);
-				return(null);
-			}
 			return(new SortChestsJob(this, store, emptiest, item, wanted, ChestRun.Stock));
 		}
-
-		/// <summary>
-		/// Why a stock run isn't taken when another viking has claimed the chest it stocks
-		/// </summary>
-		private const string StockChestClaimed = "another viking has claimed the chest it stocks";
 
 		/// <summary>
 		/// For the log, why each stock run the viking passed over was last written and the game hour it was, by the item
@@ -265,8 +243,8 @@ namespace VikingVillages
 		/// Counts a stock run the viking passed over while a city chest keeping a set count of the item is below it, by
 		/// the item and why, and in a test run or debug mode writes it - once a game hour for each item, or as soon as why
 		/// changes - with what each chest keeping a count of it and each chest that keeps it for good holds, those the
-		/// viking may not use marked, and the city's Stock order for it. Nothing is noted while every such chest has its
-		/// count
+		/// viking may not use marked, and the city's Stock order for it with who holds its claim. Nothing is noted while
+		/// every such chest has its count
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="why">Why it passed it over</param>
@@ -311,7 +289,7 @@ namespace VikingVillages
 			stockSkips[item] = new KeyValuePair<string, int>(why, hour);
 			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item);
 			string storesText = ((stores.Count > 0) ? string.Join(", ", stores) : "none loaded");
-			string orderText = ((order != null) ? "open for " + order.Amount : "not open");
+			string orderText = ((order != null) ? "open for " + order.Amount + DescribeOrderClaim(order) : "not open");
 			Plugin.Log.LogInfo("Stock: " + TestLog.Name(humanoid) + " (" + LogJobName() + ") takes no stock run of " + item + " - " + why + "; short of it: " + string.Join(", ", kept) + "; the chests that keep it for good: " + storesText + "; the city's Stock order for it " + orderText);
 		}
 
@@ -375,9 +353,11 @@ namespace VikingVillages
 			private bool taken;
 			private int moved;
 			private float actAt = -1f;
+			private float renewAt;
 
 			/// <summary>
-			/// Makes the job, with the chest it takes from, or for stocking a chest that chest, already claimed
+			/// Makes the job, with what it claimed already claimed - for sorting the chest it takes from, for a shop's wood
+			/// the chest it stocks, and for a fetch or stocking run the city's order
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="source">The chest it takes from</param>
@@ -404,12 +384,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Takes the items from the first chest, then puts them in the other
+			/// Takes the items from the first chest, then puts them in the other - for a fetch or stocking run renewing its
+			/// claim on the city's order every OrderRenewInterval seconds, since a run can last longer than a claim (see
+			/// CityOrderClaims.ClaimSeconds)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once they're put in, or the chests can't be reached or used</returns>
 			public override bool Tick(float dt)
 			{
+				if ((run == ChestRun.Fetch || run == ChestRun.Stock) && Time.time >= renewAt)
+				{
+					renewAt = Time.time + OrderRenewInterval;
+					life.RenewOrder((run == ChestRun.Fetch) ? CityWorkOrders.Kind.Fetch : CityWorkOrders.Kind.Stock, prefab);
+				}
 				Container chest = (taken ? to : from);
 				if (chest == null || !life.Usable(chest))
 				{
@@ -458,7 +445,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the chest it claimed, and for a fetch or stocking run, gives back the city's order it claimed
+			/// Lets go of the chest it claimed for sorting or a shop's wood, and for a fetch or stocking run gives back the
+			/// city's order it claimed
 			/// </summary>
 			public override void End()
 			{

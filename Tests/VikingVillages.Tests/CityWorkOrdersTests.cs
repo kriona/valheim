@@ -201,6 +201,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a claim is written anew when none is running or the Viking's own is past half its time, and never
+		/// over another Viking's running claim, so a run renewing its claim all along writes it only now and then
+		/// </summary>
+		[Fact]
+		public void RewritesOnlyWhenDue()
+		{
+			ZDOID sigrid = new ZDOID(1L, 1u);
+			ZDOID bjorn = new ZDOID(2L, 7u);
+			List<CityOrderClaims.Claim> claims = new List<CityOrderClaims.Claim>();
+			Assert.True(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", sigrid, 100L, 100L));
+			CityOrderClaims.Take(claims, "Stock:LoxMeat", sigrid, 100L, 200L);
+			Assert.False(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", sigrid, 140L, 100L));
+			Assert.True(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", sigrid, 160L, 100L));
+			Assert.False(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", bjorn, 160L, 100L));
+			Assert.True(CityOrderClaims.Rewrites(claims, "Fetch:Onion", bjorn, 160L, 100L));
+			Assert.True(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", bjorn, 200L, 100L));
+			Assert.True(CityOrderClaims.Rewrites(claims, "Stock:LoxMeat", sigrid, 200L, 100L));
+		}
+
+		/// <summary>
 		/// Checks that the cooks are ordered to make no more than the city's meals lack for 5 days, less those on the way,
 		/// but the PC vikings' foods to their chest's room while none are left
 		/// </summary>
