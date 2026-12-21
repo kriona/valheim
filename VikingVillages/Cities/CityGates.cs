@@ -204,9 +204,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far around each of a city's gate pieces the navmesh has to be built again since the gates opened before its
-		/// quests work out their way out through them, in meters - past the end of a lowered drawbridge's deck
+		/// quests work out their way out through them, and how far around one that moved it's built again next (see
+		/// CityGateNavmesh), in meters - past the end of a lowered drawbridge's deck
 		/// </summary>
-		private const float QuestTileReach = 10f;
+		internal const float QuestTileReach = 10f;
 
 		/// <summary>
 		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
@@ -240,6 +241,7 @@ namespace VikingVillages
 			keptOpenFor.Clear();
 			doorsKept.Clear();
 			openSince.Clear();
+			CityGateNavmesh.Forget();
 		}
 
 		/// <summary>
@@ -395,12 +397,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether the gates of the built cities this client owns should be open, and has the guards call out
-		/// to the local player coming to a closed gate at night - call it from the plugin's Update
+		/// Works out whether the gates of the built cities this client owns should be open, has the guards call out to the
+		/// local player coming to a closed gate at night, and has the navmesh around gate pieces that have moved built
+		/// again (see CityGateNavmesh) - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
 			SayRemarks();
+			CityGateNavmesh.Update();
 			if (Time.time < nextCheck || ZNetScene.instance == null || EnvMan.instance == null)
 			{
 				return;

@@ -189,6 +189,45 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Has the game build every navmesh tile over an area that it has again before any other it has built, as when
+		/// something on it moved - setting each tile's m_buildTime to 0 and poking it, so it's the longest since built of
+		/// all (see Pathfinding.Buildtiles). Until the game builds it again, its m_buildTime stays 0 while its navmesh is
+		/// still the old one, so it counts as built (see TileStateOf) but stale against any time since the game started,
+		/// and differs from the build time JumpLinks noted for it. A tile being built now is built again after, since the
+		/// game sets its m_buildTime as the build starts. A tile the game doesn't have yet is left alone, as it's built
+		/// from what's there when first used
+		/// </summary>
+		/// <param name="middle">The area's middle</param>
+		/// <param name="radius">How far it reaches from its middle, in meters</param>
+		/// <param name="agentType">The kind of agent whose navmesh it is</param>
+		/// <returns>How many tiles are to be built again</returns>
+		public static int RebuildNext(Vector3 middle, float radius, Pathfinding.AgentType agentType)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return(0);
+			}
+			float size = pathfinding.m_tileSize;
+			int count = 0;
+			for (int x = TileIndex(middle.x - radius, size); x <= TileIndex(middle.x + radius, size); x++)
+			{
+				for (int z = TileIndex(middle.z - radius, size); z <= TileIndex(middle.z + radius, size); z++)
+				{
+					Vector3Int id = new Vector3Int(x, z, (int)agentType);
+					if (!pathfinding.m_tiles.TryGetValue(id, out Pathfinding.NavMeshTile tile))
+					{
+						continue;
+					}
+					tile.m_buildTime = 0f;
+					pathfinding.PokeTile(id);
+					count++;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
 		/// Counts the navmesh tiles over an area that the game has never built, without poking them, so looking changes
 		/// nothing (see TileStateOf)
 		/// </summary>

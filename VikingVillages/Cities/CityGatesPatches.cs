@@ -47,4 +47,37 @@ namespace VikingVillages
 			__result = Localization.instance.Localize(__instance.m_name);
 		}
 	}
+
+	/// <summary>
+	/// Notes a piece of a city's gates starting to move on this client, as the game sets its animator to its new
+	/// state, so the navmesh around it is built again once it settles (see CityGateNavmesh)
+	/// </summary>
+	[HarmonyPatch(typeof(Door), nameof(Door.SetState))]
+	public static class CityGateNavmeshPatch
+	{
+		/// <summary>
+		/// Notes whether the door's animator is about to change state, which the game only sets when it differs
+		/// </summary>
+		/// <param name="__instance">The door</param>
+		/// <param name="state">The state it's set to</param>
+		/// <param name="__state">Set to true when its animator is in another state</param>
+		private static void Prefix(Door __instance, int state, out bool __state)
+		{
+			__state = (__instance.m_animator != null && __instance.m_animator.GetInteger("state") != state);
+		}
+
+		/// <summary>
+		/// Notes the door as moved when its animator changed state and it's a piece of a city's gates
+		/// </summary>
+		/// <param name="__instance">The door</param>
+		/// <param name="__state">Whether its animator changed state</param>
+		private static void Postfix(Door __instance, bool __state)
+		{
+			if (!__state || !ServerCheck.Active || !CityGates.IsGatePiece(__instance))
+			{
+				return;
+			}
+			CityGateNavmesh.Moved(__instance);
+		}
+	}
 }
