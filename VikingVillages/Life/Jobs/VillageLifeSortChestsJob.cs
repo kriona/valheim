@@ -32,16 +32,18 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds lox meat for the Maintenance Worker to carry to the Bakery's chest of it below the count it keeps, for
 		/// the Baker's pies, fetched from the Cookhouse (see FindStockWork) - ahead of delivering for the cooks, so the
-		/// deliveries don't hold up the Baker's pies
+		/// deliveries don't hold up the Baker's pies, and ahead of the loot while the Bakery holds less than a batch of
+		/// pies' worth (see CityChests.StockUrgent)
 		/// </summary>
+		/// <param name="urgentOnly">True to stock it only while the Bakery holds less than CityChests.BakeryLoxMeatUrgent</param>
 		/// <returns>The job, or null when the Bakery has its lox meat or no chest has any to spare</returns>
-		private Job FindBakeryStockWork()
+		private Job FindBakeryStockWork(bool urgentOnly)
 		{
 			if (village == null || !village.IsCity())
 			{
 				return(null);
 			}
-			return(FindStockWork(RoledChests(), CityFood.LoxMeat));
+			return(FindStockWork(RoledChests(), CityFood.LoxMeat, urgentOnly));
 		}
 
 		/// <summary>
@@ -192,8 +194,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="roled">The city's chests with roles the viking may use</param>
 		/// <param name="item">The item's prefab name</param>
+		/// <param name="urgentOnly">True to stock only a chest holding so little that it's urgent (see CityChests.StockUrgent)</param>
 		/// <returns>The job, or null when every such chest has its count or no chest has any to spare</returns>
-		private Job FindStockWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, string item)
+		private Job FindStockWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, string item, bool urgentOnly)
 		{
 			Container emptiest = null;
 			int emptiestHeld = int.MaxValue;
@@ -202,7 +205,7 @@ namespace VikingVillages
 			{
 				int held = CityChests.Held(chest.Key, item);
 				int shortBy = CityChests.CountShort(chest.Value, item, held);
-				if (shortBy > 0 && held < emptiestHeld)
+				if (shortBy > 0 && held < emptiestHeld && (!urgentOnly || CityChests.StockUrgent(item, held)))
 				{
 					emptiest = chest.Key;
 					emptiestHeld = held;
@@ -212,8 +215,9 @@ namespace VikingVillages
 			if (emptiest == null)
 			{
 				// With no short chest among those it may use, one it may not use is looked for only while the city's Stock
-				// order is open, since most looks find every chest with its count
-				if ((TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
+				// order is open, since most looks find every chest with its count - and not by the urgent look, which the
+				// one after it covers
+				if (!urgentOnly && (TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
 				{
 					NoteStockSkip(item, "the chest it stocks isn't among those it may use - not loaded, open by another viking or left alone after a miss");
 				}

@@ -228,6 +228,24 @@ namespace VikingVillages
 		internal const int BakeryLoxMeat = 40;
 
 		/// <summary>
+		/// The lox meat the Bakery's misc chest holds below which stocking it comes ahead of the Maintenance Worker's loot -
+		/// one batch of 10 pies at 2 lox meat each
+		/// </summary>
+		internal const int BakeryLoxMeatUrgent = 20;
+
+		/// <summary>
+		/// Checks whether a chest keeping a set count of an item holds so little that stocking it comes ahead of the
+		/// Maintenance Worker's loot - the Bakery's lox meat below BakeryLoxMeatUrgent
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="held">How much of it the chest holds</param>
+		/// <returns>True when stocking it is urgent</returns>
+		internal static bool StockUrgent(string item, int held)
+		{
+			return(item == CityFood.LoxMeat && held < BakeryLoxMeatUrgent);
+		}
+
+		/// <summary>
 		/// The cloudberries the Baker delivers none of, kept in the Bakery's cloudberry chest for their lox meat pies -
 		/// five batches of 10 pies at 2 cloudberries each, the 2 stacks the chest starts with
 		/// </summary>

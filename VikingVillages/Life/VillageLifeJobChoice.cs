@@ -905,6 +905,15 @@ namespace VikingVillages
 					return(firstFarm);
 				}
 			}
+			// A city's Bakery with less than a batch of pies' worth of lox meat is stocked ahead of the loot lying about,
+			// once the viking has put away any loot it carries (see FindBakeryStockWork)
+			bool carrying = (CarriedLoot() != null);
+			Job bakeryUrgent = ((!carrying && CityLets(CityChores.Chore.Sort)) ? FindBakeryStockWork(true) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "bakery stock urgent", start);
+			if (bakeryUrgent != null)
+			{
+				return(bakeryUrgent);
+			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
@@ -912,7 +921,6 @@ namespace VikingVillages
 			// viking already carries it puts away itself. A city's Chef and Baker leave the loot lying about to the rest of
 			// the city in their work time, so their cooking comes first, and its Farmers and Farm Guards leave it too, so
 			// their packs keep room for what they plant with. Each only puts away what it carries
-			bool carrying = (CarriedLoot() != null);
 			bool leavesLoot = (!carrying && village.IsCity() && (CityLets(CityChores.Chore.Cook) || farmsFirst));
 			Job lootWork = ((own && !leavesLoot) ? FindLootWork(false) : null);
 			if (!carrying)
@@ -1209,7 +1217,7 @@ namespace VikingVillages
 			}
 			// It stocks the Bakery's lox meat for the Baker's pies ahead of delivering for the cooks, which the Chef and
 			// Baker leave to it while it's at work
-			Job bakeryStock = (CityLets(CityChores.Chore.Sort) ? FindBakeryStockWork() : null);
+			Job bakeryStock = (CityLets(CityChores.Chore.Sort) ? FindBakeryStockWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "bakery stock", start);
 			if (bakeryStock != null)
 			{

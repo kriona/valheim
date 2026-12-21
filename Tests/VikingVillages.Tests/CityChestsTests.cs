@@ -267,6 +267,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that stocking the Bakery's lox meat is urgent only below one batch of pies' worth, half what it keeps,
+		/// and never for anything else
+		/// </summary>
+		[Fact]
+		public void StocksBakeryLoxMeatUrgentlyBelowABatch()
+		{
+			Assert.Equal(CityChests.BakeryLoxMeat / 2, CityChests.BakeryLoxMeatUrgent);
+			Assert.True(CityChests.StockUrgent(CityFood.LoxMeat, 0));
+			Assert.True(CityChests.StockUrgent(CityFood.LoxMeat, CityChests.BakeryLoxMeatUrgent - 1));
+			Assert.False(CityChests.StockUrgent(CityFood.LoxMeat, CityChests.BakeryLoxMeatUrgent));
+			Assert.False(CityChests.StockUrgent(CityFood.LoxMeat, CityChests.BakeryLoxMeat));
+			Assert.False(CityChests.StockUrgent("Wood", 0));
+		}
+
+		/// <summary>
 		/// Checks that the overflow chests keep the resources only as overflow, and a bad role name has no role
 		/// </summary>
 		[Fact]
