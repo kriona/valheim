@@ -498,7 +498,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 2 chests of onion seeds - starts with 12 stacks
   - 2 chests of barley - starts with 10 stacks
   - 2 chests of flax - starts with 1 stack
-  - 1 chest of tools and things passing through: a butcher knife, 4 cultivators (the Farmer's, the Farm Guard's, and two for the Weaver's flax and Vikings farming for the day), 2 scythes (the Farmer's and the Weaver's), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
+  - 1 chest of tools and things passing through: a butcher knife, 4 cultivators (the Farmer's, the Farm Guard's, the Weaver's and one for Vikings helping in the fields), 3 scythes (the Farmer's, the Weaver's and one anyone may use), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
 - ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
 
 ### Maintenance Worker
@@ -555,7 +555,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
 - Work:
   - Craft arrows
   - Stock tools
-  - ✅Make the farm tools the Farmhouses are short of - 2 scythes, 4 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
+  - ✅Make the farm tools the Farmhouses are short of - 3 scythes, 4 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask

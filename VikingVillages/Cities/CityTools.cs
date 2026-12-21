@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 2 scythes, 3
+	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 3 scythes, 4
 	/// cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of one than its
 	/// Farmhouses keep between them - one lost, or never made - its goal is making another (see
 	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it
@@ -11,11 +11,11 @@ namespace VikingVillages
 	internal static class CityTools
 	{
 		/// <summary>
-		/// How many of each farm tool a Farmhouse keeps - a scythe for its Farmer and one for the Weaver, and a cultivator
-		/// for its Farmer and one for its Farm Guard, with the rest for the Weaver's flax and for vikings farming for the
-		/// day
+		/// How many of each farm tool a Farmhouse keeps - a scythe for its Farmer, one for the Weaver and one anyone may
+		/// use, and a cultivator for its Farmer, one for its Farm Guard, one for the Weaver and one for the vikings
+		/// helping in the fields, like those farming for the day
 		/// </summary>
-		internal const int ScythesPerFarm = 2;
+		internal const int ScythesPerFarm = 3;
 		internal const int CultivatorsPerFarm = 4;
 		internal const int KnivesPerFarm = 1;
 
@@ -66,29 +66,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a profession leaves the chests' tools of a kind to the Farmers and Farm Guards short of one (see
-		/// LeftToKeepers) - a cultivator, for every profession that doesn't keep one through its workday, like a viking
-		/// farming for the day, but the Weaver, whose flax is its own work. The Farmers and Farm Guards keep the
-		/// cultivators all day, so one taken for a job of a day's farming leaves a Farmer with none to plant with
+		/// Checks whether a profession leaves the chests' scythes or cultivators that are set aside to those they're kept
+		/// for (see Reserved and LeftToKeepers) - every profession that doesn't keep the tool through its workday, like a
+		/// viking farming for the day, but the Weaver, whose flax is its own work. It takes only the extra one each
+		/// Farmhouse keeps for anyone helping in the fields
 		/// </summary>
 		/// <param name="profession">The viking's own profession</param>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <returns>True when it does</returns>
 		internal static bool HeldBackFor(CityProfessions.Profession profession, string prefab)
 		{
-			return(prefab == VillageLife.CultivatorPrefab && !Keeps(profession, prefab) && profession != CityProfessions.Profession.Weaver);
+			if (prefab != VillageLife.CultivatorPrefab && prefab != VillageLife.ScythePrefab)
+			{
+				return(false);
+			}
+			return(!Keeps(profession, prefab) && profession != CityProfessions.Profession.Weaver);
 		}
 
 		/// <summary>
-		/// Checks whether the tools of a kind in the chests are all left to the Farmers and Farm Guards that have none -
-		/// when the chests hold no more of them than those vikings need, one each
+		/// Works out how many of the chests' scythes or cultivators are set aside for those they're kept for - one for
+		/// each Farmer, and for cultivators each Farm Guard, holding none (see Keeps), and one for the Weaver in each
+		/// Farmhouse, less any it holds
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <param name="keepersWithout">How many of the vikings keeping it through their workday hold none</param>
+		/// <param name="weaver">Whether the city has a Weaver</param>
+		/// <param name="weaverHolds">How many of it the Weaver holds</param>
+		/// <param name="farms">How many farms the city has, each with its Farmhouse</param>
+		/// <returns>How many, or 0 for a tool that isn't set aside</returns>
+		internal static int Reserved(string prefab, int keepersWithout, bool weaver, int weaverHolds, int farms)
+		{
+			if (prefab != VillageLife.CultivatorPrefab && prefab != VillageLife.ScythePrefab)
+			{
+				return(0);
+			}
+			int forWeaver = (weaver ? System.Math.Max(0, farms - weaverHolds) : 0);
+			return(keepersWithout + forWeaver);
+		}
+
+		/// <summary>
+		/// Checks whether the tools of a kind in the chests are all set aside for those they're kept for (see Reserved) -
+		/// when the chests hold no more of them than are set aside
 		/// </summary>
 		/// <param name="inChests">How many of the tool the chests hold</param>
-		/// <param name="keepersWithout">How many Farmers and Farm Guards have none</param>
-		/// <returns>True when they're all left to them</returns>
-		internal static bool LeftToKeepers(int inChests, int keepersWithout)
+		/// <param name="reserved">How many of them are set aside</param>
+		/// <returns>True when they're all set aside</returns>
+		internal static bool LeftToKeepers(int inChests, int reserved)
 		{
-			return(keepersWithout > 0 && inChests <= keepersWithout);
+			return(reserved > 0 && inChests <= reserved);
 		}
 
 		/// <summary>

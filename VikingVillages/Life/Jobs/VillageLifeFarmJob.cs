@@ -749,8 +749,8 @@ namespace VikingVillages
 		/// Checks whether the viking has a tool to work the fields with - its own, one it carries for a chest, which it
 		/// takes back (see ReclaimCarriedTool), or one in a chest it may use, even one another viking or a player has
 		/// open, which it waits for (see ItemRun), that isn't broken, or a broken one the village's workbench or forge can
-		/// repair (see FindRepairStation) - leaving the chests' cultivators to a city's Farmers and Farm Guards while
-		/// they're short of one (see LeavesToolToKeepers)
+		/// repair (see FindRepairStation) - leaving the chests' scythes and cultivators set aside for a city's Farmers,
+		/// Farm Guards and Weaver to them (see LeavesToolToKeepers)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name, like CultivatorPrefab or ScythePrefab</param>
 		/// <param name="broken">Set to true when there are such tools, but every one is broken and no station it can use
@@ -802,8 +802,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking that doesn't keep a farm tool through its workday, like one farming for the day,
-		/// leaves the chests' tools of a kind to the city's Farmers and Farm Guards short of one (see CityTools.HeldBackFor
-		/// and LeftToKeepers)
+		/// leaves the chests' scythes or cultivators to those they're set aside for - the Farmers and Farm Guards short of
+		/// one and the Weaver (see CityTools.HeldBackFor, Reserved and LeftToKeepers)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <param name="inChests">How many of it the chests it may take from hold</param>
@@ -819,18 +819,36 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(CityTools.LeftToKeepers(inChests, KeepersWithoutTool(prefab)));
+			return(CityTools.LeftToKeepers(inChests, ToolsReserved(prefab)));
 		}
 
 		/// <summary>
-		/// Counts the city's Farmers and Farm Guards loaded here that hold none of a farm tool - in their pack, in their
-		/// hands or carried for a chest, broken or not
+		/// Works out how many of the chests' scythes or cultivators are set aside for the city's Farmers and Farm Guards
+		/// short of one and its Weaver (see CityTools.Reserved), from its vikings loaded here
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <returns>How many</returns>
-		private int KeepersWithoutTool(string prefab)
+		private int ToolsReserved(string prefab)
+		{
+			int keepersWithout = KeepersWithoutTool(prefab, out bool weaver, out int weaverHolds);
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			return(CityTools.Reserved(prefab, keepersWithout, weaver, weaverHolds, (plan != null) ? plan.Farms.Count : 0));
+		}
+
+		/// <summary>
+		/// Counts the city's vikings loaded here that keep a farm tool through their workday (see CityTools.Keeps) and
+		/// hold none of it - in their pack, in their hands or carried for a chest, broken or not - and how many of it its
+		/// Weaver holds
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <param name="weaver">Set to whether the city has a Weaver loaded here, other than the viking itself</param>
+		/// <param name="weaverHolds">Set to how many of the tool the Weaver holds</param>
+		/// <returns>How many keepers hold none</returns>
+		private int KeepersWithoutTool(string prefab, out bool weaver, out int weaverHolds)
 		{
 			int count = 0;
+			weaver = false;
+			weaverHolds = 0;
 			foreach (Character other in village.Vikings())
 			{
 				Humanoid keeper = other as Humanoid;
@@ -839,11 +857,18 @@ namespace VikingVillages
 					continue;
 				}
 				CityProfessions.Profession profession = CityProfessions.Of(keeper.m_nview.GetZDO());
-				if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard)
+				bool isWeaver = (profession == CityProfessions.Profession.Weaver);
+				if (!isWeaver && !CityTools.Keeps(profession, prefab))
 				{
 					continue;
 				}
-				if (!keeper.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && !VikingItems.IsProp(item)))
+				int holds = keeper.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab && !VikingItems.IsProp(item)).Count;
+				if (isWeaver)
+				{
+					weaver = true;
+					weaverHolds += holds;
+				}
+				else if (holds == 0)
 				{
 					count++;
 				}
@@ -1360,7 +1385,7 @@ namespace VikingVillages
 				wantsCultivator &= life.FieldToolReady(CultivatorPrefab, out bool _);
 				if (TestLog.On && wanted && !wantsCultivator && life.OwnTool(CultivatorPrefab) == null && life.LeavesToolToKeepers(CultivatorPrefab, life.ChestFieldTools(CultivatorPrefab).Count))
 				{
-					TestLog.Count("Farm jobs leaving the chests' cultivators to the Farmers and Farm Guards, by profession", CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())));
+					TestLog.Count("Farm jobs leaving the chests' cultivators to the Farmers, Farm Guards and Weaver, by profession", CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())));
 				}
 				foreach (KeyValuePair<string, int> entry in needed)
 				{
@@ -1440,8 +1465,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets a cultivator - taking back one it carries for a chest (see ReclaimCarriedTool), or else from the nearest
-			/// chest holding one, unless it leaves them to a city's Farmers and Farm Guards (see LeavesToolToKeepers) - noting
-			/// for the log why it couldn't
+			/// chest holding one, unless it leaves them to a city's Farmers, Farm Guards and Weaver (see
+			/// LeavesToolToKeepers) - noting for the log why it couldn't
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="failed">Set to true when it can't get one</param>
@@ -1464,7 +1489,7 @@ namespace VikingVillages
 					{
 						if (TestLog.On || Player.m_debugMode)
 						{
-							Stop("cultivators left to the Farmers", "the chests' " + inChests + " cultivators are left to the " + life.KeepersWithoutTool(CultivatorPrefab) + " Farmers and Farm Guards holding none");
+							Stop("cultivators left to the Farmers", "the chests' " + inChests + " cultivators are left to the " + life.ToolsReserved(CultivatorPrefab) + " set aside for the Farmers and Farm Guards holding none and the Weaver");
 						}
 						failed = true;
 						return(true);
@@ -2067,8 +2092,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets a scythe - taking back one it carries for a chest (see ReclaimCarriedTool), or else from the nearest
-			/// chest it may use that holds one, the way it gets a cultivator - harvesting by hand for the rest of the job
-			/// when no chest holds one it can use, or it couldn't take it
+			/// chest it may use that holds one, the way it gets a cultivator, unless it leaves them to a city's Farmers and
+			/// Weaver (see LeavesToolToKeepers) - harvesting by hand for the rest of the job when no chest holds one it can
+			/// use or may take, or it couldn't take it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			private void GetScythe(float dt)
@@ -2082,6 +2108,12 @@ namespace VikingVillages
 					Container store = (life.FieldToolReady(ScythePrefab, out bool _) ? FieldToolChest(ScythePrefab) : null);
 					if (store == null)
 					{
+						int inChests = life.ChestFieldTools(ScythePrefab).Count;
+						if (life.LeavesToolToKeepers(ScythePrefab, inChests))
+						{
+							HarvestByHand("scythes left to the Farmers", "the chests' " + inChests + " scythes are left to the " + life.ToolsReserved(ScythePrefab) + " set aside for the Farmers holding none and the Weaver");
+							return;
+						}
 						HarvestByHand("no scythe", "no chest it may use holds a scythe it can harvest with - the village's " + life.DescribeHolders(ScythePrefab));
 						return;
 					}

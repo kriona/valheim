@@ -35,7 +35,7 @@ Only one chest keeps each item by name. Something with a named home goes nowhere
 | Farmhouse:2-3 | Onion Seeds |
 | Farmhouse:4-5 | Barley |
 | Farmhouse:6-7 | Flax |
-| Farmhouse:8 | Tools: 2 scythes, 4 cultivators, a butcher knife |
+| Farmhouse:8 | Tools: 3 scythes, 4 cultivators, a butcher knife |
 | Farmhouse:9 | Lox meat, pelts and trophies passing through |
 | Cookhouse:0 | Onion |
 | Cookhouse:1 | Onion Soup |
@@ -117,10 +117,9 @@ From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 
 ### Tools
 
-- The two farms have 4 scythes and 8 cultivators between them (`Cities\CityTools.cs:17-19`)
-- 2 Farmers and 2 Farm Guards keep 2 scythes and 4 cultivators all day (`CityTools.Keeps`)
-- That leaves 2 scythes and 4 cultivators for the Weaver's flax and everyone who takes up Farmer. The Weaver takes a scythe and a cultivator for each round in the flax and puts them back after
-- One who takes up Farmer takes a cultivator only when the chests hold more than the Farmers and Farm Guards without one need (`CityTools.HeldBackFor`, `LeftToKeepers`)
+- The two farms have 6 scythes and 8 cultivators between them (`Cities\CityTools.cs:18-19`). Each Farmhouse keeps a scythe for its Farmer, one for the Weaver and one anyone may use, and a cultivator for its Farmer, its Farm Guard, the Weaver and helpers
+- 2 Farmers and 2 Farm Guards keep 2 scythes and 4 cultivators all day (`CityTools.Keeps`). The Weaver takes a scythe and a cultivator for each round in the flax and puts them back after
+- Everyone else, like one who takes up Farmer, leaves the chests' scythes and cultivators set aside: one for each Farmer, or for cultivators each Farm Guard, holding none, and one per Farmhouse for the Weaver less what it holds (`CityTools.HeldBackFor`, `Reserved`, `LeftToKeepers`). That leaves them the extra scythe and cultivator of each Farmhouse, 2 of each
 - A worn or broken tool is repaired at the nearest forge that can repair it, a free one first, which for the fields is the Farmhouse's (`ToolRepair`, `Life\VillageLifeToolRepair.cs`, and `FindRepairStation`, `Life\Jobs\VillageLifeGearJob.cs:263`). A cultivator or scythe goes to the forge before a swing would take it under a tenth of its durability (`RepairsFirst`, `RepairsBeforeSwing`), and a worn one at the end of the job
 - A viking who finds every forge that repairs the tool held by another viking waits by the nearest for up to 20 seconds (`RepairStationStep`). Mid-job, they then work on and try again 30 seconds later. At the end of the job they put the tool away worn. Plains-25 put 22 cultivators and 9 scythes away worn, every one because the forge was held, most at 17:05 as every farmer finished at once
 - A Farmer or Farm Guard keeps a worn or broken tool of their own to repair, rather than taking another from the chest (`KeepOrPutAway`). A viking taking a tool from a chest takes the one with the most durability left (`TakeTool`)
@@ -385,7 +384,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 26. **Farm Guards start an hour after the Farmers.** CITIES.md says they keep the Farmers' schedule. The code gives them 7:00-17:00 with up to 30 minutes late (`Cities\CitySchedule.cs:49, 85-101`), so planting starts after the harvest
 
-27. **Too few tools for anyone who takes up Farmer.** Four cultivators and two scythes are left after the keepers take theirs, with a fourth cultivator in each Farmhouse and the Weaver taking theirs only for the flax. Plains-22: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe. 19 cultivators broke
+27. **Fixed: those who took up Farmer took the keepers' and the Weaver's tools.** Only cultivators were held back, and from everyone but the Weaver, so in Plains-25 Farmers and Farm Guards reached empty tool chests, and Farmers missed scythes. Each Farmhouse now keeps a third scythe, and everyone but the Farmers, Farm Guards and Weaver takes only the extra scythe and cultivator of each Farmhouse. With 10-12 Vikings taking up Farmer a day, most still harvest by hand or plant nothing. That's the rule working as meant, since 2 of each tool are left to them. Plains-22: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe
 
 28. **"Flax comes last" isn't built.** Harvests in today's quarter go by distance (`VillageLifeFarmJob.cs:677-701`)
 

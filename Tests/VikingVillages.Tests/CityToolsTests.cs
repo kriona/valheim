@@ -14,7 +14,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsEachToolPerFarm()
 		{
-			Assert.Equal(2, CityTools.PerFarm(VillageLife.ScythePrefab));
+			Assert.Equal(3, CityTools.PerFarm(VillageLife.ScythePrefab));
 			Assert.Equal(4, CityTools.PerFarm(VillageLife.CultivatorPrefab));
 			Assert.Equal(1, CityTools.PerFarm(VillageLife.ButcherKnifePrefab));
 			Assert.Equal(0, CityTools.PerFarm("Hammer"));
@@ -29,11 +29,11 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> held = new Dictionary<string, int>
 			{
-				{ VillageLife.ScythePrefab, 3 },
+				{ VillageLife.ScythePrefab, 5 },
 				{ VillageLife.CultivatorPrefab, 8 }
 			};
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(held, 2));
-			held[VillageLife.ScythePrefab] = 4;
+			held[VillageLife.ScythePrefab] = 6;
 			held[VillageLife.CultivatorPrefab] = 7;
 			held[VillageLife.ButcherKnifePrefab] = 2;
 			Assert.Equal(new List<string> { VillageLife.CultivatorPrefab }, CityTools.Short(held, 2));
@@ -87,24 +87,68 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a profession that doesn't keep a cultivator leaves the chests' cultivators to the Farmers and
-		/// Farm Guards, the Weaver taking one for its flax all the same, and that no other tool is held back
+		/// Checks that only a profession that neither keeps a scythe or cultivator nor is the Weaver leaves the chests'
+		/// set-aside ones to those they're kept for, and that no other tool is held back
 		/// </summary>
 		[Fact]
-		public void HoldsBackCultivatorsFromThoseWhoDontKeepThem()
+		public void HoldsBackFarmToolsFromThoseTheyArentKeptFor()
 		{
 			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.CultivatorPrefab));
 			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Woodcutter, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Farmer, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.FarmGuard, VillageLife.CultivatorPrefab));
 			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Weaver, VillageLife.CultivatorPrefab));
-			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.ScythePrefab));
+			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.ScythePrefab));
+			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.Adventurer, VillageLife.ScythePrefab));
+			Assert.True(CityTools.HeldBackFor(CityProfessions.Profession.FarmGuard, VillageLife.ScythePrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Farmer, VillageLife.ScythePrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Weaver, VillageLife.ScythePrefab));
 			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, VillageLife.ButcherKnifePrefab));
+			Assert.False(CityTools.HeldBackFor(CityProfessions.Profession.Hunter, "Hammer"));
 		}
 
 		/// <summary>
-		/// Checks that the chests' tools are left to the Farmers and Farm Guards without one until the chests hold more
-		/// than they need, one each, and never when every one has one
+		/// Checks how many scythes or cultivators are set aside - one for each keeper without one and one per Farmhouse
+		/// for the Weaver less any it holds - so with every keeper holding theirs, a city with two farms leaves just the
+		/// extra one of each Farmhouse to anyone else
+		/// </summary>
+		[Theory]
+		[InlineData(0, true, 0, 2, 2)]
+		[InlineData(0, true, 1, 2, 1)]
+		[InlineData(0, true, 2, 2, 0)]
+		[InlineData(0, true, 3, 2, 0)]
+		[InlineData(2, true, 0, 2, 4)]
+		[InlineData(4, true, 1, 2, 5)]
+		[InlineData(2, false, 0, 2, 2)]
+		[InlineData(0, false, 0, 2, 0)]
+		public void SetsFarmToolsAsideForTheirKeepers(int keepersWithout, bool weaver, int weaverHolds, int farms, int expected)
+		{
+			Assert.Equal(expected, CityTools.Reserved(VillageLife.ScythePrefab, keepersWithout, weaver, weaverHolds, farms));
+			Assert.Equal(expected, CityTools.Reserved(VillageLife.CultivatorPrefab, keepersWithout, weaver, weaverHolds, farms));
+			Assert.Equal(0, CityTools.Reserved(VillageLife.ButcherKnifePrefab, keepersWithout, weaver, weaverHolds, farms));
+		}
+
+		/// <summary>
+		/// Checks that each Farmhouse's extra scythe and cultivator are left to anyone else once the Farmers, Farm Guards
+		/// and Weaver have theirs - and only those
+		/// </summary>
+		[Fact]
+		public void LeavesOnlyTheExtraToolsToOthers()
+		{
+			const int farms = 2;
+			// Two Farmers each keeping a scythe, and the Weaver holding none
+			int scythesInChests = CityTools.ScythesPerFarm * farms - 2;
+			int scythesSetAside = CityTools.Reserved(VillageLife.ScythePrefab, 0, true, 0, farms);
+			Assert.Equal(farms, scythesInChests - scythesSetAside);
+			// Two Farmers and two Farm Guards each keeping a cultivator, and the Weaver holding one for its flax
+			int cultivatorsInChests = CityTools.CultivatorsPerFarm * farms - 5;
+			int cultivatorsSetAside = CityTools.Reserved(VillageLife.CultivatorPrefab, 0, true, 1, farms);
+			Assert.Equal(farms, cultivatorsInChests - cultivatorsSetAside);
+		}
+
+		/// <summary>
+		/// Checks that the chests' tools are all set aside while they hold no more than are set aside, and never when none
+		/// are
 		/// </summary>
 		[Theory]
 		[InlineData(0, 0, false)]
@@ -114,9 +158,9 @@ namespace VikingVillages.Tests
 		[InlineData(2, 1, false)]
 		[InlineData(2, 2, true)]
 		[InlineData(3, 2, false)]
-		public void LeavesToolsToKeepersWithoutOne(int inChests, int keepersWithout, bool expected)
+		public void LeavesToolsToKeepersWithoutOne(int inChests, int reserved, bool expected)
 		{
-			Assert.Equal(expected, CityTools.LeftToKeepers(inChests, keepersWithout));
+			Assert.Equal(expected, CityTools.LeftToKeepers(inChests, reserved));
 		}
 	}
 }
