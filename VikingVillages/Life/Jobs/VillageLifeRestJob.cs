@@ -32,8 +32,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Resting at night - lying in a free bed in the village, or else sitting on a chair or the floor of its house -
-		/// and getting up in the morning, after a moment and maybe with a stretch
+		/// Resting at night - lying in a free bed in the village, or else sitting on a chair or the floor of its house
+		/// until a bed comes free (see TakeFreedBed) - and getting up in the morning, after a moment and maybe with a
+		/// stretch
 		/// </summary>
 		private class RestJob : Job
 		{
@@ -50,6 +51,7 @@ namespace VikingVillages
 			private int bedTries;
 			private float retryAt;
 			private float nextRenew;
+			private float nextBedLook;
 			private float wakeAt = -1f;
 			private float stretchUntil = -1f;
 
@@ -80,7 +82,8 @@ namespace VikingVillages
 			{
 				// A city's guest has the nearest tavern for the night, sitting there when no bed is free
 				hasHouse = (life.IsTraveler() ? life.GuestTavern(out house) : life.Home(out house));
-				bed = FindBed();
+				nextBedLook = NextBedLook();
+				bed = FindBed(true);
 				if (bed != null)
 				{
 					spot = bed.m_spawnPoint.position;
@@ -172,6 +175,11 @@ namespace VikingVillages
 						VikingSpeech.Chatter(life.humanoid, VikingSpeech.Woken(), VikingSpeech.TalkTime, true);
 					}
 					return(true);
+				}
+				if (bed == null && Time.time >= nextBedLook)
+				{
+					nextBedLook = NextBedLook();
+					TakeFreedBed();
 				}
 				if (!hasSpot || Time.time < retryAt)
 				{
@@ -291,6 +299,47 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Picks when a viking resting without a bed next looks for one that has come free, spread so the vikings of a
+			/// village don't all look at once
+			/// </summary>
+			/// <returns>The time, in Time.time's seconds</returns>
+			private static float NextBedLook()
+			{
+				return(Time.time + BedLookInterval * Random.Range(1f - BedLookSpread, 1f + BedLookSpread));
+			}
+
+			/// <summary>
+			/// Takes a bed that has come free since the viking began resting on a chair, the floor or by the fire - getting
+			/// up, letting go of its chair and heading for the bed, as it would have at bedtime had the bed been free then.
+			/// The beds a tavern shares fill up at bedtime with vikings on their way to them, and come free again when one
+			/// is passed over or its claim runs out
+			/// </summary>
+			private void TakeFreedBed()
+			{
+				Bed free = FindBed(false);
+				if (free == null)
+				{
+					return;
+				}
+				string from = ((chair != null) ? "chair" : (hasHouse ? "floor" : "ground by the fire"));
+				Plugin.Log.LogInfo("Rest: " + life.LogName() + " gets up off the " + from + " for the bed at " + Coords.Of(free.transform.position) + ", which has come free" + (settled ? "" : ", before it got there"));
+				TestLog.Count("Beds come free in the night, by where the viking rested", from);
+				StandUp();
+				if (chair != null)
+				{
+					life.ReleaseObject(chair.GetComponentInParent<ZNetView>());
+					chair = null;
+				}
+				bed = free;
+				spot = free.m_spawnPoint.position;
+				hasSpot = true;
+				bedTries = 0;
+				floorTries = 0;
+				retryAt = 0f;
+				nextRenew = Time.time + ClaimRenew;
+			}
+
+			/// <summary>
 			/// Gives up on the bed it couldn't get to, passing it over for a game day (see UnreachableBeds), and looks for
 			/// another free bed (see FindBed) - writing to the log what it does next, and counting it
 			/// </summary>
@@ -307,7 +356,7 @@ namespace VikingVillages
 				}
 				life.ReleaseObject(view);
 				bed = null;
-				Bed next = FindBed();
+				Bed next = FindBed(true);
 				string rests = ((next != null) ? "another bed" : (hasHouse ? "the floor" : "by the fire"));
 				string then = ((next != null) ? "tries the bed at " + Coords.Of(next.transform.position) + " instead" : (hasHouse ? "rests on the floor instead" : "rests out by the fire instead"));
 				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + Coords.Of(missed.transform.position) + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, spot));
@@ -492,8 +541,10 @@ namespace VikingVillages
 			/// is left to them, and a bed the viking couldn't get to less than a game day ago is passed over (see
 			/// UnreachableBeds). Passing over the bed it calls its own is logged, with why
 			/// </summary>
+			/// <param name="logMiss">Whether passing over its own bed is logged when no other bed is found either, which a
+			/// viking looking again through the night leaves out</param>
 			/// <returns>The bed, or null</returns>
-			private Bed FindBed()
+			private Bed FindBed(bool logMiss)
 			{
 				life.Home(out VillagePaths.House home);
 				bool traveler = life.IsTraveler();
@@ -553,7 +604,7 @@ namespace VikingVillages
 				{
 					best = null;
 				}
-				if (hasOwn && (best == null || !VillageBeds.BedLink.Points(self, best.GetComponent<ZNetView>().GetZDO())))
+				if (hasOwn && (best == null || !VillageBeds.BedLink.Points(self, best.GetComponent<ZNetView>().GetZDO())) && (logMiss || best != null))
 				{
 					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(self) +((best != null) ? ", and takes the one at " + Coords.Of(best.transform.position) : ", and has no bed tonight"));
 				}

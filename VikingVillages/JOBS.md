@@ -540,6 +540,7 @@ They take their own bed first, then a bed in their own house, then the nearest -
 - A Viking standing on the floor under their bed or chair, like in a barracks' training room below its bunks, follows their path to the stairs rather than stopping there, going through any door on their way first - and finding no way up from where they stand counts as being held up
 - Held up on the way to a bed, they wait 3 seconds and try again twice, then pass that bed over for a game day - so a bed on a floor they can't get up to doesn't cost them a bed every night - and head for the next free bed they'd take. With none, they sleep on the floor, walking to a spot indoors at least 2 meters from its doors and clear of the fire and lying down where they are only when they can't get there - or by the fire, with no house standing. A day later they try the bed again, in case the way there has opened
 - A player taking their bed gets them up to find another
+- On a chair, the floor or by the fire, they look for a free bed every 15-45 seconds through the night and go to one they find
 - Pushed more than a meter off their spot on the floor, they go back to it
 - Asleep, they see nothing, only hear within 25 meters, and don't greet, mourn or join fights
 

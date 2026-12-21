@@ -405,6 +405,13 @@ namespace VikingVillages
 		private const float BedRetryWait = 3f;
 
 		/// <summary>
+		/// How often a viking resting on a chair or the floor looks for a bed that has come free, in seconds, and how far
+		/// each look is spread around that, as a share of it
+		/// </summary>
+		private const float BedLookInterval = 30f;
+		private const float BedLookSpread = 0.5f;
+
+		/// <summary>
 		/// How far above or below a chair a viking can stand to sit on it, in meters
 		/// </summary>
 		private const float SeatLevelHeight = 1f;
