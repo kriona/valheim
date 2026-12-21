@@ -783,7 +783,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the tools to work the fields with that the village's loaded chests hold, leaving out the chests it
-		/// couldn't get to lately
+		/// couldn't get to lately and, in each chest, as many as other vikings at work are on their way to take (see
+		/// ToolClaims) - the most durable, which they take first (see TakeTool)
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <returns>The tools</returns>
@@ -792,12 +793,31 @@ namespace VikingVillages
 			List<ItemDrop.ItemData> tools = new List<ItemDrop.ItemData>();
 			foreach (Container chest in ((village != null) ? FrameVillageChests(village) : new List<Container>()))
 			{
-				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid))
+				if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || Avoided(chest.m_nview.GetZDO().m_uid))
 				{
-					tools.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab && !VikingItems.IsCarried(item)));
+					continue;
 				}
+				List<ItemDrop.ItemData> held = chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsFieldTool(item, prefab) && !VikingItems.IsCarried(item));
+				int claimed = held.Count - UnclaimedTools(chest, (ItemDrop.ItemData item) => IsFieldTool(item, prefab), prefab);
+				if (claimed > 0)
+				{
+					held.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => b.m_durability.CompareTo(a.m_durability));
+					held.RemoveRange(0, Mathf.Min(claimed, held.Count));
+				}
+				tools.AddRange(held);
 			}
 			return(tools);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a tool to work the fields with, by its prefab name
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>True when it is</returns>
+		private static bool IsFieldTool(ItemDrop.ItemData item, string prefab)
+		{
+			return(item.m_dropPrefab != null && item.m_dropPrefab.name == prefab);
 		}
 
 		/// <summary>
@@ -2079,15 +2099,25 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the chest to take a tool to work the fields with from - the nearest it may use holding one, its own
-			/// farm's first (see HomeFarm), or else the nearest holding one that another viking or a player has open, which
-			/// it waits for (see ItemRun)
+			/// Finds the chest to take a tool to work the fields with from - the nearest it may use holding one no other
+			/// viking at work is on its way to take (see ToolClaims), its own farm's first (see HomeFarm), or else the
+			/// nearest holding such a one that another viking or a player has open, which it waits for (see ItemRun)
 			/// </summary>
 			/// <param name="prefab">The tool's prefab name</param>
 			/// <returns>The chest, or null when none holds one</returns>
 			private Container FieldToolChest(string prefab)
 			{
-				return(life.FarmChestWithCraft(prefab, homeFarm) ?? life.BusyChestWithCraft(prefab));
+				System.Predicate<Container> holdsFree = (Container store) => life.UnclaimedTools(store, (ItemDrop.ItemData item) => IsFieldTool(item, prefab), prefab) > 0;
+				List<Container> free = life.UsableChests().FindAll(holdsFree);
+				if (homeFarm >= 0)
+				{
+					Container local = life.Nearest(free.FindAll((Container store) => life.FarmOf(store.transform.position) == homeFarm));
+					if (local != null)
+					{
+						return(local);
+					}
+				}
+				return(life.Nearest(free) ?? life.BusyChestWithCraft(prefab, VillageChests(life.village).FindAll((Container store) => store != null && store.m_nview != null && store.m_nview.IsValid() && holdsFree(store))));
 			}
 
 			/// <summary>

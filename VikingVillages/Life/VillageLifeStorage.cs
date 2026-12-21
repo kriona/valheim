@@ -204,30 +204,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest of the village's chests the viking may use that holds an item it takes as its own, leaving
-		/// out what's carried for something
+		/// out what's carried for something and the tools other vikings are on their way to take (see UnclaimedTools)
 		/// </summary>
 		/// <param name="wanted">Which items it takes</param>
+		/// <param name="prefab">The tool's prefab name the claims are made by, or null to count every one</param>
 		/// <returns>The chest, or null when none holds one</returns>
-		private Container FreeChestWith(System.Predicate<ItemDrop.ItemData> wanted)
+		private Container FreeChestWith(System.Predicate<ItemDrop.ItemData> wanted, string prefab = null)
 		{
 			Container best = null;
 			float bestDistance = float.MaxValue;
 			foreach (Container chest in UsableChests())
 			{
 				float distance = Vector3.Distance(chest.transform.position, transform.position);
-				if (distance >= bestDistance)
+				if (distance >= bestDistance || UnclaimedTools(chest, wanted, prefab) <= 0)
 				{
 					continue;
 				}
-				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
-				{
-					if (!VikingItems.IsCarried(stored) && wanted(stored))
-					{
-						best = chest;
-						bestDistance = distance;
-						break;
-					}
-				}
+				best = chest;
+				bestDistance = distance;
 			}
 			return(best);
 		}

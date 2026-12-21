@@ -45,6 +45,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the items in a chest a viking takes as a tool that no other viking at work is on its way to take (see
+		/// ToolClaims) - those it wants that aren't carried for a chest, less the others' claims on the tool there
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="wanted">Which items it takes</param>
+		/// <param name="prefab">The tool's prefab name the claims are made by, or null to count every one</param>
+		/// <returns>How many</returns>
+		private int UnclaimedTools(Container chest, System.Predicate<ItemDrop.ItemData> wanted, string prefab)
+		{
+			int held = ToolsIn(chest, wanted, out int _);
+			if (held <= 0 || prefab == null || chest.m_nview == null || !chest.m_nview.IsValid())
+			{
+				return(held);
+			}
+			return(ToolClaims.Free(held, ToolClaims.ClaimedByOthers(chest.m_nview.GetZDO().m_uid, prefab, this, ClaimantAtWork, Time.time)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking a tool claim is for is still at work, so its claim holds (see ToolClaims)
+		/// </summary>
+		/// <param name="owner">The viking's life</param>
+		/// <returns>True when it is</returns>
+		private static bool ClaimantAtWork(object owner)
+		{
+			VillageLife other = owner as VillageLife;
+			return(other != null && other.job != null && other.humanoid != null && !other.humanoid.IsDead());
+		}
+
+		/// <summary>
 		/// Getting an item a viking works or fights with - taking it from a chest as its own, or else crafting it from
 		/// the game's recipe: getting what it takes besides wood from the village's chests, gathering the wood, then
 		/// working at the station with the player's crafting animation and the station's sounds, raising the viking's
@@ -113,13 +142,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes when and where the viking picked the chest it's after, and how many of the item it held then
+			/// Notes when and where the viking picked the chest it's after, and how many of the item it held then, and
+			/// claims one of the item there (see ToolClaims)
 			/// </summary>
 			private void NotePick()
 			{
 				pickedAt = Time.time;
 				pickedFrom = life.transform.position;
 				heldAtPick = ((source != null && (TestLog.On || Player.m_debugMode)) ? ToolsIn(source, takes, out int _) : 0);
+				if (source != null && prefab != null && source.m_nview != null && source.m_nview.IsValid())
+				{
+					ToolClaims.Set(this, life, source.m_nview.GetZDO().m_uid, prefab, Time.time);
+				}
 			}
 
 			/// <summary>
@@ -157,6 +191,7 @@ namespace VikingVillages
 						return(craft == null);
 					}
 					source = null;
+					ToolClaims.Release(this);
 					return(true);
 				}
 				if (craft == null)
@@ -182,6 +217,7 @@ namespace VikingVillages
 					life.Avoid(source.m_nview);
 				}
 				source = null;
+				ToolClaims.Release(this);
 				craft = (mayCraft ? life.PlanCraft(prefab, out string _) : null);
 				if (craft != null && craft.Station != null && !life.ClaimObject(craft.Station.GetComponent<ZNetView>()))
 				{
@@ -217,7 +253,7 @@ namespace VikingVillages
 				if (Time.time >= nextFreeLook)
 				{
 					nextFreeLook = Time.time + ToolBusyLook;
-					free = life.FreeChestWith(takes);
+					free = life.FreeChestWith(takes, prefab);
 				}
 				BusyToolStep step = ToolChestBusyStep(free != null, ((busySince >= 0f) ? Time.time - busySince : 0f));
 				if (step == BusyToolStep.Switch)
@@ -458,7 +494,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Renews the viking's claim on the station it crafts at
+			/// Renews the viking's claim on the station it crafts at, and on the item in the chest it's on its way to
 			/// </summary>
 			public void Renew()
 			{
@@ -466,14 +502,16 @@ namespace VikingVillages
 				{
 					life.ClaimObject(craft.Station.GetComponent<ZNetView>());
 				}
+				ToolClaims.Renew(this, Time.time);
 			}
 
 			/// <summary>
-			/// Stops working at the station and lets go of it and the wood it was after, carrying what it carries for
-			/// crafting back to a chest
+			/// Stops working at the station and lets go of it, the item in the chest it was on its way to and the wood it
+			/// was after, carrying what it carries for crafting back to a chest
 			/// </summary>
 			public void Release()
 			{
+				ToolClaims.Release(this);
 				EndBusyWait("the job ended");
 				life.SetCrafting(0);
 				if (run != null)
