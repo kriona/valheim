@@ -11,9 +11,14 @@ namespace VikingVillages
 	/// height can miss it and join nothing - leaving a wall's stairs cut in two where a tile's edge crosses them. At
 	/// every meter along each edge between two built tiles, for each surface found below, this looks for the navmesh
 	/// just either side of the edge, and where the two sides don't already join within a short walk and nothing solid
-	/// stands between them, lays a link straight across like the game's. An edge is done again whenever either of its
-	/// tiles is built again
+	/// stands between them, lays a link straight across like the game's
 	/// </summary>
+	/// <remarks>
+	/// The game builds a tile again every few seconds while creatures find paths across it, mostly the same as before.
+	/// An edge notes the hashes of the sources its two tiles were built from as its links were laid (see
+	/// NavmeshSources), and is only done again once either tile is built from other sources, or RedoAfter after it was
+	/// done
+	/// </remarks>
 	internal static class SeamLinks
 	{
 		/// <summary>
@@ -21,6 +26,16 @@ namespace VikingVillages
 		/// </summary>
 		private const float ScanInterval = 2f;
 		private const int EdgesPerFrame = 1;
+
+		/// <summary>
+		/// How long after an edge was done it's done again whatever its tiles were built from, in seconds
+		/// </summary>
+		internal const float RedoAfter = 600f;
+
+		/// <summary>
+		/// What WhyRedo gives for an edge whose tiles were built again from the same sources
+		/// </summary>
+		internal const string SameSources = "built from the same sources";
 
 		/// <summary>
 		/// How far apart along an edge it's looked at, in meters - every meter, like the game's links
@@ -64,12 +79,18 @@ namespace VikingVillages
 		private const float LookReach = 10000f;
 
 		/// <summary>
-		/// An edge between two tiles - when each was built as its links were laid, and the links
+		/// An edge between two tiles - the build of each its links were laid in or last found the same in, the hashes of
+		/// the sources each was built from as its links were laid and whether both were noted, when they were laid, and
+		/// the links
 		/// </summary>
 		private class Edge
 		{
 			public float BuiltNear = -1f;
 			public float BuiltFar = -1f;
+			public NavmeshSources.Hashes SourcesNear;
+			public NavmeshSources.Hashes SourcesFar;
+			public bool SourcesKnown;
+			public float LaidAt;
 			public readonly List<NavMeshLinkInstance> Links = new List<NavMeshLinkInstance>();
 		}
 
@@ -106,8 +127,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Every ScanInterval seconds looks through the built tiles for edges whose tiles were built again since their
-		/// links were laid, and does EdgesPerFrame of those waiting each frame
+		/// Every ScanInterval seconds looks through the built tiles for edges to do again (see Scan), and does
+		/// EdgesPerFrame of those waiting each frame
 		/// </summary>
 		public static void Update()
 		{
@@ -206,8 +227,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks through the game's built tiles for the vikings' kinds of creature, queuing each edge between two built
-		/// tiles whose tiles were built again since its links were laid, and taking away the links of edges whose tiles
-		/// are gone or being built
+		/// tiles that's new or due to be done again (see WhyRedo) - keeping the links of one whose tiles were built again
+		/// from the same sources - and taking away the links of edges whose tiles are gone or being built
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Scan(Pathfinding pathfinding)
@@ -228,11 +249,34 @@ namespace VikingVillages
 					}
 					Vector3Int key = Key(each.Key, axis);
 					seen.Add(key);
-					bool current = (edges.TryGetValue(key, out Edge edge) && edge.BuiltNear == each.Value.m_buildTime && edge.BuiltFar == far.m_buildTime);
-					if (!current && waiting.Add(key))
+					if (waiting.Contains(key))
 					{
-						due.Enqueue(key);
+						continue;
 					}
+					if (!edges.TryGetValue(key, out Edge edge))
+					{
+						waiting.Add(key);
+						due.Enqueue(key);
+						continue;
+					}
+					bool sameBuilds = (edge.BuiltNear == each.Value.m_buildTime && edge.BuiltFar == far.m_buildTime);
+					bool nearKnown = NavmeshSources.TryGet(each.Key, out NavmeshSources.Hashes nearNow);
+					bool farKnown = NavmeshSources.TryGet(other, out NavmeshSources.Hashes farNow);
+					string why = WhyRedo(sameBuilds, edge.LaidAt, Time.time, edge.SourcesKnown, edge.SourcesNear, edge.SourcesFar, (nearKnown && farKnown), nearNow, farNow);
+					if (why == null)
+					{
+						continue;
+					}
+					if (why == SameSources)
+					{
+						edge.BuiltNear = each.Value.m_buildTime;
+						edge.BuiltFar = far.m_buildTime;
+						TestLog.Count("Seam links rechecked", SameSources + ", links kept");
+						continue;
+					}
+					TestLog.Count("Seam links rechecked", why + ", done again");
+					waiting.Add(key);
+					due.Enqueue(key);
 				}
 			}
 			List<Vector3Int> gone = new List<Vector3Int>();
@@ -251,9 +295,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out whether an edge whose links are laid is due to be done again - RedoAfter after it was done, and
+		/// otherwise once either of its tiles was built again from other sources, or when they weren't noted
+		/// </summary>
+		/// <param name="sameBuilds">Whether both tiles are still the builds its links were laid in or last found the
+		/// same in</param>
+		/// <param name="laidAt">When its links were laid</param>
+		/// <param name="now">The time now</param>
+		/// <param name="known">Whether both tiles' sources were noted as its links were laid</param>
+		/// <param name="nearWas">The hash of the near tile's sources then</param>
+		/// <param name="farWas">The hash of the far tile's sources then</param>
+		/// <param name="knownNow">Whether both tiles' sources are noted now</param>
+		/// <param name="nearNow">The hash of the near tile's sources now</param>
+		/// <param name="farNow">The hash of the far tile's sources now</param>
+		/// <returns>Null when it's up to date, SameSources when its tiles were built again from the same sources, or
+		/// why it's done again, for the log</returns>
+		internal static string WhyRedo(bool sameBuilds, float laidAt, float now, bool known, NavmeshSources.Hashes nearWas, NavmeshSources.Hashes farWas, bool knownNow, NavmeshSources.Hashes nearNow, NavmeshSources.Hashes farNow)
+		{
+			if (now - laidAt >= RedoAfter)
+			{
+				return(RedoAfter.ToString("F0") + "s passed since it was done");
+			}
+			if (sameBuilds)
+			{
+				return(null);
+			}
+			if (!known || !knownNow)
+			{
+				return("its sources not noted");
+			}
+			string changed = NavmeshSources.WhatChanged(nearWas, nearNow);
+			if (changed == null)
+			{
+				changed = NavmeshSources.WhatChanged(farWas, farNow);
+			}
+			return(changed ?? SameSources);
+		}
+
+		/// <summary>
 		/// Lays an edge's links again - at every Spacing along it, for each surface hit looking down, linking the navmesh
 		/// just either side of the edge where the two sides don't already join within JoinedWalk and nothing solid stands
-		/// between them (see Blocked)
+		/// between them (see Blocked) - noting the hashes of the sources its tiles were built from
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="key">The edge's key (see Key)</param>
@@ -274,6 +356,10 @@ namespace VikingVillages
 			RemoveLinks(edge);
 			edge.BuiltNear = near.m_buildTime;
 			edge.BuiltFar = far.m_buildTime;
+			bool nearKnown = NavmeshSources.TryGet(nearId, out edge.SourcesNear);
+			bool farKnown = NavmeshSources.TryGet(farId, out edge.SourcesFar);
+			edge.SourcesKnown = (nearKnown && farKnown);
+			edge.LaidAt = Time.time;
 			Pathfinding.AgentSettings settings = pathfinding.GetSettings((Pathfinding.AgentType)nearId.z);
 			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
 			if (path == null)

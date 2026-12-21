@@ -55,5 +55,25 @@ namespace VikingVillages.Tests
 			Assert.Equal(new Vector3Int(-96, 103, 3), SeamLinks.Key(tile, 1));
 			Assert.NotEqual(SeamLinks.Key(new Vector3Int(-96, 103, 2), 0), SeamLinks.Key(tile, 1));
 		}
+
+		/// <summary>
+		/// Checks that an edge is done again only once either tile was built from other sources, when the sources
+		/// weren't noted, or once RedoAfter has passed - and kept when its tiles were built again from the same sources
+		/// </summary>
+		[Fact]
+		public void RedoesOnlyWhenItsSourcesChange()
+		{
+			NavmeshSources.Hashes near = new NavmeshSources.Hashes { All = 11UL };
+			NavmeshSources.Hashes far = new NavmeshSources.Hashes { All = 22UL };
+			NavmeshSources.Hashes moved = new NavmeshSources.Hashes { All = 33UL };
+			Assert.Null(SeamLinks.WhyRedo(true, 100f, 160f, true, near, far, true, near, far));
+			Assert.Equal(SeamLinks.SameSources, SeamLinks.WhyRedo(false, 100f, 160f, true, near, far, true, near, far));
+			Assert.Equal("something else changed", SeamLinks.WhyRedo(false, 100f, 160f, true, near, far, true, near, moved));
+			Assert.Equal("something else changed", SeamLinks.WhyRedo(false, 100f, 160f, true, near, far, true, moved, far));
+			Assert.Equal("its sources not noted", SeamLinks.WhyRedo(false, 100f, 160f, false, near, far, true, near, far));
+			Assert.Equal("its sources not noted", SeamLinks.WhyRedo(false, 100f, 160f, true, near, far, false, near, far));
+			Assert.NotNull(SeamLinks.WhyRedo(true, 100f, 100f + SeamLinks.RedoAfter, true, near, far, true, near, far));
+			Assert.NotEqual(SeamLinks.SameSources, SeamLinks.WhyRedo(true, 100f, 100f + SeamLinks.RedoAfter, true, near, far, true, near, far));
+		}
 	}
 }
