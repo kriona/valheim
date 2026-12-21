@@ -2609,10 +2609,12 @@ namespace VikingVillages
 			bool back = false;
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
 			List<Vector3> path = new List<Vector3>();
-			if (BoundedPath(inside, target, path, out bool givenUp))
+			bool found = BoundedPath(inside, target, path, out bool givenUp);
+			if (found)
 			{
 				back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
 			}
+			NoteBackPathOver(room, target, inside, (found ? path : null), back);
 			if (back)
 			{
 				TestLog.Count("Doors left out of the way, by why", "the path leads back out");
@@ -2752,7 +2754,8 @@ namespace VikingVillages
 		/// finds no path, since the game's search through a city's whole navmesh for a point it can't reach takes a few
 		/// hundred milliseconds in one frame, and so does a point found cut off from the first (see PathSearch.CutOff),
 		/// which is searched back from without the long search once it's known. A point with no navmesh within PathSnap
-		/// is left to the game's path alone. The search is timed for the test log's PerfLog, and one given up is counted
+		/// is left to the game's path alone. The search is timed for the test log's PerfLog, and one given up is counted.
+		/// How it came out when it found no path is kept for the log (see lastPathNote)
 		/// </summary>
 		/// <param name="from">Where the path starts</param>
 		/// <param name="to">Where it goes</param>
@@ -2763,6 +2766,7 @@ namespace VikingVillages
 		{
 			path.Clear();
 			givenUp = false;
+			lastPathNote = "no path found";
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
 			{
@@ -2778,11 +2782,23 @@ namespace VikingVillages
 				{
 					TestLog.Count("Door paths given up as too long to search", GiveUpWhy("a path through a doorway", cutOff));
 					givenUp = true;
+					lastPathNote = GiveUpWhy("given up", cutOff);
 					return(false);
 				}
 			}
-			return(pathfinding.GetPath(from, to, path, Pathfinding.AgentType.Humanoid));
+			bool found = pathfinding.GetPath(from, to, path, Pathfinding.AgentType.Humanoid);
+			if (found)
+			{
+				lastPathNote = null;
+			}
+			return(found);
 		}
+
+		/// <summary>
+		/// How the last path search around a door came out when it found no path (see BoundedPath and SnappedPath), like
+		/// "given up, the target cut off, known" or "no path found", for the log, or null when it found one
+		/// </summary>
+		private static string lastPathNote;
 
 		/// <summary>
 		/// Says for the totals why a door's path search was given up (see BoundedPath and SnappedPath) - the point it went
@@ -2915,6 +2931,7 @@ namespace VikingVillages
 			upPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
 			bool cut = NoWayUp(inside, target, out Vector3 reach);
+			NoteWayUpOver(room, target, inside, reach, cut);
 			if (cut)
 			{
 				TestLog.Count("Doors left out of the way, by why", "no way up from the floor inside");
@@ -2926,6 +2943,100 @@ namespace VikingVillages
 			upPaths.Add(new BackPath { Door = room.Door, Target = target, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
 			PerfLog.End(PerfLog.LifeGroup, "doors: way up into a room", start);
 			return(cut);
+		}
+
+		/// <summary>
+		/// The doors and targets on an upper floor over their rooms whose paths from inside the door were written to the
+		/// log, by PathBackOut (see NoteBackPathOver) and NoWayUpInto (see NoteWayUpOver), so each is written once
+		/// </summary>
+		private static readonly List<KeyValuePair<Door, Vector3>> loggedBackOver = new List<KeyValuePair<Door, Vector3>>();
+		private static readonly List<KeyValuePair<Door, Vector3>> loggedUpOver = new List<KeyValuePair<Door, Vector3>>();
+
+		/// <summary>
+		/// Notes a door and a target whose path is written to the log, dropping doors that are gone
+		/// </summary>
+		/// <param name="logged">The doors and targets written already</param>
+		/// <param name="door">The door</param>
+		/// <param name="target">The target</param>
+		/// <returns>True the first time the door is noted for a target within LoopTargetMove of this one</returns>
+		private static bool FirstOver(List<KeyValuePair<Door, Vector3>> logged, Door door, Vector3 target)
+		{
+			if (logged.Exists((KeyValuePair<Door, Vector3> each) => each.Key == door && Vector3.Distance(each.Value, target) <= LoopTargetMove))
+			{
+				return(false);
+			}
+			logged.RemoveAll((KeyValuePair<Door, Vector3> each) => each.Key == null);
+			logged.Add(new KeyValuePair<Door, Vector3>(door, target));
+			return(true);
+		}
+
+		/// <summary>
+		/// Describes for the log where a path ends against its target
+		/// </summary>
+		/// <param name="end">Where the path ends</param>
+		/// <param name="target">The target</param>
+		/// <returns>The words, like "ending at (...), 1.2m from the target seen from above and 2.4m below it"</returns>
+		private static string EndNote(Vector3 end, Vector3 target)
+		{
+			return("ending at " + Coords.Of(end, "F1") + ", " + Utils.DistanceXZ(end, target).ToString("F1") + "m from the target seen from above and " + (target.y - end.y).ToString("F1") + "m below it");
+		}
+
+		/// <summary>
+		/// Writes to the log and counts how the path PathBackOut worked out from inside a room's door went, for a target
+		/// on an upper floor over the room - the search given up or no path found, or the path's corners, where it ends
+		/// against the target and whether it leads back out through the doorway or goes another way - once for each door
+		/// and target
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <param name="inside">The point just inside the door the path starts at</param>
+		/// <param name="path">The path's corners, or null when none was found</param>
+		/// <param name="back">Whether it leads back out through the doorway</param>
+		private static void NoteBackPathOver(Room room, Vector3 target, Vector3 inside, List<Vector3> path, bool back)
+		{
+			float rise = target.y - room.Info.Floor.y;
+			if (rise <= UpperFloorRise || !(TestLog.On || Player.m_debugMode) || !FirstOver(loggedBackOver, room.Door, target))
+			{
+				return;
+			}
+			string how;
+			string count;
+			if (path == null || path.Count == 0)
+			{
+				how = (lastPathNote ?? "no path found") + ", so it stays in the way in";
+				count = (lastPathNote ?? "no path found");
+			}
+			else
+			{
+				Vector3 end = path[path.Count - 1];
+				Vector3 next = ((path.Count > 1) ? path[1] : end);
+				string reach = (DoorGeometry.EndsNear(false, end, target) ? "reaching it" : "short of it");
+				how = path.Count + " corners, the first after its start at " + Coords.Of(next, "F1") + ", " + EndNote(end, target) + ", " + reach + ", and " + (back ? "leading back out through its doorway, so it's left out of the way in" : "going another way than back out through its doorway, so it stays in the way in");
+				count = (back ? "leads back out through the doorway" : "goes another way") + ", " + reach;
+			}
+			TestLog.Count("Paths from inside a door to a target over its room", "the path back out: " + count);
+			Plugin.Log.LogInfo("Door: the path from " + Coords.Of(inside, "F1") + " inside " + DoorName(room.Door) + " to " + Coords.Of(target, "F1") + ", " + rise.ToString("F1") + "m up over its room - " + how);
+		}
+
+		/// <summary>
+		/// Writes to the log and counts how the path NoWayUpInto worked out from inside a room's door to a target on an
+		/// upper floor over the room went - found, given up or not found, and where it ends against the target - once for
+		/// each door and target
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <param name="inside">The point just inside the door the path starts at</param>
+		/// <param name="reach">Where the path ends, or the point inside when none was found</param>
+		/// <param name="cut">Whether the room's floor has no way up to the target</param>
+		private static void NoteWayUpOver(Room room, Vector3 target, Vector3 inside, Vector3 reach, bool cut)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || !FirstOver(loggedUpOver, room.Door, target))
+			{
+				return;
+			}
+			string how = (lastPathNote ?? "found");
+			TestLog.Count("Paths from inside a door to a target over its room", "the way up: " + how + ", " + (cut ? "no way up" : "a way up"));
+			Plugin.Log.LogInfo("Door: the way up from " + Coords.Of(inside, "F1") + " inside " + DoorName(room.Door) + " to " + Coords.Of(target, "F1") + ", " + (target.y - room.Info.Floor.y).ToString("F1") + "m up over its room - its path " + how + ", " + EndNote(reach, target) + ", so the room " + (cut ? "is left out of the target's rooms" : "stays one of the target's rooms"));
 		}
 
 		/// <summary>
@@ -3118,7 +3229,7 @@ namespace VikingVillages
 		/// short where it starts, no nearer the point it goes to than the end of the path the full search would find, and
 		/// so is one toward a point found cut off from the first (see PathSearch.CutOff), which is searched back from
 		/// without the long search once it's known. Working it out is timed for the test log's PerfLog, and a search
-		/// given up is counted
+		/// given up is counted. How it came out when it found no path, or gave up, is kept for the log (see lastPathNote)
 		/// </summary>
 		/// <param name="from">Where the path starts, like the point just inside a door</param>
 		/// <param name="to">Where it goes</param>
@@ -3129,6 +3240,7 @@ namespace VikingVillages
 		{
 			status = NavMeshPathStatus.PathInvalid;
 			reach = from;
+			lastPathNote = "no path found";
 			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid) : null);
 			if (settings == null)
 			{
@@ -3137,6 +3249,7 @@ namespace VikingVillages
 			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = NavMesh.AllAreas };
 			if (!NavMesh.SamplePosition(from, out NavMeshHit start, UpstairsSnap, filter) || !NavMesh.SamplePosition(to, out NavMeshHit goal, UpstairsSnap, filter))
 			{
+				lastPathNote = "no navmesh within " + UpstairsSnap.ToString("F1") + "m of an end";
 				return(false);
 			}
 			long timed = PerfLog.Start();
@@ -3144,6 +3257,7 @@ namespace VikingVillages
 			{
 				PerfLog.End(PerfLog.LifeGroup, ((cutOff == PathSearch.CutOff.Known) ? "doors: navmesh path, target cut off" : "doors: navmesh path, given up"), timed);
 				TestLog.Count("Door paths given up as too long to search", GiveUpWhy("a navmesh path", cutOff));
+				lastPathNote = GiveUpWhy("given up", cutOff);
 				status = NavMeshPathStatus.PathPartial;
 				reach = start.position;
 				return(true);
@@ -3155,6 +3269,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			lastPathNote = null;
 			status = path.status;
 			reach = path.corners[path.corners.Length - 1];
 			return(true);
