@@ -21,12 +21,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import overview
 
-# The professions whose work makes or brings in something counted, so a workday at work making nothing is behind - the
+# The professions whose work makes or brings in something counted, so a workday at work making nothing is idle - the
 # others (Watch, Farm Guard, Merchant, Tavernkeeper, Jarl, Adventurer) show their work as time on their jobs
 makerProfessions = ('Hunter', 'Woodcutter', 'Forager', 'Farmer', 'Chef', 'Baker', 'Brewer', 'Smith', 'Weaver')
 
-# The share of time at work with no work, in percent, that counts as behind
-noWorkBehind = 40
+# The share of time at work with no work, in percent, that counts as idle
+noWorkIdle = 40
+
+# How long an order still open as the day ended has to have been open, in game hours, to count as behind
+staleOrderHours = 12
 
 # How many things a cell or a list names at most
 cellListed = 3
@@ -201,11 +204,11 @@ def isWhole(workday, partialDay):
 	return(workday['day'] != partialDay and workday['how'] != 'as the run ended')
 
 
-def behind(profession, workdays, partialDay):
+def idle(profession, workdays, partialDay):
 	"""
-	Works out what says a profession fell behind on its work over some workdays - a large share of its time at work with
-	no work, workdays with no time at work, or for a profession that makes something, at work but making nothing on at
-	least half its workdays - from its whole workdays only (see isWhole)
+	Works out what says a profession sat idle over some workdays - a large share of its time at work with no work,
+	workdays with no time at work, or for a profession that makes something, at work but making nothing on at least half
+	its workdays - from its whole workdays only (see isWhole)
 
 	@param profession The profession
 	@param workdays Its workdays
@@ -218,15 +221,45 @@ def behind(profession, workdays, partialDay):
 		return(reasons)
 	work = sum(workday['work'] for workday in workdays)
 	noWork = sum(workday['noWork'] for workday in workdays)
-	if work > 0 and 100 * noWork / work >= noWorkBehind:
+	if work > 0 and 100 * noWork / work >= noWorkIdle:
 		reasons.append(str(round(100 * noWork / work)) + '% of the time at work with no work')
-	idle = [workday for workday in workdays if workday['work'] <= 0]
-	if idle:
-		reasons.append(str(len(idle)) + ' of ' + str(len(workdays)) + ' workdays with no time at work')
+	absent = [workday for workday in workdays if workday['work'] <= 0]
+	if absent:
+		reasons.append(str(len(absent)) + ' of ' + str(len(workdays)) + ' workdays with no time at work')
 	working = [workday for workday in workdays if workday['work'] > 0]
 	empty = [workday for workday in working if overview.madeCount(workday) == 0]
 	if profession in makerProfessions and working and 2 * len(empty) >= len(working):
 		reasons.append('made or brought in nothing on ' + str(len(empty)) + ' of ' + str(len(working)) + ' workdays at work')
+	return(reasons)
+
+
+def behind(profession, days, orderDays, watchDays):
+	"""
+	Works out what says a profession fell behind on game days - its work orders still open as its work time ended or
+	left open for staleOrderHours or more, and for the Watch, its shifts short-handed (see shortShifts). Only builds that
+	time the orders and log the watch say so
+
+	@param profession The profession
+	@param days The game days
+	@param orderDays The order days by game day
+	@param watchDays The watch days by game day
+	@return What says so, like ["open as work ended: Make Bread, Make LoxPie (day 41)"], or nothing
+	"""
+	reasons = []
+	for day in days:
+		onDay = ' (day ' + str(day) + ')' if len(days) > 1 else ''
+		orders = [order for _, _, _, cityOrders in orderDays.get(day, []) for order in cityOrders if order['profession'] == profession]
+		late = [order['name'] for order in orders if order['workEnded']]
+		if late:
+			reasons.append('open as work ended: ' + ', '.join(late[:cellListed]) + ((', ' + str(len(late) - cellListed) + ' more') if len(late) > cellListed else '') + onDay)
+		stale = [order for order in orders if order['stillOpen'] is not None and order['stillOpen'] >= staleOrderHours and not order['workEnded']]
+		if stale:
+			reasons.append('still open as the day ended: ' + ', '.join(order['name'] + ' ' + amount(order['stillOpen']) + 'h' for order in stale[:cellListed]) + onDay)
+		if profession == 'Watch':
+			for _, label, shifts in watchDays.get(day, []):
+				for name in shortShifts(shifts):
+					shift = next(found for found in shifts if found['name'] == name)
+					reasons.append(name + ' shift short-handed ' + str(shift['short']) + '% of its watch, ' + amount(shift['onWatch']) + ' of ' + str(shift['should']) + ' on average' + onDay)
 	return(reasons)
 
 
@@ -567,13 +600,16 @@ def writeHeader(path, header, entries, ended, workdays, foodDays):
 	print()
 
 
-def writeProfessions(workdays, partialDay):
+def writeProfessions(workdays, partialDay, orderDays, watchDays):
 	"""
-	Writes an overview of each profession across every game day - a row per day with its workdays, time at work, jobs and
-	what it made, then the whole run's jobs, output, kills and the workdays that fell behind
+	Writes an overview of each profession across every game day - a row per day with its workdays, time at work, jobs,
+	what it made, what says it sat idle and what says it fell behind, then the whole run's jobs, output, kills and the
+	workdays it sat idle
 
 	@param workdays The workdays
 	@param partialDay The run's first game day when it started partway through, or None
+	@param orderDays The order days by game day
+	@param watchDays The watch days by game day
 	"""
 	print('## Professions')
 	print()
@@ -581,28 +617,35 @@ def writeProfessions(workdays, partialDay):
 		print('No workdays - the run wrote no `Workday:` lines, so it had no city, or its build is older than the workday logging')
 		print()
 		return
-	print('Each row is the workdays that started on that game day. Minutes at work are each workday\'s average, and "no work" is the share of them spent with no work to do (Idle, Stroll, Sit, Talk and the like). ' + ', '.join(makerProfessions) + ' make or bring in what\'s counted; the others show their work as time on their jobs. "Behind" leaves out the workdays cut short by the run - on a first day it started partway through, or ended by its end')
+	print('Each row is the workdays that started on that game day. Minutes at work are each workday\'s average, and "no work" is the share of them spent with no work to do (Idle, Stroll, Sit, Talk and the like). ' + ', '.join(makerProfessions) + ' make or bring in what\'s counted; the others show their work as time on their jobs. "Idle" is a large share of the time at work with no work, workdays with no time at work, or making nothing, leaving out the workdays cut short by the run - on a first day it started partway through, or ended by its end. "Behind" is its work orders still open as its work time ended or left open ' + str(staleOrderHours) + ' game hours or more, and for the Watch, shifts short-handed for ' + str(watchShortShare) + '% of their watch or more. Idle and behind on the same day means it had work it didn\'t pick up')
 	print()
 	professions = sorted(set(workday['profession'] for workday in workdays))
 	for profession in professions:
 		found = [workday for workday in workdays if workday['profession'] == profession]
 		whole = [workday for workday in found if isWhole(workday, partialDay)]
 		days = sorted(set(workday['day'] for workday in found))
-		reasons = behind(profession, found, partialDay)
+		idleReasons = idle(profession, found, partialDay)
+		behindReasons = behind(profession, sorted(set(days) | set(orderDays) | set(watchDays)), orderDays, watchDays)
+		verdict = []
+		if idleReasons:
+			verdict.append('idle: ' + '; '.join(idleReasons))
+		if behindReasons:
+			verdict.append('behind: ' + '; '.join(behindReasons))
 		print('### ' + profession)
 		print()
-		print('In short: ' + workSummary(found) + ', over game days ' + str(days[0]) + ' to ' + str(days[-1]) + ' - ' + ('behind: ' + '; '.join(reasons) if reasons else 'nothing says it fell behind'))
+		print('In short: ' + workSummary(found) + ', over game days ' + str(days[0]) + ' to ' + str(days[-1]) + ' - ' + (' - '.join(verdict) if verdict else 'nothing says it sat idle or fell behind'))
 		print()
-		print('day | workdays | vikings | minutes at work | no work | jobs at work | finished | made or brought in | behind')
-		print('--- | --- | --- | --- | --- | --- | --- | --- | ---')
+		print('day | workdays | vikings | minutes at work | no work | jobs at work | finished | made or brought in | idle | behind')
+		print('--- | --- | --- | --- | --- | --- | --- | --- | --- | ---')
 		for day in days:
 			onDay = [workday for workday in found if workday['day'] == day]
 			totals = sumParts(onDay)
 			work = sum(workday['work'] for workday in onDay)
 			noWork = sum(workday['noWork'] for workday in onDay)
 			share = ((str(round(100 * noWork / work)) + '%') if work > 0 else '-')
-			dayReasons = behind(profession, onDay, partialDay)
-			row = (str(day), str(len(onDay)), str(len(set(workday['viking'] for workday in onDay))), amount(work / len(onDay)), share, listText(totals.get('at work', collections.Counter()), cellListed), listText(totals.get('finished', collections.Counter()), cellListed), madeText(totals), ('; '.join(dayReasons) if dayReasons else '-'))
+			dayIdle = idle(profession, onDay, partialDay)
+			dayBehind = behind(profession, [day], orderDays, watchDays)
+			row = (str(day), str(len(onDay)), str(len(set(workday['viking'] for workday in onDay))), amount(work / len(onDay)), share, listText(totals.get('at work', collections.Counter()), cellListed), listText(totals.get('finished', collections.Counter()), cellListed), madeText(totals), ('; '.join(dayIdle) if dayIdle else '-'), ('; '.join(dayBehind) if dayBehind else '-'))
 			print(' | '.join(cell(text) for text in row))
 		print()
 		totals = sumParts(found)
@@ -624,9 +667,9 @@ def writeProfessions(workdays, partialDay):
 		taken = collections.Counter(workday['taken'] for workday in found if workday['taken'])
 		if taken:
 			print('- **Took up for the day:** ' + listText(taken, listListed))
-		idle = [workday for workday in whole if workday['work'] <= 0]
-		if idle:
-			print('- **No time at work:** ' + ', '.join(workday['viking'] + ' on day ' + str(workday['day']) + ' (' + workday['how'] + ', line ' + str(workday['entry'].lineNumber) + ')' for workday in idle[:listListed]) + ((', ' + str(len(idle) - listListed) + ' more') if len(idle) > listListed else ''))
+		absent = [workday for workday in whole if workday['work'] <= 0]
+		if absent:
+			print('- **No time at work:** ' + ', '.join(workday['viking'] + ' on day ' + str(workday['day']) + ' (' + workday['how'] + ', line ' + str(workday['entry'].lineNumber) + ')' for workday in absent[:listListed]) + ((', ' + str(len(absent) - listListed) + ' more') if len(absent) > listListed else ''))
 		empty = [workday for workday in whole if workday['work'] > 0 and overview.madeCount(workday) == 0]
 		if empty and profession in makerProfessions:
 			print('- **At work but made or brought in nothing:** ' + str(len(empty)) + ' of ' + plural(len(whole), 'whole workday') + ', like ' + ', '.join(workday['viking'] + ' on day ' + str(workday['day']) + ' (line ' + str(workday['entry'].lineNumber) + ')' for workday in empty[:cellListed]))
@@ -701,8 +744,10 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 		perf = [overview.perfAIPattern.match(entry.text) for entry in onDay if overview.perfAIPattern.match(entry.text)]
 		hitches = sum(1 for entry in onDay if overview.hitchPattern.match(entry.text))
 		professions = sorted(set(workday['profession'] for workday in dayWorkdays))
-		lagging = [(profession, behind(profession, [workday for workday in dayWorkdays if workday['profession'] == profession], partialDay)) for profession in professions]
-		lagging = [(profession, reasons) for profession, reasons in lagging if reasons]
+		idling = [(profession, idle(profession, [workday for workday in dayWorkdays if workday['profession'] == profession], partialDay)) for profession in professions]
+		idling = dict((profession, reasons) for profession, reasons in idling if reasons)
+		lagging = [(profession, behind(profession, [day], orderDays, watchDays)) for profession in professions]
+		lagging = dict((profession, reasons) for profession, reasons in lagging if reasons)
 		part = ''
 		if day == partialDay:
 			part = ', the run starting at ' + first
@@ -722,8 +767,10 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 				short.append(label + ' watch short-handed: ' + ', '.join(shortShifts(shifts)))
 		if dayWorkdays:
 			short.append(workSummary(dayWorkdays))
+		if idling:
+			short.append('idle: ' + ', '.join(idling))
 		if lagging:
-			short.append('behind: ' + ', '.join(profession for profession, _ in lagging))
+			short.append('behind: ' + ', '.join(lagging))
 		short.append(plural(len(deaths), 'death'))
 		short.append(plural(sum(warnings.values()), 'warning'))
 		fps = fpsAverage(snapshots)
@@ -754,15 +801,16 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 		if dayWorkdays:
 			print('Workdays that started on the day:')
 			print()
-			print('profession | workdays | minutes at work | no work | made or brought in | behind')
-			print('--- | --- | --- | --- | --- | ---')
+			print('profession | workdays | minutes at work | no work | made or brought in | idle | behind')
+			print('--- | --- | --- | --- | --- | --- | ---')
 			for profession in professions:
 				found = [workday for workday in dayWorkdays if workday['profession'] == profession]
 				work = sum(workday['work'] for workday in found)
 				noWork = sum(workday['noWork'] for workday in found)
 				share = ((str(round(100 * noWork / work)) + '%') if work > 0 else '-')
-				reasons = dict(lagging).get(profession)
-				row = (profession, str(len(found)), amount(work / len(found)), share, madeText(sumParts(found)), ('; '.join(reasons) if reasons else '-'))
+				idleReasons = idling.get(profession)
+				behindReasons = lagging.get(profession)
+				row = (profession, str(len(found)), amount(work / len(found)), share, madeText(sumParts(found)), ('; '.join(idleReasons) if idleReasons else '-'), ('; '.join(behindReasons) if behindReasons else '-'))
 				print(' | '.join(cell(text) for text in row))
 			print()
 		growth = dayGrowth(blocks, day)
@@ -799,7 +847,7 @@ def main():
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
-	writeProfessions(workdays, partialDay)
+	writeProfessions(workdays, partialDay, orderDays, watchDays)
 	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays)
 
 
