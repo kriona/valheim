@@ -774,33 +774,102 @@ namespace VikingVillages.Tests
 		{
 			int count = 0;
 			float since = 0f;
-			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, false, 10f));
+			int side = 0;
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, false, 1, 10f, out bool counted));
+			Assert.True(counted);
 			Assert.Equal(1, count);
 			Assert.Equal(10f, since);
-			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, true, 18f));
+			Assert.Equal(1, side);
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 18f, out counted));
 			Assert.Equal(2, count);
-			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, true, 26f));
+			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 26f, out counted));
 			Assert.Equal(3, count);
-			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, true, 34f));
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 34f, out counted));
 			Assert.Equal(4, count);
 			Assert.Equal(10f, since);
 		}
 
 		/// <summary>
-		/// Checks that a crossing of another door, or toward the other side, starts the count over
+		/// Checks that a viking going in through a door for one thing and back out for another, over and over, starts
+		/// the count over at each crossing, each on the way to another target, so it's never noted
 		/// </summary>
 		[Fact]
-		public void CountCrossingStartsOverAnotherWay()
+		public void CountCrossingStartsOverInAndOutForOtherTargets()
 		{
 			int count = 0;
 			float since = 0f;
-			DoorGeometry.CountCrossing(ref count, ref since, false, 10f);
-			DoorGeometry.CountCrossing(ref count, ref since, true, 15f);
-			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, false, 20f));
+			int side = 0;
+			for (int i = 0; i < 6; i++)
+			{
+				int crossSide = ((i % 2 == 0) ? 1 : -1);
+				Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, false, crossSide, 10f + i * 5f, out bool counted));
+				Assert.True(counted);
+				Assert.Equal(1, count);
+				Assert.Equal(crossSide, side);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a crossing of another door, or on the way to another target, starts the count over, toward that
+		/// crossing's side
+		/// </summary>
+		[Fact]
+		public void CountCrossingStartsOverAtAnotherDoor()
+		{
+			int count = 0;
+			float since = 0f;
+			int side = 0;
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, false, 1, 10f, out bool counted);
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 15f, out counted);
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, false, -1, 20f, out counted));
+			Assert.True(counted);
 			Assert.Equal(1, count);
 			Assert.Equal(20f, since);
-			DoorGeometry.CountCrossing(ref count, ref since, true, 25f);
-			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, true, 30f));
+			Assert.Equal(-1, side);
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, true, -1, 25f, out counted);
+			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, -1, 30f, out counted));
+		}
+
+		/// <summary>
+		/// Checks that a viking going straight back and forth through a door has its crossings back the other way left
+		/// out without starting the count over, so its third crossing toward the first side is noted
+		/// </summary>
+		[Fact]
+		public void CountCrossingNotesGoingStraightBackAndForth()
+		{
+			int count = 0;
+			float since = 0f;
+			int side = 0;
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, false, 1, 10f, out bool counted));
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, -1, 15f, out counted));
+			Assert.False(counted);
+			Assert.Equal(1, count);
+			Assert.Equal(1, side);
+			Assert.Equal(10f, since);
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 20f, out counted));
+			Assert.True(counted);
+			Assert.Equal(2, count);
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, -1, 25f, out counted));
+			Assert.False(counted);
+			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 30f, out counted));
+			Assert.Equal(3, count);
+		}
+
+		/// <summary>
+		/// Checks that a crossing back the other way once the window has passed starts the count over toward its own side
+		/// </summary>
+		[Fact]
+		public void CountCrossingStartsOverBackTheOtherWayAfterTheWindow()
+		{
+			int count = 0;
+			float since = 0f;
+			int side = 0;
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, false, 1, 10f, out bool counted);
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, -1, 80f, out counted));
+			Assert.True(counted);
+			Assert.Equal(1, count);
+			Assert.Equal(80f, since);
+			Assert.Equal(-1, side);
 		}
 
 		/// <summary>
@@ -812,14 +881,15 @@ namespace VikingVillages.Tests
 		{
 			int count = 0;
 			float since = 0f;
-			DoorGeometry.CountCrossing(ref count, ref since, false, 10f);
-			DoorGeometry.CountCrossing(ref count, ref since, true, 40f);
-			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, true, 70f));
-			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, true, 70.5f));
+			int side = 0;
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, false, 1, 10f, out bool counted);
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 40f, out counted);
+			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 70f, out counted));
+			Assert.False(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 70.5f, out counted));
 			Assert.Equal(1, count);
 			Assert.Equal(70.5f, since);
-			DoorGeometry.CountCrossing(ref count, ref since, true, 80f);
-			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, true, 90f));
+			DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 80f, out counted);
+			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, ref side, true, 1, 90f, out counted));
 		}
 
 		/// <summary>

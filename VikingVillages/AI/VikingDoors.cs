@@ -446,8 +446,9 @@ namespace VikingVillages
 			public float UnstickAt;
 
 			/// <summary>
-			/// The door it last crossed and the side it crossed to, how many times it's crossed that door toward that
-			/// side since when, in Time.time seconds, and where it was heading each of those times, for the log
+			/// The door it last crossed and the side its crossings of it are counted toward (see
+			/// DoorGeometry.CountCrossing), how many times it's crossed that door toward that side since when, in Time.time
+			/// seconds, and where it was heading each of those times, for the log
 			/// </summary>
 			public Door LoopDoor;
 			public int LoopSide;
@@ -1811,8 +1812,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts a viking's crossing of a door, once it's ended with the viking past the door (see
-		/// DoorGeometry.CrossedThrough), among the crossings it's made of that door toward the same side, and notes in the
-		/// log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
+		/// DoorGeometry.CrossedThrough), among the crossings it's made of that door toward the same side on the way to the
+		/// same target, within LoopTargetMove of the first's, those back the other way in between left out (see
+		/// DoorGeometry.CountCrossing), and notes in the log the LoopCrossings-th within
+		/// LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines
 		/// that tell whether the target is in a room, and the navmesh path from past the door to the target. Going back
 		/// and forth through a pen's gate, which stands open all the while, or any door standing open, which joins the
@@ -1827,10 +1830,13 @@ namespace VikingVillages
 		/// <param name="target">Where the viking is heading</param>
 		private static void NoteCrossing(Character viking, VikingState state, DoorInfo info, Vector3 target)
 		{
-			bool sameWay = (state.LoopDoor == state.CrossDoor && state.LoopSide == state.CrossSide);
+			bool sameWay = (state.LoopDoor == state.CrossDoor && state.LoopTargets.Count > 0 && Vector3.Distance(target, state.LoopTargets[0]) <= LoopTargetMove);
 			state.LoopDoor = state.CrossDoor;
-			state.LoopSide = state.CrossSide;
-			bool loop = DoorGeometry.CountCrossing(ref state.LoopCount, ref state.LoopSince, sameWay, Time.time);
+			bool loop = DoorGeometry.CountCrossing(ref state.LoopCount, ref state.LoopSince, ref state.LoopSide, sameWay, state.CrossSide, Time.time, out bool counted);
+			if (!counted)
+			{
+				return;
+			}
 			if (state.LoopCount == 1)
 			{
 				state.LoopTargets.Clear();
@@ -5915,22 +5921,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side, starting
-		/// the count over at another door or side, or once LoopWindow has passed since it started
+		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side on the way
+		/// to the same target, starting the count over toward this crossing's side at another door or target, or once
+		/// LoopWindow has passed since it started. A crossing of the same door back the other way to the same target
+		/// within LoopWindow isn't counted and doesn't start the count over, so a viking going straight back and forth
+		/// through the door is counted on each crossing toward the first side, while one going in for one thing and out
+		/// for another starts over each time
 		/// </summary>
 		/// <param name="count">How many crossings are counted, 0 before the first, counted up or started over at 1</param>
 		/// <param name="since">When the count started, in seconds, set to now when it starts over</param>
-		/// <param name="sameWay">Whether this crossing is of the door and toward the side the count is for</param>
+		/// <param name="side">The side the count is for, set to this crossing's side when it starts over</param>
+		/// <param name="sameWay">Whether this crossing is of the door the count is for, on the way to the same target</param>
+		/// <param name="crossSide">The side this crossing is toward</param>
 		/// <param name="now">The time, in seconds</param>
+		/// <param name="counted">Set to whether this crossing was counted, rather than left out as one back the other
+		/// way</param>
 		/// <returns>True when this is the LoopCrossings-th crossing of the count, which the log notes</returns>
-		internal static bool CountCrossing(ref int count, ref float since, bool sameWay, float now)
+		internal static bool CountCrossing(ref int count, ref float since, ref int side, bool sameWay, int crossSide, float now, out bool counted)
 		{
-			if (count <= 0 || !sameWay || now - since > VikingDoors.LoopWindow)
+			bool going = (count > 0 && sameWay && now - since <= VikingDoors.LoopWindow);
+			if (going && crossSide != side)
+			{
+				counted = false;
+				return(false);
+			}
+			if (!going)
 			{
 				count = 0;
 				since = now;
+				side = crossSide;
 			}
 			count++;
+			counted = true;
 			return(count == VikingDoors.LoopCrossings);
 		}
 
