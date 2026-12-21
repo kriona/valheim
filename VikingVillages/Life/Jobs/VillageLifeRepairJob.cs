@@ -97,7 +97,21 @@ namespace VikingVillages
 				}
 				if (!work.Tick(dt, aim, stand, piece.gameObject))
 				{
-					if (life.moveFailed && !work.Started && RepairFromHere(work.MissedReach ? "walk ended with something between it and the piece" : (life.HammerWalkKeptInside(true) ? "walk was kept inside where its profession keeps it" : "walk got stuck")))
+					bool seenAhead = work.SeenAhead;
+					string heldUp = "walk got stuck";
+					if (seenAhead)
+					{
+						heldUp = "spot had something between it and the piece, seen before it set out";
+					}
+					else if (work.MissedReach)
+					{
+						heldUp = "walk ended with something between it and the piece";
+					}
+					else if (life.HammerWalkKeptInside(true))
+					{
+						heldUp = "walk was kept inside where its profession keeps it";
+					}
+					if (life.moveFailed && !work.Started && RepairFromHere(heldUp))
 					{
 						life.moveFailed = false;
 						return(false);
@@ -105,7 +119,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						// It can't get to this piece, so it leaves it alone for a while rather than trying it again
-						life.LogHammerGiveUp("Repair", piece, true, hasAim, aim, stand, standOnMesh, work.MissedReach);
+						life.LogHammerGiveUp("Repair", piece, true, hasAim, aim, stand, standOnMesh, work.MissedReach, seenAhead);
 						life.AvoidHammerWork(piece.m_nview, true);
 						return(true);
 					}
@@ -122,9 +136,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Has the viking work on the piece from where it stands, when its walk there is held up or ends with something
-			/// between it and the piece, within RepairThroughReach of it - aiming at the point of the piece nearest its eye,
-			/// through whatever is in the way (see SwingFromHere), and counting it for the test log when that's short of the
-			/// spot it walked to. Swimming, where it may not swing a tool (see WaterTools), it can't
+			/// between it and the piece, or its spot has something in between before it sets out, within RepairThroughReach
+			/// of it - aiming at the point of the piece nearest its eye, through whatever is in the way (see SwingFromHere),
+			/// and counting it for the test log when that's short of the spot it walked to. Swimming, where it may not swing a tool (see WaterTools), it can't
 			/// </summary>
 			/// <param name="why">Why its walk was held up, for the log</param>
 			/// <returns>True when the piece is near enough</returns>

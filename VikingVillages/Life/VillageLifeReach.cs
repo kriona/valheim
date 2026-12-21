@@ -176,7 +176,7 @@ namespace VikingVillages
 			reachPointFrame = Time.frameCount;
 			reachPoint = point;
 			reachPointThing = thing;
-			reachPointResult = FindPointReach(point, thing, false);
+			reachPointResult = FindPointReach(humanoid.GetEyePoint(), point, thing, false);
 			reachPointEye = reachEyeDistance;
 			reachPointBlocker = reachBlocker;
 			return(reachPointResult);
@@ -205,21 +205,39 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(FindPointReach(point, thing, true));
+			return(FindPointReach(humanoid.GetEyePoint(), point, thing, true));
 		}
 
 		/// <summary>
-		/// Works out whether the viking reaches a point, for ReachesPoint and ClearRayTo, noting how far its eyes are from
-		/// it and what stood in the way
+		/// Checks whether the ray from where the viking's eyes would be to a point to swing its hammer at is clear,
+		/// however far off the point is, the way ClearRayTo checks it from where they are - for a spot it hasn't walked to
+		/// yet, noting how far those eyes are from the point and what stood in the way (see DescribeReach)
 		/// </summary>
+		/// <param name="eye">Where its eyes would be</param>
+		/// <param name="point">The point</param>
+		/// <param name="thing">The thing the point lies on, whose own colliders don't stand in the way, or null</param>
+		/// <returns>True when the ray is clear</returns>
+		internal bool ClearRayFrom(Vector3 eye, Vector3 point, GameObject thing = null)
+		{
+			if (humanoid == null)
+			{
+				return(false);
+			}
+			return(FindPointReach(eye, point, thing, true));
+		}
+
+		/// <summary>
+		/// Works out whether a viking's eyes reach a point, for ReachesPoint, ClearRayTo and ClearRayFrom, noting how far
+		/// the eyes are from it and what stood in the way
+		/// </summary>
+		/// <param name="eye">Where the eyes are</param>
 		/// <param name="point">The point</param>
 		/// <param name="thing">The thing the point lies on, or null</param>
 		/// <param name="anyDistance">True to look along the ray however far off the point is, false to stop at
 		/// InteractReach</param>
 		/// <returns>True when it reaches it</returns>
-		private bool FindPointReach(Vector3 point, GameObject thing, bool anyDistance)
+		private bool FindPointReach(Vector3 eye, Vector3 point, GameObject thing, bool anyDistance)
 		{
-			Vector3 eye = humanoid.GetEyePoint();
 			Vector3 to = point - eye;
 			float distance = to.magnitude;
 			reachEyeDistance = distance;
@@ -315,6 +333,59 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + jobName + ") walked to " + Coords.Of(spot, "F1") + " to " + what + " at " + Coords.Of(at, "F1") + " but can't reach it from there - " + DescribeReach());
+			}
+		}
+
+		/// <summary>
+		/// Works out where the viking's eyes would be standing at a spot - as high above it as they are above its feet now
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>Where its eyes would be</returns>
+		private Vector3 EyesAt(Vector3 spot)
+		{
+			return(spot + Vector3.up * (humanoid.GetEyePoint().y - transform.position.y));
+		}
+
+		/// <summary>
+		/// Checks, before the viking walks to a spot to swing its hammer at a point, whether it would reach the point from
+		/// there - always when the point is within InteractReach of the eyes it would have there (see EyesAt), whose reach
+		/// it checks again on the way, and otherwise only with nothing between those eyes and the point (see ClearRayFrom),
+		/// as with a piece high above the spot, like the top of a tower's spire over its floors
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="spot">Where it would walk to</param>
+		/// <param name="thing">The thing the point lies on, whose own colliders don't stand in the way, or null</param>
+		/// <returns>True when it would</returns>
+		internal bool SpotReachesPoint(Vector3 point, Vector3 spot, GameObject thing = null)
+		{
+			if (humanoid == null)
+			{
+				return(true);
+			}
+			Vector3 eye = EyesAt(spot);
+			if (WithinInteractReach(Vector3.Distance(eye, point)))
+			{
+				return(true);
+			}
+			return(ClearRayFrom(eye, point, thing));
+		}
+
+		/// <summary>
+		/// Counts a walk the viking didn't set out on, as it wouldn't reach what it was to swing its hammer at from the
+		/// spot it walks to, and notes in the log what the ray from there met - called right after the SpotReachesPoint
+		/// check that failed
+		/// </summary>
+		/// <param name="what">What it would walk there to do, like "swing its hammer at the woodiron_pole"</param>
+		/// <param name="at">Where what it would reach is</param>
+		/// <param name="spot">Where it would walk to</param>
+		internal void NoteSpotMiss(string what, Vector3 at, Vector3 spot)
+		{
+			string jobName = ((job != null) ? LogJobName() : "no job");
+			TestLog.Count("Walks not set out on, out of reach from the spot, by job", jobName);
+			TestLog.Count("Walks not set out on, out of reach from the spot, by why", ReachMissWhy());
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Reach: " + TestLog.Name(humanoid, "F1") + " (" + jobName + ") doesn't walk to " + Coords.Of(spot, "F1") + " to " + what + " at " + Coords.Of(at, "F1") + ", as it couldn't reach it from there - " + DescribeReach());
 			}
 		}
 

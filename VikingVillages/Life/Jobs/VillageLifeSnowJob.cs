@@ -80,7 +80,7 @@ namespace VikingVillages
 				{
 					if (life.moveFailed)
 					{
-						life.LogHammerGiveUp("Snow", piece, true, hasAim, aim, stand, standOnMesh, work.MissedReach);
+						life.LogHammerGiveUp("Snow", piece, true, hasAim, aim, stand, standOnMesh, work.MissedReach, work.SeenAhead);
 						life.AvoidHammerWork(piece.m_nview, true);
 						return(true);
 					}
