@@ -68,7 +68,7 @@ Who lives in each building is left for the orders that need it.
 Each order has:
 
 - The profession that takes it
-- An amount: a Make order fills its chest less what's on the way, and for the cooks no more than the city's meals lack for 5 days, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm's chests can spare past the planting, counting what the city's Vikings carry toward the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
+- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm's chests can spare past the planting, counting what the city's Vikings carry toward the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
 - Whether it's urgent, which puts it first
 
 Orders come from the ledger. They're not a queue that builds up. Every game works them out from the same ledger, so every game sees the same orders. An order whose need is gone disappears, and its claim runs out. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
@@ -89,7 +89,7 @@ A Viking run by the anchor's game claims an order directly (`Cities\CityOrderCla
 
 An order counts what's on the way. A Make order for bread is smaller while bread is coming home from a trader.
 
-The cooks make their food only while its Make order is open, and make a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`). The order is sized by the meals the city lacks for 5 days, past the 3 that count as low, so the cooks keep ahead of what's eaten and stop once the city has plenty. While the city has none of the PC Vikings' food left, the Chef's order for it fills its chest whatever the days.
+The cooks make their food only while its Make order is open, and make a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`). The order is sized by the room in the food's chest less what's on the way, so the cooks stockpile each food until its chest is full, however many days of meals the city has.
 
 ## Quests
 
@@ -112,7 +112,7 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 
 | Today | Becomes |
 | --- | --- |
-| The Chef and Baker cook until their chests are full (`SourceRoom`) | ✅ Make orders, sized by the days of food the city is short |
+| The Chef and Baker cook until their chests are full (`SourceRoom`) | ✅ Make orders, sized by their chests' room less what's on the way |
 | Deliveries at the end of a shift or when a source chest fills (`FindDeliveryWork`) | ✅ Deliver orders, one per item, which also send a delivery out at once when a household has none |
 | The Baker's pie cloudberries kept back (`CityDeliveries.KeptBack`) | ✅ A hold-back in the ledger |
 | The Chef's farm fetch (`FindFetchWork`, `FarmSpare`) | ✅ Fetch orders, net of the planting hold-back |

@@ -177,7 +177,7 @@ namespace VikingVillages
 					{
 						if (foodMisses != null)
 						{
-							foodMisses.Add(made + ((SourceRoom(made, chests) <= 0) ? ": its chest full" : ": the city has days of it to spare"));
+							foodMisses.Add(made + ((SourceRoom(made, chests) <= 0) ? ": its chest full" : ": what's on the way fills its chest"));
 						}
 						continue;
 					}

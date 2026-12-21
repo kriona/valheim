@@ -117,12 +117,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The days of meals a city's Chef and Baker keep it stocked with - past CityFood.LowDays, so the cooks keep
-		/// ahead of what's eaten rather than letting it fall to low first
-		/// </summary>
-		internal const float MakeDays = 5f;
-
-		/// <summary>
 		/// Works out how many meals a city lacks for a number of days, less those on their way home
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
@@ -144,29 +138,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way,
-		/// and for the Chef's and Baker's foods no more than the city's meals lack for MakeDays (see MealsShort), but for
-		/// the PC vikings' foods while the city has none of them left
+		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way, so
+		/// the Chef, Baker and Brewer stock their chests until they're full however many days of meals the city has
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="made">The item's prefab name</param>
-		/// <param name="maker">The profession that makes it</param>
 		/// <param name="room">How many more of it its chest takes</param>
 		/// <returns>How many</returns>
-		internal static int MakeAmount(CityLedger ledger, string made, CityProfessions.Profession maker, int room)
+		internal static int MakeAmount(CityLedger ledger, string made, int room)
 		{
-			int amount = room - CityLedger.Get(ledger.OnTheWay, made);
-			if (maker == CityProfessions.Profession.Brewer || (!ledger.PCFoodLeft && CityFood.InDiet(made, false)))
-			{
-				return(amount);
-			}
-			return(System.Math.Min(amount, MealsShort(ledger, MakeDays)));
+			return(room - CityLedger.Get(ledger.OnTheWay, made));
 		}
 
 		/// <summary>
 		/// Works out a city's work orders from its ledger, the urgent first and otherwise in the order of Kind:
-		/// - Make: each food the Chef and Baker make and mead the Brewer brews whose chest has room, less what's on the way,
-		///   the foods no more than the city lacks for MakeDays (see MakeAmount) and urgent while food is low
+		/// - Make: each food the Chef and Baker make and mead the Brewer brews whose chest has room, less what's on the way
+		///   (see MakeAmount), the foods urgent while food is low
 		/// - Deliver: each item the households are short of that its chests hold, urgent while a household has none
 		/// - Fetch: each item the Chef fetches from the farm that the Cookhouse has room for and the farm can spare
 		/// - Stock: each item a chest keeps a set count of that it's short of and the stores hold
@@ -185,7 +172,7 @@ namespace VikingVillages
 				{
 					if (ledger.Room.TryGetValue(made, out int room))
 					{
-						Add(orders, Kind.Make, made, MakeAmount(ledger, made, maker, room), maker, (low && maker != CityProfessions.Profession.Brewer));
+						Add(orders, Kind.Make, made, MakeAmount(ledger, made, room), maker, (low && maker != CityProfessions.Profession.Brewer));
 					}
 				}
 			}

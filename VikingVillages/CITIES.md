@@ -411,7 +411,7 @@ PC. Sleeps in the barracks.
 NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 - Wakes up at 5:00 (fixed)
-- With enough food in the city - the bread and lox meat pie chests full or 5 days of meals in the city, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Grind the barley at the farm's windmills and carry the flour to the barley flour chest - right after cooking when there's too little flour for a bread dough (see [Grind and Spin](JOBS.md#grind-and-spin) in JOBS.md)
   - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md) - putting nothing in the oven near the end of the shift that wouldn't be done before it ends
@@ -457,7 +457,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With enough food in the city - the onion soup and cooked lox meat chests full or 5 days of meals in the city, and every household's chest holding 3 days of food - or without what it takes (onions, lox meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With enough food in the city - the onion soup and cooked lox meat chests full, and every household's chest holding 3 days of food - or without what it takes (onions, lox meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Cook lox meat, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
@@ -479,8 +479,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With enough food in the city (see the Chef, Baker and Brewer), their work time is free time
-- A full chest of a food means its ingredients aren't harvested - with enough food that takes barley flour, they needn't harvest barley, and with enough that takes onions, they needn't harvest onions, though they still harvest the other
+- Harvests the day's quarter however much food the city has, so once the Bakery's barley flour chest is full, barley piles up in the Farmhouse's barley chests until they're full too
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done, stopping to eat when they're hurt or their foods won't last until dawn (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md). At night, one of the nearest gate's 2 guards goes out with each of them, guarding them while they work, and comes back in with them - with one Farmer out, the other guard stays on watch at the gate
 - Waiting at the gate for it to open at 6:00, gets Yagluth's power from a gate guard on watch within its reach, so they set out under it. Once it wears off with work in the fields that uses the Farming skill still to do, a Farm Guard beside them uses it again
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do

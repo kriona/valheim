@@ -221,27 +221,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the cooks are ordered to make no more than the city's meals lack for 5 days, less those on the way,
-		/// but the PC vikings' foods to their chest's room while none are left
+		/// Checks that the cooks are ordered to fill their chests less what's on the way however many days of meals the
+		/// city has, and only the meals on the way of each food count against its order
 		/// </summary>
 		[Fact]
-		public void MakesNoMoreThanFiveDaysOfMeals()
+		public void MakesUntilTheChestsAreFull()
 		{
 			CityLedger ledger = Ledger();
-			ledger.FoodCount = new CityFood.Count { Food = 400, PerDay = 100f };
+			ledger.FoodCount = new CityFood.Count { Food = 1000, PerDay = 100f };
 			ledger.Room["Bread"] = 200;
-			ledger.Room["CookedLoxMeat"] = 200;
-			Assert.Equal(100, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread").Amount);
+			ledger.Room["CookedLoxMeat"] = 150;
+			ledger.Room["OnionSoup"] = 0;
+			ledger.OnTheWay["Bread"] = 30;
 			ledger.OnTheWay["OnionSoup"] = 40;
-			Assert.Equal(60, CityWorkOrders.MealsShort(ledger, CityWorkOrders.MakeDays));
-			Assert.Equal(60, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread").Amount);
-			ledger.FoodCount = new CityFood.Count { Food = 600, PerDay = 100f };
-			Assert.Null(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread"));
-			ledger.PCFoodLeft = false;
-			Assert.Equal(200, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "CookedLoxMeat").Amount);
-			Assert.Null(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread"));
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Plan(ledger);
+			Assert.Equal(170, CityWorkOrders.Find(orders, CityWorkOrders.Kind.Make, "Bread").Amount);
+			Assert.Equal(150, CityWorkOrders.Find(orders, CityWorkOrders.Kind.Make, "CookedLoxMeat").Amount);
+			Assert.Null(CityWorkOrders.Find(orders, CityWorkOrders.Kind.Make, "OnionSoup"));
+			Assert.Equal(170, CityWorkOrders.MakeAmount(ledger, "Bread", 200));
+			Assert.Equal(-40, CityWorkOrders.MakeAmount(ledger, "OnionSoup", 0));
 			ledger.FoodCounted = false;
-			Assert.Equal(int.MaxValue, CityWorkOrders.MealsShort(ledger, CityWorkOrders.MakeDays));
+			Assert.Equal(170, CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Make, "Bread").Amount);
+			Assert.Equal(int.MaxValue, CityWorkOrders.MealsShort(ledger, CityFood.LowDays));
 		}
 
 		/// <summary>
@@ -254,12 +255,11 @@ namespace VikingVillages.Tests
 			Assert.Equal(80, CityWorkOrders.MakeRoom(null, "Bread", 80));
 			CityLedger ledger = Ledger();
 			Assert.Equal(80, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
-			ledger.FoodCount = new CityFood.Count { Food = 450, PerDay = 100f };
-			ledger.Room["Bread"] = 200;
+			ledger.Room["Bread"] = 70;
+			ledger.OnTheWay["Bread"] = 20;
 			Assert.Equal(50, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
 			Assert.Equal(30, CityWorkOrders.MakeRoom(ledger, "Bread", 30));
 			ledger = Ledger();
-			ledger.FoodCount = new CityFood.Count { Food = 450, PerDay = 100f };
 			ledger.Room["Bread"] = 0;
 			Assert.Equal(0, CityWorkOrders.MakeRoom(ledger, "Bread", 80));
 		}
