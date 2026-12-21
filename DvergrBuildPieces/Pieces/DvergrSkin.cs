@@ -18,8 +18,7 @@ namespace DvergrBuildPieces
 		private const string PieceShader = "Custom/Piece";
 
 		/// <summary>
-		/// A renderer that was dressed - its materials and mesh before, or whether it was hidden for a Dvergr model's parts
-		/// - or an LOD group with its levels before (see FarDetail)
+		/// A renderer that was dressed - its materials and mesh before, or whether it was hidden - or an LOD group with its levels before (see FarDetail)
 		/// </summary>
 		internal class Swapped
 		{
@@ -65,24 +64,22 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// The renderers dressed, the Dvergr model's parts added, what shaping it as a curved wall changed, the piece's name
-		/// and cost before, and the name its door shows before when it's a door
+		/// The renderers dressed, what shaping it as a curved wall or floor changed, the piece's name and cost before, and
+		/// the name its door shows before when it's a door
 		/// </summary>
 		private readonly List<Swapped> swapped = new List<Swapped>();
-		private readonly List<GameObject> added = new List<GameObject>();
 		private CurvedWall.Changes curveChanges;
 		private string oldName;
 		private Piece.Requirement[] oldResources;
 		private string oldDoorName;
 
 		/// <summary>
-		/// Dresses the piece it's on - as half of a curved wall when it's one, in the Dvergr model's own parts when it has
-		/// one, cut along the curve when it's a curved floor, in its worn look's wood when it's weathered, or its own parts
-		/// in the Dvergr material, in full detail far off (see FarDetail)
+		/// Dresses the piece it's on - as half of a curved wall when it's one, cut along the curve when it's a curved floor,
+		/// in its worn look's wood when it's weathered, or its own parts in the Dvergr material, in full detail far off (see
+		/// FarDetail)
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
 		/// game's wood</param>
-		/// <param name="model">The Dvergr piece whose parts it shows (see Remodel), or null to keep its own</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
 		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
 		/// <param name="floorSide">For a curved floor, +1 for the convex floor and -1 for the concave floor (see
@@ -90,25 +87,21 @@ namespace DvergrBuildPieces
 		/// <param name="floorTurned">Whether a curved floor's planks are turned to run across the other way</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, GameObject model, bool weathered, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, bool weathered, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
 		{
 			CurvedWall.Changes changes = new CurvedWall.Changes();
 			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
 			{
 				curveChanges = changes;
 			}
-			else if (model != null || floorSide != 0)
+			else if (floorSide != 0)
 			{
-				if (model != null)
-				{
-					Remodel(gameObject, model, swapped, added);
-				}
-				else if (material != null)
+				if (material != null)
 				{
 					Swap(gameObject, material, swapped);
 					FarDetail.Keep(gameObject, swapped);
 				}
-				if (floorSide != 0 && CurvedFloor.Cut(gameObject, floorSide, floorTurned, changes))
+				if (CurvedFloor.Cut(gameObject, floorSide, floorTurned, changes))
 				{
 					curveChanges = changes;
 				}
@@ -165,7 +158,6 @@ namespace DvergrBuildPieces
 				Restore(curveChanges.Swapped);
 			}
 			Restore(swapped);
-			RemoveParts(added);
 			if (curveChanges != null)
 			{
 				RemoveParts(curveChanges.Added);
@@ -304,28 +296,6 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Shows a Dvergr piece's own parts on a game piece built the same way, like the Dvergr wood floor on the wood
-		/// floor 2x2 - for each of the game piece's looks, new, worn and broken, its wood is hidden and the Dvergr piece's
-		/// parts for that look are added beside it, where they sit in the Dvergr piece
-		/// </summary>
-		/// <param name="gameObject">The game piece</param>
-		/// <param name="model">The Dvergr piece</param>
-		/// <param name="before">Gets each hidden renderer, or null to keep none</param>
-		/// <param name="parts">Gets each part added, or null to keep none</param>
-		public static void Remodel(GameObject gameObject, GameObject model, List<Swapped> before, List<GameObject> parts)
-		{
-			WearNTear wear = gameObject.GetComponent<WearNTear>();
-			WearNTear modelWear = model.GetComponent<WearNTear>();
-			if (wear == null || modelWear == null)
-			{
-				return;
-			}
-			RemodelLook(wear.m_new, modelWear.m_new, before, parts);
-			RemodelLook(wear.m_worn, modelWear.m_worn, before, parts);
-			RemodelLook(wear.m_broken, modelWear.m_broken, before, parts);
-		}
-
-		/// <summary>
 		/// Gives a game piece's new look its worn look's materials - the Dvergr towns' corner stair is the Dvergr spiral
 		/// staircase in its worn wood - each renderer of the new look taking those of the renderer at the same place in
 		/// the worn look
@@ -367,41 +337,6 @@ namespace DvergrBuildPieces
 				path = parent.name + "/" + path;
 			}
 			return(path);
-		}
-
-		/// <summary>
-		/// Hides the wood of one of a game piece's looks and adds the Dvergr piece's parts for it - those it shows, each
-		/// with a renderer
-		/// </summary>
-		/// <param name="look">The game piece's look</param>
-		/// <param name="modelLook">The Dvergr piece's look</param>
-		/// <param name="before">Gets each hidden renderer, or null to keep none</param>
-		/// <param name="parts">Gets each part added, or null to keep none</param>
-		private static void RemodelLook(GameObject look, GameObject modelLook, List<Swapped> before, List<GameObject> parts)
-		{
-			if (look == null || modelLook == null)
-			{
-				return;
-			}
-			foreach (MeshRenderer renderer in look.GetComponentsInChildren<MeshRenderer>(true))
-			{
-				if (!renderer.enabled || !IsWood(renderer.sharedMaterials))
-				{
-					continue;
-				}
-				renderer.enabled = false;
-				before?.Add(new Swapped { Renderer = renderer, Hidden = true });
-			}
-			foreach (Transform child in modelLook.transform)
-			{
-				if (!child.gameObject.activeSelf || child.GetComponent<MeshRenderer>() == null)
-				{
-					continue;
-				}
-				GameObject part = Object.Instantiate(child.gameObject, look.transform, false);
-				part.name = child.name;
-				parts?.Add(part);
-			}
 		}
 
 		/// <summary>

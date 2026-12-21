@@ -22,8 +22,7 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// A Dvergr piece - the game's piece it's drawn over, the name of its copy on the hammer, the name the build menu
 		/// and the piece show (null for a game prop that keeps the game's), the group it's listed with on the hammer,
-		/// whether it's a single board (see IconReskin), the game's Dvergr piece whose own parts it shows when it has one
-		/// (see DvergrSkin.Remodel), whether it's a game Dvergr
+		/// whether it's a single board (see IconReskin), whether it's a game Dvergr
 		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), whether its icon is drawn as the mirror
 		/// image of a prop's drawn icon (see DvergrProps.DrawIcon), which way it faces when it's a curved
 		/// wall or beam (see CurvedWall) or 0, whether it's a curved beam (see CurvedBeam), the curve a curved wall or beam
@@ -31,8 +30,7 @@ namespace DvergrBuildPieces
 		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall, beam or
 		/// floor in the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
 		/// SkinKey), whether it's left off the hammer and kept only for those already built, what makes it a game prop
-		/// built as it is (see DvergrProps), the copy once built, the hash of the game's piece and the Dvergr piece it
-		/// shows once found
+		/// built as it is (see DvergrProps), the copy once built and the hash of the game's piece once found
 		/// </summary>
 		internal class Kind
 		{
@@ -41,7 +39,6 @@ namespace DvergrBuildPieces
 			public string DisplayName;
 			public string Group;
 			public bool OneBoard;
-			public string Model;
 			public bool Weathered;
 			public bool MirroredIcon;
 			public int CurveSide;
@@ -55,7 +52,6 @@ namespace DvergrBuildPieces
 			public DvergrProps.Prop Prop;
 			public GameObject Prefab;
 			public int SourceHash;
-			public GameObject ModelPrefab;
 		}
 
 		/// <summary>
@@ -389,15 +385,6 @@ namespace DvergrBuildPieces
 				}
 				return(prop);
 			}
-			if (kind.Model != null)
-			{
-				kind.ModelPrefab = scene.GetPrefab(kind.Model);
-				if (kind.ModelPrefab == null)
-				{
-					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - the " + kind.Model + " piece it shows is missing");
-					return(null);
-				}
-			}
 			GameObject built = Object.Instantiate(source, prefabHolder.transform, false);
 			built.name = kind.PrefabName;
 			if (kind.CurveSide != 0)
@@ -409,18 +396,14 @@ namespace DvergrBuildPieces
 					return(null);
 				}
 			}
-			else if (kind.ModelPrefab != null || kind.FloorSide != 0)
+			else if (kind.FloorSide != 0)
 			{
-				if (kind.ModelPrefab != null)
-				{
-					DvergrSkin.Remodel(built, kind.ModelPrefab, null, null);
-				}
-				else if (!kind.Wood)
+				if (!kind.Wood)
 				{
 					DvergrSkin.Swap(built, planks, null);
 					FarDetail.Keep(built, null);
 				}
-				if (kind.FloorSide != 0 && !CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
+				if (!CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curved floor needs");
 					Object.Destroy(built);
@@ -1158,7 +1141,7 @@ namespace DvergrBuildPieces
 				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.ModelPrefab, kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
+			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
 			PieceDepth.Reshaped(gameObject);
 		}
 
