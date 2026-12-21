@@ -234,11 +234,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the model off, showing the Dvergr again, as when the mod is turned off
+		/// Takes the model off, showing the Dvergr again, as when the mod is turned off - and stops listening for gestures,
+		/// so the trader can be dressed again once the mod is turned back on, which registers them afresh (see Awake)
 		/// </summary>
 		private void OnDestroy()
 		{
 			All.Remove(this);
+			if (nview != null)
+			{
+				nview.Unregister(GestureRpc);
+			}
 			if (dressed != null)
 			{
 				Destroy(dressed);
