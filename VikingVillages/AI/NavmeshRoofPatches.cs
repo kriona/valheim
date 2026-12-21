@@ -8,11 +8,21 @@ using UnityEngine.AI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Builds each navmesh tile through NavmeshRoofs, so roofs cost more to walk on
+	/// Builds each navmesh tile through NavmeshRoofs, so roofs cost more to walk on, noting which tile it is so its
+	/// sources can be hashed (see NavmeshSources)
 	/// </summary>
 	[HarmonyPatch(typeof(Pathfinding), nameof(Pathfinding.BuildTile))]
 	public static class NavmeshRoofPatch
 	{
+		/// <summary>
+		/// Notes the tile about to be built, for NavmeshSources.Note
+		/// </summary>
+		/// <param name="tile">The tile</param>
+		private static void Prefix(Pathfinding.NavMeshTile tile)
+		{
+			NavmeshSources.StartBuild(tile.m_tile);
+		}
+
 		/// <summary>
 		/// Swaps the tile's NavMeshBuilder.UpdateNavMeshDataAsync call for NavmeshRoofs' own, which takes the same
 		/// arguments, leaving the method as it is when the call isn't there
