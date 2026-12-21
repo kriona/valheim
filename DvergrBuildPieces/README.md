@@ -7,7 +7,7 @@ Allows Dvergr wood pieces to be built:
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
 - Roof crosses (26°, 45° and 67°)
 - Door, gate and shutter
-- **New:** curved walls (full, half and quarter), curved beams that fit on top of the curved walls (2 m on the quarter walls, 4 m on the full and half walls), curved floors (2x2 convex and concave) and spiral staircases (left and right)
+- **New:** curved walls (full, half and quarter), curved beams that fit on top of the curved walls (2 m on the quarter walls, 4 m on the full and half walls), curved floors (2x2 convex and concave), spiral staircases (left and right) and spiral staircase bases (left and right), which can also be climbed by a straight flight from the side across from the top step
 - **New:** bed, chair, stool, table, shelf, barrel, banner, curtain, demisters (regular and large), crate and chests (regular and large) - and the Dvergr towns' large beam, poles, walls and stairs
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place.

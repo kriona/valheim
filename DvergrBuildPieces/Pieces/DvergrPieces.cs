@@ -22,10 +22,10 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// A Dvergr piece - the game's piece it's drawn over, the name of its copy on the hammer, the name the build menu
 		/// and the piece show (null for a game prop that keeps the game's), the group it's listed with on the hammer,
-		/// whether it's a single board (see IconReskin), whether it's a game Dvergr
-		/// piece that shows its worn look's wood when new (see DvergrSkin.Weather), whether its icon is drawn as the mirror
-		/// image of a prop's drawn icon (see DvergrProps.DrawIcon), which way it faces when it's a curved
-		/// wall or beam (see CurvedWall) or 0, whether it's a curved beam (see CurvedBeam), the curve a curved wall or beam
+		/// whether it's a single board (see IconReskin), whether it's a game Dvergr piece that shows its worn look's wood when new (see
+		/// DvergrSkin.Weather), which hand of spiral staircase base it is when it's one (see SpiralBase), +1 for the left
+		/// and -1 for the right, or 0, whether its icon is drawn as the mirror image of a prop's drawn icon (see
+		/// DvergrProps.DrawIcon), which way it faces when it's a curved wall or beam (see CurvedWall) or 0, whether it's a curved beam (see CurvedBeam), the curve a curved wall or beam
 		/// follows (see CurveLayout), which side of the curve it keeps when it's a curved floor (see CurvedFloor) or 0,
 		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall, beam or
 		/// floor in the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
@@ -40,6 +40,7 @@ namespace DvergrBuildPieces
 			public string Group;
 			public bool OneBoard;
 			public bool Weathered;
+			public int SpiralBase;
 			public bool MirroredIcon;
 			public int CurveSide;
 			public bool Beam;
@@ -110,6 +111,8 @@ namespace DvergrBuildPieces
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeftWeathered", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true, OffHammer = true },
 			new Kind { Source = "dvergrtown_stair_corner_wood_left", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5, "Copper", 2), Category = Piece.PieceCategory.BuildingWorkbench, SnapsFrom = "piece_dvergr_spiralstair", DescriptionFrom = "piece_dvergr_spiralstair_right" } },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true, MirroredIcon = true },
+			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsBaseLeft", DisplayName = "Dvergr Wood Spiral Staircase Base Left", Group = "spiral", Weathered = true, SpiralBase = 1, Skin = 70 },
+			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsBaseRight", DisplayName = "Dvergr Wood Spiral Staircase Base Right", Group = "spiral", Weathered = true, SpiralBase = -1, MirroredIcon = true, Skin = 72 },
 			new Kind { Source = "wood_stepladder", PrefabName = "DvergrWoodLadder", DisplayName = "Dvergr Wood Ladder", Group = "ladder" },
 			new Kind { Source = "wood_door", PrefabName = "DvergrWoodDoor", DisplayName = "Dvergr Wood Door", Group = "door" },
 			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate" },
@@ -413,6 +416,12 @@ namespace DvergrBuildPieces
 			else if (kind.Weathered)
 			{
 				DvergrSkin.Weather(built, null);
+				if (kind.SpiralBase != 0 && !SpiralBase.Shape(built, kind.SpiralBase, null))
+				{
+					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + "'s meshes couldn't be shaped as a spiral staircase base");
+					Object.Destroy(built);
+					return(null);
+				}
 			}
 			else
 			{
@@ -435,9 +444,9 @@ namespace DvergrBuildPieces
 				}
 			}
 			Sprite icon = null;
-			if (kind.MirroredIcon)
+			if (kind.MirroredIcon || kind.SpiralBase != 0)
 			{
-				icon = DvergrProps.DrawIcon(scene, built, true);
+				icon = DvergrProps.DrawIcon(scene, built, kind.MirroredIcon);
 			}
 			else if (kind.CurveSide != 0)
 			{
@@ -1141,7 +1150,7 @@ namespace DvergrBuildPieces
 				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.Weathered, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
+			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
 			PieceDepth.Reshaped(gameObject);
 		}
 

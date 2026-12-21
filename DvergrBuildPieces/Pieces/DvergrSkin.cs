@@ -64,8 +64,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// The renderers dressed, what shaping it as a curved wall or floor changed, the piece's name and cost before, and
-		/// the name its door shows before when it's a door
+		/// The renderers dressed, what shaping it as a curved wall or floor or a spiral staircase base changed, the piece's
+		/// name and cost before, and the name its door shows before when it's a door
 		/// </summary>
 		private readonly List<Swapped> swapped = new List<Swapped>();
 		private CurvedWall.Changes curveChanges;
@@ -75,19 +75,22 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Dresses the piece it's on - as half of a curved wall when it's one, cut along the curve when it's a curved floor,
-		/// in its worn look's wood when it's weathered, or its own parts in the Dvergr material, in full detail far off (see
-		/// FarDetail)
+		/// in its worn look's wood when it's weathered, shaped as a spiral staircase base when it's one, or its own parts in
+		/// the Dvergr material, in full detail far off (see FarDetail) - a spiral staircase base shows its full detail at
+		/// every distance already
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
 		/// game's wood</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
+		/// <param name="spiralBase">For a weathered spiral staircase base, +1 for the left and -1 for the right (see
+		/// SpiralBase), and 0 for any other piece</param>
 		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
 		/// <param name="floorSide">For a curved floor, +1 for the convex floor and -1 for the concave floor (see
 		/// CurvedFloor), and 0 for any other piece</param>
 		/// <param name="floorTurned">Whether a curved floor's planks are turned to run across the other way</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, bool weathered, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, bool weathered, int spiralBase, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
 		{
 			CurvedWall.Changes changes = new CurvedWall.Changes();
 			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
@@ -109,6 +112,14 @@ namespace DvergrBuildPieces
 			else if (weathered)
 			{
 				Weather(gameObject, swapped);
+				if (spiralBase != 0 && SpiralBase.Shape(gameObject, spiralBase, changes))
+				{
+					curveChanges = changes;
+				}
+				else
+				{
+					FarDetail.Keep(gameObject, swapped);
+				}
 			}
 			else
 			{

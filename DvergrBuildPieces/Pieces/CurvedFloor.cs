@@ -147,7 +147,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		/// <param name="mesh">The mesh</param>
 		/// <returns>What was read, or null when it couldn't be</returns>
-		private static MeshReader.Read ReadMesh(Mesh mesh)
+		internal static MeshReader.Read ReadMesh(Mesh mesh)
 		{
 			if (mesh.isReadable)
 			{
@@ -182,7 +182,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		/// <param name="matrix">The mesh's place in the floor</param>
 		/// <returns>The key</returns>
-		private static string MatrixKey(Matrix4x4 matrix)
+		internal static string MatrixKey(Matrix4x4 matrix)
 		{
 			System.Text.StringBuilder key = new System.Text.StringBuilder();
 			for (int i = 0; i < 12; i++)
