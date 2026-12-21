@@ -537,6 +537,23 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Counts how many of an item bound for the station the village's other vikings would still count as spare (see
+			/// MillPending)
+			/// </summary>
+			/// <param name="item">The item's prefab name</param>
+			/// <param name="carriedCounts">Whether what the viking carries is counted as the village's (see
+			/// CarriedByOthers)</param>
+			/// <returns>How many, or 0 when it doesn't put that item in</returns>
+			public int Pending(string item, bool carriedCounts)
+			{
+				if (ore == null || ore != item)
+				{
+					return(0);
+				}
+				return(MillPending(oreCount, oreAdded, life.CarriedCraft(ore), fetching, carriedCounts));
+			}
+
+			/// <summary>
 			/// Finds what the viking is still short of to put in - the fuel, then the ore
 			/// </summary>
 			/// <param name="name">Set to the item's prefab name</param>

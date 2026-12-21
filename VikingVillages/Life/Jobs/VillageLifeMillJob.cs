@@ -51,7 +51,8 @@ namespace VikingVillages
 		/// Finds work at the village's Plains stations by day, one viking at each station - fuel for an oven running low,
 		/// then barley to grind or flax to spin while the chests want more of what they make (see MillWanted) than the
 		/// village's stations of the kind already have queued, and hold more of it than the fields hold back for planting
-		/// (see FieldHeld) - at the free station with room for the most, the nearest of those alike, when a trip is worth
+		/// (see FieldHeld), past what the other vikings filling a station with it are still to fetch (see
+		/// OthersMillPending) - at the free station with room for the most, the nearest of those alike, when a trip is worth
 		/// it (see MillTripWorth). In a city, a viking works only its profession's kind of station (see MillsAt). A
 		/// city's Baker counts the flour a windmill holds ground toward it too - which while the Bakery is short of flour
 		/// is worth the trip however little it is (see MillLeast) - and takes that
@@ -102,7 +103,7 @@ namespace VikingVillages
 						continue;
 					}
 					string from = conversion.m_from.gameObject.name;
-					int spare = Stored(from, chests) + CarriedByOthers(from) - FieldHeld(village, from);
+					int spare = Stored(from, chests) + CarriedByOthers(from) - FieldHeld(village, from) - OthersMillPending(from);
 					string made = conversion.m_to.gameObject.name;
 					int wanted = MillWanted(made, chests);
 					int needed = MillLoad(wanted, QueuedFor(mills, from), spare, int.MaxValue);
@@ -282,6 +283,45 @@ namespace VikingVillages
 				}
 			}
 			return(queued);
+		}
+
+		/// <summary>
+		/// Works out how many of a load the vikings choosing a load of their own would still count as spare though it's
+		/// bound for a station - what's left of it to fetch from the chests, and what the viking carries toward it when
+		/// what it carries is counted as the village's (see CarriedByOthers)
+		/// </summary>
+		/// <param name="load">How many it puts in</param>
+		/// <param name="added">How many it has put in</param>
+		/// <param name="carried">How many it carries</param>
+		/// <param name="fetching">Whether it's still fetching them</param>
+		/// <param name="carriedCounts">Whether what it carries is counted as the village's</param>
+		/// <returns>How many</returns>
+		internal static int MillPending(int load, int added, int carried, bool fetching, bool carriedCounts)
+		{
+			int left = Mathf.Max(0, load - added);
+			int inHand = Mathf.Min(Mathf.Max(0, carried), left);
+			return((fetching ? left - inHand : 0) + (carriedCounts ? inHand : 0));
+		}
+
+		/// <summary>
+		/// Counts what the village's other vikings filling a station with an item still count as spare of it (see
+		/// MillPending), so vikings choosing their loads at once don't each spend the same spare and grind into what the
+		/// fields hold back
+		/// </summary>
+		/// <param name="from">The item's prefab name</param>
+		/// <returns>How many</returns>
+		private int OthersMillPending(string from)
+		{
+			int pending = 0;
+			foreach (VillageLife life in All)
+			{
+				if (life == null || life == this || life.village == null || life.village.Zdo.m_uid != village.Zdo.m_uid || !(life.job is SmeltJob smelt) || life.nview == null || !life.nview.IsValid())
+				{
+					continue;
+				}
+				pending += smelt.Pending(from, KeepsForFields(life.nview.GetZDO(), village, life.job));
+			}
+			return(pending);
 		}
 
 		/// <summary>

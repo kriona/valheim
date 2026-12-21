@@ -146,8 +146,8 @@ Farmers, the Chef and the Baker run everywhere while working late and in their l
 
 ### Filling
 
-Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`, `Life\Jobs\VillageLifeMillJob.cs:62-125`):
-- spare barley = barley in usable chests, less what the fields hold back
+Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`, `Life\Jobs\VillageLifeMillJob.cs:65-137`):
+- spare barley = barley in usable chests, less what the fields hold back, less what other vikings filling windmills have still to fetch, and what they carry toward them when a hand-over would count it (`OthersMillPending`, `MillPending`)
 - wanted = room in Bakery:1, or 20 less the flour in the chests when Bakery:1 isn't usable
 - load = the smallest of: wanted less the barley already queued in all windmills, spare barley, and the windmill's room
 - A trip goes only when the load is at least half a windmill or covers all that's wanted (`MillLoadWorth`, `:336`)

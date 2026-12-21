@@ -5,8 +5,8 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
 	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad,
-	/// MillLoadWorth, MillTripWorth, MillHeldTaken and MillLeast), and when the Baker goes to the windmills ahead of baking (see
-	/// BakerMillsFirst)
+	/// MillLoadWorth, MillTripWorth, MillPending, MillHeldTaken and MillLeast), and when the Baker goes to the windmills
+	/// ahead of baking (see BakerMillsFirst)
 	/// </summary>
 	public class CityMealTests
 	{
@@ -143,6 +143,32 @@ namespace VikingVillages.Tests
 		public void MillTripWorthCountsTheFlourHeld(int load, int needed, int held, int least, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.MillTripWorth(load, needed, held, least));
+		}
+
+		/// <summary>
+		/// Checks that another viking's load bound for a windmill counts against the spare while it's still to be fetched
+		/// from the chests, and while it's carried only when what it carries counts as the village's - never what it has
+		/// put in, nor what it carries past its load, nor what it won't fetch once it has stopped fetching
+		/// </summary>
+		/// <param name="load">How many it puts in</param>
+		/// <param name="added">How many it has put in</param>
+		/// <param name="carried">How many it carries</param>
+		/// <param name="fetching">Whether it's still fetching them</param>
+		/// <param name="carriedCounts">Whether what it carries counts as the village's</param>
+		/// <param name="expected">How many count against the spare</param>
+		[Theory]
+		[InlineData(50, 0, 0, true, false, 50)]
+		[InlineData(50, 0, 20, true, false, 30)]
+		[InlineData(50, 0, 20, true, true, 50)]
+		[InlineData(50, 0, 50, false, false, 0)]
+		[InlineData(50, 0, 50, false, true, 50)]
+		[InlineData(50, 30, 20, false, true, 20)]
+		[InlineData(50, 50, 0, false, true, 0)]
+		[InlineData(50, 0, 80, true, true, 50)]
+		[InlineData(50, 0, 10, false, false, 0)]
+		public void MillPendingCountsLoadsOnTheirWay(int load, int added, int carried, bool fetching, bool carriedCounts, int expected)
+		{
+			Assert.Equal(expected, VillageLife.MillPending(load, added, carried, fetching, carriedCounts));
 		}
 
 		/// <summary>
