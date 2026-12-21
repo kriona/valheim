@@ -247,7 +247,7 @@ The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jo
 
 ### The Dvergr Envoy
 
-- The envoy buys the city's meals and barley past half of what their chests can hold, but none of them while food is low or very low (`Excess`, `Cities\CityEnvoyTrade.cs:132-143`)
+- The envoy buys the city's meals and barley past half of what their chests can hold, or past what the fields hold back to plant with when that's more, but none of them while food is low or very low (`Excess`, `Cities\CityEnvoyTrade.cs:133-145`)
 - The city buys 10 each of three Dvergr foods with any coins, the 500 kept back included
 
 ## Taking Up a Profession for the Day

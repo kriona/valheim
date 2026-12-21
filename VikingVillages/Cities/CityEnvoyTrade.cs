@@ -121,15 +121,16 @@ namespace VikingVillages
 		/// Works out how many of an item the city has in excess to sell the Dvergr - none of its meals or barley while
 		/// it's low on food (see KeptForFood), the wood, stone, feathers and resin past half their chest and the tar past
 		/// what the city keeps (see CityExcess), and of anything else what its chests hold past half of what they keep
-		/// of it
+		/// of it, or past what its fields hold back to plant with when that's more
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
 		/// <param name="maxStack">How many make a stack</param>
 		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
+		/// <param name="reserve">How many its fields hold back to plant with (see VillageLife.FieldHeld)</param>
 		/// <returns>How many</returns>
-		internal static int Excess(string prefab, int held, int capacity, int maxStack, bool foodLow)
+		internal static int Excess(string prefab, int held, int capacity, int maxStack, bool foodLow, int reserve)
 		{
 			if (foodLow && KeptForFood(prefab))
 			{
@@ -139,7 +140,7 @@ namespace VikingVillages
 			{
 				return(CityExcess.Excess(prefab, held, maxStack));
 			}
-			return(Mathf.Max(0, held - (int)(capacity * CityBuying.FillShare)));
+			return(Mathf.Max(0, held - Mathf.Max(reserve, (int)(capacity * CityBuying.FillShare))));
 		}
 
 		/// <summary>

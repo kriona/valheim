@@ -77,17 +77,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village only spares what it holds past a full stack of each good, the dearest first, up to what
+		/// Checks that a village only spares what it holds past what it keeps of each good, the dearest first, up to what
 		/// it's to pay
 		/// </summary>
 		[Fact]
-		public void VillagesSpareOnlyPastAFullStack()
+		public void VillagesSpareOnlyPastWhatTheyKeep()
 		{
 			Dictionary<string, int> held = new Dictionary<string, int> { { "Wood", 80 }, { "Iron", 40 }, { "Stone", 20 } };
-			Dictionary<string, int> stacks = new Dictionary<string, int> { { "Wood", 50 }, { "Iron", 30 }, { "Stone", 50 } };
-			List<KeyValuePair<string, int>> spared = FoodTrade.Spare(held, stacks, 105);
+			Dictionary<string, int> kept = new Dictionary<string, int> { { "Wood", 50 }, { "Iron", 30 }, { "Stone", 50 } };
+			List<KeyValuePair<string, int>> spared = FoodTrade.Spare(held, kept, 105);
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Iron", 10), new KeyValuePair<string, int>("Wood", 5) }, spared);
-			Assert.Empty(FoodTrade.Spare(held, stacks, 0));
+			Assert.Empty(FoodTrade.Spare(held, kept, 0));
+		}
+
+		/// <summary>
+		/// Checks that a village keeps the barley and flax its fields hold back to plant with when that's more than a
+		/// full stack, sparing only what's past it
+		/// </summary>
+		[Fact]
+		public void VillagesKeepTheFieldsReserve()
+		{
+			Dictionary<string, int> held = new Dictionary<string, int> { { "Barley", 300 }, { "Flax", 120 } };
+			Dictionary<string, int> kept = new Dictionary<string, int> { { "Barley", 280 }, { "Flax", 150 } };
+			List<KeyValuePair<string, int>> spared = FoodTrade.Spare(held, kept, 1000);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Barley", 20) }, spared);
 		}
 
 		/// <summary>

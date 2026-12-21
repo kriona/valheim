@@ -306,7 +306,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the goods a village has to spare for a trade, up to a value - of each it trades, what its chests hold past
-		/// a full stack, which it keeps
+		/// what it keeps, a full stack or what its fields hold back to plant with (see VillageLife.FieldHeld), whichever is
+		/// more
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="value">How much they're to be worth, in coins</param>
@@ -319,7 +320,7 @@ namespace VikingVillages
 				return(goods);
 			}
 			Dictionary<string, int> held = new Dictionary<string, int>();
-			Dictionary<string, int> stacks = new Dictionary<string, int>();
+			Dictionary<string, int> kept = new Dictionary<string, int>();
 			foreach (Container chest in VillageLife.VillageChests(village))
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
@@ -328,22 +329,26 @@ namespace VikingVillages
 					if (GoodsPrice(name) > 0)
 					{
 						QuestSim.Add(held, name, item.m_stack);
-						stacks[name] = item.m_shared.m_maxStackSize;
+						kept[name] = item.m_shared.m_maxStackSize;
 					}
 				}
 			}
-			return(Spare(held, stacks, value));
+			foreach (string name in new List<string>(kept.Keys))
+			{
+				kept[name] = Mathf.Max(kept[name], VillageLife.FieldHeld(village, name));
+			}
+			return(Spare(held, kept, value));
 		}
 
 		/// <summary>
-		/// Picks goods to spare from what a village holds, the dearest first, up to a value - what it holds of each past a
-		/// full stack
+		/// Picks goods to spare from what a village holds, the dearest first, up to a value - what it holds of each past
+		/// what it keeps
 		/// </summary>
 		/// <param name="held">How many of each good it holds</param>
-		/// <param name="stacks">A full stack of each</param>
+		/// <param name="kept">How many of each it keeps</param>
 		/// <param name="value">How much they're to be worth, in coins</param>
 		/// <returns>The goods, each item and how many</returns>
-		internal static List<KeyValuePair<string, int>> Spare(Dictionary<string, int> held, Dictionary<string, int> stacks, int value)
+		internal static List<KeyValuePair<string, int>> Spare(Dictionary<string, int> held, Dictionary<string, int> kept, int value)
 		{
 			List<KeyValuePair<string, int>> goods = new List<KeyValuePair<string, int>>();
 			int left = value;
@@ -354,7 +359,7 @@ namespace VikingVillages
 					break;
 				}
 				int each = GoodsPrice(entry.Key);
-				int spare = entry.Value - (stacks.TryGetValue(entry.Key, out int stack) ? stack : 0);
+				int spare = entry.Value - (kept.TryGetValue(entry.Key, out int keeps) ? keeps : 0);
 				int count = Mathf.Min(spare, Mathf.CeilToInt(left / (float)each));
 				if (count <= 0)
 				{

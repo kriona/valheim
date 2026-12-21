@@ -52,7 +52,7 @@ namespace VikingVillages
 			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
 			{
 				int count = (held.TryGetValue(ware.Prefab, out int had) ? had : 0);
-				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab), foodLow);
+				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab), foodLow, FieldHeld(village, ware.Prefab));
 				if (spare > 0)
 				{
 					excess[ware.Prefab] = spare;

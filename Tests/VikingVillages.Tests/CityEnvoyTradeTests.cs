@@ -26,11 +26,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SellsWhatsPastHalfItsChests()
 		{
-			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 100, 240, 10, false));
-			Assert.Equal(30, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, false));
-			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, false));
-			Assert.Equal(CityExcess.Excess("Wood", 1000, 50), CityEnvoyTrade.Excess("Wood", 1000, 1200, 50, false));
-			Assert.Equal(100, CityEnvoyTrade.Excess(CityExcess.TarPrefab, CityExcess.TarKept + 100, 400, 50, false));
+			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 100, 240, 10, false, 0));
+			Assert.Equal(30, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, false, 0));
+			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, false, 0));
+			Assert.Equal(CityExcess.Excess("Wood", 1000, 50), CityEnvoyTrade.Excess("Wood", 1000, 1200, 50, false, 0));
+			Assert.Equal(100, CityEnvoyTrade.Excess(CityExcess.TarPrefab, CityExcess.TarKept + 100, 400, 50, false, 0));
 		}
 
 		/// <summary>
@@ -39,12 +39,24 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsFoodWhileLow()
 		{
-			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, true));
-			Assert.Equal(0, CityEnvoyTrade.Excess("Bread", 150, 240, 10, true));
-			Assert.Equal(0, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, true));
-			Assert.Equal(300, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, false));
-			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, true));
-			Assert.Equal(30, CityEnvoyTrade.Excess("MeadHealthMedium", 150, 240, 10, true));
+			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, true, 0));
+			Assert.Equal(0, CityEnvoyTrade.Excess("Bread", 150, 240, 10, true, 0));
+			Assert.Equal(0, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, true, 0));
+			Assert.Equal(300, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, false, 0));
+			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, true, 0));
+			Assert.Equal(30, CityEnvoyTrade.Excess("MeadHealthMedium", 150, 240, 10, true, 0));
+		}
+
+		/// <summary>
+		/// Checks that the city keeps what its fields hold back to plant with when that's more than half its chests, and
+		/// half its chests when that's more
+		/// </summary>
+		[Fact]
+		public void KeepsTheFieldsReserve()
+		{
+			Assert.Equal(56, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 1500, 2000, 100, false, 1444));
+			Assert.Equal(0, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 1400, 2000, 100, false, 1444));
+			Assert.Equal(500, CityEnvoyTrade.Excess("Flax", 1500, 2000, 100, false, 100));
 		}
 
 		/// <summary>
