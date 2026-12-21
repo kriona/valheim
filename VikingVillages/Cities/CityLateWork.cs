@@ -70,17 +70,31 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking starts working late, as its schedule takes it off work - one who works late (see
-		/// WorksLate) whose work isn't done, going to free time, the tavern or sleep
+		/// WorksLate) whose work isn't done, going to free time, the tavern or sleep, unless it already stopped working
+		/// late tonight by running in from a fight outside the walls
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="was">What its schedule had it doing</param>
 		/// <param name="now">What its schedule has it doing now</param>
 		/// <param name="workLeft">Whether its work isn't done - the day's plots, or for a cook its kitchen's work (see
 		/// KitchenWorkLeft)</param>
+		/// <param name="stoppedTonight">Whether it stopped working late tonight by running in, which holds until its
+		/// schedule has it waking up or at work again</param>
 		/// <returns>True when it does</returns>
-		internal static bool StartsLate(CityProfessions.Profession profession, CitySchedule.Activity was, CitySchedule.Activity now, bool workLeft)
+		internal static bool StartsLate(CityProfessions.Profession profession, CitySchedule.Activity was, CitySchedule.Activity now, bool workLeft, bool stoppedTonight)
 		{
-			return(WorksLate(profession) && was == CitySchedule.Activity.Work && OffWork(now) && workLeft);
+			return(WorksLate(profession) && was == CitySchedule.Activity.Work && OffWork(now) && workLeft && !stoppedTonight);
+		}
+
+		/// <summary>
+		/// Checks whether a viking that stopped working late tonight by running in may work late again - once its schedule
+		/// has it waking up or at work
+		/// </summary>
+		/// <param name="now">What its schedule has it doing now</param>
+		/// <returns>True when it may</returns>
+		internal static bool StopEnds(CitySchedule.Activity now)
+		{
+			return(now == CitySchedule.Activity.WakeUp || now == CitySchedule.Activity.Work);
 		}
 
 		/// <summary>

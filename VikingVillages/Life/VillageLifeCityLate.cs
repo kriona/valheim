@@ -21,6 +21,12 @@ namespace VikingVillages
 		private double lateSince = -1.0;
 
 		/// <summary>
+		/// Whether the viking stopped working late tonight by running in from a fight outside the walls, so it doesn't
+		/// start again until its schedule has it waking up or at work (see CityLateWork.StopEnds)
+		/// </summary>
+		private bool lateStoppedTonight;
+
+		/// <summary>
 		/// When a city's cook was last seen at its kitchen's work, in Time.time seconds (see CityLateWork.KitchenWorkLeft)
 		/// </summary>
 		private float kitchenWorkAt = -1000f;
@@ -34,7 +40,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
 		/// Farmer, Farm Guard, Chef or Baker starts as its work time ends with its work not done (see LateWorkLeft), and
-		/// stops once it is or its schedule has it waking up or at work again
+		/// stops once it is or its schedule has it waking up or at work again - or for the night once it runs in from a
+		/// fight outside the walls (see RanInAtNight)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -59,6 +66,10 @@ namespace VikingVillages
 				}
 				return(workingLate ? CitySchedule.Activity.Work : scheduled);
 			}
+			if (lateStoppedTonight && CityLateWork.StopEnds(scheduled))
+			{
+				lateStoppedTonight = false;
+			}
 			CityProfessions.Profession profession = CityProfessions.Of(zdo);
 			if (zdo.GetBool(CityLateWork.WorkingLateKey))
 			{
@@ -69,7 +80,7 @@ namespace VikingVillages
 			{
 				return(scheduled);
 			}
-			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, LateWorkLeft(profession)))
+			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, LateWorkLeft(profession), lateStoppedTonight))
 			{
 				return(scheduled);
 			}

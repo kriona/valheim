@@ -151,8 +151,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Ends the viking's run in from outside its city's walls at night once it's RunInDepth inside them (see
-		/// RanInFarEnough), or once it's day or a raid is on - and a Farmer that got inside working late stops, going back to its schedule for the rest of the night
-		/// rather than back out to the fields
+		/// RanInFarEnough), or once it's day or a raid is on - and a viking working late that got inside stops, going back
+		/// to its schedule for the rest of the night rather than back out to the fields (see CityLateWork.StopEnds)
 		/// </summary>
 		private void RanInAtNight()
 		{
@@ -166,7 +166,8 @@ namespace VikingVillages
 			if (workingLate)
 			{
 				SetWorkingLate(false);
-				Plugin.Log.LogInfo("City: " + LogName() + " stopped working late at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + ", having run in from a fight outside the walls");
+				lateStoppedTonight = true;
+				Plugin.Log.LogInfo("City: " + LogName() + " stopped working late for the night at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + ", having run in from a fight outside the walls");
 			}
 		}
 	}

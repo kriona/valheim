@@ -15,12 +15,28 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StartsOnlyForFarmersAndFarmGuardsWithPlotsLeft()
 		{
-			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
-			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, false));
-			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.FarmGuard, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
-			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Hunter, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
-			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Free, CitySchedule.Activity.Tavern, true));
-			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Work, true));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, false));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, false, false));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.FarmGuard, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, false));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Hunter, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, false));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Free, CitySchedule.Activity.Tavern, true, false));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Work, true, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking that stopped working late by running in doesn't start again that night, even with work
+		/// left, and may once its schedule has it waking up or at work
+		/// </summary>
+		[Fact]
+		public void RunningInStopsLateWorkForTheNight()
+		{
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.FarmGuard, CitySchedule.Activity.Work, CitySchedule.Activity.Sleep, true, true));
+			Assert.False(CityLateWork.StartsLate(CityProfessions.Profession.Farmer, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, true));
+			Assert.False(CityLateWork.StopEnds(CitySchedule.Activity.Free));
+			Assert.False(CityLateWork.StopEnds(CitySchedule.Activity.Tavern));
+			Assert.False(CityLateWork.StopEnds(CitySchedule.Activity.Sleep));
+			Assert.True(CityLateWork.StopEnds(CitySchedule.Activity.WakeUp));
+			Assert.True(CityLateWork.StopEnds(CitySchedule.Activity.Work));
 		}
 
 		/// <summary>
@@ -55,8 +71,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CooksWorkLateOnlyWhileFoodIsLow()
 		{
-			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Chef, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
-			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Baker, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Chef, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, false));
+			Assert.True(CityLateWork.StartsLate(CityProfessions.Profession.Baker, CitySchedule.Activity.Work, CitySchedule.Activity.Free, true, false));
 			Assert.False(CityLateWork.CooksLate(CityProfessions.Profession.Brewer));
 			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.Low, true, 1000f, true));
 			Assert.True(CityLateWork.KitchenWorkLeft(CityFood.Level.VeryLow, true, CityLateWork.KitchenWorkRecent, false));

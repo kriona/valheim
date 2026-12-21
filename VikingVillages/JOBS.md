@@ -252,7 +252,7 @@ Home is the village's core, not its edge. A Viking away from it runs home:
   - 4 or more enemies within 15 meters
   - No PC Viking within 15 meters, and hurt in the last 5 seconds - unless they're hunting or it's a lone greyling
 - Past the village's edge, fighting a [tough monster](#fight) they aren't charging with enough fellows
-- Outside a city's walls at night, outside a raid, with an enemy to fight or hurt in the last 5 seconds - they run in through the nearest gate with guards, which the guards open as they come and close once they're in, until they're 3 meters inside the walls, clear of the gateway, and a Farmer working late stops for the night (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
+- Outside a city's walls at night, outside a raid, with an enemy to fight or hurt in the last 5 seconds - they run in through the nearest gate with guards, which the guards open as they come and close once they're in, until they're 3 meters inside the walls, clear of the gateway, and a Farmer or Farm Guard working late stops for the night (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md)
 
 A lone greyling never sends them home: they fight it - but outside a city's walls at night they run in from it too.
 
