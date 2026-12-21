@@ -293,25 +293,39 @@ namespace VikingVillages
 		public const int ShortSearchPolygons = 2048;
 
 		/// <summary>
-		/// Checks whether there's a whole path for a humanoid from one point to another, the way Pathfinding.HavePath
-		/// does, searching first from the point it goes to within ShortSearchPolygons - a point cut off from the rest,
-		/// like loot on a ledge, has little navmesh around it, so a search from it runs out at once, where the game's
-		/// search from the other end looks through all the navmesh it can reach first, across a city a few hundred
-		/// milliseconds in one frame. When the short search doesn't settle it, or either point has no navmesh within a
-		/// meter, the game's own search answers
+		/// Checks whether there's a whole path for a humanoid from one point to another (see the HavePath that takes the
+		/// kind of agent)
 		/// </summary>
 		/// <param name="from">Where the path starts</param>
 		/// <param name="to">Where it goes</param>
 		/// <returns>True when there's a whole path</returns>
 		public static bool HavePath(Vector3 from, Vector3 to)
 		{
+			return(HavePath(from, to, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Checks whether there's a whole path for a kind of agent from one point to another, the way
+		/// Pathfinding.HavePath does, searching first from the point it goes to within ShortSearchPolygons - a point cut
+		/// off from the rest, like loot on a ledge, has little navmesh around it, so a search from it runs out at once,
+		/// where the game's search from the other end looks through all the navmesh it can reach first, across a city a
+		/// few hundred milliseconds in one frame. When the short search doesn't settle it, or either point has no navmesh
+		/// within a meter, the game's own search answers
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="agentType">The kind of agent whose navmesh the path runs over, like the one a viking's AI walks
+		/// as</param>
+		/// <returns>True when there's a whole path</returns>
+		public static bool HavePath(Vector3 from, Vector3 to, Pathfinding.AgentType agentType)
+		{
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
 			{
 				return(false);
 			}
-			Pathfinding.AgentSettings settings = pathfinding.GetSettings(Pathfinding.AgentType.Humanoid);
-			if (settings != null && NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, Pathfinding.AgentType.Humanoid) && NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, Pathfinding.AgentType.Humanoid))
+			Pathfinding.AgentSettings settings = pathfinding.GetSettings(agentType);
+			if (settings != null && NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, agentType) && NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, agentType))
 			{
 				long timed = PerfLog.Start();
 				Way way = WayWithin(end, start, settings.m_build.agentTypeID, settings.m_areaMask, ShortSearchPolygons);
@@ -321,7 +335,7 @@ namespace VikingVillages
 					return(way == Way.Whole);
 				}
 			}
-			return(pathfinding.HavePath(from, to, Pathfinding.AgentType.Humanoid));
+			return(pathfinding.HavePath(from, to, agentType));
 		}
 
 		/// <summary>

@@ -1242,7 +1242,7 @@ namespace VikingVillages
 			// A whole path that only runs through the field's or pen's fence against its knees is no way around it
 			Vector3 jumpToward = toward;
 			string pathNote = "finding no path there";
-			if (!fighting && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, toward, Pathfinding.AgentType.Humanoid))
+			if (!fighting && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, toward, ai.m_pathAgentType))
 			{
 				if (!FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 fenceAt))
 				{

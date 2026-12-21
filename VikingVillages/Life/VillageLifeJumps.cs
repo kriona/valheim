@@ -141,7 +141,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a spot a held-up viking could jump to gets it on its way - out of water, off a roof, clear of a
 		/// fire's flames, not into or out of a pen or field, and nearer where it's going by LedgeJumpGain, with a way on
-		/// from there
+		/// from there over the navmesh its AI walks
 		/// </summary>
 		/// <param name="feet">Where it stands</param>
 		/// <param name="landing">Where it would land</param>
@@ -165,7 +165,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(PathSearch.HavePath(landing, target));
+			return(PathSearch.HavePath(landing, target, ai.m_pathAgentType));
 		}
 
 		/// <summary>
