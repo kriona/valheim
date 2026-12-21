@@ -106,4 +106,9 @@
 		<EmbeddedResource Include="Cities\Icons\*.png" LogicalName="Cities/Icons/%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- The snort a petted deer gives, carried in the DLL as Farming/Sounds/deer_pet.wav (see DeerPetSound) -->
+	<ItemGroup>
+		<EmbeddedResource Include="Farming\Sounds\*.wav" LogicalName="Farming/Sounds/%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>

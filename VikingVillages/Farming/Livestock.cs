@@ -238,11 +238,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Keeps a calm animal of a village's - a deer, hare or seal - close to where it spawned, wandering a few meters
-		/// now and then rather than its own way
+		/// now and then rather than its own way, and gives a deer its snort (see DeerSnort)
 		/// </summary>
 		/// <param name="animal">The livestock</param>
 		public static void Settle(Character animal)
 		{
+			if (DeerSnort.IsDeer(animal.gameObject))
+			{
+				DeerSnort.Use(animal);
+			}
 			AnimalAI ai = animal.GetBaseAI() as AnimalAI;
 			if (ai == null)
 			{

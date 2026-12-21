@@ -478,6 +478,10 @@ namespace VikingVillages
 				{
 					tameable.m_petEffect.Create(target.transform.position, target.transform.rotation);
 				}
+				else if (DeerSnort.IsDeer(target))
+				{
+					DeerSnort.ShowPet(target);
+				}
 			}
 			else if (kind == RepairEffect)
 			{

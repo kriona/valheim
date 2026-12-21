@@ -201,8 +201,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the AI of every loaded livestock and the farms' animal spawners back as their prefabs have them, for when
-		/// the mod is turned off - Update and the spawners' patch set them up again once it's on
+		/// Puts the AI of every loaded livestock, its deer's sounds and the farms' animal spawners back as their prefabs
+		/// have them, for when the mod is turned off - Update and the spawners' patch set them up again once it's on
 		/// </summary>
 		public static void PutBackAll()
 		{
@@ -215,6 +215,10 @@ namespace VikingVillages
 				if (animal == null || !FarmSpawns.IsLivestock(animal))
 				{
 					continue;
+				}
+				if (DeerSnort.IsDeer(animal.gameObject))
+				{
+					DeerSnort.PutBack(animal);
 				}
 				GameObject prefab = ZNetScene.instance.GetPrefab(Utils.GetPrefabName(animal.gameObject));
 				BaseAI ai = animal.GetBaseAI();

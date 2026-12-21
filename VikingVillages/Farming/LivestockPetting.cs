@@ -76,9 +76,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the boar's Tameable, which a calm animal's petting borrows its effect and words from
+		/// </summary>
+		/// <returns>The Tameable, or null when the boar's prefab isn't loaded</returns>
+		internal static Tameable Borrowed()
+		{
+			GameObject like = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(PetLike) : null);
+			return((like != null) ? like.GetComponent<Tameable>() : null);
+		}
+
+		/// <summary>
 		/// Pets a village's livestock - playing its pet effect and showing the player its words, from its own Tameable
 		/// or, for a calm animal with none, a boar's - at most once every PetInterval seconds, without commanding it the
-		/// way petting a commandable animal of your own does. Follows Tameable.Interact
+		/// way petting a commandable animal of your own does. A deer snorts instead (see DeerSnort). Follows
+		/// Tameable.Interact
 		/// </summary>
 		/// <param name="animal">The livestock</param>
 		/// <param name="user">The player petting it</param>
@@ -94,10 +105,9 @@ namespace VikingVillages
 				return(false);
 			}
 			Tameable words = animal.GetComponent<Tameable>();
-			if (words == null && ZNetScene.instance != null)
+			if (words == null)
 			{
-				GameObject like = ZNetScene.instance.GetPrefab(PetLike);
-				words = ((like != null) ? like.GetComponent<Tameable>() : null);
+				words = Borrowed();
 			}
 			if (words == null)
 			{
@@ -105,7 +115,14 @@ namespace VikingVillages
 			}
 			lastPetted = animal;
 			lastPetAt = Time.time;
-			words.m_petEffect.Create(animal.transform.position, animal.transform.rotation);
+			if (DeerSnort.IsDeer(animal.gameObject))
+			{
+				VillageSignals.SendEffect(VillageSignals.PetEffect, animal.GetZDOID());
+			}
+			else
+			{
+				words.m_petEffect.Create(animal.transform.position, animal.transform.rotation);
+			}
 			if (Game.instance != null)
 			{
 				Game.instance.IncrementPlayerStat(PlayerStatType.TamedPetting);

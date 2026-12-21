@@ -198,5 +198,6 @@ In multiplayer, the server and every player need the same version of the mod. A 
 
 ## Credits
 
-- The building blieprints were built by aletheia and me
+- The building blueprints were built by aletheia and me
 - The yawn and stretch icons on the emote wheel were drawn by [Lucia Pan](https://www.behance.net/luciapan)
+- The village deer's snort is by [Dragon Studio](https://pixabay.com/users/dragon-studio-38165424/) via Pixabay
