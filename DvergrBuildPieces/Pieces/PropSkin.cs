@@ -6,8 +6,8 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// A game prop built as a piece (see DvergrProps) - given a piece when it has none, the prop's name and cost, which
-	/// it drops when it's taken down in place of the prop's own loot, and a chest's inventory when it's given one - and
-	/// what it was before, to put back as the mod is turned off
+	/// it drops when it's taken down in place of the prop's own loot, a chest's inventory when it's given one, and its
+	/// full detail far off when it keeps it - and what it was before, to put back as the mod is turned off
 	/// </summary>
 	internal class PropSkin : MonoBehaviour
 	{
@@ -57,6 +57,11 @@ namespace DvergrBuildPieces
 		private string oldChestName;
 		private int oldChestWidth;
 		private int oldChestHeight;
+
+		/// <summary>
+		/// The prop's LOD groups with their levels before, and the renderers hidden, when it keeps its full detail far off
+		/// </summary>
+		private readonly List<DvergrSkin.Swapped> detail = new List<DvergrSkin.Swapped>();
 
 		/// <summary>
 		/// Dresses the prop it's on as the piece it was built as
@@ -114,6 +119,10 @@ namespace DvergrBuildPieces
 			else if (kind.Prop.ChestWidth > 0)
 			{
 				MakeChest(like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
+			}
+			if (kind.Prop.KeepsDetail)
+			{
+				FarDetail.Keep(gameObject, detail);
 			}
 			All.Add(this);
 		}
@@ -209,6 +218,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		public void Undress()
 		{
+			DvergrSkin.Restore(detail);
 			if (renamedChest != null)
 			{
 				SetChest(renamedChest, oldChestName, oldChestWidth, oldChestHeight);

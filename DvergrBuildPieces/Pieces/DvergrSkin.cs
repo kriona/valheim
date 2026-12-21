@@ -195,7 +195,7 @@ namespace DvergrBuildPieces
 		/// LOD group's levels
 		/// </summary>
 		/// <param name="entries">The renderers dressed, emptied</param>
-		private static void Restore(List<Swapped> entries)
+		internal static void Restore(List<Swapped> entries)
 		{
 			foreach (Swapped entry in entries)
 			{

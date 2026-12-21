@@ -22,8 +22,8 @@ namespace DvergrBuildPieces
 		/// size of its chest's inventory when it's given one or its own is resized, the game chest it takes that size
 		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), whether its icon is drawn from its model in place of the game's, the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
-		/// the game piece whose description it shows, and the game piece whose place effect it plays, for a prop whose
-		/// own makes no sound
+		/// the game piece whose description it shows, the game piece whose place effect it plays, for a prop whose
+		/// own makes no sound, and whether it keeps its full detail far off, like the Dvergr wood pieces (see FarDetail)
 		/// </summary>
 		internal class Prop
 		{
@@ -38,6 +38,7 @@ namespace DvergrBuildPieces
 			public string PlankIconFrom;
 			public string DescriptionFrom;
 			public string PlaceEffectFrom;
+			public bool KeepsDetail;
 		}
 
 		/// <summary>
