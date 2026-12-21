@@ -363,6 +363,37 @@ namespace VikingVillages
 		internal const float BeachStall = 4f;
 
 		/// <summary>
+		/// How near the spot ashore a boat past the last waypoint of its road starts coming in to the far shore, and how
+		/// near it takes in sail to slow, in meters - the spot ashore is the last point of the road on land, which can lie
+		/// farther from the water than the boat can come
+		/// </summary>
+		internal const float ComeInReach = 60f;
+		internal const float ShoreSlow = 30f;
+
+		/// <summary>
+		/// Checks whether a boat comes in to the far shore (see Beached) rather than steering for the spot ashore and
+		/// backing off when it's stuck - once it's past the last waypoint of its road, within ComeInReach of the spot
+		/// </summary>
+		/// <param name="pastRoad">Whether it has passed the last waypoint of its road</param>
+		/// <param name="distance">How far the spot ashore is, in meters</param>
+		/// <returns>True when it comes in</returns>
+		internal static bool ComingIn(bool pastRoad, float distance)
+		{
+			return(pastRoad && distance < ComeInReach);
+		}
+
+		/// <summary>
+		/// Picks how fast a boat coming in to the far shore goes - at half sail until it's within ShoreSlow of the spot
+		/// ashore, and slow from there
+		/// </summary>
+		/// <param name="distance">How far the spot ashore is, in meters</param>
+		/// <returns>The speed</returns>
+		internal static Ship.Speed ComeInSpeed(float distance)
+		{
+			return((distance < ShoreSlow) ? Ship.Speed.Slow : Ship.Speed.Half);
+		}
+
+		/// <summary>
 		/// Checks whether a boat coming in to the far shore has come as near as it can - near the spot ashore, about to
 		/// run aground, or aground already, no longer getting nearer
 		/// </summary>

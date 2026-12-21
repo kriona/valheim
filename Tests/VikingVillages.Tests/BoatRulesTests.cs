@@ -367,6 +367,34 @@ namespace VikingVillages.Tests
 			Assert.False(BoatRules.Beached(25f, BoatRules.ShoalDepth, BoatRules.BeachStall - 1f));
 		}
 
+		/// <summary>
+		/// Checks that a boat comes in to the far shore only past the last waypoint of its road, from anywhere within
+		/// ComeInReach of the spot ashore
+		/// </summary>
+		[Fact]
+		public void ABoatPastItsRoadComesInFromWellOutFromTheSpotAshore()
+		{
+			// Waypoints still ahead, it sails on however near the spot is
+			Assert.False(BoatRules.ComingIn(false, 10f));
+			// A spot ashore farther from the water than it can come, like 32m inland, still brings it in
+			Assert.True(BoatRules.ComingIn(true, 32f));
+			Assert.True(BoatRules.ComingIn(true, BoatRules.ComeInReach - 1f));
+			Assert.False(BoatRules.ComingIn(true, BoatRules.ComeInReach));
+			Assert.False(BoatRules.ComingIn(true, 100f));
+		}
+
+		/// <summary>
+		/// Checks that a boat coming in keeps half sail until it's within ShoreSlow of the spot ashore
+		/// </summary>
+		[Fact]
+		public void ABoatComingInSlowsNearTheSpotAshore()
+		{
+			Assert.Equal(Ship.Speed.Half, BoatRules.ComeInSpeed(45f));
+			Assert.Equal(Ship.Speed.Half, BoatRules.ComeInSpeed(BoatRules.ShoreSlow));
+			Assert.Equal(Ship.Speed.Slow, BoatRules.ComeInSpeed(BoatRules.ShoreSlow - 1f));
+			Assert.Equal(Ship.Speed.Slow, BoatRules.ComeInSpeed(5f));
+		}
+
 		[Fact]
 		public void ABoatSlowsAndStopsForSomeoneOverboard()
 		{

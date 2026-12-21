@@ -146,15 +146,14 @@ namespace VikingVillages
 		private const float BreakWait = 60f;
 
 		/// <summary>
-		/// How near a waypoint the boat has to come to make for the next, and how near the spot ashore to let its crew off,
-		/// in meters, and how near the spot ashore it sails at half sail
+		/// How near a waypoint the boat has to come to make for the next, in meters, and how near the end of its way a
+		/// Sailing ship sails at half sail
 		/// </summary>
 		private const float WaypointReach = 20f;
-		private const float LandReach = 30f;
 		private const float SlowReach = 60f;
 
 		/// <summary>
-		/// For a boat coming in to the far shore within LandReach, the nearest it has got to the spot ashore and since
+		/// For a boat coming in to the far shore (see BoatRules.ComingIn), the nearest it has got to the spot ashore and since
 		/// when it has been no nearer, in Time.time seconds (see BoatRules.Beached)
 		/// </summary>
 		private float beachBest = float.MaxValue;
@@ -1663,7 +1662,7 @@ namespace VikingVillages
 				return;
 			}
 			// A Sailing ship's way ends past the edge of the world, which it goes over rather than landing
-			if (leg >= route.Count && distance < LandReach && Sailing == null)
+			if (BoatRules.ComingIn(leg >= route.Count, distance) && Sailing == null)
 			{
 				if (ComeIn(dt, distance, target))
 				{
@@ -2041,9 +2040,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings the boat in to the far shore at slow speed from within LandReach of the spot ashore, so its crew has as
-		/// little as it can to swim - until it's near the spot, the water ahead of its bow is about to run it aground, or
-		/// it's no longer getting nearer (see BoatRules.Beached)
+		/// Brings the boat in to the far shore from within BoatRules.ComeInReach of the spot ashore, slowing as it nears it
+		/// (see BoatRules.ComeInSpeed), so its crew has as little as it can to swim - until it's near the spot, the water
+		/// ahead of its bow is about to run it aground, or it's no longer getting nearer (see BoatRules.Beached)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="distance">How far the spot ashore is, in meters</param>
@@ -2065,7 +2064,7 @@ namespace VikingVillages
 			}
 			UpdateTalk();
 			float rudder = BoatRules.Rudder(transform.forward, land - transform.position);
-			Ship.m_speed = Ship.Speed.Slow;
+			Ship.m_speed = BoatRules.ComeInSpeed(distance);
 			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
 			return(false);
 		}
