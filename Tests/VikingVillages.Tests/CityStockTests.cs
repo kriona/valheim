@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -196,6 +197,77 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, Stocked(CityHomes.WeaverName, CityCrafts.LoxCape, 1, 0f));
 			Assert.Equal(CityCrafts.Target(CityCrafts.LoxCape) - CityStock.CapesShort, CityStock.Buildings[CityHomes.WeaverName][1][0].Count);
 			Assert.True(CityStock.StartingCapes < CityCrafts.Target(CityCrafts.LoxCape));
+		}
+
+		/// <summary>
+		/// How many of each of what the fields are planted with make a stack, as the game has them
+		/// </summary>
+		private static readonly Dictionary<string, int> CropStacks = new Dictionary<string, int>
+		{
+			{ "Onion", 50 },
+			{ "OnionSeeds", 100 },
+			{ "Barley", 100 },
+			{ "Flax", 100 }
+		};
+
+		/// <summary>
+		/// The barley flour a city's Baker plans a day's baking with, as a Plains city of the full population does (see
+		/// VillageLife.DayBakingFlour) - each ground from a barley at the windmills, half of them on each farm
+		/// </summary>
+		private const int DayGrinding = 458;
+
+		/// <summary>
+		/// How the city's crops grow, as the game's saplings have them - onions from onion seeds, with a seed spot growing
+		/// seeds from an onion, and barley and flax from themselves
+		/// </summary>
+		/// <param name="crop">The crop's name</param>
+		/// <returns>How it grows, or null for one the test doesn't know</returns>
+		private static Crops.Growth GrowthOf(string crop)
+		{
+			switch (crop)
+			{
+				case "Onion":
+					return(new Crops.Growth { Cost = "OnionSeeds", CostAmount = 1, SeedCost = "Onion", SeedCostAmount = 1 });
+				case "Barley":
+					return(new Crops.Growth { Cost = "Barley", CostAmount = 1 });
+				case "Flax":
+					return(new Crops.Growth { Cost = "Flax", CostAmount = 1 });
+				default:
+					return(null);
+			}
+		}
+
+		/// <summary>
+		/// Checks that each Farmhouse starts with its farm's fields' reserve of everything they're planted with (see
+		/// VillageLife.CountReserve), and with half a day's grinding of barley past it, so the windmills grind from the
+		/// start - each in chests of 10 slots
+		/// </summary>
+		[Fact]
+		public void FarmhouseStartsWithTheFieldsReserve()
+		{
+			List<CityFarms.FieldRecord> fields = new List<CityFarms.FieldRecord>();
+			foreach (CityFarms.FieldSize field in CityFarms.Fields)
+			{
+				fields.Add(new CityFarms.FieldRecord { Center = Vector3.zero, Crop = field.Crop, Columns = field.Columns, Rows = field.Rows, Spacing = 1f });
+			}
+			List<FarmPlots.Spot>[] byQuarter = CityFields.SpotsByQuarter(fields, (string crop) => crop == "Onion");
+			Dictionary<string, int> reserve = VillageLife.CountReserve(byQuarter, GrowthOf);
+			Assert.Equal(new HashSet<string>(CropStacks.Keys), new HashSet<string>(reserve.Keys));
+			foreach (KeyValuePair<string, int> needed in reserve)
+			{
+				int stocked = Stocked("Farmhouse", needed.Key, CropStacks[needed.Key], 0f);
+				int wanted = needed.Value + ((needed.Key == "Barley") ? DayGrinding / CityFarms.FarmCount : 0);
+				Assert.True(stocked >= wanted, "a Farmhouse starts with " + stocked + " " + needed.Key + ", short of the " + wanted + " it wants");
+			}
+			foreach (CityStock.Entry[] chest in CityStock.Buildings["Farmhouse"])
+			{
+				int slots = 0;
+				foreach (CityStock.Entry entry in chest)
+				{
+					slots += (entry.Stacks ? entry.Count : 0);
+				}
+				Assert.True(slots <= 10, "a Farmhouse chest starts with " + slots + " stacks, past its 10 slots");
+			}
 		}
 	}
 }

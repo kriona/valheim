@@ -493,10 +493,10 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
 - At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
-- Farmhouse chests (the 5x2 chests):
-  - 2 chests of onions - starts with 2 stacks
-  - 2 chests of onion seeds - starts with 2 stacks
-  - 2 chests of barley - starts with 2 stacks
+- Farmhouse chests (the 5x2 chests) - they start with what the farm's fields hold back to replant every spot, and about a day's grinding of barley past it:
+  - 2 chests of onions - starts with 10 stacks
+  - 2 chests of onion seeds - starts with 12 stacks
+  - 2 chests of barley - starts with 10 stacks
   - 2 chests of flax - starts with 1 stack
   - 1 chest of tools and things passing through: a butcher knife, 4 cultivators (the Farmer's, the Farm Guard's, and two for the Weaver's flax and Vikings farming for the day), 2 scythes (the Farmer's and the Weaver's), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
 - ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
