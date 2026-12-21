@@ -107,5 +107,53 @@ namespace VikingVillages.Tests
 			Assert.Equal(JumpLinks.EdgeKey(new Vector3(10.1f, 40.1f, 20.1f)), JumpLinks.EdgeKey(new Vector3(10.4f, 40.4f, 20.4f)));
 			Assert.NotEqual(JumpLinks.EdgeKey(new Vector3(10.1f, 40.1f, 20.1f)), JumpLinks.EdgeKey(new Vector3(10.1f, 41.1f, 20.1f)));
 		}
+
+		/// <summary>
+		/// Checks that a tile's links stay up to date while the game hasn't built it again, or built it again within 30
+		/// seconds of its look
+		/// </summary>
+		[Fact]
+		public void KeepsLinksUpToDate()
+		{
+			Assert.Equal(JumpLinks.TileState.UpToDate, JumpLinks.Due(false, 100f, 100f, 100f, 500f));
+			Assert.Equal(JumpLinks.TileState.UpToDate, JumpLinks.Due(false, 100f, 120f, 100f, 125f));
+		}
+
+		/// <summary>
+		/// Checks that a tile built again 30 seconds or more after its look is checked for a change to its navmesh,
+		/// including one the city's gates marked to be built next, whose build time is 0
+		/// </summary>
+		[Fact]
+		public void ChecksATileBuiltAgain()
+		{
+			Assert.Equal(JumpLinks.TileState.Check, JumpLinks.Due(false, 100f, 140f, 100f, 145f));
+			Assert.Equal(JumpLinks.TileState.Check, JumpLinks.Due(false, 100f, 0f, 100f, 200f));
+			Assert.Equal(JumpLinks.TileState.UpToDate, JumpLinks.Due(false, 0f, 0f, 100f, 200f));
+		}
+
+		/// <summary>
+		/// Checks that a tile is looked through again once a jump taken out of it has come back, and RelookAfter after
+		/// its last look whether the game built it again or not
+		/// </summary>
+		[Fact]
+		public void LooksThroughAgainWhenDue()
+		{
+			Assert.Equal(JumpLinks.TileState.Revived, JumpLinks.Due(true, 100f, 100f, 100f, 101f));
+			Assert.Equal(JumpLinks.TileState.Stale, JumpLinks.Due(false, 100f, 100f, 100f, 100f + JumpLinks.RelookAfter));
+			Assert.Equal(JumpLinks.TileState.UpToDate, JumpLinks.Due(false, 100f, 100f, 100f, 99f + JumpLinks.RelookAfter));
+		}
+
+		/// <summary>
+		/// Checks that a frame's look takes up to FrameBudget, less once the second's budget is nearly spent, and
+		/// nothing once it's spent
+		/// </summary>
+		[Fact]
+		public void KeepsWithinTheBudgets()
+		{
+			Assert.Equal(JumpLinks.FrameBudget, JumpLinks.FrameAllowance(0.0));
+			Assert.Equal(0.5, JumpLinks.FrameAllowance(JumpLinks.SecondBudget - 0.5), 6);
+			Assert.True(JumpLinks.FrameAllowance(JumpLinks.SecondBudget) <= 0.0);
+			Assert.True(JumpLinks.FrameAllowance(JumpLinks.SecondBudget + 3.0) <= 0.0);
+		}
 	}
 }

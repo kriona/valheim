@@ -4,6 +4,11 @@ using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Experimental.AI;
+
+// Unity marks its PolygonId deprecated with no replacement, and it's the only way to tell a tile's navmesh built anew
+// from one built the same as before (see PathSearch.StillThere)
+#pragma warning disable CS0618
 
 namespace VikingVillages
 {
@@ -19,7 +24,12 @@ namespace VikingVillages
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures
 	/// that walk as humanoids, which can't jump them, never take them. A PC or NPC viking's AI lets it back in while it
 	/// runs (see NavmeshRoofs.StartAvoiding). Each client links the tiles near the vikings it has loaded. A link a
-	/// viking misses FailsMax times running is taken out until DeadFor has passed
+	/// viking misses FailsMax times running is taken out until DeadFor has passed, when its tile is looked through again
+	///
+	/// The game builds a tile again every few seconds while creatures find paths across it, mostly the same as before.
+	/// A look through a tile notes the navmesh's polygons it found, and a tile built again is only looked through again
+	/// once one of them is gone (see PathSearch.StillThere), or RelookAfter after its last look, for what changes its
+	/// jumps without changing its navmesh, like a field marked out
 	/// </remarks>
 	internal static class JumpLinks
 	{
@@ -30,16 +40,26 @@ namespace VikingVillages
 		public const int AreaMask = 1 << JumpArea;
 
 		/// <summary>
-		/// How often the tiles are looked through for those to link again, in seconds, and how long a tile's links are
-		/// kept after it was last linked before it's linked again when the game has built it again since
+		/// How often the tiles are looked through for those to link again, in seconds, how long after a tile was last
+		/// linked a build of it again is checked for a change to its navmesh, and how long after it's looked through
+		/// again whatever the navmesh
 		/// </summary>
 		private const float ScanInterval = 2f;
 		private const float RescanAfter = 30f;
+		internal const float RelookAfter = 600f;
 
 		/// <summary>
-		/// How long a frame's look through a tile can take, in milliseconds
+		/// How long the looks through tiles can take in a frame, and in a second, in milliseconds - the second's budget
+		/// keeps a faster frame rate from spending more
 		/// </summary>
-		private const double FrameBudget = 1.0;
+		internal const double FrameBudget = 1.0;
+		internal const double SecondBudget = 20.0;
+
+		/// <summary>
+		/// How far apart the spots whose navmesh polygons are noted are, as a number of the spots looked down at, so
+		/// each part of a tile's navmesh the game can build anew has one noted (see PathSearch.StillThere)
+		/// </summary>
+		private const int PolygonEvery = 4;
 
 		/// <summary>
 		/// How far from a tile, seen from above, a viking has to be for the tile to be linked, in meters
@@ -112,40 +132,60 @@ namespace VikingVillages
 			public Vector3 End;
 			public NavMeshLinkInstance Instance;
 			public int Fails;
+			public Vector3Int Tile;
 		}
 
 		/// <summary>
-		/// A tile's links, when the game built the tile they were found in, and when they were found
+		/// Whether a tile's links are up to date, or why it's looked through (see Due)
+		/// </summary>
+		internal enum TileState
+		{
+			UpToDate,
+			Check,
+			New,
+			Changed,
+			Revived,
+			Stale
+		}
+
+		/// <summary>
+		/// A tile's links, the game's build of the tile they were found in or last found the same in, when they were
+		/// found, the navmesh's polygons the look found (see PathSearch.StillThere), and whether a jump taken out of it
+		/// has come back
 		/// </summary>
 		private class TileLinks
 		{
 			public float Built = -1f;
 			public float LinkedAt;
 			public List<Link> Links = new List<Link>();
+			public HashSet<PolygonId> Polygons = new HashSet<PolygonId>();
+			public bool Revived;
 		}
 
 		/// <summary>
-		/// A look through a tile in progress - the tile, when the game built it, the spot looked down at next, the
-		/// edges looked across so far and the jumps found
+		/// A look through a tile in progress - the tile, when the game built it, why it's looked through, the spot looked
+		/// down at next, the edges looked across so far, the navmesh's polygons found and the jumps found
 		/// </summary>
 		private class Look
 		{
 			public Vector3Int Tile;
 			public Vector3 Center;
 			public float Built;
+			public TileState Why;
 			public int Next;
 			public NavMeshQueryFilter Filter;
 			public readonly HashSet<Vector3Int> Edges = new HashSet<Vector3Int>();
+			public readonly HashSet<PolygonId> Polygons = new HashSet<PolygonId>();
 			public readonly List<Link> Found = new List<Link>();
 		}
 
 		/// <summary>
-		/// Each linked tile's links, by the game's key for the tile, the tiles waiting to be looked through, and the one
-		/// being looked through now
+		/// Each linked tile's links, by the game's key for the tile, the tiles waiting to be looked through with why, and
+		/// the one being looked through now
 		/// </summary>
 		private static readonly Dictionary<Vector3Int, TileLinks> tiles = new Dictionary<Vector3Int, TileLinks>();
 		private static readonly Queue<Vector3Int> due = new Queue<Vector3Int>();
-		private static readonly HashSet<Vector3Int> waiting = new HashSet<Vector3Int>();
+		private static readonly Dictionary<Vector3Int, TileState> waiting = new Dictionary<Vector3Int, TileState>();
 		private static Look current;
 
 		/// <summary>
@@ -154,14 +194,15 @@ namespace VikingVillages
 		private static readonly Dictionary<Vector2Int, List<Link>> byCell = new Dictionary<Vector2Int, List<Link>>();
 
 		/// <summary>
-		/// The jumps taken out for being missed, by their ends' squares (see DeadKey), until when
+		/// The jumps taken out for being missed, by their ends' squares (see DeadKey), until when, and the tile each was
+		/// found in
 		/// </summary>
-		private static readonly Dictionary<(Vector3Int, Vector3Int), float> dead = new Dictionary<(Vector3Int, Vector3Int), float>();
+		private static readonly Dictionary<(Vector3Int, Vector3Int), (float Until, Vector3Int Tile)> dead = new Dictionary<(Vector3Int, Vector3Int), (float Until, Vector3Int Tile)>();
 
 		/// <summary>
 		/// The game's pathfinding the links were made in and its humanoids' area masks set for, when the tiles are next
-		/// looked through, the surfaces hit looking down, a path to check two ends are joined in, the vikings' places
-		/// and a clock for the frame's budget
+		/// looked through, the surfaces hit looking down, a path to check two ends are joined in, the vikings' places, a
+		/// clock for the budgets, how long the looks took in the second so far and when that second ends
 		/// </summary>
 		private static Pathfinding linkedIn;
 		private static float nextScan;
@@ -169,6 +210,8 @@ namespace VikingVillages
 		private static NavMeshPath path;
 		private static readonly List<Vector3> vikings = new List<Vector3>();
 		private static readonly Stopwatch clock = new Stopwatch();
+		private static double spentThisSecond;
+		private static float secondEnds;
 
 		/// <summary>
 		/// How many links are laid now
@@ -188,8 +231,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves the links' area out of the humanoids' area masks once the game's pathfinding is up, every ScanInterval
-		/// seconds queues the tiles near a viking that are new or were built again since they were linked RescanAfter
-		/// seconds ago, and looks through the next tile for up to FrameBudget each frame
+		/// seconds queues the tiles near a viking whose links aren't up to date (see Scan), and looks through the next
+		/// tile within FrameBudget and SecondBudget
 		/// </summary>
 		public static void Update()
 		{
@@ -242,12 +285,14 @@ namespace VikingVillages
 			current = null;
 			linkedIn = null;
 			nextScan = 0f;
+			spentThisSecond = 0.0;
+			secondEnds = 0f;
 		}
 
 		/// <summary>
-		/// Queues each built tile of the vikings' kinds of creature near a viking (see NearViking) that's new, or was
-		/// built again since its links were found RescanAfter seconds ago, and takes away the links of tiles that are
-		/// gone or have no viking near
+		/// Queues each built tile of the vikings' kinds of creature near a viking (see NearViking) whose links aren't up
+		/// to date (see Due), checking a tile built again for a change to its navmesh first, and takes away the links of
+		/// tiles that are gone or have no viking near. A tile the game is building now keeps its links until it's built
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Scan(Pathfinding pathfinding)
@@ -260,17 +305,38 @@ namespace VikingVillages
 					vikings.Add(life.transform.position);
 				}
 			}
+			Revive();
 			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
 			foreach (KeyValuePair<Vector3Int, Pathfinding.NavMeshTile> each in pathfinding.m_tiles)
 			{
-				if (!IsVikings(each.Key.z) || !Built(pathfinding, each.Value) || !NearViking(each.Value.m_center, pathfinding.m_tileSize / 2f))
+				if (!IsVikings(each.Key.z) || !NearViking(each.Value.m_center, pathfinding.m_tileSize / 2f))
 				{
 					continue;
 				}
 				seen.Add(each.Key);
-				bool upToDate = (tiles.TryGetValue(each.Key, out TileLinks linked) && (linked.Built == each.Value.m_buildTime || Time.time - linked.LinkedAt < RescanAfter));
-				if (!upToDate && waiting.Add(each.Key))
+				if (!Built(pathfinding, each.Value) || waiting.ContainsKey(each.Key) || (current != null && current.Tile == each.Key))
 				{
+					continue;
+				}
+				TileState state = TileState.New;
+				if (tiles.TryGetValue(each.Key, out TileLinks linked))
+				{
+					state = Due(linked.Revived, linked.Built, each.Value.m_buildTime, linked.LinkedAt, Time.time);
+				}
+				if (state == TileState.Check)
+				{
+					if (PathSearch.StillThere(linked.Polygons))
+					{
+						linked.Built = each.Value.m_buildTime;
+						TestLog.Count("Jump links rechecked", "navmesh the same, links kept");
+						continue;
+					}
+					state = TileState.Changed;
+					TestLog.Count("Jump links rechecked", "navmesh built anew, looked through again");
+				}
+				if (state != TileState.UpToDate)
+				{
+					waiting[each.Key] = state;
 					due.Enqueue(each.Key);
 				}
 			}
@@ -291,18 +357,62 @@ namespace VikingVillages
 			{
 				Reindex();
 			}
+		}
+
+		/// <summary>
+		/// Forgets the jumps taken out whose DeadFor has passed, marking the tiles they were found in, for each of the
+		/// vikings' kinds of creature, to be looked through again so the jumps come back
+		/// </summary>
+		private static void Revive()
+		{
 			List<(Vector3Int, Vector3Int)> revived = new List<(Vector3Int, Vector3Int)>();
-			foreach (KeyValuePair<(Vector3Int, Vector3Int), float> each in dead)
+			foreach (KeyValuePair<(Vector3Int, Vector3Int), (float Until, Vector3Int Tile)> each in dead)
 			{
-				if (Time.time >= each.Value)
+				if (Time.time >= each.Value.Until)
 				{
 					revived.Add(each.Key);
 				}
 			}
 			foreach ((Vector3Int, Vector3Int) key in revived)
 			{
+				Vector3Int tile = dead[key].Tile;
 				dead.Remove(key);
+				foreach (Pathfinding.AgentType agent in NavmeshRoofs.VikingAgents)
+				{
+					if (tiles.TryGetValue(new Vector3Int(tile.x, tile.y, (int)agent), out TileLinks linked))
+					{
+						linked.Revived = true;
+					}
+				}
 			}
+		}
+
+		/// <summary>
+		/// Works out whether a linked tile's links are up to date - looked through again once a jump taken out of it has
+		/// come back, or RelookAfter after its last look, and otherwise checked for a change to its navmesh once the
+		/// game has built it again RescanAfter or more after its last look
+		/// </summary>
+		/// <param name="revived">Whether a jump taken out of it has come back</param>
+		/// <param name="checkedBuild">The game's build of the tile its links were found in or last found the same in</param>
+		/// <param name="built">The game's build of the tile now</param>
+		/// <param name="linkedAt">When its links were found</param>
+		/// <param name="now">The time now</param>
+		/// <returns>UpToDate, Check, Revived or Stale</returns>
+		internal static TileState Due(bool revived, float checkedBuild, float built, float linkedAt, float now)
+		{
+			if (revived)
+			{
+				return(TileState.Revived);
+			}
+			if (now - linkedAt >= RelookAfter)
+			{
+				return(TileState.Stale);
+			}
+			if (built == checkedBuild || now - linkedAt < RescanAfter)
+			{
+				return(TileState.UpToDate);
+			}
+			return(TileState.Check);
 		}
 
 		/// <summary>
@@ -324,12 +434,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks through the tile in progress, or the next one waiting, for up to FrameBudget, laying its links once it's
-		/// done - leaving a tile that's gone
+		/// Looks through the tile in progress, or the next one waiting, for as long as the budgets leave (see
+		/// FrameAllowance), laying its links once it's done - leaving a tile that's gone
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Work(Pathfinding pathfinding)
 		{
+			if (Time.time >= secondEnds)
+			{
+				secondEnds = Time.time + 1f;
+				spentThisSecond = 0.0;
+			}
+			double allowed = FrameAllowance(spentThisSecond);
+			if (allowed <= 0.0)
+			{
+				return;
+			}
 			if (current == null)
 			{
 				if (due.Count == 0)
@@ -337,8 +457,9 @@ namespace VikingVillages
 					return;
 				}
 				Vector3Int key = due.Dequeue();
+				TileState why = waiting[key];
 				waiting.Remove(key);
-				current = Begin(pathfinding, key);
+				current = Begin(pathfinding, key, why);
 				if (current == null)
 				{
 					return;
@@ -358,7 +479,7 @@ namespace VikingVillages
 			int perSide = Mathf.RoundToInt(pathfinding.m_tileSize / Spacing);
 			int spots = perSide * perSide;
 			clock.Restart();
-			while (current.Next < spots && clock.Elapsed.TotalMilliseconds < FrameBudget)
+			while (current.Next < spots && clock.Elapsed.TotalMilliseconds < allowed)
 			{
 				LookDown(pathfinding, current, current.Next % perSide, current.Next / perSide);
 				current.Next++;
@@ -368,6 +489,18 @@ namespace VikingVillages
 				Lay(pathfinding, current);
 				current = null;
 			}
+			spentThisSecond += clock.Elapsed.TotalMilliseconds;
+		}
+
+		/// <summary>
+		/// Works out how long the looks through tiles can take this frame - FrameBudget, or what's left of SecondBudget
+		/// when that's less
+		/// </summary>
+		/// <param name="spentThisSecond">How long they've taken in the second so far, in milliseconds</param>
+		/// <returns>How long they can take, in milliseconds - 0 or less when the second's budget is spent</returns>
+		internal static double FrameAllowance(double spentThisSecond)
+		{
+			return(System.Math.Min(FrameBudget, SecondBudget - spentThisSecond));
 		}
 
 		/// <summary>
@@ -375,8 +508,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="key">The game's key for the tile</param>
+		/// <param name="why">Why it's looked through</param>
 		/// <returns>The look, or null when the tile is gone or being built</returns>
-		private static Look Begin(Pathfinding pathfinding, Vector3Int key)
+		private static Look Begin(Pathfinding pathfinding, Vector3Int key, TileState why)
 		{
 			if (!pathfinding.m_tiles.TryGetValue(key, out Pathfinding.NavMeshTile tile) || !Built(pathfinding, tile))
 			{
@@ -391,12 +525,18 @@ namespace VikingVillages
 			{
 				path = new NavMeshPath();
 			}
-			return(new Look { Tile = key, Center = tile.m_center, Built = tile.m_buildTime, Filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask } });
+			// The look finds the jumps taken out that have come back by now, so the tile needs no other look for them
+			if (tiles.TryGetValue(key, out TileLinks linked))
+			{
+				linked.Revived = false;
+			}
+			return(new Look { Tile = key, Center = tile.m_center, Built = tile.m_buildTime, Why = why, Filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask } });
 		}
 
 		/// <summary>
 		/// Looks down at one spot of a tile for every floor there, and across the navmesh's edge near each floor for a
-		/// jump (see TryLink), once for each stretch of edge
+		/// jump (see TryLink), once for each stretch of edge - noting the navmesh's polygon under each stretch, and under
+		/// each floor at every PolygonEvery spots, so a part of the navmesh with no edge is noted too
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="look">The look through the tile</param>
@@ -407,11 +547,16 @@ namespace VikingVillages
 			float half = pathfinding.m_tileSize / 2f;
 			Vector3 top = new Vector3(look.Center.x - half + (column + 0.5f) * Spacing, LookFrom, look.Center.z - half + (row + 0.5f) * Spacing);
 			int count = Physics.RaycastNonAlloc(top, Vector3.down, found, LookReach, pathfinding.m_layers.value, QueryTriggerInteraction.Ignore);
+			bool notePolygons = (column % PolygonEvery == PolygonEvery / 2 && row % PolygonEvery == PolygonEvery / 2);
 			for (int i = 0; i < count; i++)
 			{
 				if (!NavMesh.SamplePosition(found[i].point, out NavMeshHit onMesh, EdgeReach, look.Filter))
 				{
 					continue;
+				}
+				if (notePolygons && InTile(look.Center, half, onMesh.position, 0f))
+				{
+					NotePolygon(look, onMesh.position);
 				}
 				if (!NavMesh.FindClosestEdge(onMesh.position, out NavMeshHit edge, look.Filter) || edge.distance > EdgeReach)
 				{
@@ -423,7 +568,22 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				NotePolygon(look, edge.position);
 				TryLink(look, edge.position, outward.normalized, half);
+			}
+		}
+
+		/// <summary>
+		/// Notes the navmesh's polygon under a spot of the tile looked through, for telling later whether the game has
+		/// built it anew (see PathSearch.StillThere)
+		/// </summary>
+		/// <param name="look">The look through the tile</param>
+		/// <param name="spot">The spot, on the navmesh</param>
+		private static void NotePolygon(Look look, Vector3 spot)
+		{
+			if (PathSearch.PolygonAt(spot, look.Filter.agentTypeID, look.Filter.areaMask, out PolygonId polygon))
+			{
+				look.Polygons.Add(polygon);
 			}
 		}
 
@@ -456,7 +616,7 @@ namespace VikingVillages
 				TestLog.Count("Jump links left out", "a short walk there already");
 				return;
 			}
-			look.Found.Add(new Link { Start = start, End = end });
+			look.Found.Add(new Link { Start = start, End = end, Tile = look.Tile });
 		}
 
 		/// <summary>
@@ -529,7 +689,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays the links found in a look through a tile in place of those it had, writing to the log how many
+		/// Lays the links found in a look through a tile in place of those it had, noting the navmesh's polygons the look
+		/// found, and writes to the log how many and why the tile was looked through
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="look">The finished look</param>
@@ -543,6 +704,7 @@ namespace VikingVillages
 			RemoveLinks(linked);
 			linked.Built = look.Built;
 			linked.LinkedAt = Time.time;
+			linked.Polygons = look.Polygons;
 			foreach (Link link in look.Found)
 			{
 				float length = Vector3.Distance(link.Start, link.End);
@@ -554,9 +716,30 @@ namespace VikingVillages
 			}
 			Reindex();
 			TestLog.Count("Jump links laid", ((linked.Links.Count > 0) ? "in a tile with some" : "in a tile with none"));
+			TestLog.Count("Jump link tiles looked through", WhyText(look.Why));
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Jump links: laid " + linked.Links.Count + " in the " + ((Pathfinding.AgentType)look.Tile.z) + " tile at " + Coords.Of(look.Center, "F0") + ", from " + look.Edges.Count + " stretches of the navmesh's edge, " + Count + " in all");
+				Plugin.Log.LogInfo("Jump links: laid " + linked.Links.Count + " in the " + ((Pathfinding.AgentType)look.Tile.z) + " tile at " + Coords.Of(look.Center, "F0") + ", from " + look.Edges.Count + " stretches of the navmesh's edge and " + look.Polygons.Count + " polygons noted, " + Count + " in all - looked through as " + WhyText(look.Why));
+			}
+		}
+
+		/// <summary>
+		/// Puts why a tile was looked through into words for the log
+		/// </summary>
+		/// <param name="why">Why it was looked through</param>
+		/// <returns>The words</returns>
+		private static string WhyText(TileState why)
+		{
+			switch (why)
+			{
+				case TileState.Changed:
+					return("its navmesh was built anew");
+				case TileState.Revived:
+					return("a jump taken out of it came back");
+				case TileState.Stale:
+					return(RelookAfter.ToString("F0") + "s passed since its last look");
+				default:
+					return("it was new to the links");
 			}
 		}
 
@@ -647,7 +830,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			dead[DeadKey(link.Start, link.End)] = Time.time + DeadFor;
+			dead[DeadKey(link.Start, link.End)] = (Time.time + DeadFor, link.Tile);
 			foreach (TileLinks each in tiles.Values)
 			{
 				for (int i = each.Links.Count - 1; i >= 0; i--)
@@ -778,7 +961,7 @@ namespace VikingVillages
 		/// <returns>True when it was</returns>
 		private static bool Dead(Vector3 start, Vector3 end)
 		{
-			return(dead.TryGetValue(DeadKey(start, end), out float until) && Time.time < until);
+			return(dead.TryGetValue(DeadKey(start, end), out (float Until, Vector3Int Tile) taken) && Time.time < taken.Until);
 		}
 
 		/// <summary>
