@@ -181,7 +181,7 @@ There are two ways the Baker reaches the windmills:
 The Chef wakes at 5:00 and works 6:00-17:00 (`Cities\CitySchedule.cs:55`). With nothing to do in work time, the Chef has free time, since cooks can't take up another profession.
 
 Its chores, in order:
-1. **Deliver** meals in the last 1.5 hours of work, or at once when a source chest has room for less than a stack (`Life\Jobs\VillageLifeDeliverJob.cs:48-92, 194`)
+1. **Deliver** meals in the last 1.5 hours of work or for a household out of a food, or at once when a source chest has room for less than a stack (`FindDeliveryWork`, `Life\Jobs\VillageLifeDeliverJob.cs`). While a Maintenance Worker or a Viking who took it up for the day is at work, only the source chest sends the Chef out (`DeliveryHelperAtWork`, `CityDeliveries.Due`)
 2. **Short fetch** from the farm when Cookhouse:0 or Cookhouse:2 holds less than a stack (`FetchShort`, `:206-209`). Less than a stack only decides when it goes early. Every fetch takes as much as the Cookhouse chest has room for, up to what the viking can carry and the farm can spare (`FindFetchWork`, `:276-315`)
 3. **Cook** lox meat on the iron cooking stations (`FindCookWork`, `Life\VillageLifeFood.cs:17-73`):
    - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
@@ -215,7 +215,7 @@ Its chores, in order:
 5. **A meal** from any usable chest, which can reach the Cookhouse's lox meat about 50m away
 6. **The mill chore**, which also fuels the oven when it's at half or less
 
-There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is the 40 the Bakery's misc chest keeps (Bakery:5), which the Maintenance Worker stocks from Cookhouse:2 when sorting the chests (`FindStockWork`, `Life\Jobs\VillageLifeSortChestsJob.cs:174`). The Chef never takes it to cook (`RawIn`, `Life\VillageLifeFood.cs:271`). Past those 40, it's whatever the Chef left in Cookhouse:2.
+There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is the 40 the Bakery's misc chest keeps (Bakery:5), which the Maintenance Worker stocks from Cookhouse:2 after the farm fetch, ahead of delivering for the cooks (`FindBakeryStockWork`, `Life\Jobs\VillageLifeSortChestsJob.cs`). The Chef never takes it to cook (`RawIn`, `Life\VillageLifeFood.cs:271`). Past those 40, it's whatever the Chef left in Cookhouse:2.
 
 ## Hunters
 
@@ -268,7 +268,9 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 - Each goes to the barracks' food chests, the taverns, the Jarl's house and each house's misc chest. A cook skips its own house
 - A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:164-172`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
-- The Maintenance Worker delivers for the Chef or Baker, whichever has the larger total of open orders, in their last 1.5 hours of work or for an urgent Deliver order. It's their chore after the farm fetch, ahead of sorting the chests (`FindDeliveryHelpWork`, `CityWorkOrders.MostBehind`). The claims on the chests delivered to keep them and the cook apart
+- A trip takes every item due, and with it every other item of the same deliverer that has a Deliver order open (`CityDeliveries.GoesAlong`)
+- The Maintenance Worker, or a Viking who took it up for the day, delivers for the Chef or Baker, whichever has the larger total of open orders, in their last 1.5 hours of work or for an urgent Deliver order. It's their chore after the farm fetch and the Bakery's lox meat stock, ahead of sorting the chests (`FindDeliveryHelpWork`, `CityWorkOrders.MostBehind`). The claims on the chests delivered to keep them and the cook apart
+- While one of them is at work, the Chef and Baker leave the end of work and urgent orders to them and deliver only when a source chest fills (`DeliveryHelperAtWork`). The test log counts each game hour a cook leaves an item this way (`Delivery hours a cook left to a helper at work`)
 
 ## Taking From Other Vikings
 

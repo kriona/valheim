@@ -11,21 +11,11 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a city chest for the Maintenance Worker to carry something out of - wood for a shop's wood chest below
-		/// the most it keeps, fetched from the Storage Hall, then lox meat for the Bakery's chest of it below the count it
-		/// keeps, fetched from the Cookhouse (see FindStockWork), or something in a chest it doesn't belong in, or only passes
-		/// through, carried to the nearest chest that keeps it with room for it (see CityChests), leaving the livestock's
-		/// drops in the Farmhouse's chests to the Farmers (see IsFarmDrop). Something whose chest is full stays where it is
-		/// until there's room
+		/// Lists the city's chests with roles the viking may use, leaving out those it's leaving alone after a miss
 		/// </summary>
-		/// <param name="urgentOnly">True to find only wood for a shop's chest below CityChests.WoodUrgent</param>
-		/// <returns>The job, or null when every chest holds only its own things and the shops have their wood</returns>
-		private Job FindSortWork(bool urgentOnly)
+		/// <returns>Each chest with what it keeps (see CityChests.KeepsOf)</returns>
+		private List<KeyValuePair<Container, CityChests.Kept[]>> RoledChests()
 		{
-			if (village == null || !village.IsCity())
-			{
-				return(null);
-			}
 			List<KeyValuePair<Container, CityChests.Kept[]>> roled = new List<KeyValuePair<Container, CityChests.Kept[]>>();
 			foreach (Container chest in UsableChests())
 			{
@@ -35,15 +25,44 @@ namespace VikingVillages
 					roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
 				}
 			}
+			return(roled);
+		}
+
+		/// <summary>
+		/// Finds lox meat for the Maintenance Worker to carry to the Bakery's chest of it below the count it keeps, for
+		/// the Baker's pies, fetched from the Cookhouse (see FindStockWork) - ahead of delivering for the cooks, so the
+		/// deliveries don't hold up the Baker's pies
+		/// </summary>
+		/// <returns>The job, or null when the Bakery has its lox meat or no chest has any to spare</returns>
+		private Job FindBakeryStockWork()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			return(FindStockWork(RoledChests(), CityFood.LoxMeat));
+		}
+
+		/// <summary>
+		/// Finds a city chest for the Maintenance Worker to carry something out of - wood for a shop's wood chest below
+		/// the most it keeps, fetched from the Storage Hall, or something in a chest it doesn't belong in, or only passes
+		/// through, carried to the nearest chest that keeps it with room for it (see CityChests), leaving the livestock's
+		/// drops in the Farmhouse's chests to the Farmers (see IsFarmDrop). Something whose chest is full stays where it is
+		/// until there's room. The Bakery's lox meat is stocked ahead of this (see FindBakeryStockWork)
+		/// </summary>
+		/// <param name="urgentOnly">True to find only wood for a shop's chest below CityChests.WoodUrgent</param>
+		/// <returns>The job, or null when every chest holds only its own things and the shops have their wood</returns>
+		private Job FindSortWork(bool urgentOnly)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			List<KeyValuePair<Container, CityChests.Kept[]>> roled = RoledChests();
 			Job wood = FindShopWoodWork(roled, urgentOnly);
 			if (wood != null || urgentOnly)
 			{
 				return(wood);
-			}
-			Job lox = FindStockWork(roled, CityFood.LoxMeat);
-			if (lox != null)
-			{
-				return(lox);
 			}
 			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
 			{

@@ -405,7 +405,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
   - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md) - putting nothing in the oven near the end of the shift that wouldn't be done before it ends
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
   - Make lox meat pies, up to 10 at a time
-  - End of shift, and whenever the bread or lox meat pie chest fills: deliver food
+  - End of shift, and whenever the bread or lox meat pie chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work
   - ✅Deliver cloudberries with the food, keeping back 100 for the lox meat pies (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅Works late while the city is low on food and there's still baking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Collect Food From the Farmer, Deliver Food
@@ -450,7 +450,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - Cook lox meat, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
   - Make onion soup, up to 10 at a time, while the lox meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
-  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food
+  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work
 - ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
@@ -509,7 +509,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
 - Outside the walls, they keep away from enemies rather than repair or build back a piece with one near it (see [Repair the Village](JOBS.md#repair-the-village) in JOBS.md)
 - ✅**Bring In the Flour** ([Bring In the Flour](JOBS.md#bring-in-the-flour) in JOBS.md) - once the fires, lights and repairs are seen to, empties the windmill with the most flour, at least half a windmill or any at all while the Bakery runs short, and carries its flour to the Bakery's flour chest, so the Baker's flour doesn't wait on the Baker
 - ✅**Fetch From the Farm** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the flour, carries onions and lox meat from the Farmhouse to the Cookhouse while the city's Fetch order for them is open, so the Chef's onions don't wait on the Chef
-- ✅**Deliver Food** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the farm fetch, delivers for the Chef or Baker, whichever has more of their orders undone, at the end of their shift or when a place is out of a food, so the cooks spend that time cooking
+- ✅**Deliver Food** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the farm fetch and stocking the Bakery's lox meat, delivers for the Chef or Baker, whichever has more of their orders undone, at the end of their shift or when a place is out of a food. The cooks leave those deliveries to them, so they spend that time cooking
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
 - Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
 - ✅Keeps 40 lox meat in the Bakery's misc chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
@@ -632,7 +632,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make
-- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of it in one trip, and the Maintenance Worker helps whichever is further behind (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
+- **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of any of their foods in one trip. While the Maintenance Worker is at work, they take over the end of shift and the places out of a food for whichever cook is further behind (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - **Deliver mead** - the Brewer delivers 3 days of mead to the same places, their own house included
 - **Deliver arrows** - the Smith delivers arrows to the barracks
 - **Sort the Chests** - the Maintenance Worker moves whatever's in the wrong chest to the one it belongs in (see [Maintenance Worker](#maintenance-worker))

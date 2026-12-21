@@ -39,6 +39,47 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// Checks whether a viking delivers for the cooks now (see Helped) - the Maintenance Worker, or a viking who took
+		/// it up for the day, in its work time
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <param name="dayProfession">The profession it took up for the day, or None</param>
+		/// <param name="activity">What its schedule has it doing now</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsHelper(CityProfessions.Profession profession, CityProfessions.Profession dayProfession, CitySchedule.Activity activity)
+		{
+			return(activity == CitySchedule.Activity.Work && (profession == CityProfessions.Profession.MaintenanceWorker || dayProfession == CityProfessions.Profession.MaintenanceWorker));
+		}
+
+		/// <summary>
+		/// Checks whether an item a deliverer delivers is due to go out - always once the chest it's delivered from has
+		/// filled, so the deliverer's making goes on, and in the last Window hours of its work or while a household is
+		/// out of it, unless a cook leaves those to a helper at work (see IsHelper)
+		/// </summary>
+		/// <param name="window">Whether the deliverer is in the last Window hours of its work</param>
+		/// <param name="outOfIt">Whether a household is out of it (an urgent Deliver order)</param>
+		/// <param name="sourceFilled">Whether the chest it's delivered from has filled</param>
+		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper at work</param>
+		/// <returns>True when it's due</returns>
+		internal static bool Due(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers)
+		{
+			return(sourceFilled || (!leftToHelpers && (window || outOfIt)));
+		}
+
+		/// <summary>
+		/// Checks whether an item goes on a delivery trip - one that's due, or once anything on the trip is due, one the
+		/// households are short of (an open Deliver order), so one trip serves each chest for all of it
+		/// </summary>
+		/// <param name="due">Whether the item is due to go out (see Due)</param>
+		/// <param name="anyDue">Whether any item the deliverer delivers is due</param>
+		/// <param name="orderOpen">Whether the city's Deliver order for the item is open</param>
+		/// <returns>True when it goes</returns>
+		internal static bool GoesAlong(bool due, bool anyDue, bool orderOpen)
+		{
+			return(due || (anyDue && orderOpen));
+		}
+
+		/// <summary>
 		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName)
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>

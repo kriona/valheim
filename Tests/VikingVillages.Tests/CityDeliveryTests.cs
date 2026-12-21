@@ -4,11 +4,79 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests a city's deliveries of food and mead (see VillageLife.FindDeliveryWork) - when a chest they're delivered
-	/// from counts as full, how much a deliverer takes for each chest on a trip, and when a chest the Chef fetches for
-	/// from the farm counts as short
+	/// from counts as full, when an item is due to go out and what goes along with it, who delivers for the cooks, how
+	/// much a deliverer takes for each chest on a trip, and when a chest the Chef fetches for from the farm counts as
+	/// short
 	/// </summary>
 	public class CityDeliveryTests
 	{
+		/// <summary>
+		/// Checks that an item goes out once its source chest fills, and at the end of work or for a household out of it
+		/// only while the cook doesn't leave those to a helper at work
+		/// </summary>
+		/// <param name="window">Whether the deliverer is in the last hours of its work</param>
+		/// <param name="outOfIt">Whether a household is out of it</param>
+		/// <param name="sourceFilled">Whether its source chest has filled</param>
+		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper at work</param>
+		/// <param name="expected">Whether it's due</param>
+		[Theory]
+		[InlineData(false, false, false, false, false)]
+		[InlineData(true, false, false, false, true)]
+		[InlineData(false, true, false, false, true)]
+		[InlineData(false, false, true, false, true)]
+		[InlineData(true, false, false, true, false)]
+		[InlineData(false, true, false, true, false)]
+		[InlineData(true, true, false, true, false)]
+		[InlineData(false, false, true, true, true)]
+		[InlineData(true, true, true, true, true)]
+		public void ItemIsDueUnlessLeftToHelpers(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers, bool expected)
+		{
+			Assert.Equal(expected, CityDeliveries.Due(window, outOfIt, sourceFilled, leftToHelpers));
+		}
+
+		/// <summary>
+		/// Checks that an item goes on a trip when it's due, or when the households are short of it and something else on
+		/// the trip is due
+		/// </summary>
+		/// <param name="due">Whether the item is due</param>
+		/// <param name="anyDue">Whether any item is due</param>
+		/// <param name="orderOpen">Whether its Deliver order is open</param>
+		/// <param name="expected">Whether it goes</param>
+		[Theory]
+		[InlineData(true, true, false, true)]
+		[InlineData(true, true, true, true)]
+		[InlineData(false, true, true, true)]
+		[InlineData(false, true, false, false)]
+		[InlineData(false, false, true, false)]
+		[InlineData(false, false, false, false)]
+		public void ShortItemsGoAlongOnATrip(bool due, bool anyDue, bool orderOpen, bool expected)
+		{
+			Assert.Equal(expected, CityDeliveries.GoesAlong(due, anyDue, orderOpen));
+		}
+
+		/// <summary>
+		/// Checks that the Maintenance Worker, or a viking who took it up for the day, delivers for the cooks only in its
+		/// work time, and no other viking does
+		/// </summary>
+		/// <param name="profession">The viking's profession's name</param>
+		/// <param name="dayProfession">The name of the profession it took up for the day</param>
+		/// <param name="activity">The name of what its schedule has it doing</param>
+		/// <param name="expected">Whether it delivers for the cooks</param>
+		[Theory]
+		[InlineData("MaintenanceWorker", "None", "Work", true)]
+		[InlineData("MaintenanceWorker", "None", "Free", false)]
+		[InlineData("Hunter", "MaintenanceWorker", "Work", true)]
+		[InlineData("Hunter", "MaintenanceWorker", "Tavern", false)]
+		[InlineData("Hunter", "Farmer", "Work", false)]
+		[InlineData("Chef", "None", "Work", false)]
+		public void MaintenanceWorkersAtWorkHelpTheCooks(string profession, string dayProfession, string activity, bool expected)
+		{
+			CityProfessions.Profession own = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), profession);
+			CityProfessions.Profession day = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), dayProfession);
+			CitySchedule.Activity doing = (CitySchedule.Activity)System.Enum.Parse(typeof(CitySchedule.Activity), activity);
+			Assert.Equal(expected, CityDeliveries.IsHelper(own, day, doing));
+		}
+
 		/// <summary>
 		/// Checks that the chest an item is delivered from counts as full once it has room for less than a stack, and
 		/// never when there's no such chest

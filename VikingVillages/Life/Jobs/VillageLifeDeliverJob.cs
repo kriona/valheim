@@ -41,7 +41,9 @@ namespace VikingVillages
 		/// Finds a delivery for a city's Chef, Baker or Brewer - everything they deliver in the last
 		/// CityDeliveries.Window hours of their work, and at any time in their work what has filled the chest it's
 		/// delivered from (see SourceFilled), so their making goes on, and what a household has none of (an urgent
-		/// Deliver order, see CityWorkOrders). One trip takes each item from the nearest chest
+		/// Deliver order, see CityWorkOrders). A Chef or Baker leaves the end of work and the households out of a food to
+		/// the vikings who deliver for them while one is at work (see DeliveryHelperAtWork), and goes out only for a
+		/// chest it's delivered from that has filled. One trip takes each item from the nearest chest
 		/// it's kept in to every chest it's delivered to whose building's chests of it hold less than 3 days of it for
 		/// those who live there (see HeldInBuilding), the nearest first - as much as each is short of and has room for,
 		/// up to what the chests it's kept in hold past what they keep back (see CityDeliveries.KeptBack) and they can
@@ -65,12 +67,72 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Job job = DeliveryFor(profession, false, window, UsableChests(), CityWorkOrders.Of(village));
-			if (job == null && !window)
+			bool leftToHelpers = (System.Array.IndexOf(CityDeliveries.Helped, profession) >= 0 && DeliveryHelperAtWork());
+			if (leftToHelpers && Time.time < nextDeliveryLook)
+			{
+				return(null);
+			}
+			Job job = DeliveryFor(profession, false, window, leftToHelpers, UsableChests(), CityWorkOrders.Of(village));
+			if (job == null && (!window || leftToHelpers))
 			{
 				nextDeliveryLook = Time.time + DeliveryLookInterval;
 			}
 			return(job);
+		}
+
+		/// <summary>
+		/// Checks whether another of the city's vikings delivers for the cooks now (see CityDeliveries.IsHelper) - the
+		/// Maintenance Worker, or a viking who took it up for the day, in its work time
+		/// </summary>
+		/// <returns>True when one does</returns>
+		private bool DeliveryHelperAtWork()
+		{
+			if (EnvMan.instance == null)
+			{
+				return(false);
+			}
+			int day = EnvMan.instance.GetDay();
+			foreach (Character viking in village.Vikings())
+			{
+				ZNetView view = viking.m_nview;
+				if (viking == humanoid || view == null || !view.IsValid() || viking.IsDead())
+				{
+					continue;
+				}
+				ZDO zdo = view.GetZDO();
+				if (CitySchedule.Now(zdo, out CitySchedule.Activity activity) && CityDeliveries.IsHelper(CityProfessions.Of(zdo), CityDayWork.Of(zdo, day), activity))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// For the test log, the game hour a cook last counted leaving each item's delivery to a helper at work, by the
+		/// item (see NoteDeliveryLeft)
+		/// </summary>
+		private readonly Dictionary<string, int> deliveryLeftHours = new Dictionary<string, int>();
+
+		/// <summary>
+		/// Counts, once a game hour for each item, a cook leaving an item due to go out at the end of its work or to a
+		/// household out of it to a helper at work (see DeliveryHelperAtWork)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="outOfIt">Whether a household is out of it</param>
+		private void NoteDeliveryLeft(string item, bool outOfIt)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || EnvMan.instance == null)
+			{
+				return;
+			}
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (deliveryLeftHours.TryGetValue(item, out int last) && last == hour)
+			{
+				return;
+			}
+			deliveryLeftHours[item] = hour;
+			TestLog.Count("Delivery hours a cook left to a helper at work, by item and why", item + ": " + (outOfIt ? "a household out of it" : "end of work"));
 		}
 
 		/// <summary>
@@ -105,7 +167,7 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			foreach (CityProfessions.Profession cook in CityWorkOrders.MostBehind(orders, CityDeliveries.Helped))
 			{
-				Job job = DeliveryFor(cook, true, window, chests, orders);
+				Job job = DeliveryFor(cook, true, window, false, chests, orders);
 				if (job != null)
 				{
 					return(job);
@@ -118,27 +180,48 @@ namespace VikingVillages
 		/// <summary>
 		/// Plans a delivery trip of what a profession delivers (see FindDeliveryWork) and claims the chests it delivers
 		/// to - everything in the delivery window, what a household has none of, and for the deliverer itself what has
-		/// filled the chest it's delivered from (see SourceFilled)
+		/// filled the chest it's delivered from (see CityDeliveries.Due), and once any of those goes, every other item it
+		/// delivers that the households are short of (see CityDeliveries.GoesAlong)
 		/// </summary>
 		/// <param name="profession">The profession whose food and mead go out</param>
 		/// <param name="helping">Whether the viking delivers for a viking of that profession (see FindDeliveryHelpWork)</param>
 		/// <param name="window">Whether the viking is in the last CityDeliveries.Window hours of its work</param>
+		/// <param name="leftToHelpers">Whether a cook leaves the delivery window and the households out of a food to a
+		/// helper at work (see DeliveryHelperAtWork)</param>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="orders">The city's orders</param>
 		/// <returns>The job, or null when nothing is due to go out or every place has its food and mead</returns>
-		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, List<Container> chests, List<CityWorkOrders.Order> orders)
+		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, bool leftToHelpers, List<Container> chests, List<CityWorkOrders.Order> orders)
 		{
-			List<string> going = new List<string>();
+			string[] items = CityDeliveries.Delivers(profession);
+			bool[] due = new bool[items.Length];
+			bool anyDue = false;
 			bool urgent = false;
-			foreach (string item in CityDeliveries.Delivers(profession))
+			for (int i = 0; i < items.Length; i++)
 			{
+				string item = items[i];
 				CityWorkOrders.Order order = CityWorkOrders.Find(orders, CityWorkOrders.Kind.Deliver, item);
 				bool outOfIt = (order != null && order.Urgent);
-				ItemDrop.ItemData sample = ((window || outOfIt || helping) ? null : RoomSample(item));
-				if (window || outOfIt || (sample != null && SourceFilled(SourceRoom(item, chests), sample.m_shared.m_maxStackSize)))
+				bool filled = false;
+				if (!helping && !CityDeliveries.Due(window, outOfIt, false, leftToHelpers))
 				{
-					going.Add(item);
-					urgent |= outOfIt;
+					ItemDrop.ItemData sample = RoomSample(item);
+					filled = (sample != null && SourceFilled(SourceRoom(item, chests), sample.m_shared.m_maxStackSize));
+				}
+				due[i] = CityDeliveries.Due(window, outOfIt, filled, leftToHelpers);
+				anyDue |= due[i];
+				urgent |= (due[i] && outOfIt && !leftToHelpers);
+				if (leftToHelpers && (outOfIt || (window && order != null)))
+				{
+					NoteDeliveryLeft(item, outOfIt);
+				}
+			}
+			List<string> going = new List<string>();
+			for (int i = 0; i < items.Length; i++)
+			{
+				if (CityDeliveries.GoesAlong(due[i], anyDue, CityWorkOrders.Find(orders, CityWorkOrders.Kind.Deliver, items[i]) != null))
+				{
+					going.Add(items[i]);
 				}
 			}
 			List<DeliveryStop> pickups = new List<DeliveryStop>();
@@ -151,7 +234,7 @@ namespace VikingVillages
 			{
 				ClaimWork(drop.Chest.m_nview.GetZDO().m_uid);
 			}
-			string why = (window ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
+			string why = ((window && !leftToHelpers) ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
 			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
 			return(new DeliverJob(this, pickups, drops));
 		}
