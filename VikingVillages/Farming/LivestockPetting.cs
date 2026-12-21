@@ -1,3 +1,4 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -31,6 +32,12 @@ namespace VikingVillages
 		/// The least time between two pets of the same animal, in seconds, the game's own
 		/// </summary>
 		private const float PetInterval = 1f;
+
+		/// <summary>
+		/// How long a calm animal's hearts and sound are kept before they're removed, in seconds, since they aren't
+		/// networked
+		/// </summary>
+		private const float CalmPetLifetime = 5f;
 
 		/// <summary>
 		/// The animal last petted and when, for PetInterval
@@ -87,8 +94,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Pets a village's livestock - playing its pet effect and showing the player its words, from its own Tameable
-		/// or, for a calm animal with none, a boar's - at most once every PetInterval seconds, without commanding it the
-		/// way petting a commandable animal of your own does. A deer snorts instead (see DeerSnort). Follows
+		/// or, for a calm animal with none, a boar's, with its own sound (see ShowCalmPet) - at most once every
+		/// PetInterval seconds, without commanding it the way petting a commandable animal of your own does. Follows
 		/// Tameable.Interact
 		/// </summary>
 		/// <param name="animal">The livestock</param>
@@ -115,7 +122,7 @@ namespace VikingVillages
 			}
 			lastPetted = animal;
 			lastPetAt = Time.time;
-			if (DeerSnort.IsDeer(animal.gameObject))
+			if (animal.GetComponent<Tameable>() == null)
 			{
 				VillageSignals.SendEffect(VillageSignals.PetEffect, animal.GetZDOID());
 			}
@@ -129,6 +136,45 @@ namespace VikingVillages
 			}
 			user.Message(MessageHud.MessageType.Center, PetMessage(animal.GetHoverName(), words.m_tameText, words.m_nameBeforeText));
 			return(true);
+		}
+
+		/// <summary>
+		/// Shows a calm animal being petted on this client only, since every client is sent the pet - the hearts of the
+		/// boar's pet effect with the animal's PetSound in place of the boar's grunt, or with the grunt when its sound
+		/// isn't loaded
+		/// </summary>
+		/// <param name="animal">The calm animal</param>
+		public static void ShowCalmPet(GameObject animal)
+		{
+			Tameable like = Borrowed();
+			if (like == null)
+			{
+				return;
+			}
+			Livestock.Animal kind = Livestock.Find(Utils.GetPrefabName(animal));
+			GameObject sound = ((kind != null && kind.PetSound != null) ? ZNetScene.instance.GetPrefab(kind.PetSound) : null);
+			Vector3 position = animal.transform.position;
+			Quaternion rotation = animal.transform.rotation;
+			foreach (EffectList.EffectData effect in like.m_petEffect.m_effectPrefabs)
+			{
+				if (!effect.m_enabled || effect.m_prefab == null)
+				{
+					continue;
+				}
+				GameObject shown = GamePrefabs.SpawnLocal(effect.m_prefab, position, rotation);
+				Object.Destroy(shown, CalmPetLifetime);
+				if (sound == null)
+				{
+					continue;
+				}
+				// The boar's pet effect holds its hearts and its grunt as children of one object, so the grunt is
+				// turned off before it plays and the animal's sound spawned beside the hearts
+				foreach (ZSFX grunt in shown.GetComponentsInChildren<ZSFX>())
+				{
+					grunt.gameObject.SetActive(false);
+					Object.Destroy(GamePrefabs.SpawnLocal(sound, grunt.transform.position, rotation), CalmPetLifetime);
+				}
+			}
 		}
 	}
 }

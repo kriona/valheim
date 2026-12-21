@@ -41,8 +41,8 @@ namespace VikingVillages
 		/// <summary>
 		/// An animal a village can keep - its prefab, the biome it comes from by VikingGear's order, whether it takes a
 		/// big pen, whether it's penned in with a stone fence, or with a stone wall two meters high it can't step over,
-		/// how many a pen keeps, whether it's kept calm since the game can't tame it, and whether it's only kept by the
-		/// water
+		/// how many a pen keeps, whether it's kept calm since the game can't tame it, whether it's only kept by the water,
+		/// and for a calm animal, the sound it makes as it's petted with the boar's hearts (see LivestockPetting.ShowCalmPet)
 		/// </summary>
 		internal sealed class Animal
 		{
@@ -54,6 +54,7 @@ namespace VikingVillages
 			public int Count = 2;
 			public bool Calm;
 			public bool ByWater;
+			public string PetSound;
 		}
 
 		/// <summary>
@@ -62,14 +63,14 @@ namespace VikingVillages
 		internal static readonly Animal[] All =
 		{
 			new Animal { Prefab = "Boar", Biome = ResourceBook.Meadows },
-			new Animal { Prefab = "Deer", Biome = ResourceBook.Meadows, Calm = true },
+			new Animal { Prefab = "Deer", Biome = ResourceBook.Meadows, Calm = true, PetSound = DeerSnort.PrefabName },
 			new Animal { Prefab = "Wolf", Biome = ResourceBook.Mountain },
 			new Animal { Prefab = "Lox", Biome = ResourceBook.Plains, Big = true, Stone = true, Walled = true },
 			new Animal { Prefab = "Hen", Biome = ResourceBook.Plains, Count = 4 },
-			new Animal { Prefab = "Hare", Biome = ResourceBook.Mistlands, Calm = true },
+			new Animal { Prefab = "Hare", Biome = ResourceBook.Mistlands, Calm = true, PetSound = "sfx_hare_idle" },
 			new Animal { Prefab = "Asksvin", Biome = ResourceBook.AshLands, Big = true, Stone = true },
 			new Animal { Prefab = "Moose", Biome = ResourceBook.DeepNorth, Big = true },
-			new Animal { Prefab = "Seal", Biome = ResourceBook.DeepNorth, Calm = true, ByWater = true }
+			new Animal { Prefab = "Seal", Biome = ResourceBook.DeepNorth, Calm = true, ByWater = true, PetSound = "sfx_seal_idle" }
 		};
 
 		/// <summary>

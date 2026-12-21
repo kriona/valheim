@@ -1,14 +1,12 @@
 using Kriona.Shared;
-using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The snort a village's deer makes in place of every sound of its own - idle, alerted, hit and dying - and as it's
-	/// petted, where it would otherwise borrow the boar's grunt. It's "Deer Snort" by Dragon Studio via Pixabay, carried
-	/// in the DLL, and plays from a copy of the deer's own idle sound, registered with the world's prefabs so every
-	/// client hears it
+	/// petted (see LivestockPetting.ShowCalmPet). It's "Deer Snort" by Dragon Studio via Pixabay, carried in the DLL, and
+	/// plays from a copy of the deer's own idle sound, registered with the world's prefabs so every client hears it
 	/// </summary>
 	internal static class DeerSnort
 	{
@@ -35,12 +33,6 @@ namespace VikingVillages
 		private const float MinPitch = 0.95f;
 		private const float MaxPitch = 1.05f;
 		private const float Volume = 0.7f;
-
-		/// <summary>
-		/// How long a petted deer's hearts and snort are kept before they're removed, in seconds, since they aren't
-		/// networked
-		/// </summary>
-		private const float PetLifetime = 5f;
 
 		/// <summary>
 		/// The snort's prefab, kept across worlds under an inactive object so its network view never wakes
@@ -229,42 +221,6 @@ namespace VikingVillages
 				swapped[i] = effect;
 			}
 			effects.m_effectPrefabs = swapped;
-		}
-
-		/// <summary>
-		/// Shows a deer being petted on this client only, since every client is sent the pet - the hearts of the boar's
-		/// pet effect with the snort, or its grunt when the snort is missing
-		/// </summary>
-		/// <param name="deer">The deer</param>
-		public static void ShowPet(GameObject deer)
-		{
-			Tameable like = LivestockPetting.Borrowed();
-			if (like == null)
-			{
-				return;
-			}
-			Vector3 position = deer.transform.position;
-			Quaternion rotation = deer.transform.rotation;
-			foreach (EffectList.EffectData effect in like.m_petEffect.m_effectPrefabs)
-			{
-				if (!effect.m_enabled || effect.m_prefab == null)
-				{
-					continue;
-				}
-				GameObject shown = GamePrefabs.SpawnLocal(effect.m_prefab, position, rotation);
-				Object.Destroy(shown, PetLifetime);
-				if (prefab == null)
-				{
-					continue;
-				}
-				// The boar's pet effect holds its hearts and its grunt as children of one object, so the grunt is
-				// turned off before it plays and the snort spawned beside the hearts
-				foreach (ZSFX grunt in shown.GetComponentsInChildren<ZSFX>())
-				{
-					grunt.gameObject.SetActive(false);
-					Object.Destroy(GamePrefabs.SpawnLocal(prefab, grunt.transform.position, rotation), PetLifetime);
-				}
-			}
 		}
 	}
 }

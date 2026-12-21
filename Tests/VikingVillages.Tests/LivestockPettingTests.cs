@@ -36,5 +36,24 @@ namespace VikingVillages.Tests
 			Assert.Equal("Deer $hud_tamelove", LivestockPetting.PetMessage("Deer", "$hud_tamelove", true));
 			Assert.Equal("$hud_tamelove", LivestockPetting.PetMessage("Deer", "$hud_tamelove", false));
 		}
+
+		/// <summary>
+		/// Checks that every calm animal has its own sound as it's petted - the deer its snort, the hare and seal their
+		/// idle sounds - rather than the boar's grunt
+		/// </summary>
+		[Fact]
+		public void CalmAnimalsHaveTheirOwnPetSound()
+		{
+			foreach (Livestock.Animal animal in Livestock.All)
+			{
+				if (animal.Calm)
+				{
+					Assert.False(string.IsNullOrEmpty(animal.PetSound), animal.Prefab);
+				}
+			}
+			Assert.Equal(DeerSnort.PrefabName, Livestock.Find("Deer").PetSound);
+			Assert.Equal("sfx_hare_idle", Livestock.Find("Hare").PetSound);
+			Assert.Equal("sfx_seal_idle", Livestock.Find("Seal").PetSound);
+		}
 	}
 }
