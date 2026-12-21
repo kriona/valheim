@@ -1334,7 +1334,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes a tool or weapon out of a chest the viking has reached as its own, to work or fight with
+		/// Takes a tool or weapon out of a chest the viking has reached as its own, to work or fight with - the one with
+		/// the most durability left of those it wants, so a worn one put back waits for the rest
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="wanted">Which items it takes</param>
@@ -1346,7 +1347,14 @@ namespace VikingVillages
 				return(null);
 			}
 			Inventory store = chest.GetInventory();
-			ItemDrop.ItemData stored = store.GetAllItems().Find((ItemDrop.ItemData item) => !VikingItems.IsCarried(item) && wanted(item));
+			ItemDrop.ItemData stored = null;
+			foreach (ItemDrop.ItemData item in store.GetAllItems())
+			{
+				if (!VikingItems.IsCarried(item) && wanted(item) && (stored == null || item.m_durability > stored.m_durability))
+				{
+					stored = item;
+				}
+			}
 			Inventory inventory = humanoid.GetInventory();
 			Vector2i slot = inventory.FindEmptySlot(false);
 			if (stored == null || slot.x < 0 || WeightRoom(stored) < 1)

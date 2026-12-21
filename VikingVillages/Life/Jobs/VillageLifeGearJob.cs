@@ -259,8 +259,9 @@ namespace VikingVillages
 		/// whose level is too low for it, like a farm's level 1 forge for a scythe
 		/// </summary>
 		/// <param name="item">The item</param>
+		/// <param name="freeOnly">True to pass over a station another viking holds (see IsFree)</param>
 		/// <returns>The station, or null when the village has none loaded it can use that can repair it</returns>
-		private CraftingStation FindRepairStation(ItemDrop.ItemData item)
+		private CraftingStation FindRepairStation(ItemDrop.ItemData item, bool freeOnly = false)
 		{
 			Recipe recipe = RepairRecipe(item);
 			if (recipe == null)
@@ -278,7 +279,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Vector3.Distance(bench.transform.position, transform.position);
-				if (distance >= nearestDistance || !CanRepairWith(item, recipe, bench) || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid))
+				if (distance >= nearestDistance || !CanRepairWith(item, recipe, bench) || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid) || (freeOnly && !IsFree(view)))
 				{
 					continue;
 				}

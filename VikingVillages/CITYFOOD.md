@@ -121,8 +121,9 @@ From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 - 2 Farmers and 2 Farm Guards keep 2 scythes and 4 cultivators all day (`CityTools.Keeps`)
 - That leaves 2 scythes and 4 cultivators for the Weaver's flax and everyone who takes up Farmer. The Weaver takes a scythe and a cultivator for each round in the flax and puts them back after
 - One who takes up Farmer takes a cultivator only when the chests hold more than the Farmers and Farm Guards without one need (`CityTools.HeldBackFor`, `LeftToKeepers`)
-- A worn or broken tool is repaired at the nearest forge that can repair it, which for the fields is the Farmhouse's (`ToolRepair`, `Life\VillageLifeToolRepair.cs:17`, and `FindRepairStation`, `Life\Jobs\VillageLifeGearJob.cs:263`). A tool that breaks mid-job is repaired before the work goes on, and a worn one at the end of the job
-- A viking who finds the forge held by another viking doesn't wait. They put the tool away worn, or at 0%, for the next to repair. Plains-22 put 30 cultivators and 17 scythes away worn, every one but a cultivator because the forge was held (`Plains-22.log`, the last "put away worn" totals)
+- A worn or broken tool is repaired at the nearest forge that can repair it, a free one first, which for the fields is the Farmhouse's (`ToolRepair`, `Life\VillageLifeToolRepair.cs`, and `FindRepairStation`, `Life\Jobs\VillageLifeGearJob.cs:263`). A cultivator or scythe goes to the forge before a swing would take it under a tenth of its durability (`RepairsFirst`, `RepairsBeforeSwing`), and a worn one at the end of the job
+- A viking who finds every forge that repairs the tool held by another viking waits by the nearest for up to 20 seconds (`RepairStationStep`). Mid-job, they then work on and try again 30 seconds later. At the end of the job they put the tool away worn. Plains-25 put 22 cultivators and 9 scythes away worn, every one because the forge was held, most at 17:05 as every farmer finished at once
+- A Farmer or Farm Guard keeps a worn or broken tool of their own to repair, rather than taking another from the chest (`KeepOrPutAway`). A viking taking a tool from a chest takes the one with the most durability left (`TakeTool`)
 - The Smith's goal makes a new tool only when the city has fewer than the Farmhouses keep. A broken tool still counts
 
 ### Slaughter

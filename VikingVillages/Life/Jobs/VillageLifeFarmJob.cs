@@ -68,6 +68,32 @@ namespace VikingVillages
 		private const float CropOnSpot = 0.5f;
 
 		/// <summary>
+		/// The share of a cultivator's or scythe's durability a viking keeps in hand, going to the forge before a swing
+		/// would take it under that (see RepairsBeforeSwing), so the tool never breaks while a forge is busy, and how long
+		/// it works on before trying again when it couldn't repair it, in seconds
+		/// </summary>
+		internal const float ToolRepairReserve = 0.1f;
+		private const float ToolRepairRetry = 30f;
+
+		/// <summary>
+		/// Checks whether a viking repairs a tool before its next swing - when the swing would leave it under
+		/// ToolRepairReserve of its durability, or it's broken
+		/// </summary>
+		/// <param name="usesDurability">Whether the tool wears down</param>
+		/// <param name="durability">Its durability</param>
+		/// <param name="max">Its full durability</param>
+		/// <param name="wear">How much a swing wears it down</param>
+		/// <returns>True when it does</returns>
+		internal static bool RepairsBeforeSwing(bool usesDurability, float durability, float max, float wear)
+		{
+			if (!usesDurability || max <= 0f)
+			{
+				return(false);
+			}
+			return(durability <= 0f || durability - wear < max * ToolRepairReserve);
+		}
+
+		/// <summary>
 		/// Works out how many of something it plants with a viking takes from the chests as it sets out to tend the
 		/// fields - what the spots it means to plant take, less what the crops it harvests give and what it already carries
 		/// </summary>
@@ -1040,11 +1066,12 @@ namespace VikingVillages
 		/// nothing's left to harvest, it plants each spot with nothing growing the way a player's cultivator does,
 		/// swinging it at the spot - tilling it first when its ground has lost its tilling - which uses up what it's
 		/// planted with, from what it carries for planting, then what it harvested, then a chest, and wears the
-		/// cultivator down. A cultivator or scythe that breaks is repaired at the forge before it works on, and it plants
-		/// nothing while every cultivator is broken and no station can repair one, and harvests by hand while every
-		/// scythe is. What it harvests is put away as loot once the planting is done or its pack is full - it repairs its
-		/// tools at the forge, then puts them and what's left back in a chest, all but the tools a city's Farmer or Farm
-		/// Guard keeps through its workday (see CityTools.Keeps)
+		/// cultivator down. A cultivator or scythe is repaired at the forge before a swing would wear it out (see
+		/// RepairsFirst), and it plants nothing while every cultivator is broken and no station can repair one, and
+		/// harvests by hand while every scythe is. What it harvests is put away as loot once the planting is done or its
+		/// pack is full - it repairs its tools at the forge, then puts them and what's left back in a chest, all but the
+		/// tools a city's Farmer or Farm Guard keeps through its workday (see CityTools.Keeps), which it keeps even worn
+		/// or broken, to repair rather than take another
 		/// </summary>
 		private class FarmJob : Job
 		{
@@ -1095,6 +1122,13 @@ namespace VikingVillages
 			private bool swingMissed;
 			private bool cultivatorFinished;
 			private bool scytheFinished;
+
+			/// <summary>
+			/// Until when it works on with a worn cultivator or scythe it couldn't repair before trying again, in Time.time
+			/// seconds (see RepairsFirst)
+			/// </summary>
+			private float cultivatorRetryAt = -1f;
+			private float scytheRetryAt = -1f;
 
 			/// <summary>
 			/// Whether it's done working the fields and repairs its tools before putting things away (see Finish), whether
@@ -1511,10 +1545,57 @@ namespace VikingVillages
 					TestLog.Count(char.ToUpperInvariant(name[0]) + name.Substring(1) + "s put away worn, by why", toolRepair.GaveUpKey);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " puts its " + name + " away worn at " + Mathf.RoundToInt(tool.m_durability / tool.GetMaxDurability() * 100f) + "% - " + toolRepair.GaveUpWhy);
+						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + (life.KeepsFarmTool(prefab) ? " keeps its " + name + " worn" : " puts its " + name + " away worn") + " at " + Mathf.RoundToInt(tool.m_durability / tool.GetMaxDurability() * 100f) + "% - " + toolRepair.GaveUpWhy);
 					}
 				}
 				return(gaveUp);
+			}
+
+			/// <summary>
+			/// Repairs a tool at the forge before its next swing when the swing would wear it under its reserve, or it's
+			/// broken (see RepairsBeforeSwing), so it never breaks in the viking's hands. A worn one it couldn't repair -
+			/// another viking held the forge past the wait, say - it works on with, trying again after ToolRepairRetry
+			/// seconds, writing to the log why and counting it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="tool">The tool</param>
+			/// <param name="name">What it's called, for the log, like "cultivator"</param>
+			/// <param name="toolRepair">The tool's repair</param>
+			/// <param name="retryAt">Until when it works on before trying again, in Time.time seconds, set when it couldn't
+			/// repair a worn one</param>
+			/// <param name="brokenGaveUp">Set to true when the tool is broken and it couldn't repair it</param>
+			/// <returns>True while it's repairing the tool, so it doesn't swing it yet</returns>
+			private bool RepairsFirst(float dt, ItemDrop.ItemData tool, string name, ToolRepair toolRepair, ref float retryAt, out bool brokenGaveUp)
+			{
+				brokenGaveUp = false;
+				bool broken = (tool.m_shared.m_useDurability && tool.m_durability <= 0f);
+				float wear = tool.m_shared.m_useDurabilityDrain * Game.m_durabilityRate;
+				if (!broken && (Time.time < retryAt || !RepairsBeforeSwing(tool.m_shared.m_useDurability, tool.m_durability, tool.GetMaxDurability(), wear)))
+				{
+					return(false);
+				}
+				if (toolRepair.Tick(dt, tool, out bool gaveUp))
+				{
+					return(false);
+				}
+				if (!gaveUp)
+				{
+					return(true);
+				}
+				if (broken)
+				{
+					brokenGaveUp = true;
+					return(true);
+				}
+				// A failed walk to the forge mustn't read as a failed walk to the spot it works next
+				life.moveFailed = false;
+				retryAt = Time.time + ToolRepairRetry;
+				TestLog.Count("Worn farm tools worked on unrepaired, by why", name + ", " + toolRepair.GaveUpKey);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " works on with its " + name + " at " + Mathf.RoundToInt(tool.m_durability / tool.GetMaxDurability() * 100f) + "%, trying the forge again in " + ToolRepairRetry.ToString("F0") + "s - " + toolRepair.GaveUpWhy);
+				}
+				return(false);
 			}
 
 			/// <summary>
@@ -1908,10 +1989,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Harvests with the scythe - getting one from a chest first, repairing it at the forge when it's broken, then
-			/// walking to within the scythe's range of what it's harvesting and swinging it there the way a player does,
-			/// the swing harvesting around where it lands (see Swept). With no scythe it can get or use, it harvests by hand
-			/// for the rest of the job (see HarvestByHand)
+			/// Harvests with the scythe - getting one from a chest first, repairing it at the forge before a swing would wear
+			/// it out (see RepairsFirst), then walking to within the scythe's range of what it's harvesting and swinging it
+			/// there the way a player does, the swing harvesting around where it lands (see Swept). With no scythe it can
+			/// get or use, it harvests by hand for the rest of the job (see HarvestByHand)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			private void Scythe(float dt)
@@ -1927,10 +2008,9 @@ namespace VikingVillages
 					HarvestByHand("scythe doesn't harvest", "its scythe has no attack that harvests");
 					return;
 				}
-				if (scythe.m_shared.m_useDurability && scythe.m_durability <= 0f)
+				if (RepairsFirst(dt, scythe, "scythe", scytheRepair, ref scytheRetryAt, out bool scytheBroken))
 				{
-					// A broken scythe is repaired at the forge before it harvests on
-					if (!scytheRepair.Tick(dt, scythe, out bool gaveUp) && gaveUp)
+					if (scytheBroken)
 					{
 						HarvestByHand("broken scythe", "its scythe broke and it couldn't repair it - " + scytheRepair.GaveUpWhy);
 					}
@@ -2140,10 +2220,10 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Plants the spot it picked - getting a cultivator first when it has none (see GetCultivator), repairing it at
-			/// the forge when it's broken, and what the spot is planted with, from what it carries for planting, then what
-			/// it harvested, then a chest - then walking to the spot and swinging the cultivator at it, tilling it first when
-			/// it has lost its tilling. A spot it just harvested waits up to ReplantSettle seconds for the crop it picked to
-			/// go
+			/// the forge before a swing would wear it out (see RepairsFirst), and what the spot is planted with, from what
+			/// it carries for planting, then what it harvested, then a chest - then walking to the spot and swinging the
+			/// cultivator at it, tilling it first when it has lost its tilling. A spot it just harvested waits up to
+			/// ReplantSettle seconds for the crop it picked to go
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it can't get a cultivator, or can't repair a broken one, so the job ends</returns>
@@ -2164,13 +2244,11 @@ namespace VikingVillages
 					}
 					return(false);
 				}
-				if (cultivator.m_shared.m_useDurability && cultivator.m_durability <= 0f)
+				if (RepairsFirst(dt, cultivator, "cultivator", repair, ref cultivatorRetryAt, out bool brokenStop))
 				{
-					// A broken cultivator is repaired at the forge before it plants on
-					bool brokenStop = (!repair.Tick(dt, cultivator, out bool gaveUp) && gaveUp);
 					if (brokenStop)
 					{
-						Stop("broken cultivator", "its cultivator broke and it couldn't repair it");
+						Stop("broken cultivator", "its cultivator broke and it couldn't repair it - " + repair.GaveUpWhy);
 					}
 					return(brokenStop);
 				}
@@ -2400,8 +2478,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Puts a tool it worked the fields with away, unless it keeps it through its workday (see KeepsFarmTool) and
-			/// it isn't broken, when it only takes it out of its hands
+			/// Puts a tool it worked the fields with away, unless it keeps it through its workday (see KeepsFarmTool), when
+			/// it only takes it out of its hands - a worn or broken one too, which its next job repairs before working with
+			/// it (see RepairsFirst) rather than taking another from a chest, unless no station the viking can use repairs
+			/// it
 			/// </summary>
 			/// <param name="prefab">The tool's prefab name</param>
 			private void KeepOrPutAway(string prefab)
@@ -2412,7 +2492,7 @@ namespace VikingVillages
 					return;
 				}
 				bool broken = (tool.m_shared.m_useDurability && tool.m_durability <= 0f);
-				if (broken || !life.KeepsFarmTool(prefab))
+				if ((broken && life.FindRepairStation(tool) == null) || !life.KeepsFarmTool(prefab))
 				{
 					life.PutToolAway(prefab);
 					return;
