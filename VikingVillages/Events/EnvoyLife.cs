@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1066,6 +1067,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log how far short of a spot its walk there ended, when it couldn't get there (see Walk)
+		/// </summary>
+		/// <param name="spot">The spot it walked to</param>
+		/// <returns>The words, like ", as near as it could get - stopped at (...), 46.0m from its spot at (...)", or nothing
+		/// when it got there</returns>
+		private string ShortOf(Vector3 spot)
+		{
+			if (!walkFailed)
+			{
+				return("");
+			}
+			return(", as near as it could get - stopped at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, spot).ToString("F1") + "m from its spot at " + Coords.Of(spot));
+		}
+
+		/// <summary>
 		/// Stands still, facing a spot
 		/// </summary>
 		/// <param name="point">The spot</param>
@@ -1111,13 +1127,14 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (!Walk(dt, Spot(), SpotReach))
+			Vector3 spot = Spot();
+			if (!Walk(dt, spot, SpotReach))
 			{
 				return;
 			}
 			nview.GetZDO().Set(Envoy.ArrivedKey, true);
 			ArrivedAt = Time.time;
-			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (walkFailed ? ", as near as it could get" : ""));
+			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + ShortOf(spot));
 			SetDoing(Doing.Choose);
 		}
 

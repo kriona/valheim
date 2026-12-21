@@ -862,7 +862,7 @@ namespace VikingVillages
 				doingSince = Time.time;
 				return;
 			}
-			IntroduceParty();
+			IntroduceParty(spot);
 			SetDoing(Doing.Choose);
 		}
 
@@ -917,7 +917,8 @@ namespace VikingVillages
 		/// Introduces it to the players near its stall as the party gets there - telling the nearest its name and getting
 		/// to know the rest, who hear it too - the trader's model greeting them, and notes that it has arrived
 		/// </summary>
-		private void IntroduceParty()
+		/// <param name="spot">Its spot at the stall it walked to</param>
+		private void IntroduceParty(Vector3 spot)
 		{
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(Merchant.ArrivedKey, true);
@@ -951,7 +952,7 @@ namespace VikingVillages
 				faceUntil = Time.time + PlayerFaceTime;
 			}
 			DvergrTraderLook.Gesture(character, DvergrTraderLook.GreetGesture);
-			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (IsPartyTrader() ? " to trade" : " to guard the trader") + (walkFailed ? ", as near as it could get" : ""));
+			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (IsPartyTrader() ? " to trade" : " to guard the trader") + ShortOf(spot));
 		}
 
 		/// <summary>

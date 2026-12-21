@@ -56,4 +56,30 @@ namespace VikingVillages
 			return(false);
 		}
 	}
+
+	/// <summary>
+	/// Leaves out the game's own keeping away from fires for the dvergr in a village, who keep out of the flames the way
+	/// the vikings do (see FireDodge). The game has the Ashlands' rogues circle away from any fire whose warmth reaches
+	/// within 3 meters of them - 9 meters from a wall torch, 11 from a ceiling brazier - which holds them out of a city's
+	/// shops and houses, short of wherever they're walking
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.AvoidFire))]
+	public static class FireAvoidPatch
+	{
+		/// <summary>
+		/// Skips the game's keeping away from fires for one of the dvergr in a village
+		/// </summary>
+		/// <param name="__instance">The AI</param>
+		/// <param name="__result">Whether it's keeping away from a fire, set to false when it's skipped</param>
+		/// <returns>False to skip the game's keeping away</returns>
+		private static bool Prefix(BaseAI __instance, ref bool __result)
+		{
+			if (__instance.m_character == null || !FireDodge.Avoids(__instance.m_character))
+			{
+				return(true);
+			}
+			__result = false;
+			return(false);
+		}
+	}
 }
