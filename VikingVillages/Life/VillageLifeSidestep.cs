@@ -96,6 +96,9 @@ namespace VikingVillages
 			int otherFloor = 0;
 			int noRoom = 0;
 			int noWay = 0;
+			Vector3 noWaySpot = from;
+			float noWayToCorner = float.MaxValue;
+			float noWayLeaves = 0f;
 			foreach (Vector3 spot in Sidesteps.Ring(from))
 			{
 				if (!NavmeshPoints.FindValidPoint(out Vector3 snapped, spot, SidestepSnap, ai.m_pathAgentType))
@@ -110,9 +113,16 @@ namespace VikingVillages
 				{
 					noRoom++;
 				}
-				else if (PathCorners.LeavesNavmesh(ai, snapped, corner, out float _))
+				else if (PathCorners.LeavesNavmesh(ai, snapped, corner, out float leaves))
 				{
 					noWay++;
+					float toCorner = Utils.DistanceXZ(snapped, corner);
+					if (toCorner < noWayToCorner)
+					{
+						noWayToCorner = toCorner;
+						noWaySpot = snapped;
+						noWayLeaves = leaves;
+					}
 				}
 				else
 				{
@@ -140,7 +150,8 @@ namespace VikingVillages
 				}
 				else
 				{
-					outcome = "finds nowhere clear to step to among the " + Sidesteps.Reaches.Length * Sidesteps.Sides + " spots around it - " + offNavmesh + " off the navmesh, " + otherFloor + " on another floor, " + noRoom + " without room, " + noWay + " with no straight way to the corner - ";
+					string nearestNoWay = ((noWay > 0) ? " (the nearest the corner at " + Coords.Of(noWaySpot, "F1") + ", its way leaving the navmesh " + noWayLeaves.ToString("F1") + "m on)" : "");
+					outcome = "finds nowhere clear to step to among the " + Sidesteps.Reaches.Length * Sidesteps.Sides + " spots around it - " + offNavmesh + " off the navmesh, " + otherFloor + " on another floor, " + noRoom + " without room, " + noWay + " with no straight way to the corner" + nearestNoWay + " - ";
 					if (pressed == null)
 					{
 						outcome += "and nothing it can tell pressing against it to slide round";
@@ -150,6 +161,7 @@ namespace VikingVillages
 						string piece = "the " + ColliderName(pressed) + " it's pressed against at " + Coords.Of(contact, "F1") + ", the corner " + Utils.DistanceXZ(corner, contact).ToString("F2") + "m from it";
 						outcome += (slid ? "and slides round " + piece + ", to " + Coords.Of(step, "F1") + ", " + Utils.DistanceXZ(from, step).ToString("F1") + "m off" : "and has no room to slide round " + piece);
 					}
+					outcome += FreshPathNote(corner);
 				}
 				Plugin.Log.LogInfo("Sidestep: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", its way to its " + (climbing ? "climbing " : "") + "path's corner at " + Coords.Of(corner, "F1") + " leaving the navmesh " + along.ToString("F1") + "m on" + against + ", the corner " + CornerNote(corner) + ", " + outcome);
 			}
@@ -162,6 +174,57 @@ namespace VikingVillages
 			sidestepUntil = Time.time + SidestepTime;
 			sidestepSlid = slid;
 			return(true);
+		}
+
+		/// <summary>
+		/// How near the next corner of a path found afresh has to be to the one a wedged viking keeps to count as the
+		/// same, in meters (see FreshPathNote)
+		/// </summary>
+		private const float SameCornerReach = 0.5f;
+
+		/// <summary>
+		/// The corners of the path a wedged viking with nowhere to step is found afresh, reused from one to the next
+		/// </summary>
+		private static readonly List<Vector3> freshPath = new List<Vector3>();
+
+		/// <summary>
+		/// Describes for the log, for a wedged viking with nowhere to step, how old the path it keeps is, and a path found
+		/// afresh from where it stands to where its last path search went - where the game puts its start on the navmesh,
+		/// what stands between the viking and that start, and the path's next corner against the one it keeps - counting
+		/// those whose fresh path goes the same way. A kept path the game found before the viking was pushed or walked
+		/// where it is, which it keeps for the same spot for up to 5 seconds, finds a fresh path with another next corner,
+		/// while one found from here whose start the game put on navmesh the viking can't walk straight to, like past a
+		/// wall, finds the same corner with that wall between it and the start
+		/// </summary>
+		/// <param name="corner">The next corner of the path it keeps</param>
+		/// <returns>The words, like "; its path found 2.1s ago, one found afresh from here starting at the navmesh at
+		/// (...), 0.8m off, with the stone_wall_4x2 at (...), 0.5m off, between, its next corner at (...), 0.0m from the
+		/// one it keeps"</returns>
+		private string FreshPathNote(Vector3 corner)
+		{
+			string note = "; its path found " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago";
+			if (Pathfinding.instance == null)
+			{
+				return(note);
+			}
+			freshPath.Clear();
+			long timed = PerfLog.Start();
+			bool foundPath = Pathfinding.instance.GetPath(transform.position, ai.m_lastFindPathTarget, freshPath, ai.m_pathAgentType);
+			PerfLog.End(PerfLog.GameGroup, "path search for a wedged viking's log line", timed);
+			if (!foundPath || freshPath.Count == 0)
+			{
+				TestLog.Count("Vikings held up with nowhere to step aside, by a path found afresh", "none found");
+				return(note + ", with no path found afresh from here to " + Coords.Of(ai.m_lastFindPathTarget, "F1"));
+			}
+			Vector3 start = freshPath[0];
+			Vector3 next = ((freshPath.Count > 1) ? freshPath[1] : start);
+			Vector3 toStart = start - transform.position;
+			toStart.y = 0f;
+			float startOff = toStart.magnitude;
+			string between = ((startOff > 0.01f) ? ", with " + FirstAlong(KneeProbeHeight, toStart / startOff, startOff) + " between" : "");
+			float apart = Utils.DistanceXZ(next, corner);
+			TestLog.Count("Vikings held up with nowhere to step aside, by a path found afresh", ((apart <= SameCornerReach) ? "the same next corner" : "another next corner"));
+			return(note + ", one found afresh from here starting at the navmesh at " + Coords.Of(start, "F1") + ", " + startOff.ToString("F1") + "m off" + between + ", its next corner at " + Coords.Of(next, "F1") + ", " + apart.ToString("F1") + "m from the one it keeps");
 		}
 
 		/// <summary>
