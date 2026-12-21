@@ -59,7 +59,7 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | --- | --- | --- | --- |
 | The food level (`CityFood.Of`, counted by `CityFood.CountFood`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
-| The planting hold-back (`FieldHeld`, `Life\Jobs\VillageLifeFarmJob.cs:235-264, 365`) | What every loaded empty spot takes to plant | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
+| The planting hold-back (`FieldHeld`, the city's from `CountReserve`, `Life\Jobs\VillageLifeFarmJob.cs:298, 471, 523`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Slaughter |
 | Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:2's room, about 1,200 | Hunt quests |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
@@ -334,7 +334,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 5. **Fixed: the city couldn't catch up.** While behind, every quarter's ripe crops were harvested too, which left more spots empty. The barley harvested beside today's quarter while food was low wasn't replanted (`ReplantSpot`), which put the city behind. Now harvests keep to today's quarter, and every harvested spot is replanted at once. Seed spots still need onions from usable chests, which entries 1-3 can keep empty
 
-6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:96`), with the same blind spots as entry 1. It counts every empty barley spot in the city. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
+6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:105`), with the same blind spots as entry 1. It counts every barley spot in the city, whatever is growing on it, so the windmills grind only what's above a full replanting. Plains-25 ran out of barley to replant with when the hold-back counted only the empty spots. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
 
 7. **A spot growing on untilled ground is charged its full planting cost**, though it only needs tilling (`VillageLifeFarmJob.cs:313, 331`). Small in Plains-22
 

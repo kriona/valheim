@@ -162,10 +162,10 @@ namespace VikingVillages
 		/// What was last seen of a village's fields - whether it has any to work, its plots (none in a city, whose fields
 		/// are its own, see CityFields), the spots with nothing growing or something growing on ground that isn't tilled,
 		/// which won't grow until it is - in a city, those of today's quarter - how many of each thing it holds back to
-		/// plant them with (see FieldHeld), and when the look at it started, by Time.time. In a city, also today's
-		/// quarter, the spots like that outside it, which are planted after today's (see PlantsAnyQuarter), and when the
-		/// look at those started, by Time.time. Untilled holds the spots of both lists seen with something growing, which
-		/// only need their ground tilled again, by SpotKey
+		/// plant every spot of its fields with (see FieldHeld), and when the look at it started, by Time.time. In a city,
+		/// also today's quarter, the spots like that outside it, which are planted after today's (see PlantsAnyQuarter),
+		/// and when the look at those started, by Time.time. Untilled holds the spots of both lists seen with something
+		/// growing, which only need their ground tilled again, by SpotKey
 		/// </summary>
 		private class FieldLook
 		{
@@ -226,12 +226,19 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, FieldScan> fieldScans = new Dictionary<ZDOID, FieldScan>();
 
 		/// <summary>
-		/// Forgets what was seen of each village's fields, and the looks at a city's under way, as the world is left
+		/// What each city holds back to plant every spot of its fields with (see CountReserve), by its anchor's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Dictionary<string, int>> cityReserves = new Dictionary<ZDOID, Dictionary<string, int>>();
+
+		/// <summary>
+		/// Forgets what was seen of each village's fields, the looks at a city's under way and what each city holds back
+		/// for its fields, as the world is left
 		/// </summary>
 		internal static void ForgetFieldLooks()
 		{
 			fieldLooks.Clear();
 			fieldScans.Clear();
+			cityReserves.Clear();
 		}
 
 		/// <summary>
@@ -279,10 +286,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks at the quarter of a city's fields that's ready today (see CityFields), and every OtherLookInterval
 		/// seconds at the other quarters too, for spots with nothing growing - one left empty while no one was near, or
-		/// barley harvested beside today's quarter while the city was low on food - and holds back what the spots that
-		/// need planting take, in every quarter, so only what's left to plant is kept from the meals. The look goes
-		/// through ScanSpotsPerFrame spots a frame, today's quarter first, giving what was seen before until it's done,
-		/// so a city's many spots don't all take their time in one frame - all at once when nothing was seen before
+		/// barley harvested beside today's quarter while the city was low on food - and holds back what every spot of
+		/// its fields takes, whatever is growing on it, so the city never runs out of what it plants with (see
+		/// CountReserve). The look goes through ScanSpotsPerFrame spots a frame, today's quarter first, giving what was
+		/// seen before until it's done, so a city's many spots don't all take their time in one frame - all at once when
+		/// nothing was seen before
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="known">What was seen of its fields before, or null</param>
@@ -296,6 +304,10 @@ namespace VikingVillages
 			{
 				fieldScans.Remove(id);
 				FieldLook none = NewLook();
+				if (spots != null)
+				{
+					none.Held = CityReserve(id, spots);
+				}
 				fieldLooks[id] = none;
 				return(none);
 			}
@@ -315,8 +327,7 @@ namespace VikingVillages
 			if (done)
 			{
 				fieldScans.Remove(id);
-				CountHeld(scan.Look.Held, scan.Look.Empty, growthOfCrop);
-				CountHeld(scan.Look.Held, scan.Look.Other, growthOfCrop);
+				scan.Look.Held = CityReserve(id, spots);
 				fieldLooks[id] = scan.Look;
 			}
 			PerfLog.End(PerfLog.FindGroup, "fields: look at a city's", start);
@@ -430,7 +441,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks up how a crop grows by its name, for CountHeld
+		/// Looks up how a crop grows by its name, for CountReserve
 		/// </summary>
 		private static readonly System.Func<string, Crops.Growth> growthOfCrop = (string crop) => Crops.GrowthOf(Crops.Find(crop));
 
@@ -451,6 +462,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts what planting every spot of a city's fields takes, in every quarter and whatever is growing on it - the
+		/// reserve the city holds back so it never runs out of what it plants with (see CountHeld)
+		/// </summary>
+		/// <param name="byQuarter">The city's spots, by quarter (see CityFields.SpotsByQuarter)</param>
+		/// <param name="growthOf">Looks up how a crop grows by its name, giving null for one that isn't known</param>
+		/// <returns>How many of each thing are held back, by prefab name</returns>
+		internal static Dictionary<string, int> CountReserve(List<FarmPlots.Spot>[] byQuarter, System.Func<string, Crops.Growth> growthOf)
+		{
+			Dictionary<string, int> reserve = new Dictionary<string, int>();
+			foreach (List<FarmPlots.Spot> spots in byQuarter)
+			{
+				CountHeld(reserve, spots, growthOf);
+			}
+			return(reserve);
+		}
+
+		/// <summary>
+		/// Gets what a city holds back to plant every spot of its fields with (see CountReserve), worked out once, since
+		/// its spots never change - callers only read it
+		/// </summary>
+		/// <param name="id">The city's anchor's ZDO</param>
+		/// <param name="byQuarter">The city's spots, by quarter (see CityFields.QuarterSpots)</param>
+		/// <returns>How many of each thing are held back, by prefab name</returns>
+		private static Dictionary<string, int> CityReserve(ZDOID id, List<FarmPlots.Spot>[] byQuarter)
+		{
+			if (!cityReserves.TryGetValue(id, out Dictionary<string, int> reserve))
+			{
+				reserve = CountReserve(byQuarter, growthOfCrop);
+				cityReserves[id] = reserve;
+			}
+			return(reserve);
+		}
+
+		/// <summary>
 		/// Adds what planting a spot takes to what's held back for the fields
 		/// </summary>
 		/// <param name="held">How many of each thing are held back, by prefab name, added to</param>
@@ -468,9 +513,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a village holds back in its chests to plant its fields with, so its seed plants always have a
-		/// carrot or onion to grow from and its barley something to sow, rather than all of it going into meals or being
-		/// eaten - as many of a thing as all its spots planted with it take, and in a city, only as many as its spots that
-		/// need planting take, in any quarter (see LookAtCityFields)
+		/// carrot or onion to grow from and its barley something to sow, rather than all of it going into meals, being
+		/// eaten or ground - as many of a thing as all its spots planted with it take, whatever is growing on them (see
+		/// LookAtSpot and LookAtCityFields)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The prefab name of what a spot is planted with</param>

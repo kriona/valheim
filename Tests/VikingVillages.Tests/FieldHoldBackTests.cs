@@ -82,6 +82,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's reserve counts every spot of its fields in every quarter - its seed spots the crop itself,
+		/// the rest its seeds - and nothing for a crop that isn't known
+		/// </summary>
+		[Fact]
+		public void CityReserveCountsEverySpot()
+		{
+			List<CityFarms.FieldRecord> fields = new List<CityFarms.FieldRecord>
+			{
+				new CityFarms.FieldRecord { Center = new Vector3(10f, 0f, 10f), Yaw = 0f, Crop = "Carrot", Columns = 4, Rows = 8, Spacing = 1f },
+				new CityFarms.FieldRecord { Center = new Vector3(-10f, 0f, 10f), Yaw = 90f, Crop = "Barley", Columns = 5, Rows = 8, Spacing = 1f },
+				new CityFarms.FieldRecord { Center = new Vector3(0f, 0f, -10f), Yaw = 0f, Crop = "Unknown", Columns = 3, Rows = 4, Spacing = 1f }
+			};
+			List<FarmPlots.Spot>[] byQuarter = CityFields.SpotsByQuarter(fields, (string crop) => crop == "Carrot");
+			int seedSpots = 0;
+			foreach (List<FarmPlots.Spot> spots in byQuarter)
+			{
+				seedSpots += spots.FindAll((FarmPlots.Spot spot) => spot.Seed).Count;
+			}
+			Dictionary<string, int> reserve = VillageLife.CountReserve(byQuarter, GrowthOf);
+			Assert.True(seedSpots > 0);
+			Assert.Equal(3, reserve.Count);
+			Assert.Equal(seedSpots, reserve["Carrot"]);
+			Assert.Equal(4 * 8 - seedSpots, reserve["CarrotSeeds"]);
+			Assert.Equal(5 * 8, reserve["Barley"]);
+		}
+
+		/// <summary>
 		/// Checks that no spots to plant hold nothing back
 		/// </summary>
 		[Fact]
