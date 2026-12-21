@@ -80,6 +80,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the items whose Deliver orders a trip holds that it has no delivery of left, so it gives them back and
+		/// another viking can carry them - once the trip is planned those that got no deliveries, and as it goes those
+		/// whose last chest has had its delivery
+		/// </summary>
+		/// <param name="held">The items whose Deliver orders the trip holds, their prefabs</param>
+		/// <param name="dropItems">The item of each delivery the trip has left</param>
+		/// <returns>The items, in the order they're held</returns>
+		internal static List<string> Delivered(List<string> held, List<string> dropItems)
+		{
+			return(held.FindAll((string item) => !dropItems.Contains(item)));
+		}
+
+		/// <summary>
 		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName)
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>

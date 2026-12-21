@@ -16,7 +16,7 @@ Coordinating them has taken a rule for each pair of jobs that meet:
 - The forage room and the Merchant's buying leaving out the households' chests
 - Work claims, so two Vikings don't take the same work
 
-Work claims are kept only among the Vikings one game runs (`ClaimWork`, `Life\VillageLifeClaims.cs`). With two players in a city, two Vikings run by different games can take the same work. The farm fetches and the Bakery's lox meat go by the claims on their orders instead (see [Taking an Order](#taking-an-order)), which hold across every game, so a chest someone else claimed for other work doesn't hold them up.
+Work claims are kept only among the Vikings one game runs (`ClaimWork`, `Life\VillageLifeClaims.cs`). With two players in a city, two Vikings run by different games can take the same work. The deliveries, the farm fetches and the Bakery's lox meat go by the claims on their orders instead (see [Taking an Order](#taking-an-order)), which hold across every game, so a chest someone else claimed for other work doesn't hold them up.
 
 Each Viking's priorities also follow from its own job order. The city can't say "food is low, so the kitchens' work comes first" in one place.
 
@@ -82,6 +82,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - Which professions a Viking takes up for the day: those with orders open come first
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out, and it's the only claim the run needs
+- Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery
 - How many meals the Merchant buys from a trader: the Buy order's amount, the cheapest a meal first
 
 A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking renews its claim every 10 seconds while its run goes on, even after the run has taken what the order counted. The claim is written again only once it's past half its time. A Viking gives its claim back as its run ends, the same way. A claim it never gives back, like one whose Viking died, lasts 2 minutes.

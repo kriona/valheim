@@ -269,7 +269,7 @@ A Hunter's own chores never find work in a city, so a Hunter always takes up som
 - A building gets enough for 3 days for its loaded residents whose diet has that food, less what its chests hold (`Target`, `:164-172`)
 - A delivery is looked for only when the cook picks a job or between cooking rounds
 - A trip takes every item due, and with it every other item of the same deliverer that has a Deliver order open (`CityDeliveries.GoesAlong`)
-- The Maintenance Worker, or a Viking who took it up for the day, delivers for the Chef or Baker, whichever has the larger total of open orders, in their last 1.5 hours of work or for an urgent Deliver order. It's their chore after the farm fetch and the Bakery's lox meat stock, ahead of sorting the chests (`FindDeliveryHelpWork`, `CityWorkOrders.MostBehind`). The claims on the chests delivered to keep them and the cook apart
+- The Maintenance Worker, or a Viking who took it up for the day, delivers for the Chef or Baker, whichever has the larger total of open orders, in their last 1.5 hours of work or for an urgent Deliver order. It's their chore after the farm fetch and the Bakery's lox meat stock, ahead of sorting the chests (`FindDeliveryHelpWork`, `CityWorkOrders.MostBehind`). The claims on the Deliver orders keep them and the cook from carrying the same food or mead at once
 - While one of them is at work, the Chef and Baker leave the end of work and urgent orders to them and deliver only when a source chest fills (`DeliveryHelperAtWork`). The test log counts each game hour a cook leaves an item this way (`Delivery hours a cook left to a helper at work`)
 
 ## Taking From Other Vikings

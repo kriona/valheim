@@ -1,12 +1,13 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests a city's deliveries of food and mead (see VillageLife.FindDeliveryWork) - when a chest they're delivered
-	/// from counts as full, when an item is due to go out and what goes along with it, who delivers for the cooks, how
-	/// much a deliverer takes for each chest on a trip, and when a chest the Chef fetches for from the farm counts as
-	/// short
+	/// from counts as full, when an item is due to go out and what goes along with it, which Deliver orders a trip gives
+	/// back, who delivers for the cooks, how much a deliverer takes for each chest on a trip, and when a chest the Chef
+	/// fetches for from the farm counts as short
 	/// </summary>
 	public class CityDeliveryTests
 	{
@@ -52,6 +53,20 @@ namespace VikingVillages.Tests
 		public void ShortItemsGoAlongOnATrip(bool due, bool anyDue, bool orderOpen, bool expected)
 		{
 			Assert.Equal(expected, CityDeliveries.GoesAlong(due, anyDue, orderOpen));
+		}
+
+		/// <summary>
+		/// Checks that a trip gives back the Deliver orders of the items it has no delivery of left, keeping those with
+		/// a chest still to get one, in the order it holds them
+		/// </summary>
+		[Fact]
+		public void GivesBackTheItemsDelivered()
+		{
+			List<string> held = new List<string> { "Bread", "LoxPie", "Cloudberry" };
+			Assert.Equal(new List<string> { "LoxPie" }, CityDeliveries.Delivered(held, new List<string> { "Bread", "Cloudberry", "Bread" }));
+			Assert.Equal(held, CityDeliveries.Delivered(held, new List<string>()));
+			Assert.Empty(CityDeliveries.Delivered(held, new List<string> { "Cloudberry", "LoxPie", "Bread" }));
+			Assert.Empty(CityDeliveries.Delivered(new List<string>(), new List<string> { "Bread" }));
 		}
 
 		/// <summary>

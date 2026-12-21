@@ -139,8 +139,8 @@ namespace VikingVillages
 		/// Finds a delivery for a city's Maintenance Worker, or any viking who takes on the deliveries with none of its
 		/// own to make, to make for a cook (see CityDeliveries.Helped) - the cook furthest behind on their orders first
 		/// (see CityWorkOrders.MostBehind) - in the last CityDeliveries.Window hours of its work, or for a household out of
-		/// a food (an urgent Deliver order), the way the cook would make it (see DeliveryFor). The claims on the chests
-		/// delivered to keep it and the cook from delivering to the same chest
+		/// a food (an urgent Deliver order), the way the cook would make it (see DeliveryFor). The claims on the city's
+		/// Deliver orders keep it and the cook from carrying the same food or mead at once
 		/// </summary>
 		/// <returns>The job, or null when nothing is due to go out or every place has its food</returns>
 		private Job FindDeliveryHelpWork()
@@ -178,10 +178,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans a delivery trip of what a profession delivers (see FindDeliveryWork) and claims the chests it delivers
-		/// to - everything in the delivery window, what a household has none of, and for the deliverer itself what has
-		/// filled the chest it's delivered from (see CityDeliveries.Due), and once any of those goes, every other item it
-		/// delivers that the households are short of (see CityDeliveries.GoesAlong)
+		/// Plans a delivery trip of what a profession delivers (see FindDeliveryWork) - everything in the delivery
+		/// window, what a household has none of, and for the deliverer itself what has filled the chest it's delivered
+		/// from (see CityDeliveries.Due), and once any of those goes, every other item it delivers that the households are
+		/// short of (see CityDeliveries.GoesAlong). The trip leaves out the items whose city's Deliver order another viking
+		/// holds, so one trip at a time carries each food or mead, and claims the orders of only those it plans deliveries
+		/// of (see HoldDelivery), planning again without any it can't claim - a claim asked of another game and given back
+		/// before it answers would hold the order until it ran out
 		/// </summary>
 		/// <param name="profession">The profession whose food and mead go out</param>
 		/// <param name="helping">Whether the viking delivers for a viking of that profession (see FindDeliveryHelpWork)</param>
@@ -224,19 +227,60 @@ namespace VikingVillages
 					going.Add(items[i]);
 				}
 			}
+			going.RemoveAll((string item) => DeliveryHeldByOther(item));
 			List<DeliveryStop> pickups = new List<DeliveryStop>();
 			List<DeliveryStop> drops = ((going.Count > 0) ? PlanDeliveries(profession, going, chests, pickups) : new List<DeliveryStop>());
+			List<string> planned = going.FindAll((string item) => drops.Exists((DeliveryStop drop) => drop.Item == item));
+			List<string> held = planned.FindAll((string item) => HoldDelivery(item));
+			if (held.Count < planned.Count)
+			{
+				pickups.Clear();
+				drops = ((held.Count > 0) ? PlanDeliveries(profession, held, chests, pickups) : new List<DeliveryStop>());
+			}
+			foreach (string item in CityDeliveries.Delivered(held, drops.ConvertAll((DeliveryStop drop) => drop.Item)))
+			{
+				GiveBackOrder(CityWorkOrders.Kind.Deliver, item);
+				held.Remove(item);
+			}
 			if (drops.Count == 0)
 			{
 				return(null);
 			}
-			foreach (DeliveryStop drop in drops)
-			{
-				ClaimWork(drop.Chest.m_nview.GetZDO().m_uid);
-			}
 			string why = ((window && !leftToHelpers) ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
 			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
-			return(new DeliverJob(this, pickups, drops));
+			return(new DeliverJob(this, pickups, drops, held));
+		}
+
+		/// <summary>
+		/// Checks whether another viking holds the city's Deliver order for an item, so a trip leaves it out, counting it
+		/// for the test log
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when another does</returns>
+		private bool DeliveryHeldByOther(string item)
+		{
+			if (!CityOrderClaims.ClaimedByOther(village, new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Deliver, Item = item }, nview.GetZDO().m_uid))
+			{
+				return(false);
+			}
+			TestLog.Count("Delivery items left out, by item and why", item + ": another viking holds the city's Deliver order for it");
+			return(true);
+		}
+
+		/// <summary>
+		/// Claims the city's Deliver order for an item a trip delivers (see HoldOrder), counting for the test log an item
+		/// left out because the city's game hasn't answered its claim yet, or another viking claimed it first
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when the viking holds it</returns>
+		private bool HoldDelivery(string item)
+		{
+			if (HoldOrder(CityWorkOrders.Kind.Deliver, item))
+			{
+				return(true);
+			}
+			TestLog.Count("Delivery items left out, by item and why", item + ": the city's game hasn't answered its claim on the Deliver order yet, or another viking claimed it first");
+			return(false);
 		}
 
 		/// <summary>
@@ -253,7 +297,7 @@ namespace VikingVillages
 		{
 			List<DeliveryStop> drops = new List<DeliveryStop>();
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.DeliversTo(profession, CityChests.RoleNameOf(chest)) && !Avoided(chest.m_nview.GetZDO().m_uid) && !ClaimedByOther(chest.m_nview.GetZDO().m_uid));
+			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.DeliversTo(profession, CityChests.RoleNameOf(chest)) && !Avoided(chest.m_nview.GetZDO().m_uid));
 			Vector3 here = transform.position;
 			destinations.Sort((Container a, Container b) => Vector3.Distance(a.transform.position, here).CompareTo(Vector3.Distance(b.transform.position, here)));
 			Dictionary<Container, Vector2Int> residents = new Dictionary<Container, Vector2Int>();
@@ -732,20 +776,24 @@ namespace VikingVillages
 		{
 			private readonly List<DeliveryStop> pickups;
 			private readonly List<DeliveryStop> drops;
+			private readonly List<string> held;
 			private int pickup;
 			private int current = -1;
 			private float actAt = -1f;
+			private float renewAt;
 
 			/// <summary>
-			/// Makes the job, with the chests it delivers to already claimed
+			/// Makes the job, with the city's Deliver orders for its items already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="takes">The chests it takes the items from, and how many of each</param>
 			/// <param name="gives">The chests it delivers to, and how many of each item</param>
-			public DeliverJob(VillageLife owner, List<DeliveryStop> takes, List<DeliveryStop> gives) : base(owner)
+			/// <param name="claimed">The items whose city's Deliver orders it holds, their prefabs</param>
+			public DeliverJob(VillageLife owner, List<DeliveryStop> takes, List<DeliveryStop> gives, List<string> claimed) : base(owner)
 			{
 				pickups = takes;
 				drops = gives;
+				held = claimed;
 			}
 
 			/// <summary>
@@ -764,12 +812,22 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Takes the items from the chests they're kept in, then puts them in the chests it delivers to, the nearest
-			/// first
+			/// first - renewing its claims on the city's Deliver orders every OrderRenewInterval seconds, since a trip can
+			/// last longer than a claim (see CityOrderClaims.ClaimSeconds), and giving each back once the last chest of
+			/// that item has had its delivery
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once every chest has had its delivery, or it has nothing left to deliver</returns>
 			public override bool Tick(float dt)
 			{
+				if (held.Count > 0 && Time.time >= renewAt)
+				{
+					renewAt = Time.time + OrderRenewInterval;
+					foreach (string item in held)
+					{
+						life.RenewOrder(CityWorkOrders.Kind.Deliver, item);
+					}
+				}
 				if (pickup < pickups.Count)
 				{
 					DeliveryStop take = pickups[pickup];
@@ -804,6 +862,11 @@ namespace VikingVillages
 				}
 				drops.RemoveAt(current);
 				current = -1;
+				foreach (string item in CityDeliveries.Delivered(held, drops.ConvertAll((DeliveryStop left) => left.Item)))
+				{
+					life.GiveBackOrder(CityWorkOrders.Kind.Deliver, item);
+					held.Remove(item);
+				}
 				return(false);
 			}
 
@@ -894,11 +957,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the chests it claimed
+			/// Lets go of the viking's work claims, and gives back the city's Deliver orders it still holds
 			/// </summary>
 			public override void End()
 			{
 				life.ReleaseWork();
+				foreach (string item in held)
+				{
+					life.GiveBackOrder(CityWorkOrders.Kind.Deliver, item);
+				}
+				held.Clear();
 			}
 		}
 	}

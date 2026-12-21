@@ -291,15 +291,28 @@ namespace VikingVillages
 		/// <param name="item">The item's prefab name</param>
 		private void RenewOrder(CityWorkOrders.Kind kind, string item)
 		{
+			if (!HoldOrder(kind, item))
+			{
+				TestLog.Count("City order claims lost partway through a run, by order", kind + ":" + item);
+			}
+		}
+
+		/// <summary>
+		/// Claims the city's work order of a kind for an item for the viking by its key, or renews its claim (see
+		/// CityOrderClaims.Renew) - whether or not the order is open now, so a run can go by a claim on an order the
+		/// ledger hasn't counted yet - always given outside a city
+		/// </summary>
+		/// <param name="kind">The order's kind</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>True when the viking holds it, false while another viking does or the anchor's game hasn't answered
+		/// yet</returns>
+		private bool HoldOrder(CityWorkOrders.Kind kind, string item)
+		{
 			if (village == null || !village.IsCity() || nview == null || !nview.IsValid())
 			{
-				return;
+				return(true);
 			}
-			string key = new CityWorkOrders.Order { Kind = kind, Item = item }.Key();
-			if (!CityOrderClaims.Renew(village, key, nview.GetZDO().m_uid))
-			{
-				TestLog.Count("City order claims lost partway through a run, by order", key);
-			}
+			return(CityOrderClaims.Renew(village, new CityWorkOrders.Order { Kind = kind, Item = item }.Key(), nview.GetZDO().m_uid));
 		}
 
 		/// <summary>
