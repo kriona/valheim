@@ -474,7 +474,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!JumpArc.StandableUnder(start) || NavmeshRoofs.OnRoof(start) || NavmeshRoofs.OnRoof(end))
+			if (!JumpArc.StandableUnder(start) || !JumpArc.StandableUnder(end) || NavmeshRoofs.OnRoof(start) || NavmeshRoofs.OnRoof(end))
 			{
 				TestLog.Count("Jump links left out", "onto, off or from a roof or furniture");
 				return(false);

@@ -94,7 +94,8 @@ namespace VikingVillages
 		/// Finds the nearest spot on the navmesh a viking can jump to from where it stands, the way it faces - one it
 		/// can't walk to straight across the navmesh, on ground it can stand on (see Standable) that isn't too steep,
 		/// within UpMost above and DropMost below its feet, from NearestReach to FarthestReach out, with room for its
-		/// body all along the jump (see Clear)
+		/// body all along the jump (see Clear). The navmesh spot found near the ground is checked too (see
+		/// StandableUnder), since the navmesh on top of a bed lies within SnapReach of the floor beside it
 		/// </summary>
 		/// <param name="feet">Where it takes off</param>
 		/// <param name="from">The navmesh under it, to tell whether it could walk there instead</param>
@@ -132,7 +133,7 @@ namespace VikingVillages
 						continue;
 					}
 					Vector3 point = spot.position;
-					if (!InReach(point.y - feet.y) || !Ahead(feet, direction, point))
+					if (!InReach(point.y - feet.y) || !Ahead(feet, direction, point) || !StandableUnder(point))
 					{
 						continue;
 					}
