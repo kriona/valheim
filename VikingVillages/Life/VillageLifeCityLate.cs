@@ -41,7 +41,7 @@ namespace VikingVillages
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
 		/// Farmer, Farm Guard, Chef or Baker starts as its work time ends with its work not done (see LateWorkLeft), and
 		/// stops once it is or its schedule has it waking up or at work again - or for the night once it runs in from a
-		/// fight outside the walls (see RanInAtNight)
+		/// fight outside the walls (see RanInAtNight). One in the fields stops to eat along the way (see EatWhileLate)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -62,6 +62,10 @@ namespace VikingVillages
 					{
 						SetWorkingLate(false);
 						LogLateEnd(CityProfessions.Of(zdo), workLeft);
+					}
+					else
+					{
+						EatWhileLate();
 					}
 				}
 				return(workingLate ? CitySchedule.Activity.Work : scheduled);
@@ -90,6 +94,32 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
 			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
 			return(CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Has a viking working late in the fields eat as it would at night while picking a job (see FindNightEatWork),
+		/// since its one job in the fields can last the night - first the food it has of its own, where it stands, and
+		/// then, wounded with a chest to eat from or with foods that won't last until dawn and food enough to go around,
+		/// stopping the job so its next one takes it to the chest, before it goes back out
+		/// </summary>
+		private void EatWhileLate()
+		{
+			if (!(job is FarmJob farm) || Time.time < eatAgainAt || EatOwnInCity())
+			{
+				return;
+			}
+			bool wounded = (Wounded() && FindFoodChest(false) != null);
+			if (!wounded && FindTopUpChest() == null)
+			{
+				return;
+			}
+			farm.FinishToEat();
+			string why = (wounded ? "wounded" : "foods won't last until dawn");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Farm: " + TestLog.Name(humanoid, "F1") + " stops tending the fields to eat while working late - " + why);
+			}
+			TestLog.Count("Farm work stopped to eat while working late, by profession and why", CityProfessions.Name(CityProfessions.Of(nview.GetZDO())) + ", " + why);
 		}
 
 		/// <summary>

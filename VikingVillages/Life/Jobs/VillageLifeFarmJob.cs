@@ -1188,6 +1188,11 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// Whether it stopped to eat while working late (see FinishToEat)
+			/// </summary>
+			private bool toEat;
+
+			/// <summary>
 			/// For the log, whether the job began - a job left to an NPC viking before it began (see NPCFirst) isn't
 			/// written - how many spots it planted, whether it picked any spot to plant, the chest it went to for a
 			/// cultivator, why it last gave up on a spot (see GiveUpSpot), and why it stopped with its short form for the
@@ -1243,9 +1248,14 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night -
-			/// though a city's Farmer working late (see workingLate) carries on through dusk and night</returns>
+			/// though a city's Farmer working late (see workingLate) carries on through dusk and night until it stops to eat
+			/// (see FinishToEat)</returns>
 			public override bool Tick(float dt)
 			{
+				if (toEat)
+				{
+					return(true);
+				}
 				bool late = life.workingLate;
 				if (IsNight() && !late)
 				{
@@ -1306,6 +1316,16 @@ namespace VikingVillages
 				ReleaseHarvest();
 				NextSpot();
 				replants.Clear();
+			}
+
+			/// <summary>
+			/// Ends the job on its next tick so a viking working late can eat (see EatWhileLate) - it keeps the tools it
+			/// keeps through its work time, which working late counts as (see KeepOrPutAway)
+			/// </summary>
+			internal void FinishToEat()
+			{
+				toEat = true;
+				Stop("stopped to eat while working late", "it stopped to eat while working late");
 			}
 
 			/// <summary>
