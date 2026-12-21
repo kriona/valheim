@@ -244,8 +244,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Turns off every vikings' boat loaded, for when the mod is turned off, leaving each an ordinary ship with its sail
-		/// down, as its crew is gone - kept rather than taken away, since the RPC it registers on its ship can't be
-		/// registered again
+		/// down, as its crew is gone - kept rather than taken away, so it picks up where it left off, with the players it
+		/// carried and those it was coming about for, once the mod is turned back on (see TakeLoaded)
 		/// </summary>
 		public static void TurnOffAll()
 		{
@@ -916,11 +916,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the boat as it unloads or breaks
+		/// Forgets the boat as it unloads, breaks or becomes a ship like any other, taking its RPC off the ship's view - a
+		/// ship that stays loaded can be taken up as a vikings' boat again, which registers it afresh (see Awake)
 		/// </summary>
 		private void OnDestroy()
 		{
 			All.Remove(this);
+			if (nview != null)
+			{
+				nview.Unregister(BreakRpc);
+			}
 		}
 
 		/// <summary>
