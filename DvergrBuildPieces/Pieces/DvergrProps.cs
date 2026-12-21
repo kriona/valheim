@@ -112,8 +112,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Builds a prop's copy for the hammer - the game's prop with a piece of its own, its cost, station, category and
-		/// name, an icon drawn of it when the game has none or it asks for one, and the snap points the prop is given (see
-		/// BorrowedSnapPoints)
+		/// name, an icon drawn of it when the game has none or it asks for one - or the icon it's sized like when it can't
+		/// be drawn - and the snap points the prop is given (see BorrowedSnapPoints)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="kind">The prop</param>
@@ -195,6 +195,12 @@ namespace DvergrBuildPieces
 				if (drawn != null)
 				{
 					piece.m_icon = drawn;
+				}
+				else if (piece.m_icon == null)
+				{
+					// A dedicated server has no graphics to draw with, and PlanBuild registers a planned copy only of a
+					// piece with an icon, so without one the server would destroy every planned copy placed
+					piece.m_icon = likeIcon;
 				}
 			}
 			return(built);
