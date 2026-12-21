@@ -224,6 +224,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long past its time to board a quest's boat can still be boarding before its crew gives up on it, in seconds
+		/// - a boat that runs sets off by then, so one still boarding never will
+		/// </summary>
+		internal const float LaunchStallGrace = 60f;
+
+		/// <summary>
+		/// Checks whether a quest's boat setting out has been boarding so long it never will set off, so its crew goes
+		/// back ashore to walk out on the quest from the village - LaunchStallGrace past the time it boards for
+		/// </summary>
+		/// <param name="boarding">How long it has been boarding, in seconds</param>
+		/// <param name="boardTime">How long it boards for before it sets off with whoever is on board, in seconds</param>
+		/// <returns>True when it has</returns>
+		internal static bool LaunchStalled(float boarding, float boardTime)
+		{
+			return(boarding > boardTime + LaunchStallGrace);
+		}
+
+		/// <summary>
 		/// Finds the sea a quest's road sets out across from its village - its first sea stretch, when the road reaches
 		/// the sea within a reach of where the village stands through no portal and the stretch is QuestSeaMin long at
 		/// least - from the shore it sets sail from, across the sea, to the shore past it

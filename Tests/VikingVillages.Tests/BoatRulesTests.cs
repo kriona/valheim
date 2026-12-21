@@ -241,6 +241,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a quest's boat still boarding counts as never setting off only once it's LaunchStallGrace past the
+		/// time it boards for
+		/// </summary>
+		[Fact]
+		public void AQuestBoatStillBoardingLongPastItsTimeStalled()
+		{
+			Assert.False(BoatRules.LaunchStalled(0f, 210f));
+			Assert.False(BoatRules.LaunchStalled(210f, 210f));
+			Assert.False(BoatRules.LaunchStalled(210f + BoatRules.LaunchStallGrace, 210f));
+			Assert.True(BoatRules.LaunchStalled(210f + BoatRules.LaunchStallGrace + 1f, 210f));
+			Assert.True(BoatRules.LaunchStalled(36000f, 210f));
+		}
+
+		/// <summary>
 		/// Makes a road from points, each leg on foot or by sea
 		/// </summary>
 		/// <param name="legs">Each point's x, along the road, and whether the leg to it is by sea - the first's ignored</param>

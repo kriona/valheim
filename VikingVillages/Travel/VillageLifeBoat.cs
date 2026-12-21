@@ -1150,6 +1150,12 @@ namespace VikingVillages
 						SailOffOnQuest(zdo);
 						return(true);
 					}
+					// A quest's boat that never set off would hold its crew on board for good, so the one at the helm gives
+					// up on it and they all walk out on the quest from the village
+					if (mySeat == 0 && myBoat != null && myBoat.StalledAtLaunch())
+					{
+						myBoat.GiveUpLaunch(humanoid);
+					}
 					return(RideAlong(dt, zdo));
 				case Crossing.Landing:
 				case Crossing.Wrecked:

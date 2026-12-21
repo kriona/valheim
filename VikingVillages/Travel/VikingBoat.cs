@@ -751,15 +751,55 @@ namespace VikingVillages
 		/// </summary>
 		private void TurnBack()
 		{
+			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
+			TestLog.Count("Boats", "stuck by their launch, crew walking out");
+			LetCrewOffAtLaunch();
+		}
+
+		/// <summary>
+		/// Notes the boat turned back by the shore it set sail from and has it let its crew off there, on its owner - a
+		/// boat of the village's own kept for the village (see TurnBack)
+		/// </summary>
+		private void LetCrewOffAtLaunch()
+		{
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(TurnedBackKey, true);
 			if (VillageOwned())
 			{
 				zdo.Set(KeptKey, true);
 			}
-			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
-			TestLog.Count("Boats", "stuck by their launch, crew walking out");
 			SetPhase(Phase.Landing);
+		}
+
+		/// <summary>
+		/// Checks whether the boat, setting out on a quest, has been boarding so long it never will set off (see
+		/// BoatRules.LaunchStalled) - one that isn't running, so its crew would sit on board for good
+		/// </summary>
+		/// <returns>True when it has</returns>
+		public bool StalledAtLaunch()
+		{
+			return(Valid() && OnQuest() && !Homeward() && CurrentPhase == Phase.Boarding && BoatRules.LaunchStalled(PhaseSeconds, QuestBoardTime));
+		}
+
+		/// <summary>
+		/// Gives up on setting out in a quest's boat that never set off, taking it over to let its crew off by the shore it
+		/// was to set sail from, to walk out on the quest from the village the way a crew whose boat got stuck there does
+		/// (see TurnBack)
+		/// </summary>
+		/// <param name="helm">The viking at its helm, who gives up on it</param>
+		public void GiveUpLaunch(Character helm)
+		{
+			if (!Valid())
+			{
+				return;
+			}
+			if (!nview.IsOwner())
+			{
+				nview.ClaimOwnership();
+			}
+			Plugin.Log.LogInfo("Boat: " + Key + " never set off from " + Coords.Of(transform.position) + ", still boarding after " + PhaseSeconds.ToString("F0") + "s, so " + TestLog.Name(helm) + " at its helm lets its crew off to walk out on their quest from the village");
+			TestLog.Count("Boats", "never set off, crew walking out");
+			LetCrewOffAtLaunch();
 		}
 
 		/// <summary>
