@@ -137,9 +137,11 @@ namespace VikingVillages
 			}
 			CityColors.Scheme scheme = CityColors.Of(village.Zdo);
 			List<KeyValuePair<string, string>> matches = new List<KeyValuePair<string, string>>();
-			foreach (ItemDrop.ItemData worn in new[] { player.m_shoulderItem, player.m_chestItem, player.m_helmetItem })
+			foreach (int slot in new[] { ZDOVars.s_shoulderItem, ZDOVars.s_chestItem, ZDOVars.s_helmetItem })
 			{
-				if (worn != null && worn.m_dropPrefab != null && Matches(worn.m_dropPrefab.name, worn.m_variant, scheme, out string color, out string item))
+				GameObject worn = WornGear.Item(player, slot);
+				int variant = ((slot == ZDOVars.s_shoulderItem) ? WornGear.ShoulderVariant(player) : 0);
+				if (worn != null && Matches(worn.name, variant, scheme, out string color, out string item))
 				{
 					matches.Add(new KeyValuePair<string, string>(color, item));
 				}

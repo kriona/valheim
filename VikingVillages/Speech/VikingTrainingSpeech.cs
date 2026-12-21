@@ -130,17 +130,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the training weapon in a player's hands
+		/// Finds the training weapon in a player's hands, as every game sees it (see WornGear)
 		/// </summary>
 		/// <param name="player">The player</param>
-		/// <returns>The weapon, or null when they hold none</returns>
+		/// <returns>The weapon's item data, or null when they hold none</returns>
 		private static ItemDrop.ItemData TrainingWeapon(Player player)
 		{
-			foreach (ItemDrop.ItemData item in new[] { player.m_rightItem, player.m_leftItem })
+			foreach (int slot in new[] { ZDOVars.s_rightItem, ZDOVars.s_leftItem })
 			{
-				if (item != null && item.m_dropPrefab != null && IsTrainingWeapon(item.m_dropPrefab.name))
+				GameObject item = WornGear.Item(player, slot);
+				ItemDrop drop = ((item != null && IsTrainingWeapon(item.name)) ? item.GetComponent<ItemDrop>() : null);
+				if (drop != null)
 				{
-					return(item);
+					return(drop.m_itemData);
 				}
 			}
 			return(null);

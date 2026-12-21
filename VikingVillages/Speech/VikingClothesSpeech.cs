@@ -97,13 +97,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether a player is wearing no clothes - nothing on their chest or legs
+		/// Checks whether a player is wearing no clothes - nothing on their chest or legs, as every game sees it (see
+		/// WornGear)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>True when they aren't</returns>
 		public static bool Unclothed(Player player)
 		{
-			return(player.m_chestItem == null && player.m_legItem == null);
+			return(!WornGear.Has(player, ZDOVars.s_chestItem) && !WornGear.Has(player, ZDOVars.s_legItem));
 		}
 
 		/// <summary>
