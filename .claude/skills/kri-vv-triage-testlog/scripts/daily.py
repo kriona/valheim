@@ -71,10 +71,13 @@ moreName = re.compile(r'^\d+ more$')
 # A totals line, with its category, total and what it counted
 totalLinePattern = re.compile(r'^Totals - (.+?): (-?[\d.]+)(?: - (.*))?$')
 
-# A city's work orders over a game day (see CityOrderLog.CheckDay in the mod), with its label, the day and the orders,
-# and one of those orders, with its kind and item, the most it asked for at once and how much was done
-ordersDayPattern = re.compile(r'^Orders day: (.+?) on day (\d+) - (.*)$')
-orderPattern = re.compile(r'^(.+?) wanted (\d+), done (\d+)$')
+# A city's work orders over a game day (see CityOrderLog.CheckDay in the mod), with its label, the day, the game hours
+# it wasn't loaded and the orders, and one of those orders, with its kind and item, its profession, the most it asked
+# for at once, how much was done, how many times it closed of the times it opened, the longest it stayed open, whether
+# it was open as its profession's work ended and how long it had been open when still open - the parts after "done"
+# only in builds that time the orders
+ordersDayPattern = re.compile(r'^Orders day: (.+?) on day (\d+)(?: \(not loaded for ([\d.]+) hours?\))? - (.*)$')
+orderPattern = re.compile(r'^(.+?)(?: \(([A-Za-z ]+)\))? wanted (\d+), done (\d+)(?:, closed (\d+) of (\d+) times?, open ([\d.]+) hours? at most)?(, open as work ended)?(?:, still open after ([\d.]+) hours?)?$')
 
 
 def cell(text):
@@ -352,8 +355,8 @@ def readOrderDays(entries):
 	Reads each city's work orders over each game day (see CityOrderLog.CheckDay in the mod)
 
 	@param entries The entries
-	@return By game day, each city's orders - the entry, its label and each order's name, most wanted at once and
-		amount done
+	@return By game day, each city's orders - the entry, its label, the game hours it wasn't loaded (0 when it was
+		throughout or the build doesn't say) and its orders (see readOrder)
 	"""
 	days = collections.defaultdict(list)
 	for entry in entries:
@@ -361,36 +364,87 @@ def readOrderDays(entries):
 		if match is None:
 			continue
 		orders = []
-		for part in match.group(3).split('; '):
-			order = orderPattern.match(part)
+		for part in match.group(4).split('; '):
+			order = readOrder(part)
 			if order is not None:
-				orders.append((order.group(1), int(order.group(2)), int(order.group(3))))
-		days[int(match.group(2))].append((entry, match.group(1), orders))
+				orders.append(order)
+		days[int(match.group(2))].append((entry, match.group(1), float(match.group(3) or 0), orders))
 	return(days)
+
+
+def readOrder(text):
+	"""
+	Reads one order of an Orders day line
+
+	@param text The order, like "Make Bread (Baker) wanted 120, done 80, closed 2 of 3 times, open 5.2 hours at most,
+		open as work ended"
+	@return The order's name, profession (None when the build doesn't say), most wanted at once, amount done, times
+		opened and closed and the longest it stayed open (None when the build doesn't time the orders), whether it was
+		open as work ended, and the hours it had been open when still open as the day ended (None when it wasn't), or
+		None for text that isn't an order
+	"""
+	match = orderPattern.match(text)
+	if match is None:
+		return(None)
+	return({
+		'name': match.group(1),
+		'profession': match.group(2),
+		'wanted': int(match.group(3)),
+		'done': int(match.group(4)),
+		'closed': (int(match.group(5)) if match.group(5) is not None else None),
+		'opened': (int(match.group(6)) if match.group(6) is not None else None),
+		'longest': (float(match.group(7)) if match.group(7) is not None else None),
+		'workEnded': (match.group(8) is not None),
+		'stillOpen': (float(match.group(9)) if match.group(9) is not None else None)
+	})
 
 
 def ordersDoneText(orders):
 	"""
-	Says how many of a city's orders over a day were done in full - those that asked for something
+	Says how many of a city's orders over a day were done in full - those that asked for something - and how many were
+	open as their profession's work ended
 
-	@param orders Each order's name, most wanted at once and amount done
-	@return Like "3 of 7 orders done in full"
+	@param orders The orders (see readOrder)
+	@return Like "3 of 7 orders done in full, 2 open as work ended"
 	"""
-	wanted = [order for order in orders if order[1] > 0]
-	return(str(sum(1 for _, most, done in wanted if done >= most)) + ' of ' + plural(len(wanted), 'order') + ' done in full')
+	wanted = [order for order in orders if order['wanted'] > 0]
+	text = str(sum(1 for order in wanted if order['done'] >= order['wanted'])) + ' of ' + plural(len(wanted), 'order') + ' done in full'
+	late = sum(1 for order in orders if order['workEnded'])
+	return(text + ((', ' + str(late) + ' open as work ended') if late else ''))
+
+
+def orderText(order):
+	"""
+	Writes one order for the day's list - how much was done of the most it asked for at once, then when the build times
+	the orders, the longest it stayed open, whether it was open as work ended and how long it had been open when still
+	open as the day ended
+
+	@param order The order (see readOrder)
+	@return Like "Make Bread (Baker) 80 of 120, open 5.2h at most, open as work ended, still open after 7.1h"
+	"""
+	text = order['name'] + ((' (' + order['profession'] + ')') if order['profession'] else '') + ' ' + str(order['done']) + ' of ' + str(order['wanted'])
+	if order['longest'] is not None:
+		text += ', open ' + amount(order['longest']) + 'h at most'
+	if order['workEnded']:
+		text += ', open as work ended'
+	if order['stillOpen'] is not None:
+		text += ', still open after ' + amount(order['stillOpen']) + 'h'
+	return(text)
 
 
 def writeDayOrders(orderDays):
 	"""
-	Writes each city's work orders over a game day - the most each asked for at once against how much was done, those
-	that fell furthest short first
+	Writes each city's work orders over a game day - the most each asked for at once against how much was done and how
+	long each stayed open, those open as work ended first, then those that fell furthest short
 
-	@param orderDays The day's order days - each the entry, the city's label and its orders
+	@param orderDays The day's order days - each the entry, the city's label, the game hours it wasn't loaded and its
+		orders
 	"""
-	for entry, label, orders in orderDays:
-		ordered = sorted(orders, key=lambda order: (-(order[1] - min(order[1], order[2])), order[0]))
-		listed = ', '.join(name + ' ' + str(done) + ' of ' + str(most) for name, most, done in ordered)
-		print('- **Orders, ' + label + ':** ' + ordersDoneText(orders) + ' (line ' + str(entry.lineNumber) + ') - done of the most wanted at once: ' + (listed if listed else 'none'))
+	for entry, label, unloaded, orders in orderDays:
+		ordered = sorted(orders, key=lambda order: (not order['workEnded'], -(order['wanted'] - min(order['wanted'], order['done'])), order['name']))
+		listed = ', '.join(orderText(order) for order in ordered)
+		missing = ((', not loaded for ' + amount(unloaded) + ' hours') if unloaded > 0 else '')
+		print('- **Orders, ' + label + ':** ' + ordersDoneText(orders) + missing + ' (line ' + str(entry.lineNumber) + ') - done of the most wanted at once: ' + (listed if listed else 'none'))
 
 
 def resourceChanges(villages, day):
@@ -595,7 +649,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 			short.append(groups[0] + ' ' + groups[14])
 		for _, groups, _ in dayGold:
 			short.append(groups[0] + ' gold net ' + groups[4])
-		for _, label, orders in dayOrders:
+		for _, label, _, orders in dayOrders:
 			short.append(label + ' ' + ordersDoneText(orders))
 		if dayWorkdays:
 			short.append(workSummary(dayWorkdays))
