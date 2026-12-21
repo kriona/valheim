@@ -414,6 +414,38 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// The convex hull of points, the way Andrew's monotone chain finds it
+		/// </summary>
+		/// <param name="points">The points</param>
+		/// <returns>The indices of the hull's corners in order, counterclockwise, with none in a straight line between
+		/// two others - fewer than 3 when the points all lie on one line</returns>
+		public static List<int> Hull(List<Vector2> points)
+		{
+			List<int> order = new List<int>();
+			for (int i = 0; i < points.Count; i++)
+			{
+				order.Add(i);
+			}
+			order.Sort((int a, int b) => ((points[a].x != points[b].x) ? points[a].x.CompareTo(points[b].x) : points[a].y.CompareTo(points[b].y)));
+			List<int> hull = new List<int>();
+			for (int pass = 0; pass < 2; pass++)
+			{
+				int start = hull.Count;
+				foreach (int index in order)
+				{
+					while (hull.Count >= start + 2 && Turn(points[hull[hull.Count - 2]], points[hull[hull.Count - 1]], points[index]) <= 0f)
+					{
+						hull.RemoveAt(hull.Count - 1);
+					}
+					hull.Add(index);
+				}
+				hull.RemoveAt(hull.Count - 1);
+				order.Reverse();
+			}
+			return(hull);
+		}
+
+		/// <summary>
 		/// Whether a point is on a step's front between the spiral and the flight
 		/// </summary>
 		/// <param name="front">The step, from 0 at the bottom, or Steps for the top step's back</param>
@@ -555,6 +587,18 @@ namespace DvergrBuildPieces
 		private static Vector2 Middle(int front)
 		{
 			return((FrontStart(front) + FrontEnd(front)) * 0.5f);
+		}
+
+		/// <summary>
+		/// How far a point turns left from the line through two others, twice the area of their triangle
+		/// </summary>
+		/// <param name="a">The line's first point</param>
+		/// <param name="b">Its second point</param>
+		/// <param name="c">The point</param>
+		/// <returns>More than 0 when it turns left, less when it turns right, 0 on the line</returns>
+		private static float Turn(Vector2 a, Vector2 b, Vector2 c)
+		{
+			return(((b.x - a.x) * (c.y - a.y)) - ((b.y - a.y) * (c.x - a.x)));
 		}
 
 		/// <summary>

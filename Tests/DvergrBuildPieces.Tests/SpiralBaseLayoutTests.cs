@@ -345,6 +345,26 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks that the hull closing a cut tread goes around its outer corners counterclockwise, leaving out corners
+		/// inside it, repeated or in a straight line between two others
+		/// </summary>
+		[Fact]
+		public void HullGoesAroundTheOuterCorners()
+		{
+			List<Vector2> points = new List<Vector2>
+			{
+				new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 0.2f), new Vector2(1f, 0.3f),
+				new Vector2(0.5f, 0f), new Vector2(0f, 0.3f), new Vector2(1f, 0.3f), new Vector2(0.9f, 0.1f)
+			};
+			List<Vector2> hull = SpiralBaseLayout.Hull(points).ConvertAll((int index) => points[index]);
+			Assert.Equal(4, hull.Count);
+			Assert.Equal(new HashSet<Vector2> { points[0], points[1], points[3], points[5] }, new HashSet<Vector2>(hull));
+			Assert.Equal(0.3f, FloorCut.Area(hull), 4);
+			Assert.True(SpiralBaseLayout.Hull(new List<Vector2> { new Vector2(0f, 0f) }).Count < 3);
+			Assert.True(SpiralBaseLayout.Hull(new List<Vector2> { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(2f, 0f) }).Count < 3);
+		}
+
+		/// <summary>
 		/// Checks that a meter of wood reaches as far across the texture as on the game's spiral staircase, along the grain
 		/// and across it, on tops, fronts and ends
 		/// </summary>

@@ -74,6 +74,16 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// Where a cut opens one of the staircase's treads - the edge it was cut along and the corners of what's kept that
+		/// lie on it, which the cap closing it is drawn through
+		/// </summary>
+		private class Opening
+		{
+			public FloorCut.Edge Edge;
+			public List<Vector3> Points = new List<Vector3>();
+		}
+
+		/// <summary>
 		/// Shapes a spiral staircase as a base
 		/// </summary>
 		/// <param name="gameObject">The game's spiral staircase</param>
@@ -325,9 +335,9 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Makes the shaped copy of a mesh - the spiral's wood cut to what the spiral keeps, the steps and the band cut into
-		/// wedges, laid out straight and cut along the flight's edge, and for a look the steps between the two added. A
-		/// look's wood laid out straight takes the texture again (see SpiralBaseLayout.WoodUv), since laying it out
-		/// squeezes the wood toward the steps' outer ends
+		/// wedges, laid out straight and cut along the flight's edge, and for a look the steps between the two added and
+		/// each tread closed where it's cut open (see AddCap). A look's wood laid out straight takes the texture again (see
+		/// SpiralBaseLayout.WoodUv), since laying it out squeezes the wood toward the steps' outer ends
 		/// </summary>
 		/// <param name="name">The copy's name</param>
 		/// <param name="read">What was read of the mesh</param>
@@ -344,6 +354,8 @@ namespace DvergrBuildPieces
 			FloorCut.Edge flightEdge = SpiralBaseLayout.FlightEdge();
 			Func<Corner, Vector2> at = (Corner corner) => new Vector2(corner.Position.x, corner.Position.z);
 			Wood[] woods = (look ? StepWoods(corners) : null);
+			int[] treads = ((woods != null) ? Treads(corners, read.Parts) : null);
+			Dictionary<string, Opening> openings = new Dictionary<string, Opening>();
 			List<Corner> kept = new List<Corner>();
 			List<List<int>> triangles = new List<List<int>>();
 			for (int sub = 0; sub < read.Parts.Length; sub++)
@@ -358,12 +370,24 @@ namespace DvergrBuildPieces
 					bool bottomStep = InBottomStep(triangle, top);
 					if (isWood)
 					{
-						foreach (FloorCut.Edge[] piece in (bottomStep ? spiralBottom : spiral))
+						List<FloorCut.Edge[]> pieces = (bottomStep ? spiralBottom : spiral);
+						for (int p = 0; p < pieces.Count; p++)
 						{
-							List<Corner> inPiece = InWedge(triangle, piece, at);
-							if (inPiece != null)
+							List<Corner> inPiece = InWedge(triangle, pieces[p], at);
+							if (inPiece == null)
 							{
-								AddFan(inPiece, kept, subTriangles);
+								continue;
+							}
+							AddFan(inPiece, kept, subTriangles);
+							if (treads != null)
+							{
+								for (int e = 0; e < pieces[p].Length; e++)
+								{
+									if (!Shared(pieces, p, pieces[p][e]))
+									{
+										NoteOpening(openings, treads[indices[t]] + (bottomStep ? "|b" : "|s") + p + "|" + e, pieces[p][e], inPiece);
+									}
+								}
 							}
 						}
 					}
@@ -383,6 +407,10 @@ namespace DvergrBuildPieces
 						if (woods != null && isWood)
 						{
 							Retexture(laid, step, woods[step].Start);
+							if (laid.Count >= 3)
+							{
+								NoteOpening(openings, treads[indices[t]] + "|f", flightEdge, laid);
+							}
 						}
 						AddFan(laid, kept, subTriangles);
 					}
@@ -393,12 +421,177 @@ namespace DvergrBuildPieces
 			if (woods != null && wood >= 0 && wood < triangles.Count)
 			{
 				AddSteps(woods, toStair.determinant < 0f, kept, triangles[wood]);
+				foreach (Opening opening in openings.Values)
+				{
+					AddCap(opening, woods, toStair.determinant < 0f, kept, triangles[wood]);
+				}
 			}
 			if (kept.Count == 0)
 			{
 				return(null);
 			}
 			return(MakeMesh(name, kept, triangles, toStair, read.Uvs != null && read.Uvs.Length > 0, read.Colors != null && read.Colors.Length > 0, read.Tangents != null && read.Tangents.Length > 0));
+		}
+
+		/// <summary>
+		/// Which tread each corner of a mesh is part of - each tread a closed piece of its own, made of the triangles that
+		/// share corners, counting corners in the same place as one
+		/// </summary>
+		/// <param name="corners">The mesh's corners</param>
+		/// <param name="parts">Its triangles, by submesh</param>
+		/// <returns>A number for each corner's tread, the same for every corner of one tread</returns>
+		private static int[] Treads(Corner[] corners, int[][] parts)
+		{
+			int[] parent = new int[corners.Length];
+			Dictionary<Vector3Int, int> places = new Dictionary<Vector3Int, int>();
+			for (int i = 0; i < corners.Length; i++)
+			{
+				parent[i] = i;
+				Vector3Int place = Vector3Int.RoundToInt(corners[i].Position / SamePlace);
+				if (places.TryGetValue(place, out int same))
+				{
+					Join(parent, i, same);
+				}
+				else
+				{
+					places[place] = i;
+				}
+			}
+			foreach (int[] indices in parts)
+			{
+				for (int t = 0; t + 2 < indices.Length; t += 3)
+				{
+					Join(parent, indices[t], indices[t + 1]);
+					Join(parent, indices[t], indices[t + 2]);
+				}
+			}
+			int[] treads = new int[corners.Length];
+			for (int i = 0; i < corners.Length; i++)
+			{
+				treads[i] = Root(parent, i);
+			}
+			return(treads);
+		}
+
+		/// <summary>
+		/// Puts two corners in the same tread
+		/// </summary>
+		/// <param name="parent">Each corner's parent in its tread, changed in place</param>
+		/// <param name="a">One corner</param>
+		/// <param name="b">The other</param>
+		private static void Join(int[] parent, int a, int b)
+		{
+			int rootA = Root(parent, a);
+			int rootB = Root(parent, b);
+			if (rootA != rootB)
+			{
+				parent[rootA] = rootB;
+			}
+		}
+
+		/// <summary>
+		/// The corner a tread is known by, shortening the way to it as it goes
+		/// </summary>
+		/// <param name="parent">Each corner's parent in its tread, changed in place</param>
+		/// <param name="corner">A corner of the tread</param>
+		/// <returns>The corner the tread is known by</returns>
+		private static int Root(int[] parent, int corner)
+		{
+			while (parent[corner] != corner)
+			{
+				parent[corner] = parent[parent[corner]];
+				corner = parent[corner];
+			}
+			return(corner);
+		}
+
+		/// <summary>
+		/// Whether another of the spiral's pieces keeps what's on the other side of one of a piece's edges, so a tread cut
+		/// along it goes on there rather than being opened
+		/// </summary>
+		/// <param name="pieces">The spiral's pieces</param>
+		/// <param name="piece">The piece the edge is one of</param>
+		/// <param name="edge">The edge</param>
+		/// <returns>True when another piece has the same edge facing the other way</returns>
+		private static bool Shared(List<FloorCut.Edge[]> pieces, int piece, FloorCut.Edge edge)
+		{
+			for (int p = 0; p < pieces.Count; p++)
+			{
+				if (p == piece)
+				{
+					continue;
+				}
+				foreach (FloorCut.Edge other in pieces[p])
+				{
+					if ((other.Normal + edge.Normal).sqrMagnitude < SamePlace && Mathf.Abs(other.Offset + edge.Offset) < SamePlace)
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Notes the corners of a piece of a tread that lie on an edge it was cut along, for the cap closing the tread there
+		/// (see AddCap)
+		/// </summary>
+		/// <param name="openings">The openings found so far, by tread and edge, added to</param>
+		/// <param name="key">The tread and the edge</param>
+		/// <param name="edge">The edge</param>
+		/// <param name="piece">The piece's corners</param>
+		private static void NoteOpening(Dictionary<string, Opening> openings, string key, FloorCut.Edge edge, List<Corner> piece)
+		{
+			Opening opening = null;
+			foreach (Corner corner in piece)
+			{
+				if (Mathf.Abs(Vector2.Dot(edge.Normal, new Vector2(corner.Position.x, corner.Position.z)) - edge.Offset) > SamePlace)
+				{
+					continue;
+				}
+				if (opening == null && !openings.TryGetValue(key, out opening))
+				{
+					opening = new Opening { Edge = edge };
+					openings[key] = opening;
+				}
+				opening.Points.Add(corner.Position);
+			}
+		}
+
+		/// <summary>
+		/// Closes where a cut opens a tread with a flat cap across it, upright along the edge it was cut along, facing away
+		/// from what's kept, in the wood of the step at its top
+		/// </summary>
+		/// <param name="opening">The opening</param>
+		/// <param name="woods">Each step's wood</param>
+		/// <param name="flip">Whether the staircase's space is the mesh's mirrored, which turns faces the other way</param>
+		/// <param name="kept">The shaped mesh's corners, added to</param>
+		/// <param name="triangles">The shaped mesh's wood triangles, added to</param>
+		private static void AddCap(Opening opening, Wood[] woods, bool flip, List<Corner> kept, List<int> triangles)
+		{
+			Vector2 along = new Vector2(-opening.Edge.Normal.y, opening.Edge.Normal.x);
+			List<Vector2> flat = opening.Points.ConvertAll((Vector3 point) => new Vector2(Vector2.Dot(along, new Vector2(point.x, point.z)), point.y));
+			List<int> hull = SpiralBaseLayout.Hull(flat);
+			if (hull.Count < 3 || Mathf.Abs(FloorCut.Area(hull.ConvertAll((int index) => flat[index]))) < SmallestArea)
+			{
+				return;
+			}
+			float top = float.MinValue;
+			foreach (Vector3 point in opening.Points)
+			{
+				top = Mathf.Max(top, point.y);
+			}
+			int step = SpiralBaseLayout.StepAt(top);
+			Wood wood = woods[step];
+			Vector3 normal = new Vector3(-opening.Edge.Normal.x, 0f, -opening.Edge.Normal.y);
+			List<Corner> cap = hull.ConvertAll((int index) => new Corner
+			{
+				Position = opening.Points[index],
+				Normal = normal,
+				Uv = SpiralBaseLayout.WoodUv(opening.Points[index], normal, step, wood.Start),
+				Color = wood.Color
+			});
+			AddFace(cap, flip, kept, triangles);
 		}
 
 		/// <summary>
