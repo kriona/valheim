@@ -96,6 +96,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Names how a viking's working late ended, for the log and the totals - its work done, or its schedule having it
+		/// up or at work again before it was (see KeepsLate)
+		/// </summary>
+		/// <param name="workLeft">Whether its work wasn't done</param>
+		/// <returns>"work done" or "work left"</returns>
+		internal static string EndName(bool workLeft)
+		{
+			return(workLeft ? "work left" : "work done");
+		}
+
+		/// <summary>
 		/// Checks whether a viking working late takes on a chore - a Farmer or Farm Guard only the fields and taking in
 		/// the farm's drops, and a cook only its cooking, its meals and the oven's fuel, which comes with the mill chore
 		/// </summary>

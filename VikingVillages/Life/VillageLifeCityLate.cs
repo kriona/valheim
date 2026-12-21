@@ -16,6 +16,11 @@ namespace VikingVillages
 		private float nextLateCheck;
 
 		/// <summary>
+		/// When the viking started working late, in the world's seconds, or below 0 while it isn't
+		/// </summary>
+		private double lateSince = -1.0;
+
+		/// <summary>
 		/// When a city's cook was last seen at its kitchen's work, in Time.time seconds (see CityLateWork.KitchenWorkLeft)
 		/// </summary>
 		private float kitchenWorkAt = -1000f;
@@ -45,19 +50,21 @@ namespace VikingVillages
 				if (Time.time >= nextLateCheck)
 				{
 					nextLateCheck = Time.time + CityLateWork.CheckInterval;
-					if (!CityLateWork.KeepsLate(scheduled, LateWorkLeft(CityProfessions.Of(zdo))))
+					bool workLeft = LateWorkLeft(CityProfessions.Of(zdo));
+					if (!CityLateWork.KeepsLate(scheduled, workLeft))
 					{
 						SetWorkingLate(false);
-						Plugin.Log.LogInfo("City: " + LogName() + " stopped working late at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
+						LogLateEnd(CityProfessions.Of(zdo), workLeft);
 					}
 				}
 				return(workingLate ? CitySchedule.Activity.Work : scheduled);
 			}
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
 			if (zdo.GetBool(CityLateWork.WorkingLateKey))
 			{
 				zdo.Set(CityLateWork.WorkingLateKey, false);
+				TestLog.Count("City vikings' late work, by profession and how it ended", CityProfessions.Name(profession) + ", ended unseen");
 			}
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
 			if (lastCityActivity != CitySchedule.Activity.Work || scheduled == CitySchedule.Activity.Work || !CityLateWork.WorksLate(profession))
 			{
 				return(scheduled);
@@ -67,6 +74,7 @@ namespace VikingVillages
 				return(scheduled);
 			}
 			SetWorkingLate(true);
+			lateSince = ((ZNet.instance != null) ? ZNet.instance.GetTimeSeconds() : -1.0);
 			nextLateCheck = Time.time + CityLateWork.CheckInterval;
 			Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
 			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
@@ -169,6 +177,28 @@ namespace VikingVillages
 		{
 			workingLate = late;
 			nview.GetZDO().Set(CityLateWork.WorkingLateKey, late);
+		}
+
+		/// <summary>
+		/// Writes the viking's working late ending - when, after how many game hours and whether its work got done - and
+		/// counts it and its hours by profession
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <param name="workLeft">Whether its work wasn't done</param>
+		private void LogLateEnd(CityProfessions.Profession profession, bool workLeft)
+		{
+			string name = CityProfessions.Name(profession);
+			string how = CityLateWork.EndName(workLeft);
+			string after = "";
+			if (lateSince >= 0.0 && ZNet.instance != null)
+			{
+				double hours = (ZNet.instance.GetTimeSeconds() - lateSince) / System.Math.Max(1L, EnvMan.instance.m_dayLengthSec) * 24.0;
+				after = " after " + TestTotals.Format(hours) + " game hours";
+				TestLog.Count("Game hours working late, by profession", name, hours);
+			}
+			lateSince = -1.0;
+			Plugin.Log.LogInfo("City: " + LogName() + " stopped working late at " + TestLog.Clock(DayClock.Now()) + after + ", " + how);
+			TestLog.Count("City vikings' late work, by profession and how it ended", name + ", " + how);
 		}
 	}
 }

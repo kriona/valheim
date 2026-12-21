@@ -39,6 +39,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that working late ending is named by whether its work got done
+		/// </summary>
+		[Fact]
+		public void NamesHowItEnded()
+		{
+			Assert.Equal("work done", CityLateWork.EndName(false));
+			Assert.Equal("work left", CityLateWork.EndName(true));
+		}
+
+		/// <summary>
 		/// Checks that the Chef and Baker work late too, but only while the city is low on food, has a Make order open
 		/// for them, and they've been at their kitchen's work lately
 		/// </summary>
