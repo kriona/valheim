@@ -22,7 +22,8 @@ namespace DvergrBuildPieces
 		/// size of its chest's inventory when it's given one or its own is resized, the game chest it takes that size
 		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), whether its icon is drawn from its model in place of the game's, the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
-		/// and the game piece whose description it shows
+		/// the game piece whose description it shows, and the game piece whose place effect it plays, for a prop whose
+		/// own makes no sound
 		/// </summary>
 		internal class Prop
 		{
@@ -36,6 +37,7 @@ namespace DvergrBuildPieces
 			public bool DrawnIcon;
 			public string PlankIconFrom;
 			public string DescriptionFrom;
+			public string PlaceEffectFrom;
 		}
 
 		/// <summary>
@@ -85,10 +87,13 @@ namespace DvergrBuildPieces
 		internal static Sprite ChestBackground;
 
 		/// <summary>
-		/// The piece added to the prop being placed and the prop, so it's taken off again, and the default items of a
-		/// chest being placed, emptied so it starts without loot, with the chest they're put back in
+		/// The piece added to the prop being placed and the prop, so it's taken off again, the prop's own piece given
+		/// the copy's place effect with the effect it had, and the default items of a chest being placed, emptied so it
+		/// starts without loot, with the chest they're put back in
 		/// </summary>
 		private static Piece placingPiece;
+		private static Piece placingEffectPiece;
+		private static EffectList placingEffect;
 		private static Container placingChest;
 		private static DropTable placingLoot;
 
@@ -170,6 +175,19 @@ namespace DvergrBuildPieces
 					Plugin.Log.LogWarning(kind.PrefabName + " shows the description of " + kind.Prop.DescriptionFrom + ", which is missing - it keeps its own");
 				}
 			}
+			if (kind.Prop.PlaceEffectFrom != null)
+			{
+				GameObject soundedBy = scene.GetPrefab(kind.Prop.PlaceEffectFrom);
+				Piece soundedPiece = ((soundedBy != null) ? soundedBy.GetComponent<Piece>() : null);
+				if (soundedPiece != null)
+				{
+					piece.m_placeEffect = soundedPiece.m_placeEffect;
+				}
+				else
+				{
+					Plugin.Log.LogWarning(kind.PrefabName + " plays the place effect of " + kind.Prop.PlaceEffectFrom + ", which is missing - it keeps its own");
+				}
+			}
 			if (piece.m_icon == null || kind.Prop.DrawnIcon)
 			{
 				Sprite drawn = DrawIcon(scene, built, false);
@@ -249,8 +267,9 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Readies the game's prop to be placed for a prop's copy - giving it a piece like the copy's when it has none, and
-		/// emptying a chest's default items so it starts without loot - for DonePlacing to undo
+		/// Readies the game's prop to be placed for a prop's copy - giving it a piece like the copy's when it has none, or
+		/// the copy's place effect when it has one, which the game plays as it places it, and emptying a chest's default
+		/// items so it starts without loot - for DonePlacing to undo
 		/// </summary>
 		/// <param name="kind">The prop</param>
 		/// <param name="source">The game's prop</param>
@@ -259,11 +278,18 @@ namespace DvergrBuildPieces
 		{
 			DonePlacing();
 			Piece piece = source.GetComponent<Piece>();
+			Piece like = kind.Prefab.GetComponent<Piece>();
 			if (piece == null)
 			{
 				piece = source.AddComponent<Piece>();
-				Dress(piece, kind.Prefab.GetComponent<Piece>());
+				Dress(piece, like);
 				placingPiece = piece;
+			}
+			else
+			{
+				placingEffectPiece = piece;
+				placingEffect = piece.m_placeEffect;
+				piece.m_placeEffect = like.m_placeEffect;
 			}
 			Container chest = source.GetComponent<Container>();
 			if (chest != null)
@@ -276,8 +302,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Puts the game's prop back as it was once the placing is done - taking off the piece added to it and putting
-		/// back a chest's default items
+		/// Puts the game's prop back as it was once the placing is done - taking off the piece added to it, putting back
+		/// its own piece's place effect and putting back a chest's default items
 		/// </summary>
 		public static void DonePlacing()
 		{
@@ -286,6 +312,12 @@ namespace DvergrBuildPieces
 				// The prop is the game's prefab, which only DestroyImmediate can change
 				Object.DestroyImmediate(placingPiece, true);
 				placingPiece = null;
+			}
+			if (placingEffectPiece != null)
+			{
+				placingEffectPiece.m_placeEffect = placingEffect;
+				placingEffectPiece = null;
+				placingEffect = null;
 			}
 			if (placingChest != null)
 			{

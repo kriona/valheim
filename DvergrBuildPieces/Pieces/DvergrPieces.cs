@@ -130,8 +130,8 @@ namespace DvergrBuildPieces
 			new Kind { Source = "dverger_demister", PrefabName = "DvergrDemister", DisplayName = "Dvergr Demister", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("Iron", 1, "Wisp", 1) } },
 			new Kind { Source = "dverger_demister_large", PrefabName = "DvergrDemisterLarge", DisplayName = "Dvergr Demister Large", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("Iron", 1, "Wisp", 2) } },
 			new Kind { Source = "dvergrprops_crate", PrefabName = "DvergrCrate", DisplayName = "Dvergr Crate", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), ChestWidth = 3, ChestHeight = 2 } },
-			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrChest", DisplayName = "Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), DrawnIcon = true, ChestSizeFrom = "piece_chest" } },
-			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrChestLarge", DisplayName = "Large Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), DrawnIcon = true, ChestSizeFrom = "piece_chest_blackmetal" } }
+			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrChest", DisplayName = "Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), DrawnIcon = true, ChestSizeFrom = "piece_chest", PlaceEffectFrom = "piece_chest" } },
+			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrChestLarge", DisplayName = "Large Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), DrawnIcon = true, ChestSizeFrom = "piece_chest_blackmetal", PlaceEffectFrom = "piece_chest_blackmetal" } }
 		};
 
 		/// <summary>
