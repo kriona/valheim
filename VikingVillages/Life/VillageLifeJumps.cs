@@ -220,15 +220,20 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool made = JumpLinks.Landed(hopLink, transform.position);
+			Vector3 feet = transform.position;
+			bool made = JumpLinks.Landed(hopLink, feet);
 			TestLog.Count(LinkJumps, (made ? "landed" : "missed"));
 			if (!made)
 			{
 				JumpLinks.Jumped(hopLink, false);
 				ai.m_lastFindPathTime = float.NegativeInfinity;
+				LandingAgainstEnd(hopLink.Start, hopLink.End, feet, out float past, out float side);
+				float rise = feet.y - hopLink.End.y;
+				string where = LinkMissWhere(past, rise);
+				TestLog.Count("Jump link jumps missed, by where they landed", where);
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " missed the jump link from " + Coords.Of(hopLink.Start, "F1") + " to " + Coords.Of(hopLink.End, "F1") + ", down at " + Coords.Of(transform.position, "F1"));
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " missed the jump link from " + Coords.Of(hopLink.Start, "F1") + " to " + Coords.Of(hopLink.End, "F1") + ", down at " + Coords.Of(feet, "F1") + " - " + where + ", " + past.ToString("F1") + "m past it along the jump, " + side.ToString("F1") + "m to its side and " + rise.ToString("F1") + "m above it, where landing within " + JumpLinks.LandedReach.ToString("F1") + "m across and " + JumpLinks.LandedRise.ToString("F1") + "m up or down counts");
 				}
 			}
 			else
@@ -236,6 +241,61 @@ namespace VikingVillages
 				JumpLinks.Jumped(hopLink, true);
 			}
 			hopLink = null;
+		}
+
+		/// <summary>
+		/// Measures where a viking came down from a jump against the jump link's end, seen from above - how far past the
+		/// end it is along the way the jump goes, and how far to the side of that line
+		/// </summary>
+		/// <param name="start">Where the jump is taken from</param>
+		/// <param name="end">Where it lands</param>
+		/// <param name="feet">Where the viking came down</param>
+		/// <param name="past">Set to how far past the end it is along the jump, in meters, less than 0 short of it - 0
+		/// for a jump straight up or down</param>
+		/// <param name="side">Set to how far to the side of the jump's line it is, in meters</param>
+		internal static void LandingAgainstEnd(Vector3 start, Vector3 end, Vector3 feet, out float past, out float side)
+		{
+			Vector3 along = end - start;
+			along.y = 0f;
+			Vector3 off = feet - end;
+			off.y = 0f;
+			if (along.sqrMagnitude < 0.0001f)
+			{
+				past = 0f;
+				side = off.magnitude;
+				return;
+			}
+			along.Normalize();
+			past = Vector3.Dot(off, along);
+			side = (off - along * past).magnitude;
+		}
+
+		/// <summary>
+		/// Names for the log and its totals where a viking that missed a jump link came down against the link's end (see
+		/// JumpLinks.Landed) - above or below it first, then past it or short of it, and otherwise to its side
+		/// </summary>
+		/// <param name="past">How far past the end it came down along the jump, in meters, less than 0 short of it</param>
+		/// <param name="rise">How far above the end, in meters, less than 0 below</param>
+		/// <returns>The words, like "past the far end"</returns>
+		internal static string LinkMissWhere(float past, float rise)
+		{
+			if (rise > JumpLinks.LandedRise)
+			{
+				return("above the end");
+			}
+			else if (rise < -JumpLinks.LandedRise)
+			{
+				return("below the end");
+			}
+			else if (past > JumpLinks.LandedReach)
+			{
+				return("past the far end");
+			}
+			else if (past < -JumpLinks.LandedReach)
+			{
+				return("short of the end");
+			}
+			return("to the side of the end");
 		}
 
 		/// <summary>

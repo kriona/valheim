@@ -120,5 +120,39 @@ namespace VikingVillages.Tests
 			Assert.Equal("down 1.5m", VillageLife.LedgeJumpWay(-1.5f));
 			Assert.Equal("across", VillageLife.LedgeJumpWay(0.1f));
 		}
+
+		/// <summary>
+		/// Checks that a landing is measured against a jump link's end along the jump and to its side, seen from above,
+		/// and only to the side for a jump straight up or down
+		/// </summary>
+		[Fact]
+		public void MeasuresALandingAgainstTheLinkEnd()
+		{
+			Vector3 start = new Vector3(0f, 0f, 0f);
+			Vector3 end = new Vector3(2f, 0f, 0f);
+			VillageLife.LandingAgainstEnd(start, end, new Vector3(7f, 1f, 1f), out float past, out float side);
+			Assert.Equal(5f, past, 3);
+			Assert.Equal(1f, side, 3);
+			VillageLife.LandingAgainstEnd(start, end, new Vector3(0.5f, 0f, -2f), out past, out side);
+			Assert.Equal(-1.5f, past, 3);
+			Assert.Equal(2f, side, 3);
+			VillageLife.LandingAgainstEnd(start, new Vector3(0f, 2f, 0f), new Vector3(0f, 2f, 3f), out past, out side);
+			Assert.Equal(0f, past, 3);
+			Assert.Equal(3f, side, 3);
+		}
+
+		/// <summary>
+		/// Checks that a missed jump link's landing is named above or below its end first, then past or short of it, and
+		/// otherwise to its side
+		/// </summary>
+		[Fact]
+		public void NamesWhereAMissLanded()
+		{
+			Assert.Equal("above the end", VillageLife.LinkMissWhere(5f, 1f));
+			Assert.Equal("below the end", VillageLife.LinkMissWhere(0f, -1f));
+			Assert.Equal("past the far end", VillageLife.LinkMissWhere(5f, 0.2f));
+			Assert.Equal("short of the end", VillageLife.LinkMissWhere(-2f, 0f));
+			Assert.Equal("to the side of the end", VillageLife.LinkMissWhere(0.5f, 0f));
+		}
 	}
 }

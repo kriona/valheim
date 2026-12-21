@@ -1850,6 +1850,7 @@ namespace VikingVillages
 				state.CutOffTarget = target;
 				state.CutOffDoor = state.CrossDoor;
 				state.CutOffAt = Time.time;
+				LogCutOff(viking, info, target);
 			}
 			bool skip = (info.Gate || AnyWingOpen(state.CrossDoor));
 			if (skip)
@@ -1874,6 +1875,38 @@ namespace VikingVillages
 			}
 			Vector3 position = viking.transform.position;
 			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + Coords.Of(target, "F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (skip ? " - so its way there leaves the " + (info.Gate ? "gate" : "door, standing open,") + " out for " + LoopWindow.ToString("F0") + "s" : " - the door shut, so its way there still goes through it"));
+		}
+
+		/// <summary>
+		/// Writes to the log, and counts, a target found cut off from a viking that went back and forth through a door
+		/// toward it (see NoteCrossing) - whether the door is a gate and stands open, which side of it the viking and its
+		/// target are on, and how each side was judged as a pen or field (see GateSideNote), so a field's gate taken for
+		/// a shut one shows why
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="info">What's either side of the door</param>
+		/// <param name="target">Where the viking is heading</param>
+		private static void LogCutOff(Character viking, DoorInfo info, Vector3 target)
+		{
+			bool open = AnyWingOpen(info.Door);
+			TestLog.Count("Targets found cut off past a door, by the door", (info.Gate ? "a gate" : "not a gate") + ", " + (open ? "standing open" : "shut"));
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			Vector3 position = viking.transform.position;
+			Plugin.Log.LogInfo("Cut off: " + DebugName(viking) + " finds " + Coords.Of(target, "F1") + " cut off from it after going back and forth through " + DoorName(info.Door) + ", " + (info.Gate ? "a gate" : "not a gate") + (open ? " standing open" : " shut") + " - the viking on " + SideName(info, position) + " and its target on " + SideName(info, target) + (Village.InFarmPlot(target) ? " in a pen or field" : " in no pen or field") + ", " + Utils.DistanceXZ(position, target).ToString("F1") + "m apart; " + GateSideNote(info, 1) + "; " + GateSideNote(info, -1));
+		}
+
+		/// <summary>
+		/// Names for the log the side of a door a point is on, the way GateSideNote numbers them
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="point">The point</param>
+		/// <returns>"side 1" for the side the door faces, or "side -1" for behind it</returns>
+		private static string SideName(DoorInfo info, Vector3 point)
+		{
+			return(((Vector3.Dot(point - info.Floor, info.Facing) >= 0f) ? "side 1" : "side -1"));
 		}
 
 		/// <summary>
