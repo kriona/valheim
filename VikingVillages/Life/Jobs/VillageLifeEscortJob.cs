@@ -19,6 +19,79 @@ namespace VikingVillages
 		private const float EscortRunFrom = 12f;
 
 		/// <summary>
+		/// The Farmer working late a gate guard last went out with, and their name, for the log (see NoteEscort)
+		/// </summary>
+		private Character escorting;
+		private string escortingName = "";
+
+		/// <summary>
+		/// Notes which Farmer working late a gate guard goes out with, as it picks its watch job (see FindWatchPost) -
+		/// writing when it starts going out with one and when it stops, and counting why it stopped
+		/// </summary>
+		/// <param name="farmer">The Farmer it goes out with now, or null for none</param>
+		/// <param name="onWatch">Whether it's on watch</param>
+		/// <param name="post">Its post on watch, for the log, or "" off watch</param>
+		private void NoteEscort(Character farmer, bool onWatch, string post)
+		{
+			// Compared as references, since Unity counts a Farmer since unloaded as equal to none
+			if (ReferenceEquals(farmer, escorting))
+			{
+				return;
+			}
+			if (escortingName.Length > 0)
+			{
+				ZDO zdo = ((escorting != null && escorting.m_nview != null && escorting.m_nview.IsValid() && !escorting.IsDead()) ? escorting.m_nview.GetZDO() : null);
+				bool inside = (zdo != null && village != null && CityBounds.Inside(village, escorting.transform.position));
+				string why = EscortEndWhy(onWatch, zdo == null, (zdo != null && zdo.GetBool(CityLateWork.WorkingLateKey)), IsNight(), inside);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Escort: " + TestLog.Name(humanoid, "F1") + " stops going out with " + escortingName + " - " + why);
+				}
+				TestLog.Count("Escorts ended, by why", why);
+			}
+			escorting = farmer;
+			escortingName = ((farmer != null) ? TestLog.Name(farmer.m_nview.GetZDO()) : "");
+			if (farmer != null && (TestLog.On || Player.m_debugMode))
+			{
+				Plugin.Log.LogInfo("Escort: " + TestLog.Name(humanoid, "F1") + ", on watch at " + post + ", goes out with " + TestLog.Name(farmer, "F1") + ", " + Utils.DistanceXZ(farmer.transform.position, transform.position).ToString("F0") + "m off");
+			}
+		}
+
+		/// <summary>
+		/// Works out why a gate guard stopped going out with a Farmer working late (see NoteEscort)
+		/// </summary>
+		/// <param name="onWatch">Whether the guard is still on watch</param>
+		/// <param name="gone">Whether the Farmer died or is no longer loaded</param>
+		/// <param name="late">Whether the Farmer still works late</param>
+		/// <param name="night">Whether it's still night</param>
+		/// <param name="inside">Whether the Farmer is inside the walls</param>
+		/// <returns>Why, for the log and the count</returns>
+		internal static string EscortEndWhy(bool onWatch, bool gone, bool late, bool night, bool inside)
+		{
+			if (!onWatch)
+			{
+				return("its watch ended");
+			}
+			if (gone)
+			{
+				return("the Farmer died or unloaded");
+			}
+			if (!late)
+			{
+				return("the Farmer stopped working late");
+			}
+			if (!night)
+			{
+				return("day came");
+			}
+			if (inside)
+			{
+				return("the Farmer came back in");
+			}
+			return("the Farmer is another guard's now");
+		}
+
+		/// <summary>
 		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
 		/// its own gate, one guard to a Farmer, so with one Farmer out the gate's first guard
 		/// goes and the other stays on watch at the gate

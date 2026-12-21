@@ -150,5 +150,27 @@ namespace VikingVillages.Tests
 			Assert.True(CityLateWork.NearAny(new Vector3(20f, 0f, 0f), farmers, CityLateWork.GuardFightReach));
 			Assert.False(CityLateWork.NearAny(Vector3.zero, new List<Vector3>(), CityLateWork.GuardFightReach));
 		}
+
+		/// <summary>
+		/// Checks that a gate guard's escort ending is put down to the first reason that holds - its watch, the Farmer
+		/// gone, done working late, the day, the Farmer back in - and otherwise to the Farmer being another guard's
+		/// </summary>
+		/// <param name="onWatch">Whether the guard is still on watch</param>
+		/// <param name="gone">Whether the Farmer is gone</param>
+		/// <param name="late">Whether the Farmer still works late</param>
+		/// <param name="night">Whether it's still night</param>
+		/// <param name="inside">Whether the Farmer is inside the walls</param>
+		/// <param name="expected">The reason</param>
+		[Theory]
+		[InlineData(false, true, false, false, true, "its watch ended")]
+		[InlineData(true, true, false, false, true, "the Farmer died or unloaded")]
+		[InlineData(true, false, false, false, true, "the Farmer stopped working late")]
+		[InlineData(true, false, true, false, true, "day came")]
+		[InlineData(true, false, true, true, true, "the Farmer came back in")]
+		[InlineData(true, false, true, true, false, "the Farmer is another guard's now")]
+		public void NamesWhyAnEscortEnded(bool onWatch, bool gone, bool late, bool night, bool inside, string expected)
+		{
+			Assert.Equal(expected, VillageLife.EscortEndWhy(onWatch, gone, late, night, inside));
+		}
 	}
 }

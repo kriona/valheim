@@ -328,12 +328,14 @@ namespace VikingVillages
 		{
 			if (CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role))
 			{
+				NoteEscort(null, false, "");
 				return(null);
 			}
 			watchEndedAt = -1f;
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			// At night, a gate guard goes out with each Farmer working late outside the walls
 			Character farmer = ((plan != null) ? LateFarmerFor(plan, role) : null);
+			NoteEscort(farmer, true, role.Kind + " " + role.Index);
 			if (farmer != null)
 			{
 				return(new EscortJob(this, farmer, role.Index % 2));
