@@ -1091,7 +1091,7 @@ namespace VikingVillages
 				return(false);
 			}
 			ZDOID id = view.GetZDO().m_uid;
-			if (Avoided(id) || (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null))
+			if (Avoided(id) || HeldByOther(id))
 			{
 				return(false);
 			}
@@ -1717,7 +1717,7 @@ namespace VikingVillages
 				if (harvest != null)
 				{
 					harvestId = harvest.m_nview.GetZDO().m_uid;
-					life.ClaimWork(harvestId);
+					Claim(harvestId);
 					actAt = -1f;
 					return(true);
 				}
@@ -1784,13 +1784,13 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (!life.ClaimWork(key))
+					if (!Claim(key))
 					{
 						continue;
 					}
 					if (planting != null)
 					{
-						life.ReleaseWork(plantingKey);
+						Release(plantingKey);
 					}
 					planting = spot;
 					plantingKey = key;
@@ -1832,7 +1832,7 @@ namespace VikingVillages
 					KeyValuePair<FarmPlots.Spot, float> entry = replants[nearest];
 					replants.RemoveAt(nearest);
 					Vector3Int key = SpotKey(entry.Key);
-					if (!life.ClaimWork(key))
+					if (!Claim(key))
 					{
 						continue;
 					}
@@ -1934,7 +1934,7 @@ namespace VikingVillages
 						continue;
 					}
 					Vector3Int spotKey = SpotKey(spot);
-					if (life.ClaimedByOther(spotKey))
+					if (life.HeldByOther(spotKey))
 					{
 						claimed++;
 						continue;
@@ -2301,7 +2301,7 @@ namespace VikingVillages
 			{
 				if (harvestId != ZDOID.None)
 				{
-					life.ReleaseWork(harvestId);
+					Release(harvestId);
 					harvestId = ZDOID.None;
 				}
 				harvest = null;
@@ -2555,7 +2555,7 @@ namespace VikingVillages
 			{
 				if (planting != null)
 				{
-					life.ReleaseWork(plantingKey);
+					Release(plantingKey);
 					Vector3Int key = plantingKey;
 					FieldLook look = LookAtFields(life.village);
 					look.Empty.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);

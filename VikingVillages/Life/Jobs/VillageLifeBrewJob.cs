@@ -32,13 +32,13 @@ namespace VikingVillages
 				return(null);
 			}
 			List<Fermenter> fermenters = CityBrewing.Fermenters(village);
-			Fermenter ready = Nearest(fermenters.FindAll((Fermenter fermenter) => CityBrewing.Ready(fermenter) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
+			Fermenter ready = Nearest(fermenters.FindAll((Fermenter fermenter) => CityBrewing.Ready(fermenter) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !HeldByOther(fermenter.m_nview.GetZDO().m_uid)));
 			if (ready != null && ClaimWork(ready.m_nview.GetZDO().m_uid))
 			{
 				return(new BrewJob(this, ready, null, null));
 			}
 			int day = EnvMan.instance.GetDay();
-			Fermenter empty = Nearest(fermenters.FindAll((Fermenter fermenter) => fermenter.GetContent() == 0 && CityBrewing.SetsOn(fermenter.m_nview.GetZDO().GetInt(CityBrewing.DaysKey), day) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
+			Fermenter empty = Nearest(fermenters.FindAll((Fermenter fermenter) => fermenter.GetContent() == 0 && CityBrewing.SetsOn(fermenter.m_nview.GetZDO().GetInt(CityBrewing.DaysKey), day) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !HeldByOther(fermenter.m_nview.GetZDO().m_uid)));
 			if (empty == null)
 			{
 				return(null);
@@ -427,14 +427,6 @@ namespace VikingVillages
 				life.moveFailed = false;
 				life.Avoid(view);
 				return(true);
-			}
-
-			/// <summary>
-			/// Lets go of the fermenter it claimed
-			/// </summary>
-			public override void End()
-			{
-				life.ReleaseWork();
 			}
 		}
 	}

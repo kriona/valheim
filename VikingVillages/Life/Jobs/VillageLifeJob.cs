@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -15,13 +16,60 @@ namespace VikingVillages
 			protected readonly VillageLife life;
 
 			/// <summary>
-			/// Makes the job for a viking
+			/// The work claimed for the job (see ClaimWork), let go of as it ends
+			/// </summary>
+			internal readonly List<object> claims = new List<object>();
+
+			/// <summary>
+			/// The job the job's claims are held for - the job itself, or the job being carried on as it was made, like a
+			/// meal made partway through a round of cooking
+			/// </summary>
+			private readonly Job claimsFor;
+
+			/// <summary>
+			/// Makes the job for a viking, taking on what its look for work claimed for it, or when it's made while another
+			/// job is being carried on, holding its claims for that job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			protected Job(VillageLife owner)
 			{
 				life = owner;
 				StartedAt = Time.time;
+				claimsFor = ((owner.tickingJob && owner.job != null) ? owner.job : this);
+				if (claimsFor == this)
+				{
+					owner.TakePendingClaims(this);
+				}
+			}
+
+			/// <summary>
+			/// Claims a piece of work for the job (see ClaimWork)
+			/// </summary>
+			/// <param name="key">What's claimed</param>
+			/// <returns>False when another viking has claimed it</returns>
+			protected bool Claim(object key)
+			{
+				return(life.ClaimFor(key, claimsFor));
+			}
+
+			/// <summary>
+			/// Lets go of a piece of work claimed for the job
+			/// </summary>
+			/// <param name="key">What's claimed</param>
+			protected void Release(object key)
+			{
+				life.ReleaseFor(key, claimsFor);
+			}
+
+			/// <summary>
+			/// Lets go of every piece of work claimed for the job, as it ends or is passed over
+			/// </summary>
+			internal void ReleaseClaims()
+			{
+				foreach (object key in claims.ToArray())
+				{
+					life.ReleaseFor(key, this);
+				}
 			}
 
 			/// <summary>

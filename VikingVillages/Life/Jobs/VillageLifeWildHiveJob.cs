@@ -50,7 +50,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = hive.m_nview.GetZDO().m_uid;
-				if (Avoided(id) || ClaimedByOther(id) || !WildHives.InSight(eye, hive))
+				if (Avoided(id) || HeldByOther(id) || !WildHives.InSight(eye, hive))
 				{
 					continue;
 				}
@@ -108,9 +108,9 @@ namespace VikingVillages
 			{
 				return("it gave up on it lately");
 			}
-			if (ClaimedByOther(id))
+			if (HeldByOther(id))
 			{
-				return(TestLog.Name(workClaims[id].humanoid) + " is after it");
+				return(TestLog.Name(ClaimHolder(id).humanoid) + " is after it");
 			}
 			if (!WildHives.InSight(eye, hive))
 			{
@@ -338,7 +338,7 @@ namespace VikingVillages
 			public override void End()
 			{
 				life.aimingBow = false;
-				life.ReleaseWork(id);
+				Release(id);
 			}
 		}
 	}

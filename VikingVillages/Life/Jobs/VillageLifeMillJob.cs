@@ -261,7 +261,7 @@ namespace VikingVillages
 			int lying = 0;
 			foreach (ItemDrop drop in LoadedDrops())
 			{
-				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && drop.m_itemData.m_dropPrefab.name == made && Vector3.Distance(drop.transform.position, output) <= MadePickRadius && !ClaimedByOther(drop.m_nview.GetZDO().m_uid))
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && drop.m_itemData.m_dropPrefab.name == made && Vector3.Distance(drop.transform.position, output) <= MadePickRadius && !HeldByOther(drop.m_nview.GetZDO().m_uid))
 				{
 					lying += drop.m_itemData.m_stack;
 				}

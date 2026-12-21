@@ -253,7 +253,7 @@ namespace VikingVillages
 				{
 					run.Release();
 				}
-				life.ReleaseWork(ChestBuildKey(life.village));
+				Release(ChestBuildKey(life.village));
 				if (needs.Count > 0)
 				{
 					life.ReturnCraft();

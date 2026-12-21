@@ -957,11 +957,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the viking's work claims, and gives back the city's Deliver orders it still holds
+			/// Gives back the city's Deliver orders it still holds
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork();
 				foreach (string item in held)
 				{
 					life.GiveBackOrder(CityWorkOrders.Kind.Deliver, item);

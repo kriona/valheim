@@ -503,7 +503,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork(CartBuildKey(life.village));
+				Release(CartBuildKey(life.village));
 			}
 		}
 
@@ -604,7 +604,7 @@ namespace VikingVillages
 			public override void End()
 			{
 				pull.Release();
-				life.ReleaseWork(id);
+				Release(id);
 			}
 		}
 
@@ -714,7 +714,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork(id);
+				Release(id);
 			}
 		}
 
@@ -783,7 +783,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork(id);
+				Release(id);
 			}
 		}
 	}

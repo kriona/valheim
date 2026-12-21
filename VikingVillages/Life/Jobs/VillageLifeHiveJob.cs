@@ -363,8 +363,9 @@ namespace VikingVillages
 				{
 					why = "left alone after it couldn't get to it or take it";
 				}
-				else if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				else if (HeldByOther(id))
 				{
+					VillageLife holder = ClaimHolder(id);
 					why = "claimed by " + TestLog.Name(holder.humanoid) + " (" + holder.LogJobName() + ")";
 				}
 				else
@@ -884,7 +885,7 @@ namespace VikingVillages
 						return(true);
 					}
 					hiveId = hive.m_nview.GetZDO().m_uid;
-					life.ClaimWork(hiveId);
+					Claim(hiveId);
 					life.UpdateOuting(Outing());
 					takeAt = -1f;
 					return(false);
@@ -935,7 +936,7 @@ namespace VikingVillages
 			{
 				if (hiveId != ZDOID.None)
 				{
-					life.ReleaseWork(hiveId);
+					Release(hiveId);
 					hiveId = ZDOID.None;
 				}
 			}

@@ -173,7 +173,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				if (HeldByOther(id))
 				{
 					continue;
 				}
@@ -448,7 +448,7 @@ namespace VikingVillages
 					{
 						found = true;
 						targetId = hive.m_nview.GetZDO().m_uid;
-						life.ClaimWork(targetId);
+						Claim(targetId);
 						pickAt = -1f;
 						return(false);
 					}
@@ -460,7 +460,7 @@ namespace VikingVillages
 					found = true;
 					reach = ReachFromStand(Utils.DistanceXZ(stand, target.transform.position));
 					targetId = target.m_nview.GetZDO().m_uid;
-					life.ClaimWork(targetId);
+					Claim(targetId);
 					life.UpdateOuting(Outing());
 					pickAt = -1f;
 				}
@@ -549,7 +549,7 @@ namespace VikingVillages
 			{
 				if (targetId != ZDOID.None)
 				{
-					life.ReleaseWork(targetId);
+					Release(targetId);
 					targetId = ZDOID.None;
 				}
 			}

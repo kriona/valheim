@@ -185,7 +185,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork(pieceId);
+				Release(pieceId);
 			}
 		}
 	}

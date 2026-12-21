@@ -57,7 +57,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork(id);
+				Release(id);
 			}
 		}
 	}

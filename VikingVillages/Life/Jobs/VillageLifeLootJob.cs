@@ -328,7 +328,7 @@ namespace VikingVillages
 			private void PickNext()
 			{
 				ZNetView next = life.FindLoot(out Vector3 stand, life.PutsAnywhere());
-				if (next == null || Utils.DistanceXZ(next.transform.position, life.transform.position) > LootBatchReach || !life.ClaimWork(next.GetZDO().m_uid))
+				if (next == null || Utils.DistanceXZ(next.transform.position, life.transform.position) > LootBatchReach || !Claim(next.GetZDO().m_uid))
 				{
 					return;
 				}
@@ -738,7 +738,7 @@ namespace VikingVillages
 			{
 				if (lootId != ZDOID.None)
 				{
-					life.ReleaseWork(lootId);
+					Release(lootId);
 					lootId = ZDOID.None;
 				}
 			}

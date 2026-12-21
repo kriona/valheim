@@ -64,7 +64,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				if (HeldByOther(id))
 				{
 					continue;
 				}
@@ -138,7 +138,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				if (HeldByOther(id))
 				{
 					continue;
 				}
@@ -293,7 +293,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null) || InCluster(view.transform.position, gathering))
+				if (Avoided(id) || HeldByOther(id) || InCluster(view.transform.position, gathering))
 				{
 					continue;
 				}
@@ -394,7 +394,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				if (HeldByOther(id))
 				{
 					continue;
 				}
@@ -452,8 +452,9 @@ namespace VikingVillages
 		{
 			List<Vector3> spots = new List<Vector3>();
 			HashSet<VillageLife> seen = new HashSet<VillageLife>();
-			foreach (VillageLife holder in workClaims.Values)
+			foreach (object key in workClaims.Keys)
 			{
+				VillageLife holder = ClaimHolder(key);
 				if (holder == null || holder == this || !seen.Add(holder))
 				{
 					continue;
@@ -947,7 +948,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (CarryRoom(drop.m_itemData, CarryLoot) > 0 && !Avoided(id) && !ClaimedByOther(id))
+				if (CarryRoom(drop.m_itemData, CarryLoot) > 0 && !Avoided(id) && !HeldByOther(id))
 				{
 					found.Add(view);
 				}

@@ -53,7 +53,7 @@ namespace VikingVillages
 			}
 			if (village.FireMissing(out PieceRecord record))
 			{
-				if (!HasHammer() || Warded(record.Position) || !WorkFree(RecordKey(record)) || !HasRebuildNeeds(record))
+				if (!HasHammer() || Warded(record.Position) || HeldByOther(RecordKey(record)) || !HasRebuildNeeds(record))
 				{
 					return(null);
 				}
@@ -71,16 +71,6 @@ namespace VikingVillages
 			}
 			Interrupt("the village's fire has burnt out");
 			return(ClaimObject(fire.GetComponent<ZNetView>()) ? new FuelJob(this, fire) : null);
-		}
-
-		/// <summary>
-		/// Checks whether no other viking working on it holds a piece or branch, without claiming it (see ClaimWork)
-		/// </summary>
-		/// <param name="key">The piece's or branch's ZDO, or where a missing piece stood</param>
-		/// <returns>True when it's free</returns>
-		private bool WorkFree(object key)
-		{
-			return(!(workClaims.TryGetValue(key, out VillageLife holder) && holder != null && holder != this && holder.job != null));
 		}
 	}
 }

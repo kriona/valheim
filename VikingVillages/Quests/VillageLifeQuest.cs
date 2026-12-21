@@ -1525,7 +1525,7 @@ namespace VikingVillages
 				if (cartPull == null)
 				{
 					VillageCarts.Status status = VillageCarts.Of(life.village);
-					if (status.State != CartRules.CartState.Home || status.Cart == null || !life.ClaimWork(status.Id))
+					if (status.State != CartRules.CartState.Home || status.Cart == null || !Claim(status.Id))
 					{
 						wantsCart = false;
 						return(false);
@@ -1566,7 +1566,7 @@ namespace VikingVillages
 				life.questCart = null;
 				if (!cartId.IsNone())
 				{
-					life.ReleaseWork(cartId);
+					Release(cartId);
 				}
 			}
 

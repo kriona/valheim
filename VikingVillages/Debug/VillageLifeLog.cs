@@ -1888,7 +1888,8 @@ namespace VikingVillages
 				reason = "unreachable";
 				return(avoiding + " of " + lives.Count + " vikings gave up on reaching it");
 			}
-			if (workClaims.TryGetValue(id, out VillageLife holder) && holder != null && holder.job != null)
+			VillageLife holder = ClaimHolder(id);
+			if (holder != null)
 			{
 				reason = "claimed but not taken";
 				return(holder.LogName() + " has claimed it - " + holder.LogDoing());

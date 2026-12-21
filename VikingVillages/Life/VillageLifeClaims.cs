@@ -125,51 +125,193 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Claims a piece or branch for the viking among those this client's vikings work on
+		/// A claim on a piece of work (see ClaimWork) - the viking holding it, and the job it holds it for, or null while
+		/// it waits in the viking's pending claims for the job its look picks
 		/// </summary>
-		/// <param name="key">The piece's or branch's ZDO, or where a missing piece stood</param>
+		private sealed class WorkClaim
+		{
+			public VillageLife Life;
+			public Job Job;
+		}
+
+		/// <summary>
+		/// What this client's vikings have claimed to work on, by the piece's or branch's ZDO, where a missing piece
+		/// stood or another key of the work's own, so two vikings don't work on the same one
+		/// </summary>
+		private static readonly Dictionary<object, WorkClaim> workClaims = new Dictionary<object, WorkClaim>();
+
+		/// <summary>
+		/// The claims the viking's look for work made this frame, for the job the look picks to take on as it's made
+		/// (see Job), and the frame they were made in - a claim no job took on counts only until the frame ends
+		/// </summary>
+		private readonly List<object> pendingClaims = new List<object>();
+		private int pendingFrame = -1;
+
+		/// <summary>
+		/// Checks whether a work claim counts - one held for a job while that job is the viking's, and one still pending
+		/// while the look that made it goes on
+		/// </summary>
+		/// <param name="claimJob">The job the claim is held for, or null while it's pending</param>
+		/// <param name="currentJob">The holder's job now, or null</param>
+		/// <param name="pendingNow">Whether it's among the holder's pending claims of this frame</param>
+		/// <returns>True when it does</returns>
+		internal static bool ClaimCounts(object claimJob, object currentJob, bool pendingNow)
+		{
+			return((claimJob != null) ? claimJob == currentJob : pendingNow);
+		}
+
+		/// <summary>
+		/// Gets the viking whose claim on a piece of work counts (see ClaimCounts)
+		/// </summary>
+		/// <param name="key">What's claimed</param>
+		/// <returns>The viking, or null when no claim on it counts</returns>
+		private static VillageLife ClaimHolder(object key)
+		{
+			if (!workClaims.TryGetValue(key, out WorkClaim claim) || claim.Life == null)
+			{
+				return(null);
+			}
+			VillageLife holder = claim.Life;
+			bool pendingNow = (holder.pendingFrame == Time.frameCount && holder.pendingClaims.Contains(key));
+			return(ClaimCounts(claim.Job, holder.job, pendingNow) ? holder : null);
+		}
+
+		/// <summary>
+		/// Checks whether another viking holds a claim the viking would need (see ClaimWork)
+		/// </summary>
+		/// <param name="key">What's claimed</param>
+		/// <returns>True when another holds it</returns>
+		private bool HeldByOther(object key)
+		{
+			VillageLife holder = ClaimHolder(key);
+			return(holder != null && holder != this);
+		}
+
+		/// <summary>
+		/// Claims a piece of work for the viking among those this client's vikings work on. While a job is being carried
+		/// on, like a wood run partway through fueling a fire, the claim is held for that job. Otherwise it waits in the
+		/// viking's pending claims for the job its look for work picks, which takes it on as it's made
+		/// </summary>
+		/// <param name="key">What's claimed</param>
 		/// <returns>False when another viking has claimed it</returns>
 		private bool ClaimWork(object key)
 		{
-			if (workClaims.TryGetValue(key, out VillageLife holder) && holder != null && holder != this && holder.job != null)
+			if (tickingJob && job != null)
+			{
+				return(ClaimFor(key, job));
+			}
+			if (HeldByOther(key))
 			{
 				return(false);
 			}
-			workClaims[key] = this;
+			StartPendingClaims();
+			if (!pendingClaims.Contains(key))
+			{
+				pendingClaims.Add(key);
+			}
+			workClaims[key] = new WorkClaim { Life = this };
 			return(true);
 		}
 
 		/// <summary>
-		/// Checks whether another viking at work holds a claim the viking would need (see ClaimWork)
+		/// Claims a piece of work for one of the viking's jobs, adding it to the job's claims
 		/// </summary>
 		/// <param name="key">What's claimed</param>
-		/// <returns>True when another holds it</returns>
-		private bool ClaimedByOther(object key)
+		/// <param name="holder">The job it's held for</param>
+		/// <returns>False when another viking has claimed it</returns>
+		private bool ClaimFor(object key, Job holder)
 		{
-			return(workClaims.TryGetValue(key, out VillageLife holder) && holder != null && holder != this && holder.job != null);
+			if (HeldByOther(key))
+			{
+				return(false);
+			}
+			pendingClaims.Remove(key);
+			workClaims[key] = new WorkClaim { Life = this, Job = holder };
+			if (!holder.claims.Contains(key))
+			{
+				holder.claims.Add(key);
+			}
+			return(true);
 		}
 
 		/// <summary>
-		/// Lets go of a piece or branch the viking claimed
+		/// Starts the frame's pending claims, letting go of those an earlier frame's look made that no job took on
 		/// </summary>
-		/// <param name="key">The piece's or branch's ZDO, or where a missing piece stood</param>
+		private void StartPendingClaims()
+		{
+			if (pendingFrame == Time.frameCount)
+			{
+				return;
+			}
+			foreach (object key in pendingClaims)
+			{
+				if (workClaims.TryGetValue(key, out WorkClaim claim) && claim.Life == this && claim.Job == null)
+				{
+					workClaims.Remove(key);
+				}
+			}
+			pendingClaims.Clear();
+			pendingFrame = Time.frameCount;
+		}
+
+		/// <summary>
+		/// Hands the claims of this frame's look for work to the job being made for it
+		/// </summary>
+		/// <param name="holder">The job</param>
+		private void TakePendingClaims(Job holder)
+		{
+			StartPendingClaims();
+			foreach (object key in pendingClaims)
+			{
+				if (workClaims.TryGetValue(key, out WorkClaim claim) && claim.Life == this && claim.Job == null)
+				{
+					claim.Job = holder;
+					holder.claims.Add(key);
+				}
+			}
+			pendingClaims.Clear();
+		}
+
+		/// <summary>
+		/// Lets go of a piece of work the viking claimed, pending or held for the job being carried on (see ClaimWork)
+		/// </summary>
+		/// <param name="key">What's claimed</param>
 		private void ReleaseWork(object key)
 		{
-			if (workClaims.TryGetValue(key, out VillageLife holder) && holder == this)
+			if (workClaims.TryGetValue(key, out WorkClaim claim) && claim.Life == this && (claim.Job == null || claim.Job == job))
+			{
+				workClaims.Remove(key);
+				if (claim.Job != null)
+				{
+					claim.Job.claims.Remove(key);
+				}
+			}
+			pendingClaims.Remove(key);
+		}
+
+		/// <summary>
+		/// Lets go of a piece of work held for one of the viking's jobs
+		/// </summary>
+		/// <param name="key">What's claimed</param>
+		/// <param name="holder">The job it's held for</param>
+		private void ReleaseFor(object key, Job holder)
+		{
+			if (workClaims.TryGetValue(key, out WorkClaim claim) && claim.Life == this && claim.Job == holder)
 			{
 				workClaims.Remove(key);
 			}
+			holder.claims.Remove(key);
 		}
 
 		/// <summary>
-		/// Lets go of everything the viking claimed among the pieces and branches
+		/// Lets go of everything the viking claimed, as it unloads
 		/// </summary>
 		private void ReleaseWork()
 		{
 			List<object> held = new List<object>();
-			foreach (KeyValuePair<object, VillageLife> claim in workClaims)
+			foreach (KeyValuePair<object, WorkClaim> claim in workClaims)
 			{
-				if (claim.Value == this || claim.Value == null)
+				if (claim.Value.Life == this || claim.Value.Life == null)
 				{
 					held.Add(claim.Key);
 				}
@@ -178,6 +320,7 @@ namespace VikingVillages
 			{
 				workClaims.Remove(key);
 			}
+			pendingClaims.Clear();
 		}
 
 		/// <summary>

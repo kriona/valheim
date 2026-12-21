@@ -115,7 +115,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
 			{
 				string role = CityChests.RoleNameOf(source.Key);
-				if (ClaimedByOther(source.Key.m_nview.GetZDO().m_uid))
+				if (HeldByOther(source.Key.m_nview.GetZDO().m_uid))
 				{
 					continue;
 				}
@@ -164,7 +164,7 @@ namespace VikingVillages
 			{
 				int held = CityChests.Held(shop.Key, "Wood");
 				int shortBy = CityChests.WoodShort(shop.Value, held, out bool urgent);
-				if (shortBy > 0 && (urgent || !urgentOnly) && held < emptiestHeld && !ClaimedByOther(shop.Key.m_nview.GetZDO().m_uid))
+				if (shortBy > 0 && (urgent || !urgentOnly) && held < emptiestHeld && !HeldByOther(shop.Key.m_nview.GetZDO().m_uid))
 				{
 					emptiest = shop.Key;
 					emptiestHeld = held;
@@ -445,12 +445,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the chest it claimed for sorting or a shop's wood, and for a fetch or stocking run gives back the
-			/// city's order it claimed
+			/// For a fetch or stocking run, gives back the city's order it claimed
 			/// </summary>
 			public override void End()
 			{
-				life.ReleaseWork();
 				if (run == ChestRun.Fetch || run == ChestRun.Stock)
 				{
 					life.GiveBackOrder((run == ChestRun.Fetch) ? CityWorkOrders.Kind.Fetch : CityWorkOrders.Kind.Stock, prefab);

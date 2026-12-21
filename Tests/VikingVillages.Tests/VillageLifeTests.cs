@@ -1059,6 +1059,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a work claim counts only while the job it's held for is its holder's, and a pending one only
+		/// while the look that made it goes on
+		/// </summary>
+		[Fact]
+		public void WorkClaimsLastAsLongAsTheirJob()
+		{
+			object repair = new object();
+			object stroll = new object();
+			Assert.True(VillageLife.ClaimCounts(repair, repair, false));
+			Assert.False(VillageLife.ClaimCounts(repair, stroll, false));
+			Assert.False(VillageLife.ClaimCounts(repair, null, true));
+			Assert.True(VillageLife.ClaimCounts(null, stroll, true));
+			Assert.False(VillageLife.ClaimCounts(null, stroll, false));
+		}
+
+		/// <summary>
 		/// Checks that vikings spread out on either side of a line in turn, a step farther for each pair
 		/// </summary>
 		/// <param name="i">Which of them it is</param>

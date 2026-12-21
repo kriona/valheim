@@ -231,7 +231,7 @@ namespace VikingVillages
 				return(found);
 			}
 			found.End();
-			ReleaseWork();
+			found.ReleaseClaims();
 			return(null);
 		}
 

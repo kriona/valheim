@@ -550,7 +550,7 @@ namespace VikingVillages
 						continue;
 					}
 					ZDOID id = view.GetZDO().m_uid;
-					if (life.Avoided(id) || life.ClaimedByOther(id))
+					if (life.Avoided(id) || life.HeldByOther(id))
 					{
 						continue;
 					}

@@ -187,7 +187,7 @@ namespace VikingVillages
 				{
 					avoided++;
 				}
-				else if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				else if (HeldByOther(id))
 				{
 					claimed++;
 				}

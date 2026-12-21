@@ -16,7 +16,7 @@ Coordinating them has taken a rule for each pair of jobs that meet:
 - The forage room and the Merchant's buying leaving out the households' chests
 - Work claims, so two Vikings don't take the same work
 
-Work claims are kept only among the Vikings one game runs (`ClaimWork`, `Life\VillageLifeClaims.cs`). With two players in a city, two Vikings run by different games can take the same work. The deliveries, the farm fetches and the Bakery's lox meat go by the claims on their orders instead (see [Taking an Order](#taking-an-order)), which hold across every game, so a chest someone else claimed for other work doesn't hold them up.
+Work claims are kept only among the Vikings one game runs (`ClaimWork`, `Life\VillageLifeClaims.cs`). With two players in a city, two Vikings run by different games can take the same work. A work claim lasts only while the job it was made for runs. The deliveries, the farm fetches and the Bakery's lox meat go by the claims on their orders instead (see [Taking an Order](#taking-an-order)), which hold across every game, so a chest someone else claimed for other work doesn't hold them up.
 
 Each Viking's priorities also follow from its own job order. The city can't say "food is low, so the kitchens' work comes first" in one place.
 

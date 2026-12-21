@@ -210,7 +210,7 @@ namespace VikingVillages
 				{
 					run.Release();
 				}
-				life.ReleaseWork(RecordKey(record));
+				Release(RecordKey(record));
 				if (needs.Count > 0)
 				{
 					life.ReturnCraft();

@@ -776,7 +776,7 @@ namespace VikingVillages
 				birdFlyingSince = -1f;
 				shots = 0;
 				nextShot = 0f;
-				life.ClaimWork(birdId);
+				Claim(birdId);
 				life.UpdateOuting(Outing());
 			}
 
@@ -886,7 +886,7 @@ namespace VikingVillages
 			{
 				if (birdId != ZDOID.None)
 				{
-					life.ReleaseWork(birdId);
+					Release(birdId);
 					birdId = ZDOID.None;
 				}
 				bird = null;
@@ -947,7 +947,7 @@ namespace VikingVillages
 					if (drop != null)
 					{
 						dropId = drop.GetZDO().m_uid;
-						life.ClaimWork(dropId);
+						Claim(dropId);
 					}
 				}
 				if (drop != null)
@@ -1041,7 +1041,7 @@ namespace VikingVillages
 			{
 				if (dropId != ZDOID.None)
 				{
-					life.ReleaseWork(dropId);
+					Release(dropId);
 					heldDrops.Remove(dropId);
 					dropId = ZDOID.None;
 				}
@@ -1055,7 +1055,7 @@ namespace VikingVillages
 			{
 				foreach (ZDOID id in heldDrops)
 				{
-					life.ReleaseWork(id);
+					Release(id);
 				}
 				heldDrops.Clear();
 			}

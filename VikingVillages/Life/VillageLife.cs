@@ -1610,12 +1610,6 @@ namespace VikingVillages
 		/// </summary>
 		public static readonly HashSet<VillageLife> All = new HashSet<VillageLife>();
 
-		/// <summary>
-		/// What each viking working on a piece or a branch has claimed, by the piece's ZDO or where a missing piece
-		/// stood, so two vikings this client owns don't work on the same one
-		/// </summary>
-		private static readonly Dictionary<object, VillageLife> workClaims = new Dictionary<object, VillageLife>();
-
 		private Humanoid humanoid;
 		private ZNetView nview;
 		private MonsterAI ai;
@@ -3757,7 +3751,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends the viking's job
+		/// Ends the viking's job, letting go of the work it claimed (see ClaimWork)
 		/// </summary>
 		/// <param name="done">Whether the job finished, rather than being interrupted, for the test log</param>
 		private void StopJob(bool done = false)
@@ -3768,6 +3762,7 @@ namespace VikingVillages
 			{
 				LogJobStopped(ending, done);
 				ending.End();
+				ending.ReleaseClaims();
 			}
 			Detach();
 			HoldHammer(false);
