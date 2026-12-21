@@ -260,6 +260,12 @@ namespace VikingVillages
 			public Village Barracks;
 
 			/// <summary>
+			/// For a barracks' door, how its rooms were last written to the log as worked out (see LogBarracksSides), or
+			/// null before they were
+			/// </summary>
+			public string BarracksSides;
+
+			/// <summary>
 			/// Whether the door is a pen's gate - one side of it inside a pen or a city's field as the farm was laid out,
 			/// or else fenced in and open to the sky (see DoorGeometry.PenSides), which counts as a room, so the vikings go
 			/// through the gate rather than jumping the fence
@@ -4743,7 +4749,8 @@ namespace VikingVillages
 		/// While the door stands open it keeps the rooms found the last time it was shut, or goes by its scores until
 		/// it's been shut. The way to the open ground first making the rooms other than the scores do is written to the
 		/// log and counted, and so is a door going back to its scores once it's shut again, with how each side reached the
-		/// open ground then (see OpenWayNote)
+		/// open ground then (see OpenWayNote). A barracks' door's rooms are written to the log however they were worked
+		/// out, whenever that changes (see LogBarracksSides)
 		/// </summary>
 		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
 		private static void FindRoomSides(DoorInfo info)
@@ -4755,9 +4762,11 @@ namespace VikingVillages
 				{
 					info.FrontRoom = info.ShutFrontRoom;
 					info.BackRoom = info.ShutBackRoom;
+					LogBarracksSides(info, "open, as found shut", "open, keeping the rooms found the last time it was shut");
 					return;
 				}
 				DoorGeometry.RoomSides(info.FrontScore, info.BackScore, false, false, out info.FrontRoom, out info.BackRoom);
+				LogBarracksSides(info, "open, by its walls' scores", "open and not seen shut yet, so by its walls' scores");
 				return;
 			}
 			Village village = Village.Find(info.Floor);
@@ -4790,6 +4799,39 @@ namespace VikingVillages
 			info.SidesFoundShut = true;
 			info.ShutFrontRoom = info.FrontRoom;
 			info.ShutBackRoom = info.BackRoom;
+			if (info.Barracks != null && (TestLog.On || Player.m_debugMode))
+			{
+				LogBarracksSides(info, "shut, by the way to the open ground", "shut, the side it faces reaching the open ground by " + OpenWayNote(frontOpen, frontThrough, frontLong) + " and the side behind it by " + OpenWayNote(backOpen, backThrough, backLong));
+			}
+		}
+
+		/// <summary>
+		/// Writes to the log how a city barracks' door's rooms were worked out (see FindRoomSides) - which sides are rooms,
+		/// whether it stood open or shut, and with it shut how each side reached the open ground (see OpenWayNote) - so
+		/// the log shows whether a porch in front of a barracks' front door is taken for its room because the door stands
+		/// open all day (see KeptOpen) or because a long search took the hall behind it to be out in the open (see
+		/// ReachesOpenGround). Written once for each door and again whenever it changes, in a test run or debug mode, and
+		/// counted
+		/// </summary>
+		/// <param name="info">The door, with its rooms just worked out</param>
+		/// <param name="kind">How they were worked out, for the totals, like "open, by its walls' scores"</param>
+		/// <param name="how">How they were worked out, for the log, like "shut, the side it faces reaching the open
+		/// ground by a whole path and the side behind it by no way"</param>
+		private static void LogBarracksSides(DoorInfo info, string kind, string how)
+		{
+			if (info.Barracks == null || (!TestLog.On && !Player.m_debugMode))
+			{
+				return;
+			}
+			string sides = DoorGeometry.NotOuterWhy(info.FrontRoom, info.BackRoom, false, false) ?? ("its room " + (info.FrontRoom ? "in front" : "behind"));
+			string note = sides + " - " + how + ", where its walls' scores are " + info.FrontScore + " in front and " + info.BackScore + " behind";
+			if (note == info.BarracksSides)
+			{
+				return;
+			}
+			info.BarracksSides = note;
+			TestLog.Count("Barracks door sides worked out, by how", kind);
+			Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " in a city's barracks, facing " + Coords.Of(DoorGeometry.SidePoint(info, 1), "F1") + " and with " + Coords.Of(DoorGeometry.SidePoint(info, -1), "F1") + " behind it, has " + note);
 		}
 
 		/// <summary>
