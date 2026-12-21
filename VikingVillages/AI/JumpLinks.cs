@@ -24,7 +24,9 @@ namespace VikingVillages
 	/// The game builds a tile again every few seconds while creatures find paths across it, mostly the same as before.
 	/// A look through a tile notes the hash of the sources it was built from (see NavmeshSources), and a tile built
 	/// again is only looked through again once it's built from other sources, or RelookAfter after its last look, for
-	/// what changes its jumps without changing its navmesh, like a field marked out
+	/// what changes its jumps without changing its navmesh, like a field marked out. A tile no viking is near any more
+	/// loses its links but keeps its jumps until then, and has them laid again without a look when a viking comes back
+	/// near it while it's built from the same sources
 	/// </remarks>
 	internal static class JumpLinks
 	{
@@ -153,6 +155,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The jumps a tile had as it dropped out of the links (see Drop), when they were found and the hash of the
+		/// sources the tile was built from then
+		/// </summary>
+		private class Dropped
+		{
+			public float LinkedAt;
+			public NavmeshSources.Hashes Sources;
+			public List<Link> Links;
+		}
+
+		/// <summary>
+		/// How many dropped tiles' jumps are kept at most - the oldest found go first
+		/// </summary>
+		internal const int DroppedMax = 256;
+
+		/// <summary>
 		/// A look through a tile in progress - the tile, when the game built it, the hash of the sources it was built
 		/// from and whether they were noted, why it's looked through, the spot looked down at next, the edges looked
 		/// across so far and the jumps found
@@ -179,6 +197,12 @@ namespace VikingVillages
 		private static readonly Queue<Vector3Int> due = new Queue<Vector3Int>();
 		private static readonly Dictionary<Vector3Int, TileState> waiting = new Dictionary<Vector3Int, TileState>();
 		private static Look current;
+
+		/// <summary>
+		/// The jumps of tiles that dropped out of the links, by the game's key for the tile, to lay again without a look
+		/// when the tile comes back built from the same sources (see LayAgain)
+		/// </summary>
+		private static readonly Dictionary<Vector3Int, Dropped> dropped = new Dictionary<Vector3Int, Dropped>();
 
 		/// <summary>
 		/// The links by the square their start is in, for finding the one a viking stands at
@@ -270,6 +294,7 @@ namespace VikingVillages
 				RemoveLinks(each);
 			}
 			tiles.Clear();
+			dropped.Clear();
 			due.Clear();
 			waiting.Clear();
 			byCell.Clear();
@@ -284,7 +309,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Queues each built tile of the vikings' kinds of creature near a viking (see NearViking) whose links aren't up
 		/// to date (see Due), checking a tile built again for a change to its navmesh first, and takes away the links of
-		/// tiles that are gone or have no viking near. A tile the game is building now keeps its links until it's built
+		/// tiles that are gone or have no viking near, keeping their jumps (see Drop). A tile back near a viking that's
+		/// built from the same sources as when its jumps were found has them laid again without a look (see LayAgain). A
+		/// tile the game is building now keeps its links until it's built
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Scan(Pathfinding pathfinding)
@@ -298,6 +325,7 @@ namespace VikingVillages
 				}
 			}
 			Revive();
+			ForgetDropped(Time.time);
 			HashSet<Vector3Int> seen = new HashSet<Vector3Int>();
 			foreach (KeyValuePair<Vector3Int, Pathfinding.NavMeshTile> each in pathfinding.m_tiles)
 			{
@@ -314,6 +342,22 @@ namespace VikingVillages
 				if (tiles.TryGetValue(each.Key, out TileLinks linked))
 				{
 					state = Due(linked.Revived, linked.Built, each.Value.m_buildTime, linked.LinkedAt, Time.time);
+				}
+				else if (dropped.TryGetValue(each.Key, out Dropped kept))
+				{
+					dropped.Remove(each.Key);
+					string changed = "its sources not noted";
+					if (NavmeshSources.TryGet(each.Key, out NavmeshSources.Hashes sourcesNow))
+					{
+						changed = NavmeshSources.WhatChanged(kept.Sources, sourcesNow);
+					}
+					if (changed == null)
+					{
+						LayAgain(pathfinding, each.Key, each.Value.m_buildTime, kept);
+						TestLog.Count("Jump links rechecked", "back in reach built from the same sources, links laid again");
+						continue;
+					}
+					TestLog.Count("Jump links rechecked", "back in reach, " + changed + ", looked through again");
 				}
 				if (state == TileState.Check)
 				{
@@ -342,7 +386,7 @@ namespace VikingVillages
 			{
 				if (!seen.Contains(each.Key))
 				{
-					RemoveLinks(each.Value);
+					Drop(each.Key, each.Value);
 					gone.Add(each.Key);
 				}
 			}
@@ -358,7 +402,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Forgets the jumps taken out whose DeadFor has passed, marking the tiles they were found in, for each of the
-		/// vikings' kinds of creature, to be looked through again so the jumps come back
+		/// vikings' kinds of creature, to be looked through again so the jumps come back - and forgetting the jumps kept
+		/// for those tiles if they dropped out of the links, so they're looked through as they come back
 		/// </summary>
 		private static void Revive()
 		{
@@ -376,12 +421,132 @@ namespace VikingVillages
 				dead.Remove(key);
 				foreach (Pathfinding.AgentType agent in NavmeshRoofs.VikingAgents)
 				{
-					if (tiles.TryGetValue(new Vector3Int(tile.x, tile.y, (int)agent), out TileLinks linked))
+					Vector3Int agentTile = new Vector3Int(tile.x, tile.y, (int)agent);
+					if (tiles.TryGetValue(agentTile, out TileLinks linked))
 					{
 						linked.Revived = true;
 					}
+					dropped.Remove(agentTile);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Takes away the links of a tile that dropped out of the links, keeping its jumps to lay again when it comes
+		/// back built from the same sources (see KeepDropped) - and once more than DroppedMax tiles' are kept, forgetting
+		/// those found longest ago
+		/// </summary>
+		/// <param name="key">The game's key for the tile</param>
+		/// <param name="linked">The tile's links</param>
+		private static void Drop(Vector3Int key, TileLinks linked)
+		{
+			if (KeepDropped(linked.SourcesKnown, linked.Revived, linked.LinkedAt, Time.time))
+			{
+				dropped[key] = new Dropped { LinkedAt = linked.LinkedAt, Sources = linked.Sources, Links = linked.Links };
+			}
+			RemoveLinks(linked);
+			while (dropped.Count > DroppedMax)
+			{
+				Vector3Int oldest = key;
+				float oldestAt = float.MaxValue;
+				foreach (KeyValuePair<Vector3Int, Dropped> each in dropped)
+				{
+					if (each.Value.LinkedAt < oldestAt)
+					{
+						oldest = each.Key;
+						oldestAt = each.Value.LinkedAt;
+					}
+				}
+				dropped.Remove(oldest);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a tile dropping out of the links has its jumps kept - when the sources it was built from were
+		/// noted as they were found, no jump taken out of it has come back since, and RelookAfter hasn't passed since
+		/// they were found
+		/// </summary>
+		/// <param name="sourcesKnown">Whether the tile's sources were noted as its jumps were found</param>
+		/// <param name="revived">Whether a jump taken out of it has come back</param>
+		/// <param name="linkedAt">When its jumps were found</param>
+		/// <param name="now">The time now</param>
+		/// <returns>True when they're kept</returns>
+		internal static bool KeepDropped(bool sourcesKnown, bool revived, float linkedAt, float now)
+		{
+			return(sourcesKnown && !revived && now - linkedAt < RelookAfter);
+		}
+
+		/// <summary>
+		/// Forgets the jumps kept for dropped tiles that were found RelookAfter or longer ago
+		/// </summary>
+		/// <param name="now">The time now</param>
+		private static void ForgetDropped(float now)
+		{
+			List<Vector3Int> old = null;
+			foreach (KeyValuePair<Vector3Int, Dropped> each in dropped)
+			{
+				if (now - each.Value.LinkedAt >= RelookAfter)
+				{
+					if (old == null)
+					{
+						old = new List<Vector3Int>();
+					}
+					old.Add(each.Key);
+				}
+			}
+			if (old == null)
+			{
+				return;
+			}
+			foreach (Vector3Int key in old)
+			{
+				dropped.Remove(key);
+			}
+		}
+
+		/// <summary>
+		/// Lays the jumps kept for a tile that dropped out of the links again, as it comes back built from the same
+		/// sources, keeping when they were found so the tile is still looked through again RelookAfter after that - all
+		/// but those taken out for being missed since
+		/// </summary>
+		/// <param name="pathfinding">The game's pathfinding</param>
+		/// <param name="key">The game's key for the tile</param>
+		/// <param name="built">The game's build of the tile now</param>
+		/// <param name="kept">The jumps kept</param>
+		private static void LayAgain(Pathfinding pathfinding, Vector3Int key, float built, Dropped kept)
+		{
+			Pathfinding.AgentSettings settings = pathfinding.GetSettings((Pathfinding.AgentType)key.z);
+			TileLinks linked = new TileLinks { Built = built, LinkedAt = kept.LinkedAt, Sources = kept.Sources, SourcesKnown = true };
+			tiles[key] = linked;
+			if (settings != null)
+			{
+				foreach (Link link in kept.Links)
+				{
+					if (Dead(link.Start, link.End))
+					{
+						continue;
+					}
+					link.Fails = 0;
+					if (AddInstance(link, settings.m_build.agentTypeID))
+					{
+						linked.Links.Add(link);
+					}
+				}
+			}
+			Reindex();
+		}
+
+		/// <summary>
+		/// Adds a link's jump to the navmesh
+		/// </summary>
+		/// <param name="link">The link</param>
+		/// <param name="agentTypeID">The agent whose navmesh it joins</param>
+		/// <returns>True when it was added</returns>
+		private static bool AddInstance(Link link, int agentTypeID)
+		{
+			float length = Vector3.Distance(link.Start, link.End);
+			link.Instance = NavMesh.AddLink(new NavMeshLinkData { startPosition = link.Start, endPosition = link.End, width = 0f, costModifier = JumpArc.LinkCost(length), bidirectional = false, agentTypeID = agentTypeID, area = JumpArea });
+			return(NavMesh.IsLinkValid(link.Instance));
 		}
 
 		/// <summary>
@@ -679,15 +844,14 @@ namespace VikingVillages
 				tiles[look.Tile] = linked;
 			}
 			RemoveLinks(linked);
+			dropped.Remove(look.Tile);
 			linked.Built = look.Built;
 			linked.LinkedAt = Time.time;
 			linked.Sources = look.Sources;
 			linked.SourcesKnown = look.SourcesKnown;
 			foreach (Link link in look.Found)
 			{
-				float length = Vector3.Distance(link.Start, link.End);
-				link.Instance = NavMesh.AddLink(new NavMeshLinkData { startPosition = link.Start, endPosition = link.End, width = 0f, costModifier = JumpArc.LinkCost(length), bidirectional = false, agentTypeID = look.Filter.agentTypeID, area = JumpArea });
-				if (NavMesh.IsLinkValid(link.Instance))
+				if (AddInstance(link, look.Filter.agentTypeID))
 				{
 					linked.Links.Add(link);
 				}

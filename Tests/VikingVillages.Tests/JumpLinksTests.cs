@@ -155,5 +155,19 @@ namespace VikingVillages.Tests
 			Assert.True(JumpLinks.FrameAllowance(JumpLinks.SecondBudget) <= 0.0);
 			Assert.True(JumpLinks.FrameAllowance(JumpLinks.SecondBudget + 3.0) <= 0.0);
 		}
+
+		/// <summary>
+		/// Checks that a tile dropping out of the links keeps its jumps only when its sources were noted, no jump taken
+		/// out of it has come back, and RelookAfter hasn't passed since they were found
+		/// </summary>
+		[Fact]
+		public void KeepsADroppedTilesJumps()
+		{
+			Assert.True(JumpLinks.KeepDropped(true, false, 100f, 160f));
+			Assert.False(JumpLinks.KeepDropped(false, false, 100f, 160f));
+			Assert.False(JumpLinks.KeepDropped(true, true, 100f, 160f));
+			Assert.True(JumpLinks.KeepDropped(true, false, 100f, 99f + JumpLinks.RelookAfter));
+			Assert.False(JumpLinks.KeepDropped(true, false, 100f, 100f + JumpLinks.RelookAfter));
+		}
 	}
 }
