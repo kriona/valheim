@@ -32,6 +32,10 @@ Build pieces no longer flicker where they overlap, like a beam snapped to a pole
 - Placing, snapping and support work as before, since the pieces themselves don't move
 - Rank pieces to choose which is drawn in front, like poles in front of beams
 
+## Building With nocost
+
+With `nocost` on, the hammer shows every build piece in color, since you can place it without its materials. Not sure why this isn't in the core game.
+
 ## Configuration
 
 `BepInEx\config\kriona.DvergrBuildPieces.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
