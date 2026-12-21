@@ -165,7 +165,8 @@ namespace VikingVillages
 				return(spawner);
 			}
 			// A city viking whose wake-up was cut short by a fight or an alarm does its wake-up jobs first, eating straight
-			// away
+			// away - but a Watch viking on watch only eats first when wounded or out of food, and fills its quiver first
+			// only when short of arrows
 			Job owed = FindOwedWakeUpWork();
 			if (owed != null)
 			{
@@ -491,21 +492,106 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the wake-up jobs a city viking still owes after its wake-up was cut short by a fight or an alarm (see
-		/// CityActivity) - eating straight away, then the rest - before its other work
+		/// CityActivity) - eating straight away, then the rest - before its other work. A Watch viking on watch takes its
+		/// post first, eating first only when it's wounded or out of food (see WatchEatsFirst) and filling its quiver
+		/// first only when it's short of arrows (see WatchFillsQuiverFirst), and fills its quiver and restocks once its
+		/// watch is over (see wakeUpAfterWatch)
 		/// </summary>
-		/// <returns>The job, or null once none are owed</returns>
+		/// <returns>The job, or null once none are owed or they wait for the watch to be over</returns>
 		private Job FindOwedWakeUpWork()
 		{
-			if (!wakeUpOwed)
+			if (!wakeUpOwed && !wakeUpAfterWatch)
 			{
+				return(null);
+			}
+			bool onWatch = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Watch && CityActivity() == CitySchedule.Activity.Work && CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role _));
+			if (onWatch)
+			{
+				if (!wakeUpOwed)
+				{
+					return(null);
+				}
+				Job eat = WatchWakeUpEat();
+				if (eat != null)
+				{
+					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "eating, wounded or out of food");
+					return(eat);
+				}
+				Job quiver = WatchWakeUpQuiver();
+				if (quiver != null)
+				{
+					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "filling a quiver short of arrows");
+					return(quiver);
+				}
+				wakeUpOwed = false;
+				wakeUpAfterWatch = true;
+				Plugin.Log.LogInfo("City: " + LogName() + " owes its wake-up jobs on watch, so it takes its post and fills its quiver and restocks once its watch is over");
+				TestLog.Count("City", "Watch wake-up put off until after the watch");
 				return(null);
 			}
 			Job wakeUp = WakeUpJob();
 			if (wakeUp == null)
 			{
 				wakeUpOwed = false;
+				wakeUpAfterWatch = false;
 			}
 			return(wakeUp);
+		}
+
+		/// <summary>
+		/// Finds the meal a Watch viking owing its wake-up jobs on watch has before taking its post - the food it has of
+		/// its own, where it stands, and then from a chest only when it's wounded or out of food (see WatchEatsFirst)
+		/// </summary>
+		/// <returns>The job, or null when it goes to its post without one</returns>
+		private Job WatchWakeUpEat()
+		{
+			EatOwnInCity();
+			bool wounded = Wounded();
+			if (Time.time < eatAgainAt || body == null || !WatchEatsFirst(wounded, body.Food.Eating().Count > 0))
+			{
+				return(null);
+			}
+			Container pantry = FindFoodChest(!wounded);
+			return(((pantry != null) ? new EatJob(this, pantry, !wounded) : null));
+		}
+
+		/// <summary>
+		/// Works out whether a Watch viking owing its wake-up jobs on watch eats from a chest before taking its post -
+		/// only when it's wounded or out of food
+		/// </summary>
+		/// <param name="wounded">Whether it's wounded (see Wounded)</param>
+		/// <param name="fed">Whether it has any food in it</param>
+		/// <returns>True when it does</returns>
+		internal static bool WatchEatsFirst(bool wounded, bool fed)
+		{
+			return(wounded || !fed);
+		}
+
+		/// <summary>
+		/// Finds the quiver filling a Watch viking owing its wake-up jobs on watch does before taking its post - only when
+		/// it's short of arrows for its bow (see WatchFillsQuiverFirst)
+		/// </summary>
+		/// <returns>The job, or null when it goes to its post without one</returns>
+		private Job WatchWakeUpQuiver()
+		{
+			string ammoType = (Peaceful() ? null : BowAmmo());
+			if (ammoType == null || !WatchFillsQuiverFirst(OwnArrows(ammoType, out float _)))
+			{
+				return(null);
+			}
+			Container quiver = FindArrowChest();
+			return(((quiver != null) ? new AmmoJob(this, quiver) : null));
+		}
+
+		/// <summary>
+		/// Works out whether a Watch viking owing its wake-up jobs on watch fills its quiver before taking its post - only
+		/// when it has fewer arrows for its bow than it needs (see QuiverImportant)
+		/// </summary>
+		/// <param name="arrows">How many arrows for its bow it has</param>
+		/// <returns>True when it does</returns>
+		internal static bool WatchFillsQuiverFirst(int arrows)
+		{
+			return(arrows < QuiverImportant);
 		}
 
 		/// <summary>

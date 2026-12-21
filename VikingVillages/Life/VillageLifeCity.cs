@@ -158,6 +158,12 @@ namespace VikingVillages
 		private bool wakeUpOwed;
 
 		/// <summary>
+		/// Whether a Watch viking that owed its wake-up jobs as its watch began still owes filling its quiver and
+		/// restocking, which wait until its watch is over (see FindOwedWakeUpWork)
+		/// </summary>
+		private bool wakeUpAfterWatch;
+
+		/// <summary>
 		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession - at work
 		/// while it's working late (see LateActivity) - or a traveler visiting a city, which keeps a guest's day (see
 		/// CitySchedule.GuestAt) - and on its city's Harvest Festival or wedding day what the celebration has it doing
@@ -198,7 +204,7 @@ namespace VikingVillages
 					if (lastCityActivity.Value == CitySchedule.Activity.WakeUp && !wakeUpDone && activity != CitySchedule.Activity.Sleep)
 					{
 						wakeUpOwed = true;
-						Plugin.Log.LogInfo("City: " + LogName() + "'s wake-up was cut short, so it eats straight away");
+						Plugin.Log.LogInfo("City: " + LogName() + "'s wake-up was cut short, so it owes its wake-up jobs");
 					}
 				}
 				// The farm tools kept through the workday go back as it ends, and as a viking that loaded with them is
@@ -211,10 +217,12 @@ namespace VikingVillages
 				{
 					wakeUpDone = false;
 					wakeUpOwed = false;
+					wakeUpAfterWatch = false;
 				}
 				else if (activity == CitySchedule.Activity.Sleep)
 				{
 					wakeUpOwed = false;
+					wakeUpAfterWatch = false;
 				}
 				lastCityActivity = activity;
 			}

@@ -3071,5 +3071,31 @@ namespace VikingVillages.Tests
 			};
 			Assert.Equal(7, others.Count);
 		}
+
+		/// <summary>
+		/// Checks that a Watch viking owing its wake-up jobs on watch eats from a chest before taking its post only when
+		/// it's wounded or out of food
+		/// </summary>
+		[Fact]
+		public void WatchEatsBeforeItsPostOnlyWhenWoundedOrUnfed()
+		{
+			Assert.True(VillageLife.WatchEatsFirst(true, true));
+			Assert.True(VillageLife.WatchEatsFirst(false, false));
+			Assert.True(VillageLife.WatchEatsFirst(true, false));
+			Assert.False(VillageLife.WatchEatsFirst(false, true));
+		}
+
+		/// <summary>
+		/// Checks that a Watch viking owing its wake-up jobs on watch fills its quiver before taking its post only when
+		/// it has fewer than the 40 arrows it needs
+		/// </summary>
+		[Fact]
+		public void WatchFillsItsQuiverBeforeItsPostOnlyWhenShort()
+		{
+			Assert.True(VillageLife.WatchFillsQuiverFirst(0));
+			Assert.True(VillageLife.WatchFillsQuiverFirst(39));
+			Assert.False(VillageLife.WatchFillsQuiverFirst(40));
+			Assert.False(VillageLife.WatchFillsQuiverFirst(100));
+		}
 	}
 }
