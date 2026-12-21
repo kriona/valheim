@@ -152,11 +152,11 @@ namespace VikingVillages.Tests
 			{
 				Assert.Equal(CityDeliveries.Target(food, 0, CityStock.TavernNPCs, DayLength, BurnTimes[food]), Stocked(CityDesigns.TavernName, food, StackSizes[food], BurnTimes[food]));
 			}
-			// 41 PC vikings in the barracks and 4 NPC vikings to a tavern
+			// 41 PC vikings in the barracks and 5 NPC vikings to a tavern
 			Assert.Equal(41, CityStock.BarracksPCs);
-			Assert.Equal(4, CityStock.TavernNPCs);
-			// 3 days of onion soup for the 7 PC and 15 NPC vikings outside the barracks, of the Cookhouse chest's 240
-			Assert.Equal(165, CityStock.CountOf(CityStock.Buildings["Cookhouse"][1][0], StackSizes["OnionSoup"], DayLength, BurnTimes["OnionSoup"]));
+			Assert.Equal(5, CityStock.TavernNPCs);
+			// 3 days of onion soup for the 7 PC and 17 NPC vikings outside the barracks, of the Cookhouse chest's 240
+			Assert.Equal(180, CityStock.CountOf(CityStock.Buildings["Cookhouse"][1][0], StackSizes["OnionSoup"], DayLength, BurnTimes["OnionSoup"]));
 			Assert.Equal(35, CityStock.CountOf(CityStock.Buildings["Bakery"][2][0], StackSizes["LoxPie"], DayLength, BurnTimes["LoxPie"]));
 		}
 
@@ -197,6 +197,71 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, Stocked(CityHomes.WeaverName, CityCrafts.LoxCape, 1, 0f));
 			Assert.Equal(CityCrafts.Target(CityCrafts.LoxCape) - CityStock.CapesShort, CityStock.Buildings[CityHomes.WeaverName][1][0].Count);
 			Assert.True(CityStock.StartingCapes < CityCrafts.Target(CityCrafts.LoxCape));
+		}
+
+		/// <summary>
+		/// Checks that the Weaver Shop and the taverns start with a Celebratory Cap and a Tankard for each viking who lives
+		/// in the barracks and taverns, spread over their chests so none starts with more than its 24 slots hold, since
+		/// neither stacks
+		/// </summary>
+		[Fact]
+		public void CapsAndTankardsFitTheirChests()
+		{
+			int caps = 0;
+			int tankards = 0;
+			foreach (KeyValuePair<string, CityStock.Entry[][]> building in CityStock.Buildings)
+			{
+				int copies = ((building.Key == CityDesigns.TavernName) ? CityDesigns.Taverns : 1);
+				foreach (CityStock.Entry[] chest in building.Value)
+				{
+					int slots = 0;
+					foreach (CityStock.Entry entry in chest)
+					{
+						if (entry.Item != "HelmetCelebration" && entry.Item != "Tankard")
+						{
+							continue;
+						}
+						slots += entry.Count;
+						if (building.Key == CityHomes.WeaverName && entry.Item == "HelmetCelebration")
+						{
+							caps += entry.Count;
+						}
+						else if (building.Key == CityDesigns.TavernName)
+						{
+							tankards += copies * entry.Count;
+						}
+					}
+					Assert.True(slots <= 24, building.Key + " has a chest starting with " + slots + " caps and tankards, past its 24 slots");
+				}
+			}
+			// The Weaver's misc chest holds 2 caps of its house's own
+			Assert.Equal(CityStock.SharedSleepers + 2, caps);
+			Assert.Equal(CityStock.SharedSleepers, tankards);
+			Assert.Equal(50, CityStock.SharedSleepers);
+		}
+
+		/// <summary>
+		/// Checks that items spread over chests go as evenly as they can, the first chests taking the rest, and none lost
+		/// </summary>
+		[Theory]
+		[InlineData(50, 3, 17, 17, 16)]
+		[InlineData(25, 2, 13, 12, 0)]
+		[InlineData(6, 3, 2, 2, 2)]
+		[InlineData(1, 3, 1, 0, 0)]
+		public void SharesItemsOverChests(int total, int chests, int first, int second, int third)
+		{
+			Assert.Equal(first, CityStock.Share(total, chests, 0));
+			Assert.Equal(second, CityStock.Share(total, chests, 1));
+			if (chests > 2)
+			{
+				Assert.Equal(third, CityStock.Share(total, chests, 2));
+			}
+			int sum = 0;
+			for (int i = 0; i < chests; i++)
+			{
+				sum += CityStock.Share(total, chests, i);
+			}
+			Assert.Equal(total, sum);
 		}
 
 		/// <summary>

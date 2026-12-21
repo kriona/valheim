@@ -61,7 +61,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's professions besides the Jarl - 48 PC vikings and 13 NPC vikings - in the order ties are broken
+		/// The city's professions besides the Jarl - 48 PC vikings and 15 NPC vikings - in the order ties are broken
 		/// </summary>
 		internal static readonly Slot[] Slots =
 		{
@@ -71,7 +71,7 @@ namespace VikingVillages
 			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 2 },
 			new Slot { Profession = Profession.FarmGuard, NPC = false, Count = 2 },
 			new Slot { Profession = Profession.Forager, NPC = false, Count = 1 },
-			new Slot { Profession = Profession.Farmer, NPC = true, Count = 2 },
+			new Slot { Profession = Profession.Farmer, NPC = true, Count = 4 },
 			new Slot { Profession = Profession.Baker, NPC = true, Count = 1 },
 			new Slot { Profession = Profession.Chef, NPC = true, Count = 1 },
 			new Slot { Profession = Profession.Forager, NPC = true, Count = 2 },

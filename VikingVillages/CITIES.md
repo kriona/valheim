@@ -196,7 +196,7 @@ What the design takes for granted unless you say otherwise:
 
 ## Population
 
-The city is always this size: 62 Vikings.
+The city is always this size: 64 Vikings.
 
 | Profession | Kind | How many | Home |
 | --- | --- | --- | --- |
@@ -208,12 +208,12 @@ The city is always this size: 62 Vikings.
 | Farm Guard | PC | 2 | Barracks, or a spouse's house |
 | Forager | PC | 1 | Barracks |
 | Forager | NPC | 2 | A tavern, or a spouse's house |
-| Farmer | NPC | 2 | A tavern, or a spouse's house |
+| Farmer | NPC | 4, 2 to each farm | A tavern, or a spouse's house |
 | Maintenance Worker | NPC | 1 | A tavern, or a spouse's house |
 | Tavernkeeper | NPC | 2 | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
-That's 48 PC Vikings, 13 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
+That's 48 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
 
 ## Homes and Beds
 
@@ -240,6 +240,18 @@ At most, 36 PC Vikings sleep in the barracks at once:
 | 15:30-17:30 | Night watch 6 + Morning watch 6 = 12 |
 
 The other 24 are the Hunters, Adventurers, Woodcutters, Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, which always fits everyone.
+
+### How Many Tavern Beds
+
+At most, 10 Vikings and guests sleep in the taverns' 12 shared beds at once, besides the Tavernkeepers in their own:
+
+| Who | At most |
+| --- | --- |
+| The 4 Farmers, the 2 NPC Foragers and the Maintenance Worker | 7 |
+| A Wandering Trader and their guard | 2 |
+| A traveler | 1 |
+
+Each of those NPC Vikings married into a house is one fewer, and a Dvergr guest sleeps on a chair rather than in a bed. That leaves at least 2 beds for players to rent. A third player renting on a night with every guest in leaves one Viking or guest sleeping on a chair or the floor.
 
 ## Schedules
 
@@ -474,7 +486,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
 - ✅A Viking who took up Farmer for the day (see [Free Time](#free-time)) leaves the harvest to the Farmers until their work time is half over, at 11:30, planting and slaughtering in the meantime, and harvests as well after that (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅Puts the fields first in their work time: waiting at the gate while an enemy is near their farm, then tending the fields, ahead of putting away loot and their other chores. They leave the loot lying about to others, so their packs keep room for what they plant with (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
-- ✅Works their home farm first, the one outside the gate they wait at in the morning, with seeds from its own Farmhouse, and goes over to the other farm only once theirs has nothing left to harvest or plant (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+- ✅Works their home farm first, the one outside the gate they wait at in the morning, two Farmers to each farm, with seeds from its own Farmhouse, and goes over to the other farm only once theirs has nothing left to harvest or plant (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅Kept inside the walls by an enemy near their own farm or its gate, waits at the gate while the Farm Guards, those who took up Farmer for the day, every Adventurer at home and every Viking picked for a quest waiting to set out go out after it - only those with a bow against one that throws Vikings far, like a lox (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
 - ✅Harvests with a scythe from the Farmhouse's chest, each swing harvesting every crop ready around where it lands, the way a player's does, and picks by hand only what a swing misses or when no scythe can be had (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - ✅Keeps their cultivator and scythe in their pack through their work time, and puts them back when it ends (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
@@ -489,7 +501,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - Each quarter of onions is planted with enough onions left to seed that the field keeps itself going
   - Harvesting (Farmers) and planting (Farm Guards and Farmers) happen as early in the day as they can
   - The flax comes last, once their other chores are done - though the [Weaver](#weaver), out at the gate as it opens on a day the flax is ready, usually harvests and plants it at the start of the day, leaving the Farmers nothing to do there
-  - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s day they still harvest and plant the onions and barley in the morning, leaving the flax, with 2 Adventurers helping each, and take the rest of the day off once those are done or at noon
+  - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s day they still harvest and plant the onions and barley in the morning, leaving the flax, with an Adventurer helping each, and take the rest of the day off once those are done or at noon
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
 - At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
@@ -498,7 +510,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 2 chests of onion seeds - starts with 12 stacks
   - 2 chests of barley - starts with 10 stacks
   - 2 chests of flax - starts with 1 stack
-  - 1 chest of tools and things passing through: a butcher knife, 4 cultivators (the Farmer's, the Farm Guard's, the Weaver's and one for Vikings helping in the fields), 3 scythes (the Farmer's, the Weaver's and one anyone may use), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
+  - 1 chest of tools and things passing through: a butcher knife, 5 cultivators (the 2 Farmers', the Farm Guard's, the Weaver's and one for Vikings helping in the fields), 4 scythes (the 2 Farmers', the Weaver's and one anyone may use), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
 - ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
 
 ### Maintenance Worker
@@ -555,7 +567,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
 - Work:
   - Craft arrows
   - Stock tools
-  - ✅Make the farm tools the Farmhouses are short of - 3 scythes, 4 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
+  - ✅Make the farm tools the Farmhouses are short of - 4 scythes, 5 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
@@ -822,7 +834,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire, ending with the finale, its 2 fireworks and the thunderstone or surtling core all at once
 - ✅Every Viking on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00
 - ✅They mingle in the plaza before bed, putting their usual headgear back on as they head for bed
-- ✅Nobody but the Watch and the Tavernkeepers does their chores that day - and the Farmers, who harvest and plant the onions and barley until noon, with 2 Adventurers helping each
+- ✅Nobody but the Watch and the Tavernkeepers does their chores that day - and the Farmers, who harvest and plant the onions and barley until noon, with an Adventurer helping each
 - ✅Clean Up Celebration comes the next day
 
 ### Clean Up Celebration

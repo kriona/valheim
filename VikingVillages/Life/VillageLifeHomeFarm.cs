@@ -15,8 +15,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the farm a city's Farmer or Farm Guard works first - by its place among the city's vikings of its
-		/// profession, one to each farm the way the Farmers wait at the gates in the morning (see CityGateWait.FarmerGate),
-		/// so a Farmer's is the one outside the gate it waits at
+		/// profession, taking turns over the farms the way the Farmers do at the gates in the morning (see
+		/// CityGateWait.FarmerGate) - two Farmers and a Farm Guard to each - so a Farmer's is the one outside the gate it
+		/// waits at
 		/// </summary>
 		/// <returns>The farm's index, or -1 for any other viking, outside a city, or when the city's plan can't be
 		/// made</returns>

@@ -14,8 +14,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsEachToolPerFarm()
 		{
-			Assert.Equal(3, CityTools.PerFarm(VillageLife.ScythePrefab));
-			Assert.Equal(4, CityTools.PerFarm(VillageLife.CultivatorPrefab));
+			Assert.Equal(4, CityTools.PerFarm(VillageLife.ScythePrefab));
+			Assert.Equal(5, CityTools.PerFarm(VillageLife.CultivatorPrefab));
 			Assert.Equal(1, CityTools.PerFarm(VillageLife.ButcherKnifePrefab));
 			Assert.Equal(0, CityTools.PerFarm("Hammer"));
 		}
@@ -29,15 +29,15 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> held = new Dictionary<string, int>
 			{
-				{ VillageLife.ScythePrefab, 5 },
-				{ VillageLife.CultivatorPrefab, 8 }
+				{ VillageLife.ScythePrefab, 7 },
+				{ VillageLife.CultivatorPrefab, 10 }
 			};
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(held, 2));
-			held[VillageLife.ScythePrefab] = 6;
-			held[VillageLife.CultivatorPrefab] = 7;
+			held[VillageLife.ScythePrefab] = 8;
+			held[VillageLife.CultivatorPrefab] = 9;
 			held[VillageLife.ButcherKnifePrefab] = 2;
 			Assert.Equal(new List<string> { VillageLife.CultivatorPrefab }, CityTools.Short(held, 2));
-			held[VillageLife.CultivatorPrefab] = 8;
+			held[VillageLife.CultivatorPrefab] = 10;
 			Assert.Empty(CityTools.Short(held, 2));
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab }, CityTools.Short(new Dictionary<string, int>(), 1));
 		}
@@ -68,13 +68,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Farmhouse keeps at least as many of each tool as the professions keeping one take, even with a
-		/// Farmer, a Farm Guard and a Weaver to each farm
+		/// Checks that a Farmhouse keeps at least as many of each tool as the professions keeping one take, even with 2
+		/// Farmers, a Farm Guard and a Weaver to each farm
 		/// </summary>
 		[Fact]
 		public void AFarmhouseKeepsWhatItsKeepersTake()
 		{
-			CityProfessions.Profession[] keepers = { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard, CityProfessions.Profession.Weaver };
+			CityProfessions.Profession[] keepers = { CityProfessions.Profession.Farmer, CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard, CityProfessions.Profession.Weaver };
 			foreach (string tool in CityTools.Tools)
 			{
 				int kept = 0;
@@ -136,12 +136,12 @@ namespace VikingVillages.Tests
 		public void LeavesOnlyTheExtraToolsToOthers()
 		{
 			const int farms = 2;
-			// Two Farmers each keeping a scythe, and the Weaver holding none
-			int scythesInChests = CityTools.ScythesPerFarm * farms - 2;
+			// Four Farmers each keeping a scythe, and the Weaver holding none
+			int scythesInChests = CityTools.ScythesPerFarm * farms - 4;
 			int scythesSetAside = CityTools.Reserved(VillageLife.ScythePrefab, 0, true, 0, farms);
 			Assert.Equal(farms, scythesInChests - scythesSetAside);
-			// Two Farmers and two Farm Guards each keeping a cultivator, and the Weaver holding one for its flax
-			int cultivatorsInChests = CityTools.CultivatorsPerFarm * farms - 5;
+			// Four Farmers and two Farm Guards each keeping a cultivator, and the Weaver holding one for its flax
+			int cultivatorsInChests = CityTools.CultivatorsPerFarm * farms - 7;
 			int cultivatorsSetAside = CityTools.Reserved(VillageLife.CultivatorPrefab, 0, true, 1, farms);
 			Assert.Equal(farms, cultivatorsInChests - cultivatorsSetAside);
 		}

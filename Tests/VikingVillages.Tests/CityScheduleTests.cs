@@ -11,7 +11,7 @@ namespace VikingVillages.Tests
 	public class CityScheduleTests
 	{
 		/// <summary>
-		/// Checks that the professions add up to the city's 61 vikings besides the Jarl - 48 PC and 13 NPC - and that
+		/// Checks that the professions add up to the city's 63 vikings besides the Jarl - 48 PC and 15 NPC - and that
 		/// filling a city one viking at a time gives every profession its count, and the Watch 6 to each shift
 		/// </summary>
 		[Fact]
@@ -553,7 +553,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ReplacesMostNeededFirst()
 		{
-			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
+			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
 			Assert.Equal(Profession.Forager, CityProfessions.Pick(true, npcs, true));
 			npcs.Remove(Profession.Baker);
 			Assert.Equal(Profession.Baker, CityProfessions.Pick(true, npcs, true));

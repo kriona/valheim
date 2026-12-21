@@ -35,8 +35,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city Farmer's wait at a gate, or the Weaver's on a day the flax is ready to harvest (see
 		/// TendsFlaxOnly), once its wake-up jobs are done and it's time to set out to reach the gate by 5:55 (see
-		/// CityGateWait.LeaveHour) - a Farmer at its own gate of those with a farm outside, one to each (see
-		/// CityGateWait.FarmerGate), and the Weaver at the nearest of them
+		/// CityGateWait.LeaveHour) - a Farmer at its own gate of those with a farm outside, taking turns over them (see
+		/// CityGateWait.FarmerGate), at its own place there (see CityGateWait.FarmerPlace), and the Weaver at the nearest
+		/// of them
 		/// </summary>
 		/// <returns>The job, or null for any other viking, before it's time, or in a city with no plan</returns>
 		private Job FindGateWaitWork()
@@ -59,13 +60,15 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
 			int farms = Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length);
-			int gate = ((profession == CityProfessions.Profession.Farmer) ? CityGateWait.FarmerGate(FarmerRank(), farms) : CityGateWait.GateFor(plan.Walls.Gates, farms, here));
+			bool farmer = (profession == CityProfessions.Profession.Farmer);
+			int rank = (farmer ? FarmerRank() : -1);
+			int gate = (farmer ? CityGateWait.FarmerGate(rank, farms) : CityGateWait.GateFor(plan.Walls.Gates, farms, here));
 			if (gate < 0)
 			{
 				return(null);
 			}
 			Vector2 at = plan.Walls.Gates[gate];
-			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), nview.GetZDO().m_uid.GetHashCode());
+			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), (farmer ? CityGateWait.FarmerPlace(rank, farms) : nview.GetZDO().m_uid.GetHashCode()));
 			Vector3 spot = new Vector3(anchor.x + point.x, level, anchor.z + point.y);
 			float leave = CityGateWait.LeaveHour(Utils.DistanceXZ(transform.position, spot), humanoid.m_walkSpeed, EnvMan.instance.m_dayLengthSec);
 			if (!CityGateWait.Due(EnvMan.instance.GetDayFraction() * 24f, leave))
@@ -135,7 +138,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int gate = CityGateWait.FarmerGate(FarmerRank(), Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length));
+			int farms = Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length);
+			int rank = FarmerRank();
+			int gate = CityGateWait.FarmerGate(rank, farms);
 			if (gate < 0)
 			{
 				return(null);
@@ -147,7 +152,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Vector2 at = plan.Walls.Gates[gate];
-			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), nview.GetZDO().m_uid.GetHashCode());
+			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), CityGateWait.FarmerPlace(rank, farms));
 			return(new GateWaitJob(this, new Vector3(anchor.x + point.x, level, anchor.z + point.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate, enemy));
 		}
 

@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// help each Farmer
 		/// </summary>
 		internal const float FieldsEndHour = 12f;
-		internal const int HelpersPerFarmer = 2;
+		internal const int HelpersPerFarmer = 1;
 
 		/// <summary>
 		/// The crops harvested and planted on the festival's morning - the flax waits for the Weaver

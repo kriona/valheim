@@ -101,9 +101,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the gate a Farmer waits at in the morning - one Farmer to each gate with a farm outside, by its place
-		/// among the city's Farmers, so the first goes to the first gate and the second to the second, and any past the
-		/// last gate start over from the first
+		/// Picks the gate a Farmer waits at in the morning - the Farmers taking turns over the gates with a farm outside,
+		/// by their place among the city's Farmers, so the first goes to the first gate, the second to the second, and
+		/// those past the last gate start over from the first, two to each gate with the city's 4
 		/// </summary>
 		/// <param name="rank">The Farmer's place among the city's Farmers, from 0, or -1 when it isn't among them</param>
 		/// <param name="farms">How many gates, from the first, have a farm outside</param>
@@ -115,6 +115,22 @@ namespace VikingVillages
 				return(-1);
 			}
 			return(rank % farms);
+		}
+
+		/// <summary>
+		/// Picks a Farmer's place across the road at its gate (see Spot) - by how many Farmers before it wait at the same
+		/// gate (see FarmerGate), so no two Farmers at a gate stand at the same place
+		/// </summary>
+		/// <param name="rank">The Farmer's place among the city's Farmers, from 0</param>
+		/// <param name="farms">How many gates, from the first, have a farm outside</param>
+		/// <returns>The place, from 0, or 0 with no farm or no place</returns>
+		internal static int FarmerPlace(int rank, int farms)
+		{
+			if (rank < 0 || farms <= 0)
+			{
+				return(0);
+			}
+			return(rank / farms);
 		}
 
 		/// <summary>

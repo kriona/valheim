@@ -287,9 +287,9 @@ namespace VikingVillages
 				{
 					new[] { S("LinenThread", 1) },
 					new[] { N(CityCrafts.LoxCape, StartingCapes) },
-					new[] { N(CapPrefab, SharedSleepers / 2) },
-					new[] { N(CapPrefab, SharedSleepers - SharedSleepers / 2) },
-					new Entry[0],
+					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 0)) },
+					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 1)) },
+					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 2)) },
 					Misc()
 				}
 			},
@@ -310,8 +310,8 @@ namespace VikingVillages
 				CityDesigns.TavernName, new[]
 				{
 					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F(CityFood.Cloudberry, 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
-					new[] { N(TankardPrefab, SharedSleepers / CityDesigns.Taverns) },
-					new Entry[0],
+					new[] { N(TankardPrefab, Share(SharedSleepers / CityDesigns.Taverns, TankardChests, 0)) },
+					new[] { N(TankardPrefab, Share(SharedSleepers / CityDesigns.Taverns, TankardChests, 1)) },
 					new Entry[0]
 				}
 			}
@@ -334,6 +334,26 @@ namespace VikingVillages
 		/// shopkeepers and their spouses
 		/// </summary>
 		internal const int SharedSleepers = CityBuilder.Population - 14;
+
+		/// <summary>
+		/// How many of the Weaver Shop's chests its Celebratory Caps start spread over, and how many of each tavern's
+		/// chests its Tankards do, so none starts with more than its 24 slots hold
+		/// </summary>
+		internal const int CapChests = 3;
+		internal const int TankardChests = 2;
+
+		/// <summary>
+		/// Works out one chest's share of items spread as evenly as they go over some chests, the first chests taking one
+		/// more each until the rest are shared out
+		/// </summary>
+		/// <param name="total">How many items there are</param>
+		/// <param name="chests">How many chests they're spread over</param>
+		/// <param name="index">The chest's index among them</param>
+		/// <returns>How many it starts with</returns>
+		internal static int Share(int total, int chests, int index)
+		{
+			return(total / chests + ((index < total % chests) ? 1 : 0));
+		}
 
 		/// <summary>
 		/// Checks whether a design's piece is a chest that takes a role

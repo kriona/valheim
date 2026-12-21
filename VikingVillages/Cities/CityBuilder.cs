@@ -83,8 +83,8 @@ namespace VikingVillages
 		/// How many vikings a city has, how many of them are NPC vikings besides the Jarl, and how likely the Jarl is to
 		/// be an NPC viking (see CITIES.md's Population)
 		/// </summary>
-		internal const int Population = 62;
-		internal const int NPCs = 13;
+		internal const int Population = 64;
+		internal const int NPCs = 15;
 		internal const float NPCJarlChance = 0.5f;
 
 		/// <summary>

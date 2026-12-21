@@ -40,18 +40,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each Farmer gets 2 Adventurers, in their order, and the rest have the day off
+		/// Checks that each of the 4 Farmers gets an Adventurer, in their order, and the rest have the day off
 		/// </summary>
 		[Fact]
-		public void SendsTwoAdventurersToEachFarmer()
+		public void SendsAnAdventurerToEachFarmer()
 		{
-			Assert.Equal(0, CityFestival.FarmerHelped(0, 2));
-			Assert.Equal(0, CityFestival.FarmerHelped(1, 2));
-			Assert.Equal(1, CityFestival.FarmerHelped(2, 2));
-			Assert.Equal(1, CityFestival.FarmerHelped(3, 2));
-			Assert.Equal(-1, CityFestival.FarmerHelped(4, 2));
+			Assert.Equal(0, CityFestival.FarmerHelped(0, 4));
+			Assert.Equal(1, CityFestival.FarmerHelped(1, 4));
+			Assert.Equal(2, CityFestival.FarmerHelped(2, 4));
+			Assert.Equal(3, CityFestival.FarmerHelped(3, 4));
+			Assert.Equal(-1, CityFestival.FarmerHelped(4, 4));
 			Assert.Equal(-1, CityFestival.FarmerHelped(0, 0));
-			Assert.Equal(-1, CityFestival.FarmerHelped(-1, 2));
+			Assert.Equal(-1, CityFestival.FarmerHelped(-1, 4));
+		}
+
+		/// <summary>
+		/// Checks that the city has an Adventurer for every helper its Farmers get
+		/// </summary>
+		[Fact]
+		public void HasAdventurersForEveryFarmer()
+		{
+			int farmers = 0;
+			int adventurers = 0;
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				farmers += ((slot.Profession == Profession.Farmer) ? slot.Count : 0);
+				adventurers += ((slot.Profession == Profession.Adventurer) ? slot.Count : 0);
+			}
+			Assert.True(farmers * CityFestival.HelpersPerFarmer <= adventurers);
 		}
 
 		/// <summary>

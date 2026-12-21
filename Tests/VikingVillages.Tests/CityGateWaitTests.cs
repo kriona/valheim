@@ -32,11 +32,11 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Farmers are split between the gates with a farm, one to each, any past the last starting over
-		/// from the first, and none for a viking that isn't a Farmer or a city with no farm
+		/// Checks that the Farmers take turns over the gates with a farm, any past the last starting over from the first,
+		/// and none for a viking that isn't a Farmer or a city with no farm
 		/// </summary>
 		[Fact]
-		public void OneFarmerToEachFarmGate()
+		public void FarmersTakeTurnsOverTheFarmGates()
 		{
 			Assert.Equal(0, CityGateWait.FarmerGate(0, 2));
 			Assert.Equal(1, CityGateWait.FarmerGate(1, 2));
@@ -44,6 +44,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, CityGateWait.FarmerGate(1, 1));
 			Assert.Equal(-1, CityGateWait.FarmerGate(-1, 2));
 			Assert.Equal(-1, CityGateWait.FarmerGate(0, 0));
+			// The city's 4th Farmer goes to the second gate with the second
+			Assert.Equal(1, CityGateWait.FarmerGate(3, 2));
+		}
+
+		/// <summary>
+		/// Checks that two Farmers waiting at the same gate stand at different places across its road
+		/// </summary>
+		[Fact]
+		public void FarmersAtOneGateStandApart()
+		{
+			Assert.Equal(0, CityGateWait.FarmerPlace(0, 2));
+			Assert.Equal(0, CityGateWait.FarmerPlace(1, 2));
+			Assert.Equal(1, CityGateWait.FarmerPlace(2, 2));
+			Assert.Equal(1, CityGateWait.FarmerPlace(3, 2));
+			Assert.Equal(3, CityGateWait.FarmerPlace(3, 1));
+			Assert.Equal(0, CityGateWait.FarmerPlace(-1, 2));
+			Assert.Equal(0, CityGateWait.FarmerPlace(1, 0));
+			Assert.NotEqual(CityGateWait.Spot(Vector2.zero, Vector2.up, CityGateWait.FarmerPlace(0, 2)), CityGateWait.Spot(Vector2.zero, Vector2.up, CityGateWait.FarmerPlace(2, 2)));
 		}
 
 		/// <summary>

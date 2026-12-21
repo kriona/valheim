@@ -35,7 +35,7 @@ Only one chest keeps each item by name. Something with a named home goes nowhere
 | Farmhouse:2-3 | Onion Seeds |
 | Farmhouse:4-5 | Barley |
 | Farmhouse:6-7 | Flax |
-| Farmhouse:8 | Tools: 3 scythes, 4 cultivators, a butcher knife |
+| Farmhouse:8 | Tools: 4 scythes, 5 cultivators, a butcher knife |
 | Farmhouse:9 | Lox meat, pelts and trophies passing through |
 | Cookhouse:0 | Onion |
 | Cookhouse:1 | Onion Soup |
@@ -92,7 +92,7 @@ Carried items and items on the ground are never in them.
 | Weaver | Flax only | Flax only | No | No | Its own |
 | Took up Farmer for the day | From 11:30 | Yes | Yes | Fills them | Its own work time |
 
-At most a quarter of the city's vikings farm at once, 16 of 62 (`AllowedDoing`, `Life\VillageLife.cs:144`).
+At most a quarter of the city's vikings farm at once, 16 of 64 (`AllowedDoing`, `Life\VillageLife.cs:144`).
 
 A Farmer's chores come in this order (`FindOwnWork`, `Life\VillageLifeJobChoice.cs:729-1210`):
 1. Wait at the gate when an enemy is near its farm
@@ -108,7 +108,7 @@ Farm Guards keep the same order, without the gate wait (`FarmsFirst`, `:571`). I
 
 From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 1. The viking takes a scythe if it will harvest, and a cultivator if anything needs planting. It never crafts one in a city
-2. Each Farmer and Farm Guard has a home farm, one of each to each farm by their place in their profession (`HomeFarm`, `Life\VillageLifeHomeFarm.cs`). A Farmer's is the farm outside the gate they wait at in the morning
+2. Each Farmer and Farm Guard has a home farm, the farms taken in turn by their place in their profession, so each farm has 2 Farmers and a Farm Guard (`HomeFarm`, `Life\VillageLifeHomeFarm.cs`). A Farmer's is the farm outside the gate they wait at in the morning
 3. It takes seeds for every empty spot on its home farm, less what its own harvest will give (`PlanReady`, `:1055`). With nothing left to do at home, it takes them for both farms. The Farmers on one farm still each take for the whole farm, with nothing dividing the spots between them
 4. It replants each spot it harvests first, then harvests the nearest ripe crop on its home farm, then plants the nearest empty spot there. Only then does it go to the other farm (`PickNext`, `:1275`)
 5. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`:792-797`)
@@ -117,8 +117,8 @@ From `Life\Jobs\VillageLifeFarmJob.cs:817-2122`:
 
 ### Tools
 
-- The two farms have 6 scythes and 8 cultivators between them (`Cities\CityTools.cs:18-19`). Each Farmhouse keeps a scythe for its Farmer, one for the Weaver and one anyone may use, and a cultivator for its Farmer, its Farm Guard, the Weaver and helpers
-- 2 Farmers and 2 Farm Guards keep 2 scythes and 4 cultivators all day (`CityTools.Keeps`). The Weaver takes a scythe and a cultivator for each round in the flax and puts them back after
+- The two farms have 8 scythes and 10 cultivators between them (`Cities\CityTools.cs:18-19`). Each Farmhouse keeps a scythe for each of its 2 Farmers, one for the Weaver and one anyone may use, and a cultivator for each of its 2 Farmers, its Farm Guard, the Weaver and helpers
+- 4 Farmers and 2 Farm Guards keep 4 scythes and 6 cultivators all day (`CityTools.Keeps`). The Weaver takes a scythe and a cultivator for each round in the flax and puts them back after
 - Everyone else, like one who takes up Farmer, leaves the chests' scythes and cultivators set aside: one for each Farmer, or for cultivators each Farm Guard, holding none, and one per Farmhouse for the Weaver less what it holds (`CityTools.HeldBackFor`, `Reserved`, `LeftToKeepers`). That leaves them the extra scythe and cultivator of each Farmhouse, 2 of each
 - A worn or broken tool is repaired at the nearest forge that can repair it, a free one first, which for the fields is the Farmhouse's (`ToolRepair`, `Life\VillageLifeToolRepair.cs`, and `FindRepairStation`, `Life\Jobs\VillageLifeGearJob.cs:263`). A cultivator or scythe goes to the forge before a swing would take it under a tenth of its durability (`RepairsFirst`, `RepairsBeforeSwing`), and a worn one at the end of the job
 - A viking who finds every forge that repairs the tool held by another viking waits by the nearest for up to 20 seconds (`RepairStationStep`). Mid-job, they then work on and try again 30 seconds later. At the end of the job they put the tool away worn. Plains-25 put 22 cultivators and 9 scythes away worn, every one because the forge was held, most at 17:05 as every farmer finished at once

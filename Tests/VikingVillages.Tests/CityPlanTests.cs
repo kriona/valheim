@@ -1141,8 +1141,8 @@ namespace VikingVillages.Tests
 		[InlineData("Brewery", 5, "Honey")]
 		[InlineData("Shop", 2, "Coins")]
 		[InlineData("Smithy", 5, "Coal")]
-		[InlineData("Tavern", 2, "OnionSoup")]
-		[InlineData("Weaver", 5, "LinenThread")]
+		[InlineData("Tavern", 3, "OnionSoup")]
+		[InlineData("Weaver", 6, "LinenThread")]
 		[InlineData("Player_House", 0, "")]
 		[InlineData("Plaza", 0, "")]
 		public void StocksChests(string name, int stocked, string first)
@@ -1292,7 +1292,7 @@ namespace VikingVillages.Tests
 		/// Checks that a city's NPC vikings besides its Jarl come spread through the rest, as many as wanted
 		/// </summary>
 		[Theory]
-		[InlineData(13)]
+		[InlineData(15)]
 		[InlineData(5)]
 		public void SpreadsNPCs(int wanted)
 		{
