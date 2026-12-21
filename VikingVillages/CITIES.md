@@ -688,6 +688,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Raids
 
+- ✅A raid that reaches any of a city's ground grows to cover all of it, walls, moat and farms. You're in the raid anywhere in the city, and the map's circle shows it. Villages near the city are caught in it only as far as it reached before it grew (see [Raids](LOGIC.md#raids) in LOGIC.md)
 - ✅All Vikings outside the city drop their work and run inside. The last one in has the gate guards raise the drawbridge and close the gates. The PC Vikings shout, and every Viking wakes up
 - No monster spawns inside the walls
 - ✅The gate guards, 3 Adventurers and any Dvergr support mages hold the gate (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md, and [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for the Dvergr). Everyone else who fights - PC Vikings, Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard - goes up on the walls to shoot: shooting from the side nearest the outside, moving along the side nearest the city, and never standing in the way of those moving. Valkyries fight from the air, out of reach of everything but fliers, and once badly hurt rest on a roof inside the walls until they're healed, fighting only what comes in through the gates (see [Defending a City](LOGIC.md#defending-a-city) in LOGIC.md)

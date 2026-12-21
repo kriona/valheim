@@ -52,14 +52,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a raid's area reaches over some of a village
+		/// Checks whether a raid's area reaches over some of a village - a city by the whole of the raid's area, and any
+		/// other village by the range it started with, leaving out how far it grew to cover a city (see CityRaidArea)
 		/// </summary>
 		/// <param name="raid">The raid</param>
 		/// <param name="village">The village</param>
 		/// <returns>True when it does</returns>
 		private static bool Reaches(RandomEvent raid, Village village)
 		{
-			return(village.DistanceOutside(raid.m_pos) <= raid.m_eventRange);
+			return(village.DistanceOutside(raid.m_pos) <= (village.IsCity() ? raid.m_eventRange : CityRaidArea.StartRange(raid)));
 		}
 
 		/// <summary>
