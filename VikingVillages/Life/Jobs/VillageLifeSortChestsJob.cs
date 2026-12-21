@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -196,11 +197,20 @@ namespace VikingVillages
 			Container emptiest = null;
 			int emptiestHeld = int.MaxValue;
 			int wanted = 0;
+			bool shortClaimed = false;
 			foreach (KeyValuePair<Container, CityChests.Kept[]> chest in roled)
 			{
 				int held = CityChests.Held(chest.Key, item);
 				int shortBy = CityChests.CountShort(chest.Value, item, held);
-				if (shortBy > 0 && held < emptiestHeld && !ClaimedByOther(chest.Key.m_nview.GetZDO().m_uid))
+				if (shortBy <= 0)
+				{
+					continue;
+				}
+				if (ClaimedByOther(chest.Key.m_nview.GetZDO().m_uid))
+				{
+					shortClaimed = true;
+				}
+				else if (held < emptiestHeld)
 				{
 					emptiest = chest.Key;
 					emptiestHeld = held;
@@ -209,14 +219,100 @@ namespace VikingVillages
 			}
 			if (emptiest == null)
 			{
+				// With no short chest among those it may use, one it may not use is looked for only while the city's Stock
+				// order is open, since most looks find every chest with its count
+				if (shortClaimed)
+				{
+					NoteStockSkip(item, StockChestClaimed);
+				}
+				else if ((TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
+				{
+					NoteStockSkip(item, "the chest it stocks isn't among those it may use - not loaded, open by another viking or left alone after a miss");
+				}
 				return(null);
 			}
 			Container store = Nearest(roled.FindAll((KeyValuePair<Container, CityChests.Kept[]> chest) => CityChests.StoreOf(chest.Value, item) && CityChests.Held(chest.Key, item) > 0).ConvertAll((KeyValuePair<Container, CityChests.Kept[]> chest) => chest.Key));
-			if (store == null || !ClaimOrder(CityWorkOrders.Kind.Stock, item) || !ClaimWork(emptiest.m_nview.GetZDO().m_uid))
+			if (store == null)
 			{
+				NoteStockSkip(item, "none of the chests that keep it for good it may use holds any");
+				return(null);
+			}
+			if (!ClaimOrder(CityWorkOrders.Kind.Stock, item))
+			{
+				NoteStockSkip(item, ((CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) == null) ? "the city has no Stock order for it open" : "another viking holds the city's Stock order for it, or the city's game hasn't answered its claim yet"));
+				return(null);
+			}
+			if (!ClaimWork(emptiest.m_nview.GetZDO().m_uid))
+			{
+				NoteStockSkip(item, StockChestClaimed);
 				return(null);
 			}
 			return(new SortChestsJob(this, store, emptiest, item, wanted, ChestRun.Stock));
+		}
+
+		/// <summary>
+		/// Why a stock run isn't taken when another viking has claimed the chest it stocks
+		/// </summary>
+		private const string StockChestClaimed = "another viking has claimed the chest it stocks";
+
+		/// <summary>
+		/// For the log, why each stock run the viking passed over was last written and the game hour it was, by the item
+		/// (see NoteStockSkip)
+		/// </summary>
+		private readonly Dictionary<string, KeyValuePair<string, int>> stockSkips = new Dictionary<string, KeyValuePair<string, int>>();
+
+		/// <summary>
+		/// Counts a stock run the viking passed over while a city chest keeping a set count of the item is below it, by
+		/// the item and why, and in a test run or debug mode writes it - once a game hour for each item, or as soon as why
+		/// changes - with what each chest keeping a count of it and each chest that keeps it for good holds, those the
+		/// viking may not use marked, and the city's Stock order for it. Nothing is noted while every such chest has its
+		/// count
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="why">Why it passed it over</param>
+		private void NoteStockSkip(string item, string why)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || village == null || EnvMan.instance == null)
+			{
+				return;
+			}
+			List<Container> usable = UsableChests();
+			List<string> kept = new List<string>();
+			List<string> stores = new List<string>();
+			foreach (Container chest in VillageChests(village))
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps == null)
+				{
+					continue;
+				}
+				int held = CityChests.Held(chest, item);
+				int shortBy = CityChests.CountShort(keeps, item, held);
+				string mark = (usable.Contains(chest) ? "" : " (not one it may use)");
+				if (shortBy > 0)
+				{
+					kept.Add(CityChests.RoleNameOf(chest) + " at " + Coords.Of(chest.transform.position) + " " + held + " of " + (held + shortBy) + mark);
+				}
+				else if (CityChests.StoreOf(keeps, item))
+				{
+					stores.Add(CityChests.RoleNameOf(chest) + " at " + Coords.Of(chest.transform.position) + " " + held + mark);
+				}
+			}
+			if (kept.Count == 0)
+			{
+				return;
+			}
+			TestLog.Count("Stock runs passed over, by item and why", item + ": " + why);
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (stockSkips.TryGetValue(item, out KeyValuePair<string, int> last) && last.Key == why && last.Value == hour)
+			{
+				return;
+			}
+			stockSkips[item] = new KeyValuePair<string, int>(why, hour);
+			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item);
+			string storesText = ((stores.Count > 0) ? string.Join(", ", stores) : "none loaded");
+			string orderText = ((order != null) ? "open for " + order.Amount : "not open");
+			Plugin.Log.LogInfo("Stock: " + TestLog.Name(humanoid) + " (" + LogJobName() + ") takes no stock run of " + item + " - " + why + "; short of it: " + string.Join(", ", kept) + "; the chests that keep it for good: " + storesText + "; the city's Stock order for it " + orderText);
 		}
 
 		/// <summary>
