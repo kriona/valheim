@@ -26,7 +26,11 @@ namespace VikingVillages
 	/// the last terrace takes it farther out while the world's ground under it lies within TerraceSlack of its height,
 	/// and otherwise starts a new terrace up to MostStep higher or lower, past a ramp RampRun meters out for each meter
 	/// it climbs or drops, which nothing stands on. A thing that finds no room that way goes on the last terrace
-	/// however the ground under it lies
+	/// however the ground under it lies.
+	///
+	/// Nothing is placed where the ground leveled and banked around it would reach past the city's site (see InSite).
+	/// The ramps take ground the farm can't spare on a slope, so a farm that leaves something out is laid out again
+	/// with each of TerraceSlacks in turn, taking fewer terraces each time
 	/// </remarks>
 	internal static class CityFarms
 	{
@@ -59,12 +63,12 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly FieldSize[] Fields =
 		{
-			new FieldSize { Crop = "Onion", Columns = 19, Rows = 19 },
-			new FieldSize { Crop = "Onion", Columns = 19, Rows = 20 },
-			new FieldSize { Crop = "Onion", Columns = 20, Rows = 20 },
-			new FieldSize { Crop = "Onion", Columns = 20, Rows = 20 },
-			new FieldSize { Crop = "Barley", Columns = 19, Rows = 19 },
-			new FieldSize { Crop = "Barley", Columns = 19, Rows = 19 },
+			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
+			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
+			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
+			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
+			new FieldSize { Crop = "Barley", Columns = 23, Rows = 22 },
+			new FieldSize { Crop = "Barley", Columns = 23, Rows = 22 },
 			new FieldSize { Crop = "Flax", Columns = 5, Rows = 10 }
 		};
 
@@ -175,7 +179,7 @@ namespace VikingVillages
 		internal const float FieldMargin = 0.5f;
 		internal const float StartPastMoat = 3f;
 		internal const float MostOut = 70f;
-		internal const float MostAside = 50f;
+		internal const float MostAside = 60f;
 		internal const float Step = 1f;
 
 		/// <summary>
@@ -186,6 +190,13 @@ namespace VikingVillages
 		internal const float TerraceSlack = 1.5f;
 		internal const float MostStep = 3f;
 		internal const float RampRun = 2f;
+
+		/// <summary>
+		/// The slacks a farm is laid out with in turn, until every thing finds room - TerraceSlack, then looser ones that
+		/// take fewer terraces and leave less of the farm's ground to their ramps, and last one terrace across the whole
+		/// farm at the city's height, the way it's laid on flat ground
+		/// </summary>
+		internal static readonly float[] TerraceSlacks = { TerraceSlack, TerraceSlack * 2f, TerraceSlack * 4f, float.MaxValue };
 
 		/// <summary>
 		/// How far apart the world's ground under a farm is read for its terraces, in meters
@@ -395,8 +406,10 @@ namespace VikingVillages
 		/// <param name="ground">How high the world's ground under it stands on average, from the city's height</param>
 		/// <param name="anyHeight">Whether the last terrace reaches out under it however the ground lies</param>
 		/// <param name="step">Where it goes</param>
+		/// <param name="slack">How far the world's ground under it can lie from the last terrace's height for that
+		/// terrace to reach out under it</param>
 		/// <returns>False when it can't go there - across a ramp, or on a ramp's ground</returns>
-		internal static bool TerraceFor(List<Terrace> terraces, float from, float to, float ground, bool anyHeight, out TerraceStep step)
+		internal static bool TerraceFor(List<Terrace> terraces, float from, float to, float ground, bool anyHeight, out TerraceStep step, float slack = TerraceSlack)
 		{
 			step = default(TerraceStep);
 			Terrace last = terraces[terraces.Count - 1];
@@ -416,7 +429,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (anyHeight || Mathf.Abs(ground - last.Level) <= TerraceSlack)
+			if (anyHeight || Mathf.Abs(ground - last.Level) <= slack)
 			{
 				step = new TerraceStep { Index = terraces.Count - 1, To = to, Level = last.Level };
 				return(true);
@@ -552,7 +565,19 @@ namespace VikingVillages
 			for (int i = 0; i < Mathf.Min(walls.Gates.Length, FarmCount); i++)
 			{
 				int side = GateSide(walls, walls.Gates[i]);
-				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, apiary, spacing, taken, ground, heights, talls);
+				Farm farm = null;
+				List<Tall> farmTalls = null;
+				foreach (float slack in TerraceSlacks)
+				{
+					farmTalls = new List<Tall>(talls);
+					farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, apiary, spacing, taken, ground, heights, farmTalls, slack, out bool whole);
+					if (whole || ground == null)
+					{
+						break;
+					}
+				}
+				talls.Clear();
+				talls.AddRange(farmTalls);
 				farms.Add(farm);
 				taken.Add(farm.Box.Grow(Gap));
 			}
@@ -795,8 +820,11 @@ namespace VikingVillages
 		/// <param name="ground">The world's height at a point, from the city's height, or null for flat ground</param>
 		/// <param name="heights">How tall the farmhouse stands</param>
 		/// <param name="talls">What stands tall around the farms, which its farmhouse and windmills are added to</param>
+		/// <param name="slack">How far the world's ground can lie from a terrace's height for it to reach out over it
+		/// (see TerraceFor)</param>
+		/// <param name="whole">Set to whether every thing found room</param>
 		/// <returns>The farm</returns>
-		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, Vector2 apiary, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground, Heights heights, List<Tall> talls)
+		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, Vector2 apiary, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground, Heights heights, List<Tall> talls, float slack, out bool whole)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 along = CityWalls.AxisOf(side);
@@ -835,6 +863,7 @@ namespace VikingVillages
 				float gateAlong = Vector2.Dot(gate, along);
 				table = new GroundTable(CityLayout.Box.Of(along * (gateAlong - MostAside) + outward * lineAt, along * (gateAlong + MostAside) + outward * (lineAt + start + MostOut)), ground);
 			}
+			whole = true;
 			foreach (Thing thing in things)
 			{
 				List<Tall> shelter = null;
@@ -844,9 +873,10 @@ namespace VikingVillages
 					shelter = talls;
 					within = Spread(farm);
 				}
-				bool placed = (within.HasValue && (Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, within) || Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, within)));
-				if (!placed && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, null) && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, null))
+				bool placed = (within.HasValue && (Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, within, slack) || Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, within, slack)));
+				if (!placed && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, null, slack) && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, null, slack))
 				{
+					whole = false;
 					continue;
 				}
 				farm.Things.Add(thing);
@@ -967,8 +997,10 @@ namespace VikingVillages
 		/// <param name="anyHeight">Whether the last terrace reaches out under it however the ground lies</param>
 		/// <param name="shelter">What stands tall around a windmill, or null for anything else</param>
 		/// <param name="within">The ground it has to stay within, or null for anywhere</param>
+		/// <param name="slack">How far the world's ground can lie from a terrace's height for it to reach out over it
+		/// (see TerraceFor)</param>
 		/// <returns>False when there's no room for it</returns>
-		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor, GroundTable ground, bool anyHeight, List<Tall> shelter, CityLayout.Box? within)
+		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor, GroundTable ground, bool anyHeight, List<Tall> shelter, CityLayout.Box? within, float slack)
 		{
 			float gateAlong = Vector2.Dot(farm.Gate, along);
 			float pathHalf = PathWidth / 2f + Gap;
@@ -997,14 +1029,14 @@ namespace VikingVillages
 						}
 						Vector2 center = along * (gateAlong + sign * aside) + farm.Out * outAt;
 						CityLayout.Box box = CityLayout.Box.Around(center, local);
-						if ((within.HasValue && !within.Value.Contains(box)) || used.Exists((CityLayout.Box other) => other.Overlaps(box)))
+						if (!InSite(box) || (within.HasValue && !within.Value.Contains(box)) || used.Exists((CityLayout.Box other) => other.Overlaps(box)))
 						{
 							continue;
 						}
 						float from = Mathf.Min(Vector2.Dot(box.Min, farm.Out), Vector2.Dot(box.Max, farm.Out)) - CityPlan.FarmMargin;
 						float to = Mathf.Max(Vector2.Dot(box.Min, farm.Out), Vector2.Dot(box.Max, farm.Out)) + CityPlan.FarmMargin;
 						float under = ((ground != null) ? ground.Average(box) : 0f);
-						if (!TerraceFor(farm.Terraces, from, to, under, anyHeight, out TerraceStep step))
+						if (!TerraceFor(farm.Terraces, from, to, under, anyHeight, out TerraceStep step, slack))
 						{
 							continue;
 						}
@@ -1039,6 +1071,19 @@ namespace VikingVillages
 			thing.Box = bestBox;
 			thing.Level = TakeTerrace(farm.Terraces, bestStep);
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a farm's thing keeps the city's ground within the reach its site is picked for - the ground
+		/// leveled and banked around a farm reaches CityPlan.FarmMargin and CityPlan.FarmBankMax past its things (see
+		/// CityPlan.Make), and the site's ground is read out to CitySites.SiteReach from the city's middle
+		/// </summary>
+		/// <param name="box">The ground the thing takes, in the city's coordinates</param>
+		/// <returns>True when it does</returns>
+		internal static bool InSite(CityLayout.Box box)
+		{
+			float reach = CitySites.SiteReach - CityPlan.FarmMargin - CityPlan.FarmBankMax;
+			return(Mathf.Max(-box.Min.x, box.Max.x, -box.Min.y, box.Max.y) <= reach);
 		}
 
 		/// <summary>

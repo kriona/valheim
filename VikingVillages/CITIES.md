@@ -149,8 +149,8 @@ What the design takes for granted unless you say otherwise:
 - 2 farms, one just outside each of the first two gates, each with a stone path running straight out from its gate's road and dirt paths across the rest
 - A farm starts at the city's height by the moat, and where the ground farther out lies higher or lower, it steps up or down in terraces, each its fields and buildings flat across it, with a ramp between them (see [Cities](LOGIC.md#cities))
 - Each farm has:
-  - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
-  - Barley: two 19x19 fields - 722 plants, beating the 705 a farm needs (1,410 in all)
+  - Onions: four 22x22 fields - 1,936 plants, beating the 1,920 a farm needs (3,840 in all)
+  - Barley: two 23x22 fields - 1,012 plants, beating the 954 a farm needs (1,908 in all)
   - Flax: a 5x10 field for now, to be tuned in play
   - A lox pen, if there's still room after the fields (no hens) - its lox are the city's livestock, tamed as they spawn like a farm's (see [Farms](LOGIC.md#farms-1) and [Livestock](LOGIC.md#livestock) in LOGIC.md)
   - An apiary of 8 beehives, for the Brewery's mead
@@ -506,8 +506,8 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
 - Farmhouse chests (the 5x2 chests) - they start with what the farm's fields hold back to replant every spot, and about a day's grinding of barley past it:
   - 2 chests of onions - starts with 10 stacks
-  - 2 chests of onion seeds - starts with 12 stacks
-  - 2 chests of barley - starts with 10 stacks
+  - 2 chests of onion seeds - starts with 15 stacks
+  - 2 chests of barley - starts with 13 stacks
   - 2 chests of flax - starts with 1 stack
   - 1 chest of tools and things passing through: a butcher knife, 5 cultivators (the 2 Farmers', the Farm Guard's, the Weaver's and one for Vikings helping in the fields), 4 scythes (the 2 Farmers', the Weaver's and one anyone may use), lox meat, pelts and trophies - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
 - ✅The city keeps the tools its Farmhouses start with: while it has fewer of one, lost or never made, its goal is making another, which the Smith crafts and takes out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)

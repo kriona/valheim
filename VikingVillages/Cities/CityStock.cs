@@ -225,10 +225,10 @@ namespace VikingVillages
 					// a day's grinding past it, so the windmills grind from the start
 					new[] { S("Onion", 5) },
 					new[] { S("Onion", 5) },
-					new[] { S("OnionSeeds", 6) },
-					new[] { S("OnionSeeds", 6) },
-					new[] { S("Barley", 5) },
-					new[] { S("Barley", 5) },
+					new[] { S("OnionSeeds", 8) },
+					new[] { S("OnionSeeds", 7) },
+					new[] { S("Barley", 7) },
+					new[] { S("Barley", 6) },
 					new[] { S("Flax", 1) },
 					new Entry[0],
 					new[] { N(VillageLife.ButcherKnifePrefab, CityTools.KnivesPerFarm), N(VillageLife.CultivatorPrefab, CityTools.CultivatorsPerFarm), N(VillageLife.ScythePrefab, CityTools.ScythesPerFarm) }

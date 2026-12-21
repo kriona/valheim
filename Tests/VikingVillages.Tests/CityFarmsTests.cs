@@ -58,8 +58,8 @@ namespace VikingVillages.Tests
 			CityPlan plan = CityPlanTests.Make(7);
 			int onions = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Onion").Count;
 			int barley = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Barley").Count;
-			Assert.Equal(2 * (19 * 19 + 19 * 20 + 20 * 20 + 20 * 20), onions);
-			Assert.Equal(2 * 2 * 19 * 19, barley);
+			Assert.Equal(2 * 4 * 22 * 22, onions);
+			Assert.Equal(2 * 2 * 23 * 22, barley);
 			foreach (CityPlan.Item plant in plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant))
 			{
 				Assert.True(plan.InField(new Vector2(plant.Position.x, plant.Position.z)));
@@ -247,47 +247,70 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that farms on ground rising away from the city step up it in terraces - everything still placed, each
-		/// thing flat on its terrace with the ground leveled around it, no terrace climbing more than MostStep from the
-		/// one before it, each ramp long enough to climb it, and the first terrace at the city's height
+		/// Checks that farms on ground rising or falling away from the city, as far as a side with a farm can (see
+		/// CitySites.FarmRise), step up or down it in terraces where they fit - everything still placed, the city's ground
+		/// within the reach its site is picked for, each thing flat on its terrace with the ground leveled around it, no
+		/// terrace climbing more than MostStep from the one before it, each ramp long enough to climb it, and the first
+		/// terrace at the city's height
 		/// </summary>
-		/// <param name="seed">The city's seed</param>
+		/// <param name="rises">Whether the ground rises away from the city, or falls</param>
 		[Theory]
-		[InlineData(1)]
-		[InlineData(42)]
-		public void TerracesRisingGround(int seed)
+		[InlineData(true)]
+		[InlineData(false)]
+		public void TerracesSlopingGround(bool rises)
 		{
-			System.Func<Vector2, float> rising = (Vector2 point) => 30f + 0.2f * Mathf.Max(0f, Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y)) - 70f);
-			CityPlan flat = CityPlanTests.Make(seed);
-			CityPlan plan = CityPlan.Make(CityPlanTests.Designs(), seed, CityPlanTests.IsDoor, (string crop) => CityPlanTests.Spacing, null, rising);
-			Assert.Equal(30f, plan.Level);
-			Assert.Equal(2, plan.Farms.Count);
+			float slope = (rises ? 1f : -1f) * CitySites.FarmRise / (CitySites.SiteReach - 70f);
+			System.Func<Vector2, float> sloping = (Vector2 point) => 30f + slope * Mathf.Max(0f, Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y)) - 70f);
 			bool stepped = false;
-			for (int i = 0; i < plan.Farms.Count; i++)
+			foreach (int seed in new[] { 1, 42 })
 			{
-				CityFarms.Farm farm = plan.Farms[i];
-				Assert.Equal(flat.Farms[i].Things.Count, farm.Things.Count);
-				Assert.Equal(0f, farm.Terraces[0].Level);
-				for (int t = 1; t < farm.Terraces.Count; t++)
+				CityPlan flat = CityPlanTests.Make(seed);
+				CityPlan plan = CityPlan.Make(CityPlanTests.Designs(), seed, CityPlanTests.IsDoor, (string crop) => CityPlanTests.Spacing, null, sloping);
+				Assert.Equal(30f, plan.Level);
+				Assert.Equal(2, plan.Farms.Count);
+				float reach = Mathf.Max(-plan.Site.Min.x, plan.Site.Max.x, -plan.Site.Min.y, plan.Site.Max.y);
+				Assert.True(reach <= CitySites.SiteReach, "the site reaches " + reach);
+				for (int i = 0; i < plan.Farms.Count; i++)
 				{
-					CityFarms.Terrace before = farm.Terraces[t - 1];
-					CityFarms.Terrace terrace = farm.Terraces[t];
-					float climb = Mathf.Abs(terrace.Level - before.Level);
-					Assert.True(climb <= CityFarms.MostStep + 0.001f);
-					Assert.True(terrace.From - before.To >= climb * CityFarms.RampRun - 0.001f);
-					stepped = true;
-				}
-				foreach (CityFarms.Thing thing in farm.Things)
-				{
-					foreach (Vector2 corner in new[] { thing.Box.Min, thing.Box.Max, new Vector2(thing.Box.Min.x, thing.Box.Max.y), new Vector2(thing.Box.Max.x, thing.Box.Min.y) })
+					CityFarms.Farm farm = plan.Farms[i];
+					Assert.Equal(flat.Farms[i].Things.Count, farm.Things.Count);
+					Assert.Equal(0f, farm.Terraces[0].Level);
+					for (int t = 1; t < farm.Terraces.Count; t++)
 					{
-						Vector2 margin = corner + (corner - thing.Box.Center).normalized * (CityPlan.FarmMargin - 0.01f);
-						Assert.Equal(thing.Level, farm.LevelAt(margin), 3);
+						CityFarms.Terrace before = farm.Terraces[t - 1];
+						CityFarms.Terrace terrace = farm.Terraces[t];
+						float climb = Mathf.Abs(terrace.Level - before.Level);
+						Assert.True(climb <= CityFarms.MostStep + 0.001f);
+						Assert.True(terrace.From - before.To >= climb * CityFarms.RampRun - 0.001f);
+						stepped = true;
 					}
-					Assert.Equal(thing.Level, plan.GroundAt(thing.Center, rising(thing.Center) - plan.Level), 3);
+					foreach (CityFarms.Thing thing in farm.Things)
+					{
+						foreach (Vector2 corner in new[] { thing.Box.Min, thing.Box.Max, new Vector2(thing.Box.Min.x, thing.Box.Max.y), new Vector2(thing.Box.Max.x, thing.Box.Min.y) })
+						{
+							Vector2 margin = corner + (corner - thing.Box.Center).normalized * (CityPlan.FarmMargin - 0.01f);
+							Assert.Equal(thing.Level, farm.LevelAt(margin), 3);
+						}
+						Assert.Equal(thing.Level, plan.GroundAt(thing.Center, sloping(thing.Center) - plan.Level), 3);
+					}
 				}
 			}
-			Assert.True(stepped, "no farm stepped up the rising ground");
+			Assert.True(stepped, "no farm stepped with the sloping ground");
+		}
+
+		/// <summary>
+		/// Checks that a farm's thing keeps the city's ground within the reach its site is picked for, on either axis and
+		/// either side, counting the ground leveled and banked past it
+		/// </summary>
+		[Fact]
+		public void KeepsThingsInSite()
+		{
+			float reach = CitySites.SiteReach - CityPlan.FarmMargin - CityPlan.FarmBankMax;
+			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach, 20f))));
+			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-20f, -reach), new Vector2(20f, -reach + 10f))));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach + 0.5f, 20f))));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-reach - 0.5f, 0f), new Vector2(-reach + 10f, 10f))));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(0f, reach - 10f), new Vector2(10f, reach + 0.5f))));
 		}
 
 		/// <summary>
