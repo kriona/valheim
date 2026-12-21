@@ -186,6 +186,65 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a body is looked at in its middle and at its shoulders, a body radius to either side across the
+		/// line to it seen from above, at its own height
+		/// </summary>
+		[Fact]
+		public void BodySightPointsStandAtTheShouldersAcrossTheLine()
+		{
+			Vector3[] points = new Vector3[3];
+			Vector3 from = new Vector3(0f, 5f, 0f);
+			Vector3 to = new Vector3(3f, 7f, 4f);
+			Assert.Equal(3, DoorGeometry.BodySightPoints(from, to, Body, points));
+			AssertNear(to, points[0]);
+			AssertNear(new Vector3(2.608f, 7f, 4.294f), points[1]);
+			AssertNear(new Vector3(3.392f, 7f, 3.706f), points[2]);
+		}
+
+		/// <summary>
+		/// Checks that a body standing at the point it's looked at from is looked at only in its middle
+		/// </summary>
+		[Fact]
+		public void BodySightPointsAtTheSamePointGiveOnlyTheMiddle()
+		{
+			Vector3[] points = new Vector3[3];
+			Vector3 from = new Vector3(2f, 5f, 3f);
+			Assert.Equal(1, DoorGeometry.BodySightPoints(from, new Vector3(2f, 6f, 3f), Body, points));
+			AssertNear(new Vector3(2f, 6f, 3f), points[0]);
+		}
+
+		/// <summary>
+		/// Checks, with a Barracks' training room's numbers, that the lines from just inside its door to a viking's
+		/// shoulders pass a sign on a pole that its middle's line meets 0.4 meters to either side, so the viking stays in
+		/// the room behind it
+		/// </summary>
+		[Fact]
+		public void BodySightShouldersPassASignInTheMiddlesLine()
+		{
+			Vector3[] points = new Vector3[3];
+			Vector3 inside = new Vector3(-4274.8f, 42.4f, 3602.0f);
+			Vector3 viking = new Vector3(-4283.0f, 42.4f, 3608.0f);
+			const float signX = -4280.6f;
+			Assert.Equal(3, DoorGeometry.BodySightPoints(inside, viking, Body, points));
+			float middle = CrossingZ(inside, points[0], signX);
+			Assert.True(middle - CrossingZ(inside, points[1], signX) > 0.35f);
+			Assert.True(CrossingZ(inside, points[2], signX) - middle > 0.35f);
+		}
+
+		/// <summary>
+		/// Works out where a line seen from above crosses a line of constant x
+		/// </summary>
+		/// <param name="from">The start of the line</param>
+		/// <param name="to">The end of the line</param>
+		/// <param name="x">The x it crosses at</param>
+		/// <returns>The z it crosses at</returns>
+		private static float CrossingZ(Vector3 from, Vector3 to, float x)
+		{
+			float along = (x - from.x) / (to.x - from.x);
+			return(from.z + (to.z - from.z) * along);
+		}
+
+		/// <summary>
 		/// Checks that a viking waits 1.3 meters to the side of the point before the door, on the side of the doorway it
 		/// stands on already, and to the right when it stands in line with the middle
 		/// </summary>

@@ -195,6 +195,11 @@ namespace VikingVillages
 		private static readonly Vector3[] penEnds = new Vector3[2];
 
 		/// <summary>
+		/// The points on a body a room is looked into at (see DoorGeometry.BodySightPoints)
+		/// </summary>
+		private static readonly Vector3[] bodyPoints = new Vector3[3];
+
+		/// <summary>
 		/// What's either side of a door
 		/// </summary>
 		internal class DoorInfo
@@ -3427,7 +3432,7 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 inside = DoorGeometry.SidePoint(info, side);
-				sides.Add((InSight(inside, spot, nearest) ? "in its room on side " + side + " by sight" : "on its room's side " + side + " but out of sight (" + DescribeSight(inside, spot) + ")"));
+				sides.Add((InBodySight(inside, spot, nearest) ? "in its room on side " + side + " by sight" : "on its room's side " + side + " but out of sight (" + DescribeSight(inside, spot) + ")"));
 			}
 			return(text + ", the spot " + ((sides.Count > 0) ? string.Join(", ", sides) : "on no side of it that's a room"));
 		}
@@ -3497,11 +3502,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the rooms a point is in among the doors found near it - each side of a door that's a room, that the
-		/// point is on and can see the point just inside the door from. A gate's pen is only seen into below its fence's
-		/// top, measured from both floors (see InPenSight), since over it the ground outside the pen's far and side
-		/// fences is in sight too. A point in no room that way, on an upper floor under a roof and not on one, is in the
-		/// rooms it stands over (see StandsOver) - its own floor hides the doorway below, and a house with its doors shut
-		/// is walked into through them to reach its upstairs
+		/// point is on and that a body standing at it can see the point just inside the door from (see InBodySight), so a
+		/// thin pole or sign in the line to its middle doesn't take it out of the room. A gate's pen is only seen into
+		/// below its fence's top, measured from both floors (see InPenSight), since over it the ground outside the pen's
+		/// far and side fences is in sight too. A point in no room that way, on an upper floor under a roof and not on
+		/// one, is in the rooms it stands over (see StandsOver) - its own floor hides the doorway below, and a house with
+		/// its doors shut is walked into through them to reach its upstairs
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">Given the rooms, cleared first</param>
@@ -3532,7 +3538,7 @@ namespace VikingVillages
 						upper = true;
 					}
 					Vector3 inside = DoorGeometry.SidePoint(info, side);
-					if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InSight(inside, point, door))
+					if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InBodySight(inside, point, door))
 					{
 						rooms.Add(new Room { Door = door, Info = info, Side = side });
 					}
@@ -3730,6 +3736,27 @@ namespace VikingVillages
 			foreach (float height in SightHeights)
 			{
 				if (IsClear(from + Vector3.up * height, to + Vector3.up * height, door))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a body standing at a point on the floor is in sight of another point on the floor (see
+		/// InSight) - its middle or either of its shoulders, BodyRadius to either side (see DoorGeometry.BodySightPoints)
+		/// </summary>
+		/// <param name="from">The point looked from, like the point just inside a door</param>
+		/// <param name="to">Where the body stands</param>
+		/// <param name="door">The door whose pieces don't block the view, or null</param>
+		/// <returns>True when nothing blocks the view to some part of the body at some height</returns>
+		private static bool InBodySight(Vector3 from, Vector3 to, Door door)
+		{
+			int count = DoorGeometry.BodySightPoints(from, to, BodyRadius, bodyPoints);
+			for (int i = 0; i < count; i++)
+			{
+				if (InSight(from, bodyPoints[i], door))
 				{
 					return(true);
 				}
@@ -4917,6 +4944,32 @@ namespace VikingVillages
 			}
 			ends[1] = new Vector3(point.x, inside.y + height, point.z);
 			return(2);
+		}
+
+		/// <summary>
+		/// Gives the points on a body a room is looked into at from a point on the floor - the body's middle, and its
+		/// shoulders, a body radius to either side across the line to it seen from above, at its own height. A thin pole
+		/// or sign in the line to its middle then doesn't hide a body whose shoulder is in sight. Only the middle is given
+		/// for a body at the point looked from, with no line to be across
+		/// </summary>
+		/// <param name="from">The point looked from, like the point just inside a door</param>
+		/// <param name="to">Where the body stands</param>
+		/// <param name="radius">The body's radius, in meters</param>
+		/// <param name="points">Given the points, with room for 3</param>
+		/// <returns>How many points were given</returns>
+		internal static int BodySightPoints(Vector3 from, Vector3 to, float radius, Vector3[] points)
+		{
+			points[0] = to;
+			Vector3 line = new Vector3(to.x - from.x, 0f, to.z - from.z);
+			float length = line.magnitude;
+			if (length < 0.01f)
+			{
+				return(1);
+			}
+			Vector3 across = new Vector3(-line.z, 0f, line.x) * (radius / length);
+			points[1] = to + across;
+			points[2] = to - across;
+			return(3);
 		}
 
 		/// <summary>
