@@ -231,6 +231,7 @@ namespace VikingVillages
 			FoodLedger.Clear();
 			GoldLedger.Clear();
 			CityOrderLog.Clear();
+			CityWatchLog.Clear();
 			ResourceLedger.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
@@ -620,7 +621,8 @@ namespace VikingVillages
 		/// TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
 		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food,
-		/// gold and resource lines (see FoodLedger, GoldLedger and ResourceLedger) and the vikings this client runs, and every
+		/// gold and resource lines (see FoodLedger, GoldLedger and ResourceLedger), the cities' work orders and watch (see
+		/// CityOrderLog and CityWatchLog) and the vikings this client runs, and every
 		/// SnapshotInterval writes a snapshot
 		/// </summary>
 		public static void Update()
@@ -653,6 +655,7 @@ namespace VikingVillages
 			Guarded(FoodLedger.CheckDay);
 			Guarded(GoldLedger.CheckDay);
 			Guarded(CityOrderLog.Check);
+			Guarded(CityWatchLog.Check);
 			Guarded(ResourceLedger.CheckDay);
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{

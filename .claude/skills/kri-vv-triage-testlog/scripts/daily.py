@@ -74,6 +74,15 @@ moreName = re.compile(r'^\d+ more$')
 # A totals line, with its category, total and what it counted
 totalLinePattern = re.compile(r'^Totals - (.+?): (-?[\d.]+)(?: - (.*))?$')
 
+# A city's watch over a game day (see CityWatchLog.CheckDay in the mod), with its label, the day and the shifts, and one
+# of those shifts, with its name, how many were on watch on average of how many it should have, the fewest at once, the
+# share of the time it had fewer, how many were at work on average and how many of its vikings were seen
+watchDayPattern = re.compile(r'^Watch day: (.+?) on day (\d+) - (.*)$')
+shiftPattern = re.compile(r'^(\w+) shift ([\d.]+) of (\d+) on watch on average, (\d+) at the fewest, short (\d+)% of the time, ([\d.]+) at work, (\d+) vikings? seen$')
+
+# The share of a shift's watch, in percent, with fewer on watch than it should have that counts as short-handed
+watchShortShare = 25
+
 # A city's work orders over a game day (see CityOrderLog.CheckDay in the mod), with its label, the day, the game hours
 # it wasn't loaded and the orders, and one of those orders, with its kind and item, its profession, the most it asked
 # for at once, how much was done, how many times it closed of the times it opened, the longest it stayed open, whether
@@ -450,6 +459,58 @@ def writeDayOrders(orderDays):
 		print('- **Orders, ' + label + ':** ' + ordersDoneText(orders) + missing + ' (line ' + str(entry.lineNumber) + ') - done of the most wanted at once: ' + (listed if listed else 'none'))
 
 
+def readWatchDays(entries):
+	"""
+	Reads each city's watch over each game day (see CityWatchLog.CheckDay in the mod)
+
+	@param entries The entries
+	@return By game day, each city's watch - the entry, its label and its shifts: each one's name, average on watch, how
+		many it should have, fewest on watch, share of the time short in percent, average at work and vikings seen
+	"""
+	days = collections.defaultdict(list)
+	for entry in entries:
+		match = watchDayPattern.match(entry.text)
+		if match is None:
+			continue
+		shifts = []
+		for part in match.group(3).split('; '):
+			shift = shiftPattern.match(part)
+			if shift is not None:
+				shifts.append({
+					'name': shift.group(1),
+					'onWatch': float(shift.group(2)),
+					'should': int(shift.group(3)),
+					'fewest': int(shift.group(4)),
+					'short': int(shift.group(5)),
+					'atWork': float(shift.group(6)),
+					'vikings': int(shift.group(7))
+				})
+		days[int(match.group(2))].append((entry, match.group(1), shifts))
+	return(days)
+
+
+def shortShifts(shifts):
+	"""
+	Finds the shifts short-handed for much of their watch (see watchShortShare)
+
+	@param shifts A city's shifts over a day (see readWatchDays)
+	@return Their names
+	"""
+	return([shift['name'] for shift in shifts if shift['short'] >= watchShortShare])
+
+
+def writeDayWatch(watchDays):
+	"""
+	Writes how well each city's watch shifts kept their posts over a game day
+
+	@param watchDays The day's watch days - each the entry, the city's label and its shifts
+	"""
+	for entry, label, shifts in watchDays:
+		listed = ', '.join(shift['name'] + ' ' + amount(shift['onWatch']) + ' of ' + str(shift['should']) + ' (fewest ' + str(shift['fewest']) + ', short ' + str(shift['short']) + '% of the time, ' + amount(shift['atWork']) + ' at work, ' + plural(shift['vikings'], 'viking') + ')' for shift in shifts)
+		short = shortShifts(shifts)
+		print('- **Watch, ' + label + ':** ' + (('short-handed: ' + ', '.join(short)) if short else 'every shift kept its posts') + ' (line ' + str(entry.lineNumber) + ') - on watch on average: ' + (listed if listed else 'none'))
+
+
 def resourceChanges(villages, day):
 	"""
 	Works out what each village's resources did over a game day - between its count at the start of the day and the
@@ -602,10 +663,10 @@ def writeDayGold(goldDays):
 		print('- **Gold, ' + label + ':** in ' + coinsIn + ', out ' + coinsOut + ', net ' + net + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + count + ((' - ' + flows) if flows else ''))
 
 
-def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
+def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays):
 	"""
-	Writes an overview of each game day as a whole - whether each village fed itself, each city's coins and work
-	orders, the workdays that started on it by profession, the deaths and newcomers, the warnings, how the game ran,
+	Writes an overview of each game day as a whole - whether each village fed itself, each city's coins, work orders
+	and watch, the workdays that started on it by profession, the deaths and newcomers, the warnings, how the game ran,
 	what each village's resources did and what the totals grew by
 
 	@param entries The entries
@@ -614,6 +675,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 	@param partialDay The run's first game day when it started partway through, or None
 	@param goldDays The gold days by game day
 	@param orderDays The order days by game day
+	@param watchDays The watch days by game day
 	"""
 	print('## Days')
 	print()
@@ -630,6 +692,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 		dayFood = foodDays.get(day, [])
 		dayGold = goldDays.get(day, [])
 		dayOrders = orderDays.get(day, [])
+		dayWatch = watchDays.get(day, [])
 		deaths = [(entry, overview.deathPattern.match(entry.text)) for entry in onDay if overview.deathPattern.match(entry.text)]
 		arrivals = [overview.arrivalPattern.match(entry.text).group(1) for entry in onDay if overview.arrivalPattern.match(entry.text)]
 		warnings = collections.Counter(entry.kind for entry in onDay if entry.level in ('Warning', 'Error', 'Fatal'))
@@ -654,6 +717,9 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 			short.append(groups[0] + ' gold net ' + groups[4])
 		for _, label, _, orders in dayOrders:
 			short.append(label + ' ' + ordersDoneText(orders))
+		for _, label, shifts in dayWatch:
+			if shortShifts(shifts):
+				short.append(label + ' watch short-handed: ' + ', '.join(shortShifts(shifts)))
 		if dayWorkdays:
 			short.append(workSummary(dayWorkdays))
 		if lagging:
@@ -669,6 +735,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays):
 		writeDayFood(dayFood)
 		writeDayGold(dayGold)
 		writeDayOrders(dayOrders)
+		writeDayWatch(dayWatch)
 		for label, nextWhen, own, falling, rising in resourceChanges(villages, day):
 			print('- **Resources, ' + label + ':** ' + overview.signed(own) + ' on its own to the count on ' + nextWhen + ' - fell most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in falling) if falling else 'nothing') + '; rose most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in rising) if rising else 'nothing'))
 		print('- **Deaths:** ' + (', '.join(match.group(1) + ' (' + (match.group(2) if match.group(2) is not None else 'no hit noted') + ', line ' + str(entry.lineNumber) + ')' for entry, match in deaths) if deaths else 'none'))
@@ -727,12 +794,13 @@ def main():
 	foodDays = readFoodDays(entries)
 	goldDays = readGoldDays(entries)
 	orderDays = readOrderDays(entries)
+	watchDays = readWatchDays(entries)
 	bounds = dayBounds(entries)
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
 	writeProfessions(workdays, partialDay)
-	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays)
+	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays)
 
 
 if __name__ == '__main__':

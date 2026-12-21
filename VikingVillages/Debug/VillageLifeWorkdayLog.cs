@@ -95,6 +95,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Reads a city Watch viking at work, for the watch's day (see CityWatchLog) - on the client that runs its life
+		/// </summary>
+		/// <param name="city">Set to its city</param>
+		/// <param name="shift">Set to its shift</param>
+		/// <param name="job">Set to its job, as the test log names jobs</param>
+		/// <param name="name">Set to its name for the log</param>
+		/// <returns>True for a living city Watch viking this client runs that's at work</returns>
+		internal bool LogWatchState(out Village city, out CityProfessions.Shift shift, out string job, out string name)
+		{
+			city = village;
+			shift = CityProfessions.Shift.Morning;
+			job = "";
+			name = "";
+			if (!active || humanoid == null || humanoid.IsDead() || !nview.IsValid() || !nview.IsOwner() || WorkdayProfession() != CityProfessions.Profession.Watch || lastCityActivity != CitySchedule.Activity.Work)
+			{
+				return(false);
+			}
+			shift = CityProfessions.ShiftOf(nview.GetZDO());
+			job = LogJobName();
+			name = LogName();
+			return(true);
+		}
+
+		/// <summary>
 		/// Adds a job that ended while the viking was at work to its workday, and counts a finished one by profession
 		/// </summary>
 		/// <param name="ending">The job</param>
