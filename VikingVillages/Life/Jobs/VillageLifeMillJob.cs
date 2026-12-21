@@ -5,11 +5,31 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The Plains' stations of a village - grinding its barley into flour at its windmill and spinning its flax into
-	/// linen thread at its spinning wheel, the way a smelter is filled (see SmeltJob), and keeping its oven fueled (see
+	/// linen thread at its spinning wheel, the way a smelter is filled (see MillJob), and keeping its oven fueled (see
 	/// OvenFuelJob), which bakes like a cooking station (see CookJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
+		/// <summary>
+		/// Grinding barley at a windmill or spinning flax at a spinning wheel, which go the way smelting does (see
+		/// SmeltJob) with no fuel, kept apart from it so the log and the job's label name it for what it is
+		/// </summary>
+		private class MillJob : SmeltJob
+		{
+			/// <summary>
+			/// Makes the job, with the station already claimed
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="target">The windmill or spinning wheel</param>
+			/// <param name="fromPrefab">What it puts in, or null to only take out what the station made</param>
+			/// <param name="load">How much it puts in</param>
+			/// <param name="madePrefab">What the station makes, for a viking that takes it out afterwards, or null</param>
+			/// <param name="givers">True to take what no chest holds from another viking who carries it</param>
+			public MillJob(VillageLife owner, Smelter target, string fromPrefab, int load, string madePrefab, bool givers) : base(owner, target, fromPrefab, load, null, 0, madePrefab, givers)
+			{
+			}
+		}
+
 		/// <summary>
 		/// The spinning wheel a village from the Plains on spins its flax at
 		/// </summary>
@@ -56,7 +76,7 @@ namespace VikingVillages
 		/// it (see MillTripWorth). In a city, a viking works only its profession's kind of station (see MillsAt). A
 		/// city's Baker counts the flour a windmill holds ground toward it too - which while the Bakery is short of flour
 		/// is worth the trip however little it is (see MillLeast) - and takes that
-		/// flour out and picks up what the windmill dropped once it has filled it (see SmeltJob). A Baker working late
+		/// flour out and picks up what the windmill dropped once it has filled it (see MillJob). A Baker working late
 		/// only fuels the ovens, leaving the windmills out on the farms for the day
 		/// </summary>
 		/// <param name="flourOnly">True to look only at the windmills, for a Baker short of flour to bake with (see
@@ -131,7 +151,7 @@ namespace VikingVillages
 			}
 			if (best != null && ClaimObject(best.m_nview))
 			{
-				return(new SmeltJob(this, best, bestFrom, bestLoad, null, 0, bestMade, true));
+				return(new MillJob(this, best, bestFrom, bestLoad, bestMade, true));
 			}
 			return(null);
 		}
@@ -154,7 +174,7 @@ namespace VikingVillages
 		/// MillWanted), the nearest of those alike, when that's at least half a windmill, or any at all while the Bakery
 		/// is short of flour (see MillLeast). It leaves out a windmill another viking is at and one with an enemy near
 		/// it outside the walls (see AvoidsWorkAt). It empties the windmill and picks up the flour, carrying it as loot
-		/// for the Bakery's flour chest (see SmeltJob), so the flour comes in whatever the Baker is busy with. While the
+		/// for the Bakery's flour chest (see MillJob), so the flour comes in whatever the Baker is busy with. While the
 		/// Bakery is short, it goes on to the next windmill holding flour as soon as it's done, a round of them that
 		/// visits each once and ends when none it hasn't been to holds any
 		/// </summary>
@@ -211,7 +231,7 @@ namespace VikingVillages
 			{
 				EndFlourRound();
 			}
-			return(new SmeltJob(this, best, null, 0, null, 0, CityFlour));
+			return(new MillJob(this, best, null, 0, CityFlour, false));
 		}
 
 		/// <summary>
@@ -315,11 +335,11 @@ namespace VikingVillages
 			int pending = 0;
 			foreach (VillageLife life in All)
 			{
-				if (life == null || life == this || life.village == null || life.village.Zdo.m_uid != village.Zdo.m_uid || !(life.job is SmeltJob smelt) || life.nview == null || !life.nview.IsValid())
+				if (life == null || life == this || life.village == null || life.village.Zdo.m_uid != village.Zdo.m_uid || !(life.job is MillJob mill) || life.nview == null || !life.nview.IsValid())
 				{
 					continue;
 				}
-				pending += smelt.Pending(from, KeepsForFields(life.nview.GetZDO(), village, life.job));
+				pending += mill.Pending(from, KeepsForFields(life.nview.GetZDO(), village, life.job));
 			}
 			return(pending);
 		}

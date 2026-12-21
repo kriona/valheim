@@ -267,7 +267,8 @@ namespace VikingVillages
 		/// claimed, and putting the fuel in, then the ore, a piece at a time, the way a player does. It smelts with what
 		/// it could get when the chests run out or it can carry no more, and what it doesn't put in goes back in a chest.
 		/// A viking taking out what the station makes - a city's Baker at a windmill - then empties out what it holds
-		/// made with its empty switch and picks up what lies at its output, carrying it as loot for the chests
+		/// made with its empty switch and picks up what lies at its output, carrying it as loot for the chests. Grinding
+		/// and spinning go the same way, as a MillJob
 		/// </summary>
 		private class SmeltJob : Job
 		{
@@ -337,7 +338,30 @@ namespace VikingVillages
 					return("Taking " + made + " out of " + at);
 				}
 				string what = ((ore != null) ? oreAdded + "/" + oreCount + " " + ore : fuelAdded + "/" + fuelCount + " " + fuel);
-				return("Smelting " + what + " at " + at);
+				string doing = ((this is MillJob) ? (Spins() ? "Spinning " : "Grinding ") : "Smelting ");
+				return(doing + what + " at " + at);
+			}
+
+			/// <summary>
+			/// Checks whether the station is a spinning wheel
+			/// </summary>
+			/// <returns>True when it is</returns>
+			private bool Spins()
+			{
+				return(smelter != null && Utils.GetPrefabName(smelter.gameObject) == SpinningWheelPrefab);
+			}
+
+			/// <summary>
+			/// Names what the viking puts in the station, for the totals' work done
+			/// </summary>
+			/// <returns>Like "ore put in smelters" or "barley put in windmills"</returns>
+			private string PutInName()
+			{
+				if (!(this is MillJob))
+				{
+					return("ore put in smelters");
+				}
+				return((Spins() ? "flax put in spinning wheels" : "barley put in windmills"));
 			}
 
 			/// <summary>
@@ -413,7 +437,7 @@ namespace VikingVillages
 						added++;
 					}
 					oreAdded += added;
-					TestLog.Count("Work done", "ore put in smelters", added);
+					TestLog.Count("Work done", PutInName(), added);
 				}
 				return(false);
 			}

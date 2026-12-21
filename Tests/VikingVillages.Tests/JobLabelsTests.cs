@@ -37,7 +37,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks the jobs that go by more than one short name - sitting at the fire, slaughtering and a merchant trading
+		/// Checks the jobs that go by more than one short name - sitting at the fire, slaughtering, spinning and a
+		/// merchant trading
 		/// </summary>
 		[Fact]
 		public void SomeJobsGoByWhatTheyreDoing()
@@ -57,6 +58,10 @@ namespace VikingVillages.Tests
 			Assert.Equal("rest by fire", JobLabels.For("GatherJob", "Rest the night by fire, on a seat", false));
 			Assert.Equal("slaughter", JobLabels.For("HuntJob", "Slaughter (food)", false));
 			Assert.Equal("hunt", JobLabels.For("HuntJob", "Group hunt (DeerHide)", false));
+			Assert.Equal("grind barley", JobLabels.For("MillJob", "Grinding 12/40 Barley at windmill", false));
+			Assert.Equal("grind barley", JobLabels.For("MillJob", "Taking BarleyFlour out of windmill", false));
+			Assert.Equal("spin flax", JobLabels.For("MillJob", "Spinning 3/40 Flax at piece_spinningwheel", false));
+			Assert.Equal("smelt", JobLabels.For("SmeltJob", "Smelting 10/30 IronScrap at blastfurnace", false));
 			Assert.Equal("trade", JobLabels.For("IdleJob", "Idle", true));
 			Assert.Equal("", JobLabels.For("IdleJob", "Idle", false));
 			Assert.Equal("guard trader", JobLabels.For("KeepByJob", "Keep by the trader", false));
