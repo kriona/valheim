@@ -1236,6 +1236,10 @@ namespace VikingVillages
 			{
 				zdo.Set(CityStone.StoneKey, true);
 			}
+			if (item.Music != null)
+			{
+				zdo.Set(CityMusic.KindKey, item.Music);
+			}
 		}
 
 		/// <summary>

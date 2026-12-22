@@ -266,12 +266,11 @@ Unless the profession says otherwise:
 | --- | --- |
 | 6:00-7:00 | Wake up |
 | 7:00-17:00 | Work |
-| 17:00-20:00 | Free |
-| 20:00-22:00 | Gather at the tavern |
+| 17:00-22:00 | Gather at the tavern |
 | 22:00 | Sleep |
 
 - Dawn is 6:00 and night falls at 18:00, the game's own times - every rule here that says "night" means after 18:00
-- A Viking whose wake-up time isn't fixed wakes up a random 0-30 minutes late, which pushes the rest of their day back - but they still gather at the tavern at 20:00, their free time just ending early. The Watch wake up 0-10 minutes late, leaving them 20-30 minutes to get to their shift
+- A Viking whose wake-up time isn't fixed wakes up a random 0-30 minutes late, which pushes their morning back - but they still finish work at 17:00. The Watch wake up 0-10 minutes late, leaving them 20-30 minutes to get to their shift
 - ✅Waking up, a Viking may yawn or stretch ([Wake Up](JOBS.md#wake-up) in JOBS.md)
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) A Farmer, Chef or Baker runs everywhere in the last hour of their work time and while working late
@@ -829,7 +828,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅No Dvergr envoy and no raid that day
 - ✅Vikings in houses take a Celebratory Cap and a Tankard from their house's chest as they wake
 - ✅Everyone wears a Celebratory Cap - PC Vikings switch to helmets in a fight and circlets at night - and wears a Tankard sheathed on their belt. The Jarl has the Horn of Celebration. They take up their weapons in a fight, and sheathe their Tankard again after
-- ✅They gather in the taverns at 20:00 as on any evening, and stay gathered there
+- ✅They gather in the taverns from 17:00 as on any evening, and stay gathered there
 - ✅At 21:00 everyone goes to the plaza, and the Jarl gives a short speech. Everyone raises their Tankard through it, the Jarl too, and sheathes it after
 - ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire, ending with the finale, its 2 fireworks and the thunderstone or surtling core all at once
 - ✅Every Viking on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00

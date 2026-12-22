@@ -57,6 +57,14 @@
 			<HintPath>$(ManagedPath)\Splatform.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="UnityEngine.UnityWebRequestModule">
+			<HintPath>$(ManagedPath)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UnityWebRequestAudioModule">
+			<HintPath>$(ManagedPath)\UnityEngine.UnityWebRequestAudioModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 	</ItemGroup>
 
 	<!-- The viking code Zombie Apocalypse shares, compiled into each mod so neither needs the other. The shared code's
@@ -109,6 +117,12 @@
 	<!-- The snort a petted deer gives, carried in the DLL as Farming/Sounds/deer_pet.wav (see DeerPetSound) -->
 	<ItemGroup>
 		<EmbeddedResource Include="Farming\Sounds\*.wav" LogicalName="Farming/Sounds/%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- The music a city's buildings play, a folder for each kind, carried in the DLL and named by their path under
+	Cities\Music, like Cities/Music/Tavern/lively_tavern.ogg (see CityMusic) -->
+	<ItemGroup>
+		<EmbeddedResource Include="Cities\Music\**\*.ogg" LogicalName="Cities/Music/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

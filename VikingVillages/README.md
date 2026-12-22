@@ -201,3 +201,4 @@ In multiplayer, the server and every player need the same version of the mod. A 
 - The building blueprints were built by aletheia and me
 - The yawn, stretch, shake, and kiss icons on the emote wheel were drawn by [Lucia Pan](https://www.behance.net/luciapan)
 - The village deer's snort is by [Dragon Studio](https://pixabay.com/users/dragon-studio-38165424/) via Pixabay
+- The city taverns' music is "Lively Tavern" by [Alexander Nakarada](https://creatorchords.com/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via [BreakingCopyright](https://breakingcopyright.com)

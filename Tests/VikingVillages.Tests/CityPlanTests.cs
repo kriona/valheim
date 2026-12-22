@@ -642,6 +642,52 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a sign's text names a kind of music only as Music, a colon and the kind, in any case and spacing
+		/// </summary>
+		/// <param name="text">The sign's text</param>
+		/// <param name="kind">The kind it names, or null</param>
+		[Theory]
+		[InlineData("Music: Tavern", "Tavern")]
+		[InlineData(" music :  Barracks Hall ", "Barracks Hall")]
+		[InlineData("MUSIC:tavern", "tavern")]
+		[InlineData("Music", null)]
+		[InlineData("Music:", null)]
+		[InlineData("Music:  ", null)]
+		[InlineData("Musician: Tavern", null)]
+		[InlineData("Tavern: Music", null)]
+		[InlineData("", null)]
+		[InlineData(null, null)]
+		public void ReadsMusicKinds(string text, string kind)
+		{
+			Assert.Equal(kind, CityPlan.MusicKind(text));
+		}
+
+		/// <summary>
+		/// Checks that a sign naming a kind of music on a pole marks where it plays from - neither built, the music put at
+		/// the pole's foot, turned and raised with the design, with its kind
+		/// </summary>
+		[Fact]
+		public void FindsMusicMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			VillageBlueprints.Part pole = new VillageBlueprints.Part { Prefab = "wood_pole2", Position = new Vector3(2f, 5f, 3f), Rotation = Quaternion.identity, Text = "" };
+			VillageBlueprints.Part music = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(1.75f, 5.7f, 3f), Rotation = Quaternion.identity, Text = "Music: Tavern" };
+			VillageBlueprints.Part plain = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(6f, 1.8f, 0f), Rotation = Quaternion.identity, Text = "Music" };
+			design.Parts.Add(pole);
+			design.Parts.Add(music);
+			design.Parts.Add(plain);
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, new Vector2(10f, 20f), 90f, 1f, 3, null);
+			CityPlan.Item built = Assert.Single(plan.Items.FindAll((CityPlan.Item item) => item.Prefab == CityMusic.PrefabName));
+			Assert.Equal("Tavern", built.Music);
+			Assert.Equal(3, built.Building);
+			Assert.Equal(5f, built.Position.y, 3);
+			Assert.Equal(new Vector2(10f, 20f) + CityLayout.Turn(new Vector2(2f, 3f), 90f), new Vector2(built.Position.x, built.Position.z));
+			Assert.Single(plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && item.Part == plain));
+			Assert.DoesNotContain(plan.Items, (CityPlan.Item item) => item.Part == pole || item.Part == music);
+		}
+
+		/// <summary>
 		/// Checks that the Tavern marks one spot to stand idle at on its ground floor, and its Tavernkeeper's bed - the
 		/// upstairs bed nearest its Bed sign's pole
 		/// </summary>
@@ -858,6 +904,41 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each gate with no farm has a stone trail paved from the moat's far side out TrailPastMoat, the
+		/// farms' path width across, but not on the walls, across the moat or past its end
+		/// </summary>
+		[Fact]
+		public void PavesTrailsPastGatesWithoutFarms()
+		{
+			for (int seed = 1; seed < 200; seed++)
+			{
+				CityPlan plan = Make(seed);
+				if (plan.Landings.Count == 0)
+				{
+					continue;
+				}
+				Assert.Equal(plan.Landings.Count, plan.Trails.Count);
+				foreach (CityFarms.Farm landing in plan.Landings)
+				{
+					Vector2 along = CityWalls.AxisOf(landing.Side);
+					float line = CityLayout.Reach(plan.Walls.Line, landing.Side);
+					Vector2 gate = landing.Gate - landing.Out * (Vector2.Dot(landing.Gate, landing.Out) - line);
+					Assert.False(plan.OnTrail(gate + landing.Out * (plan.StakesFrom / 2f)));
+					Assert.False(plan.OnTrail(gate + landing.Out * ((plan.MoatFrom + plan.MoatTo) / 2f)));
+					for (float outAt = plan.MoatTo + 0.5f; outAt < plan.MoatTo + CityFarms.TrailPastMoat; outAt += 0.5f)
+					{
+						Assert.True(plan.OnStoneRoad(gate + landing.Out * outAt), "Seed " + seed + ": the trail is unpaved " + (outAt - plan.MoatTo) + " past the moat");
+					}
+					Assert.False(plan.OnStoneRoad(gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat + 0.5f)));
+					Vector2 aside = gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat / 2f) + along * (CityFarms.PathWidth / 2f + 0.5f);
+					Assert.False(plan.OnStoneRoad(aside));
+				}
+				return;
+			}
+			Assert.Fail("no city came out with a gate without a farm");
+		}
+
+		/// <summary>
 		/// Checks that past each gate with no farm, its landing holds the ground at the city's height across its
 		/// drawbridge's width out to where a farm would start, though the world lies lower, and that the ground banks down
 		/// from it to the world's own no steeper than 1 in 2
@@ -903,41 +984,6 @@ namespace VikingVillages.Tests
 			}
 			Assert.Fail("no city came out with a gate without a farm");
 		}
-		/// <summary>
-		/// Checks that each gate with no farm has a stone trail paved from the moat's far side out TrailPastMoat, the
-		/// farms' path width across, but not on the walls, across the moat or past its end
-		/// </summary>
-		[Fact]
-		public void PavesTrailsPastGatesWithoutFarms()
-		{
-			for (int seed = 1; seed < 200; seed++)
-			{
-				CityPlan plan = Make(seed);
-				if (plan.Landings.Count == 0)
-				{
-					continue;
-				}
-				Assert.Equal(plan.Landings.Count, plan.Trails.Count);
-				foreach (CityFarms.Farm landing in plan.Landings)
-				{
-					Vector2 along = CityWalls.AxisOf(landing.Side);
-					float line = CityLayout.Reach(plan.Walls.Line, landing.Side);
-					Vector2 gate = landing.Gate - landing.Out * (Vector2.Dot(landing.Gate, landing.Out) - line);
-					Assert.False(plan.OnTrail(gate + landing.Out * (plan.StakesFrom / 2f)));
-					Assert.False(plan.OnTrail(gate + landing.Out * ((plan.MoatFrom + plan.MoatTo) / 2f)));
-					for (float outAt = plan.MoatTo + 0.5f; outAt < plan.MoatTo + CityFarms.TrailPastMoat; outAt += 0.5f)
-					{
-						Assert.True(plan.OnStoneRoad(gate + landing.Out * outAt), "Seed " + seed + ": the trail is unpaved " + (outAt - plan.MoatTo) + " past the moat");
-					}
-					Assert.False(plan.OnStoneRoad(gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat + 0.5f)));
-					Vector2 aside = gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat / 2f) + along * (CityFarms.PathWidth / 2f + 0.5f);
-					Assert.False(plan.OnStoneRoad(aside));
-				}
-				return;
-			}
-			Assert.Fail("no city came out with a gate without a farm");
-		}
-
 
 		/// <summary>
 		/// The least distance each way from a point that the ground loads around it - the zones within two of the

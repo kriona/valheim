@@ -15,7 +15,8 @@ namespace VikingVillages
 	/// T.W.I.G. on a pole is the game's training dummy, put up at the pole's foot facing the way the sign does (see
 	/// DummySign). A sign reading Idle on a pole marks a spot where a viking stands minding its shop or keeping watch,
 	/// and one reading Bed marks the nearest bed as the bed of the viking who works in the building (see IdleSign and
-	/// BedSign) - neither is built. Every other sign is built with its text. Pieces the wall
+	/// BedSign) - neither is built. One reading Music and a kind of music, like "Music: Tavern", marks where that music
+	/// plays from (see MusicSign), and isn't built either. Every other sign is built with its text. Pieces the wall
 	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
 	/// </remarks>
 	internal class CityPlan
@@ -151,6 +152,12 @@ namespace VikingVillages
 		internal const string BedSign = "Bed";
 
 		/// <summary>
+		/// The start of the text of a sign on a pole that marks where a kind of music plays from, at its pole's foot - the
+		/// sign reads it, a colon and the kind, like "Music: Tavern" (see MusicKind and CityMusic)
+		/// </summary>
+		internal const string MusicSign = "Music";
+
+		/// <summary>
 		/// How tall the poles a marking sign, like a T.W.I.G.'s, can stand on are, from the prefabs, whose middles their
 		/// positions are - so the dummy stands where the pole's foot does, in meters
 		/// </summary>
@@ -217,7 +224,8 @@ namespace VikingVillages
 		/// into Buildings, or -1), for a tree which kind, for a wild plant, a farm's piece, the standing stone, a bush or a
 		/// rock its prefab, for a plant its crop's key, whether it grows the crop's seeds and its field's quarter (see
 		/// CityFields), for a chest what it starts with (see CityStock), or null, for one of the Brewery's fermenters its
-		/// place among them, from 1, or 0 (see CityBrewing), and for a rock or a bush its size, as a share of its prefab's
+		/// place among them, from 1, or 0 (see CityBrewing), for a rock or a bush its size, as a share of its prefab's,
+		/// and for a building's music the kind it plays (see CityMusic), or null
 		/// </summary>
 		public struct Item
 		{
@@ -233,6 +241,7 @@ namespace VikingVillages
 			public CityStock.Chest Stock;
 			public int Fermenter;
 			public float Scale;
+			public string Music;
 		}
 
 		/// <summary>
@@ -319,6 +328,12 @@ namespace VikingVillages
 		public List<CityFarms.Farm> Landings = new List<CityFarms.Farm>();
 
 		/// <summary>
+		/// The stone trail out from each gate after the first two, which have no farm, running on past its landing into the
+		/// wilds (see CityFarms.Trails)
+		/// </summary>
+		public List<CityLayout.Box> Trails = new List<CityLayout.Box>();
+
+		/// <summary>
 		/// The height the city's ground is leveled to, in the world - the middle of the heights the world made inside
 		/// where its moat goes, so as much is raised as dug - or NaN for a plan made without the world's ground
 		/// </summary>
@@ -327,12 +342,6 @@ namespace VikingVillages
 		/// <summary>
 		/// The seed of the bumps across the farms' banks (see CityBanks.Bump), from the city's own
 		/// </summary>
-		/// <summary>
-		/// The stone trail out from each gate after the first two, which have no farm, running on past its landing into the
-		/// wilds (see CityFarms.Trails)
-		/// </summary>
-		public List<CityLayout.Box> Trails = new List<CityLayout.Box>();
-
 		public int BumpSeed;
 
 		/// <summary>
@@ -543,6 +552,7 @@ namespace VikingVillages
 			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), fromLevel);
 			// Inside the ground the walls' Areas already take in, so they add none of their own
 			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
+			plan.Trails = CityFarms.Trails(plan.Walls, plan.MoatTo);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBankMax);
@@ -552,7 +562,6 @@ namespace VikingVillages
 			Dictionary<string, List<Item>> shared = new Dictionary<string, List<Item>>();
 			// The plaza first, then the buildings and the walls
 			plan.Fire = Vector3.zero;
-			plan.Trails = CityFarms.Trails(plan.Walls, plan.MoatTo);
 			plan.AddDesign(designs.Plaza, Vector2.zero, plan.Layout.PlazaYaw, 0f, -1, null);
 			foreach (Item item in plan.Items)
 			{
@@ -851,6 +860,11 @@ namespace VikingVillages
 			foreach (KeyValuePair<Vector3, Quaternion> bed in SignMarkers(design.Parts, markers, BedSign))
 			{
 				BedMarks.Add(new Mark { Position = Place(bed.Key, at, yaw, up), Yaw = SignYaw(bed.Value, yaw), Building = building, Wall = wall });
+			}
+			foreach (KeyValuePair<Vector3, string> music in MusicMarkers(design.Parts, markers))
+			{
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = CityMusic.PrefabName, Position = Place(music.Key, at, yaw, up), Rotation = Quaternion.identity, Building = building, Music = music.Value });
+				added++;
 			}
 			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
@@ -1183,20 +1197,73 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				markers.Add(sign);
-				VillageBlueprints.Part pole = PoleUnder(parts, sign, markers);
-				Vector3 foot = new Vector3(sign.Position.x, 0f, sign.Position.z);
-				if (pole != null)
-				{
-					foot = new Vector3(pole.Position.x, 0f, pole.Position.z);
-					if (PoleHeights.TryGetValue(pole.Prefab, out float height))
-					{
-						foot.y = pole.Position.y - height / 2f;
-					}
-				}
-				spots.Add(new KeyValuePair<Vector3, Quaternion>(foot, sign.Rotation));
+				spots.Add(new KeyValuePair<Vector3, Quaternion>(TakeMarker(parts, sign, markers), sign.Rotation));
 			}
 			return(spots);
+		}
+
+		/// <summary>
+		/// Finds the spots a design marks for music to play from - each sign reading Music and a kind of music on a pole
+		/// (see MusicSign), and the pole it stands on, taken as markers, which aren't built
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="markers">The signs and poles taken as markers, added to</param>
+		/// <returns>Each spot in the design - its pole's foot, or the design's ground under its sign when it has no pole or
+		/// one of a height not in PoleHeights - and the kind of music its sign names</returns>
+		internal static List<KeyValuePair<Vector3, string>> MusicMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
+		{
+			List<KeyValuePair<Vector3, string>> spots = new List<KeyValuePair<Vector3, string>>();
+			foreach (VillageBlueprints.Part sign in parts)
+			{
+				string kind = (string.Equals(sign.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase) ? MusicKind(sign.Text) : null);
+				if (markers.Contains(sign) || kind == null)
+				{
+					continue;
+				}
+				spots.Add(new KeyValuePair<Vector3, string>(TakeMarker(parts, sign, markers), kind));
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Takes a marking sign and the pole it stands on as markers, which aren't built, and finds the spot it marks
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="sign">The sign</param>
+		/// <param name="markers">The signs and poles taken as markers, added to</param>
+		/// <returns>Its pole's foot, or the design's ground under the sign when it has no pole or one of a height not in
+		/// PoleHeights</returns>
+		private static Vector3 TakeMarker(List<VillageBlueprints.Part> parts, VillageBlueprints.Part sign, HashSet<VillageBlueprints.Part> markers)
+		{
+			markers.Add(sign);
+			VillageBlueprints.Part pole = PoleUnder(parts, sign, markers);
+			Vector3 foot = new Vector3(sign.Position.x, 0f, sign.Position.z);
+			if (pole != null)
+			{
+				foot = new Vector3(pole.Position.x, 0f, pole.Position.z);
+				if (PoleHeights.TryGetValue(pole.Prefab, out float height))
+				{
+					foot.y = pole.Position.y - height / 2f;
+				}
+			}
+			return(foot);
+		}
+
+		/// <summary>
+		/// Reads the kind of music a sign's text names - Music, a colon and the kind, like "Music: Tavern", ignoring case
+		/// and the spaces around each
+		/// </summary>
+		/// <param name="text">The sign's text</param>
+		/// <returns>The kind, or null when the text doesn't name one</returns>
+		internal static string MusicKind(string text)
+		{
+			int colon = ((text != null) ? text.IndexOf(':') : -1);
+			if (colon < 0 || !string.Equals(text.Substring(0, colon).Trim(), MusicSign, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(null);
+			}
+			string kind = text.Substring(colon + 1).Trim();
+			return((kind.Length > 0) ? kind : null);
 		}
 
 		/// <summary>
@@ -1907,6 +1974,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is on the stone trail out from a gate with no farm - leaving out the walls and the
+		/// moat's sides and floor it crosses, as a farm's path does (see OnFarmStonePath)
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		internal bool OnTrail(Vector2 point)
+		{
+			if (Walls.Line.Grow(StakesFrom).Contains(point) || InMoat(point))
+			{
+				return(false);
+			}
+			return(Trails.Exists((CityLayout.Box trail) => trail.Contains(point)));
+		}
+
+		/// <summary>
 		/// Checks whether a point is on one of the squares of ground the city's designs mark to be painted dirt
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
@@ -1973,21 +2055,6 @@ namespace VikingVillages
 		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
 		internal bool[] MarkDirtSquares(Vector3 origin, Vector3 anchor, int half, float scale, int size)
 		{
-		/// <summary>
-		/// Checks whether a point is on the stone trail out from a gate with no farm - leaving out the walls and the
-		/// moat's sides and floor it crosses, as a farm's path does (see OnFarmStonePath)
-		/// </summary>
-		/// <param name="point">The point, in the city's coordinates</param>
-		/// <returns>True when it is</returns>
-		internal bool OnTrail(Vector2 point)
-		{
-			if (Walls.Line.Grow(StakesFrom).Contains(point) || InMoat(point))
-			{
-				return(false);
-			}
-			return(Trails.Exists((CityLayout.Box trail) => trail.Contains(point)));
-		}
-
 			return(MarkSquares(DirtSquares, origin, anchor, half, scale, size));
 		}
 

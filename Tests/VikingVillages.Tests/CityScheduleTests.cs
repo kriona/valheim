@@ -86,7 +86,7 @@ namespace VikingVillages.Tests
 		[InlineData(Profession.Hunter, Shift.Morning, 3f, Activity.Sleep)]
 		[InlineData(Profession.Hunter, Shift.Morning, 6.5f, Activity.WakeUp)]
 		[InlineData(Profession.Hunter, Shift.Morning, 12f, Activity.Work)]
-		[InlineData(Profession.Hunter, Shift.Morning, 18f, Activity.Free)]
+		[InlineData(Profession.Hunter, Shift.Morning, 18f, Activity.Tavern)]
 		[InlineData(Profession.Hunter, Shift.Morning, 21f, Activity.Tavern)]
 		[InlineData(Profession.Hunter, Shift.Morning, 23f, Activity.Sleep)]
 		[InlineData(Profession.Baker, Shift.Morning, 5.5f, Activity.WakeUp)]
@@ -182,7 +182,7 @@ namespace VikingVillages.Tests
 		public void FindsPartEnds()
 		{
 			Assert.Equal(1f, CitySchedule.UntilPartEnd(Profession.Hunter, Shift.Morning, 16f), 3);
-			Assert.Equal(1.5f, CitySchedule.UntilPartEnd(Profession.Hunter, Shift.Morning, 18.5f), 3);
+			Assert.Equal(3.5f, CitySchedule.UntilPartEnd(Profession.Hunter, Shift.Morning, 18.5f), 3);
 			Assert.Equal(1f, CitySchedule.UntilPartEnd(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
 			Assert.Equal(3f, CitySchedule.UntilPartEnd(Profession.Tavernkeeper, Shift.Morning, 23f), 3);
 		}
@@ -203,13 +203,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a shopkeeper minds its shop for the first stretch of its free time after work and no longer, and
-		/// that no one else does
+		/// Checks that a shopkeeper goes to the tavern after work rather than minding its shop, and that no one minds a
+		/// shop in its free time
 		/// </summary>
 		[Fact]
 		public void MindsShopAfterWork()
 		{
-			Assert.True(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 17.5f, 0f, 1f));
+			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 17.5f, 0f, 1f));
 			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 18.5f, 0f, 1f));
 			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 12f, 0f, 1f));
 			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Hunter, Shift.Morning, 17.5f, 0f, 1f));

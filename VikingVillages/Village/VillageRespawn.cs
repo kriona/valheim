@@ -80,6 +80,18 @@ namespace VikingVillages
 		private const double SetUpBudget = 15.0;
 
 		/// <summary>
+		/// How long spawning the vikings a village starts with may take in one look after it before the rest wait for the
+		/// next frame, in milliseconds - at least one comes each frame, and a city's take a second or two
+		/// </summary>
+		private const double SpawnBudget = 4.0;
+
+		/// <summary>
+		/// The villages partway through spawning the vikings they start with, which go on next frame, by their ZDOs - their
+		/// pens tamed and a city's walls cleared as they started
+		/// </summary>
+		private static readonly HashSet<ZDOID> spawningIn = new HashSet<ZDOID>();
+
+		/// <summary>
 		/// The step each village's setting up stopped at for the time spent, by its generator's ZDO (see SetUpSteps)
 		/// </summary>
 		private static readonly Dictionary<ZDOID, int> setUpStepAt = new Dictionary<ZDOID, int>();
@@ -297,9 +309,10 @@ namespace VikingVillages
 				}
 				CityPlanCheck.Check(village);
 				List<ZDO> vikings = Census(village);
-				if (!Populated(village, vikings))
+				if (!Populated(village, vikings, out bool spawning))
 				{
 					settingUp = true;
+					soon |= spawning;
 					continue;
 				}
 				VillageBeds.Update(village, vikings);
@@ -446,17 +459,21 @@ namespace VikingVillages
 		/// <summary>
 		/// Gives a village the vikings it starts with that it hasn't had yet, once its bonfire is built - every viking of
 		/// its core, since none are spawned as the farm is generated, when there may be no room for its bonfire and the
-		/// houses close by its farmhouses aren't known yet. They come at once, in the village, on open ground beside its
-		/// core's houses (see Village.SpawnSpot), whether or not a player can see them, rather than waiting their turn
-		/// like a viking that died - a city's then moving to where their schedule has them (see CityStartSpots). The
-		/// animals its pens spawned are tamed first, so the vikings never see them as wild ones to fight, and a city's
-		/// walls are cleared of the wild creatures that came while it was being built (see CityClearing.ClearWalls)
+		/// houses close by its farmhouses aren't known yet. They come in the village, on open ground beside its core's
+		/// houses (see Village.SpawnSpot), whether or not a player can see them, rather than waiting their turn like a
+		/// viking that died - a city's then moving to where their schedule has them (see CityStartSpots). They come over
+		/// a few frames, as many each frame as SpawnBudget allows, since making a viking and its first update cost
+		/// milliseconds each, and a city's sixty in one frame would stall the game. The animals its pens spawned are
+		/// tamed first, so the vikings never see them as wild ones to fight, and a city's walls are cleared of the wild
+		/// creatures that came while it was being built (see CityClearing.ClearWalls)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to as they come</param>
+		/// <param name="spawning">Set to whether it stopped for the time spent, with more to come next frame</param>
 		/// <returns>True once the village has had every viking it starts with</returns>
-		private static bool Populated(Village village, List<ZDO> vikings)
+		private static bool Populated(Village village, List<ZDO> vikings, out bool spawning)
 		{
+			spawning = false;
 			ZDO zdo = village.Zdo;
 			if (zdo.GetBool(PopulatedKey))
 			{
@@ -468,7 +485,7 @@ namespace VikingVillages
 				LogUnpopulated(village, vikings.Count, heads, "none of the " + village.CoreHouses.Count + " houses of its core stands");
 				return(false);
 			}
-			if (vikings.Count < heads)
+			if (vikings.Count < heads && !spawningIn.Contains(zdo.m_uid))
 			{
 				VillageLivestock.TamePens(village);
 				if (village.IsCity())
@@ -476,26 +493,38 @@ namespace VikingVillages
 					CityClearing.ClearWalls(village);
 				}
 			}
+			spawningIn.Remove(zdo.m_uid);
 			List<ZDO> newcomers = new List<ZDO>();
+			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 			while (vikings.Count < heads)
 			{
+				if (newcomers.Count > 0 && watch.Elapsed.TotalMilliseconds >= SpawnBudget)
+				{
+					// Moved before their first update, which comes next frame
+					CityStartSpots.MoveIn(village, newcomers);
+					spawningIn.Add(zdo.m_uid);
+					spawning = true;
+					return(false);
+				}
 				Village.OpenMisses misses = new Village.OpenMisses();
 				if (!village.SpawnSpot(out Vector3 spot, misses))
 				{
+					CityStartSpots.MoveIn(village, newcomers);
 					LogUnpopulated(village, vikings.Count, heads, "no open spot was found for the next one, " + misses.Describe());
 					return(false);
 				}
 				ZDO spawned = SpawnVillager(village, vikings, spot, null);
 				if (spawned == null)
 				{
+					CityStartSpots.MoveIn(village, newcomers);
 					LogUnpopulated(village, vikings.Count, heads, "the next one couldn't be spawned at " + Coords.Of(spot, "F1") + ", as its prefab wasn't found");
 					return(false);
 				}
 				vikings.Add(spawned);
 				newcomers.Add(spawned);
 			}
-			// Once the whole city has moved in, so each of the Watch has the post its job will give it
 			CityStartSpots.MoveIn(village, newcomers);
+			CityStartSpots.MovedIn(village);
 			zdo.Set(PopulatedKey, true);
 			unpopulatedLogged.Remove(zdo.m_uid);
 			return(true);
@@ -910,6 +939,7 @@ namespace VikingVillages
 			zoneLoadedSince.Clear();
 			generatedHere.Clear();
 			setUpStepAt.Clear();
+			spawningIn.Clear();
 			dueWaits.Clear();
 			VillageSupport.Forget();
 			VillageSnow.Forget();

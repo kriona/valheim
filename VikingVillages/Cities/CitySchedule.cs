@@ -43,16 +43,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The day of most professions - waking at 6:00, working 7:00-17:00, free until the tavern at 20:00 and asleep
-		/// at 22:00
+		/// The day of most professions - waking at 6:00, working 7:00-17:00, at the tavern until 22:00 and then asleep
 		/// </summary>
-		private static readonly Part[] Usual = { new Part(0f, Activity.Sleep), new Part(6f, Activity.WakeUp), new Part(7f, Activity.Work), new Part(17f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
+		private static readonly Part[] Usual = { new Part(0f, Activity.Sleep), new Part(6f, Activity.WakeUp), new Part(7f, Activity.Work), new Part(17f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
 		/// <summary>
 		/// The day of the Baker, the Chef, the Farmers and the Weaver, who wake at 5:00 - the Farmers and the Weaver to be
 		/// out at the fields as the gates open at 6:00 (see CityGateWait)
 		/// </summary>
-		private static readonly Part[] Early = { new Part(0f, Activity.Sleep), new Part(5f, Activity.WakeUp), new Part(6f, Activity.Work), new Part(17f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
+		private static readonly Part[] Early = { new Part(0f, Activity.Sleep), new Part(5f, Activity.WakeUp), new Part(6f, Activity.Work), new Part(17f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
 		/// <summary>
 		/// The Tavernkeepers' day, working the tavern from 17:00 to 2:00
@@ -145,8 +144,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a viking does at an hour, getting up late by so much - its sleep and getting up run late, and the
-		/// rest of its morning with them, but the tavern and bedtime keep to the clock, its free time ending early
-		/// instead
+		/// rest of its morning with them, but the tavern and bedtime keep to the clock
 		/// </summary>
 		/// <param name="profession">Its profession</param>
 		/// <param name="shift">The Watch's shift</param>

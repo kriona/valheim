@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Where a new city's vikings start as they all move in at once - where their schedule has them at that hour (see
+	/// Where a new city's vikings start as they move in, a few at a time - where their schedule has them at that hour (see
 	/// CitySchedule): the Watch on watch at their posts or on their rounds, a shopkeeper at work or minding its shop in
 	/// its shop, a Tavernkeeper at work in its tavern, anyone with an evening at the tavern in a tavern, and anyone
 	/// asleep or getting up in their home. The rest stay where they came, beside the city's buildings. A city's vikings
@@ -199,18 +199,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the spots vikings were lately caught up to, as the world is left
+		/// A new city's vikings moving in so far, whose spots are kept from those coming after them, with how many went
+		/// where, for the log once they all have
+		/// </summary>
+		private class Arrivals
+		{
+			public int[] TavernCounts;
+			public readonly List<Vector3> Taken = new List<Vector3>();
+			public readonly Dictionary<Place, int> Counts = new Dictionary<Place, int>();
+			public readonly List<ZDO> Vikings = new List<ZDO>();
+			public int Missed;
+		}
+
+		/// <summary>
+		/// The vikings moving into each new city so far, by the city's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Arrivals> arrivals = new Dictionary<ZDOID, Arrivals>();
+
+		/// <summary>
+		/// Forgets the spots vikings were lately caught up to and the cities being moved into, as the world is left
 		/// </summary>
 		internal static void Forget()
 		{
 			caughtUp.Clear();
+			arrivals.Clear();
 		}
 
 		/// <summary>
-		/// Moves a new city's vikings, all moved in together, to where their schedule has them (see PlaceFor) before
-		/// their first update, writing to the log how many went where, how many start beside the buildings for want of a
-		/// spot where their schedule has them, and how many call each building home - and to the test log the spot each
-		/// one moved starts at, where it came from and what's under it (see VillageLife.DescribeUnder)
+		/// Moves some of a new city's vikings, which move in a few at a time, to where their schedule has them (see
+		/// PlaceFor) before their first update, keeping the spots taken from those that come after them - writing to the
+		/// test log the spot each one moved starts at, where it came from and what's under it (see
+		/// VillageLife.DescribeUnder). MovedIn sums them up once they all have
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="newcomers">The vikings that moved in, all of them spawned this frame</param>
@@ -223,12 +242,17 @@ namespace VikingVillages
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			List<CityHomes.Place> places = CityHomes.Places(village);
 			List<CityHomes.Place> taverns = places.FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName));
-			int[] tavernCounts = new int[taverns.Count];
+			if (!arrivals.TryGetValue(village.Zdo.m_uid, out Arrivals so))
+			{
+				so = new Arrivals { TavernCounts = new int[taverns.Count] };
+				arrivals[village.Zdo.m_uid] = so;
+			}
+			int[] tavernCounts = so.TavernCounts;
 			bool preparing = CityCelebration.Preparing(village);
-			List<Vector3> taken = new List<Vector3>();
+			List<Vector3> taken = so.Taken;
 			Vector3 open = village.RallyPoint();
-			Dictionary<Place, int> counts = new Dictionary<Place, int>();
-			int missed = 0;
+			Dictionary<Place, int> counts = so.Counts;
+			so.Vikings.AddRange(newcomers);
 			foreach (ZDO zdo in newcomers)
 			{
 				if (!CitySchedule.Now(zdo, out CitySchedule.Activity activity))
@@ -241,7 +265,7 @@ namespace VikingVillages
 				{
 					if (place != Place.Arrival)
 					{
-						missed++;
+						so.Missed++;
 					}
 					place = Place.Arrival;
 				}
@@ -256,7 +280,27 @@ namespace VikingVillages
 				}
 				counts[place] = (counts.TryGetValue(place, out int count) ? count : 0) + 1;
 			}
-			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + Coords.Of(village.Farm) + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them - calling home " + DescribeHomes(places, newcomers));
+		}
+
+		/// <summary>
+		/// Writes to the log, once all of a new city's vikings have moved in (see MoveIn), how many went where, how many
+		/// start beside the buildings for want of a spot where their schedule has them, and how many call each building
+		/// home - and forgets them
+		/// </summary>
+		/// <param name="village">The city</param>
+		public static void MovedIn(Village village)
+		{
+			if (village == null || !arrivals.TryGetValue(village.Zdo.m_uid, out Arrivals so))
+			{
+				return;
+			}
+			arrivals.Remove(village.Zdo.m_uid);
+			if (EnvMan.instance == null)
+			{
+				return;
+			}
+			Dictionary<Place, int> counts = so.Counts;
+			Plugin.Log.LogInfo("City: the " + so.Vikings.Count + " vikings moving into the city at " + Coords.Of(village.Farm) + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + so.Missed + " of them with no spot found where their schedule has them - calling home " + DescribeHomes(CityHomes.Places(village), so.Vikings));
 		}
 
 		/// <summary>

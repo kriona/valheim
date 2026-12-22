@@ -39,8 +39,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that shopkeepers and Tavernkeepers start in their buildings at work, and a shopkeeper minding its shop
-		/// after work does too
+		/// Checks that shopkeepers and Tavernkeepers start in their buildings at work, a shopkeeper in a tavern after work,
+		/// and a shopkeeper minding its shop in its free time in its shop
 		/// </summary>
 		[Fact]
 		public void KeepersStartInTheirBuildings()
@@ -49,7 +49,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Shop, At(Profession.Baker, Shift.Morning, 6.5f));
 			Assert.Equal(Place.Shop, At(Profession.Tavernkeeper, Shift.Morning, 21f));
 			Assert.Equal(Place.Arrival, At(Profession.Tavernkeeper, Shift.Morning, 12f));
-			Assert.Equal(Place.Arrival, At(Profession.Merchant, Shift.Morning, 18f));
+			Assert.Equal(Place.Tavern, At(Profession.Merchant, Shift.Morning, 18f));
 			Assert.Equal(Place.Shop, CityStartSpots.PlaceFor(Profession.Merchant, Activity.Free, true));
 		}
 
@@ -64,7 +64,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Home, At(Profession.Hunter, Shift.Morning, 23f));
 			Assert.Equal(Place.Home, At(Profession.Hunter, Shift.Morning, 6.5f));
 			Assert.Equal(Place.Arrival, At(Profession.Hunter, Shift.Morning, 10f));
-			Assert.Equal(Place.Arrival, At(Profession.Adventurer, Shift.Morning, 18f));
+			Assert.Equal(Place.Tavern, At(Profession.Adventurer, Shift.Morning, 18f));
+			Assert.Equal(Place.Arrival, At(Profession.Watch, Shift.Day, 19f));
 			Assert.Equal(Place.Arrival, CityStartSpots.PlaceFor(Profession.Hunter, Activity.Celebrate, false));
 		}
 
