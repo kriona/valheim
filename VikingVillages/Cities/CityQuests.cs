@@ -51,6 +51,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's quest waits while its food is low (see CityFood), keeping the coins it would spend for
+		/// food - buying pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor. A celebration's fireworks still
+		/// go
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it waits</returns>
+		internal static bool WaitsForFood(QuestKind kind)
+		{
+			switch (kind)
+			{
+				case QuestKind.BuyWiderPockets:
+				case QuestKind.BuyDeeperPockets:
+				case QuestKind.BuyCirclet:
+				case QuestKind.BuyBelt:
+				case QuestKind.BuyBarrelHoops:
+				case QuestKind.BuyYmirFlesh:
+					return(true);
+				default:
+					return(false);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a Viking of a profession goes on a city's quest
 		/// </summary>
 		/// <param name="kind">The quest</param>
@@ -72,6 +95,24 @@ namespace VikingVillages
 		internal static bool Goes(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession day)
 		{
 			return(Goes(kind, own) || (day != CityProfessions.Profession.None && Goes(kind, day)));
+		}
+
+		/// <summary>
+		/// Checks whether a Viking goes on a city's quest (see Goes) - while its food is very low, one who took up Hunter
+		/// or Farmer for the day goes only on that profession's quests, so the food work keeps them
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="own">Their own profession</param>
+		/// <param name="day">The profession they took up for the day, or None</param>
+		/// <param name="veryLow">True when the city's food is very low</param>
+		/// <returns>True when they do</returns>
+		internal static bool Goes(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow)
+		{
+			if (veryLow && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
+			{
+				return(Goes(kind, day));
+			}
+			return(Goes(kind, own, day));
 		}
 
 		/// <summary>

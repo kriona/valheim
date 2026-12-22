@@ -906,7 +906,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it was null or the village can't go on it now</returns>
 		private static Choice Spared(Village village, Choice choice)
 		{
-			if (choice == null)
+			if (choice == null || WaitsForFood(village, choice))
 			{
 				return(null);
 			}
@@ -919,12 +919,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes to the log that a village passed over a quest it can't spare the vikings for, and why - once a game day
-		/// for each quest and what it's for, since the village looks at its quest every LookInterval seconds - counting it
+		/// Checks whether a city's quest that spends its coins waits while it's low on food (see CityQuests.WaitsForFood
+		/// and VillageLife.FoodLow), writing to the log that it's passed over (see NotePassedOver)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="choice">The quest</param>
-		/// <param name="why">Why the village can't go on it (see Plan)</param>
+		/// <returns>True when it waits</returns>
+		private static bool WaitsForFood(Village village, Choice choice)
+		{
+			if (!village.IsCity() || !CityQuests.WaitsForFood(choice.Kind) || !VillageLife.FoodLow(village))
+			{
+				return(false);
+			}
+			NotePassedOver(village, choice, "the city is low on food, so it keeps its coins for food");
+			return(true);
+		}
+
+		/// <summary>
+		/// Writes to the log that a village passed over a quest it can't go on now, and why - once a game day for each
+		/// quest and what it's for, since the village looks at its quest every LookInterval seconds - counting it
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest</param>
+		/// <param name="why">Why the village can't go on it, like the vikings it can't spare (see Plan)</param>
 		private static void NotePassedOver(Village village, Choice choice, string why)
 		{
 			(ZDOID, string) key = (village.Zdo.m_uid, choice.Kind + " " + choice.Item);
@@ -1760,6 +1777,7 @@ namespace VikingVillages
 			int biome = VillageCooking.VillageBiome(village);
 			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), Mathf.Max(rule.MinBiome, source.MinBiome));
 			List<Humanoid> fit = new List<Humanoid>();
+			bool cityVeryLow = (village.IsCity() && CityFood.Of(village) == CityFood.Level.VeryLow);
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
@@ -1777,9 +1795,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city's quests go with its professions - a Viking's own, or the one they took up for the day
+				// A city's quests go with its professions - a Viking's own, or the one they took up for the day, which alone
+				// keeps one doing food work while the city's food is very low
 				CityProfessions.Profession dayWork = ((village.IsCity() && EnvMan.instance != null) ? CityDayWork.Of(humanoid.m_nview.GetZDO(), EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
-				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO()), dayWork))
+				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO()), dayWork, cityVeryLow))
 				{
 					continue;
 				}

@@ -66,6 +66,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only the quests that spend a city's coins on something other than food or fireworks wait while
+		/// its food is low
+		/// </summary>
+		[Fact]
+		public void HoldsCoinSpendingQuestsWhileFoodIsLow()
+		{
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyWiderPockets));
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyDeeperPockets));
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyCirclet));
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyBelt));
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyBarrelHoops));
+			Assert.True(CityQuests.WaitsForFood(QuestKind.BuyYmirFlesh));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.BuyFireworks));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.RaidBurialChambers));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.Forage));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.GatherTar));
+		}
+
+		/// <summary>
+		/// Checks that while a city's food is very low, a Viking who took up Hunter or Farmer for the day goes only on
+		/// that profession's quests, and otherwise on their own profession's too
+		/// </summary>
+		[Fact]
+		public void KeepsFoodWorkersOnFoodWhileFoodIsVeryLow()
+		{
+			Assert.False(CityQuests.Goes(QuestKind.RaidCrypts, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true));
+			Assert.True(CityQuests.Goes(QuestKind.Hunt, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true));
+			Assert.False(CityQuests.Goes(QuestKind.Forage, CityProfessions.Profession.Forager, CityProfessions.Profession.Farmer, true));
+			Assert.True(CityQuests.Goes(QuestKind.RaidCrypts, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, false));
+			Assert.True(CityQuests.Goes(QuestKind.RaidCrypts, CityProfessions.Profession.Adventurer, CityProfessions.Profession.MaintenanceWorker, true));
+			Assert.True(CityQuests.Goes(QuestKind.RaidCrypts, CityProfessions.Profession.Adventurer, CityProfessions.Profession.None, true));
+		}
+
+		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

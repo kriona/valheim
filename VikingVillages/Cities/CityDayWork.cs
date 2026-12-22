@@ -29,7 +29,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The professions a viking may take up for the day, and those an Adventurer takes up when food is very low
+		/// The professions a viking may take up for the day, and those an Adventurer takes up when food is very low, which a
+		/// Forager or Woodcutter tries first then
 		/// </summary>
 		private static readonly CityProfessions.Profession[] Needed =
 		{
@@ -48,7 +49,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the professions a viking tries taking up for the day, in the order it tries them - none for an NPC
 		/// viking or a profession whose work doesn't come and go, only Hunter then Farmer for an Adventurer when food is
-		/// very low, and otherwise every needed profession but its own, in an order of its own that day
+		/// very low, and otherwise every needed profession but its own, in an order of its own that day, with Hunter then
+		/// Farmer first for a Forager or Woodcutter when food is very low
 		/// </summary>
 		/// <param name="own">The viking's own profession</param>
 		/// <param name="npc">True for an NPC viking</param>
@@ -77,6 +79,12 @@ namespace VikingVillages
 				CityProfessions.Profession swap = order[i];
 				order[i] = order[j];
 				order[j] = swap;
+			}
+			if (veryLow && (own == CityProfessions.Profession.Forager || own == CityProfessions.Profession.Woodcutter))
+			{
+				List<CityProfessions.Profession> food = new List<CityProfessions.Profession>(FoodFirst);
+				food.AddRange(System.Array.FindAll(order, (CityProfessions.Profession profession) => System.Array.IndexOf(FoodFirst, profession) < 0));
+				return(food.ToArray());
 			}
 			return(order);
 		}

@@ -20,14 +20,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that an Adventurer takes up only Hunter, then Farmer, when food is very low, while a Hunter still
-		/// looks at every needed profession
+		/// Checks that an Adventurer takes up only Hunter, then Farmer, when food is very low, a Forager or Woodcutter
+		/// tries those first and then the rest, while a Hunter still looks at every needed profession
 		/// </summary>
 		[Fact]
 		public void PutsFoodFirstWhenVeryLow()
 		{
 			Assert.Equal(new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.Farmer }, CityDayWork.Candidates(CityProfessions.Profession.Adventurer, false, true, 1, 1));
 			Assert.Equal(4, CityDayWork.Candidates(CityProfessions.Profession.Hunter, false, true, 1, 1).Length);
+			foreach (CityProfessions.Profession own in new[] { CityProfessions.Profession.Forager, CityProfessions.Profession.Woodcutter })
+			{
+				for (int day = 1; day <= 5; day++)
+				{
+					CityProfessions.Profession[] order = CityDayWork.Candidates(own, false, true, 7, day);
+					Assert.Equal(4, order.Length);
+					Assert.Equal(CityProfessions.Profession.Hunter, order[0]);
+					Assert.Equal(CityProfessions.Profession.Farmer, order[1]);
+					Assert.DoesNotContain(own, order);
+				}
+			}
 		}
 
 		/// <summary>
