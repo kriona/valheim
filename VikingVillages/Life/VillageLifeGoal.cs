@@ -896,6 +896,16 @@ namespace VikingVillages
 						holdings.Put(PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
 					}
 				}
+				foreach (Container grave in LoadedGraves())
+				{
+					if (grave != null && grave.m_nview != null && grave.m_nview.IsValid() && village.OwnsPiece(grave.transform.position) && village.Contains(grave.transform.position))
+					{
+						foreach (ItemDrop.ItemData item in GraveContents(grave))
+						{
+							holdings.Put(PrefabNames.Of(item.m_dropPrefab), item.m_stack);
+						}
+					}
+				}
 			}
 			foreach (KeyValuePair<string, int> station in holdings.Stations)
 			{

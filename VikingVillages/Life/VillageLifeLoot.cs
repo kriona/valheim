@@ -90,6 +90,26 @@ namespace VikingVillages
 					TakeUpGear();
 				}
 			}
+			// A viking's tombstone can't be pulled in, so what's in it within GrabRange is taken as it would be once it came
+			foreach (Container grave in LoadedGraves())
+			{
+				ZNetView view = ((grave != null) ? grave.m_nview : null);
+				if (view == null || !IsGraveKillDrop(view) || Vector3.Distance(view.transform.position, middle) > GrabRange || HeldByOther(view.GetZDO().m_uid) || VikingGraves.InTar(view))
+				{
+					continue;
+				}
+				if (chests == null)
+				{
+					chests = UsableChests();
+				}
+				foreach (ItemDrop.ItemData item in GraveThings(grave))
+				{
+					if (CarryRoom(item, CarryLoot) > 0 && WantsLoot(item, chests, true, CarriedLootOf(item)) && PickUpDrop(view, "Looted from kills", true, true, item))
+					{
+						TakeUpGear();
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -130,10 +150,10 @@ namespace VikingVillages
 			}
 			List<Container> chests = null;
 			bool mayLeave = false;
-			foreach (ItemDrop drop in LoadedDrops())
+			foreach (Lying lying in LoadedLying())
 			{
-				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !view.IsValid() || Vector3.Distance(view.transform.position, transform.position) > GrabRange || !village.Within(view.transform.position, LootReach) || !IsLoot(view))
+				ZNetView view = lying.View;
+				if (Vector3.Distance(view.transform.position, transform.position) > GrabRange || !village.Within(view.transform.position, LootReach) || !IsLoot(view))
 				{
 					continue;
 				}
@@ -142,7 +162,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ItemDrop.ItemData item = drop.m_itemData;
+				ItemDrop.ItemData item = lying.Item;
 				long weighStart = PerfLog.Start();
 				if (chests == null)
 				{
@@ -161,7 +181,7 @@ namespace VikingVillages
 					RequestItem(view);
 					continue;
 				}
-				if (PickUpLoot(view, true))
+				if (PickUpLoot(view, true, false, ((lying.Drop == null) ? item : null)))
 				{
 					TestLog.Count("Looted", "grabbed going by");
 				}
@@ -285,10 +305,10 @@ namespace VikingVillages
 			ZNetView best = null;
 			float bestDistance = float.MaxValue;
 			List<Vector3> gathering = OthersGathering();
-			foreach (ItemDrop drop in LoadedDrops())
+			foreach (Lying lying in LoadedLying())
 			{
-				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !IsLoot(view) || Utils.DistanceXZ(view.transform.position, killSpot) > KillLootRadius || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
+				ZNetView view = lying.View;
+				if (!IsLoot(view) || Utils.DistanceXZ(view.transform.position, killSpot) > KillLootRadius || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
 				{
 					continue;
 				}
@@ -297,7 +317,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true, CarriedLootOf(drop.m_itemData)))
+				if (CarryRoom(lying.Item, CarryLoot) <= 0 || !WantsLoot(lying.Item, chests, true, CarriedLootOf(lying.Item)))
 				{
 					continue;
 				}
@@ -377,11 +397,13 @@ namespace VikingVillages
 			bool city = (village.IsCity() && !Travelling());
 			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful(), RangeProfession()) : CityRange.Range.Anywhere);
 			List<KeyValuePair<float, ZNetView>> found = new List<KeyValuePair<float, ZNetView>>();
+			HashSet<ZNetView> listed = new HashSet<ZNetView>();
 			List<Vector3> gathering = OthersGathering();
-			foreach (ItemDrop drop in LoadedDrops())
+			foreach (Lying lying in LoadedLying())
 			{
-				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !view.IsValid() || !village.Within(view.transform.position, reach) || !IsLoot(view) || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
+				ZNetView view = lying.View;
+				// A viking's tombstone is listed once, for the first of its things the viking wants
+				if (listed.Contains(view) || !village.Within(view.transform.position, reach) || !IsLoot(view) || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
 				{
 					continue;
 				}
@@ -403,10 +425,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ItemDrop.ItemData item = drop.m_itemData;
+				ItemDrop.ItemData item = lying.Item;
 				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, anywhere)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
+					listed.Add(view);
 				}
 			}
 			found.Sort((KeyValuePair<float, ZNetView> a, KeyValuePair<float, ZNetView> b) => a.Key.CompareTo(b.Key));
@@ -494,12 +517,17 @@ namespace VikingVillages
 		/// while, and not a fish, food set out as a piece, one a viking dropped outside the village because the chests
 		/// hold enough of it, feed a viking put down for the village's hens (see FeedJob), or food and potions a viking
 		/// threw to a player who respawned (see GiveAid). Arrows and bolts that
-		/// dropped where they landed are loot like the rest, put away for the village's archers
+		/// dropped where they landed are loot like the rest, put away for the village's archers. A viking's tombstone is
+		/// loot while it holds any (see IsGraveLoot)
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
 		private static bool IsLoot(ZNetView view)
 		{
+			if (IsGrave(view))
+			{
+				return(IsGraveLoot(view));
+			}
 			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(FeedKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
 			{
 				return(false);
@@ -530,36 +558,29 @@ namespace VikingVillages
 		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
 		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere, so every chest's room
 		/// counts (see MayPutIn)</param>
+		/// <param name="graveThing">For a viking's tombstone, the thing in it the viking picked, or null for the first it
+		/// has room to carry</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpLoot(ZNetView view, bool forChests = false, bool anywhere = false)
+		private bool PickUpLoot(ZNetView view, bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null)
 		{
-			if (view == null || !IsLoot(view))
+			if (view == null || !IsLoot(view) || !OwnItem(view))
 			{
 				return(false);
 			}
-			ItemDrop drop = view.GetComponent<ItemDrop>();
-			if (!OwnItem(view))
+			ItemDrop.ItemData item = TakingOf(view, graveThing);
+			if (item == null)
 			{
 				return(false);
 			}
-			drop.Load();
-			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
-			Vector3 lay = drop.transform.position;
+			Vector3 lay = view.transform.position;
 			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
 				return(false);
 			}
-			if (taken >= stack)
-			{
-				ZNetScene.instance.Destroy(drop.gameObject);
-			}
-			else
-			{
-				drop.SetStack(stack - taken);
-			}
+			TakeLying(view, item, taken);
 			TestLog.Count("Looted", TestLog.ItemName(item), taken);
 			FoodLedger.In(village, "picked up", item, taken);
 			// Coins lying in the village already count as its own, so only those picked up outside it come in
@@ -572,10 +593,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets what the viking takes of loot this client owns - an item on the ground, loaded with what its owner
+		/// changed, or a thing in a viking's tombstone (see GraveThing)
+		/// </summary>
+		/// <param name="view">The item or tombstone</param>
+		/// <param name="graveThing">For a tombstone, the thing in it the viking picked, or null for the first it has room
+		/// to carry</param>
+		/// <returns>The item, or null when it's gone or the game doesn't know it</returns>
+		private ItemDrop.ItemData TakingOf(ZNetView view, ItemDrop.ItemData graveThing)
+		{
+			Container grave = GraveOf(view);
+			if (grave != null)
+			{
+				return(GraveThing(grave, graveThing));
+			}
+			ItemDrop drop = view.GetComponent<ItemDrop>();
+			drop.Load();
+			return(ItemOf(drop));
+		}
+
+		/// <summary>
+		/// Takes some of loot this client owns away from where it lies once the viking carries it - out of a viking's
+		/// tombstone, or off the ground, destroying the item when it's all taken
+		/// </summary>
+		/// <param name="view">The item or tombstone</param>
+		/// <param name="item">The item, or the thing in the tombstone</param>
+		/// <param name="taken">How many the viking took</param>
+		private static void TakeLying(ZNetView view, ItemDrop.ItemData item, int taken)
+		{
+			Container grave = GraveOf(view);
+			if (grave != null)
+			{
+				grave.GetInventory().RemoveItem(item, taken);
+				return;
+			}
+			ItemDrop drop = view.GetComponent<ItemDrop>();
+			if (taken >= item.m_stack)
+			{
+				ZNetScene.instance.Destroy(drop.gameObject);
+			}
+			else
+			{
+				drop.SetStack(item.m_stack - taken);
+			}
+		}
+
+		/// <summary>
 		/// Asks the game that owns an item on the ground to hand it over, the way a player's game does as they pick it
 		/// up, so it's this client's by the time the viking reaching for it takes it (see OwnItem)
 		/// </summary>
-		/// <param name="view">The item, or a branch, which needs no asking</param>
+		/// <param name="view">The item, or a branch or a viking's tombstone, which need no asking</param>
 		private static void RequestItem(ZNetView view)
 		{
 			ItemDrop drop = ((view != null && view.IsValid()) ? view.GetComponent<ItemDrop>() : null);
@@ -587,12 +654,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes an item on the ground the viking has reached this client's to take, the way only its owner may - left
-		/// alone while another game owns it, which hasn't handed it over yet (see RequestItem) or is picking it up
+		/// alone while another game owns it, which hasn't handed it over yet (see RequestItem) or is picking it up - or a
+		/// viking's tombstone, taken over as a chest is (see OwnGrave)
 		/// </summary>
-		/// <param name="view">The item</param>
+		/// <param name="view">The item or tombstone</param>
 		/// <returns>True when this client owns it</returns>
 		private static bool OwnItem(ZNetView view)
 		{
+			if (IsGrave(view))
+			{
+				return(OwnGrave(view));
+			}
 			if (view.IsOwner())
 			{
 				return(true);
@@ -959,12 +1031,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether an object is an item a hunter gathers from its kill - one lying on the ground that isn't set
 		/// out as a piece, a fish, one a viking dropped outside the village, or one a viking threw to a player who
-		/// respawned, however long it has lain there
+		/// respawned, however long it has lain there - or a viking's tombstone holding any (see IsGraveKillDrop)
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
 		private static bool IsKillDrop(ZNetView view)
 		{
+			if (IsGrave(view))
+			{
+				return(IsGraveKillDrop(view));
+			}
 			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
 			{
 				return(false);
@@ -983,20 +1059,20 @@ namespace VikingVillages
 		/// <param name="forChests">True when it's picked up to put away in the village's chests</param>
 		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere, so every chest's room
 		/// counts (see MayPutIn)</param>
+		/// <param name="graveThing">For a viking's tombstone, the thing in it the viking picked, or null for the first it
+		/// has room to carry</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false)
+		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null)
 		{
-			if (view == null || !IsKillDrop(view))
+			if (view == null || !IsKillDrop(view) || !OwnItem(view))
 			{
 				return(false);
 			}
-			ItemDrop drop = view.GetComponent<ItemDrop>();
-			if (!OwnItem(view))
+			ItemDrop.ItemData item = TakingOf(view, graveThing);
+			if (item == null)
 			{
 				return(false);
 			}
-			drop.Load();
-			ItemDrop.ItemData item = ItemOf(drop);
 			int stack = item.m_stack;
 			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
@@ -1004,14 +1080,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (taken >= stack)
-			{
-				ZNetScene.instance.Destroy(drop.gameObject);
-			}
-			else
-			{
-				drop.SetStack(stack - taken);
-			}
+			TakeLying(view, item, taken);
 			TestLog.Count(countAs, TestLog.ItemName(item), taken);
 			// On the road it's what a quest or disbanded village carries, which the ledger notes as it comes home
 			if (road != Road.Travelling && road != Road.Waiting)

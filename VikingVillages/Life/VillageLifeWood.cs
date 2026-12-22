@@ -720,8 +720,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Goes through the loaded objects that can be wood the viking gathers (see IsWood) - the items on the ground
-		/// and the branches
+		/// Goes through the loaded objects that can be wood the viking gathers (see IsWood) - the items on the ground,
+		/// the vikings' tombstones and the branches
 		/// </summary>
 		/// <returns>Their objects, leaving out those destroyed since they were listed (see ListLoaded)</returns>
 		private static IEnumerable<ZNetView> LoadedWood()
@@ -730,6 +730,14 @@ namespace VikingVillages
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
 				if (view != null && view.IsValid() && view.GetZDO().GetPrefab() != BranchHash)
+				{
+					yield return(view);
+				}
+			}
+			foreach (Container grave in LoadedGraves())
+			{
+				ZNetView view = ((grave != null) ? grave.m_nview : null);
+				if (view != null && view.IsValid())
 				{
 					yield return(view);
 				}
@@ -745,8 +753,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an object is wood the viking can gather - a branch that hasn't been picked, or wood lying on
-		/// the ground
+		/// Checks whether an object is wood the viking can gather - a branch that hasn't been picked, wood lying on the
+		/// ground, or a viking's tombstone with wood in it that no player has open
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
@@ -755,6 +763,11 @@ namespace VikingVillages
 			if (!view.IsValid())
 			{
 				return(false);
+			}
+			Container grave = GraveOf(view);
+			if (grave != null)
+			{
+				return(GraveWood(grave) != null);
 			}
 			if (view.GetZDO().GetPrefab() == BranchHash)
 			{
@@ -767,9 +780,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gathers wood the viking has reached into its inventory - picking a branch, or picking up as much of the wood
-		/// on the ground as it can carry, leaving the rest
+		/// on the ground, or of a stack of it in a viking's tombstone, as it can carry, leaving the rest
 		/// </summary>
-		/// <param name="view">The branch or wood</param>
+		/// <param name="view">The branch, wood or tombstone</param>
 		/// <returns>How much wood it gathered</returns>
 		private int GatherWood(ZNetView view)
 		{
@@ -787,32 +800,35 @@ namespace VikingVillages
 				}
 				return(AddWood(picked, 1));
 			}
+			Container grave = GraveOf(view);
 			ItemDrop drop = view.GetComponent<ItemDrop>();
-			if (drop == null || !OwnItem(view))
+			if ((grave == null && drop == null) || !OwnItem(view))
 			{
 				return(0);
 			}
-			drop.Load();
-			ItemDrop.ItemData wood = ItemOf(drop);
+			ItemDrop.ItemData wood = ((grave != null) ? GraveWood(grave) : TakingOf(view, null));
 			if (wood == null)
 			{
 				return(0);
 			}
-			int stack = wood.m_stack;
-			int taken = AddWood(wood, stack);
+			int taken = AddWood(wood, wood.m_stack);
 			if (taken <= 0)
 			{
 				return(0);
 			}
-			if (taken >= stack)
-			{
-				ZNetScene.instance.Destroy(drop.gameObject);
-			}
-			else
-			{
-				drop.SetStack(stack - taken);
-			}
+			TakeLying(view, wood, taken);
 			return(taken);
+		}
+
+		/// <summary>
+		/// Finds a stack of wood in a viking's tombstone that no player has open, which the viking gathers as it would
+		/// the same stack lying on the ground
+		/// </summary>
+		/// <param name="grave">The tombstone's chest</param>
+		/// <returns>The stack, or null when there's none</returns>
+		private static ItemDrop.ItemData GraveWood(Container grave)
+		{
+			return(GraveOpen(grave) ? null : GraveThings(grave).Find((ItemDrop.ItemData item) => IsWoodItem(item)));
 		}
 
 		/// <summary>

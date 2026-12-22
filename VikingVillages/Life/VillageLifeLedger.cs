@@ -45,6 +45,16 @@ namespace VikingVillages
 					CityLedger.Add(ledger.Lying, PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
 				}
 			}
+			foreach (Container grave in LoadedGraves())
+			{
+				if (grave != null && grave.m_nview != null && grave.m_nview.IsValid() && village.OwnsPiece(grave.transform.position) && village.Contains(grave.transform.position))
+				{
+					foreach (ItemDrop.ItemData item in GraveContents(grave))
+					{
+						CityLedger.Add(ledger.Lying, PrefabNames.Of(item.m_dropPrefab), item.m_stack);
+					}
+				}
+			}
 			foreach (QuestRecord quest in VillageQuests.ReadAll(village))
 			{
 				foreach (KeyValuePair<string, int> item in QuestBringsHome(quest))

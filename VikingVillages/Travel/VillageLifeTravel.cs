@@ -346,11 +346,13 @@ namespace VikingVillages
 		private float fleeStuckSince;
 
 		/// <summary>
-		/// Its looking after itself - when it next looks, the food or loot it's going for, and until when it tries
+		/// Its looking after itself - when it next looks, the food or loot it's going for (an item on the ground, or a
+		/// viking's tombstone and the thing in it), and until when it tries
 		/// </summary>
 		private float nextNeedsCheck;
 		private Pickable roadForage;
-		private ItemDrop roadLoot;
+		private ZNetView roadLoot;
+		private ItemDrop.ItemData roadLootThing;
 		private float needUntil;
 
 		/// <summary>
@@ -1401,7 +1403,7 @@ namespace VikingVillages
 				roadForage = FindRoadForage();
 				if (roadForage == null && loot)
 				{
-					roadLoot = FindRoadLoot();
+					roadLoot = FindRoadLoot(out roadLootThing);
 				}
 				needUntil = Time.time + NeedGiveUp;
 			}
@@ -1426,7 +1428,7 @@ namespace VikingVillages
 			}
 			if (roadLoot != null)
 			{
-				ZNetView view = roadLoot.m_nview;
+				ZNetView view = roadLoot;
 				if (view == null || !view.IsValid() || !IsLoot(view) || Time.time > needUntil)
 				{
 					roadLoot = null;
@@ -1437,7 +1439,7 @@ namespace VikingVillages
 				{
 					if (!moveFailed)
 					{
-						PickUpLoot(view);
+						PickUpLoot(view, false, false, roadLootThing);
 					}
 					moveFailed = false;
 					roadLoot = null;
@@ -1524,28 +1526,33 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest loot within RoadLootReach, out of any player's base, that the viking has room to carry
 		/// </summary>
-		/// <returns>The loot, or null</returns>
-		private ItemDrop FindRoadLoot()
+		/// <param name="thing">Set to the thing in a viking's tombstone the viking has room for, or null for an item on the
+		/// ground</param>
+		/// <returns>The item or tombstone, or null</returns>
+		private ZNetView FindRoadLoot(out ItemDrop.ItemData thing)
 		{
-			ItemDrop nearest = null;
+			ZNetView nearest = null;
+			thing = null;
 			float nearestDistance = RoadLootReach;
-			foreach (ItemDrop drop in LoadedDrops())
+			foreach (Lying lying in LoadedLying())
 			{
-				if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || !IsLoot(drop.m_nview))
+				ZNetView view = lying.View;
+				if (!IsLoot(view))
 				{
 					continue;
 				}
-				float distance = Utils.DistanceXZ(drop.transform.position, transform.position);
-				if (distance >= nearestDistance || EffectArea.IsPointInsideArea(drop.transform.position, EffectArea.Type.PlayerBase) != null)
+				float distance = Utils.DistanceXZ(view.transform.position, transform.position);
+				if (distance >= nearestDistance || EffectArea.IsPointInsideArea(view.transform.position, EffectArea.Type.PlayerBase) != null)
 				{
 					continue;
 				}
-				ItemDrop.ItemData item = ItemOf(drop);
+				ItemDrop.ItemData item = ItemOf(lying);
 				if (item == null || !humanoid.GetInventory().CanAddItem(item, 1))
 				{
 					continue;
 				}
-				nearest = drop;
+				nearest = view;
+				thing = ((lying.Drop == null) ? item : null);
 				nearestDistance = distance;
 			}
 			return(nearest);

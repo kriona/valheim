@@ -110,6 +110,11 @@ namespace VikingVillages
 			private readonly bool nightFood;
 			private ZNetView loot;
 			private ZDOID lootId;
+
+			/// <summary>
+			/// When the loot is a viking's tombstone, the thing in it the viking last found it wants (see WantedItem)
+			/// </summary>
+			private ItemDrop.ItemData graveThing;
 			private Container chest;
 			private float actAt = -1f;
 			private float nextRoomCheck;
@@ -372,7 +377,7 @@ namespace VikingVillages
 					}
 					actAt = -1f;
 					NotePicked(loot);
-					life.PickUpLoot(loot, true, life.PutsAnywhere());
+					life.PickUpLoot(loot, true, life.PutsAnywhere(), graveThing);
 					Release();
 					loot = null;
 					PickNext();
@@ -390,9 +395,9 @@ namespace VikingVillages
 				if (reached || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
-					ItemDrop.ItemData item = loot.GetComponent<ItemDrop>().m_itemData;
+					ItemDrop.ItemData item = WantedItem();
 					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
-					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item), life.PutInCheck(item, life.PutsAnywhere())) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
+					if (item == null || life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item), life.PutInCheck(item, life.PutsAnywhere())) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
 					{
 						Release();
 						loot = null;
@@ -452,8 +457,32 @@ namespace VikingVillages
 			/// <returns>True when it does</returns>
 			private bool InPullRange()
 			{
+				if (IsGrave(loot))
+				{
+					return(!VikingGraves.InTar(loot) && Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up) <= GrabRange);
+				}
 				ItemDrop drop = loot.GetComponent<ItemDrop>();
 				return(drop != null && !drop.InTar() && Vector3.Distance(drop.transform.position, life.transform.position + Vector3.up) <= GrabRange);
+			}
+
+			/// <summary>
+			/// Gets the item the viking goes for - the loot on the ground, or for a viking's tombstone the first thing in it
+			/// the viking has room for and wants, weighed the way FindLoot weighs it, which is noted as graveThing
+			/// </summary>
+			/// <returns>The item, or null for a tombstone holding nothing the viking wants</returns>
+			private ItemDrop.ItemData WantedItem()
+			{
+				Container grave = GraveOf(loot);
+				if (grave == null)
+				{
+					graveThing = null;
+					return(loot.GetComponent<ItemDrop>().m_itemData);
+				}
+				List<Container> chests = life.UsableChests();
+				bool mayLeave = (takeOutside || life.MayLeave());
+				bool anywhere = life.PutsAnywhere();
+				graveThing = GraveThings(grave).Find((ItemDrop.ItemData item) => life.CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, life.CarriedLootOf(item), life.PutInCheck(item, anywhere)) || life.NeededToRebuild(item)));
+				return(graveThing);
 			}
 
 			/// <summary>
@@ -482,12 +511,13 @@ namespace VikingVillages
 				}
 				life.ai.StopMoving();
 				life.Face(loot.transform.position);
-				if (!PullItem(loot.GetComponent<ItemDrop>(), life.transform.position + Vector3.up, dt))
+				// A viking's tombstone can't be pulled in, so what's in it is taken as it would be once it came
+				if (!IsGrave(loot) && !PullItem(loot.GetComponent<ItemDrop>(), life.transform.position + Vector3.up, dt))
 				{
 					return(false);
 				}
 				NotePicked(loot);
-				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere()))
+				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere(), graveThing))
 				{
 					life.TakeUpGear();
 				}
@@ -778,14 +808,14 @@ namespace VikingVillages
 			/// <summary>
 			/// Notes for the totals that a city's Farmer or Farm Guard picks up loot from the ground (see CountFarmLoot)
 			/// </summary>
-			/// <param name="view">The loot</param>
+			/// <param name="view">The loot - for a viking's tombstone, the thing in it is graveThing</param>
 			private void NotePicked(ZNetView view)
 			{
 				if (farmWorker == null || view == null)
 				{
 					return;
 				}
-				string prefab = Utils.GetPrefabName(view.gameObject);
+				string prefab = ((IsGrave(view) && graveThing != null) ? graveThing.m_dropPrefab.name : Utils.GetPrefabName(view.gameObject));
 				pickedHere.Add(prefab);
 				handled.Add(prefab);
 			}

@@ -1,0 +1,216 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The tombstones PC and NPC vikings leave when they die (see VikingCore.DropGrave), whose things the vikings take as
+	/// if they lay on the ground where the tombstone stands - found, wanted, claimed and picked up the way the loot code
+	/// goes about items on the ground, with the tombstone's object standing for each of them
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// Something lying for the vikings to pick up - an item on the ground, or a thing in a viking's tombstone
+		/// </summary>
+		internal struct Lying
+		{
+			/// <summary>
+			/// The item's object, or the tombstone's
+			/// </summary>
+			public ZNetView View;
+
+			/// <summary>
+			/// The item on the ground, or null for a thing in a tombstone
+			/// </summary>
+			public ItemDrop Drop;
+
+			/// <summary>
+			/// The item's data, or the thing in the tombstone
+			/// </summary>
+			public ItemDrop.ItemData Item;
+		}
+
+		/// <summary>
+		/// The loaded vikings' tombstones (see ListLoaded)
+		/// </summary>
+		/// <returns>The tombstones, some of which may have been emptied or destroyed since they were listed</returns>
+		private static List<Container> LoadedGraves()
+		{
+			ListLoaded();
+			return(loadedGraves);
+		}
+
+		/// <summary>
+		/// Goes through the loaded items on the ground and the things in the loaded vikings' tombstones, each as it lies
+		/// </summary>
+		/// <returns>Each item, leaving out those destroyed since they were listed (see ListLoaded)</returns>
+		private static IEnumerable<Lying> LoadedLying()
+		{
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				if (view != null && view.IsValid())
+				{
+					yield return(new Lying { View = view, Drop = drop, Item = drop.m_itemData });
+				}
+			}
+			foreach (Container grave in LoadedGraves())
+			{
+				ZNetView view = ((grave != null) ? grave.m_nview : null);
+				if (view == null || !view.IsValid())
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in GraveThings(grave))
+				{
+					yield return(new Lying { View = view, Item = item });
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets the data of something lying, giving an item on the ground its prefab the way ItemOf does
+		/// </summary>
+		/// <param name="lying">The item</param>
+		/// <returns>The data, or null for an item the game doesn't know</returns>
+		private static ItemDrop.ItemData ItemOf(Lying lying)
+		{
+			return((lying.Drop != null) ? ItemOf(lying.Drop) : lying.Item);
+		}
+
+		/// <summary>
+		/// Checks whether an object is a viking's tombstone
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <returns>True when it is</returns>
+		private static bool IsGrave(ZNetView view)
+		{
+			return(view != null && view.IsValid() && view.GetZDO().GetBool(VikingCore.GraveKey) && view.GetComponent<TombStone>() != null);
+		}
+
+		/// <summary>
+		/// Gets a viking's tombstone's chest
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <returns>The chest, or null when the object isn't a viking's tombstone</returns>
+		private static Container GraveOf(ZNetView view)
+		{
+			return(IsGrave(view) ? view.GetComponent<Container>() : null);
+		}
+
+		/// <summary>
+		/// Lists the things in a viking's tombstone that would lie on the ground - those the game knows - for counting
+		/// what lies in a village
+		/// </summary>
+		/// <param name="grave">The tombstone's chest</param>
+		/// <returns>The things, in a list of their own so the tombstone can be taken from as it's gone through</returns>
+		private static List<ItemDrop.ItemData> GraveContents(Container grave)
+		{
+			List<ItemDrop.ItemData> things = new List<ItemDrop.ItemData>();
+			foreach (ItemDrop.ItemData item in grave.GetInventory().GetAllItems())
+			{
+				if (item.m_shared != null && item.m_dropPrefab != null)
+				{
+					things.Add(item);
+				}
+			}
+			return(things);
+		}
+
+		/// <summary>
+		/// Lists the things in a viking's tombstone that would be loot on the ground (see GraveContents), leaving out
+		/// fish, which the vikings leave lying
+		/// </summary>
+		/// <param name="grave">The tombstone's chest</param>
+		/// <returns>The things, in a list of their own so the tombstone can be taken from as it's gone through</returns>
+		private static List<ItemDrop.ItemData> GraveThings(Container grave)
+		{
+			return(GraveContents(grave).FindAll((ItemDrop.ItemData item) => item.m_dropPrefab.GetComponent<Fish>() == null));
+		}
+
+		/// <summary>
+		/// Checks whether a player has a viking's tombstone open, which keeps the vikings from taking from it - no
+		/// viking ever opens one
+		/// </summary>
+		/// <param name="grave">The tombstone's chest</param>
+		/// <returns>True when one has</returns>
+		private static bool GraveOpen(Container grave)
+		{
+			return(grave.IsInUse() || grave.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) != 0);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's tombstone holds loot the viking puts away, the way IsLoot checks an item on the
+		/// ground the game dropped - at rest, standing for DropSettle since its viking died, with something in it, and no
+		/// player looking in
+		/// </summary>
+		/// <param name="view">The tombstone</param>
+		/// <returns>True when it does</returns>
+		private static bool IsGraveLoot(ZNetView view)
+		{
+			Container grave = GraveOf(view);
+			if (grave == null || GraveOpen(grave) || GraveThings(grave).Count == 0)
+			{
+				return(false);
+			}
+			Rigidbody body = grave.GetComponent<Rigidbody>();
+			if (body != null && !body.isKinematic && body.linearVelocity.sqrMagnitude > LootRestSpeed * LootRestSpeed)
+			{
+				return(false);
+			}
+			return(VikingGraves.Standing(view) >= DropSettle);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's tombstone holds loot the viking picks up the way IsKillDrop checks an item on the
+		/// ground - something in it, and no player looking in, however long it has stood there
+		/// </summary>
+		/// <param name="view">The tombstone</param>
+		/// <returns>True when it does</returns>
+		private static bool IsGraveKillDrop(ZNetView view)
+		{
+			Container grave = GraveOf(view);
+			return(grave != null && !GraveOpen(grave) && GraveThings(grave).Count > 0);
+		}
+
+		/// <summary>
+		/// Makes a viking's tombstone this client's to take from, the way the vikings take a chest over - left alone while
+		/// a player has it open - loading what another game changed in it
+		/// </summary>
+		/// <param name="view">The tombstone</param>
+		/// <returns>True when this client owns it</returns>
+		private static bool OwnGrave(ZNetView view)
+		{
+			Container grave = GraveOf(view);
+			if (grave == null || GraveOpen(grave))
+			{
+				return(false);
+			}
+			if (!view.IsOwner())
+			{
+				view.ClaimOwnership();
+			}
+			grave.Load();
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the thing to take from a viking's tombstone this client owns - the one asked for while it's still in
+		/// there, or else the first the viking has room to carry
+		/// </summary>
+		/// <param name="grave">The tombstone's chest</param>
+		/// <param name="wanted">The thing the viking picked, or null for any</param>
+		/// <returns>The thing, or null when it's gone or there's none</returns>
+		private ItemDrop.ItemData GraveThing(Container grave, ItemDrop.ItemData wanted)
+		{
+			List<ItemDrop.ItemData> things = GraveThings(grave);
+			if (wanted != null)
+			{
+				return(things.Contains(wanted) ? wanted : null);
+			}
+			return(things.Find((ItemDrop.ItemData item) => CarryRoom(item, CarryLoot) > 0));
+		}
+	}
+}

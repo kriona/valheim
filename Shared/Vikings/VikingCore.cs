@@ -87,6 +87,18 @@ namespace Kriona.Vikings
 		public static readonly int InventoryKey = "kriona.Vikings.vikingInventory".GetStableHashCode();
 
 		/// <summary>
+		/// On the tombstone a PC or NPC viking that stays dead leaves, that it holds a viking's things rather than a
+		/// player's, so the vikings take from it as from items on the ground and it goes when they would
+		/// </summary>
+		public static readonly int GraveKey = "kriona.Vikings.vikingGrave".GetStableHashCode();
+
+		/// <summary>
+		/// On the corpse of a PC or NPC viking, and the zombie viking it rises as, that the zombie leaves everything the
+		/// viking had in a viking's tombstone when it dies, as the viking would have
+		/// </summary>
+		public static readonly int LeavesGraveKey = "kriona.Vikings.vikingLeavesGrave".GetStableHashCode();
+
+		/// <summary>
 		/// Custom data on an item the player kept when they died, which the viking uses but never drops
 		/// </summary>
 		private const string KeptKey = "kriona.ZombieApocalypse.kept";

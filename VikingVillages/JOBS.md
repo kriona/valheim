@@ -357,7 +357,7 @@ Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking o
 
 Up to 5 mourn each body. Each walks to 1.8 meters from it, 72° around from the last - or mourns from where they are when they can't get there but are within 6 meters - and stands by it. When that spot is by a fire, lit or not, within 1.75 meters past its flames - a body lying on a hearth, say - they turn around the body 30° at a time, one way and then the other, for a spot clear of it, then try 3.6 and 5.4 meters out, and with none clear, mourn from 6 meters out on the side they come from. They stand there for 15-25 seconds, kneeling first, then kneeling, crying, despairing or bowing their head every 5-9 seconds. The first says goodbye with the dead Viking's name, and each after them does half the time.
 
-Afterwards, they pick up what the dead Viking dropped, the way they [pick up kill loot](#pick-up-kill-loot), and put it away.
+Afterwards, they take what the dead Viking left in their tombstone and dropped, the way they [pick up kill loot](#pick-up-kill-loot), and put it away.
 
 ### Answer an Emote
 

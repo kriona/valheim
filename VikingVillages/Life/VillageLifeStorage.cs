@@ -41,11 +41,13 @@ namespace VikingVillages
 		private const float LoadedListTime = 2f;
 
 		/// <summary>
-		/// The chests, items on the ground, beehives and pickables loaded when they were last listed, shared by every
-		/// viking this client runs - some may have been destroyed since, so each is checked before it's used
+		/// The chests, items on the ground, vikings' tombstones, beehives and pickables loaded when they were last listed,
+		/// shared by every viking this client runs - some may have been destroyed since, so each is checked before it's
+		/// used
 		/// </summary>
 		private static readonly List<Container> loadedChests = new List<Container>();
 		private static readonly List<ItemDrop> loadedDrops = new List<ItemDrop>();
+		private static readonly List<Container> loadedGraves = new List<Container>();
 		private static readonly List<Beehive> loadedHives = new List<Beehive>();
 		private static readonly List<Pickable> loadedPickables = new List<Pickable>();
 
@@ -55,8 +57,8 @@ namespace VikingVillages
 		private static float loadedListedAt = -1f;
 
 		/// <summary>
-		/// Lists the loaded chests, items on the ground, beehives and pickables from what's noted as they wake (see
-		/// LoadedObjects) and the game's own list of items on the ground, unless they were listed less than
+		/// Lists the loaded chests, items on the ground, vikings' tombstones, beehives and pickables from what's noted as
+		/// they wake (see LoadedObjects) and the game's own list of items on the ground, unless they were listed less than
 		/// LoadedListTime seconds ago - so a list doesn't change within a frame, and can be gone through while what's
 		/// called along the way looks at it too
 		/// </summary>
@@ -69,6 +71,7 @@ namespace VikingVillages
 			loadedListedAt = Time.time;
 			loadedChests.Clear();
 			loadedDrops.Clear();
+			loadedGraves.Clear();
 			loadedHives.Clear();
 			loadedPickables.Clear();
 			if (ZNetScene.instance == null)
@@ -76,6 +79,13 @@ namespace VikingVillages
 				return;
 			}
 			loadedChests.AddRange(LoadedObjects.Chests.Loaded());
+			foreach (Container chest in loadedChests)
+			{
+				if (chest != null && IsGrave(chest.m_nview))
+				{
+					loadedGraves.Add(chest);
+				}
+			}
 			loadedHives.AddRange(LoadedObjects.Hives.Loaded());
 			loadedPickables.AddRange(LoadedObjects.Pickables.Loaded());
 			foreach (ItemDrop drop in ItemDrop.s_instances)
