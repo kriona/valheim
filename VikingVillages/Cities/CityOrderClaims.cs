@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// The claims on a city's work orders (see CityWorkOrders), kept on its anchor's ZDO so they hold across every game
 	/// - a Viking takes an order only while it holds the order's claim. The anchor's game claims for its own Vikings at
 	/// once, and another game asks it by RPC and takes the order once the claim shows on the anchor. A Viking gives its
-	/// claim back as its run ends (see GiveBack). Otherwise a claim lasts ClaimSeconds, and taking the order again renews
-	/// it, so a Viking who died or a lost message leaves nothing stuck
+	/// claim back as its run ends (see GiveBack), and every claim it holds as it dies (see GiveBackAll). Otherwise a
+	/// claim lasts ClaimSeconds, and taking the order again renews it, so a lost message leaves nothing stuck
 	/// </summary>
 	internal static class CityOrderClaims
 	{
@@ -18,10 +18,12 @@ namespace VikingVillages
 		internal static readonly int ClaimsKey = "kriona.VikingVillages.cityOrderClaims".GetStableHashCode();
 
 		/// <summary>
-		/// The RPCs another game asks the anchor's game for a claim by, and gives one back by
+		/// The RPCs another game asks the anchor's game for a claim by, gives one back by, and gives back every claim of
+		/// a Viking who died by
 		/// </summary>
 		private const string ClaimRpc = Plugin.PluginGuid + ".CityOrderClaim";
 		private const string ReleaseRpc = Plugin.PluginGuid + ".CityOrderRelease";
+		private const string ReleaseAllRpc = Plugin.PluginGuid + ".CityOrderReleaseAll";
 
 		/// <summary>
 		/// How long a claim lasts unless it's renewed, in seconds
@@ -51,6 +53,7 @@ namespace VikingVillages
 		{
 			ZRoutedRpc.instance.Register<ZDOID, string, ZDOID>(ClaimRpc, OnClaim);
 			ZRoutedRpc.instance.Register<ZDOID, string, ZDOID>(ReleaseRpc, OnRelease);
+			ZRoutedRpc.instance.Register<ZDOID, ZDOID>(ReleaseAllRpc, OnReleaseAll);
 		}
 
 		/// <summary>
@@ -149,6 +152,17 @@ namespace VikingVillages
 		internal static bool Give(List<Claim> claims, string key, ZDOID viking)
 		{
 			return(claims.RemoveAll((Claim claim) => claim.Key == key && claim.Viking == viking) > 0);
+		}
+
+		/// <summary>
+		/// Gives back every claim a Viking holds, leaving other Vikings' alone
+		/// </summary>
+		/// <param name="claims">The claims, changed</param>
+		/// <param name="viking">The Viking</param>
+		/// <returns>True when it held any, now given back</returns>
+		internal static bool GiveAll(List<Claim> claims, ZDOID viking)
+		{
+			return(claims.RemoveAll((Claim claim) => claim.Viking == viking) > 0);
 		}
 
 		/// <summary>
@@ -282,6 +296,57 @@ namespace VikingVillages
 			if (anchor != null && anchor.IsOwner())
 			{
 				Release(anchor, key, viking);
+			}
+		}
+
+		/// <summary>
+		/// Gives back every claim a Viking holds as it dies, so the orders it had are free at once - on the anchor's
+		/// game directly, and otherwise by asking it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The Viking's ZDO</param>
+		internal static void GiveBackAll(Village village, ZDOID viking)
+		{
+			ZDO anchor = village.Zdo;
+			if (anchor.IsOwner())
+			{
+				ReleaseAll(anchor, viking);
+				return;
+			}
+			long now = NetTime.Now();
+			if (Of(anchor).Exists((Claim claim) => claim.Viking == viking && claim.Until > now))
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(anchor.GetOwner(), ReleaseAllRpc, anchor.m_uid, viking);
+			}
+		}
+
+		/// <summary>
+		/// Gives back every claim a Viking holds on the anchor's game (see GiveAll), writing the claims to the anchor
+		/// when it held any
+		/// </summary>
+		/// <param name="anchor">The anchor's ZDO, which this game owns</param>
+		/// <param name="viking">The Viking</param>
+		private static void ReleaseAll(ZDO anchor, ZDOID viking)
+		{
+			List<Claim> claims = new List<Claim>(Of(anchor));
+			if (GiveAll(claims, viking))
+			{
+				anchor.Set(ClaimsKey, Write(claims));
+			}
+		}
+
+		/// <summary>
+		/// Gives back every claim of another game's Viking who died, when this game owns the anchor
+		/// </summary>
+		/// <param name="sender">The game asking</param>
+		/// <param name="anchorId">The anchor's ZDO</param>
+		/// <param name="viking">The Viking</param>
+		private static void OnReleaseAll(long sender, ZDOID anchorId, ZDOID viking)
+		{
+			ZDO anchor = ZDOMan.instance.GetZDO(anchorId);
+			if (anchor != null && anchor.IsOwner())
+			{
+				ReleaseAll(anchor, viking);
 			}
 		}
 

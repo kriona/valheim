@@ -719,6 +719,7 @@ namespace VikingVillages
 			Village village = Village.ForFarm(farm);
 			if (village != null && village.IsCity())
 			{
+				CityOrderClaims.GiveBackAll(village, character.m_nview.GetZDO().m_uid);
 				CitySuccession.OnDeath(village, character.m_nview.GetZDO());
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeathRpc, farm, NetTime.Now(), KilledByPlayer(character));

@@ -170,6 +170,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Viking who died gives back every claim it held and leaves the others' alone
+		/// </summary>
+		[Fact]
+		public void GivesBackEveryClaimOfTheDead()
+		{
+			ZDOID sigrid = new ZDOID(1L, 1u);
+			ZDOID bjorn = new ZDOID(2L, 7u);
+			List<CityOrderClaims.Claim> claims = new List<CityOrderClaims.Claim>();
+			CityOrderClaims.Take(claims, "Stock:LoxMeat", sigrid, 100L, 200L);
+			CityOrderClaims.Take(claims, "Fetch:Onion", sigrid, 100L, 200L);
+			CityOrderClaims.Take(claims, "Fetch:Barley", bjorn, 100L, 200L);
+			Assert.True(CityOrderClaims.GiveAll(claims, sigrid));
+			Assert.False(CityOrderClaims.GiveAll(claims, sigrid));
+			Assert.Equal(ZDOID.None, CityOrderClaims.Holder(claims, "Stock:LoxMeat", 150L));
+			Assert.Equal(ZDOID.None, CityOrderClaims.Holder(claims, "Fetch:Onion", 150L));
+			Assert.Equal(bjorn, CityOrderClaims.Holder(claims, "Fetch:Barley", 150L));
+		}
+
+		/// <summary>
 		/// Checks that claims read back as written, and broken bytes read as none
 		/// </summary>
 		[Fact]

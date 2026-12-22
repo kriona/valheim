@@ -85,7 +85,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery
 - How many meals the Merchant buys from a trader: the Buy order's amount, the cheapest a meal first
 
-A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking renews its claim every 10 seconds while its run goes on, even after the run has taken what the order counted. The claim is written again only once it's past half its time. A Viking gives its claim back as its run ends, the same way. A claim it never gives back, like one whose Viking died, lasts 2 minutes.
+A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking renews its claim every 10 seconds while its run goes on, even after the run has taken what the order counted. The claim is written again only once it's past half its time. A Viking gives its claim back as its run ends, the same way, and every claim it holds as it dies. A claim it never gives back, like one whose message was lost, lasts 2 minutes.
 
 An order counts what's on the way. A Make order for bread is smaller while bread is coming home from a trader.
 
