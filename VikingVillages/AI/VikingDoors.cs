@@ -266,6 +266,12 @@ namespace VikingVillages
 			public string BarracksSides;
 
 			/// <summary>
+			/// How its sides that reach the open ground only through another of its house's doors while it's shut, but
+			/// aren't rooms, were last written to the log (see NoteThroughOther), or null while it has none
+			/// </summary>
+			public string ThroughOtherNote;
+
+			/// <summary>
 			/// Whether the door is a pen's gate - one side of it inside a pen or a city's field as the farm was laid out,
 			/// or else fenced in and open to the sky (see DoorGeometry.PenSides), which counts as a room, so the vikings go
 			/// through the gate rather than jumping the fence
@@ -389,6 +395,12 @@ namespace VikingVillages
 			/// once for each door rather than each time its route is worked out
 			/// </summary>
 			public readonly HashSet<Door> PastReachDoors = new HashSet<Door>();
+
+			/// <summary>
+			/// The shut doors its route left its room through, written to the log once for each target rather than each
+			/// time its route is worked out (see NoteShutDoorOut)
+			/// </summary>
+			public readonly LoggedGates ShutDoorsOut = new LoggedGates();
 
 			/// <summary>
 			/// The gates its route left out for coming through them from the pen side (see ComesFromPen), written to the
@@ -2294,6 +2306,10 @@ namespace VikingVillages
 			{
 				NoteHouseDoorTaken(walker, viking, rooms[pick].Door, target);
 			}
+			if (leaving)
+			{
+				NoteShutDoorOut(walker, viking, rooms[pick], position, target);
+			}
 			if (leaving || vikingRooms.Count > 0)
 			{
 				return(false);
@@ -2825,6 +2841,50 @@ namespace VikingVillages
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Writes to the log and counts, in a test run or debug mode, a viking's route leaving its room through a door
+		/// other than a gate while the door stands shut - once for each door and target - with what the viking's own
+		/// path to the target does (see OwnPathTo and DoorGeometry.LeavesThrough), which PathLeavesAnotherWay only looks
+		/// at while the door stands open. That tells whether leaving out a shut door the viking's own path reaches the
+		/// target without would keep Vikings at the foot of a barracks' stairs out of its shut gate into the training
+		/// room, were the gate's hall side taken for a room (see NoteThroughOther)
+		/// </summary>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <param name="room">The room it leaves, with the door its route goes through</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="target">Where it's heading</param>
+		private static void NoteShutDoorOut(VikingState walker, Character viking, Room room, Vector3 position, Vector3 target)
+		{
+			if (walker == null || (!TestLog.On && !Player.m_debugMode) || room.Info.Gate || room.Door.m_nview == null || !room.Door.m_nview.IsValid() || AnyWingOpen(room.Door))
+			{
+				return;
+			}
+			if (!walker.ShutDoorsOut.First(room.Door, target))
+			{
+				return;
+			}
+			long start = PerfLog.Start();
+			OwnPath own = OwnPathTo(position, target, walker);
+			string how;
+			if (!own.Reaches)
+			{
+				how = "its own path not reaching the target";
+			}
+			else if (DoorGeometry.LeavesThrough(room.Info, room.Side, own.Corners))
+			{
+				how = "its own path reaching the target through the doorway";
+			}
+			else
+			{
+				how = "its own path reaching the target without going through it";
+			}
+			PerfLog.End(PerfLog.LifeGroup, "doors: own path past a shut door, for the log", start);
+			TestLog.Count("Ways out of a room through a shut door, by the viking's own path", how);
+			Vector3 end = ((own.Corners.Count > 0) ? own.Corners[own.Corners.Count - 1] : position);
+			Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves its room on side " + room.Side + " through " + DoorName(room.Door) + ", shut - " + how + ", " + own.Corners.Count + " corners, " + EndNote(end, target));
 		}
 
 		/// <summary>
@@ -4987,6 +5047,7 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " goes back to its walls' scores of " + info.FrontScore + " in front and " + info.BackScore + " behind, giving " + sides + ", where the way to the open ground told its sides when it was last shut - shut now, its way to the open ground from the side it faces is " + OpenWayNote(frontOpen, frontThrough, frontLong) + " and from behind it " + OpenWayNote(backOpen, backThrough, backLong));
 				}
 			}
+			NoteThroughOther(info, frontOpen, frontThrough, backOpen, backThrough);
 			info.ByOpenGround = byOpenGround;
 			info.SidesFoundShut = true;
 			info.ShutFrontRoom = info.FrontRoom;
@@ -4995,6 +5056,63 @@ namespace VikingVillages
 			{
 				LogBarracksSides(info, "shut, by the way to the open ground", "shut, the side it faces reaching the open ground by " + OpenWayNote(frontOpen, frontThrough, frontLong) + " and the side behind it by " + OpenWayNote(backOpen, backThrough, backLong));
 			}
+		}
+
+		/// <summary>
+		/// Writes to the log and counts, in a test run or debug mode, a shut door with a side that reaches the open ground
+		/// only through another of its house's doors (see ReachesOpenGround) and still isn't a room, going by its score
+		/// (see DoorGeometry.RoomSides) - as for the hall side of a barracks' gate into its training room, whose hall is
+		/// too big to score as walled in, so the hall is taken for the outside. Written once for each door and again
+		/// whenever its sides or their scores change
+		/// </summary>
+		/// <param name="info">The door, with its scores and the rooms just worked out with it shut</param>
+		/// <param name="frontOpen">Whether the side it faces reached the open ground</param>
+		/// <param name="frontThrough">Whether the side it faces reached it only through another of its house's
+		/// doors</param>
+		/// <param name="backOpen">Whether the side behind it reached the open ground</param>
+		/// <param name="backThrough">Whether the side behind it reached it only through another of its house's
+		/// doors</param>
+		private static void NoteThroughOther(DoorInfo info, bool frontOpen, bool frontThrough, bool backOpen, bool backThrough)
+		{
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			List<string> sides = new List<string>();
+			List<string> keys = new List<string>();
+			for (int side = 1; side >= -1; side -= 2)
+			{
+				bool open = ((side > 0) ? frontOpen : backOpen);
+				bool through = ((side > 0) ? frontThrough : backThrough);
+				bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
+				if (open || !through || room)
+				{
+					continue;
+				}
+				bool otherOpen = ((side > 0) ? backOpen : frontOpen);
+				bool otherThrough = ((side > 0) ? backThrough : frontThrough);
+				bool otherRoom = ((side > 0) ? info.BackRoom : info.FrontRoom);
+				int score = ((side > 0) ? info.FrontScore : info.BackScore);
+				int otherScore = ((side > 0) ? info.BackScore : info.FrontScore);
+				sides.Add("the side " + ((side > 0) ? "it faces" : "behind it") + " at " + Coords.Of(DoorGeometry.SidePoint(info, side), "F1") + " scoring " + score + ", under the " + RoomScore + " a room takes, its other side reaching the open ground by " + OpenWayNote(otherOpen, otherThrough, false) + " and scoring " + otherScore + ", " + (otherRoom ? "a room" : "not a room"));
+				keys.Add(otherRoom ? "the other side a room" : "the other side not a room");
+			}
+			if (sides.Count == 0)
+			{
+				info.ThroughOtherNote = null;
+				return;
+			}
+			string note = string.Join("; ", sides);
+			if (note == info.ThroughOtherNote)
+			{
+				return;
+			}
+			info.ThroughOtherNote = note;
+			foreach (string key in keys)
+			{
+				TestLog.Count("Shut door sides reaching the open ground only through another door, not taken for rooms", key);
+			}
+			Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " is shut with a side reaching the open ground only through another of its house's doors, which isn't taken for a room - " + note);
 		}
 
 		/// <summary>
