@@ -44,6 +44,12 @@ namespace VikingVillages
 			private bool hasHouse;
 			private Vector3 spot;
 			private bool hasSpot;
+
+			/// <summary>
+			/// Where the viking walks to for its bed - the floor beside it, or the bed's own spot when that has no navmesh
+			/// (see AimAt)
+			/// </summary>
+			private Vector3 walkTo;
 			private bool spotIndoors;
 			private bool settled;
 			private Vector3 settledAt;
@@ -86,8 +92,7 @@ namespace VikingVillages
 				bed = FindBed(true);
 				if (bed != null)
 				{
-					spot = bed.m_spawnPoint.position;
-					hasSpot = true;
+					AimAt(bed);
 					return;
 				}
 				// With no house of the village standing, it rests out by the fire
@@ -105,6 +110,21 @@ namespace VikingVillages
 					return;
 				}
 				PickFloorSpot();
+			}
+
+			/// <summary>
+			/// Sets where the viking lies down in a bed and where it walks to for it - the floor beside the bed, on the side
+			/// facing the viking where that has navmesh (see FloorBeside), since the bed's own spot stands on its top, often
+			/// with no navmesh within a meter and a half. The door checks, climbing path and walk all head there, so a path
+			/// to a loft's bed runs up the stairs to its foot rather than to wherever the navmesh nearest the bed's top
+			/// happens to be. With no navmesh on the floor beside the bed, it walks to the bed's own spot
+			/// </summary>
+			/// <param name="target">The bed</param>
+			private void AimAt(Bed target)
+			{
+				spot = target.m_spawnPoint.position;
+				walkTo = (life.FloorBeside(target, out Vector3 floor, out int _) ? floor : spot);
+				hasSpot = true;
 			}
 
 			/// <summary>
@@ -213,7 +233,7 @@ namespace VikingVillages
 					}
 					// One standing under its bed or chair on the floor below, like in a barracks' training room under its bunks,
 					// climbs its path to the stairs rather than taking itself as there (see GoUp)
-					else if (!life.GoUp(dt, spot, reach, false))
+					else if (!life.GoUp(dt, ((bed != null) ? walkTo : spot), reach, false))
 					{
 						return(false);
 					}
@@ -223,7 +243,7 @@ namespace VikingVillages
 						// above the chair, is held up short of it - as is one whose walk ended where it can't reach its bed
 						if (bed != null)
 						{
-							life.NoteReachMiss(bed.gameObject, spot);
+							life.NoteReachMiss(bed.gameObject, walkTo);
 						}
 						life.moveFailed = true;
 					}
@@ -293,6 +313,7 @@ namespace VikingVillages
 					{
 						StandUp();
 						spot = settledAt;
+						walkTo = settledAt;
 					}
 				}
 				return(false);
@@ -331,8 +352,7 @@ namespace VikingVillages
 					chair = null;
 				}
 				bed = free;
-				spot = free.m_spawnPoint.position;
-				hasSpot = true;
+				AimAt(free);
 				bedTries = 0;
 				floorTries = 0;
 				retryAt = 0f;
@@ -359,14 +379,14 @@ namespace VikingVillages
 				Bed next = FindBed(true);
 				string rests = ((next != null) ? "another bed" : (hasHouse ? "the floor" : "by the fire"));
 				string then = ((next != null) ? "tries the bed at " + Coords.Of(next.transform.position) + " instead" : (hasHouse ? "rests on the floor instead" : "rests out by the fire instead"));
-				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + Coords.Of(missed.transform.position) + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, spot));
+				Plugin.Log.LogInfo(life.LogName() + " couldn't reach the bed at " + Coords.Of(missed.transform.position) + ", so it passes it over for a day and " + then + life.DescribeBedMiss(missed, walkTo));
 				TestLog.Count("Beds out of reach, by where the viking rests then", rests);
 				if (next == null)
 				{
 					return(false);
 				}
 				bed = next;
-				spot = next.m_spawnPoint.position;
+				AimAt(next);
 				bedTries = 0;
 				nextRenew = Time.time + ClaimRenew;
 				return(true);

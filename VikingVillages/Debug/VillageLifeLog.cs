@@ -2293,14 +2293,15 @@ namespace VikingVillages
 		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to and how the floor
 		/// beside the bed stands (see FloorBeside and DescribeMiss) - or the spot itself when the floor beside it has no
 		/// navmesh - how far across and above or below it stood from the bed's nearest edge and what its reach found
-		/// (see Reaches), and counts what was wrong. The spot, the bed's spawn point, lies on the bed's top, whose navmesh
-		/// no path reaches, so the paths are tested to the floor beside it. For the spot itself, which the viking's walk
-		/// heads for, it adds the viking's route there through the doors worked out again (see
-		/// VikingDoors.DescribeRouteFor) and how the spot stands toward its house's doors (see
-		/// VikingDoors.DescribeHouseDoors), counting what the route came to
+		/// (see Reaches), and counts what was wrong. The bed's spawn point lies on the bed's top, whose navmesh no path
+		/// reaches, so the paths are tested to the floor beside it. For the spot the viking's walk headed for - the
+		/// floor beside the bed found when it set off, or the bed's own spot when that had no navmesh (see RestJob.AimAt)
+		/// - it adds the viking's route there through the doors worked out again (see VikingDoors.DescribeRouteFor) and
+		/// how the spot stands toward its house's doors (see VikingDoors.DescribeHouseDoors), counting what the route
+		/// came to
 		/// </summary>
 		/// <param name="bed">The bed</param>
-		/// <param name="spot">Where it walked to lie down in it</param>
+		/// <param name="spot">Where it walked to, to lie down in it</param>
 		/// <returns>The description, starting with " - ", or nothing when the test log is off and it isn't debug mode</returns>
 		private string DescribeBedMiss(Bed bed, Vector3 spot)
 		{
@@ -2330,7 +2331,7 @@ namespace VikingVillages
 			{
 				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int _, out bool _);
 			}
-			string own = "; for the bed's own spot, " + route + houseDoors;
+			string own = "; for the spot it walked to, " + route + houseDoors;
 			return(" - it walked to " + Coords.Of(spot, "F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, and " + besideText + detail + edge + own);
 		}
 
