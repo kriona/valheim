@@ -96,7 +96,7 @@ namespace VikingVillages
 		/// How far a door is looked for around a point, and how far from a door a point in its room can be, in meters
 		/// </summary>
 		private const float DoorRange = 25f;
-		private const float RoomReach = 15f;
+		internal const float RoomReach = 15f;
 
 		/// <summary>
 		/// How far above or below a viking a door can be and still be its door, in meters
@@ -933,6 +933,7 @@ namespace VikingVillages
 			crossings[1].Remove(door);
 			openers.Remove(door);
 			stamps.Remove(door);
+			penReachLogged.Remove(door);
 		}
 
 		/// <summary>
@@ -1898,8 +1899,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes to the log, and counts, a target found cut off from a viking that went back and forth through a door
 		/// toward it (see NoteCrossing) - whether the door is a gate and stands open, which side of it the viking and its
-		/// target are on, and how each side was judged as a pen or field (see GateSideNote), so a field's gate taken for
-		/// a shut one shows why
+		/// target are on, how each side was judged as a pen or field (see GateSideNote), so a field's gate taken for a
+		/// shut one shows why, and where the navmesh stops short of the target (see CutOffWhere)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="info">What's either side of the door</param>
@@ -1913,7 +1914,31 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 position = viking.transform.position;
-			Plugin.Log.LogInfo("Cut off: " + DebugName(viking) + " finds " + Coords.Of(target, "F1") + " cut off from it after going back and forth through " + DoorName(info.Door) + ", " + (info.Gate ? "a gate" : "not a gate") + (open ? " standing open" : " shut") + " - the viking on " + SideName(info, position) + " and its target on " + SideName(info, target) + (Village.InFarmPlot(target) ? " in a pen or field" : " in no pen or field") + ", " + Utils.DistanceXZ(position, target).ToString("F1") + "m apart; " + GateSideNote(info, 1) + "; " + GateSideNote(info, -1));
+			string where = CutOffWhere(info, target, out string kind);
+			TestLog.Count("Targets found cut off past a door, by where the navmesh stops", kind);
+			Plugin.Log.LogInfo("Cut off: " + DebugName(viking) + " finds " + Coords.Of(target, "F1") + " cut off from it after going back and forth through " + DoorName(info.Door) + ", " + (info.Gate ? "a gate" : "not a gate") + (open ? " standing open" : " shut") + " - the viking on " + SideName(info, position) + " and its target on " + SideName(info, target) + (Village.InFarmPlot(target) ? " in a pen or field" : " in no pen or field") + ", " + Utils.DistanceXZ(position, target).ToString("F1") + "m apart; " + GateSideNote(info, 1) + "; " + GateSideNote(info, -1) + "; " + where);
+		}
+
+		/// <summary>
+		/// Describes for the log where the navmesh stops short of a target found cut off past a door (see LogCutOff) -
+		/// whether a whole path joins the points just either side of its doorway, and whether one leads from the point
+		/// just inside on the target's side to the target. That tells a door the navmesh around it was built with shut,
+		/// though it stands open now, from a pen or room whose own navmesh doesn't reach the target
+		/// </summary>
+		/// <param name="info">What's either side of the door</param>
+		/// <param name="target">The target</param>
+		/// <param name="kind">Given the two answers for the totals, like "joined through the doorway, the target not
+		/// reached from past it"</param>
+		/// <returns>The description, like "the navmesh joining the doorway's sides by a whole path, and no whole path
+		/// from just inside on the target's side, at (...), to the target, the navmesh there stopping short of it"</returns>
+		private static string CutOffWhere(DoorInfo info, Vector3 target, out string kind)
+		{
+			int side = ((Vector3.Dot(target - info.Floor, info.Facing) >= 0f) ? 1 : -1);
+			Vector3 inside = DoorGeometry.SidePoint(info, side);
+			bool through = PathSearch.HavePath(DoorGeometry.SidePoint(info, -side), inside);
+			bool reached = PathSearch.HavePath(inside, target);
+			kind = (through ? "joined through the doorway" : "not joined through the doorway") + ", " + (reached ? "the target reached from past it" : "the target not reached from past it");
+			return("the navmesh " + (through ? "joining the doorway's sides by a whole path" : "with no whole path between the doorway's sides, as if the door was shut when it was built") + ", and " + (reached ? "a whole path" : "no whole path") + " from just inside on the target's side, at " + Coords.Of(inside, "F1") + ", to the target" + (reached ? "" : ", the navmesh there stopping short of it"));
 		}
 
 		/// <summary>
@@ -3703,7 +3728,8 @@ namespace VikingVillages
 		/// point is on and that a body standing at it can see the point just inside the door from (see InBodySight), so a
 		/// thin pole or sign in the line to its middle doesn't take it out of the room. A gate's pen is only seen into
 		/// below its fence's top, measured from both floors (see InPenSight), since over it the ground outside the pen's
-		/// far and side fences is in sight too. A point in no room that way, on an upper floor under a roof and not on
+		/// far and side fences is in sight too. A point in a farm's pen or field is in its pen however far across it the
+		/// gate stands (see FindPenRoomsPastReach). A point in no room that way, on an upper floor under a roof and not on
 		/// one, is in the rooms it stands over (see StandsOver) - its own floor hides the doorway below, and a house with
 		/// its doors shut is walked into through them to reach its upstairs
 		/// </summary>
@@ -3728,6 +3754,10 @@ namespace VikingVillages
 				{
 					upper = true;
 				}
+			}
+			if (rooms.Count == 0)
+			{
+				FindPenRoomsPastReach(point, rooms);
 			}
 			if (rooms.Count > 0 || !upper || NavmeshRoofs.OnRoof(point) || !VikingWeather.UnderRoof(point + Vector3.up * UpperRoofHeight))
 			{
@@ -3787,6 +3817,67 @@ namespace VikingVillages
 			}
 			return(upper);
 		}
+
+		/// <summary>
+		/// Finds the pens a point in a farm's pen or field, in no room within RoomReach of a door (see FindRooms), is in
+		/// past RoomReach - the pen side of each gate it's on and in sight of below the fence's top (see InPenSight),
+		/// however far across the pen the gate stands, up to the farthest the pen's fence can be from the point (see
+		/// Village.PenReach). A city's field reaches farther from its gate than RoomReach, so a viking just inside the
+		/// gate would otherwise leave the field to reach its far corner, and its path would bring it back in through the
+		/// gate, over and over. Counts each time a point is found in a pen this way, and writes to the log the first time
+		/// for each gate
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="rooms">Given the pens found past RoomReach</param>
+		private static void FindPenRoomsPastReach(Vector3 point, List<Room> rooms)
+		{
+			float reach = Village.PenReach(point);
+			if (reach <= RoomReach)
+			{
+				return;
+			}
+			foreach (Door door in doors)
+			{
+				if (!door || ClosedToVikings(door) || !IsUsable(door))
+				{
+					continue;
+				}
+				Vector3 position = door.transform.position;
+				if (Utils.DistanceXZ(point, position) > reach + PairSpacingMax || Mathf.Abs(point.y - position.y) > reach)
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				if (info.Door != door || !info.Gate)
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(point, info.Floor);
+				if (distance <= RoomReach || distance > reach)
+				{
+					continue;
+				}
+				for (int side = -1; side <= 1; side += 2)
+				{
+					if (!IsPenSide(info, side) || DoorGeometry.Along(info, side, point) <= 0.3f || !InPenSight(DoorGeometry.SidePoint(info, side), point, door))
+					{
+						continue;
+					}
+					rooms.Add(new Room { Door = door, Info = info, Side = side });
+					TestLog.Count("Points in a pen only past the reach of its gate", "found");
+					if (penReachLogged.Add(door) && (TestLog.On || Player.m_debugMode))
+					{
+						Plugin.Log.LogInfo("Door: " + Coords.Of(point, "F1") + " is in the pen on side " + side + " of " + DoorName(door) + " by sight below its fence's top, its doorway " + distance.ToString("F1") + "m away, past the " + RoomReach.ToString("F0") + "m a room reaches and within the " + reach.ToString("F1") + "m its pen's fence can be from it - the first spot found that far across this gate's pen, so vikings there walk as in it");
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// The gates a point has been found in the pen of past RoomReach (see FindPenRoomsPastReach), written to the log
+		/// once each
+		/// </summary>
+		private static readonly HashSet<Door> penReachLogged = new HashSet<Door>();
 
 		/// <summary>
 		/// Finds the rooms a viking in no room, by sight within RoomReach of a door (see FindRooms) or as part of its
@@ -4726,8 +4817,9 @@ namespace VikingVillages
 		/// What's either side of a door, worked out again once it's about DoorRefresh old (see DoorGeometry.InfoLife), in
 		/// a frame that hasn't worked out InfoRefreshesPerFrame doors yet - for a double door, one for both wings, worked
 		/// out from its first wing, the one with the lower instance ID, with the doorway's middle between the wings, and
-		/// its rooms from its sides' scores and the way to the open ground (see FindRoomSides). A door with no info yet is
-		/// worked out at once. Working it out is timed for the test log's PerfLog and counted for FindDoors
+		/// its rooms from its sides' scores and the way to the open ground (see FindRoomSides), or for a pen's gate from
+		/// its scores and its pen. A door with no info yet is worked out at once. Working it out is timed for the test
+		/// log's PerfLog and counted for FindDoors
 		/// </summary>
 		/// <param name="door">The door, or either wing of a double door</param>
 		/// <returns>The door's floor, facing and rooms</returns>
@@ -4797,18 +4889,27 @@ namespace VikingVillages
 				info.ClearHalf = MeasureClearHalf(door, info);
 				info.FrontScore = SideScore(info, 1);
 				info.BackScore = SideScore(info, -1);
-				FindRoomSides(info);
 				// A pen's fence is too low to score as walls, so the pen inside a gate is told by the pens and fields the farm
 				// was laid out with, or by its being fenced in
 				Vector3 front = DoorGeometry.SidePoint(info, 1);
 				Vector3 back = DoorGeometry.SidePoint(info, -1);
 				if (DoorGeometry.PenSides(Village.InFarmPlot(front), Village.InFarmPlot(back), Village.FencedIn(front), Village.FencedIn(back), out bool frontPen, out bool backPen))
 				{
+					// A pen is a room by being one, so its gate's sides go by its walls' scores and its pen, never by the way to
+					// the open ground - the jump links over its fence come and go, joining the pen to the ground outside one
+					// moment and not the next
+					DoorGeometry.RoomSides(info.FrontScore, info.BackScore, false, false, out info.FrontRoom, out info.BackRoom);
+					info.SidesFoundShut = false;
+					info.ByOpenGround = false;
 					info.Gate = true;
 					info.FrontPen = frontPen;
 					info.BackPen = backPen;
 					info.FrontRoom |= frontPen;
 					info.BackRoom |= backPen;
+				}
+				else
+				{
+					FindRoomSides(info);
 				}
 			}
 			infoRefreshes++;
@@ -4833,15 +4934,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out which sides of an upright door are rooms from its sides' scores and, while all its wings are shut,
-		/// the way to the open ground (see DoorGeometry.RoomSides) - so a door set back in a roofed porch, whose porch
-		/// scores as walled in as the house, is told by the porch being open to the ground around the house, while the
-		/// house reaches it only through its other doors (see ReachesOpenGround), like a barracks' other front door.
-		/// While the door stands open it keeps the rooms found the last time it was shut, or goes by its scores until
-		/// it's been shut. The way to the open ground first making the rooms other than the scores do is written to the
-		/// log and counted, and so is a door going back to its scores once it's shut again, with how each side reached the
-		/// open ground then (see OpenWayNote). A barracks' door's rooms are written to the log however they were worked
-		/// out, whenever that changes (see LogBarracksSides)
+		/// Works out which sides of an upright door other than a pen's gate are rooms from its sides' scores and, while
+		/// all its wings are shut, the way to the open ground (see DoorGeometry.RoomSides) - so a door set back in a
+		/// roofed porch, whose porch scores as walled in as the house, is told by the porch being open to the ground
+		/// around the house, while the house reaches it only through its other doors (see ReachesOpenGround), like a
+		/// barracks' other front door. While the door stands open it keeps the rooms found the last time it was shut, or
+		/// goes by its scores until it's been shut. The way to the open ground first making the rooms other than the
+		/// scores do is written to the log and counted, and so is a door going back to its scores once it's shut again,
+		/// with how each side reached the open ground then (see OpenWayNote). A barracks' door's rooms are written to the
+		/// log however they were worked out, whenever that changes (see LogBarracksSides)
 		/// </summary>
 		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
 		private static void FindRoomSides(DoorInfo info)

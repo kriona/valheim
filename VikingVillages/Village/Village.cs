@@ -2012,7 +2012,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="ground">The spot, on the ground</param>
 		/// <returns>The reach in meters, or 0 when the spot is in no pen or field</returns>
-		private static float PenReach(Vector3 ground)
+		internal static float PenReach(Vector3 ground)
 		{
 			float reach = 0f;
 			foreach (Village village in Loaded())

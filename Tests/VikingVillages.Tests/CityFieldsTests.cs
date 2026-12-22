@@ -311,6 +311,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the far corners of a city's full-size field lie farther from a gate in the middle of either side
+		/// than a door's room reaches, while the field's fence reach still takes them in, so a spot there is in the
+		/// gate's pen (see VikingDoors.FindPenRoomsPastReach)
+		/// </summary>
+		[Fact]
+		public void FenceReachTakesInTheFarCornersFromTheGate()
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 30f, 50f), Yaw = 0f, Crop = "Onion", Columns = 23, Rows = 23, Spacing = 1f };
+			Vector2 half = CityFields.FenceHalf(field);
+			Vector3 corner = field.Center + new Vector3(-half.x + 0.1f, 0f, half.y - 0.1f);
+			float reach = CityFields.FenceReach(field, corner);
+			Vector3[] gates = { field.Center + new Vector3(half.x, 0f, 0f), field.Center + new Vector3(0f, 0f, -half.y) };
+			foreach (Vector3 gate in gates)
+			{
+				float distance = new Vector2(corner.x - gate.x, corner.z - gate.z).magnitude;
+				Assert.True(distance > VikingDoors.RoomReach);
+				Assert.True(distance <= reach);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a spot outside a field's fence, or well above or below its ground, isn't in the field
 		/// </summary>
 		/// <param name="x">How far across the field the spot is from its middle, in meters</param>
