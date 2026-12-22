@@ -72,6 +72,17 @@ namespace VikingVillages
 		private const float EdgeStep = 0.1f;
 
 		/// <summary>
+		/// How far above a viking's feet the ground for the edge a jump down or across is taken from is looked down for
+		/// from, in meters - above a step up it walks, but below a roof over it
+		/// </summary>
+		private const float EdgeLookAbove = 0.5f;
+
+		/// <summary>
+		/// The surfaces found under a spot the ground is looked for at (see GroundUnder), reused from one look to the next
+		/// </summary>
+		private static readonly RaycastHit[] groundHits = new RaycastHit[16];
+
+		/// <summary>
 		/// The surfaces found under a spot the jump could land on, and the layers of what's solid, looked up on first use
 		/// </summary>
 		private static readonly RaycastHit[] hits = new RaycastHit[16];
@@ -154,7 +165,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="found">The hits</param>
 		/// <param name="count">How many of them were found</param>
-		internal static void SortByDistance(RaycastHit[] found, int count)
+		private static void SortByDistance(RaycastHit[] found, int count)
 		{
 			for (int i = 1; i < count; i++)
 			{
@@ -226,10 +237,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds how high the ground is under a spot near a viking - the highest it can stand on (see Standable), looked
+		/// down for from a height near its feet rather than from the sky, so a roof over the spot isn't taken for ground,
+		/// and a roof under it, which it would slide off, is passed over
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="from">How high it's looked down from</param>
+		/// <param name="depth">How far down it's looked</param>
+		/// <param name="found">Set to the ground's collider, or null with none in reach</param>
+		/// <returns>The ground's height, or the bottom of the look with none in reach</returns>
+		internal static float GroundUnder(Vector3 spot, float from, float depth, out Collider found)
+		{
+			found = null;
+			Vector3 top = new Vector3(spot.x, from, spot.z);
+			int count = Physics.RaycastNonAlloc(top, Vector3.down, groundHits, depth, SolidMask(), QueryTriggerInteraction.Ignore);
+			SortByDistance(groundHits, count);
+			for (int i = 0; i < count; i++)
+			{
+				if (Standable(groundHits[i].collider))
+				{
+					found = groundHits[i].collider;
+					return(groundHits[i].point.y);
+				}
+			}
+			return(from - depth);
+		}
+
+		/// <summary>
 		/// Finds where a viking jumping from one spot to another meets what it jumps - the face of the ledge it jumps up
 		/// onto, at its knees or lower, or the edge of the ground it jumps down or across from, where the ground first
-		/// lies LeastRise below its feet - and how high that stands above its feet, for its run-up (see
-		/// VillageLife.StartJump)
+		/// lies LeastRise below its feet, looked for under any roof over it (see GroundUnder) - and how high that stands
+		/// above its feet, for its jump (see VillageLife.StartAimedJump)
 		/// </summary>
 		/// <param name="feet">Where it takes off</param>
 		/// <param name="landing">Where it lands</param>
@@ -254,16 +292,13 @@ namespace VikingVillages
 					}
 				}
 			}
-			if (ZoneSystem.instance != null)
+			for (float along = EdgeStep; along < length; along += EdgeStep)
 			{
-				for (float along = EdgeStep; along < length; along += EdgeStep)
+				Vector3 point = feet + direction * along;
+				if (GroundUnder(point, feet.y + EdgeLookAbove, EdgeLookAbove + LeastRise + EdgeStep, out Collider _) < feet.y - LeastRise)
 				{
-					Vector3 point = feet + direction * along;
-					if (ZoneSystem.instance.GetSolidHeight(point) < feet.y - LeastRise)
-					{
-						face = new Vector3(point.x, feet.y, point.z);
-						return;
-					}
+					face = new Vector3(point.x, feet.y, point.z);
+					return;
 				}
 			}
 			face = feet + direction * (length / 2f);

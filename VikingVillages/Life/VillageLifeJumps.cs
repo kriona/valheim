@@ -73,8 +73,9 @@ namespace VikingVillages
 			SetJump(feet, direction, face, top, piece, count);
 			// It only backs up for a run-up with no fire's flames within reach behind it, since it backs up without looking,
 			// and on ground that doesn't fall away behind it, which it would slide down - beside a fire or above a slope it
-			// jumps from where it stands
-			float behind = ZoneSystem.instance.GetSolidHeight(feet - direction * RunUpDistance);
+			// jumps from where it stands. The ground is looked for from just above its feet, so a roof over it, like a loft's
+			// or a tower's, isn't taken for the ground behind it
+			float behind = JumpArc.GroundUnder(feet - direction * RunUpDistance, feet.y + RunUpLookAbove, RunUpLookAbove + RunUpDrop + 0.1f, out Collider _);
 			bool backUp = (Ahead() < RunUpDistance && RunUpLevel(feet.y, behind) && !FireSafety.FlamesNear(feet, RunUpDistance + RunUpFireMargin, out Vector3 _, out float _));
 			hopPhase = (backUp ? HopPhase.BackUp : HopPhase.RunUp);
 			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);

@@ -934,13 +934,9 @@ namespace VikingVillages
 		private const float LandingLookBelow = HopDropMax + 1f;
 
 		/// <summary>
-		/// The surfaces found under a spot past a fence a viking could come down on, reused from one look to the next
-		/// </summary>
-		private static readonly RaycastHit[] landingHits = new RaycastHit[16];
-
-		/// <summary>
 		/// Finds how high the lowest ground is where a viking jumping a fence could come down - looked at every
-		/// LandingStep from HopLanding past the fence's face out to HopReach + HopLanding past it (see GroundBelow) - so a
+		/// LandingStep from HopLanding past the fence's face out to HopReach + HopLanding past it (see JumpArc.GroundUnder),
+		/// from LandingLookAbove its feet down to LandingLookBelow them - so a
 		/// wall walkway's parapet, with the walkway behind it and the ground far below just past it, is measured by that
 		/// ground rather than by the walkway, the parapet's top or the roof over it
 		/// </summary>
@@ -955,7 +951,7 @@ namespace VikingVillages
 			ground = "nothing";
 			foreach (float along in LandingDistances(HopLanding, HopReach + HopLanding, LandingStep))
 			{
-				float height = GroundBelow(fence + direction * along, feet.y, out Collider found);
+				float height = JumpArc.GroundUnder(fence + direction * along, feet.y + LandingLookAbove, LandingLookAbove + LandingLookBelow, out Collider found);
 				if (height < lowest)
 				{
 					lowest = height;
@@ -963,32 +959,6 @@ namespace VikingVillages
 				}
 			}
 			return(lowest);
-		}
-
-		/// <summary>
-		/// Finds how high the ground is under a spot past a fence a viking could come down on - the highest that it can
-		/// stand on (see JumpArc.Standable) from LandingLookAbove its feet down to LandingLookBelow them, so a roof's
-		/// eaves over the spot, or a roof below it it would slide off, aren't taken for ground
-		/// </summary>
-		/// <param name="spot">The spot, seen from above</param>
-		/// <param name="feet">How high its feet are</param>
-		/// <param name="found">Set to the ground's collider, or null with none in reach</param>
-		/// <returns>The ground's height, or LandingLookBelow below its feet with none in reach</returns>
-		private static float GroundBelow(Vector3 spot, float feet, out Collider found)
-		{
-			found = null;
-			Vector3 top = new Vector3(spot.x, feet + LandingLookAbove, spot.z);
-			int count = Physics.RaycastNonAlloc(top, Vector3.down, landingHits, LandingLookAbove + LandingLookBelow, JumpArc.SolidMask(), QueryTriggerInteraction.Ignore);
-			JumpArc.SortByDistance(landingHits, count);
-			for (int i = 0; i < count; i++)
-			{
-				if (JumpArc.Standable(landingHits[i].collider))
-				{
-					found = landingHits[i].collider;
-					return(landingHits[i].point.y);
-				}
-			}
-			return(feet - LandingLookBelow);
 		}
 
 		/// <summary>

@@ -1091,6 +1091,12 @@ namespace VikingVillages
 		private const float RunUpDrop = 0.3f;
 
 		/// <summary>
+		/// How far above the viking's feet the ground behind it is looked down for from before it backs up for a run-up,
+		/// in meters - above a step up it walks, but below a roof or loft over it
+		/// </summary>
+		private const float RunUpLookAbove = 0.5f;
+
+		/// <summary>
 		/// The most the ground where a viking would land past what it jumps can lie below its feet for it to jump, in
 		/// meters - enough for a pen's fence on a slope or a low step, but not a wall walkway's parapet with the moat or
 		/// the slope below the walls past it
