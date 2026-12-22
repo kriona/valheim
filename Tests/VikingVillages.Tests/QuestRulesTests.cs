@@ -172,6 +172,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's quest needs no more vikings than it has of the professions that go on it - its one
+		/// Woodcutter chopping trees alone, with an axe, and any who took up Woodcutter for the day going along
+		/// </summary>
+		[Fact]
+		public void CityQuestNeedsNoMoreThanItsProfession()
+		{
+			QuestRule chop = new QuestRule { Kind = QuestKind.ChopTrees, Vikings = 1, PlainsVikings = 2, MaxVikings = 3 };
+			Assert.Equal(0, QuestRules.GroupSize(chop, ResourceBook.Plains, 9, 1, 60, true));
+			Assert.Equal(1, QuestRules.GroupSize(chop, ResourceBook.Plains, 9, 1, 60, true, 1));
+			Assert.Equal(3, QuestRules.GroupSize(chop, ResourceBook.Plains, 9, 3, 60, true, 1));
+			Assert.Equal(2, QuestRules.GroupSize(chop, ResourceBook.Plains, 9, 2, 60, true, 0));
+		}
+
+		/// <summary>
 		/// Makes a rule like hunting's - 1-3 hunters, 3-5 from the Plains on, the extras going whenever they can be spared
 		/// </summary>
 		/// <returns>The rule</returns>

@@ -167,8 +167,9 @@ namespace Kriona.Vikings
 			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome - a
 			// city's always with a circlet, and its Jarl with the Midsummer Crown too
 			CityGear.AddLight(gear, CityGear.LightFor(profession, false, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
-			// A city's wears a linen cape in its colors
+			// A city's wears a linen cape in its colors, and a Woodcutter carries an axe of their own
 			CityGear.AddCape(gear, profession, VillageFarm(), nview.GetZDO().m_uid.GetHashCode());
+			CityGear.AddAxe(gear, profession);
 			// A viking of the Mistlands wears a wisp light against the mist
 			if (VikingGear.PCWisp(index))
 			{
@@ -285,13 +286,17 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Has a viking hang on to its own hammer when it lightens its load, since it builds and repairs with it (see
-		/// VikingHammers)
+		/// VikingHammers), and a city's Woodcutter its own axe (see CityGear.KeepsAxe)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="keeps">Set to true to keep it</param>
 		partial void KeepsTool(ItemDrop.ItemData item, ref bool keeps)
 		{
 			if (VikingHammers.IsHammer(item) && !VikingItems.IsProp(item))
+			{
+				keeps = true;
+			}
+			else if (CityGear.Chops(item) && nview != null && nview.IsValid() && CityGear.KeepsAxe(CityProfessions.Of(nview.GetZDO())))
 			{
 				keeps = true;
 			}

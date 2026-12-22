@@ -135,7 +135,18 @@ namespace VikingVillages
 		/// How many PC vikings the barracks' food is stocked for - every PC viking but those married into a house (see
 		/// HousePCs)
 		/// </summary>
-		internal const int BarracksPCs = CityBuilder.Population - CityBuilder.NPCs - 1 - Houses * HousePCs;
+		internal static readonly int BarracksPCs = CityBuilder.Population - CityBuilder.NPCs - 1 - Houses * HousePCs;
+
+		/// <summary>
+		/// How many of a new city's vikings live in the barracks and taverns - everyone but the Jarl, the six
+		/// shopkeepers and their spouses. Declared ahead of StartingCapes and Buildings, whose initializers read it
+		/// </summary>
+		internal static readonly int SharedSleepers = CityBuilder.Population - 14;
+
+		/// <summary>
+		/// How many Tankards each tavern starts with - its share of SharedSleepers, rounded up so everyone has one
+		/// </summary>
+		internal static readonly int TavernTankards = (SharedSleepers + CityDesigns.Taverns - 1) / CityDesigns.Taverns;
 
 		/// <summary>
 		/// How many NPC vikings each tavern's food is stocked for - the unmarried NPC vikings, its Tavernkeeper among them,
@@ -310,8 +321,8 @@ namespace VikingVillages
 				CityDesigns.TavernName, new[]
 				{
 					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F(CityFood.Cloudberry, 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
-					new[] { N(TankardPrefab, Share(SharedSleepers / CityDesigns.Taverns, TankardChests, 0)) },
-					new[] { N(TankardPrefab, Share(SharedSleepers / CityDesigns.Taverns, TankardChests, 1)) },
+					new[] { N(TankardPrefab, Share(TavernTankards, TankardChests, 0)) },
+					new[] { N(TankardPrefab, Share(TavernTankards, TankardChests, 1)) },
 					new Entry[0]
 				}
 			}
@@ -328,12 +339,6 @@ namespace VikingVillages
 		/// </summary>
 		private const string CapPrefab = "HelmetCelebration";
 		private const string TankardPrefab = "Tankard";
-
-		/// <summary>
-		/// How many of a new city's vikings live in the barracks and taverns - everyone but the Jarl, the six
-		/// shopkeepers and their spouses
-		/// </summary>
-		internal const int SharedSleepers = CityBuilder.Population - 14;
 
 		/// <summary>
 		/// How many of the Weaver Shop's chests its Celebratory Caps start spread over, and how many of each tavern's

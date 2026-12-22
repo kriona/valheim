@@ -1817,8 +1817,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest - going without it when no
-			/// chest holds one any more
+			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest, or for a Woodcutter's axe to
+			/// keep - going without it when no chest holds one any more
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has the tool or goes without it</returns>
@@ -1839,7 +1839,8 @@ namespace VikingVillages
 					return(false);
 				}
 				ItemDrop.ItemData got = life.TakeTool(chest, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == tool);
-				if (got != null)
+				// A Woodcutter keeps the axe as their own from then on (see CityGear.KeepsAxe)
+				if (got != null && !(CityGear.Chops(got) && CityGear.KeepsAxe(CityProfessions.Of(life.nview.GetZDO()))))
 				{
 					got.m_customData[VikingItems.CarryKey] = CarryQuest;
 					life.humanoid.GetInventory().Changed();

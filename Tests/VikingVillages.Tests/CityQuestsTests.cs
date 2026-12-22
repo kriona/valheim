@@ -54,6 +54,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how many of a city's Vikings have a profession that goes on each quest
+		/// </summary>
+		[Fact]
+		public void CountsWhoGoesOnEachQuest()
+		{
+			Assert.Equal(1, CityQuests.Staffed(QuestKind.ChopTrees));
+			Assert.Equal(12, CityQuests.Staffed(QuestKind.Hunt));
+			Assert.Equal(3, CityQuests.Staffed(QuestKind.Forage));
+			Assert.Equal(7, CityQuests.Staffed(QuestKind.MineSilver));
+		}
+
+		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

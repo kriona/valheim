@@ -80,10 +80,11 @@ namespace VikingVillages
 		private const float GroundTouch = 0.3f;
 
 		/// <summary>
-		/// How many vikings a city has, how many of them are NPC vikings besides the Jarl, and how likely the Jarl is to
-		/// be an NPC viking (see CITIES.md's Population)
+		/// How many vikings a city has - the Jarl and everyone its professions take (see CityProfessions.Slots) - how many
+		/// of them are NPC vikings besides the Jarl, and how likely the Jarl is to be an NPC viking (see CITIES.md's
+		/// Population)
 		/// </summary>
-		internal const int Population = 64;
+		internal static readonly int Population = 1 + CityProfessions.Filled();
 		internal const int NPCs = 15;
 		internal const float NPCJarlChance = 0.5f;
 

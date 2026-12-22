@@ -73,5 +73,24 @@ namespace VikingVillages
 		{
 			return(Goes(kind, own) || (day != CityProfessions.Profession.None && Goes(kind, day)));
 		}
+
+		/// <summary>
+		/// Counts how many of a city's Vikings have a profession that goes on a quest, so it needs no more of them than
+		/// that (see QuestRules.GroupSize) - its one Woodcutter chopping trees alone
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>How many</returns>
+		internal static int Staffed(QuestKind kind)
+		{
+			int count = 0;
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				if (Goes(kind, slot.Profession))
+				{
+					count += slot.Count;
+				}
+			}
+			return(count);
+		}
 	}
 }

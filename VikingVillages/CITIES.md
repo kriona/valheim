@@ -197,7 +197,7 @@ What the design takes for granted unless you say otherwise:
 
 ## Population
 
-The city is always this size: 64 Vikings.
+The city has 63 Vikings, as many as its professions take.
 
 | Profession | Kind | How many | Home |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ The city is always this size: 64 Vikings.
 | Watch | PC | 24, 6 to a shift | Barracks |
 | Hunter | PC | 12 | Barracks, or a spouse's house |
 | Adventurer | PC | 7 | Barracks last, else a tavern, or a spouse's house |
-| Woodcutter | PC | 2 | Barracks |
+| Woodcutter | PC | 1 | Barracks |
 | Farm Guard | PC | 2 | Barracks, or a spouse's house |
 | Forager | PC | 1 | Barracks |
 | Forager | NPC | 2 | A tavern, or a spouse's house |
@@ -214,7 +214,7 @@ The city is always this size: 64 Vikings.
 | Tavernkeeper | NPC | 2 | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
-That's 48 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
+That's 47 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
 
 ## Homes and Beds
 
@@ -230,17 +230,17 @@ That's 48 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname
 
 ### How Many Barracks Beds
 
-At most, 36 PC Vikings sleep in the barracks at once:
+At most, 35 PC Vikings sleep in the barracks at once:
 
 | Hours | Asleep in the barracks |
 | --- | --- |
-| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 24 PC Vikings = 36 |
-| 23:30-0:00 | Day watch 6 + the other 24 = 30 |
-| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 24 = 36 |
+| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 23 PC Vikings = 35 |
+| 23:30-0:00 | Day watch 6 + the other 23 = 29 |
+| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 23 = 35 |
 | 9:30-15:30 | Night watch 6 |
 | 15:30-17:30 | Night watch 6 + Morning watch 6 = 12 |
 
-The other 24 are the Hunters, Adventurers, Woodcutters, Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, which always fits everyone.
+The other 23 are the Hunters, Adventurers, the Woodcutter, the Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, which always fits everyone.
 
 ### How Many Tavern Beds
 
@@ -298,6 +298,7 @@ Unless the profession says otherwise:
 - Foragers want a strength belt and wider pockets
 - The Merchant starts with a strength belt and wider pockets
 - The Smith starts with a strength belt
+- ✅Woodcutters keep a black metal axe of their own on them, which they start with. One without an axe keeps the next one they take from a chest for a chop trees quest
 - Other NPC Vikings want neither a circlet nor wider pockets
 - Farmers always wear harvester clothes, and no other Viking does
 - Who gets a strength belt first: the NPC professions that start with one, then Adventurers, then the other PC Vikings, then the other NPC Vikings
@@ -395,6 +396,7 @@ PC. Sleeps in the barracks.
 - They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 - With enough wood in the city (see [Storage Hall](#maintenance-worker)), or none lying about, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - Short of wood, they go on a chop trees quest, and stock the chests when they're back
+- ✅They keep an axe of their own on them all the time (see [Gear](#gear))
 
 ### Forager
 

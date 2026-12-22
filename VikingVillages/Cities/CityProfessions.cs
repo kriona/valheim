@@ -61,14 +61,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's professions besides the Jarl - 48 PC vikings and 15 NPC vikings - in the order ties are broken
+		/// The city's professions besides the Jarl, in the order ties are broken
 		/// </summary>
 		internal static readonly Slot[] Slots =
 		{
 			new Slot { Profession = Profession.Watch, NPC = false, Count = 24 },
 			new Slot { Profession = Profession.Hunter, NPC = false, Count = 12 },
 			new Slot { Profession = Profession.Adventurer, NPC = false, Count = 7 },
-			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 2 },
+			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 1 },
 			new Slot { Profession = Profession.FarmGuard, NPC = false, Count = 2 },
 			new Slot { Profession = Profession.Forager, NPC = false, Count = 1 },
 			new Slot { Profession = Profession.Farmer, NPC = true, Count = 4 },
@@ -82,6 +82,20 @@ namespace VikingVillages
 			new Slot { Profession = Profession.MaintenanceWorker, NPC = true, Count = 1 },
 			new Slot { Profession = Profession.Tavernkeeper, NPC = true, Count = 2 }
 		};
+
+		/// <summary>
+		/// Counts the vikings the city's professions take, besides the Jarl
+		/// </summary>
+		/// <returns>How many</returns>
+		internal static int Filled()
+		{
+			int count = 0;
+			foreach (Slot slot in Slots)
+			{
+				count += slot.Count;
+			}
+			return(count);
+		}
 
 		/// <summary>
 		/// How many watch shifts there are, and how many Watch vikings keep each
