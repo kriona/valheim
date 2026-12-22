@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -49,6 +50,17 @@ namespace VikingVillages
 			private float nextEnemyCheck;
 
 			/// <summary>
+			/// Whether the job has checked the piece's health as the game shows it against its ZDO's (see NoteStaleHealth)
+			/// </summary>
+			private bool healthChecked;
+
+			/// <summary>
+			/// The pieces already written to the log as reading full to the game while their ZDO holds less (see
+			/// NoteStaleHealth), so each is written once
+			/// </summary>
+			private static readonly HashSet<WearNTear> staleNoted = new HashSet<WearNTear>();
+
+			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -69,9 +81,14 @@ namespace VikingVillages
 			/// near it outside its city's walls</returns>
 			public override bool Tick(float dt)
 			{
-				if (piece == null || piece.GetHealthPercentage() >= 1f)
+				if (piece == null || !VillageRecords.BelowFull(piece))
 				{
 					return(true);
+				}
+				if (!healthChecked)
+				{
+					healthChecked = true;
+					NoteStaleHealth();
 				}
 				if (life.DropsWorkAt(piece.transform.position, ref nextEnemyCheck))
 				{
@@ -132,6 +149,35 @@ namespace VikingVillages
 					life.NoteWorkDone(EmoteSpeech.RepairWork);
 				}
 				return(true);
+			}
+
+			/// <summary>
+			/// Writes to the log, in test or debug mode, once for each piece, a piece to repair that the game shows as at
+			/// full health (WearNTear.GetHealthPercentage) while its ZDO holds less - with whether this copy of the piece
+			/// is the one the game finds for its ZDO, which alone hears its health change, who owns the ZDO and how long
+			/// ago the piece loaded - counting each by whether it's the game's copy
+			/// </summary>
+			private void NoteStaleHealth()
+			{
+				if (!(TestLog.On || Player.m_debugMode) || piece.GetHealthPercentage() < 1f || !staleNoted.Add(piece))
+				{
+					return;
+				}
+				staleNoted.RemoveWhere((WearNTear noted) => noted == null);
+				ZDO zdo = piece.m_nview.GetZDO();
+				ZNetView found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(zdo) : null);
+				string copy = "this copy of it the one the game finds for its ZDO";
+				if (found == null)
+				{
+					copy = "no copy of it found by the game for its ZDO";
+				}
+				else if (found != piece.m_nview)
+				{
+					copy = "the game finding another copy of it for its ZDO, at " + Coords.Of(found.transform.position, "F1");
+				}
+				TestLog.Count("Pieces to repair the game shows at full health", ((found == piece.m_nview) ? "the game's copy" : "another copy"));
+				string owner = (!zdo.HasOwner() ? "no one" : (piece.m_nview.IsOwner() ? "this client" : "another client"));
+				Plugin.Log.LogInfo("Repair: " + TestLog.Name(life.humanoid, "F1") + " takes up the " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(piece.transform.position, "F1") + ", which the game shows at " + (piece.GetHealthPercentage() * 100f).ToString("F0") + "% health while its ZDO holds " + zdo.GetFloat(ZDOVars.s_health, piece.m_health).ToString("F1") + " of " + piece.m_health.ToString("F1") + " - " + copy + ", the ZDO owned by " + owner + ", the piece loaded " + (Time.time - piece.m_createTime).ToString("F0") + "s ago");
 			}
 
 			/// <summary>

@@ -1389,7 +1389,7 @@ namespace VikingVillages
 			ZDOID id = village.Zdo.m_uid;
 			if (damagedCache.TryGetValue(id, out KeyValuePair<float, List<WearNTear>> kept) && Time.time - kept.Key < DamagedInterval)
 			{
-				return(kept.Value.FindAll(StillDamaged));
+				return(kept.Value.FindAll(BelowFull));
 			}
 			List<WearNTear> damaged = FindDamaged(village);
 			damagedCache[id] = new KeyValuePair<float, List<WearNTear>>(Time.time, damaged);
@@ -1397,11 +1397,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a piece from a village's kept damaged pieces is still there and still below full health
+		/// Checks whether a piece is still there and below full health, by the health its ZDO holds - the health the
+		/// game's own WearNTear.Repair goes by. WearNTear.GetHealthPercentage gives a copy the game keeps up to date only
+		/// as it hears the piece's health changed, which can read full while the ZDO doesn't, so every check of whether a
+		/// piece needs repairing goes through here
 		/// </summary>
 		/// <param name="wear">The piece</param>
 		/// <returns>True when it is</returns>
-		private static bool StillDamaged(WearNTear wear)
+		internal static bool BelowFull(WearNTear wear)
 		{
 			if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
 			{
@@ -1428,11 +1431,7 @@ namespace VikingVillages
 			{
 				// Something that wears with no Piece, like a fuling camp's lox ribs, is the world's own, never a building
 				// piece (see WoodCost)
-				if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f || wear.m_piece == null)
-				{
-					continue;
-				}
-				if (wear.m_nview.GetZDO().GetFloat(ZDOVars.s_health, wear.m_health) < wear.m_health * FullHealthShare)
+				if (wear != null && wear.m_piece != null && BelowFull(wear))
 				{
 					worn.Add(wear);
 				}

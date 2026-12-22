@@ -671,7 +671,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private bool Repairable(WearNTear piece)
 		{
-			if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || village == null || piece.GetHealthPercentage() >= 1f || !HasHammer())
+			if (piece == null || village == null || !VillageRecords.BelowFull(piece) || !HasHammer())
 			{
 				return(false);
 			}

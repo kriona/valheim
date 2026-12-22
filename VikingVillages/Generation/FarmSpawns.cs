@@ -1005,7 +1005,7 @@ namespace VikingVillages
 			WearNTear wear = ((view != null) ? view.GetComponent<WearNTear>() : null);
 			if (wear != null)
 			{
-				return(wear.GetHealthPercentage() < 1f && wear.Repair());
+				return(VillageRecords.BelowFull(wear) && wear.Repair());
 			}
 			float stored = zdo.GetFloat(ZDOVars.s_health, -1f);
 			float full = prefab.m_health + ((Game.instance != null) ? Game.m_worldLevel * Game.instance.m_worldLevelPieceHPMultiplier * prefab.m_health : 0f);

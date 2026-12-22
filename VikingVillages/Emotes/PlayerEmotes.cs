@@ -227,7 +227,7 @@ namespace VikingVillages
 				return(null);
 			}
 			WearNTear piece = hit.collider.GetComponentInParent<WearNTear>();
-			if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || piece.GetHealthPercentage() >= 1f)
+			if (piece == null || !VillageRecords.BelowFull(piece))
 			{
 				return(null);
 			}
