@@ -548,7 +548,9 @@ namespace VikingVillages
 		/// fire isn't under a roof sits on its house's floor instead, dry, until it's no longer badly hurt or the rain
 		/// stops, and in a thunderstorm the village gathers inside its houses. A city viking's free time goes on into the
 		/// dark, and its resting and keeping warm with it. A traveler always sits, on a seat when there's one free, sitting
-		/// down at once at night, and stays there the whole night, storm or not
+		/// down at once at night, and stays there the whole night, storm or not. A city viking spends its evening at the
+		/// tavern in a tavern, on a free chair downstairs or else standing on its floor, talking now and then with those
+		/// gathered near it
 		/// </summary>
 		private class GatherJob : Job
 		{
@@ -598,6 +600,7 @@ namespace VikingVillages
 			/// tavern
 			/// </summary>
 			private bool inTavern;
+			private VillagePaths.House tavern;
 			private Vector3 tavernAt;
 			private const float TavernCheckInterval = 5f;
 			private float nextTavernCheck;
@@ -610,6 +613,14 @@ namespace VikingVillages
 			private ZNetView seatView;
 			private bool seated;
 			private float nextRenew;
+
+			/// <summary>
+			/// In the tavern, the talk it's having with another viking gathered there (see UpdateTavernTalk), how its head
+			/// moves with it, and when it next looks for someone to talk with
+			/// </summary>
+			private TalkSession talk;
+			private VikingPoses.TalkMode talkMode = VikingPoses.TalkMode.None;
+			private float nextTalkLook;
 
 			/// <summary>
 			/// Makes the job
@@ -705,21 +716,29 @@ namespace VikingVillages
 			/// when there's no fire. The ring widens past the fire's room for as many as gather there, keeping as much
 			/// ground for each. It goes inside its house instead (see GoInside) to keep warm when the fire isn't burning, to
 			/// gather in a thunderstorm, and to rest in the rain when its place by the fire isn't under a roof, since a wet
-			/// viking can't rest. A city viking gathers on a tavern's floor instead for its evening at the tavern (see
-			/// ChooseTavern)
+			/// viking can't rest. A city viking gathers in a tavern instead for its evening at the tavern (see
+			/// ChooseTavern), on a free chair downstairs, or on its floor when there's none
 			/// </summary>
 			public override void Begin()
 			{
-				if (Evening() && !allNight && life.ChooseTavern(out VillagePaths.House tavern))
+				if (Evening() && !allNight && life.ChooseTavern(out VillagePaths.House chosen))
 				{
 					fire = null;
 					indoors = true;
 					inTavern = true;
-					tavernAt = tavern.Center;
-					reach = 0.75f;
-					spot = FloorSpot(tavern);
+					tavern = chosen;
+					tavernAt = chosen.Center;
 					hasSpot = true;
 					rolls = new System.Random(life.nview.GetZDO().m_uid.GetHashCode());
+					nextTalkLook = Time.time + Random.Range(TavernTalkLookMin, TavernTalkLookMax);
+					if (FindTavernSeat())
+					{
+						spot = seat.m_attachPoint.position;
+						reach = GatherSeatReach;
+						return;
+					}
+					reach = 0.75f;
+					spot = FloorSpot(chosen);
 					return;
 				}
 				// The whole village doesn't crowd into a pen around a fire that stands in one, so it gathers at home
@@ -913,6 +932,50 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Finds the free chair on the tavern's ground floor nearest the viking and claims it - one no other viking
+			/// holds and no player sits on - looked for among the loaded seats (see LoadedObjects.Chairs)
+			/// </summary>
+			/// <returns>False when there's none</returns>
+			private bool FindTavernSeat()
+			{
+				float floor = Village.FloorHeight(tavern, Village.Doors(tavern));
+				Chair best = null;
+				ZNetView bestView = null;
+				float bestDistance = float.MaxValue;
+				List<Chair> seats = LoadedObjects.Chairs.Loaded();
+				List<ZNetView> views = LoadedObjects.Chairs.Views();
+				for (int i = 0; i < seats.Count; i++)
+				{
+					ZNetView view = views[i];
+					Vector3 at = view.transform.position;
+					if (!Village.InHouse(tavern, at, 0.5f) || !OnHouseFloor(at.y, floor))
+					{
+						continue;
+					}
+					Chair candidate = seats[i];
+					if (candidate.m_attachPoint == null || candidate.m_inShip || PlayerOn(candidate) || !life.IsFree(view))
+					{
+						continue;
+					}
+					float distance = Utils.DistanceXZ(candidate.m_attachPoint.position, life.transform.position);
+					if (distance < bestDistance)
+					{
+						best = candidate;
+						bestView = view;
+						bestDistance = distance;
+					}
+				}
+				if (best == null || !life.ClaimObject(bestView))
+				{
+					return(false);
+				}
+				seat = best;
+				seatView = bestView;
+				nextRenew = Time.time + ClaimRenew;
+				return(true);
+			}
+
+			/// <summary>
 			/// Checks whether a player sits on a seat
 			/// </summary>
 			/// <param name="chair">The seat</param>
@@ -989,7 +1052,7 @@ namespace VikingVillages
 			{
 				// A traveler up all night by the fire has no one gathered with it once the village is in bed
 				string name = (warming ? "Warm up" : (healing ? "Rest" : (Lingering() ? "Sit" : ((allNight && IsNight()) ? "Rest the night" : "Gather")))) + (inTavern ? " inside the tavern" : (indoors ? " inside" : " by fire"));
-				return(name + (seated ? ", on a seat" : (sitting ? ", sitting" : (settled ? ", standing" : ", on the way"))));
+				return(name + (seated ? ", on a seat" : (sitting ? ", sitting" : (settled ? ", standing" : ", on the way"))) + ((talk != null) ? ", talking" : ""));
 			}
 
 			/// <summary>
@@ -1070,9 +1133,14 @@ namespace VikingVillages
 						{
 							if (seat != null)
 							{
-								// It found no way to its seat, so it sits in the ring instead
+								// It found no way to its seat, so it sits in the ring instead, or stands on the tavern's floor
 								LeaveSeat();
 								reach = 0.75f;
+								if (inTavern)
+								{
+									spot = FloorSpot(tavern);
+									return(false);
+								}
 							}
 							if (!goingBack && fire != null && PickSpot())
 							{
@@ -1142,6 +1210,11 @@ namespace VikingVillages
 					reach = 0.75f;
 					return(false);
 				}
+				if (inTavern)
+				{
+					TavernTick();
+					return(false);
+				}
 				if (fire == null)
 				{
 					return(false);
@@ -1177,6 +1250,156 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Sits the viking on its tavern chair once it's there, or leaves it standing when a player took the chair
+			/// first, and has it talk with the others gathered near it (see UpdateTavernTalk), facing the one it talks with
+			/// while it stands
+			/// </summary>
+			private void TavernTick()
+			{
+				if (seat != null && !seated)
+				{
+					if (PlayerOn(seat))
+					{
+						LeaveSeat();
+					}
+					else
+					{
+						life.Attach(seat.m_attachPoint, seatView.gameObject);
+						VikingPoses.SetChair(life.humanoid, true);
+						seated = true;
+						sitting = true;
+						satAt = Time.time;
+					}
+				}
+				UpdateTavernTalk();
+				if (!seated && talk != null)
+				{
+					life.Face(talk.Other(life).transform.position);
+				}
+			}
+
+			/// <summary>
+			/// Talks with another viking gathered in the same tavern - starting a talk now and then while it isn't in one
+			/// (see TavernPartner), each staying on its seat or where it stands and taking turns to speak the way a talk
+			/// does (see TalkJob), until the talk's time is up, either leaves the gathering, or a traveler or the Jarl comes
+			/// up to talk with it
+			/// </summary>
+			private void UpdateTavernTalk()
+			{
+				if (talk != null && !KeepsTavernTalk())
+				{
+					EndTavernTalk();
+				}
+				if (talk == null)
+				{
+					if (Time.time < nextTalkLook || life.SeatedTalker() != null || life.ai.m_targetCreature != null)
+					{
+						return;
+					}
+					nextTalkLook = Time.time + Random.Range(TavernTalkLookMin, TavernTalkLookMax);
+					GatherJob partner = ((Random.value < TavernTalkChance) ? TavernPartner() : null);
+					if (partner == null)
+					{
+						return;
+					}
+					talk = new TalkSession(life, partner.life, Random.Range(TalkTimeMin, TalkTimeMax), true);
+					partner.talk = talk;
+					talk.Started = true;
+					talk.NextTurn = Time.time + Random.Range(TurnTimeMin, TurnTimeMax);
+					talk.SpeakTurn();
+				}
+				if (talk.Leader == life && Time.time >= talk.NextTurn)
+				{
+					talk.Speaker = talk.Other(talk.Speaker);
+					talk.NextTurn = Time.time + Random.Range(TurnTimeMin, TurnTimeMax);
+					if (Random.value < GestureChance)
+					{
+						VikingPoses.Gesture(talk.Speaker.humanoid);
+					}
+					talk.SpeakTurn();
+				}
+				SetTalkMode((talk.Speaker == life) ? VikingPoses.TalkMode.Speaking : VikingPoses.TalkMode.Listening);
+			}
+
+			/// <summary>
+			/// Checks whether the viking's talk in the tavern goes on - its time isn't up, the other is still gathered
+			/// with it in the same talk, and neither a fight nor a traveler or the Jarl coming up to talk has taken it
+			/// </summary>
+			/// <returns>True while it goes on</returns>
+			private bool KeepsTavernTalk()
+			{
+				VillageLife other = talk.Other(life);
+				if (talk.Over || Time.time >= talk.Until || other == null || !other.active || life.SeatedTalker() != null || life.ai.m_targetCreature != null)
+				{
+					return(false);
+				}
+				return(other.job is GatherJob gather && gather.talk == talk);
+			}
+
+			/// <summary>
+			/// Finds another viking gathered in the same tavern within TavernTalkReach to talk with - settled there, not
+			/// talking, fighting or talking with a traveler or the Jarl - its spouse or betrothed CoupleSpeech.PickChance of
+			/// the time when they're one of them, or else one at random
+			/// </summary>
+			/// <returns>The other's gathering, or null when there's none</returns>
+			private GatherJob TavernPartner()
+			{
+				List<GatherJob> near = new List<GatherJob>();
+				GatherJob couple = null;
+				foreach (VillageLife other in All)
+				{
+					if (other == life || other == null || !other.active || other.village != life.village || other.ai.m_targetCreature != null || other.SeatedTalker() != null)
+					{
+						continue;
+					}
+					if (!(other.job is GatherJob gather) || !gather.settled || gather.talk != null || !gather.InTavern(tavern))
+					{
+						continue;
+					}
+					if (Vector3.Distance(other.transform.position, life.transform.position) > TavernTalkReach)
+					{
+						continue;
+					}
+					near.Add(gather);
+					if (life.CoupleOf(other))
+					{
+						couple = gather;
+					}
+				}
+				if (near.Count == 0)
+				{
+					return(null);
+				}
+				return(((couple != null && Random.value < CoupleSpeech.PickChance) ? couple : near[Random.Range(0, near.Count)]));
+			}
+
+			/// <summary>
+			/// Ends the viking's talk in the tavern for both of them, when it has one
+			/// </summary>
+			private void EndTavernTalk()
+			{
+				if (talk != null)
+				{
+					talk.Over = true;
+					talk = null;
+				}
+				SetTalkMode(VikingPoses.TalkMode.None);
+			}
+
+			/// <summary>
+			/// Sets how the viking's head moves as it talks in the tavern, when it has changed
+			/// </summary>
+			/// <param name="next">Speaking, listening or neither</param>
+			private void SetTalkMode(VikingPoses.TalkMode next)
+			{
+				if (next != talkMode)
+				{
+					talkMode = next;
+					VikingPoses.SetTalk(life.humanoid, talkMode);
+				}
+			}
+
+			/// <summary>
 			/// Finds the nearest other viking sitting at the fire within GatherNeighbor of this one
 			/// </summary>
 			/// <returns>The viking's life, or null</returns>
@@ -1201,10 +1424,11 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets up, and lets go of its seat
+			/// Ends its talk in the tavern, gets up, and lets go of its seat
 			/// </summary>
 			public override void End()
 			{
+				EndTavernTalk();
 				if (sitting && !seated)
 				{
 					VikingPoses.SetSitting(life.humanoid, false);

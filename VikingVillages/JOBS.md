@@ -425,7 +425,9 @@ They go to the gathering fire nearest their home with room - the village's own f
 
 In a thunderstorm, they gather inside their house instead, standing on its floor until bedtime. Light rain doesn't send them in.
 
-A city's Vikings gather when their schedule's evening at the tavern begins, at 17:00 for most - the Watch's free time goes on into the dark instead - and go inside a tavern and stand on its floor until bedtime - those who live in a tavern in their own, the others in whichever the fewest are gathered in (see [The People](LOGIC.md#the-people) in LOGIC.md and [Schedules](CITIES.md#schedules)). A city with no tavern keeps gathering at the plaza's fire.
+A city's Vikings gather when their schedule's evening at the tavern begins, at 17:00 for most - the Watch's free time goes on into the dark instead - and go inside a tavern until bedtime - those who live in a tavern in their own, the others in whichever the fewest are gathered in (see [The People](LOGIC.md#the-people) in LOGIC.md and [Schedules](CITIES.md#schedules)). A city with no tavern keeps gathering at the plaza's fire.
+
+In the tavern, each sits on the nearest free chair downstairs, or stands on its floor when there's none. Every 5-15 seconds, one not already talking starts a [talk](#talk) 60% of the time with another gathered within 4 meters - their spouse or betrothed when they're near, half the time - and both stay where they are for it.
 
 ### Tell a Story
 

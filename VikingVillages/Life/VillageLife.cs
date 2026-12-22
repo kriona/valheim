@@ -315,6 +315,16 @@ namespace VikingVillages
 		private const float GatherNeighbor = 2f;
 
 		/// <summary>
+		/// How near another viking gathered in the tavern has to be for a viking there to talk with it, in meters, how
+		/// often one that isn't talking looks for someone to talk with, in seconds, and how likely it starts a talk at a
+		/// look
+		/// </summary>
+		private const float TavernTalkReach = 4f;
+		private const float TavernTalkLookMin = 5f;
+		private const float TavernTalkLookMax = 15f;
+		private const float TavernTalkChance = 0.6f;
+
+		/// <summary>
 		/// How near a seat by the fire a viking gets before sitting on it, since the piece itself stands in the way, how
 		/// far past the ring a seat's piece can stand and still be looked at, how far past the ring its seat can be, and
 		/// how near a player has to be to a seat to be sitting on it, in meters
