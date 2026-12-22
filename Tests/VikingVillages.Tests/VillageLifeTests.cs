@@ -3113,5 +3113,17 @@ namespace VikingVillages.Tests
 			Assert.False(VillageLife.WatchFillsQuiverFirst(40));
 			Assert.False(VillageLife.WatchFillsQuiverFirst(100));
 		}
+
+		/// <summary>
+		/// Checks that the game minutes a Watch viking's job ahead of its post took are counted within a day and on past
+		/// midnight
+		/// </summary>
+		[Fact]
+		public void GameMinutesGoOnPastMidnight()
+		{
+			Assert.Equal(60f, VillageLife.GameMinutesBetween(0.5f, 0.5f + 1f / 24f), 2);
+			Assert.Equal(40f, VillageLife.GameMinutesBetween(1f - 20f / 1440f, 20f / 1440f), 2);
+			Assert.Equal(0f, VillageLife.GameMinutesBetween(0.25f, 0.25f), 2);
+		}
 	}
 }

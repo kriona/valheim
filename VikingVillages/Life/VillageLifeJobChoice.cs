@@ -84,6 +84,7 @@ namespace VikingVillages
 			Job gateWork = FindGateWork();
 			if (gateWork != null)
 			{
+				NoteGateWorkAhead(gateWork);
 				return(gateWork);
 			}
 			// Through a raid it only keeps watch, eats or rests by the fire while wounded, or keeps guard - but a city's NPC
@@ -494,8 +495,8 @@ namespace VikingVillages
 		/// Finds the wake-up jobs a city viking still owes after its wake-up was cut short by a fight or an alarm (see
 		/// CityActivity) - eating straight away, then the rest - before its other work. A Watch viking on watch takes its
 		/// post first, eating first only when it's wounded or out of food (see WatchEatsFirst) and filling its quiver
-		/// first only when it's short of arrows (see WatchFillsQuiverFirst), and fills its quiver and restocks once its
-		/// watch is over (see wakeUpAfterWatch)
+		/// first only when it's short of arrows (see WatchFillsQuiverFirst), writing either to the log (see
+		/// NoteWatchJobAhead), and fills its quiver and restocks once its watch is over (see wakeUpAfterWatch)
 		/// </summary>
 		/// <returns>The job, or null once none are owed or they wait for the watch to be over</returns>
 		private Job FindOwedWakeUpWork()
@@ -504,7 +505,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			bool onWatch = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Watch && CityActivity() == CitySchedule.Activity.Work && CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role _));
+			CityWatch.Role role = default(CityWatch.Role);
+			bool onWatch = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Watch && CityActivity() == CitySchedule.Activity.Work && CityWatch.RoleOf(village, nview.GetZDO(), out role));
 			if (onWatch)
 			{
 				if (!wakeUpOwed)
@@ -515,12 +517,14 @@ namespace VikingVillages
 				if (eat != null)
 				{
 					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "eating, wounded or out of food");
+					NoteWatchJobAhead(eat, "eats first, owing its wake-up jobs, " + (Wounded() ? "wounded" : "out of food"), role);
 					return(eat);
 				}
 				Job quiver = WatchWakeUpQuiver();
 				if (quiver != null)
 				{
 					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "filling a quiver short of arrows");
+					NoteWatchJobAhead(quiver, "fills its quiver first, owing its wake-up jobs, short of arrows", role);
 					return(quiver);
 				}
 				wakeUpOwed = false;
@@ -592,6 +596,108 @@ namespace VikingVillages
 		internal static bool WatchFillsQuiverFirst(int arrows)
 		{
 			return(arrows < QuiverImportant);
+		}
+
+		/// <summary>
+		/// The job a Watch viking on watch took ahead of its post (see NoteWatchJobAhead), or null while there's none,
+		/// with what it was for the log and when it started, in Time.time seconds and as a fraction of the day
+		/// </summary>
+		private Job watchJobAhead;
+		private string watchJobAheadWhat = "";
+		private float watchJobAheadAt;
+		private float watchJobAheadDay;
+
+		/// <summary>
+		/// Writes a gate guard's gate work to the log as a job taken ahead of its post (see WriteWatchJobAhead) when a
+		/// Farmer working late outside the walls is out for it to go out with (see LateFarmerFor) - other gate work is
+		/// part of its watch and isn't written
+		/// </summary>
+		/// <param name="gateWork">The gate work</param>
+		private void NoteGateWorkAhead(Job gateWork)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role))
+			{
+				return;
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			Character farmer = ((plan != null) ? LateFarmerFor(plan, role) : null);
+			if (farmer != null)
+			{
+				WriteWatchJobAhead(gateWork, "works the gates first", role, farmer);
+			}
+		}
+
+		/// <summary>
+		/// Writes an owed wake-up job a Watch viking on watch takes ahead of its post (see FindOwedWakeUpWork) to the log
+		/// (see WriteWatchJobAhead), with the Farmer working late outside the walls it would otherwise go out with, if
+		/// any (see LateFarmerFor)
+		/// </summary>
+		/// <param name="job">The job</param>
+		/// <param name="what">What it does and why, like "eats first, owing its wake-up jobs, wounded"</param>
+		/// <param name="role">Its role on watch</param>
+		private void NoteWatchJobAhead(Job job, string what, CityWatch.Role role)
+		{
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			WriteWatchJobAhead(job, what, role, ((plan != null) ? LateFarmerFor(plan, role) : null));
+		}
+
+		/// <summary>
+		/// Writes to the log, and counts, a job a Watch viking on watch takes ahead of its post, with the Farmer working
+		/// late outside the walls it would otherwise go out with, and notes the job so its end is written with how long
+		/// it took (see NoteWatchJobAheadEnded)
+		/// </summary>
+		/// <param name="job">The job</param>
+		/// <param name="what">What it does and why, like "works the gates first"</param>
+		/// <param name="role">Its role on watch</param>
+		/// <param name="farmer">The Farmer out for it to go out with, or null</param>
+		private void WriteWatchJobAhead(Job job, string what, CityWatch.Role role, Character farmer)
+		{
+			string escort = ((farmer != null) ? TestLog.Name(farmer, "F1") + " working late outside the walls, " + Utils.DistanceXZ(transform.position, farmer.transform.position).ToString("F0") + "m off, for it to go out with" : "no Farmer working late outside the walls for it to go out with");
+			TestLog.Count("Watch jobs ahead of the post", what + ((farmer != null) ? ", a Farmer out for it" : ", no Farmer out for it"));
+			Plugin.Log.LogInfo("City: " + TestLog.Name(humanoid, "F1") + ", on watch at " + role.Kind + " " + role.Index + ", " + what + " before going to its post (" + job.Describe() + "), with " + escort);
+			watchJobAhead = job;
+			watchJobAheadWhat = what;
+			watchJobAheadAt = Time.time;
+			watchJobAheadDay = ((EnvMan.instance != null) ? EnvMan.instance.GetDayFraction() : 0f);
+		}
+
+		/// <summary>
+		/// Writes to the log, and counts, the end of a job a Watch viking on watch took ahead of its post (see
+		/// WriteWatchJobAhead) - how long it took, in seconds and game minutes, and whether it finished or was cut short
+		/// </summary>
+		/// <param name="ending">The job ending</param>
+		/// <param name="done">Whether it finished, rather than being cut short</param>
+		private void NoteWatchJobAheadEnded(Job ending, bool done)
+		{
+			if (ending == null || ending != watchJobAhead)
+			{
+				return;
+			}
+			watchJobAhead = null;
+			float minutes = ((EnvMan.instance != null) ? GameMinutesBetween(watchJobAheadDay, EnvMan.instance.GetDayFraction()) : 0f);
+			TestLog.Count("Watch jobs ahead of the post, game minutes in all", watchJobAheadWhat, minutes);
+			Plugin.Log.LogInfo("City: " + TestLog.Name(humanoid, "F1") + " " + (done ? "finished" : "stopped") + " the job it took on ahead of its post on watch after " + (Time.time - watchJobAheadAt).ToString("F0") + "s, " + minutes.ToString("F0") + " game minutes: it " + watchJobAheadWhat);
+		}
+
+		/// <summary>
+		/// Works out how many game minutes passed between two times of day, going on past midnight when the second is
+		/// earlier in the day than the first
+		/// </summary>
+		/// <param name="from">The first, as a fraction of the day</param>
+		/// <param name="to">The second, as a fraction of the day</param>
+		/// <returns>The minutes, from 0 up to a whole day's</returns>
+		internal static float GameMinutesBetween(float from, float to)
+		{
+			float passed = to - from;
+			if (passed < 0f)
+			{
+				passed += 1f;
+			}
+			return(passed * 24f * 60f);
 		}
 
 		/// <summary>

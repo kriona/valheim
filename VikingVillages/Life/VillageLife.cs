@@ -3771,6 +3771,7 @@ namespace VikingVillages
 			if (ending != null)
 			{
 				LogJobStopped(ending, done);
+				NoteWatchJobAheadEnded(ending, done);
 				ending.End();
 				ending.ReleaseClaims();
 			}
