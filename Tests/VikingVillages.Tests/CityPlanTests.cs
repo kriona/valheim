@@ -903,6 +903,41 @@ namespace VikingVillages.Tests
 			}
 			Assert.Fail("no city came out with a gate without a farm");
 		}
+		/// <summary>
+		/// Checks that each gate with no farm has a stone trail paved from the moat's far side out TrailPastMoat, the
+		/// farms' path width across, but not on the walls, across the moat or past its end
+		/// </summary>
+		[Fact]
+		public void PavesTrailsPastGatesWithoutFarms()
+		{
+			for (int seed = 1; seed < 200; seed++)
+			{
+				CityPlan plan = Make(seed);
+				if (plan.Landings.Count == 0)
+				{
+					continue;
+				}
+				Assert.Equal(plan.Landings.Count, plan.Trails.Count);
+				foreach (CityFarms.Farm landing in plan.Landings)
+				{
+					Vector2 along = CityWalls.AxisOf(landing.Side);
+					float line = CityLayout.Reach(plan.Walls.Line, landing.Side);
+					Vector2 gate = landing.Gate - landing.Out * (Vector2.Dot(landing.Gate, landing.Out) - line);
+					Assert.False(plan.OnTrail(gate + landing.Out * (plan.StakesFrom / 2f)));
+					Assert.False(plan.OnTrail(gate + landing.Out * ((plan.MoatFrom + plan.MoatTo) / 2f)));
+					for (float outAt = plan.MoatTo + 0.5f; outAt < plan.MoatTo + CityFarms.TrailPastMoat; outAt += 0.5f)
+					{
+						Assert.True(plan.OnStoneRoad(gate + landing.Out * outAt), "Seed " + seed + ": the trail is unpaved " + (outAt - plan.MoatTo) + " past the moat");
+					}
+					Assert.False(plan.OnStoneRoad(gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat + 0.5f)));
+					Vector2 aside = gate + landing.Out * (plan.MoatTo + CityFarms.TrailPastMoat / 2f) + along * (CityFarms.PathWidth / 2f + 0.5f);
+					Assert.False(plan.OnStoneRoad(aside));
+				}
+				return;
+			}
+			Assert.Fail("no city came out with a gate without a farm");
+		}
+
 
 		/// <summary>
 		/// The least distance each way from a point that the ground loads around it - the zones within two of the

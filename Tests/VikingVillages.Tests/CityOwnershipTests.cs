@@ -14,8 +14,8 @@ namespace VikingVillages.Tests
 		private const float Past = 5f;
 
 		/// <summary>
-		/// Checks that every piece of the city's plan, every part of its farms and every landing past a gate with no farm
-		/// stands on its ground, so none of what it built is left out of what it owns
+		/// Checks that every piece of the city's plan, every part of its farms and every landing and trail past a gate with
+		/// no farm stands on its ground, so none of what it built is left out of what it owns
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
 		[Theory]
@@ -43,6 +43,10 @@ namespace VikingVillages.Tests
 			foreach (CityFarms.Farm landing in plan.Landings)
 			{
 				AssertBoxInSite(plan, landing.Box, "landing");
+			}
+			foreach (CityLayout.Box trail in plan.Trails)
+			{
+				AssertBoxInSite(plan, trail, "trail");
 			}
 		}
 

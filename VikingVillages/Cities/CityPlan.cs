@@ -327,6 +327,12 @@ namespace VikingVillages
 		/// <summary>
 		/// The seed of the bumps across the farms' banks (see CityBanks.Bump), from the city's own
 		/// </summary>
+		/// <summary>
+		/// The stone trail out from each gate after the first two, which have no farm, running on past its landing into the
+		/// wilds (see CityFarms.Trails)
+		/// </summary>
+		public List<CityLayout.Box> Trails = new List<CityLayout.Box>();
+
 		public int BumpSeed;
 
 		/// <summary>
@@ -546,6 +552,7 @@ namespace VikingVillages
 			Dictionary<string, List<Item>> shared = new Dictionary<string, List<Item>>();
 			// The plaza first, then the buildings and the walls
 			plan.Fire = Vector3.zero;
+			plan.Trails = CityFarms.Trails(plan.Walls, plan.MoatTo);
 			plan.AddDesign(designs.Plaza, Vector2.zero, plan.Layout.PlazaYaw, 0f, -1, null);
 			foreach (Item item in plan.Items)
 			{
@@ -1857,9 +1864,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a point is on one of the city's stone roads - the road around the plaza, the roads from it toward
-		/// the walls, the ring road inside the walls, or a farm's path out from its gate where it runs past the walls'
-		/// outer face and off the moat (see OnFarmStonePath) - leaving out the paths to its doors and from the designs'
-		/// edges
+		/// the walls, the ring road inside the walls, or a farm's path or a trail out from its gate where it runs past the
+		/// walls' outer face and off the moat (see OnFarmStonePath and OnTrail) - leaving out the paths to its doors and
+		/// from the designs' edges
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <returns>True when it is</returns>
@@ -1880,7 +1887,7 @@ namespace VikingVillages
 					return(true);
 				}
 			}
-			return(OnFarmStonePath(point));
+			return(OnFarmStonePath(point) || OnTrail(point));
 		}
 
 		/// <summary>
@@ -1966,6 +1973,21 @@ namespace VikingVillages
 		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
 		internal bool[] MarkDirtSquares(Vector3 origin, Vector3 anchor, int half, float scale, int size)
 		{
+		/// <summary>
+		/// Checks whether a point is on the stone trail out from a gate with no farm - leaving out the walls and the
+		/// moat's sides and floor it crosses, as a farm's path does (see OnFarmStonePath)
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		internal bool OnTrail(Vector2 point)
+		{
+			if (Walls.Line.Grow(StakesFrom).Contains(point) || InMoat(point))
+			{
+				return(false);
+			}
+			return(Trails.Exists((CityLayout.Box trail) => trail.Contains(point)));
+		}
+
 			return(MarkSquares(DirtSquares, origin, anchor, half, scale, size));
 		}
 

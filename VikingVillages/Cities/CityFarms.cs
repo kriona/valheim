@@ -179,6 +179,12 @@ namespace VikingVillages
 		internal const float FieldMargin = 0.5f;
 		internal const float StartPastMoat = 3f;
 		internal const float MostOut = 70f;
+
+		/// <summary>
+		/// How far past the moat the stone trail out from a gate with no farm runs, in meters - short of
+		/// CityPlan.BankMax, so it lies on ground the city levels and paints
+		/// </summary>
+		internal const float TrailPastMoat = 20f;
 		internal const float MostAside = 60f;
 		internal const float Step = 1f;
 
@@ -759,6 +765,29 @@ namespace VikingVillages
 				landings.Add(landing);
 			}
 			return(landings);
+		}
+
+		/// <summary>
+		/// Lays out the stone trail past each gate after the first FarmCount, which have no farm - PathWidth wide, running
+		/// straight out from the walls' line over the gate's landing to TrailPastMoat past the moat
+		/// </summary>
+		/// <param name="walls">The city's walls</param>
+		/// <param name="moatTo">How far past the walls' line the moat ends</param>
+		/// <returns>The trails, one for each of those gates</returns>
+		internal static List<CityLayout.Box> Trails(CityWalls.Plan walls, float moatTo)
+		{
+			List<CityLayout.Box> trails = new List<CityLayout.Box>();
+			float length = moatTo + TrailPastMoat;
+			for (int i = FarmCount; i < walls.Gates.Length; i++)
+			{
+				Vector2 gate = walls.Gates[i];
+				int side = GateSide(walls, gate);
+				Vector2 outward = CityLayout.Sides[side];
+				float lineAt = CityLayout.Reach(walls.Line, side);
+				Vector2 middle = gate + outward * (lineAt + length / 2f - Vector2.Dot(gate, outward));
+				trails.Add(CityLayout.Box.Around(middle, Turned(new Vector2(PathWidth / 2f, length / 2f), side)));
+			}
+			return(trails);
 		}
 
 		/// <summary>

@@ -113,6 +113,7 @@ What the design takes for granted unless you say otherwise:
 - ✅With a boat moored by the city, a stone path leads from the nearest gate's road down to the dock (see [Boats](LOGIC.md#boats) in LOGIC.md)
 - The fields, pens and farmhouses are outside the gate
 - The city has 2 gates, or up to 4 where the ground past a side gives a way out, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
+- ✅A stone trail leads 20 meters out past the moat from each gate with no farm (see [Cities](LOGIC.md#cities) in LOGIC.md)
 - Every building, the walls and the gate are built from your PlanBuild blueprints, placed by the mod. Each blueprint comes with its size in meters
 - The city is laid out on north/east/south/west grid lines, built in this order:
   1. **The plaza**, with stone roads around it in a rectangle
