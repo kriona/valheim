@@ -39,11 +39,37 @@ namespace VikingVillages
 		/// <returns>The job, or null when the Bakery has its lox meat or no chest has any to spare</returns>
 		private Job FindBakeryStockWork(bool urgentOnly)
 		{
-			if (village == null || !village.IsCity())
+			if (village == null || !village.IsCity() || !StockOrderOpenToUs(CityFood.LoxMeat, urgentOnly))
 			{
 				return(null);
 			}
 			return(FindStockWork(RoledChests(), CityFood.LoxMeat, urgentOnly));
+		}
+
+		/// <summary>
+		/// Checks whether the city's Stock order for an item is open and not claimed by another viking - a stock run needs
+		/// it (see ClaimOrder), so the chests are only counted while it is. The look after the urgent one notes a run
+		/// passed over while another viking holds it (see NoteStockSkip)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="urgentOnly">True for the urgent look, which notes nothing</param>
+		/// <returns>True when the viking may claim it</returns>
+		private bool StockOrderOpenToUs(string item, bool urgentOnly)
+		{
+			CityWorkOrders.Order order = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item);
+			if (order == null)
+			{
+				return(false);
+			}
+			if (CityOrderClaims.ClaimedByOther(village, order, nview.GetZDO().m_uid))
+			{
+				if (!urgentOnly)
+				{
+					NoteStockSkip(item, "another viking holds the city's Stock order for it, or the city's game hasn't answered its claim yet");
+				}
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -214,10 +240,9 @@ namespace VikingVillages
 			}
 			if (emptiest == null)
 			{
-				// With no short chest among those it may use, one it may not use is looked for only while the city's Stock
-				// order is open, since most looks find every chest with its count - and not by the urgent look, which the
-				// one after it covers
-				if (!urgentOnly && (TestLog.On || Player.m_debugMode) && village != null && CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Stock, item) != null)
+				// With the city's Stock order open (see StockOrderOpenToUs) and no short chest among those it may use, the
+				// short one is one it may not use - noted by the look after the urgent one, which covers it
+				if (!urgentOnly)
 				{
 					NoteStockSkip(item, "the chest it stocks isn't among those it may use - not loaded, open by another viking or left alone after a miss");
 				}
@@ -244,17 +269,23 @@ namespace VikingVillages
 		private readonly Dictionary<string, KeyValuePair<string, int>> stockSkips = new Dictionary<string, KeyValuePair<string, int>>();
 
 		/// <summary>
-		/// Counts a stock run the viking passed over while a city chest keeping a set count of the item is below it, by
-		/// the item and why, and in a test run or debug mode writes it - once a game hour for each item, or as soon as why
-		/// changes - with what each chest keeping a count of it and each chest that keeps it for good holds, those the
-		/// viking may not use marked, and the city's Stock order for it with who holds its claim. Nothing is noted while
-		/// every such chest has its count
+		/// In a test run or debug mode, counts a stock run the viking passed over, by the item and why, and writes it -
+		/// once a game hour for each item, or as soon as why changes - with what each chest keeping a count of it and each
+		/// chest that keeps it for good holds, those the viking may not use marked, and the city's Stock order for it with
+		/// who holds its claim. Its callers have found a chest below its count, or the city's Stock order open, which the
+		/// ledger opens only for one. Nothing is written while every such chest has its count
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="why">Why it passed it over</param>
 		private void NoteStockSkip(string item, string why)
 		{
 			if ((!TestLog.On && !Player.m_debugMode) || village == null || EnvMan.instance == null)
+			{
+				return;
+			}
+			TestLog.Count("Stock runs passed over, by item and why", item + ": " + why);
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (stockSkips.TryGetValue(item, out KeyValuePair<string, int> last) && last.Key == why && last.Value == hour)
 			{
 				return;
 			}
@@ -281,12 +312,6 @@ namespace VikingVillages
 				}
 			}
 			if (kept.Count == 0)
-			{
-				return;
-			}
-			TestLog.Count("Stock runs passed over, by item and why", item + ": " + why);
-			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
-			if (stockSkips.TryGetValue(item, out KeyValuePair<string, int> last) && last.Key == why && last.Value == hour)
 			{
 				return;
 			}

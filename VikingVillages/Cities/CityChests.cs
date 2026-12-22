@@ -696,8 +696,14 @@ namespace VikingVillages
 		/// <returns>How much more it keeps, or 0 for a chest that's full or doesn't keep a count of it</returns>
 		internal static int CountShort(Kept[] keeps, string item, int held)
 		{
-			Kept kept = System.Array.Find(keeps, (Kept each) => each.Item == item && each.Count > 0);
-			return((kept != null) ? Mathf.Max(0, kept.Count - held) : 0);
+			foreach (Kept kept in keeps)
+			{
+				if (kept.Item == item && kept.Count > 0)
+				{
+					return(Mathf.Max(0, kept.Count - held));
+				}
+			}
+			return(0);
 		}
 
 		/// <summary>
@@ -721,7 +727,14 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool StoreOf(Kept[] keeps, string item)
 		{
-			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == item && kept.Count == 0 && !kept.Passing));
+			foreach (Kept kept in keeps)
+			{
+				if (kept.Item == item && kept.Count == 0 && !kept.Passing)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
