@@ -54,19 +54,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks which quests only the Adventurers go on
-		/// </summary>
-		[Fact]
-		public void KnowsTheAdventurersOwnQuests()
-		{
-			Assert.True(CityQuests.ForAdventurers(QuestKind.MineSilver));
-			Assert.True(CityQuests.ForAdventurers(QuestKind.RaidFrostCaves));
-			Assert.False(CityQuests.ForAdventurers(QuestKind.SellTreasure));
-			Assert.False(CityQuests.ForAdventurers(QuestKind.Hunt));
-			Assert.False(CityQuests.ForAdventurers(QuestKind.BuyDeeperPockets));
-		}
-
-		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

@@ -73,16 +73,5 @@ namespace VikingVillages
 		{
 			return(Goes(kind, own) || (day != CityProfessions.Profession.None && Goes(kind, day)));
 		}
-
-		/// <summary>
-		/// Checks whether a city's quest is one only the Adventurers go on, which takes every Adventurer fit to go when it
-		/// takes extra Vikings (see QuestRules.GroupSize)
-		/// </summary>
-		/// <param name="kind">The quest</param>
-		/// <returns>True when it is</returns>
-		internal static bool ForAdventurers(QuestKind kind)
-		{
-			return(Goers(kind) == Adventurers);
-		}
 	}
 }

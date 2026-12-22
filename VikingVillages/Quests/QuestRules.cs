@@ -461,8 +461,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many vikings go on a quest - the quest's own number for the village's biome, more for one that
 		/// takes a tool while the village has more of them, or for one whose extras join whenever they can be spared, up
-		/// to the quest's most, or with no most at all for a city's Adventurers on a quest that takes extra vikings (see
-		/// CityQuests.ForAdventurers) - as long as MinHome stay home
+		/// to the quest's most, or with no most at all for a city's quest that takes extra vikings, since only those of the
+		/// professions it goes with are fit to go (see CityQuests.Goes) - as long as MinHome stay home
 		/// </summary>
 		/// <param name="rule">The quest's rule</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>

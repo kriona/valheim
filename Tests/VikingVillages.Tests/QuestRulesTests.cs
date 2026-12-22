@@ -154,13 +154,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's Adventurers can all go on a quest that takes extra vikings - as many as have tools, for
-		/// one that takes them, and every one fit to go for one whose extras join - but not on one that takes no extras
+		/// Checks that a city's vikings fit to go can all go on a quest that takes extra vikings - as many as have tools,
+		/// for one that takes them, and every one fit to go for one whose extras join, like the Hunters on a hunt - but
+		/// not on one that takes no extras
 		/// </summary>
 		[Fact]
-		public void EveryAdventurerGoesOnAQuestTakingExtras()
+		public void EveryVikingFitGoesOnAQuestTakingExtras()
 		{
-			QuestRule hunt = new QuestRule { Kind = QuestKind.HuntGoblins, Vikings = 1, PlainsVikings = 3, MaxVikings = 3, PlainsMaxVikings = 5, ExtrasJoin = true };
+			QuestRule hunt = new QuestRule { Kind = QuestKind.Hunt, Vikings = 1, PlainsVikings = 3, MaxVikings = 3, PlainsMaxVikings = 5, ExtrasJoin = true };
 			Assert.Equal(5, QuestRules.GroupSize(hunt, ResourceBook.Plains, 0, 12, 60));
 			Assert.Equal(12, QuestRules.GroupSize(hunt, ResourceBook.Plains, 0, 12, 60, true));
 			Assert.Equal(4, QuestRules.GroupSize(Mining(), ResourceBook.Plains, 4, 12, 60));
