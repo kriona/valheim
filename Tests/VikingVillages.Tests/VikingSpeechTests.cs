@@ -38,6 +38,7 @@ namespace VikingVillages.Tests
 			{ "VillageRenamedLines", 1 },
 			{ "DayFirstGreetings", 0 },
 			{ "NightFirstGreetings", 0 },
+			{ "JarlFirstGreetings", 1 },
 			{ "Introductions", 1 },
 			{ "DayChat", 1 },
 			{ "NightChat", 1 },

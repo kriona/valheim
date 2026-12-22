@@ -558,20 +558,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Greets a player - turning to them with a wave and a word, by name for a player it knows, now and then as an old
 		/// friend at home (see VikingFriendSpeech), and as a stranger otherwise, a traveler as one passing through (see
-		/// TravelerSpeech) - and remembers them, noting the talk once
+		/// TravelerSpeech) and a city's Jarl welcoming them to the city - and remembers them, noting the talk once
 		/// it has said its piece (see VikingIdentity.Answered). A player it knows may hear its news of them in place of
 		/// the word (see VikingNewsStore)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="faceTime">How long it faces them, in seconds</param>
 		/// <param name="talked">Whether the player talked to it, rather than it seeing them arrive</param>
-		private void Greet(Player player, float faceTime, bool talked)
+		/// <param name="wave">Whether it waves, which a Jarl about to shake their hand doesn't (see WelcomePlayerJob)</param>
+		private void Greet(Player player, float faceTime, bool talked, bool wave = true)
 		{
 			long playerId = player.GetPlayerID();
 			bool known = VikingSpeech.Knows(humanoid, playerId);
 			greeting = player;
 			greetUntil = Time.time + faceTime;
-			VikingPoses.Wave(humanoid);
+			if (wave)
+			{
+				VikingPoses.Wave(humanoid);
+			}
 			string news = (known ? VikingNewsStore.Tell(humanoid, player, NewsBiome()) : null);
 			bool traveler = IsTraveler();
 			string friend = ((known && active && !traveler) ? VikingFriendSpeech.Greeting(VikingIdentity.OldFriends(nview, playerId), player.GetPlayerName()) : null);
@@ -580,7 +584,9 @@ namespace VikingVillages
 			string passing = (traveler ? TravelerGreeting(player, known) : null);
 			// One of a Sailing ship's crew greets them as one bound for the edge of the world (see SailingGreeting)
 			string sailing = (active ? null : SailingGreeting(player, known));
-			string line = friend ?? passing ?? sailing ?? (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused));
+			// A city's Jarl welcomes a stranger to the city (see WelcomePlayerJob)
+			string jarl = ((!known && active && IsCityJarl()) ? VikingSpeech.JarlWelcome(VikingNames.Get(humanoid), VillageNames.Get(village)) : null);
+			string line = friend ?? passing ?? sailing ?? jarl ?? (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused));
 			VikingSpeech.Say(humanoid, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(humanoid, playerId);
 			VikingIdentity.Answered(nview, playerId, talked);

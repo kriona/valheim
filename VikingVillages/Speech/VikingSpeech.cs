@@ -425,6 +425,18 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// A city's Jarl's welcome for a player it has never met, with the Jarl's name
+		/// </summary>
+		internal static readonly string[] JarlFirstGreetings =
+		{
+			"Welcome to {village}, stranger. I'm {0}, Jarl of this city.",
+			"A new face in {village}! I'm {0}, the Jarl here. Be welcome.",
+			"Welcome, traveler. I'm Jarl {0}, and {village} is glad to have you.",
+			"Hail, and welcome to {village}. I'm {0} - I hold the Jarl's seat here.",
+			"Welcome, stranger. I'm {0}, the Jarl of this city."
+		};
+
+		/// <summary>
 		/// How a viking with a name tells it to a player it has never met, after its greeting, with its name
 		/// </summary>
 		private static readonly string[] Introductions =
@@ -1208,6 +1220,21 @@ namespace VikingVillages
 				return(Introduce(string.Format(Pick(night ? NightFirstGreetings : DayFirstGreetings, village)), self));
 			}
 			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(night ? NightGreetings : DayGreetings, village), player.GetPlayerName()));
+		}
+
+		/// <summary>
+		/// Picks a city's Jarl's welcome for a player it has never met
+		/// </summary>
+		/// <param name="jarl">The Jarl's name, or ""</param>
+		/// <param name="village">The city's name, or ""</param>
+		/// <returns>The line, or null when the Jarl has no name</returns>
+		public static string JarlWelcome(string jarl, string village)
+		{
+			if (jarl.Length == 0)
+			{
+				return(null);
+			}
+			return(string.Format(Pick(JarlFirstGreetings, village), jarl));
 		}
 
 		/// <summary>
