@@ -115,6 +115,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the city's backup food goes to the Cookhouse's pantry, to the Storage Hall's chests only past it,
+		/// and to the households' food chests only as it's delivered, and that a food kept by name never goes there
+		/// </summary>
+		[Fact]
+		public void StoresBackupFoodInThePantry()
+		{
+			CityChests.Kept[] pantry = CityChests.RoleFrom("Cookhouse:6");
+			CityChests.Kept[] anything = CityChests.RoleFrom("Storage_Hall:10");
+			CityChests.Kept[] barracks = CityChests.RoleFrom(CityDesigns.BarracksName + ":3");
+			CityChests.Kept[] tavern = CityChests.RoleFrom("Tavern:0");
+			CityChests.Facts sausages = Item("Sausages", CityChests.Group.Food, 20);
+			Assert.True(CityChests.HasHome(sausages));
+			Assert.NotNull(CityChests.KeptBy(pantry, sausages));
+			Assert.False(CityChests.KeptBy(pantry, sausages).Overflow);
+			Assert.True(CityChests.KeptBy(anything, sausages).Overflow);
+			Assert.Equal(24 * 20, CityChests.Room(pantry, sausages, 24, 0, 0, 0));
+			Assert.True(CityChests.StoresBackupFood(pantry));
+			Assert.True(CityChests.StoresBackupFood(anything));
+			Assert.False(CityChests.StoresBackupFood(barracks));
+			foreach (CityChests.Kept[] served in new[] { barracks, tavern })
+			{
+				Assert.True(CityChests.TakesBackupFood(served));
+				Assert.Equal(0, CityChests.Room(served, sausages, 24, 0, 0, 0));
+				Assert.True(CityChests.Room(served, sausages, 24, 0, 0, 0, true) > 0);
+			}
+			Assert.Null(CityChests.KeptBy(pantry, Item("Bread", CityChests.Group.Food, 20)));
+			Assert.NotNull(CityChests.KeptBy(anything, Item("SomethingNew")));
+		}
+
+		/// <summary>
 		/// Checks that an entry ending in "*" names every prefab starting with what comes before it, the bare start
 		/// included, and no prefab shorter than it, differing in case or only starting partway in
 		/// </summary>

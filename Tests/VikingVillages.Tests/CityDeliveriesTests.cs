@@ -138,5 +138,45 @@ namespace VikingVillages.Tests
 			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f));
 			Assert.Equal(0, CityDeliveries.Target("LoxPie", 0, 2, 1800f, 1000f));
 		}
+
+		/// <summary>
+		/// Checks that only the Chef's trips carry the city's backup food, while it's low on food, by a helper or by the
+		/// Chef with no helper at work
+		/// </summary>
+		[Fact]
+		public void ChefsTripsCarryBackupFood()
+		{
+			Assert.True(CityDeliveries.CarriesBackup(CityProfessions.Profession.Chef, false, false, true));
+			Assert.True(CityDeliveries.CarriesBackup(CityProfessions.Profession.Chef, true, false, true));
+			Assert.False(CityDeliveries.CarriesBackup(CityProfessions.Profession.Chef, false, true, true));
+			Assert.False(CityDeliveries.CarriesBackup(CityProfessions.Profession.Chef, false, false, false));
+			Assert.False(CityDeliveries.CarriesBackup(CityProfessions.Profession.Baker, false, false, true));
+			Assert.False(CityDeliveries.CarriesBackup(CityProfessions.Profession.Brewer, true, false, true));
+		}
+
+		/// <summary>
+		/// Checks that a place gets a day of meals for those on the PC vikings' diet while the city is low on food
+		/// </summary>
+		[Fact]
+		public void StocksADayOfBackupFood()
+		{
+			Assert.Equal(20, CityDeliveries.BackupTarget(3, 6.5f));
+			Assert.Equal(0, CityDeliveries.BackupTarget(0, 6.5f));
+		}
+
+		/// <summary>
+		/// Checks that backup food is shared by how short each place is, the rounding going to the shortest, and that
+		/// each place gets all it's short of when there's enough
+		/// </summary>
+		[Fact]
+		public void SharesBackupFoodByNeed()
+		{
+			Assert.Equal(new[] { 10, 20, 0 }, CityDeliveries.BackupShares(new[] { 10, 20, -5 }, 100));
+			Assert.Equal(new[] { 5, 10 }, CityDeliveries.BackupShares(new[] { 10, 20 }, 15));
+			Assert.Equal(new[] { 3, 7, 0 }, CityDeliveries.BackupShares(new[] { 10, 20, 0 }, 10));
+			Assert.Equal(new[] { 4, 3, 3 }, CityDeliveries.BackupShares(new[] { 10, 10, 10 }, 10));
+			Assert.Equal(new[] { 0, 0 }, CityDeliveries.BackupShares(new[] { 10, 20 }, 0));
+			Assert.Empty(CityDeliveries.BackupShares(new int[0], 10));
+		}
 	}
 }

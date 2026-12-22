@@ -30,8 +30,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the Merchant strike their deal with a mage keeping with them, when it's near and they haven't struck one
-		/// this visit - the Dvergr buying the city's excess, then the city buying what they brought (see CityEnvoyTrade) -
-		/// shaking the mage's hand on it once they've talked it over (see ShakeHandsWith)
+		/// this visit - the Dvergr buying the city's excess, then giving it their foods while it's low on food, or else
+		/// the city buying what they brought (see CityEnvoyTrade) - shaking the mage's hand on it once they've talked it
+		/// over (see ShakeHandsWith)
 		/// </summary>
 		/// <param name="mage">The mage</param>
 		private void StrikeEnvoyDeal(EnvoyLife mage)
@@ -82,8 +83,18 @@ namespace VikingVillages
 			{
 				stacks[ware.Prefab] = StackOf(ware.Prefab);
 			}
+			List<KeyValuePair<string, int>> given = new List<KeyValuePair<string, int>>();
+			foreach (KeyValuePair<string, int> donation in CityEnvoyTrade.Donations(foodLow))
+			{
+				int put = PutInCity(chests, donation.Key, donation.Value);
+				if (put > 0)
+				{
+					given.Add(new KeyValuePair<string, int>(donation.Key, put));
+					FoodLedger.In(village, "given by the Dvergr envoy", donation.Key, put);
+				}
+			}
 			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
-			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins, CityBuying.CoinReserve))
+			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins, CityBuying.CoinReserve, foodLow))
 			{
 				int put = PutInCity(chests, purchase.Key, purchase.Value);
 				if (put > 0)
@@ -98,11 +109,36 @@ namespace VikingVillages
 			{
 				GoldLedger.Out(village, "bought from the Dvergr envoy", purchase.Key, CityEnvoyTrade.Worth(new List<KeyValuePair<string, int>> { purchase }, CityEnvoyTrade.Sold));
 			}
-			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins, with " + coins + " coins, keeping " + CityBuying.CoinReserve + " back for food");
+			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins, with " + coins + " coins, keeping " + CityBuying.CoinReserve + " back for food" + (foodLow ? ", the city low on food, given " + DescribeDeal(given) : ""));
 			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
+			if (given.Count > 0)
+			{
+				TestLog.Count("City", "Dvergr envoy gave food to a city low on food");
+			}
 			Character body = mage.Body();
-			float talking = SayDeal(body, (sold.Count > 0) ? ((bought.Count > 0) ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought) : ((bought.Count > 0) ? EnvoySpeech.DealSold : EnvoySpeech.DealNone));
+			float talking = SayDeal(body, DealTalks(sold.Count > 0, bought.Count > 0, given.Count > 0));
 			Later(talking, () => ShakeHandsWith(body, "on the deal with the Dvergr envoy"));
+		}
+
+		/// <summary>
+		/// Picks the talks the mage and the Merchant have over their deal - the Dvergr's sympathy as they give their food
+		/// to a city low on food, with or without buying its excess, and otherwise by what was bought and sold
+		/// </summary>
+		/// <param name="sold">Whether the city sold the Dvergr anything</param>
+		/// <param name="bought">Whether the city bought anything from them</param>
+		/// <param name="given">Whether the Dvergr gave it food</param>
+		/// <returns>The talks</returns>
+		private static string[][] DealTalks(bool sold, bool bought, bool given)
+		{
+			if (given)
+			{
+				return(sold ? EnvoySpeech.DealGiftBought : EnvoySpeech.DealGift);
+			}
+			if (sold)
+			{
+				return(bought ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought);
+			}
+			return(bought ? EnvoySpeech.DealSold : EnvoySpeech.DealNone);
 		}
 
 		/// <summary>

@@ -84,7 +84,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="townsfolk">Whether the viking is one of a city's (see CityFolk.IsTownsfolk)</param>
-		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="npc">Whether it eats the NPC vikings' diet (see CityFood.OnNPCDiet)</param>
 		/// <returns>The foods' prefab names</returns>
 		internal static string[] StartFoods(int biome, bool townsfolk, bool npc)
 		{
@@ -153,7 +153,7 @@ namespace VikingVillages
 		/// <param name="carriedMax">The most foods it carries</param>
 		internal static void Give(ZDO zdo, Inventory gear, int biome, int carriedMin, int carriedMax)
 		{
-			string[] foods = StartFoods(biome, CityFolk.IsTownsfolk(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash);
+			string[] foods = StartFoods(biome, CityFolk.IsTownsfolk(zdo), CityFood.OnNPCDiet(zdo));
 			List<KeyValuePair<string, float>> eaten = new List<KeyValuePair<string, float>>();
 			for (int i = 0; i < foods.Length && i < EatenCount; i++)
 			{

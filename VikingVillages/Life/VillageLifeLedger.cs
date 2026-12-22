@@ -178,7 +178,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (VikingCore.IsNPCViking(viking))
+					if (CityFood.OnNPCDiet(view.GetZDO()))
 					{
 						npcs++;
 					}

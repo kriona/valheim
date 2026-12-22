@@ -75,7 +75,7 @@ namespace VikingVillages
 					}
 					else
 					{
-						line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers), values));
+						line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick(EnvoyAnswers(ambassador), values));
 					}
 				}
 				else
@@ -98,6 +98,21 @@ namespace VikingVillages
 			{
 				VikingSpeech.Speaker = before;
 			}
+		}
+
+		/// <summary>
+		/// Picks the lines an envoy's Dvergr or its Ambassador answers a player from - in a city low on food, its sympathy
+		/// for the city's hard times EnvoySpeech.LowFoodAnswerChance of the time, and otherwise its lines about the visit
+		/// </summary>
+		/// <param name="ambassador">Whether it's the Ambassador</param>
+		/// <returns>The lines</returns>
+		private string[] EnvoyAnswers(bool ambassador)
+		{
+			if (village != null && village.IsCity() && CityFood.Of(village) != CityFood.Level.Enough && Random.value < EnvoySpeech.LowFoodAnswerChance)
+			{
+				return(ambassador ? EnvoySpeech.AmbassadorLowFoodAnswers : EnvoySpeech.DvergrLowFoodAnswers);
+			}
+			return(ambassador ? EnvoySpeech.AmbassadorAnswers : EnvoySpeech.DvergrAnswers);
 		}
 
 		/// <summary>

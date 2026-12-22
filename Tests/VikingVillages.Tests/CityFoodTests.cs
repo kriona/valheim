@@ -48,6 +48,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Farmers eat the PC vikings' diet, working out in the fields, and every other NPC viking the
+		/// NPC vikings'
+		/// </summary>
+		[Fact]
+		public void FarmersEatThePCDiet()
+		{
+			Assert.False(CityFood.OnNPCDiet(true, CityProfessions.Profession.Farmer));
+			Assert.True(CityFood.OnNPCDiet(true, CityProfessions.Profession.FarmGuard));
+			Assert.True(CityFood.OnNPCDiet(true, CityProfessions.Profession.Tavernkeeper));
+			Assert.True(CityFood.OnNPCDiet(true, CityProfessions.Profession.None));
+			Assert.False(CityFood.OnNPCDiet(false, CityProfessions.Profession.Hunter));
+		}
+
+		/// <summary>
+		/// Checks that while the city is low on food, those on the PC vikings' diet eat its backup food - any food no
+		/// chest keeps by name - and those on the NPC vikings' diet never do
+		/// </summary>
+		[Fact]
+		public void EatsBackupFoodWhileLow()
+		{
+			Assert.True(CityFood.BackupFood("CookedMeat"));
+			Assert.True(CityFood.BackupFood("Sausages"));
+			Assert.False(CityFood.BackupFood("Bread"));
+			Assert.False(CityFood.BackupFood("Onion"));
+			Assert.False(CityFood.BackupFood(CityFood.Cloudberry));
+			Assert.True(CityFood.Eats("CookedMeat", false, false, true));
+			Assert.False(CityFood.Eats("CookedMeat", false, false, false));
+			Assert.False(CityFood.Eats("CookedMeat", true, false, true));
+			Assert.False(CityFood.Eats("Onion", false, false, true));
+			Assert.False(CityFood.Eats("Bread", false, false, true));
+			Assert.True(CityFood.Eats("LoxPie", false, false, true));
+		}
+
+		/// <summary>
 		/// Checks that NPC vikings keep up cloudberries as their third food, which PC vikings eat only with none of their
 		/// own, and that the city's food is counted without them
 		/// </summary>
@@ -56,11 +90,11 @@ namespace VikingVillages.Tests
 		{
 			Assert.True(CityFood.InDiet(CityFood.Cloudberry, true));
 			Assert.False(CityFood.InDiet(CityFood.Cloudberry, false));
-			Assert.True(CityFood.Eats(CityFood.Cloudberry, true, false));
-			Assert.False(CityFood.Eats(CityFood.Cloudberry, false, false));
-			Assert.True(CityFood.Eats(CityFood.Cloudberry, false, true));
-			Assert.False(CityFood.Eats("Bread", false, true));
-			Assert.True(CityFood.Eats("LoxPie", false, false));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, true, false, false));
+			Assert.False(CityFood.Eats(CityFood.Cloudberry, false, false, false));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, false, true, false));
+			Assert.False(CityFood.Eats("Bread", false, true, false));
+			Assert.True(CityFood.Eats("LoxPie", false, false, false));
 			Assert.False(CityFood.CityMeal(CityFood.Cloudberry));
 			Assert.True(CityFood.DietFood(CityFood.Cloudberry));
 			Assert.True(CityFood.DietFood("LoxPie"));

@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// The deal a city's Merchant strikes with a Dvergr envoy's mages keeping with them in their shop, once a visit (see
 	/// CITIES.md's Dvergr Envoy and TRADER.md's Dvergr Envoys in a City) - the Dvergr buying what the city has in excess,
 	/// as far as the coins they brought go, then the city buying what the Dvergr brought with its coins, up to 2 stacks
-	/// of each, keeping the coins it keeps back for food for their foods (see CityBuying.CoinReserve)
+	/// of each, keeping the coins it keeps back for food for their foods (see CityBuying.CoinReserve). While the city is
+	/// low on food, the Dvergr give it their foods and it buys nothing
 	/// </summary>
 	internal static class CityEnvoyTrade
 	{
@@ -170,16 +171,22 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what the city buys from the Dvergr - of each of Sold in turn, what they brought, up to KeptStacks
 		/// stacks held, as far as its coins go - the Dvergr foods its PC vikings eat (see CityFood.DvergrFoods) with any of
-		/// them, and the rest only with those past the coins it keeps back for food
+		/// them, and the rest only with those past the coins it keeps back for food. While the city is low on food it buys
+		/// nothing, since the Dvergr give it their foods (see Donations) and it needs none of the rest
 		/// </summary>
 		/// <param name="held">How many of each item the city's chests hold, by prefab</param>
 		/// <param name="stacks">How many of each item make a stack, by prefab</param>
 		/// <param name="coins">The coins the city has</param>
 		/// <param name="reserve">The coins it keeps back for food (see CityBuying.CoinReserve), 0 for none</param>
+		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
 		/// <returns>Each item it buys and how many, in order</returns>
-		internal static List<KeyValuePair<string, int>> Purchases(Dictionary<string, int> held, Dictionary<string, int> stacks, int coins, int reserve)
+		internal static List<KeyValuePair<string, int>> Purchases(Dictionary<string, int> held, Dictionary<string, int> stacks, int coins, int reserve, bool foodLow)
 		{
 			List<KeyValuePair<string, int>> purchases = new List<KeyValuePair<string, int>>();
+			if (foodLow)
+			{
+				return(purchases);
+			}
 			int left = coins;
 			foreach (Ware ware in Sold)
 			{
@@ -195,6 +202,29 @@ namespace VikingVillages
 				left -= bought * ware.Price;
 			}
 			return(purchases);
+		}
+
+		/// <summary>
+		/// Works out what the Dvergr give the city - while it's low on food, all the Dvergr foods they brought (see
+		/// CityFood.DvergrFoods), and otherwise nothing
+		/// </summary>
+		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
+		/// <returns>Each food they give and how many, in order</returns>
+		internal static List<KeyValuePair<string, int>> Donations(bool foodLow)
+		{
+			List<KeyValuePair<string, int>> donations = new List<KeyValuePair<string, int>>();
+			if (!foodLow)
+			{
+				return(donations);
+			}
+			foreach (Ware ware in Sold)
+			{
+				if (System.Array.IndexOf(CityFood.DvergrFoods, ware.Prefab) >= 0)
+				{
+					donations.Add(new KeyValuePair<string, int>(ware.Prefab, ware.Brought));
+				}
+			}
+			return(donations);
 		}
 
 		/// <summary>

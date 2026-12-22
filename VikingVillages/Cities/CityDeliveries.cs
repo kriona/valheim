@@ -24,6 +24,12 @@ namespace VikingVillages
 		internal const int MeadPerDay = 1;
 
 		/// <summary>
+		/// How many days of meals each place is stocked with for those on the PC vikings' diet while the city is low on
+		/// food, with its backup food (see BackupTarget)
+		/// </summary>
+		internal const float BackupDays = 1f;
+
+		/// <summary>
 		/// How long before the end of its work a deliverer delivers, in hours
 		/// </summary>
 		internal const float Window = 1.5f;
@@ -233,8 +239,8 @@ namespace VikingVillages
 		/// whose diet has it, each eating it again once it's 60% worn off, or 3 days of a mead for everyone
 		/// </summary>
 		/// <param name="item">The item's prefab</param>
-		/// <param name="pcs">How many PC vikings live there</param>
-		/// <param name="npcs">How many NPC vikings live there</param>
+		/// <param name="pcs">How many on the PC vikings' diet live there (see CityFood.OnNPCDiet)</param>
+		/// <param name="npcs">How many on the NPC vikings' diet live there</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the food lasts, in seconds, or 0 for a mead</param>
 		/// <returns>How many</returns>
@@ -246,6 +252,80 @@ namespace VikingVillages
 			}
 			int eaters = (CityFood.InDiet(item, false) ? pcs : 0) + (CityFood.InDiet(item, true) ? npcs : 0);
 			return(Mathf.CeilToInt(Days * eaters * CityFood.MealsPerDay(dayLength, new[] { burnTime })));
+		}
+
+		/// <summary>
+		/// Checks whether a trip carries the city's backup food along (see CityFood.BackupFood) - the Chef's, whose
+		/// Cookhouse keeps it in its pantry, by the Chef or a helper, while the city is low on food. The Chef leaves it to
+		/// a helper at work, as the Chef's own food is
+		/// </summary>
+		/// <param name="profession">The profession whose food goes out</param>
+		/// <param name="helping">Whether a helper makes the trip for them (see VillageLife.FindDeliveryHelpWork)</param>
+		/// <param name="leftToHelpers">Whether the Chef leaves the deliveries to a helper at work</param>
+		/// <param name="low">Whether the city is low on food</param>
+		/// <returns>True when it does</returns>
+		internal static bool CarriesBackup(CityProfessions.Profession profession, bool helping, bool leftToHelpers, bool low)
+		{
+			return(low && profession == CityProfessions.Profession.Chef && (helping || !leftToHelpers));
+		}
+
+		/// <summary>
+		/// Works out how much food a place gets for those on the PC vikings' diet who live there while the city is low
+		/// on food - BackupDays of their meals, counting the city's meals and its backup food alike
+		/// </summary>
+		/// <param name="pcs">How many on the PC vikings' diet live there (see CityFood.OnNPCDiet)</param>
+		/// <param name="mealsPerDay">How many meals one of them eats in a day (see CityFood.MealsPerDay)</param>
+		/// <returns>How many</returns>
+		internal static int BackupTarget(int pcs, float mealsPerDay)
+		{
+			return(Mathf.CeilToInt(BackupDays * pcs * mealsPerDay));
+		}
+
+		/// <summary>
+		/// Shares the backup food a trip can take among the places short of it - each place all it's short of when
+		/// there's enough, and otherwise its share by how short it is, the food left over by rounding down going to the
+		/// places shortest of it first, the earliest of those alike
+		/// </summary>
+		/// <param name="needs">How much food each place is short of</param>
+		/// <param name="available">How much backup food there is</param>
+		/// <returns>How much goes to each place</returns>
+		internal static int[] BackupShares(int[] needs, int available)
+		{
+			int[] shares = new int[needs.Length];
+			int total = 0;
+			foreach (int need in needs)
+			{
+				total += Mathf.Max(0, need);
+			}
+			if (total <= available)
+			{
+				for (int i = 0; i < needs.Length; i++)
+				{
+					shares[i] = Mathf.Max(0, needs[i]);
+				}
+				return(shares);
+			}
+			int given = 0;
+			for (int i = 0; i < needs.Length; i++)
+			{
+				shares[i] = (int)((long)Mathf.Max(0, needs[i]) * Mathf.Max(0, available) / total);
+				given += shares[i];
+			}
+			List<int> order = new List<int>();
+			for (int i = 0; i < needs.Length; i++)
+			{
+				order.Add(i);
+			}
+			order.Sort((int a, int b) => ((needs[a] != needs[b]) ? needs[b].CompareTo(needs[a]) : a.CompareTo(b)));
+			for (int i = 0; given < available && i < order.Count; i++)
+			{
+				if (needs[order[i]] > shares[order[i]])
+				{
+					shares[order[i]]++;
+					given++;
+				}
+			}
+			return(shares);
 		}
 	}
 }

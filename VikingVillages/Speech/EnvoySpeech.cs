@@ -234,6 +234,22 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The same, when the Dvergr gave their food to a city low on food (see CityEnvoyTrade.Donations) - having bought
+		/// its excess too, and having bought nothing
+		/// </summary>
+		internal static readonly string[][] DealGiftBought =
+		{
+			new[] { "We'll buy your spare wood. And the food we brought is yours. No coin, not this time.", "You'd give it to us? Thank you.", "Lean seasons come to everyone. Even the Dvergr." },
+			new[] { "Your stores are thin, we hear. Here's coin for your goods, and our food for nothing.", "That's more than fair. We won't forget it.", "Good. Pay us back in mead when your cellars are full again." },
+			new[] { "Hungry faces everywhere I look. Take our food, and we'll take your spare goods.", "The city thanks you. Truly.", "Hush now. You'll ruin our reputation for driving a hard bargain." }
+		};
+		internal static readonly string[][] DealGift =
+		{
+			new[] { "Nothing to trade, but you're short of food. Here, from the elders.", "For nothing? We can't thank you enough.", "Then don't try. Just eat." },
+			new[] { "Empty bellies make poor neighbors. Our food is yours.", "This will feed a good many of us. Thank you.", "Hard times pass. Even my knees get better now and then." }
+		};
+
+		/// <summary>
 		/// What a city's Jarl says waiting at the gate on the morning a Dvergr envoy is expected
 		/// </summary>
 		internal static readonly string[] JarlAwaits =
@@ -333,6 +349,25 @@ namespace VikingVillages
 			"Not now, can't you see we're fighting?",
 			"Later! Fight first, chat after!"
 		};
+
+		/// <summary>
+		/// What one of the envoy's Dvergr and its Ambassador say to a player talking to them in a city low on food, in
+		/// place of their other answers LowFoodAnswerChance of the time - their sympathy for its hard times
+		/// </summary>
+		internal static readonly string[] DvergrLowFoodAnswers =
+		{
+			"Thin stores here, {player}? We've had hungry years too. They pass.",
+			"The whole city looks hungry. Eat something, {player}. You're making my stomach ache.",
+			"Hard times in {village}. If my knees were any good, I'd go hunting for you myself.",
+			"When the Dvergr have a bad year, we share what's left. Seems only right to do the same here."
+		};
+		internal static readonly string[] AmbassadorLowFoodAnswers =
+		{
+			"The elders were sorry to hear {village} goes hungry, {player}. The Dvergr do not forget their friends.",
+			"A city is only as strong as its stores. I hope yours fill again soon, {player}.",
+			"Jarl {jarl} carries a heavy load this season. The Dvergr stand with {village}."
+		};
+		internal const float LowFoodAnswerChance = 0.5f;
 
 		/// <summary>
 		/// What the envoy's Ambassador says to a player talking to it, and when it's in a fight - formally, as the one who

@@ -398,8 +398,8 @@ namespace VikingVillages
 			}
 			if (merchant)
 			{
-				// At a city low on food on its Harvest Festival's day, it leaves a gift of food first
-				Job gift = FindFestivalGiftWork();
+				// At a city low on food, it leaves a gift of food first
+				Job gift = FindFoodGiftWork();
 				if (gift != null)
 				{
 					return(gift);
@@ -790,7 +790,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what the merchant or the guard says when a player it knows talks to it - the merchant putting them off
 		/// while it's in danger and won't trade, and otherwise now and then offering to sell them something to wear when
-		/// they have no clothes on (see VikingClothesSpeech)
+		/// they have no clothes on (see VikingClothesSpeech), and at a city low on food now and then sorry for its hard
+		/// times (see MerchantSpeech.LowFoodAnswerChance)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line</returns>
@@ -802,6 +803,11 @@ namespace VikingVillages
 			}
 			string[] answers = (IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantAnswers, MerchantSpeech.CityMerchantAnswers, village.IsCity()) : MerchantSpeech.ForCity(MerchantSpeech.GuardAnswers, MerchantSpeech.CityGuardAnswers, village.IsCity()));
 			answers = MerchantSpeech.ForPortal(answers, (IsMerchant() ? MerchantSpeech.PortalMerchantAnswers : MerchantSpeech.PortalGuardAnswers), CamePortal());
+			// In a city low on food, it's sorry for the city's hard times now and then
+			if (village.IsCity() && CityLowOnFood() && Random.value < MerchantSpeech.LowFoodAnswerChance)
+			{
+				answers = (IsMerchant() ? MerchantSpeech.CityLowFoodMerchantAnswers : MerchantSpeech.CityLowFoodGuardAnswers);
+			}
 			return(VikingClothesSpeech.Chat(player, true) ?? MerchantSpeech.Pick(answers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 

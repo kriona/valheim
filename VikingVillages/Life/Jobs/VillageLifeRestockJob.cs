@@ -21,7 +21,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			bool npc = Peaceful();
+			bool npc = NPCDiet();
 			Container nearest = null;
 			float nearestDistance = float.MaxValue;
 			foreach (Container chest in UsableChests())
@@ -45,7 +45,7 @@ namespace VikingVillages
 		/// CityRestock.Kept), leaving a food an NPC viking leaves to the PC vikings (see CityLeavesFood)
 		/// </summary>
 		/// <param name="item">The chest's item</param>
-		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see NPCDiet)</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>How many it takes</returns>
 		private int RestockWanted(ItemDrop.ItemData item, bool npc, Container chest)
@@ -90,7 +90,7 @@ namespace VikingVillages
 			}
 			Inventory own = humanoid.GetInventory();
 			Inventory store = chest.GetInventory();
-			bool npc = Peaceful();
+			bool npc = NPCDiet();
 			bool changed = false;
 			foreach (ItemDrop.ItemData item in store.GetAllItems().ToArray())
 			{

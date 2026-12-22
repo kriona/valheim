@@ -47,5 +47,23 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, CityBuying.Spendable(CityBuying.CoinReserve - 1, false));
 			Assert.Equal(0, CityBuying.Spendable(-5, true));
 		}
+
+		/// <summary>
+		/// Checks that the city's meals, the cloudberries and what its cooks make the meals from feed it, and the rest
+		/// doesn't
+		/// </summary>
+		[Fact]
+		public void KnowsWhatFeedsTheCity()
+		{
+			Assert.True(CityBuying.FeedsCity("Bread"));
+			Assert.True(CityBuying.FeedsCity("OnionSoup"));
+			Assert.True(CityBuying.FeedsCity("MeatPlatter"));
+			Assert.True(CityBuying.FeedsCity("Cloudberry"));
+			Assert.True(CityBuying.FeedsCity("Onion"));
+			Assert.True(CityBuying.FeedsCity("BarleyFlour"));
+			Assert.False(CityBuying.FeedsCity("Wood"));
+			Assert.False(CityBuying.FeedsCity("Tar"));
+			Assert.False(CityBuying.FeedsCity("ArrowCarapace"));
+		}
 	}
 }

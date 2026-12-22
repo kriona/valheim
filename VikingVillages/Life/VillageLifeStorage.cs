@@ -1369,15 +1369,18 @@ namespace VikingVillages
 		/// <param name="loot">The loot, in the viking's inventory</param>
 		/// <param name="most">The most of it to put in</param>
 		/// <param name="stopGap">True for a chest that doesn't keep it, which takes it for now (see StopGapChestFor)</param>
+		/// <param name="delivering">True when it's delivered to the chest, which a city chest keeping it only as it's
+		/// delivered takes (see CityChests.Kept)</param>
 		/// <returns>True when it put any of it in</returns>
-		private bool PutLoot(Container chest, ItemDrop.ItemData loot, int most = int.MaxValue, bool stopGap = false)
+		private bool PutLoot(Container chest, ItemDrop.ItemData loot, int most = int.MaxValue, bool stopGap = false, bool delivering = false)
 		{
 			if (!OpenChest(chest))
 			{
 				return(false);
 			}
 			Inventory store = chest.GetInventory();
-			int room = (stopGap ? StopGapRoom(chest, loot) : ChestRoom(chest, loot, UsableChests()));
+			CityChests.Kept[] keeps = (delivering ? CityChests.KeepsOf(chest) : null);
+			int room = ((keeps != null) ? CityChests.RoomIn(keeps, chest, loot, true) : (stopGap ? StopGapRoom(chest, loot) : ChestRoom(chest, loot, UsableChests())));
 			int amount = Mathf.Min(Mathf.Min(loot.m_stack, most), room);
 			if (amount <= 0)
 			{

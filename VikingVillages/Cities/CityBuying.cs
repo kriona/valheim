@@ -43,6 +43,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What the city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
+		/// CityFood.DietFood) - onions for the soup, lox meat to cook and bake into pies, and the barley and its flour for
+		/// the bread and pies
+		/// </summary>
+		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", "Barley", "BarleyFlour" };
+
+		/// <summary>
+		/// Checks whether an item feeds the city - a food its vikings eat (see CityFood.DietFood) or what its cooks make
+		/// one from (see CookedFrom). While the city is low on food, it's all the Merchant buys
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool FeedsCity(string prefab)
+		{
+			return(CityFood.DietFood(prefab) || System.Array.IndexOf(CookedFrom, prefab) >= 0);
+		}
+
+		/// <summary>
 		/// Under how many stacks of an item the city is running very low, under what share of its chests it's running
 		/// low, and up to what share of its chests the Merchant buys
 		/// </summary>

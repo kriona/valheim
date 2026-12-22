@@ -184,7 +184,9 @@ namespace VikingVillages
 		/// short of (see CityDeliveries.GoesAlong). The trip leaves out the items whose city's Deliver order another viking
 		/// holds, so one trip at a time carries each food or mead, and claims the orders of only those it plans deliveries
 		/// of (see HoldDelivery), planning again without any it can't claim - a claim asked of another game and given back
-		/// before it answers would hold the order until it ran out
+		/// before it answers would hold the order until it ran out. While the city is low on food, a trip of the Chef's
+		/// carries its backup food along too (see CityDeliveries.CarriesBackup and PlanBackupDeliveries), going out even
+		/// when that's all it carries
 		/// </summary>
 		/// <param name="profession">The profession whose food and mead go out</param>
 		/// <param name="helping">Whether the viking delivers for a viking of that profession (see FindDeliveryHelpWork)</param>
@@ -228,14 +230,15 @@ namespace VikingVillages
 				}
 			}
 			going.RemoveAll((string item) => DeliveryHeldByOther(item));
+			bool backup = (anyDue && CityDeliveries.CarriesBackup(profession, helping, leftToHelpers, CityFood.Of(village) != CityFood.Level.Enough));
 			List<DeliveryStop> pickups = new List<DeliveryStop>();
-			List<DeliveryStop> drops = ((going.Count > 0) ? PlanDeliveries(profession, going, chests, pickups) : new List<DeliveryStop>());
+			List<DeliveryStop> drops = ((going.Count > 0 || backup) ? PlanDeliveries(profession, going, chests, pickups, backup) : new List<DeliveryStop>());
 			List<string> planned = going.FindAll((string item) => drops.Exists((DeliveryStop drop) => drop.Item == item));
 			List<string> held = planned.FindAll((string item) => HoldDelivery(item));
 			if (held.Count < planned.Count)
 			{
 				pickups.Clear();
-				drops = ((held.Count > 0) ? PlanDeliveries(profession, held, chests, pickups) : new List<DeliveryStop>());
+				drops = ((held.Count > 0 || backup) ? PlanDeliveries(profession, held, chests, pickups, backup) : new List<DeliveryStop>());
 			}
 			foreach (string item in CityDeliveries.Delivered(held, drops.ConvertAll((DeliveryStop drop) => drop.Item)))
 			{
@@ -248,6 +251,10 @@ namespace VikingVillages
 			}
 			string why = ((window && !leftToHelpers) ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
 			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
+			if (drops.Exists((DeliveryStop drop) => CityFood.BackupFood(drop.Item)))
+			{
+				TestLog.Count("City", "Delivery trips carrying backup food while the city is low on food");
+			}
 			return(new DeliverJob(this, pickups, drops, held));
 		}
 
@@ -291,9 +298,10 @@ namespace VikingVillages
 		/// <param name="items">The items going out, their prefabs</param>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="pickups">Given the chests it takes the items from and how many of each</param>
+		/// <param name="backup">Whether the trip carries the city's backup food along (see PlanBackupDeliveries)</param>
 		/// <returns>The chests it delivers to and how many of each item, none when nothing is short or it can carry
 		/// nothing</returns>
-		private List<DeliveryStop> PlanDeliveries(CityProfessions.Profession profession, List<string> items, List<Container> chests, List<DeliveryStop> pickups)
+		private List<DeliveryStop> PlanDeliveries(CityProfessions.Profession profession, List<string> items, List<Container> chests, List<DeliveryStop> pickups, bool backup)
 		{
 			List<DeliveryStop> drops = new List<DeliveryStop>();
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
@@ -342,7 +350,221 @@ namespace VikingVillages
 					slotsLeft -= (planned + maxStack - 1) / maxStack;
 				}
 			}
+			if (backup)
+			{
+				PlanBackupDeliveries(destinations, chests, residents, dayLength, drops, pickups, weightLeft, slotsLeft);
+			}
 			return(drops);
+		}
+
+		/// <summary>
+		/// One food of the city's backup food a trip can take (see PlanBackupDeliveries) - a stack of it, and how many
+		/// each chest storing it holds
+		/// </summary>
+		private class BackupStock
+		{
+			public ItemDrop.ItemData Sample;
+			public List<KeyValuePair<Container, int>> Sources = new List<KeyValuePair<Container, int>>();
+			public int Count;
+		}
+
+		/// <summary>
+		/// Adds the city's backup food (see CityFood.BackupFood) to a trip while the city is low on food - from the
+		/// chests storing it (see CityChests.StoresBackupFood), the most health first, to the chests of the trip's places
+		/// that take it (see CityChests.TakesBackupFood), so each place has CityDeliveries.BackupTarget of food for those
+		/// on the PC vikings' diet who live there, its meals and backup food alike. When there's too little for all of
+		/// them, it's shared by how short each is (see CityDeliveries.BackupShares)
+		/// </summary>
+		/// <param name="destinations">The chests the trip delivers to, nearest first</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="residents">Those living in each chest's building already counted, on the PC and NPC vikings'
+		/// diets, filled in for the rest</param>
+		/// <param name="dayLength">How long a day lasts, in seconds</param>
+		/// <param name="drops">The trip's deliveries so far, added to</param>
+		/// <param name="pickups">The chests it takes from so far, added to</param>
+		/// <param name="weightLeft">How much more weight the viking can carry</param>
+		/// <param name="slotsLeft">How many of its inventory's slots are free, past what the trip already takes</param>
+		private void PlanBackupDeliveries(List<Container> destinations, List<Container> chests, Dictionary<Container, Vector2Int> residents, float dayLength, List<DeliveryStop> drops, List<DeliveryStop> pickups, float weightLeft, int slotsLeft)
+		{
+			List<BackupStock> stocks = BackupStocks(chests);
+			if (stocks.Count == 0)
+			{
+				return;
+			}
+			// Each building's need counts once, at its first chest taking backup food
+			List<Container> takers = destinations.FindAll((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.TakesBackupFood(keeps));
+			float mealsPerDay = CityFood.MealsPerDay(dayLength, System.Array.ConvertAll(CityFood.PCDiet, CityFood.BurnTime));
+			List<Container> places = new List<Container>();
+			List<int> needs = new List<int>();
+			foreach (Container to in takers)
+			{
+				if (places.Exists((Container place) => SameBuilding(place, to)))
+				{
+					continue;
+				}
+				if (!residents.TryGetValue(to, out Vector2Int living))
+				{
+					Residents(to.transform.position, out int pcs, out int npcs);
+					living = new Vector2Int(pcs, npcs);
+					residents[to] = living;
+				}
+				places.Add(to);
+				needs.Add(CityDeliveries.BackupTarget(living.x, mealsPerDay) - PCFoodInBuilding(chests, to, drops));
+			}
+			int available = 0;
+			foreach (BackupStock stock in stocks)
+			{
+				available += stock.Count;
+			}
+			int[] shares = CityDeliveries.BackupShares(needs.ToArray(), available);
+			foreach (BackupStock stock in stocks)
+			{
+				string item = stock.Sample.m_dropPrefab.name;
+				int maxStack = Mathf.Max(1, stock.Sample.m_shared.m_maxStackSize);
+				int planned = 0;
+				foreach (Container to in takers)
+				{
+					int place = places.FindIndex((Container first) => SameBuilding(first, to));
+					if (place < 0 || shares[place] <= 0)
+					{
+						continue;
+					}
+					int shortBy = Mathf.Min(shares[place], CityChests.RoomIn(CityChests.KeepsOf(to), to, stock.Sample, true) - PlannedInBuilding(drops, to, item));
+					int take = DeliveryTake(shortBy, stock.Count - planned, weightLeft, stock.Sample.m_shared.m_weight, planned, maxStack, slotsLeft);
+					if (take <= 0)
+					{
+						continue;
+					}
+					drops.Add(new DeliveryStop { Chest = to, Item = item, Count = take });
+					shares[place] -= take;
+					planned += take;
+					weightLeft -= take * stock.Sample.m_shared.m_weight;
+				}
+				if (planned <= 0)
+				{
+					continue;
+				}
+				slotsLeft -= (planned + maxStack - 1) / maxStack;
+				int left = planned;
+				foreach (KeyValuePair<Container, int> source in stock.Sources)
+				{
+					int count = Mathf.Min(left, source.Value);
+					if (count > 0)
+					{
+						pickups.Add(new DeliveryStop { Chest = source.Key, Item = item, Count = count });
+						left -= count;
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lists the city's backup food in the chests storing it (see CityChests.StoresBackupFood), each food with the
+		/// chests holding it nearest first, the most health first (see VikingFood.StrongestOrder)
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>The foods</returns>
+		private List<BackupStock> BackupStocks(List<Container> chests)
+		{
+			Dictionary<string, BackupStock> found = new Dictionary<string, BackupStock>();
+			Vector3 here = transform.position;
+			List<Container> stores = chests.FindAll((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.StoresBackupFood(keeps) && !Avoided(chest.m_nview.GetZDO().m_uid));
+			stores.Sort((Container a, Container b) => Vector3.Distance(a.transform.position, here).CompareTo(Vector3.Distance(b.transform.position, here)));
+			foreach (Container chest in stores)
+			{
+				Dictionary<string, int> held = new Dictionary<string, int>();
+				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
+				{
+					if (!VikingFood.IsFood(stored) || !CityFood.BackupFood(PrefabNames.Of(stored.m_dropPrefab)))
+					{
+						continue;
+					}
+					string name = stored.m_dropPrefab.name;
+					if (!found.TryGetValue(name, out BackupStock stock))
+					{
+						stock = new BackupStock { Sample = stored };
+						found[name] = stock;
+					}
+					stock.Count += stored.m_stack;
+					held[name] = (held.TryGetValue(name, out int count) ? count : 0) + stored.m_stack;
+				}
+				foreach (KeyValuePair<string, int> food in held)
+				{
+					found[food.Key].Sources.Add(new KeyValuePair<Container, int>(chest, food.Value));
+				}
+			}
+			List<BackupStock> stocks = new List<BackupStock>(found.Values);
+			stocks.Sort((BackupStock a, BackupStock b) => VikingFood.StrongestOrder(a.Sample.m_shared.m_food, a.Sample.m_shared.m_foodRegen, b.Sample.m_shared.m_food, b.Sample.m_shared.m_foodRegen));
+			return(stocks);
+		}
+
+		/// <summary>
+		/// Checks whether two chests are in the same building of the city's, or are the same chest
+		/// </summary>
+		/// <param name="a">The first chest</param>
+		/// <param name="b">The second chest</param>
+		/// <returns>True when they are</returns>
+		private bool SameBuilding(Container a, Container b)
+		{
+			if (a == b)
+			{
+				return(true);
+			}
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (Village.InHouse(house, a.transform.position, DeliveryHousePadding))
+				{
+					return(Village.InHouse(house, b.transform.position, DeliveryHousePadding));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Counts the food for those on the PC vikings' diet the chests food is delivered to in a chest's building hold
+		/// between them (see HeldInBuilding), and that a trip already delivers there - the city's meals of their diet and
+		/// its backup food (see CityFood.BackupFood)
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="to">The chest</param>
+		/// <param name="drops">The trip's deliveries so far</param>
+		/// <returns>How many</returns>
+		private int PCFoodInBuilding(List<Container> chests, Container to, List<DeliveryStop> drops)
+		{
+			int food = 0;
+			foreach (Container chest in chests)
+			{
+				if (!SameBuilding(to, chest) || System.Array.IndexOf(CityDeliveries.Destinations, CityChests.RoleNameOf(chest)) < 0)
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
+				{
+					if (VikingFood.IsFood(stored) && PCFood(PrefabNames.Of(stored.m_dropPrefab)))
+					{
+						food += stored.m_stack;
+					}
+				}
+			}
+			foreach (DeliveryStop drop in drops)
+			{
+				if (PCFood(drop.Item) && SameBuilding(to, drop.Chest))
+				{
+					food += drop.Count;
+				}
+			}
+			return(food);
+		}
+
+		/// <summary>
+		/// Checks whether a food is one those on the PC vikings' diet eat while the city is low on food - their diet's or
+		/// the city's backup food (see CityFood.Eats)
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <returns>True when it is</returns>
+		private static bool PCFood(string prefab)
+		{
+			return(prefab != null && (CityFood.InDiet(prefab, false) || CityFood.BackupFood(prefab)));
 		}
 
 		/// <summary>
@@ -712,11 +934,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the vikings who live in the city's building a point is in - those whose home it is
+		/// Counts the vikings who live in the city's building a point is in - those whose home it is - by the diet they
+		/// eat (see CityFood.OnNPCDiet)
 		/// </summary>
 		/// <param name="point">The point, like a chest's</param>
-		/// <param name="pcs">Set to how many PC vikings live there</param>
-		/// <param name="npcs">Set to how many NPC vikings live there</param>
+		/// <param name="pcs">Set to how many on the PC vikings' diet live there</param>
+		/// <param name="npcs">Set to how many on the NPC vikings' diet live there</param>
 		private void Residents(Vector3 point, out int pcs, out int npcs)
 		{
 			pcs = 0;
@@ -734,7 +957,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (VikingCore.IsNPCViking(viking))
+					if (CityFood.OnNPCDiet(view.GetZDO()))
 					{
 						npcs++;
 					}
@@ -909,10 +1132,17 @@ namespace VikingVillages
 					{
 						break;
 					}
-					life.PutLoot(drop.Chest, loot, left);
+					life.PutLoot(drop.Chest, loot, left, false, true);
 				}
 				TestLog.Count("Delivering", drop.Item, before - life.CarriedLootOf(drop.Item));
-				CityOrderLog.Done(life.village, CityWorkOrders.Kind.Deliver, drop.Item, before - life.CarriedLootOf(drop.Item));
+				if (CityFood.BackupFood(drop.Item))
+				{
+					TestLog.Count("City", "Backup food delivered while the city is low on food", before - life.CarriedLootOf(drop.Item));
+				}
+				else
+				{
+					CityOrderLog.Done(life.village, CityWorkOrders.Kind.Deliver, drop.Item, before - life.CarriedLootOf(drop.Item));
+				}
 			}
 
 			/// <summary>

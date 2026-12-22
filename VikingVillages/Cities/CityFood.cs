@@ -6,13 +6,14 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings keep up onion soup, cooked
-	/// lox meat and lox meat pies, NPC vikings onion soup, bread and cloudberries, each eaten again once it's 60% worn
-	/// off (see VikingFood.CityTopUpShare). A PC viking eats cloudberries only with none of its own food to eat. A city
-	/// is low on food when its chests hold less than 3 days of its meals for every viking - the cooked food, without the
-	/// cloudberries - and very low below 2 days, staying very low until it has 3 days again, so it stocks up before the
-	/// Adventurers go back to their quests. While it's low, its NPC vikings leave the onion soup to the PC vikings, and
-	/// with none of the PC vikings' food left they go without
+	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings and the Farmers keep up
+	/// onion soup, cooked lox meat and lox meat pies, the other NPC vikings onion soup, bread and cloudberries, each eaten
+	/// again once it's 60% worn off (see VikingFood.CityTopUpShare). A PC viking eats cloudberries only with none of its
+	/// own food to eat. A city is low on food when its chests hold less than 3 days of its meals for every viking - the
+	/// cooked food, without the cloudberries - and very low below 2 days, staying very low until it has 3 days again, so
+	/// it stocks up before the Adventurers go back to their quests. While it's low, those on the PC vikings' diet eat its
+	/// backup food too (see BackupFood), the most health first, its NPC vikings leave the onion soup to them, and with
+	/// none of their food left the NPC vikings go without
 	/// </summary>
 	internal static class CityFood
 	{
@@ -68,8 +69,8 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, bool> pcFoodLeft = new Dictionary<ZDOID, bool>();
 
 		/// <summary>
-		/// What a city's food came to when it was counted against its vikings - its meals, the days they last, the PC
-		/// and NPC vikings eating them and the meals they eat in a day
+		/// What a city's food came to when it was counted against its vikings - its meals, the days they last, those on
+		/// the PC and NPC vikings' diets eating them (see OnNPCDiet) and the meals they eat in a day
 		/// </summary>
 		internal struct Count
 		{
@@ -104,7 +105,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="level">Its level</param>
 		/// <param name="count">Its count</param>
-		/// <returns>Like "very low - 220 meals, 0.6 days for its 48 PC and 14 NPC Vikings"</returns>
+		/// <returns>Like "very low - 220 meals, 0.6 days for its 48 Vikings on the PC diet and 14 on the NPC diet"</returns>
 		internal static string DescribeCount(Level level, Count count)
 		{
 			return(Describe(level) + " - " + DescribeMeals(count));
@@ -114,10 +115,10 @@ namespace VikingVillages
 		/// Describes a city's meals and the days they last its vikings for the log
 		/// </summary>
 		/// <param name="count">Its count</param>
-		/// <returns>Like "220 meals, 0.6 days for its 48 PC and 14 NPC Vikings"</returns>
+		/// <returns>Like "220 meals, 0.6 days for its 48 Vikings on the PC diet and 14 on the NPC diet"</returns>
 		internal static string DescribeMeals(Count count)
 		{
-			return(count.Food + " meals, " + count.Days.ToString("F1") + " days for its " + count.PCs + " PC and " + count.NPCs + " NPC Vikings");
+			return(count.Food + " meals, " + count.Days.ToString("F1") + " days for its " + count.PCs + " Vikings on the PC diet and " + count.NPCs + " on the NPC diet");
 		}
 
 		/// <summary>
@@ -152,16 +153,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), and for a PC viking
-		/// with none of its own food to eat, the cloudberries
+		/// Checks whether a city viking eats the NPC vikings' diet - an NPC viking, but for the Farmers, who work out in
+		/// the fields among the dangers there and eat the PC vikings' diet
+		/// </summary>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="profession">Its profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnNPCDiet(bool npc, CityProfessions.Profession profession)
+		{
+			return(npc && profession != CityProfessions.Profession.Farmer);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking eats the NPC vikings' diet (see OnNPCDiet), from its ZDO
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnNPCDiet(ZDO zdo)
+		{
+			return(OnNPCDiet(zdo.GetPrefab() == VikingCore.NPCPrefabHash, CityProfessions.Of(zdo)));
+		}
+
+		/// <summary>
+		/// Checks whether a food is a city's backup food - one no city chest keeps by name, like cooked boar meat or a
+		/// trader's sausages, which the Cookhouse's pantry chest keeps (see CityChests.Group.Food) and those on the PC
+		/// vikings' diet eat while the city is low on food
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
-		/// <param name="npc">Whether the viking is an NPC viking</param>
-		/// <param name="ownFoodGone">Whether a PC viking has none of its own food to eat</param>
-		/// <returns>True when it does</returns>
-		internal static bool Eats(string prefab, bool npc, bool ownFoodGone)
+		/// <returns>True when it is</returns>
+		internal static bool BackupFood(string prefab)
 		{
-			return(InDiet(prefab, npc) || (!npc && ownFoodGone && prefab == Cloudberry));
+			return(!CityChests.HasNamedHome(prefab));
+		}
+
+		/// <summary>
+		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), for one on the PC
+		/// vikings' diet with none of its own food to eat the cloudberries, and for one on the PC vikings' diet while the
+		/// city is low on food, its backup food (see BackupFood)
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see OnNPCDiet)</param>
+		/// <param name="ownFoodGone">Whether a viking on the PC vikings' diet has none of its own food to eat</param>
+		/// <param name="low">Whether the city is low on food</param>
+		/// <returns>True when it does</returns>
+		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, bool low)
+		{
+			if (InDiet(prefab, npc))
+			{
+				return(true);
+			}
+			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (low && BackupFood(prefab))));
 		}
 
 		/// <summary>
@@ -299,6 +340,10 @@ namespace VikingVillages
 						food += item.m_stack;
 						pcFood += (InDiet(name, false) ? item.m_stack : 0);
 					}
+					else if (name != null && VikingFood.IsFood(item) && BackupFood(name))
+					{
+						pcFood += item.m_stack;
+					}
 				}
 			}
 			pcFoodLeftNow = (pcFood > 0);
@@ -309,7 +354,8 @@ namespace VikingVillages
 			int npcs = 0;
 			foreach (Character viking in village.Vikings())
 			{
-				if (VikingCore.IsNPCViking(viking))
+				ZNetView view = viking.m_nview;
+				if ((view != null && view.IsValid()) ? OnNPCDiet(view.GetZDO()) : VikingCore.IsNPCViking(viking))
 				{
 					npcs++;
 				}

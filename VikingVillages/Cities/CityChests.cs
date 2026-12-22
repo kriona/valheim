@@ -9,27 +9,29 @@ namespace VikingVillages
 	/// What each of a city's chests keeps and how much of it (see CITIES.md's Professions and Who Keeps Each Item
 	/// Stocked) - by building, its chests in the order CityStock takes them. An item named by a chest has its home there,
 	/// and goes in no other city chest; one with no named home goes to a chest keeping its group, like the barracks'
-	/// chest of extra weapons, and anything else to the Storage Hall's chests for everything with no home. A chest
-	/// marked as overflow, like the Storage Hall's chests of resources beyond their own chests, only takes what its main
-	/// chests have no room for
+	/// chest of extra weapons or the Cookhouse's pantry of backup food, and anything else to the Storage Hall's chests
+	/// for everything with no home. A chest marked as overflow, like the Storage Hall's chests of resources beyond their
+	/// own chests, only takes what its main chests have no room for
 	/// </summary>
 	internal static class CityChests
 	{
 		/// <summary>
-		/// A kind of item a chest keeps by what it is rather than its name - gear worn or wielded, or anything with no
-		/// home of its own
+		/// A kind of item a chest keeps by what it is rather than its name - gear worn or wielded, food, or anything with
+		/// no home of its own
 		/// </summary>
 		internal enum Group
 		{
 			None = 0,
 			Weapons,
 			Clothes,
-			Anything
+			Anything,
+			Food
 		}
 
 		/// <summary>
 		/// One thing a chest keeps - an item by its prefab, or every item whose prefab starts with a name ending in "*",
-		/// or a group - and how much: a count, a number of slots, or with neither, its share of the chest's slots
+		/// or a group - and how much: a count, a number of slots, or with neither, its share of the chest's slots. One
+		/// marked delivered takes only what's delivered to it (see RoomIn), and keeps it there
 		/// </summary>
 		internal class Kept
 		{
@@ -39,6 +41,7 @@ namespace VikingVillages
 			public int Slots;
 			public bool Overflow;
 			public bool Passing;
+			public bool Delivered;
 		}
 
 		/// <summary>
@@ -161,6 +164,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Keeps a group of items with no home of their own only past what its main chests take
+		/// </summary>
+		/// <param name="group">The group</param>
+		/// <returns>What's kept</returns>
+		private static Kept GO(Group group)
+		{
+			return(new Kept { Group = group, Overflow = true });
+		}
+
+		/// <summary>
+		/// Keeps the city's backup food (see CityFood.BackupFood) delivered to a chest those who live there eat from,
+		/// while the city is low on food (see VillageLife.PlanBackupDeliveries)
+		/// </summary>
+		/// <returns>What's kept</returns>
+		private static Kept BackupServed()
+		{
+			return(new Kept { Group = Group.Food, Delivered = true });
+		}
+
+		/// <summary>
 		/// Keeps each of a list of items, sharing the chest's slots
 		/// </summary>
 		/// <param name="items">The items' prefabs</param>
@@ -172,13 +195,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What every misc chest and tavern keeps for those who live there to eat - a share of the chest for each
-		/// delivered food and mead, and the cloudberries and the Dvergr foods outside the shares (see ServedCloudberries
-		/// and DvergrFood)
+		/// delivered food and mead, and the cloudberries, the Dvergr foods and the backup food delivered while the city
+		/// is low on food outside the shares (see ServedCloudberries, DvergrFood and BackupServed)
 		/// </summary>
 		/// <returns>What it keeps</returns>
 		private static Kept[] Served()
 		{
-			return(All(DeliveredFood).Concat(new[] { N(CityFood.Cloudberry, ServedCloudberries) }).Concat(DvergrFood()).ToArray());
+			return(All(DeliveredFood).Concat(new[] { N(CityFood.Cloudberry, ServedCloudberries), BackupServed() }).Concat(DvergrFood()).ToArray());
 		}
 
 		/// <summary>
@@ -281,7 +304,9 @@ namespace VikingVillages
 					All("LoxMeat"),
 					All("CookedLoxMeat"),
 					new[] { N("Wood", 200) },
-					Misc()
+					Misc(),
+					// The pantry, keeping the city's backup food (see CityFood.BackupFood)
+					new[] { G(Group.Food) }
 				}
 			},
 			{
@@ -312,8 +337,9 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					new[] { G(Group.Anything) },
-					new[] { G(Group.Anything) }
+					// The backup food the pantry has no room for, or all of it in a Cookhouse built without one
+					new[] { G(Group.Anything), GO(Group.Food) },
+					new[] { G(Group.Anything), GO(Group.Food) }
 				}
 			},
 			{
@@ -371,9 +397,9 @@ namespace VikingVillages
 					new[] { G(Group.Weapons) },
 					All("ArrowNeedle", "ArrowPoison", "ArrowObsidian", "ArrowIron", "ArrowSilver", "ArrowFire", "ArrowFrost", "ArrowCarapace", "ArrowCharred"),
 					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
-					All("OnionSoup"),
-					new[] { S("OnionSoup", BarracksSoupSlots), S("CookedLoxMeat", BarracksLoxSlots) },
-					All("LoxPie"),
+					All("OnionSoup").Concat(new[] { BackupServed() }).ToArray(),
+					new[] { S("OnionSoup", BarracksSoupSlots), S("CookedLoxMeat", BarracksLoxSlots), BackupServed() },
+					All("LoxPie").Concat(new[] { BackupServed() }).ToArray(),
 					new[] { S("MeadStaminaMedium", BarracksMeadSlots), S("MeadHealthMedium", BarracksMeadSlots) },
 					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots) }.Concat(DvergrFood()).ToArray()
 				}
@@ -430,6 +456,27 @@ namespace VikingVillages
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a chest's role stores the city's backup food (see CityFood.BackupFood) - the Cookhouse's pantry
+		/// and the Storage Hall's chests taking what it has no room for
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <returns>True when it does</returns>
+		internal static bool StoresBackupFood(Kept[] keeps)
+		{
+			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == null && kept.Group == Group.Food && !kept.Delivered));
+		}
+
+		/// <summary>
+		/// Checks whether a chest's role takes the city's backup food delivered to it (see BackupServed)
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <returns>True when it does</returns>
+		internal static bool TakesBackupFood(Kept[] keeps)
+		{
+			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == null && kept.Group == Group.Food && kept.Delivered));
 		}
 
 		/// <summary>
@@ -577,8 +624,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item a chest with a role takes - none when it doesn't keep it, otherwise what fits
-		/// on its stacks and in its empty slots, up to the most it keeps
+		/// Works out how many of an item a chest with a role takes - none when it doesn't keep it, or keeps it only as
+		/// it's delivered and it isn't, otherwise what fits on its stacks and in its empty slots, up to the most it keeps
 		/// </summary>
 		/// <param name="keeps">The chest's role</param>
 		/// <param name="item">The item</param>
@@ -586,11 +633,12 @@ namespace VikingVillages
 		/// <param name="used">How many of them hold something</param>
 		/// <param name="held">How many of the item it holds</param>
 		/// <param name="stackRoom">How many more its unfinished stacks of the item take</param>
+		/// <param name="delivering">Whether the item is being delivered to the chest</param>
 		/// <returns>How many fit</returns>
-		internal static int Room(Kept[] keeps, Facts item, int slots, int used, int held, int stackRoom)
+		internal static int Room(Kept[] keeps, Facts item, int slots, int used, int held, int stackRoom, bool delivering = false)
 		{
 			Kept kept = KeptBy(keeps, item);
-			if (kept == null)
+			if (kept == null || (kept.Delivered && !delivering))
 			{
 				return(0);
 			}
@@ -794,6 +842,9 @@ namespace VikingVillages
 				case ItemDrop.ItemData.ItemType.Utility:
 					group = Group.Clothes;
 					break;
+				case ItemDrop.ItemData.ItemType.Consumable:
+					group = (VikingFood.IsFood(item) ? Group.Food : Group.None);
+					break;
 			}
 			return(new Facts { Prefab = ((item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : item.m_shared.m_name), Group = group, MaxStack = Mathf.Max(1, item.m_shared.m_maxStackSize) });
 		}
@@ -804,12 +855,14 @@ namespace VikingVillages
 		/// <param name="keeps">The chest's role</param>
 		/// <param name="chest">The chest</param>
 		/// <param name="item">The item</param>
+		/// <param name="delivering">Whether the item is being delivered to the chest</param>
 		/// <returns>How many fit</returns>
-		internal static int RoomIn(Kept[] keeps, Container chest, ItemDrop.ItemData item)
+		internal static int RoomIn(Kept[] keeps, Container chest, ItemDrop.ItemData item, bool delivering = false)
 		{
 			Facts facts = FactsOf(item);
 			// A chest that doesn't keep the item has no room for it, so its contents aren't looked through
-			if (KeptBy(keeps, facts) == null)
+			Kept kept = KeptBy(keeps, facts);
+			if (kept == null || (kept.Delivered && !delivering))
 			{
 				return(0);
 			}
@@ -829,7 +882,7 @@ namespace VikingVillages
 					held += stored.m_stack;
 				}
 			}
-			return(Room(keeps, facts, store.m_width * store.m_height, store.m_inventory.Count, held, stackRoom));
+			return(Room(keeps, facts, store.m_width * store.m_height, store.m_inventory.Count, held, stackRoom, delivering));
 		}
 
 		/// <summary>
@@ -879,7 +932,7 @@ namespace VikingVillages
 			{
 				if (kept.Item == null)
 				{
-					lines.Add("keeps " + ((kept.Group == Group.Anything) ? "anything with no home" : kept.Group.ToString().ToLowerInvariant()));
+					lines.Add("keeps " + ((kept.Group == Group.Anything) ? "anything with no home" : kept.Group.ToString().ToLowerInvariant()) + (kept.Delivered ? ", delivered while food is low" : (kept.Overflow ? ", past its main chest" : "")));
 					continue;
 				}
 				int held = 0;

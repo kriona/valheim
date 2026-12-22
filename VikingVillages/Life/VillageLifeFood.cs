@@ -480,9 +480,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the food in a chest the viking eats now - wounded, the one that heals it fastest, and keeping its foods
-		/// up, the weakest (see VikingFood.TopUpOrder), so the strongest food is left for the wounded - leaving the food the village's fields
-		/// are planted with, like the carrots its seed plants grow from, while its fields need all the chests hold (see
-		/// FieldsNeed)
+		/// up, the weakest (see VikingFood.TopUpOrder), so the strongest food is left for the wounded, or in a city low on
+		/// food the strongest (see StrongestFirst) - leaving the food the village's fields are planted with, like the
+		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
@@ -499,6 +499,7 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData best = null;
 			float lastFor = TopUpFor();
+			bool strongest = (topUp && StrongestFirst());
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
 				if (!(topUp ? body.Food.CanTopUp(item, lastFor) : body.Food.CanEat(item)))
@@ -514,7 +515,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
+				if (best == null || (topUp ? EatsBefore(item, best, strongest) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
 				{
 					best = item;
 				}
@@ -523,16 +524,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the stamina food in a chest the viking eats now ahead of any other - keeping its foods up as an NPC
-		/// viking, the one giving the most stamina that fits beside its foods, or wounded with a place free and no stamina
-		/// food eaten yet, the one that heals fastest - leaving what the fields hold back (see FieldsNeed)
+		/// Finds the stamina food in a chest the viking eats now ahead of any other - keeping its foods up on the NPC
+		/// vikings' diet (see NPCDiet), the one giving the most stamina that fits beside its foods, or wounded with a
+		/// place free and no stamina food eaten yet, the one that heals fastest - leaving what the fields hold back (see
+		/// FieldsNeed)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The food, or null when it eats no stamina food first or the chest has none</returns>
 		private ItemDrop.ItemData StaminaFoodIn(Container chest, bool topUp)
 		{
-			if (topUp ? !Peaceful() : (!body.Food.HasFreePlace() || body.Food.EatingStamina()))
+			if (topUp ? !NPCDiet() : (!body.Food.HasFreePlace() || body.Food.EatingStamina()))
 			{
 				return(null);
 			}
@@ -560,7 +562,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking keeping its foods up leaves a food - one it doesn't eat (see CityFood.Eats), or
-		/// for an NPC viking, one it leaves to the PC vikings while the city is low on food (see CityFood)
+		/// for one on the NPC vikings' diet, one it leaves to the PC vikings' diet while the city is low on food (see
+		/// CityFood)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <returns>True when it leaves it, and false outside a city</returns>
@@ -570,12 +573,13 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool npc = Peaceful();
-			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone))
+			bool npc = NPCDiet();
+			CityFood.Level level = CityFood.Of(village);
+			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level != CityFood.Level.Enough))
 			{
 				return(true);
 			}
-			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), CityFood.Of(village), CityFood.PCFoodLeft(village)));
+			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), level, CityFood.PCFoodLeft(village)));
 		}
 
 		/// <summary>
@@ -594,14 +598,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking keeping its foods up eats one food before another (see VikingFood.TopUpOrder)
+		/// Checks whether a viking keeping its foods up eats one food before another - the weakest first (see
+		/// VikingFood.TopUpOrder), or the strongest first (see VikingFood.StrongestOrder) when it makes the most of a
+		/// city's food while it's low (see StrongestFirst)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="other">The other food</param>
+		/// <param name="strongest">Whether it eats the strongest first</param>
 		/// <returns>True when it eats the first first</returns>
-		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other)
+		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, bool strongest)
 		{
+			if (strongest)
+			{
+				return(VikingFood.StrongestOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen) < 0);
+			}
 			return(VikingFood.TopUpOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen) < 0);
+		}
+
+		/// <summary>
+		/// Checks whether the viking keeps its foods up on the strongest first - a city's viking on the PC vikings' diet
+		/// while the city is low on food, eating its backup food too (see CityFood.Eats), so what health it can get comes
+		/// from the best of it
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool StrongestFirst()
+		{
+			return(village != null && village.IsCity() && !NPCDiet() && CityFood.Of(village) != CityFood.Level.Enough);
+		}
+
+		/// <summary>
+		/// Checks whether the viking eats the NPC vikings' diet - in a city, an NPC viking but the Farmers (see
+		/// CityFood.OnNPCDiet), and anywhere else, an NPC viking
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool NPCDiet()
+		{
+			if (village != null && village.IsCity() && nview != null && nview.IsValid())
+			{
+				return(CityFood.OnNPCDiet(nview.GetZDO()));
+			}
+			return(Peaceful());
 		}
 
 		/// <summary>
@@ -763,10 +799,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest the viking eats from - wounded, the nearest of the village's chests it may use with food in it
 		/// it can eat now, and keeping its foods up, the one holding the food it eats first of all of them (see FoodIn),
-		/// the nearest of those alike, or for an NPC viking the nearest with stamina food it eats (see StaminaFoodIn) - a
-		/// city viking looking in its home's chests first, and only at chests where its profession lets it walk (see
-		/// CityReaches), since eating takes it nowhere past that. A city's PC viking keeping its foods up with a place free
-		/// and none of its own food to eat looks again for the cloudberries (see ownFoodGone)
+		/// the nearest of those alike, or for one on the NPC vikings' diet the nearest with stamina food it eats (see
+		/// StaminaFoodIn) - a city viking looking in its home's chests first, and only at chests where its profession lets
+		/// it walk (see CityReaches), since eating takes it nowhere past that. A city's viking on the PC vikings' diet
+		/// keeping its foods up with a place free and none of its own food to eat looks again for the cloudberries (see
+		/// ownFoodGone)
 		/// </summary>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The chest, or null when there's none</returns>
@@ -789,7 +826,7 @@ namespace VikingVillages
 			Container chest = FoodChestFor(true);
 			// Only a free place is filled with them, so a PC viking never keeps them up in place of its own food once
 			// that's back
-			if (chest != null || village == null || !village.IsCity() || Peaceful() || !body.Food.HasFreePlace())
+			if (chest != null || village == null || !village.IsCity() || NPCDiet() || !body.Food.HasFreePlace())
 			{
 				return(chest);
 			}
@@ -828,15 +865,16 @@ namespace VikingVillages
 				return(Nearest(stamina));
 			}
 			ItemDrop.ItemData first = null;
+			bool strongest = StrongestFirst();
 			foreach (Container chest in pantries)
 			{
 				ItemDrop.ItemData food = foods[chest];
-				if (first == null || EatsBefore(food, first))
+				if (first == null || EatsBefore(food, first, strongest))
 				{
 					first = food;
 				}
 			}
-			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, foods[chest]))));
+			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, foods[chest], strongest))));
 		}
 
 		/// <summary>

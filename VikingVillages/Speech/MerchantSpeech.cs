@@ -245,6 +245,35 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What the merchant and the guard say to a player they know talking to them at a city low on food, in place of
+		/// their other answers LowFoodAnswerChance of the time - their sympathy for its hard times
+		/// </summary>
+		internal static readonly string[] CityLowFoodMerchantAnswers =
+		{
+			"Lean times in {village}, {player}. We've some food to spare for you.",
+			"I've seen hungry towns before. They always come back. {village} will too.",
+			"Bread's the one thing I'd rather give than sell. Today, anyway."
+		};
+		internal static readonly string[] CityLowFoodGuardAnswers =
+		{
+			"Hard to watch a city go hungry, {player}. We'll help where we can.",
+			"I've been hungry on the road plenty. Nobody should be hungry at home."
+		};
+		internal const float LowFoodAnswerChance = 0.5f;
+
+		/// <summary>
+		/// What the merchant says as it leaves its gift of food in a chest of a city low on food, but on the Harvest
+		/// Festival's day (see FestivalSpeech.TraderGift)
+		/// </summary>
+		internal static readonly string[] FoodGift =
+		{
+			"Some food for the city. No coin wanted - not while you're going hungry.",
+			"Times are hard here, I can see. This one's on me.",
+			"Take it, take it. You'd do the same for us.",
+			"It isn't much, but it should keep a few bellies full."
+		};
+
+		/// <summary>
 		/// The talks the guard starts with one of a city's vikings, and one of a city's vikings starts with the merchant,
 		/// besides their other talks, a line each in turn
 		/// </summary>

@@ -83,13 +83,13 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> stacks = new Dictionary<string, int> { { "ArrowCarapace", 100 }, { "MisthareSupreme", 10 }, { "HoneyGlazedChicken", 10 }, { "MeatPlatter", 10 }, { CityEnvoyTrade.MarblePrefab, 50 }, { CityEnvoyTrade.YggdrasilPrefab, 50 } };
 			Dictionary<string, int> held = new Dictionary<string, int> { { "ArrowCarapace", 150 }, { "MisthareSupreme", 20 }, { CityEnvoyTrade.MarblePrefab, 80 } };
-			List<KeyValuePair<string, int>> purchases = CityEnvoyTrade.Purchases(held, stacks, 10000, 0);
+			List<KeyValuePair<string, int>> purchases = CityEnvoyTrade.Purchases(held, stacks, 10000, 0, false);
 			Assert.Equal(new KeyValuePair<string, int>("ArrowCarapace", 50), purchases[0]);
 			Assert.DoesNotContain(purchases, (KeyValuePair<string, int> item) => item.Key == "MisthareSupreme");
 			Assert.Contains(new KeyValuePair<string, int>(CityEnvoyTrade.MarblePrefab, 20), purchases);
 			Assert.Contains(new KeyValuePair<string, int>(CityEnvoyTrade.YggdrasilPrefab, 100), purchases);
 			// 96 coins of arrows leave 4 for one Yggdrasil wood, the only ware left they pay for
-			List<KeyValuePair<string, int>> poor = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 100, 0);
+			List<KeyValuePair<string, int>> poor = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 100, 0, false);
 			Assert.Equal(new KeyValuePair<string, int>("ArrowCarapace", 12), poor[0]);
 			Assert.Equal(new KeyValuePair<string, int>(CityEnvoyTrade.YggdrasilPrefab, 1), poor[1]);
 			Assert.Equal(2, poor.Count);
@@ -104,15 +104,32 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> stacks = new Dictionary<string, int> { { "ArrowCarapace", 100 }, { "MisthareSupreme", 10 }, { "HoneyGlazedChicken", 10 }, { "MeatPlatter", 10 }, { CityEnvoyTrade.MarblePrefab, 50 }, { CityEnvoyTrade.YggdrasilPrefab, 50 } };
 			// 59 coins, as the city held on day 14 of Plains-19, buy no arrows but one Misthare Supreme
-			List<KeyValuePair<string, int>> poor = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 59, CityBuying.CoinReserve);
+			List<KeyValuePair<string, int>> poor = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 59, CityBuying.CoinReserve, false);
 			Assert.Single(poor);
 			Assert.Equal(new KeyValuePair<string, int>("MisthareSupreme", 1), poor[0]);
 			// 580 coins leave 80 past the reserve for 10 arrows, then the foods may spend into it
-			List<KeyValuePair<string, int>> some = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 580, CityBuying.CoinReserve);
+			List<KeyValuePair<string, int>> some = CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 580, CityBuying.CoinReserve, false);
 			Assert.Equal(new KeyValuePair<string, int>("ArrowCarapace", 10), some[0]);
 			Assert.Equal(new KeyValuePair<string, int>("MisthareSupreme", 10), some[1]);
 			Assert.Equal(new KeyValuePair<string, int>("HoneyGlazedChicken", 2), some[2]);
 			Assert.Equal(3, some.Count);
+		}
+
+		/// <summary>
+		/// Checks that while the city is low on food, the Dvergr give it all the foods they brought and it buys nothing,
+		/// and otherwise they give nothing
+		/// </summary>
+		[Fact]
+		public void GiveFoodWhileLow()
+		{
+			Dictionary<string, int> stacks = new Dictionary<string, int> { { "ArrowCarapace", 100 }, { "MisthareSupreme", 10 }, { "HoneyGlazedChicken", 10 }, { "MeatPlatter", 10 }, { CityEnvoyTrade.MarblePrefab, 50 }, { CityEnvoyTrade.YggdrasilPrefab, 50 } };
+			List<KeyValuePair<string, int>> given = CityEnvoyTrade.Donations(true);
+			Assert.Equal(3, given.Count);
+			Assert.Contains(new KeyValuePair<string, int>("MisthareSupreme", 10), given);
+			Assert.Contains(new KeyValuePair<string, int>("HoneyGlazedChicken", 10), given);
+			Assert.Contains(new KeyValuePair<string, int>("MeatPlatter", 10), given);
+			Assert.Empty(CityEnvoyTrade.Donations(false));
+			Assert.Empty(CityEnvoyTrade.Purchases(new Dictionary<string, int>(), stacks, 10000, CityBuying.CoinReserve, true));
 		}
 
 		/// <summary>

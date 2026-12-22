@@ -1470,7 +1470,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
+				if (best == null || (topUp ? EatsBefore(item, best, false) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
 				{
 					best = item;
 				}

@@ -1968,7 +1968,7 @@ namespace VikingVillages
 			{
 				List<ItemDrop.ItemData> stacks = life.humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest));
 				bool city = (life.village != null && life.village.IsCity());
-				bool npc = life.Peaceful();
+				bool npc = life.NPCDiet();
 				foreach (Container candidate in chests)
 				{
 					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))));

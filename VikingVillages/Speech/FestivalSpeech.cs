@@ -131,7 +131,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] TraderGift =
 		{
-			"Some bread and meat for the festival. It isn't much, but it's yours.",
+			"Some food for the festival. It isn't much, but it's yours.",
 			"A little something for your feast. I wish it were more.",
 			"For the festival - not much, but given gladly."
 		};

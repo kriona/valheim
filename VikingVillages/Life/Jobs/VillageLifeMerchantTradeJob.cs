@@ -377,8 +377,9 @@ namespace VikingVillages
 		/// is low on food, the cheapest a meal first, as many as the city's Buy order lacks (see CityBuying.FoodBuys and
 		/// CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back (see
 		/// CityBuying.CoinReserve), then what its chests keep by name that's running very low, then what's running low,
-		/// each up to half of what its chests keep. Never the food its Chef, Baker and Brewer deliver past the first
-		/// round, nor treasure or coins
+		/// each up to half of what its chests keep - while the city is low on food, only what feeds it (see
+		/// CityBuying.FeedsCity). Never the food its Chef, Baker and Brewer deliver past the first round, nor treasure or
+		/// coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -387,8 +388,9 @@ namespace VikingVillages
 		private List<TraderVillage.Want> CityTradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
+			bool foodLow = FoodLow(village);
 			CityWorkOrders.Order buy = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals);
-			if (FoodLow(village) && buy != null)
+			if (foodLow && buy != null)
 			{
 				List<CityBuying.Offer> offers = new List<CityBuying.Offer>();
 				foreach (string food in CityBuying.Foods)
@@ -419,7 +421,7 @@ namespace VikingVillages
 				bool destination = CityDeliveries.IsDestination(CityChests.RoleNameOf(chest));
 				foreach (CityChests.Kept kept in keeps)
 				{
-					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware))
+					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware) || (foodLow && !CityBuying.FeedsCity(kept.Item)))
 					{
 						continue;
 					}

@@ -462,7 +462,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - Cook lox meat, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
   - Make onion soup, up to 10 at a time, while the lox meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
-  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work
+  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work. ✅While the city is low on food, the pantry's backup food goes along
 - ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
@@ -473,6 +473,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - 1 chest of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
+  - ✅1 pantry chest of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
 
 ### Farmer
 
@@ -536,7 +537,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
   - 1 chest of trophies - those not needed can be sold to the Wandering Trader
   - 1 chest of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
   - 2 chests of resources beyond what their own chests hold, sold to the Wandering Trader
-  - 1 chest for everything with no home of its own (see [Items](#items))
+  - 1 chest for everything with no home of its own (see [Items](#items)), and the backup food the Cookhouse's pantry has no room for
 
 ### Merchant
 
@@ -550,6 +551,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
     2. Whatever else the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
     3. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
   - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone
+  - While the city is low on food, steps 2 and 3 buy only food and what its cooks make food from - onions, lox meat, barley and barley flour - and the Merchant buys nothing from a Dvergr envoy, who gives the city their food instead (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md). A Wandering Trader leaves the city a gift of food once a visit then, before trading (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md)
   - The city keeps 500 coins back for food, enough for a set of bread: only the food of step 1 is bought with them, and steps 2 and 3 - and the Dvergr envoy's arrows, marble and wood, and what the shop buys from players but food - only with the coins past them
   - Go on Sell and Buy quests
 - Shop chests:
@@ -659,12 +661,13 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 - PC Vikings eat 3 foods in the morning - onion soup, cooked lox meat and lox meat pie - and each again once it's 60% worn off (40% left)
 - ✅PC Vikings also eat the Misthare Supreme, Honey Glazed Chicken and Meat Platters the city buys from a Dvergr envoy, ahead of their own foods while there are any - the taverns, the barracks and every misc chest keep up to 20 of each (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
-- ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way
+- ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way. The Farmers eat the PC Vikings' diet, since they work out in the fields among the dangers there
 - ✅PC Vikings eat cloudberries only to fill a place none of their own foods can fill
 - ✅The city's food level counts its meals without the cloudberries
 - In a raid, a Viking low on a food eats it straight away
+- ✅While the city is low on food, those on the PC Vikings' diet also eat its backup food - any food without a chest of its own, like cooked boar meat or a trader's sausages - the most health first. The Cookhouse's pantry keeps it, and the Chef's deliveries carry it to the households (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings
-- Each Viking starts out having just eaten their own diet's foods - a PC Viking onion soup, cooked lox meat and lox meat pie, an NPC Viking onion soup, bread and cloudberries - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
+- Each Viking starts out having just eaten their own diet's foods - a PC Viking or a Farmer onion soup, cooked lox meat and lox meat pie, any other NPC Viking onion soup, bread and cloudberries - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
 - The barracks' 5 food chests, each tavern's food chest and each house's misc chest start with 3 days of food and mead for the Vikings who live there, and the Cookhouse's and Bakery's chests of food with 3 days more for everyone outside the barracks - far short of full, so the Chef and Baker have cooking to do from the start. A new city starts with about 4 days of meals, enough food
 
 ## Gates
@@ -896,7 +899,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
   - Farmers, Brewers, Bakers, Chefs, Hunters and Foragers on how hard they're working to prepare
   - Excited about the festival
 - ✅Harvest Festival:
-  - Low on food: hoping for a good harvest soon; traveling Vikings encouraging; a Wandering Trader bringing a gift of food - a stack of bread and a stack of cooked lox meat, owning that it isn't much; praying to the harvest gods
+  - Low on food: hoping for a good harvest soon; traveling Vikings encouraging; a Wandering Trader bringing a gift of food, as on any visit while the city is low on food (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), owning that it isn't much; praying to the harvest gods
   - Stocked with food: grateful for the good harvest; traveling Vikings and a Wandering Trader congratulating them; thanking the harvest gods
   - Hunters on their lox hunts
   - Farmers on how the farm work is going
