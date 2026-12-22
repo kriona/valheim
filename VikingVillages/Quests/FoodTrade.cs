@@ -6,8 +6,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Trading for food at another village of the same biome - which villages there are to go to, what the food and
-	/// the goods paid for it cost, what a village goes for and what it brings home for its purse
+	/// Trading for food at another village of the same biome, and a city buying barley at a Plains village - which
+	/// villages there are to go to, what the food and the goods paid for it cost, what a village goes for and what it
+	/// brings home for its purse
 	/// </summary>
 	/// <remarks>
 	/// The village they go to gives nothing up - none of its chests are touched, and its name is what the vikings talk
@@ -36,6 +37,13 @@ namespace VikingVillages
 		/// </summary>
 		private const float MealShare = 0.67f;
 		private const int MealKinds = 3;
+
+		/// <summary>
+		/// The barley a city buys when it can't replant its fields (see BarleyToBuy), the least a trip for it is worth -
+		/// a stack
+		/// </summary>
+		internal const string Barley = "Barley";
+		internal const int BarleyLeast = 50;
 
 		/// <summary>
 		/// What the goods a village pays with are worth, in coins each - by what they cost to get
@@ -241,6 +249,69 @@ namespace VikingVillages
 			List<string> ingredients = meals.SelectMany((Recipe recipe) => recipe.m_resources).Where((Piece.Requirement requirement) => requirement.m_resItem != null && IsIngredient(requirement.m_resItem.gameObject.name, makes)).Select((Piece.Requirement requirement) => requirement.m_resItem.gameObject.name).Distinct().ToList();
 			Share(basket, ingredients, Mathf.Max(0, wanted - mealCount));
 			return(Affordable(basket, Purse(village)));
+		}
+
+		/// <summary>
+		/// Works out how much barley a city buys at a Plains village - what it's short of what its fields hold back to
+		/// replant every barley spot with, which the windmills grind nothing below, up to what its coins pay for at
+		/// barley's price as goods. A trip for less than BarleyLeast isn't worth it
+		/// </summary>
+		/// <param name="held">The barley the city has to use - in its chests, carried and lying about</param>
+		/// <param name="reserve">The barley its fields hold back (see VillageLife.FieldHeld)</param>
+		/// <param name="coming">The barley its quests out are bringing home</param>
+		/// <param name="coins">The coins in its chests, those the Merchant keeps back for food among them</param>
+		/// <returns>How much, or 0 when it buys none</returns>
+		internal static int BarleyToBuy(int held, int reserve, int coming, int coins)
+		{
+			int shortfall = reserve - held - coming;
+			if (shortfall < BarleyLeast)
+			{
+				return(0);
+			}
+			int paid = Mathf.Min(shortfall, Mathf.Max(0, coins) / GoodsPrice(Barley));
+			return((paid >= BarleyLeast) ? paid : 0);
+		}
+
+		/// <summary>
+		/// Shares the barley a city buys among the vikings going by what each can carry home - evenly, then what one
+		/// hasn't the room for to those who have, by weight and by free slots - so a trip buys no more than they can carry
+		/// between them
+		/// </summary>
+		/// <param name="count">How much barley the city wants</param>
+		/// <param name="spaces">The room each viking has to carry things home, in the order they go</param>
+		/// <param name="weight">What one barley weighs</param>
+		/// <param name="stack">How many barley make a stack</param>
+		/// <returns>How much each buys and carries, in the order they go</returns>
+		internal static List<int> BarleyShares(int count, List<CarrySpace> spaces, float weight, int stack)
+		{
+			List<int> rooms = spaces.ConvertAll((CarrySpace space) => Mathf.Max(0, Mathf.Min(Mathf.FloorToInt(space.WeightRoom / Mathf.Max(0.01f, weight)), space.FreeSlots * Mathf.Max(1, stack))));
+			List<int> shares = new List<int>();
+			int left = Mathf.Max(0, count);
+			for (int i = 0; i < rooms.Count; i++)
+			{
+				int each = Mathf.Min(rooms[i], left / (rooms.Count - i) + ((left % (rooms.Count - i) > 0) ? 1 : 0));
+				shares.Add(each);
+				left -= each;
+			}
+			for (int i = 0; i < rooms.Count && left > 0; i++)
+			{
+				int more = Mathf.Min(rooms[i] - shares[i], left);
+				shares[i] += more;
+				left -= more;
+			}
+			return(shares);
+		}
+
+		/// <summary>
+		/// Gets the biome a trip to buy at another village goes to - the Plains for a city's barley, where barley grows,
+		/// and the village's own for trading for food
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int TradeBiome(QuestKind kind, int villageBiome)
+		{
+			return((kind == QuestKind.BuyBarley) ? ResourceBook.Plains : villageBiome);
 		}
 
 		/// <summary>
@@ -451,14 +522,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the villages a village of a biome trades for food with - those of the same biome there are, that have
-		/// fields or pens of their own, nearest first and the nearest VillageChoices of them - from the server's ZDOs, so
-		/// only on the server
+		/// Lists the villages a village trades for food with, or buys barley from - those of a biome there are, that have
+		/// fields or pens of their own, or only fields for barley, nearest first and the nearest VillageChoices of them -
+		/// from the server's ZDOs, so only on the server
 		/// </summary>
 		/// <param name="from">Where the trading village stands</param>
-		/// <param name="biome">Its biome, by VikingGear's order</param>
+		/// <param name="biome">The biome they're of, by VikingGear's order (see TradeBiome)</param>
+		/// <param name="fieldsOnly">Whether only villages with fields will do</param>
 		/// <returns>Where their farms stand, none when there are none, and the trip is to a village made up</returns>
-		public static List<Vector3> Villages(Vector3 from, int biome)
+		public static List<Vector3> Villages(Vector3 from, int biome, bool fieldsOnly = false)
 		{
 			List<Vector3> found = new List<Vector3>();
 			if (ZDOMan.instance == null)
@@ -477,7 +549,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bool keeps = (generator.GetByteArray(FarmPlots.PlotsKey) != null || generator.GetByteArray(FarmPens.PensKey) != null);
+				bool keeps = (generator.GetByteArray(FarmPlots.PlotsKey) != null || (!fieldsOnly && generator.GetByteArray(FarmPens.PensKey) != null));
 				if (keeps && VillageCooking.BiomeAt(farm) == biome)
 				{
 					found.Add(farm);
@@ -488,15 +560,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names the village a village trades for food with, for what its vikings say - the nearest farm of the same biome
-		/// whose name was settled in advance (see VillagePlannedNames), or else a name of the mod's own picked by where
-		/// the village stands, as the village made up for a trip with nowhere real to go
+		/// Names the village a village trades for food with, or buys barley from, for what its vikings say - the nearest
+		/// farm of the biome the trip goes to whose name was settled in advance (see VillagePlannedNames), or else a name
+		/// of the mod's own picked by where the village stands, as the village made up for a trip with nowhere real to go
 		/// </summary>
 		/// <param name="village">The trading village</param>
+		/// <param name="kind">The quest (see TradeBiome)</param>
 		/// <returns>The name</returns>
-		public static string PartnerName(Village village)
+		public static string PartnerName(Village village, QuestKind kind)
 		{
-			int biome = VillageCooking.VillageBiome(village);
+			int biome = TradeBiome(kind, VillageCooking.VillageBiome(village));
 			string nearest = null;
 			float nearestDistance = float.MaxValue;
 			foreach (KeyValuePair<Vector3, string> planned in VillagePlannedNames.Planned())

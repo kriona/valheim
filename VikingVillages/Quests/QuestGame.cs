@@ -71,7 +71,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the biome a quest is dangerous by - where it works: the biome a hunt or foraging works in, the trees'
-		/// biome for chopping trees, the boulders' for mining stone (see QuestTargets.StoneBiome), and the camp's biome of the trader treasure is sold to or something is bought from -
+		/// biome for chopping trees, the boulders' for mining stone (see QuestTargets.StoneBiome), the biome of the village
+		/// food or barley is bought at (see FoodTrade.TradeBiome), and the camp's biome of the trader treasure is sold to or something is bought from -
 		/// Haldor's, in the Black Forest, whatever the quest buys - or for the rest, which go to a
 		/// place of their own biome, the hardest of the quest's and its item's easiest biomes
 		/// </summary>
@@ -92,7 +93,8 @@ namespace VikingVillages
 				case QuestKind.MineStone:
 					return(QuestTargets.BiomeOf(kind, item, villageBiome));
 				case QuestKind.TradeFood:
-					return(villageBiome);
+				case QuestKind.BuyBarley:
+					return(FoodTrade.TradeBiome(kind, villageBiome));
 				case QuestKind.SellTreasure:
 				case QuestKind.SellExcess:
 				case QuestKind.BuyCirclet:
@@ -269,7 +271,13 @@ namespace VikingVillages
 				float share = powers.UseThrough(new List<int> { VikingPowers.Yagluth }, thereTaken, thereTaken + window)[0];
 				farmingLevels = share * SkillLevelsOf(VikingPowers.Yagluth, Skills.SkillType.Farming);
 			}
-			int taken = QuestLoot.Roll(village, record, members, roomy, most, found, roadBiome, farmingLevels);
+			// A trade's goods are bought only once it's there, and never go in the cart (see TradeFor)
+			int taken = QuestLoot.Roll(village, record, members, (ResourceBook.IsTrade(record.Kind) ? spaces : roomy), most, found, roadBiome, farmingLevels);
+			if (record.Kind == QuestKind.BuyBarley && record.Amount <= 0)
+			{
+				why = NothingWanted;
+				return(false);
+			}
 			if (CapsForage(record))
 			{
 				int cut = QuestLoot.CapHaul(found, record.Item, record.Amount);
@@ -1171,9 +1179,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a viking trading with Haldor brings home for what it took along - coins for the treasure sold
-		/// (see QuestLoot.Trade), or as much of what the trip buys as that pays for (see TradeFor) - or trading for food,
-		/// as much of the food it went for as its purse pays for (see FoodTrade.Buy), or selling a city's excess, coins
-		/// for the goods
+		/// (see QuestLoot.Trade), or as much of what the trip buys as that pays for (see TradeFor) - or trading for food
+		/// or buying barley, as much of what it went for as its purse pays for (see FoodTrade.Buy), or selling a city's
+		/// excess, coins for the goods
 		/// </summary>
 		/// <param name="record">The quest - selling treasure or excess, or buying something</param>
 		/// <param name="coins">The coins it took along</param>
@@ -1182,7 +1190,7 @@ namespace VikingVillages
 		/// <returns>What it brings home, each item and how many</returns>
 		private static List<KeyValuePair<string, int>> TradeFor(QuestRecord record, int coins, int value, out bool spends)
 		{
-			if (record.Kind == QuestKind.TradeFood)
+			if (ResourceBook.BuysAtVillage(record.Kind))
 			{
 				return(FoodTrade.Buy(record.Buys, coins + value, out spends));
 			}

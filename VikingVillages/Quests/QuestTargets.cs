@@ -96,10 +96,11 @@ namespace VikingVillages
 		/// <returns>The spots, nearest first, or none when there are none</returns>
 		public static List<Vector3> FindAll(QuestKind kind, string item, Vector3 from, int villageBiome)
 		{
-			// Trading for food goes only to villages there are, or else to one made up, with no place to go to
-			if (kind == QuestKind.TradeFood)
+			// Trading for food and buying barley go only to villages there are, or else to one made up, with no place to go
+			// to - barley only to a Plains village with fields
+			if (ResourceBook.BuysAtVillage(kind))
 			{
-				return(FoodTrade.Villages(from, villageBiome));
+				return(FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind == QuestKind.BuyBarley));
 			}
 			// Selling a city's excess goes to the village through one of its hub's portals, picked at random
 			if (kind == QuestKind.SellExcess)

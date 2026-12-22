@@ -63,6 +63,7 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Slaughter |
 | Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:2's room, about 1,200 | Hunt quests |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
+| Barley to buy (`FoodTrade.BarleyToBuy`, from `VillageQuests.BarleyChoice`) | Barley in chests, carried and lying in the city, plus what quests out bring home | The planting hold-back's barley, short by at least 50, up to what the coins pay for at 2 each and, as they set out, what the two going can carry | Buy barley quests (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md) |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
 - a chest a player has open, or that a viking run by another game has open
@@ -334,7 +335,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 5. **Fixed: the city couldn't catch up.** While behind, every quarter's ripe crops were harvested too, which left more spots empty. The barley harvested beside today's quarter while food was low wasn't replanted (`ReplantSpot`), which put the city behind. Now harvests keep to today's quarter, and every harvested spot is replanted at once. Seed spots still need onions from usable chests, which entries 1-3 can keep empty
 
-6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:105`), with the same blind spots as entry 1. It counts every barley spot in the city, whatever is growing on it, so the windmills grind only what's above a full replanting. Plains-25 ran out of barley to replant with when the hold-back counted only the empty spots. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**
+6. **The barley hold-back stops the grinding.** Spare barley for the windmills is chest barley less the barley hold-back (`VillageLifeMillJob.cs:105`), with the same blind spots as entry 1. It counts every barley spot in the city, whatever is growing on it, so the windmills grind only what's above a full replanting. Plains-25 ran out of barley to replant with when the hold-back counted only the empty spots. Plains-22: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`Plains-22.log:18476`) **(guess at how much this caused)**. Partly fixed: a city short of the hold-back by 50 or more now buys the rest at a Plains village on a Buy barley quest, as far as its coins go (see [How the City Judges "Enough"](#how-the-city-judges-enough))
 
 7. **A spot growing on untilled ground is charged its full planting cost**, though it only needs tilling (`VillageLifeFarmJob.cs:313, 331`). Small in Plains-22
 

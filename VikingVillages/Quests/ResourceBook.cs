@@ -63,7 +63,8 @@ namespace VikingVillages
 		KillFader,
 		GatherTar,
 		SellExcess,
-		BuyFireworks
+		BuyFireworks,
+		BuyBarley
 	}
 
 	/// <summary>
@@ -367,7 +368,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a quest trades - selling treasure to a trader, buying something from Haldor, or trading for
-		/// food or selling a city's excess at another village
+		/// food, buying barley or selling a city's excess at another village
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
@@ -377,14 +378,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest trades at another village rather than with a trader - trading for food, or selling a
-		/// city's excess
+		/// Checks whether a quest trades at another village rather than with a trader - trading for food, a city buying
+		/// barley, or selling a city's excess
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
 		public static bool TradesAtVillage(QuestKind kind)
 		{
-			return(kind == QuestKind.TradeFood || kind == QuestKind.SellExcess);
+			return(BuysAtVillage(kind) || kind == QuestKind.SellExcess);
+		}
+
+		/// <summary>
+		/// Checks whether a quest buys what it went for at another village, paying for it there (see FoodTrade.Buy) -
+		/// trading for food, or a city buying barley
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it does</returns>
+		public static bool BuysAtVillage(QuestKind kind)
+		{
+			return(kind == QuestKind.TradeFood || kind == QuestKind.BuyBarley);
 		}
 
 		/// <summary>
@@ -519,6 +531,8 @@ namespace VikingVillages
 			Rule(QuestKind.BuyFireworks, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.TradeFood, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.SellExcess, Meadows, 2, 2, 2, false, new string[0]);
+			// A city buying the barley its fields hold back to plant with, at a Plains village (see FoodTrade.BarleyToBuy)
+			Rule(QuestKind.BuyBarley, Plains, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
 			QuestRule eikthyr = Rule(QuestKind.KillEikthyr, Meadows, 2, 2, 2, false, new string[0]);
 			eikthyr.Offering = "TrophyDeer";

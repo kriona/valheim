@@ -83,6 +83,7 @@ namespace VikingVillages
 			{ QuestKind.BuyBarrelHoops, "trading with Haldor" },
 			{ QuestKind.BuyFireworks, "trading with Hildir" },
 			{ QuestKind.TradeFood, "trading for food" },
+			{ QuestKind.BuyBarley, "buying barley" },
 			{ QuestKind.SellExcess, "selling goods" },
 			{ QuestKind.KillEikthyr, "facing Eikthyr" },
 			{ QuestKind.FindBees, "looking for bees" },

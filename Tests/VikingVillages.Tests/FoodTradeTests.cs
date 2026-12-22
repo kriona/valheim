@@ -126,5 +126,76 @@ namespace VikingVillages.Tests
 			Assert.True(NPCQuests.TradesWith(QuestKind.TradeFood));
 			Assert.True(NPCQuests.Allows(QuestKind.TradeFood));
 		}
+
+		/// <summary>
+		/// Checks that a city buys the barley it's short of what its fields hold back, less what its quests are bringing
+		/// home, up to what its coins pay for at 2 coins each
+		/// </summary>
+		/// <param name="held">The barley it has</param>
+		/// <param name="reserve">The barley its fields hold back</param>
+		/// <param name="coming">The barley its quests are bringing home</param>
+		/// <param name="coins">Its coins</param>
+		/// <param name="expected">How much it buys</param>
+		[Theory]
+		[InlineData(500, 1000, 0, 10000, 500)]
+		[InlineData(500, 1000, 200, 10000, 300)]
+		[InlineData(500, 800, 0, 400, 200)]
+		[InlineData(0, 2000, 0, 10000, 2000)]
+		public void CitiesBuyTheBarleyTheirFieldsAreShort(int held, int reserve, int coming, int coins, int expected)
+		{
+			Assert.Equal(expected, FoodTrade.BarleyToBuy(held, reserve, coming, coins));
+		}
+
+		/// <summary>
+		/// Checks that a city buys no barley when it's short of less than a stack, or its coins pay for less than one
+		/// </summary>
+		[Fact]
+		public void CitiesBuyNoBarleyNotWorthATrip()
+		{
+			Assert.Equal(0, FoodTrade.BarleyToBuy(980, 1000, 0, 10000));
+			Assert.Equal(0, FoodTrade.BarleyToBuy(500, 1000, 480, 10000));
+			Assert.Equal(0, FoodTrade.BarleyToBuy(1200, 1000, 0, 10000));
+			Assert.Equal(0, FoodTrade.BarleyToBuy(0, 1000, 0, 99));
+			Assert.Equal(0, FoodTrade.BarleyToBuy(0, 1000, 0, -5));
+			Assert.Equal(FoodTrade.BarleyLeast, FoodTrade.BarleyToBuy(0, 1000, 0, FoodTrade.BarleyLeast * FoodTrade.GoodsPrice(FoodTrade.Barley)));
+		}
+
+		/// <summary>
+		/// Checks that the barley a city buys is shared among those going evenly, then what one can't carry to those who
+		/// can, by weight and by free slots, buying no more than they can carry between them
+		/// </summary>
+		[Fact]
+		public void BarleyIsSharedByWhatEachCanCarry()
+		{
+			List<CarrySpace> roomy = new List<CarrySpace> { new CarrySpace { WeightRoom = 200f, FreeSlots = 20 }, new CarrySpace { WeightRoom = 200f, FreeSlots = 20 } };
+			Assert.Equal(new List<int> { 151, 150 }, FoodTrade.BarleyShares(301, roomy, 0.5f, 50));
+			Assert.Equal(new List<int> { 400, 400 }, FoodTrade.BarleyShares(2000, roomy, 0.5f, 50));
+			List<CarrySpace> uneven = new List<CarrySpace> { new CarrySpace { WeightRoom = 50f, FreeSlots = 20 }, new CarrySpace { WeightRoom = 300f, FreeSlots = 20 } };
+			Assert.Equal(new List<int> { 100, 500 }, FoodTrade.BarleyShares(600, uneven, 0.5f, 50));
+			List<CarrySpace> fewSlots = new List<CarrySpace> { new CarrySpace { WeightRoom = 300f, FreeSlots = 2 }, new CarrySpace { WeightRoom = 300f, FreeSlots = 20 } };
+			Assert.Equal(new List<int> { 100, 600 }, FoodTrade.BarleyShares(1000, fewSlots, 0.5f, 50));
+			List<CarrySpace> full = new List<CarrySpace> { new CarrySpace { WeightRoom = 0f, FreeSlots = 20 }, new CarrySpace { WeightRoom = -5f, FreeSlots = 0 } };
+			Assert.Equal(new List<int> { 0, 0 }, FoodTrade.BarleyShares(500, full, 0.5f, 50));
+			Assert.Empty(FoodTrade.BarleyShares(500, new List<CarrySpace>(), 0.5f, 50));
+		}
+
+		/// <summary>
+		/// Checks that buying barley is a trade at a Plains village, paid for there like trading for food, and that
+		/// trading for food stays in the village's own biome
+		/// </summary>
+		[Fact]
+		public void BuyingBarleyIsATradeAtAPlainsVillage()
+		{
+			Assert.True(ResourceBook.IsTrade(QuestKind.BuyBarley));
+			Assert.False(ResourceBook.IsPurchase(QuestKind.BuyBarley));
+			Assert.True(ResourceBook.TradesAtVillage(QuestKind.BuyBarley));
+			Assert.True(ResourceBook.BuysAtVillage(QuestKind.BuyBarley));
+			Assert.True(ResourceBook.BuysAtVillage(QuestKind.TradeFood));
+			Assert.False(ResourceBook.BuysAtVillage(QuestKind.SellExcess));
+			Assert.True(NPCQuests.Allows(QuestKind.BuyBarley));
+			Assert.Equal(ResourceBook.Plains, FoodTrade.TradeBiome(QuestKind.BuyBarley, ResourceBook.Mistlands));
+			Assert.Equal(ResourceBook.Swamp, FoodTrade.TradeBiome(QuestKind.TradeFood, ResourceBook.Swamp));
+			Assert.False(VillageQuests.IsFoodQuest(QuestKind.BuyBarley, ""));
+		}
 	}
 }

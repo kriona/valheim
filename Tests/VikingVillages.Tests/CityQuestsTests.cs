@@ -39,6 +39,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Merchant and an Adventurer buy barley, taking no Hunter or Forager from the lox meat hunts and
+		/// forages, and that it goes while food is low
+		/// </summary>
+		[Fact]
+		public void MerchantBuysBarley()
+		{
+			Assert.True(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Merchant));
+			Assert.True(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Adventurer));
+			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Hunter));
+			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Forager));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.BuyBarley));
+		}
+
+		/// <summary>
 		/// Checks that the Adventurers go on the rest, and that the professions kept at home never go
 		/// </summary>
 		[Fact]

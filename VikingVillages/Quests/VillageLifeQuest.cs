@@ -1136,6 +1136,10 @@ namespace VikingVillages
 				ItemDrop.ItemData template = ItemOf(found.Key);
 				int carried = ((template != null && count > 0) ? Carry(template, count, CarryLoot) : 0);
 				TestLog.Count("Brought home from quests", found.Key, carried);
+				if (outcome.Kind == QuestKind.BuyBarley && found.Key == FoodTrade.Barley)
+				{
+					TestLog.Count("Quests", "barley bought on BuyBarley", carried);
+				}
 				FoodLedger.In(village, "brought home from quests", found.Key, carried);
 				if (GoldLedger.IsCoins(found.Key))
 				{

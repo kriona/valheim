@@ -227,17 +227,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what the vikings call the place a quest of a village's trades at - the village it trades for food with
-		/// (see FoodTrade.PartnerName), or for any other the trader it sells its treasure to
+		/// Gets what the vikings call the place a quest of a village's trades at - the village it trades for food with or
+		/// buys barley from (see FoodTrade.PartnerName), or for any other the trader it sells its treasure to
 		/// </summary>
 		/// <param name="village">The village, or null</param>
 		/// <param name="kind">The quest</param>
 		/// <returns>The name, like "Hildir" or "Eikvik"</returns>
 		internal static string TraderOf(Village village, QuestKind kind)
 		{
-			if (kind == QuestKind.TradeFood && village != null)
+			if (ResourceBook.BuysAtVillage(kind) && village != null)
 			{
-				return(FoodTrade.PartnerName(village));
+				return(FoodTrade.PartnerName(village, kind));
 			}
 			return(TraderOf(village));
 		}
@@ -764,15 +764,15 @@ namespace VikingVillages
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
 		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong) or
 		/// it's trapped - a city going on its Hunters' and Foragers' quests in place of both (see CityGatherChoice), as
-		/// its low food is its meals - chopping trees when it's short of the wood it wants, foraging for
-		/// wood when it's stranded without a stone axe (see VillageLife.Stranded), going for resin when its
-		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
-		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
-		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
-		/// for one without (see GearChoice and PocketsChoice), and going for coins when it can't pay for one of those
-		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning or for the village's way out to be
-		/// known, like a city's gates to open (see SetOut), and writing to the log why it picks
-		/// none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
+		/// its low food is its meals, and buying barley when it can't replant its fields (see BarleyChoice) - chopping
+		/// trees when it's short of the wood it wants, foraging for wood when it's stranded without a stone axe (see
+		/// VillageLife.Stranded), going for resin when its torches need it (see ResinChoice), buying barrel hoops for its
+		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
+		/// buying from him, each at most once a week, a Dverger circlet for a viking still using torches, a strength belt
+		/// for one without, or wider or deeper pockets for one without (see GearChoice and PocketsChoice), and going for
+		/// coins when it can't pay for one of those (see ShortOfCoins) - setting out at once by day, or waiting for the
+		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
+		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
@@ -837,7 +837,7 @@ namespace VikingVillages
 				}
 			}
 			bool ready = CanSetOutNow(village, record);
-			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + ((record.Kind == QuestKind.BuyBarley) ? " for " + record.Amount + " barley" : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
 			// One that can't set out yet, by night or while the village's way out isn't known, is noted to set out on a
 			// later look (see LookAt), so it's picked only once
 			if (!ready || !SetOut(village, record))
@@ -1231,6 +1231,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a city's trip to a Plains village to buy barley, when its barley is short of what its fields hold back to
+		/// replant every barley spot with, so its windmills grind none - as much as it's short of, less what its quests are
+		/// bringing home, that its coins pay for (see FoodTrade.BarleyToBuy) - unless a trip for it is already out
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <returns>The quest, or null when it buys none</returns>
+		private static Choice BarleyChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			CityLedger ledger = CityLedger.Of(village);
+			if (ledger == null || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.BuyBarley))
+			{
+				return(null);
+			}
+			int count = FoodTrade.BarleyToBuy(ledger.Usable(FoodTrade.Barley), CityLedger.Get(ledger.HeldBack, FoodTrade.Barley), CityLedger.Get(ledger.OnTheWay, FoodTrade.Barley), holdings.Count(ResourceBook.Coins));
+			if (count <= 0)
+			{
+				return(null);
+			}
+			Choice choice = Possible(book, holdings, QuestKind.BuyBarley, "", count);
+			if (choice != null)
+			{
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(FoodTrade.Barley, count) };
+			}
+			return(choice);
+		}
+
+		/// <summary>
 		/// Finds the first quest a village could go on now and spare the vikings for, passing over the rest (see Pick and
 		/// Spared)
 		/// </summary>
@@ -1255,7 +1284,8 @@ namespace VikingVillages
 			}
 			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
 			// buys the fireworks for a celebration ahead of both, but while its food is low its hunts and forages come
-			// first (see CityNeeds.FoodFirst)
+			// first (see CityNeeds.FoodFirst), and buying the barley it's short of to replant its fields with comes ahead of
+			// both whenever it's short (see BarleyChoice)
 			if (village.IsCity())
 			{
 				if (CityNeeds.FoodFirst(CityLedger.Of(village)))
@@ -1265,6 +1295,11 @@ namespace VikingVillages
 					{
 						return(hungry);
 					}
+				}
+				Choice barley = Spared(village, BarleyChoice(village, book, holdings));
+				if (barley != null)
+				{
+					return(barley);
 				}
 				Choice fireworks = Spared(village, FireworksChoice(village, book, holdings));
 				if (fireworks != null)
@@ -1910,7 +1945,7 @@ namespace VikingVillages
 			{
 				record.Buys = (((buys != null) && (buys.Count > 0)) ? new List<KeyValuePair<string, int>>(buys) : new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(kind), 1) });
 			}
-			else if (kind == QuestKind.TradeFood)
+			else if (ResourceBook.BuysAtVillage(kind))
 			{
 				record.Buys = ((buys != null) ? new List<KeyValuePair<string, int>>(buys) : new List<KeyValuePair<string, int>>());
 			}
@@ -2983,7 +3018,12 @@ namespace VikingVillages
 				roadAsked = true;
 				return("Asked the server for the road to " + kind);
 			}
-			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source);
+			if (choice.Kind == QuestKind.BuyBarley)
+			{
+				choice.Amount = ForcedAmount;
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(FoodTrade.Barley, ForcedAmount) };
+			}
+			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys);
 			if (record == null)
 			{
 				return("The village can't spare the vikings for " + kind + ", or has no tool for it");
