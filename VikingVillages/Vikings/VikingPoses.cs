@@ -105,6 +105,17 @@ namespace VikingVillages
 		private static readonly Dictionary<int, string> HoldingStates = StateNames("Laydown", "Sleeping", "standup", "standup 0", "sit down", "Emote_sit", "SitChair", "SitShip", "SitThrone", "SitDivan", "RideLox", "RideAsksvin", "RideMoose", "Interact", "eat", "equip_hip", "equip_head", "uneqip_hip", "gpower", "Stagger");
 
 		/// <summary>
+		/// The player's animator states for sitting and lying down, getting into them and getting up from them, by their
+		/// hash, in which the viking's top is taken from its head (see TopPoint)
+		/// </summary>
+		private static readonly Dictionary<int, string> SettledStates = StateNames("Laydown", "Sleeping", "standup", "standup 0", "sit down", "Emote_sit", "SitChair", "SitShip", "SitThrone", "SitDivan");
+
+		/// <summary>
+		/// How far the top of the player's body's capsule is above their head bone standing, in meters at their own size
+		/// </summary>
+		private const float HeadTop = 0.18f;
+
+		/// <summary>
 		/// The player's animator bools for sitting on a ship's stool or at its helm and holding on to its mast, which the
 		/// player's ZSyncAnimation syncs too (see Chair.m_attachAnimation), and the pose a viking sits on a ship's deck in
 		/// where it has no seat - the floor sit
@@ -960,6 +971,36 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Pose: " + TestLog.Name(humanoid, "F1") + " got up partway through lying down on its bed, so it stands up");
 			}
+		}
+
+		/// <summary>
+		/// The top of the viking as it's posed, where the game's health bar and other mods' markers go - just above its
+		/// head while it sits or lies down, and the top of its body's capsule otherwise
+		/// </summary>
+		/// <param name="capsuleTop">The top of its body's capsule</param>
+		/// <returns>The point just above its head while it sits or lies down, never higher than the capsule's top</returns>
+		public Vector3 TopPoint(Vector3 capsuleTop)
+		{
+			Transform head = ((humanoid != null) ? humanoid.m_head : null);
+			if (dedicated || head == null || animator == null || !InSettledState())
+			{
+				return(capsuleTop);
+			}
+			Vector3 top = head.position + Vector3.up * (HeadTop * transform.lossyScale.y);
+			return(((top.y < capsuleTop.y) ? top : capsuleTop));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's animator is sitting or lying down, getting into it or getting up from it
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool InSettledState()
+		{
+			if (SettledStates.ContainsKey(animator.GetCurrentAnimatorStateInfo(0).shortNameHash))
+			{
+				return(true);
+			}
+			return(animator.IsInTransition(0) && SettledStates.ContainsKey(animator.GetNextAnimatorStateInfo(0).shortNameHash));
 		}
 
 		/// <summary>
