@@ -58,8 +58,8 @@ namespace VikingVillages.Tests
 			CityPlan plan = CityPlanTests.Make(7);
 			int onions = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Onion").Count;
 			int barley = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Barley").Count;
-			Assert.Equal(2 * 4 * 22 * 22, onions);
-			Assert.Equal(2 * 2 * 23 * 22, barley);
+			Assert.Equal(2 * 4 * 23 * 23, onions);
+			Assert.Equal(2 * 2 * 23 * 23, barley);
 			foreach (CityPlan.Item plant in plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant))
 			{
 				Assert.True(plan.InField(new Vector2(plant.Position.x, plant.Position.z)));

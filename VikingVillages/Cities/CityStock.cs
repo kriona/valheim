@@ -223,10 +223,10 @@ namespace VikingVillages
 				{
 					// Each farm's fields' reserve of what they're planted with (see VillageLife.FieldHeld) and, of barley, about
 					// a day's grinding past it, so the windmills grind from the start
-					new[] { S("Onion", 5) },
-					new[] { S("Onion", 5) },
+					new[] { S("Onion", 6) },
+					new[] { S("Onion", 6) },
 					new[] { S("OnionSeeds", 8) },
-					new[] { S("OnionSeeds", 7) },
+					new[] { S("OnionSeeds", 8) },
 					new[] { S("Barley", 7) },
 					new[] { S("Barley", 6) },
 					new[] { S("Flax", 1) },

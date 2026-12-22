@@ -63,12 +63,12 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly FieldSize[] Fields =
 		{
-			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
-			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
-			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
-			new FieldSize { Crop = "Onion", Columns = 22, Rows = 22 },
-			new FieldSize { Crop = "Barley", Columns = 23, Rows = 22 },
-			new FieldSize { Crop = "Barley", Columns = 23, Rows = 22 },
+			new FieldSize { Crop = "Onion", Columns = 23, Rows = 23 },
+			new FieldSize { Crop = "Onion", Columns = 23, Rows = 23 },
+			new FieldSize { Crop = "Onion", Columns = 23, Rows = 23 },
+			new FieldSize { Crop = "Onion", Columns = 23, Rows = 23 },
+			new FieldSize { Crop = "Barley", Columns = 23, Rows = 23 },
+			new FieldSize { Crop = "Barley", Columns = 23, Rows = 23 },
 			new FieldSize { Crop = "Flax", Columns = 5, Rows = 10 }
 		};
 
