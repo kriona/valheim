@@ -950,7 +950,7 @@ namespace VikingVillages
 		/// Checks whether a scythe's swing clears away a plant so its spot can be planted again - one in the village's
 		/// fields that isn't healthy, in a city in any quarter unless it keeps to today's (see PlantsAnyQuarter). A plant with no
 		/// room to grow is left, since a crop grown beside it crowds it until that crop is picked, and the game's status
-		/// is only looked at again every 10 seconds, after the swing that picked it (see Plant.SUpdate)
+		/// is only looked at again once the game's slow-update loop next reaches the plant (see Plant.SUpdate)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="plant">The plant</param>
