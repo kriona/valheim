@@ -755,7 +755,7 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 
 ### Meads
 
-- In a fight, a PC or NPC Viking who falls below half their health drinks a healing mead if they have one - one of their own, or one they carry for a quest, but never one they're carrying to a chest, crafting with or trading
+- A PC Viking in a fight or running from one, or an NPC Viking at any time - burning, poisoned or hurt by a fall too - who falls below half their health drinks a healing mead if they have one - one of their own, or one they carry for a quest, but never one they're carrying to a chest, crafting with or trading
 - They drink the weakest that heals all the health they're missing, or the strongest when none does, so the stronger meads are kept for worse
 - They drink it the way you do, and it heals them the way it heals you - over 10 seconds - and like you, they can't drink another until its effect is over, 2 minutes for the minor, medium and major meads. A lingering healing mead, which heals nothing at once, isn't one they drink in a fight
 - On a quest they drink the meads they took along the same way (see [Quests](#quests) and [Fights](QUESTS.md#fights) in QUESTS.md)

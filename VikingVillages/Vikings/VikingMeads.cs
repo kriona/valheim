@@ -78,13 +78,14 @@ namespace VikingVillages
 		private static readonly List<float> healsFound = new List<float>();
 
 		/// <summary>
-		/// Has a viking in a fight drink a healing mead when it's badly hurt (see MeadRules.Hurt) - one of its own or
-		/// one it carries for a quest, picked by MeadRules.Pick, while no mead's effect is on it - the way a player
-		/// drinks one (see Player.ConsumeItem), with the game's effect healing it
+		/// Has a viking drink a healing mead when it's badly hurt (see MeadRules.Hurt) - one of its own or one it
+		/// carries for a quest, picked by MeadRules.Pick, while no mead's effect is on it - the way a player drinks one
+		/// (see Player.ConsumeItem), with the game's effect healing it
 		/// </summary>
 		/// <param name="viking">The viking, on its owner</param>
+		/// <param name="when">When it drinks, for the test log's count, like "in a fight"</param>
 		/// <returns>True when it drinks one</returns>
-		public static bool DrinkIfHurt(Humanoid viking)
+		public static bool DrinkIfHurt(Humanoid viking, string when)
 		{
 			if (viking == null || viking.IsDead() || !MeadRules.Hurt(viking.GetHealth(), viking.GetMaxHealth()))
 			{
@@ -96,7 +97,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Drink(viking, mead);
-			TestLog.Count("Meads", "drunk in a fight");
+			TestLog.Count("Meads", "drunk " + when);
 			return(true);
 		}
 

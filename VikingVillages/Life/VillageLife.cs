@@ -2434,8 +2434,8 @@ namespace VikingVillages
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), sends a city viking after an enemy keeping
 		/// its Farmers in or holding back its quests (see UpdateClearWay), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
-		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt (see
-		/// VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
+		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
+		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
 		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), and dulls its senses while it rests
 		/// </summary>
@@ -2491,6 +2491,12 @@ namespace VikingVillages
 			if (ZombieState.IsRising(humanoid))
 			{
 				return(false);
+			}
+			// An NPC viking drinks a healing mead whenever it's badly hurt, in a fight or out of one - burning, poisoned or
+			// hurt by a fall
+			if (Peaceful())
+			{
+				VikingMeads.DrinkIfHurt(humanoid, "by an NPC viking");
 			}
 			// Its parts are timed for the test log's PerfLog, each written in every snapshot whatever its cost
 			long partStart = PerfLog.Start();
@@ -2568,6 +2574,8 @@ namespace VikingVillages
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "fleeing", partStart);
 			if (fled)
 			{
+				// One running from a fight or hanging back badly hurt drinks a healing mead, as one fighting does
+				VikingMeads.DrinkIfHurt(humanoid, "running from a fight");
 				return(true);
 			}
 			// A badly hurt viking about to strike from behind has just picked the enemy it strikes
@@ -2602,7 +2610,7 @@ namespace VikingVillages
 				Scold(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
 				body.Powers.UpdateFight();
-				VikingMeads.DrinkIfHurt(humanoid);
+				VikingMeads.DrinkIfHurt(humanoid, "in a fight");
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
 				bool casting = UpdateIceSpells(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: ice spells", partStart);
