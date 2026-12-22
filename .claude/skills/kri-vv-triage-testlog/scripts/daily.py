@@ -1,8 +1,9 @@
 """
 Writes a daily summary of a Viking Villages test run as a Markdown document, for the kri-vv-triage-testlog skill - an
-overview of each city profession across every game day, from the Workday lines, then an overview of each game day as a
-whole: whether each village fed itself, each city's work orders against what got done, its workdays by profession,
-the deaths and newcomers, the warnings, how the game ran, what the village's resources did and what the totals grew by
+overview of each city profession across every game day, from the Workday lines, with the quests its vikings went on,
+then an overview of each game day as a whole: whether each village fed itself, each city's work orders against what
+got done, the quests picked and who went, its workdays by profession, the deaths and newcomers, the warnings, how the
+game ran, what the village's resources did and what the totals grew by
 
 Usage:
 	python -P .claude/skills/kri-vv-triage-testlog/scripts/daily.py [log] > daily.md
@@ -93,6 +94,10 @@ watchShortShare = 25
 # only in builds that time the orders
 ordersDayPattern = re.compile(r'^Orders day: (.+?) on day (\d+)(?: \(not loaded for ([\d.]+) hours?\))? - (.*)$')
 orderPattern = re.compile(r'^(.+?)(?: \(([A-Za-z ]+)\))? wanted (\d+), done (\d+)(?:, closed (\d+) of (\d+) times?, open ([\d.]+) hours? at most)?(, open as work ended)?(?:, still open after ([\d.]+) hours?)?$')
+
+# A village picking a quest (see VillageQuests.Pick in the mod), with the village's position, the quest's kind, what
+# it's for, the vikings going and whether it waits for the morning
+questPickPattern = re.compile(r'^Quest: the village at (\([^)]*\)) picked (\w+)(?: for (\S+))? with (.+?)(, waiting for the morning)?(?: - .*)?$')
 
 
 def cell(text):
@@ -395,6 +400,88 @@ def readGoldDays(entries):
 	return(days)
 
 
+def readQuests(entries, workdays):
+	"""
+	Reads the quests each village picked, with the profession of each viking going - their own, from their workdays,
+	and the one they took up for that day when they did
+
+	@param entries The entries
+	@param workdays The workdays
+	@return By game day, each quest picked - a dict of the entry, the village, its label (like "Forage for Cloudberry")
+	and its vikings, each a dict of the name, profession and profession taken up for the day or None
+	"""
+	professions = {}
+	taken = {}
+	for workday in workdays:
+		professions[workday['viking']] = workday['profession']
+		if workday['taken']:
+			taken[(workday['viking'], workday['day'])] = workday['taken']
+	quests = collections.defaultdict(list)
+	for entry in entries:
+		match = questPickPattern.match(entry.text)
+		if match is None:
+			continue
+		village, kind, item, names, _ = match.groups()
+		vikings = []
+		for name in names.split(', '):
+			vikings.append({'name': name, 'profession': professions.get(name), 'taken': taken.get((name, entry.day))})
+		quests[entry.day].append({'entry': entry, 'village': village, 'label': (kind + ((' for ' + item) if item else '')), 'vikings': vikings})
+	return(quests)
+
+
+def questsOf(quests, profession):
+	"""
+	Counts the quests some of a profession's vikings went on, by what they were, each quest once however many of them
+	went
+
+	@param quests The quests
+	@param profession The profession
+	@return The counter
+	"""
+	counter = collections.Counter()
+	for quest in quests:
+		if any(viking['profession'] == profession for viking in quest['vikings']):
+			counter[quest['label']] += 1
+	return(counter)
+
+
+def questGoers(quest):
+	"""
+	Writes who went on a quest by profession, with those who took up another for the day
+
+	@param quest The quest
+	@return Like "Adventurer 2 (1 as Hunter for the day), Merchant 1"
+	"""
+	counts = collections.Counter()
+	asTaken = collections.defaultdict(collections.Counter)
+	for viking in quest['vikings']:
+		profession = (viking['profession'] or 'no workday')
+		counts[profession] += 1
+		if viking['taken']:
+			asTaken[profession][viking['taken']] += 1
+	parts = []
+	for profession, count in counts.most_common():
+		extra = ', '.join(str(number) + ' as ' + name + ' for the day' for name, number in asTaken[profession].most_common())
+		parts.append(profession + ' ' + str(count) + ((' (' + extra + ')') if extra else ''))
+	return(', '.join(parts))
+
+
+def writeDayQuests(dayQuests):
+	"""
+	Writes the quests each village picked on a game day, with who went by profession
+
+	@param dayQuests The day's quests
+	"""
+	if not dayQuests:
+		print('- **Quests picked:** none')
+		return
+	byVillage = collections.defaultdict(list)
+	for quest in dayQuests:
+		byVillage[quest['village']].append(quest)
+	for village, picked in byVillage.items():
+		print('- **Quests picked, the village at ' + village + ':** ' + '; '.join(quest['label'] + ' at ' + quest['entry'].gameTime().split(' ')[-1] + ' - ' + questGoers(quest) + ' (line ' + str(quest['entry'].lineNumber) + ')' for quest in picked))
+
+
 def readOrderDays(entries):
 	"""
 	Reads each city's work orders over each game day (see CityOrderLog.CheckDay in the mod)
@@ -600,16 +687,17 @@ def writeHeader(path, header, entries, ended, workdays, foodDays):
 	print()
 
 
-def writeProfessions(workdays, partialDay, orderDays, watchDays):
+def writeProfessions(workdays, partialDay, orderDays, watchDays, quests):
 	"""
 	Writes an overview of each profession across every game day - a row per day with its workdays, time at work, jobs,
-	what it made, what says it sat idle and what says it fell behind, then the whole run's jobs, output, kills and the
-	workdays it sat idle
+	what it made, the quests its vikings went on, what says it sat idle and what says it fell behind, then the whole
+	run's jobs, output, kills, quests and the workdays it sat idle
 
 	@param workdays The workdays
 	@param partialDay The run's first game day when it started partway through, or None
 	@param orderDays The order days by game day
 	@param watchDays The watch days by game day
+	@param quests The quests picked by game day
 	"""
 	print('## Professions')
 	print()
@@ -635,8 +723,8 @@ def writeProfessions(workdays, partialDay, orderDays, watchDays):
 		print()
 		print('In short: ' + workSummary(found) + ', over game days ' + str(days[0]) + ' to ' + str(days[-1]) + ' - ' + (' - '.join(verdict) if verdict else 'nothing says it sat idle or fell behind'))
 		print()
-		print('day | workdays | vikings | minutes at work | no work | jobs at work | finished | made or brought in | idle | behind')
-		print('--- | --- | --- | --- | --- | --- | --- | --- | --- | ---')
+		print('day | workdays | vikings | minutes at work | no work | jobs at work | finished | made or brought in | quests picked | idle | behind')
+		print('--- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---')
 		for day in days:
 			onDay = [workday for workday in found if workday['day'] == day]
 			totals = sumParts(onDay)
@@ -645,7 +733,8 @@ def writeProfessions(workdays, partialDay, orderDays, watchDays):
 			share = ((str(round(100 * noWork / work)) + '%') if work > 0 else '-')
 			dayIdle = idle(profession, onDay, partialDay)
 			dayBehind = behind(profession, [day], orderDays, watchDays)
-			row = (str(day), str(len(onDay)), str(len(set(workday['viking'] for workday in onDay))), amount(work / len(onDay)), share, listText(totals.get('at work', collections.Counter()), cellListed), listText(totals.get('finished', collections.Counter()), cellListed), madeText(totals), ('; '.join(dayIdle) if dayIdle else '-'), ('; '.join(dayBehind) if dayBehind else '-'))
+			dayQuests = questsOf(quests.get(day, []), profession)
+			row = (str(day), str(len(onDay)), str(len(set(workday['viking'] for workday in onDay))), amount(work / len(onDay)), share, listText(totals.get('at work', collections.Counter()), cellListed), listText(totals.get('finished', collections.Counter()), cellListed), madeText(totals), (listText(dayQuests, cellListed) if dayQuests else '-'), ('; '.join(dayIdle) if dayIdle else '-'), ('; '.join(dayBehind) if dayBehind else '-'))
 			print(' | '.join(cell(text) for text in row))
 		print()
 		totals = sumParts(found)
@@ -660,6 +749,9 @@ def writeProfessions(workdays, partialDay, orderDays, watchDays):
 			print('- **Made or brought in:** nothing')
 		if totals.get('restocked'):
 			print('- **Took from home for itself:** ' + listText(totals['restocked'], listListed))
+		runQuests = questsOf([quest for picked in quests.values() for quest in picked], profession)
+		if runQuests:
+			print('- **Quests picked:** ' + listText(runQuests, listListed))
 		print('- **Other time:** ' + listText(totals.get('other time', collections.Counter()), listListed))
 		shifts = collections.Counter(workday['shift'] for workday in found if workday['shift'])
 		if shifts:
@@ -706,11 +798,11 @@ def writeDayGold(goldDays):
 		print('- **Gold, ' + label + ':** in ' + coinsIn + ', out ' + coinsOut + ', net ' + net + ' (line ' + str(entry.lineNumber) + '). As the next day began: ' + count + ((' - ' + flows) if flows else ''))
 
 
-def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays):
+def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays, quests):
 	"""
 	Writes an overview of each game day as a whole - whether each village fed itself, each city's coins, work orders
-	and watch, the workdays that started on it by profession, the deaths and newcomers, the warnings, how the game ran,
-	what each village's resources did and what the totals grew by
+	and watch, the quests picked, the workdays that started on it by profession, the deaths and newcomers, the
+	warnings, how the game ran, what each village's resources did and what the totals grew by
 
 	@param entries The entries
 	@param workdays The workdays
@@ -719,6 +811,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 	@param goldDays The gold days by game day
 	@param orderDays The order days by game day
 	@param watchDays The watch days by game day
+	@param quests The quests picked by game day
 	"""
 	print('## Days')
 	print()
@@ -783,6 +876,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 		writeDayGold(dayGold)
 		writeDayOrders(dayOrders)
 		writeDayWatch(dayWatch)
+		writeDayQuests(quests.get(day, []))
 		for label, nextWhen, own, falling, rising in resourceChanges(villages, day):
 			print('- **Resources, ' + label + ':** ' + overview.signed(own) + ' on its own to the count on ' + nextWhen + ' - fell most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in falling) if falling else 'nothing') + '; rose most: ' + (', '.join(name + ' ' + overview.signed(change) for name, change in rising) if rising else 'nothing'))
 		print('- **Deaths:** ' + (', '.join(match.group(1) + ' (' + (match.group(2) if match.group(2) is not None else 'no hit noted') + ', line ' + str(entry.lineNumber) + ')' for entry, match in deaths) if deaths else 'none'))
@@ -843,12 +937,13 @@ def main():
 	goldDays = readGoldDays(entries)
 	orderDays = readOrderDays(entries)
 	watchDays = readWatchDays(entries)
+	quests = readQuests(entries, workdays)
 	bounds = dayBounds(entries)
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
-	writeProfessions(workdays, partialDay, orderDays, watchDays)
-	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays)
+	writeProfessions(workdays, partialDay, orderDays, watchDays, quests)
+	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays, quests)
 
 
 if __name__ == '__main__':
