@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -382,18 +383,67 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a merchant from a biome easier than the Plains coming to a city trades what its own biome's
-		/// merchants do, with none of the city's extra Plains food
+		/// merchants do, with none of the city's extra Plains food, only buying the city's foods it doesn't trade
 		/// </summary>
 		[Fact]
 		public void EasierCityMerchantsTradeTheirOwnBiome()
 		{
 			List<TraderStock.Line> city = TraderStock.CityLinesFor(TraderStock.Meadows, false);
 			List<TraderStock.Line> village = TraderStock.LinesFor(TraderStock.Meadows, false);
-			Assert.Equal(village.ConvertAll((TraderStock.Line line) => line.Prefab), city.ConvertAll((TraderStock.Line line) => line.Prefab));
+			Assert.Equal(village.ConvertAll((TraderStock.Line line) => line.Prefab), city.GetRange(0, village.Count).ConvertAll((TraderStock.Line line) => line.Prefab));
+			foreach (TraderStock.Line added in city.GetRange(village.Count, city.Count - village.Count))
+			{
+				Assert.Contains(added.Prefab, TraderStock.CityFoodBought);
+				Assert.True(added.BuyOnly);
+			}
 			TraderStock.Line raspberries = city.Find((TraderStock.Line line) => line.Prefab == "Raspberry");
 			Assert.False(raspberries.BuyOnly);
-			Assert.Null(city.Find((TraderStock.Line line) => line.Prefab == "Bread"));
+			Assert.Equal(0, TraderStock.StartCount(city.Find((TraderStock.Line line) => line.Prefab == "Bread"), 10));
 			Assert.False(TraderStock.CityLinesFor(TraderStock.Mountains, false).Find((TraderStock.Line line) => line.Prefab == "Silver").BuyOnly);
+			Assert.False(TraderStock.CityLinesFor(TraderStock.Mountains, false).Find((TraderStock.Line line) => line.Prefab == "OnionSoup").BuyOnly);
+		}
+
+		/// <summary>
+		/// Checks that a merchant of every biome coming to a city buys each of the city's foods, in the set and at the
+		/// price of the merchant that sells it
+		/// </summary>
+		[Fact]
+		public void EveryCityMerchantBuysTheCitysFood()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				List<TraderStock.Line> city = TraderStock.CityLinesFor(biome, false);
+				foreach (string food in TraderStock.CityFoodBought)
+				{
+					Assert.Single(city.FindAll((TraderStock.Line line) => line.Prefab == food));
+				}
+			}
+			TraderStock.Line barley = TraderStock.CityLinesFor(TraderStock.Meadows, false).Find((TraderStock.Line line) => line.Prefab == "Barley");
+			Assert.Equal(Find(TraderStock.Plains, "Barley").Count, barley.Count);
+			Assert.Equal(Find(TraderStock.Plains, "Barley").Price, barley.Price);
+			Assert.Equal(30f, TraderStock.CityLinesFor(TraderStock.Plains, false).Find((TraderStock.Line line) => line.Prefab == "LoxPie").Price);
+		}
+
+		/// <summary>
+		/// Checks that the city's food covers the meals it makes and what they're made from, but not the Dvergr foods, and
+		/// has a line for each
+		/// </summary>
+		[Fact]
+		public void CityFoodCoversTheMeals()
+		{
+			foreach (string meal in CityFood.PCDiet.Concat(CityFood.NPCMeals).Concat(new[] { "Barley", "Onion" }))
+			{
+				Assert.Contains(meal, TraderStock.CityFoodBought);
+			}
+			foreach (string dvergr in CityFood.DvergrFoods)
+			{
+				Assert.DoesNotContain(dvergr, TraderStock.CityFoodBought);
+			}
+			foreach (string food in TraderStock.CityFoodBought)
+			{
+				Assert.NotNull(TraderStock.CityFoodLine(food));
+			}
+			Assert.Null(TraderStock.CityFoodLine("Wood"));
 		}
 	}
 }

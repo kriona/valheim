@@ -42,6 +42,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the meals the city makes, barley and onions count as food the city sells, and nothing else
+		/// </summary>
+		[Fact]
+		public void KnowsTheFoodItSells()
+		{
+			Assert.True(CityTraderDeal.FoodStock("OnionSoup"));
+			Assert.True(CityTraderDeal.FoodStock("Bread"));
+			Assert.False(CityTraderDeal.FoodStock("MeatPlatter"));
+			Assert.True(CityTraderDeal.FoodStock("Barley"));
+			Assert.True(CityTraderDeal.FoodStock("Onion"));
+			Assert.False(CityTraderDeal.FoodStock("Wood"));
+			Assert.False(CityTraderDeal.FoodStock("Flax"));
+		}
+
+		/// <summary>
+		/// Checks that food past half its chests, or past the fields' reserve when that's more, is sold in whole sets
+		/// </summary>
+		[Fact]
+		public void SellsFoodPastHalfItsChests()
+		{
+			Assert.Equal(0, CityTraderDeal.FoodSale(240, 480, 0, false, 1));
+			Assert.Equal(60, CityTraderDeal.FoodSale(300, 480, 0, false, 1));
+			Assert.Equal(60, CityTraderDeal.FoodSale(305, 480, 200, false, 10));
+			Assert.Equal(10, CityTraderDeal.FoodSale(300, 480, 290, false, 1));
+		}
+
+		/// <summary>
+		/// Checks that no food is sold while the city is low on food, or when no chest keeps it by name
+		/// </summary>
+		[Fact]
+		public void KeepsFoodWhileLowOrUnkept()
+		{
+			Assert.Equal(0, CityTraderDeal.FoodSale(480, 480, 0, true, 1));
+			Assert.Equal(0, CityTraderDeal.FoodSale(100, 0, 0, false, 1));
+		}
+
+		/// <summary>
 		/// Checks rounding down to whole sets
 		/// </summary>
 		[Fact]

@@ -243,12 +243,13 @@ The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jo
 1. **While food is low:** Bread, Cooked Lox Meat and Onion Soup, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (the Buy order, see [CITYPLANNER.md](CITYPLANNER.md#work-orders)), spending the 500 coins kept back for food
 2. **Any time, with coins past 500:** anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full
 
+- While food is enough, the Merchant sells the trader its onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`FoodSale`, `Cities\CityTraderDeal.cs`)
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`Trade\TraderStock.cs`)
 - A city never goes on a trade-for-food quest. The step that picks one is for villages only (`VillageQuests.cs:1232`)
 
 ### The Dvergr Envoy
 
-- The envoy buys the city's meals and barley past half of what their chests can hold, or past what the fields hold back to plant with when that's more, but none of them while food is low or very low (`Excess`, `Cities\CityEnvoyTrade.cs:133-145`)
+- The envoy buys the same food as a Wandering Trader, by the same rule: the city's onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more, but none of them while food is low or very low (`CityTraderDeal.FoodSale`, called from `CityEnvoyTrade.Excess`)
 - The city buys 10 each of three Dvergr foods with any coins, the 500 kept back included
 
 ## Taking Up a Profession for the Day

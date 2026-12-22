@@ -2,7 +2,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
-	/// what its treasury keeps (see CityTreasury.ToSell) and its excess (see CityExcess.Excess), in whole sets
+	/// what its treasury keeps (see CityTreasury.ToSell), its excess (see CityExcess.Excess) and the food past half its
+	/// chests while it has food enough (see FoodSale), in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{
@@ -29,6 +30,37 @@ namespace VikingVillages
 		internal static int ExcessSale(string prefab, int held, int maxStack, int set)
 		{
 			return(WholeSets(CityExcess.Excess(prefab, held, maxStack), set));
+		}
+
+		/// <summary>
+		/// Checks whether an item is food the city sells only while it has food enough - its meals, and the barley and
+		/// onions they're made from (see TraderStock.CityFoodBought)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool FoodStock(string prefab)
+		{
+			return(System.Array.IndexOf(TraderStock.CityFoodBought, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Works out how many of its meals, barley or onions the city sells (see FoodStock) - none while it's low on food,
+		/// and otherwise what its chests hold past half of what the chests that keep it by name keep, or past what its
+		/// fields hold back to plant with when that's more, in whole sets. It sells none of what no chest keeps by name
+		/// </summary>
+		/// <param name="held">How many the city's chests hold</param>
+		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
+		/// <param name="reserve">How many its fields hold back to plant with (see VillageLife.FieldHeld)</param>
+		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
+		/// <param name="set">How many make a set</param>
+		/// <returns>How many</returns>
+		internal static int FoodSale(int held, int capacity, int reserve, bool foodLow, int set)
+		{
+			if (foodLow || capacity <= 0)
+			{
+				return(0);
+			}
+			return(WholeSets(held - System.Math.Max(reserve, (int)(capacity * CityBuying.FillShare)), set));
 		}
 
 		/// <summary>

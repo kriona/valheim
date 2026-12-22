@@ -158,28 +158,48 @@ namespace VikingVillages
 			}
 			foreach (Container chest in chests)
 			{
-				Inventory store = chest.GetInventory();
-				foreach (ItemDrop.ItemData item in store.GetAllItems())
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					if (item.m_dropPrefab != null && !VikingItems.IsCarried(item))
 					{
 						QuestSim.Add(held, item.m_dropPrefab.name, item.m_stack);
 					}
 				}
+			}
+			foreach (KeyValuePair<string, int> keeps in KeptCapacity(chests, wares))
+			{
+				capacity[keeps.Key] = keeps.Value;
+			}
+		}
+
+		/// <summary>
+		/// Counts how many of each of some items the chests that keep it by name keep at most - leaving out overflow and
+		/// chests it only passes through
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="items">The items' prefab names</param>
+		/// <returns>How many of each the chests keep at most, by prefab, leaving out those no chest keeps</returns>
+		private static Dictionary<string, int> KeptCapacity(List<Container> chests, HashSet<string> items)
+		{
+			Dictionary<string, int> capacity = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
 				if (keeps == null)
 				{
 					continue;
 				}
+				Inventory store = chest.GetInventory();
 				foreach (CityChests.Kept kept in keeps)
 				{
-					if (kept.Item == null || kept.Overflow || kept.Passing || !wares.Contains(kept.Item))
+					if (kept.Item == null || kept.Overflow || kept.Passing || !items.Contains(kept.Item))
 					{
 						continue;
 					}
 					QuestSim.Add(capacity, kept.Item, CityChests.Limit(keeps, kept, store.m_width * store.m_height, StackOf(kept.Item)));
 				}
 			}
+			return(capacity);
 		}
 
 		/// <summary>

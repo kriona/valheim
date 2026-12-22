@@ -41,10 +41,28 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, true, 0));
 			Assert.Equal(0, CityEnvoyTrade.Excess("Bread", 150, 240, 10, true, 0));
-			Assert.Equal(0, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, true, 0));
-			Assert.Equal(300, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 500, 400, 50, false, 0));
+			Assert.Equal(0, CityEnvoyTrade.Excess("Barley", 500, 400, 50, true, 0));
+			Assert.Equal(300, CityEnvoyTrade.Excess("Barley", 500, 400, 50, false, 0));
 			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, true, 0));
 			Assert.Equal(30, CityEnvoyTrade.Excess("MeadHealthMedium", 150, 240, 10, true, 0));
+		}
+
+		/// <summary>
+		/// Checks that the Dvergr buy the same food as a wandering trader in a city, at its prices, and that the city
+		/// sells it to them by the same rule
+		/// </summary>
+		[Fact]
+		public void BuysTheTradersFood()
+		{
+			foreach (string food in TraderStock.CityFoodBought)
+			{
+				CityEnvoyTrade.Ware ware = System.Array.Find(CityEnvoyTrade.Bought, (CityEnvoyTrade.Ware bought) => bought.Prefab == food);
+				Assert.Equal(food, ware.Prefab);
+				Assert.Equal((int)TraderStock.CityFoodLine(food).Price, ware.Price);
+				Assert.Equal(CityTraderDeal.FoodSale(300, 480, 100, false, 1), CityEnvoyTrade.Excess(food, 300, 480, 50, false, 100));
+				Assert.Equal(0, CityEnvoyTrade.Excess(food, 300, 480, 50, true, 100));
+			}
+			Assert.Equal(0, CityEnvoyTrade.Excess("Onion", 100, 0, 50, false, 0));
 		}
 
 		/// <summary>
@@ -54,8 +72,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsTheFieldsReserve()
 		{
-			Assert.Equal(56, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 1500, 2000, 100, false, 1444));
-			Assert.Equal(0, CityEnvoyTrade.Excess(CityEnvoyTrade.BarleyPrefab, 1400, 2000, 100, false, 1444));
+			Assert.Equal(56, CityEnvoyTrade.Excess("Barley", 1500, 2000, 100, false, 1444));
+			Assert.Equal(0, CityEnvoyTrade.Excess("Barley", 1400, 2000, 100, false, 1444));
 			Assert.Equal(500, CityEnvoyTrade.Excess("Flax", 1500, 2000, 100, false, 100));
 		}
 

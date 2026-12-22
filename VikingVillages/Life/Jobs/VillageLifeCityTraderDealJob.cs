@@ -46,18 +46,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the city sells the trader - its treasure but what its treasury keeps, and its excess, in whole sets
-		/// (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways)
+		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its excess, and its meals,
+		/// barley and onions past half their chests while it has food enough, in whole sets (see CityTraderDeal) - never
+		/// gear, a circlet or belt, or coins (see KeepsAlways)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
 		/// <param name="earned">Set to the coins it all brings in</param>
 		/// <returns>How many of each it sells, by prefab</returns>
-		private static List<KeyValuePair<string, int>> CitySales(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, out int earned)
+		private List<KeyValuePair<string, int>> CitySales(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, out int earned)
 		{
 			List<KeyValuePair<string, int>> sales = new List<KeyValuePair<string, int>>();
 			earned = 0;
-			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
+			Dictionary<string, int> held = HeldWares(chests, wares);
+			HashSet<string> foods = new HashSet<string>();
+			foreach (string prefab in held.Keys)
+			{
+				if (CityTraderDeal.FoodStock(prefab))
+				{
+					foods.Add(prefab);
+				}
+			}
+			Dictionary<string, int> capacity = ((foods.Count > 0) ? KeptCapacity(chests, foods) : null);
+			bool foodLow = (foods.Count > 0 && CityFood.Of(village) != CityFood.Level.Enough);
+			foreach (KeyValuePair<string, int> pair in held)
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
 				int count;
@@ -68,6 +80,10 @@ namespace VikingVillages
 				else if (KeepsAlways(ware))
 				{
 					continue;
+				}
+				else if (foods.Contains(pair.Key))
+				{
+					count = CityTraderDeal.FoodSale(pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), FieldHeld(village, pair.Key), foodLow, ware.Set);
 				}
 				else
 				{

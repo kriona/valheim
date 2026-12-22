@@ -423,6 +423,8 @@ What easier biomes' traders sell, like the Meadows' raspberries, the Black Fores
 
 A trader who comes to a city through its portal hub from an easier biome trades what that biome's traders do, with its maps, as if the city were a village of their biome (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md).
 
+Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).
+
 ## The City's Merchant
 
 A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:
@@ -444,7 +446,7 @@ A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the 
 
 A [Dvergr envoy](EVENTS.md#in-a-city-2) visiting a city trades with its Merchant once a visit, as soon as the Merchant is standing in their shop with one of the two mages keeping with them within 6 meters (see [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md). The deal is settled through the city's chests - what the Dvergr buy is taken out of them, what the city buys is put in the chests that keep it, and the coins go in and out of the Shop's coin chests - while the mage and the Merchant talk it over (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md), and once they have, the two shake hands on it (see [Shake Hands](JOBS.md#shake-hands) in JOBS.md).
 
-The Dvergr bring 500-1000 coins, a round number of tens picked each visit, and buy what the city has in excess, in this order, as far as those coins go - the wood, stone, feathers and resin past half their chest and the tar past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and of everything else what the chests hold past half of what the chests keeping it by name keep, or past what the fields hold back to plant with when that's more (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md). While the city is low on food, they buy none of its meals or barley:
+The Dvergr bring 500-1000 coins, a round number of tens picked each visit, and buy what the city has in excess, in this order, as far as those coins go - the wood, stone, feathers and resin past half their chest and the tar past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and of everything else what the chests hold past half of what the chests keeping it by name keep, or past what the fields hold back to plant with when that's more (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md). They buy the same food a wandering trader in a city does, at the same prices (see [In a City](#in-a-city)), by the rule the Merchant sells it to a trader with: none of it while the city is low on food, and none that no chest keeps by name:
 
 | Item | Price for one |
 | --- | --- |
@@ -458,8 +460,9 @@ The Dvergr bring 500-1000 coins, a round number of tens picked each visit, and b
 | Cooked Lox Meat | 20 |
 | Lox Meat Pie | 30 |
 | Barley | 6 |
-| Flax | 6 |
+| Onions | 6 |
 | Bread | 25 |
+| Flax | 6 |
 | Medium Healing Mead | 25 |
 | Medium Stamina Mead | 25 |
 | Tar | 3 |

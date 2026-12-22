@@ -335,7 +335,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
 		/// city's portal hub, what its own biome's merchants trade, and otherwise a Plains merchant's lines, with twice the
-		/// CityFood
+		/// CityFood - and either way buying the city's foods it doesn't trade (see AddCityFoodBought)
 		/// </summary>
 		/// <param name="biome">The wares' biome - the merchant's own for one easier than the Plains, and otherwise the
 		/// city's</param>
@@ -343,14 +343,10 @@ namespace VikingVillages
 		/// <returns>The lines</returns>
 		internal static List<Line> CityLinesFor(int biome, bool zombies)
 		{
-			if (biome < Plains)
-			{
-				return(LinesFor(Mathf.Max(Meadows, biome), zombies));
-			}
-			List<Line> lines = LinesFor(Plains, zombies);
+			List<Line> lines = ((biome < Plains) ? LinesFor(Mathf.Max(Meadows, biome), zombies) : LinesFor(Plains, zombies));
 			foreach (Line line in lines)
 			{
-				if (System.Array.IndexOf(CityFood, line.Prefab) >= 0)
+				if (biome >= Plains && System.Array.IndexOf(CityFood, line.Prefab) >= 0)
 				{
 					if (line.BuyOnly || (line.Stacks <= 0 && line.Count <= 0))
 					{
@@ -368,7 +364,80 @@ namespace VikingVillages
 					line.BuyOnly = false;
 				}
 			}
+			AddCityFoodBought(lines);
 			return(lines);
+		}
+
+		/// <summary>
+		/// The city's food, which every merchant coming to a city and the Dvergr envoy buy, so the city can sell what it
+		/// has spare to any of them (see CityTraderDeal.FoodSale) - the meals it makes, and the barley and onions they're
+		/// made from, in the order the envoy buys them. The Dvergr foods aren't on it, since the city buys them from the
+		/// envoy only up to well under half of what their chests keep
+		/// </summary>
+		internal static readonly string[] CityFoodBought = { "OnionSoup", "CookedLoxMeat", "LoxPie", "Barley", "Onion", "Bread" };
+
+		/// <summary>
+		/// The city's foods no merchant sells, and what one costs
+		/// </summary>
+		private static readonly Line[] UnsoldCityFood = { Buys("LoxPie", 30f) };
+
+		/// <summary>
+		/// Finds the line one of the city's foods is bought by (see CityFoodBought) - the easiest biome's merchant's that
+		/// sells it, or UnsoldCityFood's when none does
+		/// </summary>
+		/// <param name="food">The food's prefab</param>
+		/// <returns>The line, or null for what isn't one of the city's foods</returns>
+		internal static Line CityFoodLine(string food)
+		{
+			if (System.Array.IndexOf(CityFoodBought, food) < 0)
+			{
+				return(null);
+			}
+			Line sold = SoldLine(food);
+			return((sold != null) ? sold : System.Array.Find(UnsoldCityFood, (Line unsold) => unsold.Prefab == food));
+		}
+
+		/// <summary>
+		/// Adds to a city merchant's lines each of CityFoodBought it doesn't trade, for it only to buy (see CityFoodLine)
+		/// </summary>
+		/// <param name="lines">The merchant's lines, added to</param>
+		private static void AddCityFoodBought(List<Line> lines)
+		{
+			HashSet<string> traded = new HashSet<string>();
+			foreach (Line line in lines)
+			{
+				traded.Add(line.Prefab);
+			}
+			foreach (string food in CityFoodBought)
+			{
+				Line sold = CityFoodLine(food);
+				if (sold == null || !traded.Add(food))
+				{
+					continue;
+				}
+				Line bought = sold.Copy();
+				bought.BuyOnly = true;
+				lines.Add(bought);
+			}
+		}
+
+		/// <summary>
+		/// Finds the line of the easiest biome's merchant that sells an item, leaving out what's only traded while Zombie
+		/// Apocalypse runs
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>The line, or null when no merchant sells it</returns>
+		private static Line SoldLine(string prefab)
+		{
+			for (int biome = Meadows; biome <= DeepNorth; biome++)
+			{
+				Line line = OwnLinesFor(biome, false).Find((Line found) => found.Prefab == prefab && !found.BuyOnly);
+				if (line != null)
+				{
+					return(line);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>
