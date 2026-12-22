@@ -171,7 +171,7 @@ namespace VikingVillages
 				return(false);
 			}
 			ZDO holder = VillageBeds.Holder(zdo, village);
-			return(holder == null || CityProfessions.Of(holder) != CityProfessions.Profession.Tavernkeeper);
+			return(holder == null || CityProfessions.OwnOf(holder) != CityProfessions.Profession.Tavernkeeper);
 		}
 
 		/// <summary>

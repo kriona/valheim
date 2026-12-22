@@ -66,7 +66,7 @@ namespace VikingVillages
 		public bool IsCityMerchant()
 		{
 			ZDO zdo = ((nview != null && nview.IsValid()) ? nview.GetZDO() : null);
-			return(CityFolk.IsTownsfolk(zdo) && CityProfessions.Of(zdo) == CityProfessions.Profession.Merchant);
+			return(CityFolk.IsTownsfolk(zdo) && CityProfessions.OwnOf(zdo) == CityProfessions.Profession.Merchant);
 		}
 
 		/// <summary>

@@ -162,7 +162,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bool matches = (byName ? NameMatches(VikingNames.Get(character), wanted) : CityProfessions.Of(character.m_nview.GetZDO()) == profession);
+				bool matches = (byName ? NameMatches(VikingNames.Get(character), wanted) : CityProfessions.OwnOf(character.m_nview.GetZDO()) == profession);
 				if (matches)
 				{
 					found.Add(character);

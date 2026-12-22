@@ -95,6 +95,7 @@ namespace VikingVillages
 			CityHub.Forget();
 			CityGates.Forget();
 			CityWatch.Forget();
+			CityStandIns.Forget();
 			LadderLinks.RemoveAll();
 			SeamLinks.RemoveAll();
 			JumpLinks.RemoveAll();

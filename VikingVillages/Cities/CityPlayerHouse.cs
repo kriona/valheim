@@ -475,7 +475,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsJarlOf(Village village, ZDO zdo)
 		{
-			return(village != null && village.IsCity() && zdo != null && CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl);
+			return(village != null && village.IsCity() && zdo != null && CityProfessions.OwnOf(zdo) == CityProfessions.Profession.Jarl);
 		}
 
 		/// <summary>

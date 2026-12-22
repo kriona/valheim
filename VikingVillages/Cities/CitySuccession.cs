@@ -181,7 +181,7 @@ namespace VikingVillages
 		/// <param name="dead">The dead viking's ZDO</param>
 		public static void OnDeath(Village village, ZDO dead)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(dead);
+			CityProfessions.Profession profession = CityProfessions.OwnOf(dead);
 			if (profession == CityProfessions.Profession.None)
 			{
 				return;
@@ -194,7 +194,7 @@ namespace VikingVillages
 				spouse.Set(EngagedKey, false);
 				spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + VikingNames.Get(dead)).Trim('\n'));
 			}
-			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.Of(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) });
+			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) });
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
 			VillagePaths.House? house = CityHomes.For(village, dead);
 			if (profession == CityProfessions.Profession.Jarl && spouse == null && WatchSucceeds(village, living, members, house, pick))
@@ -205,8 +205,9 @@ namespace VikingVillages
 			if (heir >= 0)
 			{
 				ZDO taker = living[heir];
-				CityProfessions.Profession was = CityProfessions.Of(taker);
+				CityProfessions.Profession was = CityProfessions.OwnOf(taker);
 				taker.Set(CityProfessions.ProfessionKey, (int)profession);
+				CityStandIns.Clear(taker);
 				if (profession == CityProfessions.Profession.Jarl)
 				{
 					taker.Set(CityFolk.JarlKey, true);
@@ -223,9 +224,9 @@ namespace VikingVillages
 				return;
 			}
 			// A married profession's spouse died - the widow or widower marries a candidate who moves in with them
-			if (spouse != null && CityMarriage.IsMarried(CityProfessions.Of(spouse)))
+			if (spouse != null && CityMarriage.IsMarried(CityProfessions.OwnOf(spouse)))
 			{
-				int match = PickMatch(CityProfessions.Of(spouse), members, pick);
+				int match = PickMatch(CityProfessions.OwnOf(spouse), members, pick);
 				if (match < 0)
 				{
 					return;
@@ -263,10 +264,13 @@ namespace VikingVillages
 			ZDO betrothed = living[couple.Betrothed];
 			jarl.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Jarl);
 			jarl.Set(CityFolk.JarlKey, true);
+			CityStandIns.Clear(jarl);
+			CityStandIns.Clear(betrothed);
 			if (couple.Adventurer >= 0)
 			{
 				ZDO adventurer = living[couple.Adventurer];
 				adventurer.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Watch);
+				CityStandIns.Clear(adventurer);
 				adventurer.Set(CityProfessions.ShiftKey, betrothed.GetInt(CityProfessions.ShiftKey));
 				Plugin.Log.LogInfo("City: " + TestLog.Name(adventurer) + ", an Adventurer, joins the Watch in " + TestLog.Name(betrothed) + "'s place");
 			}

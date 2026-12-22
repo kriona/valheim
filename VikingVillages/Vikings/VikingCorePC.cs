@@ -151,7 +151,7 @@ namespace Kriona.Vikings
 			}
 			// The harder its biome, the likelier it has bought Haldor's wider and deeper pockets, a row more each
 			// A city's PC viking comes with its profession's gear (see CityGear)
-			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
 			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
 			// A PC viking has kept its armor and weapon in repair, all of it from its own biome, and one coming to a
 			// village where no viking has a ranged weapon has one
@@ -262,7 +262,7 @@ namespace Kriona.Vikings
 		/// <param name="keeps">Set to true to keep it</param>
 		partial void KeepsWorn(ItemDrop.ItemData.ItemType type, ItemDrop.ItemData worn, ref bool keeps)
 		{
-			if (type == ItemDrop.ItemData.ItemType.Shoulder && nview != null && nview.IsValid() && CityGear.KeepsCape(CityProfessions.Of(nview.GetZDO()), worn))
+			if (type == ItemDrop.ItemData.ItemType.Shoulder && nview != null && nview.IsValid() && CityGear.KeepsCape(CityProfessions.OwnOf(nview.GetZDO()), worn))
 			{
 				keeps = true;
 			}
@@ -296,7 +296,7 @@ namespace Kriona.Vikings
 			{
 				keeps = true;
 			}
-			else if (CityGear.Chops(item) && nview != null && nview.IsValid() && CityGear.KeepsAxe(CityProfessions.Of(nview.GetZDO())))
+			else if (CityGear.Chops(item) && nview != null && nview.IsValid() && CityGear.KeepsAxe(CityProfessions.OwnOf(nview.GetZDO())))
 			{
 				keeps = true;
 			}
@@ -310,7 +310,7 @@ namespace Kriona.Vikings
 		partial void WantsCirclet(ref bool wants)
 		{
 			ZDO zdo = ((nview != null && nview.IsValid()) ? nview.GetZDO() : null);
-			if (!CityGear.WantsCirclet(IsNPCViking(humanoid), CityProfessions.Of(zdo)))
+			if (!CityGear.WantsCirclet(IsNPCViking(humanoid), CityProfessions.OwnOf(zdo)))
 			{
 				wants = false;
 			}

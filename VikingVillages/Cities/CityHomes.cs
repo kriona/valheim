@@ -90,7 +90,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool WorksIn(ZDO viking, Place place)
 		{
-			return(WorksIn(CityProfessions.Of(viking), place.Design) && Utils.DistanceXZ(viking.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match);
+			return(WorksIn(CityProfessions.OwnOf(viking), place.Design) && Utils.DistanceXZ(viking.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match);
 		}
 
 		/// <summary>
@@ -253,7 +253,7 @@ namespace VikingVillages
 		/// <returns>The house, or null when the city has no building for it</returns>
 		internal static VillagePaths.House? For(Village village, ZDO zdo, List<ZDO> vikings = null)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = CityProfessions.OwnOf(zdo);
 			if (profession == CityProfessions.Profession.None)
 			{
 				return(null);

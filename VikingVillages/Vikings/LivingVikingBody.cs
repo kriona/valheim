@@ -656,7 +656,7 @@ namespace VikingVillages
 			bool npc = VikingCore.IsNPCViking(this);
 			if (CityFolk.IsJarl(zdo) || CityFolk.IsTownsfolk(zdo))
 			{
-				string mark = CityFolk.NameMark(CityFolk.IsJarl(zdo), CityFolk.IsTownsfolk(zdo), npc, (debug || !Stranger()), CityProfessions.Of(zdo));
+				string mark = CityFolk.NameMark(CityFolk.IsJarl(zdo), CityFolk.IsTownsfolk(zdo), npc, (debug || !Stranger()), CityProfessions.OwnOf(zdo));
 				if (mark.Length > 0)
 				{
 					name += " " + mark;
@@ -688,11 +688,13 @@ namespace VikingVillages
 				return(name);
 			}
 			string job = viking.DebugJob();
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = CityProfessions.OwnOf(zdo);
 			if (profession != CityProfessions.Profession.None && CitySchedule.Now(zdo, out CitySchedule.Activity activity))
 			{
 				string shift = ((profession == CityProfessions.Profession.Watch) ? ", " + CityProfessions.ShiftOf(zdo) + " shift" : "");
-				job = CityProfessions.Name(profession) + shift + " - " + activity + (string.IsNullOrEmpty(job) ? "" : "\n" + job);
+				CityProfessions.Profession standIn = CityStandIns.Of(zdo);
+				string standing = ((standIn != CityProfessions.Profession.None) ? ", standing in as " + CityProfessions.Name(standIn) : "");
+				job = CityProfessions.Name(profession) + shift + standing + " - " + activity + (string.IsNullOrEmpty(job) ? "" : "\n" + job);
 			}
 			return(string.IsNullOrEmpty(job) ? name : name + "\n<color=" + JobColor + ">" + job + "</color>");
 		}

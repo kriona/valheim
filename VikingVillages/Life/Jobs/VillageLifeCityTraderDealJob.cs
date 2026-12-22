@@ -34,7 +34,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to trade</returns>
 		private Job FindCityTraderDeal(IWares merchant, Dictionary<string, TraderTrade.Ware> wares, List<Container> chests)
 		{
-			if (!IsCityMerchant() || !CityShop(village, out VillagePaths.House shop))
+			if (!IsCityMerchant() || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.Merchant || !CityShop(village, out VillagePaths.House shop))
 			{
 				return(null);
 			}

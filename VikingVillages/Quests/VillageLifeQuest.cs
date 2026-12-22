@@ -1844,7 +1844,7 @@ namespace VikingVillages
 				}
 				ItemDrop.ItemData got = life.TakeTool(chest, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == tool);
 				// A Woodcutter keeps the axe as their own from then on (see CityGear.KeepsAxe)
-				if (got != null && !(CityGear.Chops(got) && CityGear.KeepsAxe(CityProfessions.Of(life.nview.GetZDO()))))
+				if (got != null && !(CityGear.Chops(got) && CityGear.KeepsAxe(CityProfessions.OwnOf(life.nview.GetZDO()))))
 				{
 					got.m_customData[VikingItems.CarryKey] = CarryQuest;
 					life.humanoid.GetInventory().Changed();

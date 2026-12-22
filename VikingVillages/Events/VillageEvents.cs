@@ -194,6 +194,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an event happens at a village today, by this client's rolls for it - still to start, or started
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="happening">The event</param>
+		/// <returns>True when it does</returns>
+		internal static bool Today(Village village, VillageEvent happening)
+		{
+			if (EnvMan.instance == null || !plans.TryGetValue(village.Farm, out Plan plan) || plan.Day != EnvMan.instance.GetDay())
+			{
+				return(false);
+			}
+			return(plan.Entries.Exists((Entry entry) => entry.Event == happening && entry.State != State.Missed));
+		}
+
+		/// <summary>
 		/// Checks whether a village can have an event now - it has living vikings loaded, and isn't being disbanded
 		/// </summary>
 		/// <param name="village">The village</param>

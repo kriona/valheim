@@ -320,6 +320,7 @@ namespace VikingVillages
 				VillageTravel.Arrive(village, vikings);
 				CheckCount(village, vikings);
 				TryRespawn(village, vikings);
+				CityStandIns.Update(village, vikings);
 			}
 			nextCheck = (soon ? Time.time : Time.time + (settingUp ? SetupInterval : CheckInterval));
 		}
@@ -1454,7 +1455,7 @@ namespace VikingVillages
 			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
 				bool npc = (CityFolk.KindFor(village, vikings, out bool jarl) == VikingCore.NPCPrefabHash);
-				side = CityMarriage.SpouseSide(CityProfessions.Of(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, npc);
+				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, npc);
 				if (!jarl && side != null && CityProfessions.ShortOf(npc, CityProfessions.TakenBy(npc, vikings, null), side))
 				{
 					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, side);
@@ -1468,7 +1469,7 @@ namespace VikingVillages
 			spouse.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(spouse);
 			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
-			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.Of(spouse)))
+			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse)))
 			{
 				CityMarriage.Marry(village, zdo, spouse);
 				TestLog.Count("City couples", "arrived together");

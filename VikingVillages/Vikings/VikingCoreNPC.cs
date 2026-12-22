@@ -59,7 +59,7 @@ namespace Kriona.Vikings
 			{
 				VikingGear.SetModel(rolled, model);
 			}
-			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
 			float unarmed = Random.Range(NPCVikings.FightSkillMin, NPCVikings.FightSkillMax);
 			float knives = Random.Range(NPCVikings.FightSkillMin, NPCVikings.FightSkillMax);
 			foreach (int skill in new List<int>(rolled.Skills.Keys))

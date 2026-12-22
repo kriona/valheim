@@ -3111,6 +3111,11 @@ namespace VikingVillages
 				job = new UnburdenJob(this);
 				job.Begin();
 			}
+			// Starting or stopping standing in for a dead Farmer, Chef or Baker, it leaves the work it was doing
+			if (!traveler && WorkProfessionChanged() && ai.m_targetCreature == null && !(job is CityRaidJob))
+			{
+				Interrupt("standing in");
+			}
 			// Put off to a later frame while this one's looks for work have run long
 			if (!traveler && Time.time >= nextWorkCheck && MayLookForWork("checking for work"))
 			{

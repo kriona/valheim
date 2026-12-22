@@ -208,7 +208,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the professions a city's vikings of a kind have, the Jarl left out
+		/// Lists the own professions a city's vikings of a kind have, the Jarl left out, so one standing in for another
+		/// counts as its own (see CityStandIns)
 		/// </summary>
 		/// <param name="npc">Whether it's the NPC vikings'</param>
 		/// <param name="vikings">The city's vikings' ZDOs</param>
@@ -219,7 +220,7 @@ namespace VikingVillages
 			List<Profession> taken = new List<Profession>();
 			foreach (ZDO other in vikings)
 			{
-				Profession theirs = Of(other);
+				Profession theirs = OwnOf(other);
 				if (other != except && theirs != Profession.Jarl && (other.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash) == npc)
 				{
 					taken.Add(theirs);
@@ -249,7 +250,7 @@ namespace VikingVillages
 					List<Shift> shifts = new List<Shift>();
 					foreach (ZDO other in vikings)
 					{
-						if (other != zdo && Of(other) == Profession.Watch)
+						if (other != zdo && OwnOf(other) == Profession.Watch)
 						{
 							shifts.Add(ShiftOf(other));
 						}
@@ -262,11 +263,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a viking's profession
+		/// Reads the profession a viking works at - the one it stands in for (see CityStandIns), or else its own. Its
+		/// schedule, chores, foods and quests go by this one, while its home, marriage, gear and place in the city go by
+		/// its own (see OwnOf)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>The profession, or None for a viking that isn't a city's</returns>
 		public static Profession Of(ZDO zdo)
+		{
+			Profession standIn = CityStandIns.Of(zdo);
+			return((standIn != Profession.None) ? standIn : OwnOf(zdo));
+		}
+
+		/// <summary>
+		/// Reads a viking's own profession, whatever it stands in for
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>The profession, or None for a viking that isn't a city's</returns>
+		public static Profession OwnOf(ZDO zdo)
 		{
 			return((zdo != null) ? (Profession)zdo.GetInt(ProfessionKey) : Profession.None);
 		}

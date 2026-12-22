@@ -125,9 +125,9 @@ namespace VikingVillages
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
-			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.Of(other) != CityProfessions.Profession.None);
-			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.Of(other), IsNPC(other), IsWed(other)));
-			int index = PickSpouse(CityProfessions.Of(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
+			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.OwnOf(other) != CityProfessions.Profession.None);
+			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.OwnOf(other), IsNPC(other), IsWed(other)));
+			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
 			if (index < 0)
 			{
 				return;
@@ -145,7 +145,7 @@ namespace VikingVillages
 		public static void Marry(Village village, ZDO zdo, ZDO spouse)
 		{
 			Bind(zdo, spouse);
-			bool married = IsMarried(CityProfessions.Of(zdo));
+			bool married = IsMarried(CityProfessions.OwnOf(zdo));
 			ZDO keeper = (married ? zdo : spouse);
 			ZDO mover = (married ? spouse : zdo);
 			VillagePaths.House? house = CityHomes.For(village, keeper);
@@ -153,7 +153,7 @@ namespace VikingVillages
 			{
 				village.Adopt(mover, house.Value);
 			}
-			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", " + CityProfessions.NameWithArticle(CityProfessions.Of(mover)) +", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house at " + Coords.Of(house.Value.Center) : ""));
+			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", " + CityProfessions.NameWithArticle(CityProfessions.OwnOf(mover)) +", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.OwnOf(keeper)) + (house.HasValue ? ", and moved into their house at " + Coords.Of(house.Value.Center) : ""));
 		}
 
 		/// <summary>

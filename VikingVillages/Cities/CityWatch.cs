@@ -421,7 +421,8 @@ namespace VikingVillages
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, matesZdos);
 			foreach (ZDO other in matesZdos)
 			{
-				if (CityProfessions.Of(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
+				// One standing in keeps its place among them, so the others' roles stay as they were given out
+				if (CityProfessions.OwnOf(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
 				{
 					mates.Ids.Add(other.m_uid);
 				}

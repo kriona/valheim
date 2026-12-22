@@ -450,6 +450,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The profession the city viking was last seen working at (see CityProfessions.Of), or null before it's looked at
+		/// </summary>
+		private CityProfessions.Profession? lastWorkProfession;
+
+		/// <summary>
+		/// Checks whether the profession a city viking works at has changed since it was last looked at - as it starts or
+		/// stops standing in (see CityStandIns) or takes up a dead viking's place (see CitySuccession)
+		/// </summary>
+		/// <returns>True when it has, never the first time it's looked at</returns>
+		private bool WorkProfessionChanged()
+		{
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid())
+			{
+				return(false);
+			}
+			CityProfessions.Profession now = CityProfessions.Of(nview.GetZDO());
+			bool changed = (lastWorkProfession.HasValue && lastWorkProfession.Value != now);
+			if (changed)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " goes from working as " + CityProfessions.Name(lastWorkProfession.Value) + " to " + CityProfessions.Name(now));
+			}
+			lastWorkProfession = now;
+			return(changed);
+		}
+
+		/// <summary>
 		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
 		/// or the one it works at today (see DayProfession), in its work time (see CityChores) - and only the fields
 		/// while it's working late (see CityLateWork.LateChore), none for a Farm Guard working late waiting for its Farmers

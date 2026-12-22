@@ -518,7 +518,7 @@ namespace VikingVillages
 					continue;
 				}
 				Hold(worker, view);
-				Plugin.Log.LogInfo("Beds: the bed at " + Coords.Of(bed.GetPosition()) + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.Of(worker) + " who does");
+				Plugin.Log.LogInfo("Beds: the bed at " + Coords.Of(bed.GetPosition()) + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.OwnOf(worker) + " who does");
 			}
 		}
 

@@ -1260,6 +1260,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
+		/// barley it's short of, a celebration's fireworks, or what keeping warm takes - whether or not it can spare the
+		/// vikings for it now
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <returns>True when it has</returns>
+		internal static bool AdventurersNeeded(Village village)
+		{
+			ResourceBook book = ResourceBookGame.Get();
+			if (book == null || !village.IsCity())
+			{
+				return(false);
+			}
+			VillageHoldings holdings = VillageLife.HoldingsOf(village);
+			if (TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
+			{
+				return(true);
+			}
+			KeyValuePair<string, int>? warmth = CityNeeds.Warmth(village, holdings);
+			return(warmth != null && TakesAdventurers(StepChoice(book, holdings, ResourcePlanner.Next(book, holdings, warmth.Value.Key, warmth.Value.Value))));
+		}
+
+		/// <summary>
+		/// Checks whether a city's quest goes with its Adventurers
+		/// </summary>
+		/// <param name="choice">The quest, or null</param>
+		/// <returns>True when it does</returns>
+		private static bool TakesAdventurers(Choice choice)
+		{
+			return(choice != null && CityQuests.Goes(choice.Kind, CityProfessions.Profession.Adventurer));
+		}
+
+		/// <summary>
 		/// Finds the first quest a village could go on now and spare the vikings for, passing over the rest (see Pick and
 		/// Spared)
 		/// </summary>
@@ -1676,7 +1709,7 @@ namespace VikingVillages
 			{
 				case QuestKind.BuyCirclet:
 					ZDO zdo = ((humanoid.m_nview != null) ? humanoid.m_nview.GetZDO() : null);
-					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), CityProfessions.Of(zdo)) && !HasOwn(humanoid, ResourceBook.Circlet));
+					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), CityProfessions.OwnOf(zdo)) && !HasOwn(humanoid, ResourceBook.Circlet));
 				case QuestKind.BuyBelt:
 					return(!HasOwn(humanoid, ResourceBook.Bought(kind)));
 				case QuestKind.BuyWiderPockets:

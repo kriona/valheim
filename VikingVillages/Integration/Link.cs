@@ -84,7 +84,7 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			return((int)CityProfessions.Of(zdo));
+			return((int)CityProfessions.OwnOf(zdo));
 		}
 
 		/// <summary>
