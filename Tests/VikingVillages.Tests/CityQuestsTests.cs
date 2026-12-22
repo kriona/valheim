@@ -60,7 +60,7 @@ namespace VikingVillages.Tests
 		public void CountsWhoGoesOnEachQuest()
 		{
 			Assert.Equal(1, CityQuests.Staffed(QuestKind.ChopTrees));
-			Assert.Equal(12, CityQuests.Staffed(QuestKind.Hunt));
+			Assert.Equal(17, CityQuests.Staffed(QuestKind.Hunt));
 			Assert.Equal(3, CityQuests.Staffed(QuestKind.Forage));
 			Assert.Equal(7, CityQuests.Staffed(QuestKind.MineSilver));
 		}

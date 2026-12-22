@@ -314,7 +314,7 @@ namespace VikingVillages
 					new[] { F("OnionSoup", BarracksPCs, 0, Slots, CityChests.BarracksSoupSlots), F("CookedLoxMeat", BarracksPCs, 0, 0, CityChests.BarracksLoxSlots) },
 					new[] { F("LoxPie", BarracksPCs, 0, 0, Slots) },
 					new[] { F("MeadStaminaMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots) },
-					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots) }
+					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("OnionSoup", BarracksPCs, 0, Slots + CityChests.BarracksSoupSlots, CityChests.BarracksMoreSoupSlots), F("CookedLoxMeat", BarracksPCs, 0, CityChests.BarracksLoxSlots, CityChests.BarracksMoreLoxSlots) }
 				}
 			},
 			{

@@ -197,13 +197,13 @@ What the design takes for granted unless you say otherwise:
 
 ## Population
 
-The city has 63 Vikings, as many as its professions take.
+The city has 68 Vikings, as many as its professions take.
 
 | Profession | Kind | How many | Home |
 | --- | --- | --- | --- |
 | Jarl | PC or NPC, 50% each | 1 | Jarl's house, married |
 | Watch | PC | 24, 6 to a shift | Barracks |
-| Hunter | PC | 12 | Barracks, or a spouse's house |
+| Hunter | PC | 17 | Barracks, or a spouse's house |
 | Adventurer | PC | 7 | Barracks last, else a tavern, or a spouse's house |
 | Woodcutter | PC | 1 | Barracks |
 | Farm Guard | PC | 2 | Barracks, or a spouse's house |
@@ -214,7 +214,7 @@ The city has 63 Vikings, as many as its professions take.
 | Tavernkeeper | NPC | 2 | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
-That's 47 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
+That's 52 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
 
 ## Homes and Beds
 
@@ -230,17 +230,17 @@ That's 47 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname
 
 ### How Many Barracks Beds
 
-At most, 35 PC Vikings sleep in the barracks at once:
+At most, 40 PC Vikings sleep in the barracks at once:
 
 | Hours | Asleep in the barracks |
 | --- | --- |
-| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 23 PC Vikings = 35 |
-| 23:30-0:00 | Day watch 6 + the other 23 = 29 |
-| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 23 = 35 |
+| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 28 PC Vikings = 40 |
+| 23:30-0:00 | Day watch 6 + the other 28 = 34 |
+| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 28 = 40 |
 | 9:30-15:30 | Night watch 6 |
 | 15:30-17:30 | Night watch 6 + Morning watch 6 = 12 |
 
-The other 23 are the Hunters, Adventurers, the Woodcutter, the Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, which always fits everyone.
+The other 28 are the Hunters, Adventurers, the Woodcutter, the Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds. With 4 or more PC Vikings married into houses, it fits everyone. With fewer, up to 4 Adventurers, who take its beds last, sleep in a tavern. Each NPC Viking married into a house frees a tavern bed for one, so the taverns still fit them.
 
 ### How Many Tavern Beds
 

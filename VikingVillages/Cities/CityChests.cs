@@ -216,12 +216,15 @@ namespace VikingVillages
 		/// <summary>
 		/// The slots of the barracks' food chests past its first chest of onion soup, its chest of lox meat pies and its
 		/// first chest of meads, holding 3 days of food and mead for its PC vikings between them (see CityStock) - the
-		/// onion soup and cooked lox meat sharing a chest, and each mead's slots in the last food chest
+		/// onion soup and cooked lox meat sharing a chest, and the rest of each mead, onion soup and cooked lox meat in
+		/// the last food chest
 		/// </summary>
 		internal const int BarracksSoupSlots = 8;
 		internal const int BarracksLoxSlots = 16;
 		internal const int BarracksMeadSlots = 12;
 		internal const int BarracksMoreMeadSlots = 2;
+		internal const int BarracksMoreSoupSlots = 3;
+		internal const int BarracksMoreLoxSlots = 2;
 
 		/// <summary>
 		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it (see Served) and anything
@@ -401,7 +404,7 @@ namespace VikingVillages
 					new[] { S("OnionSoup", BarracksSoupSlots), S("CookedLoxMeat", BarracksLoxSlots), BackupServed() },
 					All("LoxPie").Concat(new[] { BackupServed() }).ToArray(),
 					new[] { S("MeadStaminaMedium", BarracksMeadSlots), S("MeadHealthMedium", BarracksMeadSlots) },
-					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots) }.Concat(DvergrFood()).ToArray()
+					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots), S("OnionSoup", BarracksMoreSoupSlots), S("CookedLoxMeat", BarracksMoreLoxSlots) }.Concat(DvergrFood()).ToArray()
 				}
 			},
 			{

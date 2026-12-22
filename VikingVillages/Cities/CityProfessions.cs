@@ -66,7 +66,7 @@ namespace VikingVillages
 		internal static readonly Slot[] Slots =
 		{
 			new Slot { Profession = Profession.Watch, NPC = false, Count = 24 },
-			new Slot { Profession = Profession.Hunter, NPC = false, Count = 12 },
+			new Slot { Profession = Profession.Hunter, NPC = false, Count = 17 },
 			new Slot { Profession = Profession.Adventurer, NPC = false, Count = 7 },
 			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 1 },
 			new Slot { Profession = Profession.FarmGuard, NPC = false, Count = 2 },
