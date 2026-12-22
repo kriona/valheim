@@ -75,6 +75,7 @@ namespace VikingVillages
 			hopGroundSince = -1f;
 			hopPiece = "Cart";
 			hopCount = FenceJumps;
+			hopAimed = false;
 			hopFenceTop = feet.y + top;
 			hopPostsTop = hopFenceTop;
 			hopFrom = feet.y;

@@ -154,7 +154,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="found">The hits</param>
 		/// <param name="count">How many of them were found</param>
-		private static void SortByDistance(RaycastHit[] found, int count)
+		internal static void SortByDistance(RaycastHit[] found, int count)
 		{
 			for (int i = 1; i < count; i++)
 			{
@@ -327,6 +327,45 @@ namespace VikingVillages
 		internal static float Apex(float from, float to)
 		{
 			return(Mathf.Max(from, to) + ArcClearance);
+		}
+
+		/// <summary>
+		/// Works out how long a jump is in the air before it comes down to a height - going up at a speed against gravity
+		/// and coming down to that height on its way down - or 0 when it never gets that high
+		/// </summary>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
+		/// <param name="rise">How far above where it's taken it comes down, in meters, less than 0 below</param>
+		/// <returns>The time, in seconds</returns>
+		internal static float FlightTime(float up, float gravity, float rise)
+		{
+			float spare = up * up - 2f * gravity * rise;
+			if (gravity <= 0f || spare < 0f)
+			{
+				return(0f);
+			}
+			return((up + Mathf.Sqrt(spare)) / gravity);
+		}
+
+		/// <summary>
+		/// Works out how fast a viking has to be moving toward where it lands as it takes off for its jump to come down
+		/// there - what its jump's own push forward doesn't already give it, less than 0 when that push alone would carry
+		/// it past, so it's moving back as it jumps to make up for it. A jump that never gets that high takes the push alone
+		/// </summary>
+		/// <param name="distance">How far it lands from where it takes off, seen from above, in meters</param>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
+		/// <param name="rise">How far above where it's taken it lands, in meters, less than 0 below</param>
+		/// <param name="forward">How fast the jump's own push carries it forward, in meters a second</param>
+		/// <returns>The speed, in meters a second</returns>
+		internal static float AimSpeed(float distance, float up, float gravity, float rise, float forward)
+		{
+			float time = FlightTime(up, gravity, rise);
+			if (time <= 0f)
+			{
+				return(0f);
+			}
+			return(distance / time - forward);
 		}
 
 		/// <summary>

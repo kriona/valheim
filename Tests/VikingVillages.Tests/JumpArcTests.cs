@@ -154,5 +154,36 @@ namespace VikingVillages.Tests
 			Assert.Equal("short of the end", VillageLife.LinkMissWhere(-2f, 0f));
 			Assert.Equal("to the side of the end", VillageLife.LinkMissWhere(0.5f, 0f));
 		}
+
+		/// <summary>
+		/// Checks that a jump is in the air until it comes back down to the height it lands at - longer for a landing
+		/// below, shorter for one above, and 0 for one higher than it gets
+		/// </summary>
+		/// <param name="rise">How far above where it's taken it lands</param>
+		/// <param name="expected">How long it's in the air, in seconds</param>
+		[Theory]
+		[InlineData(0f, 1f)]
+		[InlineData(1f, 0.8873f)]
+		[InlineData(-1.8f, 1.1557f)]
+		[InlineData(3f, 0f)]
+		public void TimesAJumpToItsLanding(float rise, float expected)
+		{
+			Assert.Equal(expected, JumpArc.FlightTime(10f, 20f, rise), 3);
+		}
+
+		/// <summary>
+		/// Checks that an aimed jump takes off moving just fast enough to come down where it aims, less its own push
+		/// forward - moving back when that push alone would carry it past, and taking the push alone for a landing
+		/// higher than it gets
+		/// </summary>
+		[Fact]
+		public void AimsAJumpAtItsLanding()
+		{
+			Assert.Equal(1.3f, JumpArc.AimSpeed(1.3f, 10f, 20f, 0f, 0f), 3);
+			Assert.Equal(1.5f, JumpArc.AimSpeed(2f, 10f, 20f, 0f, 0.5f), 3);
+			Assert.Equal(-0.7f, JumpArc.AimSpeed(1.3f, 10f, 20f, 0f, 2f), 3);
+			Assert.Equal(2f / 1.1557f, JumpArc.AimSpeed(2f, 10f, 20f, -1.8f, 0f), 2);
+			Assert.Equal(0f, JumpArc.AimSpeed(1f, 10f, 20f, 3f, 1f), 3);
+		}
 	}
 }

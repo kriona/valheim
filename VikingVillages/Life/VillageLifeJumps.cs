@@ -37,6 +37,13 @@ namespace VikingVillages
 		private string hopCount = FenceJumps;
 
 		/// <summary>
+		/// Whether the viking's jump is aimed at a spot it lands on, up onto a ledge, down off one or across a gap (see
+		/// StartAimedJump), and the spot
+		/// </summary>
+		private bool hopAimed;
+		private Vector3 hopLanding;
+
+		/// <summary>
 		/// How far either side of where it's going a held-up viking also looks for a ledge to jump, in degrees, how much
 		/// nearer where it's going the jump has to take it, how far from its feet the navmesh under it can be, and how far
 		/// past its body a fire's flames keep it from landing, in meters
@@ -52,18 +59,62 @@ namespace VikingVillages
 		private static readonly List<Vector3> ledgeWays = new List<Vector3>();
 
 		/// <summary>
-		/// Starts the viking's jump over, onto or off something in its way - backing up for a run-up when there's room
+		/// Starts the viking's jump over a fence or other low piece in its way - backing up for a run-up when there's room
 		/// and running at it, then jumping with its own jump (see UpdateHop)
 		/// </summary>
 		/// <param name="feet">Where it stands</param>
 		/// <param name="direction">The way it jumps, level and of length 1</param>
-		/// <param name="face">Where it meets what it jumps - a fence's or a ledge's face, or the edge of the ground it
-		/// jumps down or across from</param>
+		/// <param name="face">Where it meets the fence's face</param>
 		/// <param name="top">How high what it jumps stands above its feet, in meters</param>
 		/// <param name="piece">What it jumps, for the log</param>
 		/// <param name="count">What the test log counts the jump under</param>
 		private void StartJump(Vector3 feet, Vector3 direction, Vector3 face, float top, string piece, string count)
 		{
+			SetJump(feet, direction, face, top, piece, count);
+			// It only backs up for a run-up with no fire's flames within reach behind it, since it backs up without looking,
+			// and on ground that doesn't fall away behind it, which it would slide down - beside a fire or above a slope it
+			// jumps from where it stands
+			float behind = ZoneSystem.instance.GetSolidHeight(feet - direction * RunUpDistance);
+			bool backUp = (Ahead() < RunUpDistance && RunUpLevel(feet.y, behind) && !FireSafety.FlamesNear(feet, RunUpDistance + RunUpFireMargin, out Vector3 _, out float _));
+			hopPhase = (backUp ? HopPhase.BackUp : HopPhase.RunUp);
+			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
+		}
+
+		/// <summary>
+		/// Starts the viking's jump up onto a ledge, down off one or across a gap to a spot it lands on - taking off from
+		/// where it stands, with no run-up, moving just fast enough to come down on the spot (see UpdateHop), since a
+		/// running jump carries it several meters past, off a wall walkway or down a stair
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="direction">The way it jumps, level and of length 1</param>
+		/// <param name="face">Where it meets what it jumps - a ledge's face, or the edge of the ground it jumps down or
+		/// across from</param>
+		/// <param name="top">How high what it jumps stands above its feet, in meters</param>
+		/// <param name="piece">What it jumps, for the log</param>
+		/// <param name="count">What the test log counts the jump under</param>
+		/// <param name="landing">The spot it lands on</param>
+		private void StartAimedJump(Vector3 feet, Vector3 direction, Vector3 face, float top, string piece, string count, Vector3 landing)
+		{
+			SetJump(feet, direction, face, top, piece, count);
+			hopAimed = true;
+			hopLanding = landing;
+			hopPhase = HopPhase.RunUp;
+			hopPhaseUntil = Time.time + RunUpTime;
+		}
+
+		/// <summary>
+		/// Notes what the viking's jump is over, onto or off, which way it goes and where it starts from (see StartJump
+		/// and StartAimedJump)
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="direction">The way it jumps, level and of length 1</param>
+		/// <param name="face">Where it meets what it jumps</param>
+		/// <param name="top">How high what it jumps stands above its feet, in meters</param>
+		/// <param name="piece">What it jumps, for the log</param>
+		/// <param name="count">What the test log counts the jump under</param>
+		private void SetJump(Vector3 feet, Vector3 direction, Vector3 face, float top, string piece, string count)
+		{
+			hopAimed = false;
 			hopDirection = direction;
 			hopPoint = face;
 			hopTop = top;
@@ -74,13 +125,6 @@ namespace VikingVillages
 			hopPostsTop = hopFenceTop;
 			hopFrom = feet.y;
 			hopCount = count;
-			// It only backs up for a run-up with no fire's flames within reach behind it, since it backs up without looking,
-			// and on ground that doesn't fall away behind it, which it would slide down - beside a fire or above a slope it
-			// jumps from where it stands
-			float behind = ZoneSystem.instance.GetSolidHeight(feet - direction * RunUpDistance);
-			bool backUp = (Ahead() < RunUpDistance && RunUpLevel(feet.y, behind) && !FireSafety.FlamesNear(feet, RunUpDistance + RunUpFireMargin, out Vector3 _, out float _));
-			hopPhase = (backUp ? HopPhase.BackUp : HopPhase.RunUp);
-			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
 		}
 
 		/// <summary>
@@ -126,11 +170,11 @@ namespace VikingVillages
 				Vector3 direction = landing - feet;
 				direction.y = 0f;
 				direction.Normalize();
-				StartJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "ledge", LedgeJumps);
+				StartAimedJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "ledge", LedgeJumps, landing);
 				TestLog.Count(LedgeJumps, "started, held up");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + "), held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", jumps " + LedgeJumpWay(landing.y - feet.y) + " to " + Coords.Of(landing, "F1") + ", " + Utils.DistanceXZ(feet, landing).ToString("F1") + "m out, its edge at " + Coords.Of(face, "F1"));
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + "), held up for " + (Time.time - stuckSince).ToString("F0") + "s on its way to " + Coords.Of(target, "F1") + ", jumps " + LedgeJumpWay(landing.y - feet.y) + " to " + Coords.Of(landing, "F1") + " on the " + GroundUnderName(landing) + ", " + Utils.DistanceXZ(feet, landing).ToString("F1") + "m out, its edge at " + Coords.Of(face, "F1"));
 				}
 				return(true);
 			}
@@ -170,8 +214,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts the viking's jump over the jump link its path goes through from where it stands (see JumpLinks.Next) -
-		/// while it walks the path, found lately, on the ground and moving toward the link's end - the way it jumps
-		/// anything else, with a run-up (see StartJump)
+		/// while it walks the path, found lately, on the ground and moving toward the link's end - aimed at the link's end,
+		/// the way it jumps a ledge (see StartAimedJump)
 		/// </summary>
 		/// <returns>True when it started a jump</returns>
 		private bool StartLinkJump()
@@ -200,7 +244,7 @@ namespace VikingVillages
 			}
 			direction.Normalize();
 			JumpArc.FindFace(feet, link.End, out Vector3 face, out float top);
-			StartJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "jump link", LinkJumps);
+			StartAimedJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "jump link", LinkJumps, link.End);
 			hopLink = link;
 			TestLog.Count(LinkJumps, "started");
 			if (TestLog.On || Player.m_debugMode)
@@ -208,6 +252,49 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") jumps " + LedgeJumpWay(link.End.y - link.Start.y) + " along the jump link from " + Coords.Of(link.Start, "F1") + " to " + Coords.Of(link.End, "F1") + ", its edge at " + Coords.Of(face, "F1"));
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Names what the ground under a spot a viking jumps to is, for the log - its building piece's prefab, the
+		/// terrain's or rock's own name, or "nothing" with nothing within JumpArc.SnapReach of it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The name</returns>
+		private static string GroundUnderName(Vector3 spot)
+		{
+			if (!Physics.Raycast(spot + Vector3.up * JumpArc.SnapReach, Vector3.down, out RaycastHit hit, JumpArc.SnapReach * 2f, JumpArc.SolidMask(), QueryTriggerInteraction.Ignore))
+			{
+				return("nothing");
+			}
+			return(ColliderName(hit.collider));
+		}
+
+		/// <summary>
+		/// Notes how the viking's jump went once it's down or its time in the air has run out - for a jump up onto a
+		/// ledge, down off one or across a gap, whether it came down on the spot it aimed at (see JumpLinks.LandedAt),
+		/// writing where it came down when it missed, and for a jump link through EndLinkJump
+		/// </summary>
+		private void EndAimedJump()
+		{
+			if (hopAimed && hopLink == null && hopLeftGround)
+			{
+				Vector3 feet = transform.position;
+				bool made = JumpLinks.LandedAt(hopLanding, feet);
+				TestLog.Count(hopCount, (made ? "landed" : "missed"));
+				if (!made)
+				{
+					LandingAgainstEnd(hopTakeoff, hopLanding, feet, out float past, out float side);
+					float rise = feet.y - hopLanding.y;
+					string where = LinkMissWhere(past, rise);
+					TestLog.Count("Ledge jumps missed, by where they landed", where);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " missed the " + hopPiece + " jump from " + Coords.Of(hopTakeoff, "F1") + " to " + Coords.Of(hopLanding, "F1") + ", down at " + Coords.Of(feet, "F1") + " - " + where + ", " + past.ToString("F1") + "m past it along the jump, " + side.ToString("F1") + "m to its side and " + rise.ToString("F1") + "m above it, where landing within " + JumpLinks.LandedReach.ToString("F1") + "m across and " + JumpLinks.LandedRise.ToString("F1") + "m up or down counts");
+					}
+				}
+			}
+			hopAimed = false;
+			EndLinkJump();
 		}
 
 		/// <summary>

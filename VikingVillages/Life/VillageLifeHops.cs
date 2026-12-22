@@ -926,22 +926,69 @@ namespace VikingVillages
 		private const float LandingStep = 0.5f;
 
 		/// <summary>
+		/// How far above a viking's feet the ground past a fence it jumps is looked down for from, and how far below them
+		/// it's looked for to, in meters - above the highest fence it jumps, but below the eaves of a wall's or tower's
+		/// roof reaching out over the drop past its parapet, and far enough down to find a drop deeper than HopDropMax
+		/// </summary>
+		private const float LandingLookAbove = HopHeight + 0.5f;
+		private const float LandingLookBelow = HopDropMax + 1f;
+
+		/// <summary>
+		/// The surfaces found under a spot past a fence a viking could come down on, reused from one look to the next
+		/// </summary>
+		private static readonly RaycastHit[] landingHits = new RaycastHit[16];
+
+		/// <summary>
 		/// Finds how high the lowest ground is where a viking jumping a fence could come down - looked at every
-		/// LandingStep from HopLanding past the fence's face out to HopReach + HopLanding past it - so a wall walkway's
-		/// parapet, with the walkway behind it and the ground far below just past it, is measured by that ground rather
-		/// than by the walkway or the parapet's top
+		/// LandingStep from HopLanding past the fence's face out to HopReach + HopLanding past it (see GroundBelow) - so a
+		/// wall walkway's parapet, with the walkway behind it and the ground far below just past it, is measured by that
+		/// ground rather than by the walkway, the parapet's top or the roof over it
 		/// </summary>
 		/// <param name="fence">Where it found the fence's face</param>
 		/// <param name="direction">The way it jumps, level</param>
+		/// <param name="feet">Where its feet are</param>
+		/// <param name="ground">Set to what the lowest ground is, for the log</param>
 		/// <returns>The lowest ground's height</returns>
-		private static float LowestLanding(Vector3 fence, Vector3 direction)
+		private static float LowestLanding(Vector3 fence, Vector3 direction, Vector3 feet, out string ground)
 		{
 			float lowest = float.MaxValue;
+			ground = "nothing";
 			foreach (float along in LandingDistances(HopLanding, HopReach + HopLanding, LandingStep))
 			{
-				lowest = Mathf.Min(lowest, ZoneSystem.instance.GetSolidHeight(fence + direction * along));
+				float height = GroundBelow(fence + direction * along, feet.y, out Collider found);
+				if (height < lowest)
+				{
+					lowest = height;
+					ground = ((found != null) ? ColliderName(found) : "nothing");
+				}
 			}
 			return(lowest);
+		}
+
+		/// <summary>
+		/// Finds how high the ground is under a spot past a fence a viking could come down on - the highest that it can
+		/// stand on (see JumpArc.Standable) from LandingLookAbove its feet down to LandingLookBelow them, so a roof's
+		/// eaves over the spot, or a roof below it it would slide off, aren't taken for ground
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="feet">How high its feet are</param>
+		/// <param name="found">Set to the ground's collider, or null with none in reach</param>
+		/// <returns>The ground's height, or LandingLookBelow below its feet with none in reach</returns>
+		private static float GroundBelow(Vector3 spot, float feet, out Collider found)
+		{
+			found = null;
+			Vector3 top = new Vector3(spot.x, feet + LandingLookAbove, spot.z);
+			int count = Physics.RaycastNonAlloc(top, Vector3.down, landingHits, LandingLookAbove + LandingLookBelow, JumpArc.SolidMask(), QueryTriggerInteraction.Ignore);
+			JumpArc.SortByDistance(landingHits, count);
+			for (int i = 0; i < count; i++)
+			{
+				if (JumpArc.Standable(landingHits[i].collider))
+				{
+					found = landingHits[i].collider;
+					return(landingHits[i].point.y);
+				}
+			}
+			return(feet - LandingLookBelow);
 		}
 
 		/// <summary>
@@ -1016,7 +1063,7 @@ namespace VikingVillages
 			}
 			else if (hopRefused == HopRefusedDrop)
 			{
-				detail = ((hopRefusedThing != null) ? " - past the " + ColliderName(hopRefusedThing) + " at " + Coords.Of(hopRefusedPoint, "F1") : "") + ", the ground lies " + hopRefusedDrop.ToString("F1") + "m below its feet, more than the " + HopDropMax.ToString("F1") + "m it jumps down";
+				detail = ((hopRefusedThing != null) ? " - past the " + ColliderName(hopRefusedThing) + " at " + Coords.Of(hopRefusedPoint, "F1") : "") + ", the ground lies " + ((hopRefusedDrop >= LandingLookBelow - 0.01f) ? "more than " : "") + hopRefusedDrop.ToString("F1") + "m below its feet, more than the " + HopDropMax.ToString("F1") + "m it jumps down";
 			}
 			else if (hopRefused == HopRefusedPath)
 			{
@@ -1325,7 +1372,7 @@ namespace VikingVillages
 			Vector3 landing = feet + direction * (HopReach + HopLanding);
 			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
 			// It never jumps down a drop, like a wall walkway's parapet with the moat or a slope far below it
-			float lowest = LowestLanding(obstacle.point, direction);
+			float lowest = LowestLanding(obstacle.point, direction, feet, out string lowestGround);
 			if (!HopDropSafe(feet.y, lowest))
 			{
 				hopRefused = HopRefusedDrop;
@@ -1371,7 +1418,7 @@ namespace VikingVillages
 			hopPostsTop = PostsTop(obstacle.point, direction, feet.y + HopHeight + 1f, HopHeight + 1f, hopFenceTop);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", " + pathNote);
+				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", " + pathNote + ", the lowest ground past it " + (feet.y - lowest).ToString("F2") + "m below its feet, on the " + lowestGround);
 			}
 			return(true);
 		}
@@ -1516,7 +1563,8 @@ namespace VikingVillages
 		/// running at it, jumping once it faces it (see FacesToJump) and is as far from it as it needs to be to clear it
 		/// (see JumpDistance), and keeping on over it until it lands past it or stays down short of it (see HopSettled) -
 		/// giving up on a step that takes too long. It backs up and runs along the line through where it found the fence
-		/// (see LineWay), so it jumps where it meant to
+		/// (see LineWay), so it jumps where it meant to. A jump aimed at a spot (see StartAimedJump) takes off from where
+		/// it stands (see TakeOffAimed) and isn't moved in the air
 		/// </summary>
 		/// <returns>True while it's jumping, so the AI's own update is skipped</returns>
 		private bool UpdateHop()
@@ -1529,7 +1577,7 @@ namespace VikingVillages
 			{
 				LogHopEnd((hopPhase == HopPhase.Air) ? ", still off the ground after " + HopAirTime.ToString("F1") + "s" : null);
 				hopPhase = HopPhase.None;
-				EndLinkJump();
+				EndAimedJump();
 				return(false);
 			}
 			if (hopPhase == HopPhase.BackUp)
@@ -1548,6 +1596,16 @@ namespace VikingVillages
 					humanoid.SetLookDir(hopDirection);
 					humanoid.SetMoveDir(LineWay(transform.position, hopPoint, hopDirection, -hopDirection));
 					humanoid.SetRun(false);
+				}
+				return(true);
+			}
+			if (hopPhase == HopPhase.RunUp && hopAimed)
+			{
+				mover = "running at a fence";
+				humanoid.SetMoveDir(Vector3.zero);
+				if (humanoid.IsOnGround())
+				{
+					TakeOffAimed();
 				}
 				return(true);
 			}
@@ -1572,7 +1630,15 @@ namespace VikingVillages
 				return(true);
 			}
 			mover = "jumping a fence";
-			ai.MoveTowards(hopDirection, true);
+			// An aimed jump is left to carry on as it took off, since moving in the air would push it on to a run
+			if (hopAimed)
+			{
+				humanoid.SetMoveDir(Vector3.zero);
+			}
+			else
+			{
+				ai.MoveTowards(hopDirection, true);
+			}
 			hopPeak = Mathf.Max(hopPeak, transform.position.y);
 			bool onGround = humanoid.IsOnGround();
 			if (!onGround)
@@ -1598,7 +1664,7 @@ namespace VikingVillages
 			{
 				LogHopEnd(null);
 				hopPhase = HopPhase.None;
-				EndLinkJump();
+				EndAimedJump();
 			}
 			return(true);
 		}
@@ -1817,7 +1883,7 @@ namespace VikingVillages
 		/// <returns>The distance, in meters</returns>
 		private float JumpDistance()
 		{
-			float boost = ((viking != null) ? VikingCore.SkillBoost(viking.SkillLevel(Skills.SkillType.Jump), VikingCore.JumpSkillBonus) : 1f);
+			float boost = JumpBoost();
 			float up = humanoid.m_jumpForce * boost;
 			float gravity = Mathf.Max(1f, -Physics.gravity.y);
 			float height = hopTop + HopClearance;
@@ -1826,6 +1892,43 @@ namespace VikingVillages
 			float speed = Mathf.Max(0f, Vector3.Dot(velocity, hopDirection)) + humanoid.m_jumpForceForward * boost;
 			float past = BodyRadius() * 2f + HopDepth;
 			return(JumpFrom(up, gravity, height, speed, past));
+		}
+
+		/// <summary>
+		/// Works out how much stronger the viking's jump is for its Jump skill (see VikingCore.JumpSkillBonus)
+		/// </summary>
+		/// <returns>What its jump's push up and forward are multiplied by</returns>
+		private float JumpBoost()
+		{
+			return((viking != null) ? VikingCore.SkillBoost(viking.SkillLevel(Skills.SkillType.Jump), VikingCore.JumpSkillBonus) : 1f);
+		}
+
+		/// <summary>
+		/// Takes the viking off on a jump aimed at a spot (see StartAimedJump) from where it stands - turned to face the
+		/// spot and moving toward it just fast enough, with its jump's own push forward, to come down on it (see
+		/// JumpArc.AimSpeed)
+		/// </summary>
+		private void TakeOffAimed()
+		{
+			Vector3 feet = transform.position;
+			Vector3 toward = hopLanding - feet;
+			toward.y = 0f;
+			if (toward.sqrMagnitude > 0.0001f)
+			{
+				hopDirection = toward.normalized;
+			}
+			float boost = JumpBoost();
+			float gravity = Mathf.Max(1f, -Physics.gravity.y);
+			float speed = JumpArc.AimSpeed(toward.magnitude, humanoid.m_jumpForce * boost, gravity, hopLanding.y - feet.y, humanoid.m_jumpForceForward * boost);
+			transform.rotation = Quaternion.LookRotation(hopDirection);
+			humanoid.m_body.rotation = transform.rotation;
+			humanoid.m_body.linearVelocity = new Vector3(hopDirection.x * speed, humanoid.m_body.linearVelocity.y, hopDirection.z * speed);
+			hopTakeoff = feet;
+			hopTakeoffAhead = Ahead();
+			hopPeak = feet.y;
+			humanoid.Jump(true);
+			hopPhase = HopPhase.Air;
+			hopPhaseUntil = Time.time + HopAirTime;
 		}
 
 		/// <summary>

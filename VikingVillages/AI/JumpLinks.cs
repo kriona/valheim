@@ -950,7 +950,19 @@ namespace VikingVillages
 		/// <returns>True when it did</returns>
 		internal static bool Landed(Link link, Vector3 feet)
 		{
-			return(Utils.DistanceXZ(link.End, feet) <= LandedReach && Mathf.Abs(link.End.y - feet.y) <= LandedRise);
+			return(LandedAt(link.End, feet));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's jump took it to the spot it aimed at - within LandedReach of it across the ground and
+		/// LandedRise up or down
+		/// </summary>
+		/// <param name="end">The spot it aimed at</param>
+		/// <param name="feet">Where the viking's feet are once it's down</param>
+		/// <returns>True when it did</returns>
+		internal static bool LandedAt(Vector3 end, Vector3 feet)
+		{
+			return(Utils.DistanceXZ(end, feet) <= LandedReach && Mathf.Abs(end.y - feet.y) <= LandedRise);
 		}
 
 		/// <summary>
