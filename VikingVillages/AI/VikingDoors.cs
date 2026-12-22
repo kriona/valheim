@@ -385,6 +385,12 @@ namespace VikingVillages
 			public Door OwnPathDoor;
 
 			/// <summary>
+			/// The doors whose rooms it was found in past RoomReach (see FindRoomsPastReach), so that's written to the log
+			/// once for each door rather than each time its route is worked out
+			/// </summary>
+			public readonly HashSet<Door> PastReachDoors = new HashSet<Door>();
+
+			/// <summary>
 			/// The gates its route left out for coming through them from the pen side (see ComesFromPen), written to the
 			/// log and counted once for each target rather than each time its route is worked out
 			/// </summary>
@@ -2139,7 +2145,9 @@ namespace VikingVillages
 		/// Works out which door a viking's way to its target goes through next - out of the room it's in when the
 		/// target isn't in it, or else into the target's room, as it is for a target in a room upstairs over the
 		/// viking's own (see StandsOver), and a point in no room by sight is in its house's rooms when it's walked to
-		/// from inside the house's doors (see FindHouseRooms) - choosing the door that makes the shortest walk, other
+		/// from inside the house's doors (see FindHouseRooms). A viking in no room either way, inside a house, is in the
+		/// rooms of the house's doors it's in sight of however far they stand (see FindRoomsPastReach), as at the foot of
+		/// a barracks' stairs at the far end of its hall - choosing the door that makes the shortest walk, other
 		/// than a gate, or a door still standing open, it went back and forth through on its way to the same target (see
 		/// NoteCrossing), or a house's door
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
@@ -2189,6 +2197,7 @@ namespace VikingVillages
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the viking", part);
 			FindRooms(position, vikingRooms);
 			FindHouseRooms(position, vikingRooms, walker);
+			FindRoomsPastReach(position, vikingRooms, walker, viking);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the viking's rooms", part);
 			FindDoors(target, DoorRange);
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the target", part);
@@ -3715,22 +3724,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				for (int side = -1; side <= 1; side += 2)
+				if (AddSightRooms(door, info, point, rooms))
 				{
-					bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
-					if (!room || DoorGeometry.Along(info, side, point) <= 0.3f)
-					{
-						continue;
-					}
-					if (point.y - info.Floor.y > UpperFloorRise)
-					{
-						upper = true;
-					}
-					Vector3 inside = DoorGeometry.SidePoint(info, side);
-					if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InBodySight(inside, point, door))
-					{
-						rooms.Add(new Room { Door = door, Info = info, Side = side });
-					}
+					upper = true;
 				}
 			}
 			if (rooms.Count > 0 || !upper || NavmeshRoofs.OnRoof(point) || !VikingWeather.UnderRoof(point + Vector3.up * UpperRoofHeight))
@@ -3754,6 +3750,101 @@ namespace VikingVillages
 					{
 						rooms.Add(new Room { Door = door, Info = info, Side = side });
 					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Adds the rooms either side of a door that a point is in by sight - each side that's a room, that the point is
+		/// on and that a body standing at it can see the point just inside the door from (see InBodySight), or for a
+		/// gate's pen, below its fence's top (see InPenSight)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="point">The point</param>
+		/// <param name="rooms">Given the rooms it's in by sight</param>
+		/// <returns>True when the point is on one of the door's room sides more than UpperFloorRise above its floor,
+		/// whether it's in sight or not</returns>
+		private static bool AddSightRooms(Door door, DoorInfo info, Vector3 point, List<Room> rooms)
+		{
+			bool upper = false;
+			for (int side = -1; side <= 1; side += 2)
+			{
+				bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
+				if (!room || DoorGeometry.Along(info, side, point) <= 0.3f)
+				{
+					continue;
+				}
+				if (point.y - info.Floor.y > UpperFloorRise)
+				{
+					upper = true;
+				}
+				Vector3 inside = DoorGeometry.SidePoint(info, side);
+				if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InBodySight(inside, point, door))
+				{
+					rooms.Add(new Room { Door = door, Info = info, Side = side });
+				}
+			}
+			return(upper);
+		}
+
+		/// <summary>
+		/// Finds the rooms a viking in no room, by sight within RoomReach of a door (see FindRooms) or as part of its
+		/// house (see FindHouseRooms), is in past RoomReach - inside a village house's bounds, under a roof and not on
+		/// one, it's in the rooms of the house's doors it's in sight of from just inside them (see AddSightRooms),
+		/// however far their doorways stand, as at the foot of a barracks' stairs at the far end of its hall, a step
+		/// farther from the hall's front door than RoomReach. Otherwise a step onto the stairs would take it out of the
+		/// hall, and its way would send it out through another door to come back in. Counts each route it's found in a
+		/// room this way, and writes to the log the first time it's found in each door's room
+		/// </summary>
+		/// <param name="point">Where the viking stands</param>
+		/// <param name="rooms">The rooms found for it already, given those found past RoomReach when there are none</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		private static void FindRoomsPastReach(Vector3 point, List<Room> rooms, VikingState walker, Character viking)
+		{
+			if (rooms.Count > 0)
+			{
+				return;
+			}
+			Village village = Village.Find(point);
+			if (village == null || !village.HouseAround(point, 0f, out VillagePaths.House house))
+			{
+				return;
+			}
+			if (NavmeshRoofs.OnRoof(point) || !VikingWeather.UnderRoof(point + Vector3.up * UpperRoofHeight))
+			{
+				return;
+			}
+			FindDoors(house.Center, house.HalfSize + HouseDoorReach);
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				if (!Village.InHouse(house, info.Floor, HouseDoorPadding) || Utils.DistanceXZ(point, info.Floor) <= RoomReach)
+				{
+					continue;
+				}
+				AddSightRooms(door, info, point, rooms);
+			}
+			if (rooms.Count == 0 || walker == null)
+			{
+				return;
+			}
+			TestLog.Count("Vikings in a room only past the reach of its door", "routes worked out");
+			foreach (Room room in rooms)
+			{
+				if (!walker.PastReachDoors.Add(room.Door))
+				{
+					continue;
+				}
+				TestLog.Count("Vikings in a room only past the reach of its door", "vikings and doors first found");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " is in the room on side " + room.Side + " of " + DoorName(room.Door) + " by sight, its doorway " + Utils.DistanceXZ(point, room.Info.Floor).ToString("F1") + "m away, past the " + RoomReach.ToString("F0") + "m a room reaches - inside the house at " + Coords.Of(house.Center) + " with no room's door within reach in sight, so it walks as from that room");
 				}
 			}
 		}
