@@ -127,5 +127,47 @@ namespace VikingVillages.Tests
 			}
 			Assert.True(Note(progress, here, WalkProgress.GiveUpAfter + 0.1f));
 		}
+
+		/// <summary>
+		/// Checks that a viking standing still while the spot it follows walks away gives up after GiveUpAfter seconds,
+		/// where the same moving spot on a walk that doesn't follow it starts the walk over every time
+		/// </summary>
+		[Fact]
+		public void HeldUpFollowingAMovingSpotGivesUp()
+		{
+			WalkProgress following = new WalkProgress();
+			WalkProgress other = new WalkProgress();
+			Vector3 here = new Vector3(1f, 0f, 0f);
+			for (float t = 0f; t < WalkProgress.GiveUpAfter - 0.05f; t += 0.1f)
+			{
+				Vector3 spot = new Vector3(5f + t, 0f, 5f);
+				float distance = Vector3.Distance(here, spot);
+				Assert.False(following.Note(here, spot, distance, t, true));
+				Assert.False(other.Note(here, spot, distance, t));
+			}
+			Vector3 last = new Vector3(5f + WalkProgress.GiveUpAfter + 0.1f, 0f, 5f);
+			Assert.True(following.Note(here, last, Vector3.Distance(here, last), WalkProgress.GiveUpAfter + 0.1f, true));
+			Assert.False(other.Note(here, last, Vector3.Distance(here, last), WalkProgress.GiveUpAfter + 0.1f));
+		}
+
+		/// <summary>
+		/// Checks that a walk's spot counts as another, starting its count toward giving up over, when it's the first or
+		/// moved more than 0.5m - but on a walk following a moving spot only the first
+		/// </summary>
+		/// <param name="moved">How far the spot moved, in meters</param>
+		/// <param name="first">Whether it's the walk's first spot</param>
+		/// <param name="followsMoving">Whether the walk follows a moving spot</param>
+		/// <param name="expected">Whether it counts as another</param>
+		[Theory]
+		[InlineData(0.4f, false, false, false)]
+		[InlineData(0.6f, false, false, true)]
+		[InlineData(0.6f, false, true, false)]
+		[InlineData(30f, false, true, false)]
+		[InlineData(0f, true, true, true)]
+		[InlineData(0f, true, false, true)]
+		public void SpotMovedStartsTheCountOver(float moved, bool first, bool followsMoving, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.StuckSpotMoved(moved, first, followsMoving));
+		}
 	}
 }

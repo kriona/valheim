@@ -1713,7 +1713,9 @@ namespace VikingVillages
 		/// (see TryLedgeJump), writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood
 		/// still for HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
-		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
+		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress). A walk
+		/// following a spot that moves, like a Farmer a guard keeps by, counts as held up while the spot moves on without
+		/// it (see StuckSpotMoved)
 		/// </summary>
 		/// <param name="target">Where it's walking</param>
 		/// <returns>True when it gave up</returns>
@@ -1759,7 +1761,8 @@ namespace VikingVillages
 				stuckRestartBy = sinceChecked;
 			}
 			float distance = WalkDistance(transform.position, target, climbing);
-			if (walkProgress.Note(transform.position, target, distance, Time.time))
+			bool follows = (tickingJob && job != null && job.FollowsMovingSpot());
+			if (walkProgress.Note(transform.position, target, distance, Time.time, follows))
 			{
 				TestLog.Count("Troubles", "walk given up pacing about one spot");
 				if (TestLog.On || Player.m_debugMode)
@@ -1772,17 +1775,18 @@ namespace VikingVillages
 				ResetStuck();
 				return(true);
 			}
-			if (Vector3.Distance(target, stuckTarget) > 0.5f)
+			float targetMoved = Vector3.Distance(target, stuckTarget);
+			bool spotMoved = StuckSpotMoved(targetMoved, float.IsInfinity(stuckTarget.x), follows);
+			if (spotMoved)
 			{
 				hops = 0;
 				hopRefusedLogged = false;
 			}
 			float movedBy = WalkDistance(transform.position, stuckFrom, climbing);
 			bool moved = (movedBy >= StuckMove);
-			float targetMoved = Vector3.Distance(target, stuckTarget);
-			if (targetMoved > 0.5f || distance < stuckBest - 0.5f || moved)
+			if (spotMoved || distance < stuckBest - 0.5f || moved)
 			{
-				NoteStuckRestart(targetMoved, distance, movedBy, moved);
+				NoteStuckRestart((spotMoved ? targetMoved : 0f), distance, movedBy, moved);
 				stuckTarget = target;
 				stuckBest = distance;
 				stuckFrom = transform.position;
@@ -1896,6 +1900,20 @@ namespace VikingVillages
 		internal static float WalkDistance(Vector3 from, Vector3 to, bool climbing)
 		{
 			return(climbing ? Vector3.Distance(from, to) : Utils.DistanceXZ(from, to));
+		}
+
+		/// <summary>
+		/// Checks whether the spot a viking walks to counts as another, starting its count toward giving up its walk over
+		/// (see CheckStuck) - its first spot, or one moved more than 0.5m, but for a walk following a moving spot, like a
+		/// Farmer it guards, only its first, so it counts as held up while the spot moves on without it
+		/// </summary>
+		/// <param name="moved">How far the spot moved since the count last started over, in meters</param>
+		/// <param name="first">Whether the walk has no spot noted yet</param>
+		/// <param name="followsMoving">Whether the walk follows a moving spot (see Job.FollowsMovingSpot)</param>
+		/// <returns>True when it does</returns>
+		internal static bool StuckSpotMoved(float moved, bool first, bool followsMoving)
+		{
+			return(first || (!followsMoving && moved > 0.5f));
 		}
 
 		/// <summary>

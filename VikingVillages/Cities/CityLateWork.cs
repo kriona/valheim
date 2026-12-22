@@ -68,6 +68,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How often a Farm Guard off work looks at whether a Farmer of its farm works late, to join them (see
+		/// GuardJoinsLate), in seconds
+		/// </summary>
+		internal const float GuardJoinInterval = 5f;
+
+		/// <summary>
+		/// Checks whether a Farm Guard off work starts working late beside the Farmers of its farm - whenever its schedule
+		/// has it off work while any of them works late, since a Farmer's work time ends in the same moment as its own
+		/// and the Farmer may only start working late after it has looked
+		/// </summary>
+		/// <param name="now">What its schedule has it doing now</param>
+		/// <param name="farmersLate">Whether any Farmer of its farm works late</param>
+		/// <returns>True when it does</returns>
+		internal static bool GuardJoinsLate(CitySchedule.Activity now, bool farmersLate)
+		{
+			return(OffWork(now) && farmersLate);
+		}
+
+		/// <summary>
+		/// Checks whether a viking working late that ran in from a fight outside the walls at night stops working late
+		/// for the night - all but a Farm Guard while a Farmer of its farm still works late, since that Farmer may go back
+		/// out to the fields
+		/// </summary>
+		/// <param name="farmGuard">Whether the viking is a Farm Guard</param>
+		/// <param name="farmersLate">Whether any Farmer of its farm works late</param>
+		/// <returns>True when it stops</returns>
+		internal static bool StopsOnRunIn(bool farmGuard, bool farmersLate)
+		{
+			return(!farmGuard || !farmersLate);
+		}
+
+		/// <summary>
+		/// Checks whether a Farm Guard working late takes on no work in the fields, waiting for the Farmers it guards to
+		/// go back out - after dark, while Farmers of its farm work late and none of them is outside the walls, so it
+		/// doesn't go out to the fields alone
+		/// </summary>
+		/// <param name="dark">Whether it's dusk or night</param>
+		/// <param name="farmersLate">Whether any Farmer of its farm works late</param>
+		/// <param name="farmersOutside">Whether any of them is outside the walls</param>
+		/// <returns>True when it waits</returns>
+		internal static bool GuardWaitsInside(bool dark, bool farmersLate, bool farmersOutside)
+		{
+			return(dark && farmersLate && !farmersOutside);
+		}
+
+		/// <summary>
 		/// Checks whether a point is within a reach of any of some others, seen from above
 		/// </summary>
 		/// <param name="point">The point</param>

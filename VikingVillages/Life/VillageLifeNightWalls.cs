@@ -155,7 +155,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Ends the viking's run in from outside its city's walls at night once it's RunInDepth inside them (see
 		/// RanInFarEnough), or once it's day or a raid is on - and a viking working late that got inside stops, going back
-		/// to its schedule for the rest of the night rather than back out to the fields (see CityLateWork.StopEnds)
+		/// to its schedule for the rest of the night rather than back out to the fields (see CityLateWork.StopEnds), all but
+		/// a Farm Guard while a Farmer of its farm still works late (see CityLateWork.StopsOnRunIn)
 		/// </summary>
 		private void RanInAtNight()
 		{
@@ -166,12 +167,20 @@ namespace VikingVillages
 			}
 			Plugin.Log.LogInfo("City: " + LogName() + " ran in through the gates from a fight outside the walls at night");
 			TestLog.Count("City", "Vikings running in from a fight outside the walls at night");
-			if (workingLate)
+			if (!workingLate)
 			{
-				SetWorkingLate(false);
-				lateStoppedTonight = true;
-				Plugin.Log.LogInfo("City: " + LogName() + " stopped working late for the night at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + ", having run in from a fight outside the walls");
+				return;
 			}
+			bool farmGuard = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard);
+			if (!CityLateWork.StopsOnRunIn(farmGuard, farmGuard && LateFarmersOfFarm(HomeFarm(), out int _).Count > 0))
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " keeps working late after running in, while a Farmer of its farm still works late");
+				TestLog.Count("City", "Farm Guards working on after running in, a Farmer of their farm working late");
+				return;
+			}
+			SetWorkingLate(false);
+			lateStoppedTonight = true;
+			Plugin.Log.LogInfo("City: " + LogName() + " stopped working late for the night at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + ", having run in from a fight outside the walls");
 		}
 	}
 }

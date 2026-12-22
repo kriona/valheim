@@ -21,6 +21,12 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
+		/// How often a gate guard at its post at night looks for a Farmer working late outside the walls to go out with
+		/// (see LateFarmerFor), in seconds
+		/// </summary>
+		private const float LateFarmerLookInterval = 5f;
+
+		/// <summary>
 		/// How long a Watch viking keeps watch on the ground when no spot up top was found while the navmesh there isn't
 		/// built yet or hasn't caught up with the walls (see CityWallTops.JudgeMiss), as just after the city loads,
 		/// before looking at its jobs again to look for it again, in seconds (see StintFor)
@@ -193,8 +199,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// When the viking's watch ended while it was at its post, in Time.time seconds, or -1 while it's on watch or
-		/// gone
+		/// When the viking's watch ended while it was at its post or out with a Farmer working late, in Time.time seconds,
+		/// or -1 while it's on watch or gone
 		/// </summary>
 		private float watchEndedAt = -1f;
 
@@ -338,7 +344,7 @@ namespace VikingVillages
 			NoteEscort(farmer, true, role.Kind + " " + role.Index);
 			if (farmer != null)
 			{
-				return(new EscortJob(this, farmer, role.Index % 2));
+				return(new EscortJob(this, farmer, role.Index % 2, WatchStint, role));
 			}
 			List<Vector2> points = ((plan != null) ? CityWatch.PointsFor(plan, role) : new List<Vector2>());
 			if (points.Count == 0)
@@ -1254,6 +1260,12 @@ namespace VikingVillages
 			private float nextLook;
 
 			/// <summary>
+			/// When a gate guard next looks for a Farmer working late to go out with (see LateFarmerOut), in Time.time
+			/// seconds
+			/// </summary>
+			private float nextLateFarmerLook;
+
+			/// <summary>
 			/// When the viking last marked the navmesh tile under it as in use while standing (see NavmeshKeep), or below
 			/// 0 when it hasn't yet
 			/// </summary>
@@ -1304,21 +1316,46 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks, at most every LateFarmerLookInterval seconds, whether a gate guard on watch at night has a Farmer
+			/// working late outside the walls to go out with (see LateFarmerFor), so it leaves its post before its stint
+			/// is up
+			/// </summary>
+			/// <returns>True when it has</returns>
+			private bool LateFarmerOut()
+			{
+				if (role.Kind != CityWatch.Kind.Gate || !IsNight() || Time.time < nextLateFarmerLook)
+				{
+					return(false);
+				}
+				nextLateFarmerLook = Time.time + LateFarmerLookInterval;
+				long start = PerfLog.Start();
+				CityPlan plan = CityBuilder.PlanOf(life.village.Zdo);
+				bool found = (plan != null && life.LateFarmerFor(plan, role) != null);
+				PerfLog.End(PerfLog.LifeGroup, "watch: look for a Farmer working late", start);
+				if (found)
+				{
+					TestLog.Count("City", "Gate guards leaving their post early for a Farmer working late");
+				}
+				return(found);
+			}
+
+			/// <summary>
 			/// Walks to its post and stands there looking out, turning now and then, or walks its round, pausing at each
-			/// corner - running when it's on its way to a post it's late for. Once its watch is over it stays where it is
-			/// until its relief comes, or ReliefTimeout has passed. One that finds no way up to a spot up top, or gives up
-			/// its walk there, keeps watch on the ground below instead (see KeepWatchBelow)
+			/// corner - running when it's on its way to a post it's late for. A gate guard at night leaves its post as soon
+			/// as a Farmer working late is outside the walls for it to go out with (see LateFarmerOut). Once its watch is
+			/// over it stays where it is until its relief comes, or ReliefTimeout has passed. One that finds no way up to a
+			/// spot up top, or gives up its walk there, keeps watch on the ground below instead (see KeepWatchBelow)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's relieved or done waiting, its stint is up, or it can't get to a spot on the
-			/// ground</returns>
+			/// <returns>True once it's relieved or done waiting, its stint is up, it has a Farmer working late to go out
+			/// with, or it can't get to a spot on the ground</returns>
 			public override bool Tick(float dt)
 			{
 				if (life.CityActivity() != CitySchedule.Activity.Work)
 				{
 					return(WaitForRelief());
 				}
-				if (Time.time - StartedAt >= stint)
+				if (Time.time - StartedAt >= stint || LateFarmerOut())
 				{
 					return(true);
 				}

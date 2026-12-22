@@ -5,8 +5,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's gate guards going out at night with a Farmer working late (see CityLateWork) - a guard of the gate
-	/// nearest the Farmer keeps guard by them, weapons drawn, until they're back in or done. A Farm Guard working late
-	/// keeps by them too when it has no work in the fields near them (see FindGuardEscort)
+	/// nearest the Farmer keeps guard by them, weapons drawn, until they're back in or done, staying past its watch until
+	/// the next shift's guard comes (see EscortRelieved). A Farm Guard working late keeps by them too when it has no
+	/// work in the fields near them (see FindGuardEscort)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -92,6 +93,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a gate guard whose watch ended while it was out with a Farmer working late is done waiting by
+		/// them for its relief - once the relief is near, or it has waited ReliefTimeout, as at its post (see
+		/// WaitForRelief)
+		/// </summary>
+		/// <param name="reliefNear">Whether the next shift's guard of its role is within ReliefReach of it</param>
+		/// <param name="waited">How long it has waited since its watch ended, in seconds</param>
+		/// <returns>True once it's done</returns>
+		internal static bool EscortWaitEnds(bool reliefNear, float waited)
+		{
+			return(reliefNear || waited >= ReliefTimeout);
+		}
+
+		/// <summary>
+		/// Checks whether a gate guard whose watch ended while it was out with a Farmer working late is done waiting by
+		/// them for its relief (see EscortWaitEnds), writing when it hands the Farmer over or leaves them unrelieved and
+		/// counting which
+		/// </summary>
+		/// <param name="role">The guard's role on watch</param>
+		/// <param name="farmer">The Farmer it's out with</param>
+		/// <returns>True once it's done</returns>
+		private bool EscortRelieved(CityWatch.Role role, Character farmer)
+		{
+			if (watchEndedAt < 0f)
+			{
+				watchEndedAt = Time.time;
+			}
+			float waited = Time.time - watchEndedAt;
+			Character relief = ReliefWithin(role, ReliefReach);
+			if (!EscortWaitEnds(relief != null, waited))
+			{
+				return(false);
+			}
+			watchEndedAt = -1f;
+			string how = ((relief != null) ? "handed over" : "left unrelieved");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				string what = ((relief != null) ? "hands " + TestLog.Name(farmer, "F1") + " over to " + TestLog.Name(relief, "F1") : "leaves " + TestLog.Name(farmer, "F1") + " with no relief come");
+				Plugin.Log.LogInfo("Escort: " + TestLog.Name(humanoid, "F1") + ", its watch at " + role.Kind + " " + role.Index + " over, " + what + " after waiting " + waited.ToString("F0") + "s");
+			}
+			TestLog.Count("Escorts at a watch's end, by how they ended", how);
+			return(true);
+		}
+
+		/// <summary>
 		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
 		/// its own gate, one guard to a Farmer, so with one Farmer out the gate's first guard
 		/// goes and the other stays on watch at the gate
@@ -157,6 +202,7 @@ namespace VikingVillages
 			private readonly Character farmer;
 			private readonly float side;
 			private readonly float stint;
+			private readonly CityWatch.Role? watchRole;
 			private float nextLook;
 
 			/// <summary>
@@ -166,11 +212,23 @@ namespace VikingVillages
 			/// <param name="watched">The Farmer</param>
 			/// <param name="place">The guard's place at its gate, 0 or 1, which side of the Farmer it keeps to</param>
 			/// <param name="length">How long it keeps guard before it looks again, in seconds</param>
-			public EscortJob(VillageLife owner, Character watched, int place, float length = WatchStint) : base(owner)
+			/// <param name="role">A gate guard's role on watch, whose relief it waits for once its watch is over, or null
+			/// for a Farm Guard</param>
+			public EscortJob(VillageLife owner, Character watched, int place, float length, CityWatch.Role? role) : base(owner)
 			{
 				farmer = watched;
 				side = ((place == 0) ? 90f : -90f);
 				stint = length;
+				watchRole = role;
+			}
+
+			/// <summary>
+			/// Checks whether the viking is a gate guard whose watch is over, waiting by the Farmer for its relief
+			/// </summary>
+			/// <returns>True while it is</returns>
+			private bool AwaitingRelief()
+			{
+				return(watchRole.HasValue && life.CityActivity() != CitySchedule.Activity.Work);
 			}
 
 			/// <summary>
@@ -181,19 +239,47 @@ namespace VikingVillages
 			{
 				string who = ((farmer != null) ? farmer.GetHoverName() : "nobody");
 				float off = ((farmer != null) ? Utils.DistanceXZ(life.transform.position, farmer.transform.position) : 0f);
-				return((life.workingLate ? "Working late, guarding " : "Watch, guarding ") + who + " working late, " + off.ToString("F1") + "m off");
+				string waiting = (AwaitingRelief() ? ", waiting for its relief" : "");
+				return((life.workingLate ? "Working late, guarding " : "Watch, guarding ") + who + " working late, " + off.ToString("F1") + "m off" + waiting);
+			}
+
+			/// <summary>
+			/// Checks that the guard walking to its side of the Farmer follows a spot that moves with them, so it counts as
+			/// held up while they walk on without it (see CheckStuck)
+			/// </summary>
+			/// <returns>True</returns>
+			public override bool FollowsMovingSpot()
+			{
+				return(true);
 			}
 
 			/// <summary>
 			/// Keeps to its side of the Farmer, running to catch up when they're far off, and looks out away from them -
-			/// until day comes for a gate guard, its watch, work or stint is over, or the Farmer is back in or done
+			/// until day comes for a gate guard, its work or stint is over, or the Farmer is back in or done. A gate guard
+			/// whose watch is over stays by the Farmer outside the walls until its relief comes (see EscortRelieved)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done</returns>
 			public override bool Tick(float dt)
 			{
 				ZDO zdo = ((farmer != null && farmer.m_nview != null && farmer.m_nview.IsValid()) ? farmer.m_nview.GetZDO() : null);
-				if (zdo == null || farmer.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || (!IsNight() && !life.workingLate) || life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= stint)
+				if (zdo == null || farmer.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || (!IsNight() && !life.workingLate))
+				{
+					return(true);
+				}
+				if (AwaitingRelief())
+				{
+					if (CityBounds.Inside(life.village, farmer.transform.position))
+					{
+						life.watchEndedAt = -1f;
+						return(true);
+					}
+					if (life.EscortRelieved(watchRole.Value, farmer))
+					{
+						return(true);
+					}
+				}
+				else if (life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= stint)
 				{
 					return(true);
 				}

@@ -138,6 +138,78 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Farm Guard off work - in free time, at the tavern or asleep - joins the Farmers of its farm
+		/// working late, and never at work or waking up, or with none of them working late
+		/// </summary>
+		/// <param name="now">What its schedule has it doing, by the name of its CitySchedule.Activity</param>
+		/// <param name="farmersLate">Whether a Farmer of its farm works late</param>
+		/// <param name="expected">Whether it joins them</param>
+		[Theory]
+		[InlineData("Free", true, true)]
+		[InlineData("Tavern", true, true)]
+		[InlineData("Sleep", true, true)]
+		[InlineData("Work", true, false)]
+		[InlineData("WakeUp", true, false)]
+		[InlineData("Tavern", false, false)]
+		[InlineData("Sleep", false, false)]
+		public void FarmGuardJoinsLateFarmersOffWork(string now, bool farmersLate, bool expected)
+		{
+			Assert.Equal(expected, CityLateWork.GuardJoinsLate(System.Enum.Parse<CitySchedule.Activity>(now), farmersLate));
+		}
+
+		/// <summary>
+		/// Checks that running in from a fight at night stops a viking's late work for the night, all but a Farm Guard's
+		/// while a Farmer of its farm still works late
+		/// </summary>
+		/// <param name="farmGuard">Whether the viking is a Farm Guard</param>
+		/// <param name="farmersLate">Whether a Farmer of its farm works late</param>
+		/// <param name="expected">Whether it stops</param>
+		[Theory]
+		[InlineData(false, false, true)]
+		[InlineData(false, true, true)]
+		[InlineData(true, false, true)]
+		[InlineData(true, true, false)]
+		public void RunningInStopsLateWork(bool farmGuard, bool farmersLate, bool expected)
+		{
+			Assert.Equal(expected, CityLateWork.StopsOnRunIn(farmGuard, farmersLate));
+		}
+
+		/// <summary>
+		/// Checks that a Farm Guard working late waits for its Farmers only after dark, while they work late and are all
+		/// inside the walls
+		/// </summary>
+		/// <param name="dark">Whether it's dusk or night</param>
+		/// <param name="farmersLate">Whether a Farmer of its farm works late</param>
+		/// <param name="farmersOutside">Whether any of them is outside the walls</param>
+		/// <param name="expected">Whether it waits</param>
+		[Theory]
+		[InlineData(true, true, false, true)]
+		[InlineData(true, true, true, false)]
+		[InlineData(true, false, false, false)]
+		[InlineData(false, true, false, false)]
+		public void FarmGuardWaitsForFarmersInside(bool dark, bool farmersLate, bool farmersOutside, bool expected)
+		{
+			Assert.Equal(expected, CityLateWork.GuardWaitsInside(dark, farmersLate, farmersOutside));
+		}
+
+		/// <summary>
+		/// Checks that a gate guard whose watch is over stays by its Farmer until its relief is near, or until it has
+		/// waited the 90 seconds a guard waits at its post
+		/// </summary>
+		/// <param name="reliefNear">Whether the relief is near</param>
+		/// <param name="waited">How long it has waited, in seconds</param>
+		/// <param name="expected">Whether it's done waiting</param>
+		[Theory]
+		[InlineData(true, 0f, true)]
+		[InlineData(false, 0f, false)]
+		[InlineData(false, 89.9f, false)]
+		[InlineData(false, 90f, true)]
+		public void EscortWaitsForItsRelief(bool reliefNear, float waited, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.EscortWaitEnds(reliefNear, waited));
+		}
+
+		/// <summary>
 		/// Checks that a point counts as near others within the reach, seen from above, and never with none to be near
 		/// </summary>
 		[Fact]

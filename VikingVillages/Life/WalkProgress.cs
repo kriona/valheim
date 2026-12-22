@@ -54,21 +54,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes where the viking is on its walk, starting over when the spot it walks to is another, when it's
-		/// Nearer meters nearer it than it was, Reach meters from where it last got anywhere, or the walk went unnoted
-		/// for more than Gap seconds
+		/// Notes where the viking is on its walk, starting over when the spot it walks to is another (never for a spot it
+		/// follows as it moves), when it's Nearer meters nearer it than it was, Reach meters from where it last got
+		/// anywhere, or the walk went unnoted for more than Gap seconds
 		/// </summary>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="spot">Where it's walking</param>
 		/// <param name="distance">How far it is from the spot, in meters</param>
 		/// <param name="now">The time, in seconds</param>
+		/// <param name="followsMoving">True for a walk following a spot that moves, like a Farmer a guard keeps by, which
+		/// stays the same walk as the spot moves</param>
 		/// <returns>True when it hasn't got anywhere for GiveUpAfter seconds</returns>
-		internal bool Note(Vector3 position, Vector3 spot, float distance, float now)
+		internal bool Note(Vector3 position, Vector3 spot, float distance, float now, bool followsMoving = false)
 		{
 			Vector2 strayed = new Vector2(position.x - From.x, position.z - From.z);
 			bool gap = (now - notedAt > Gap);
 			notedAt = now;
-			if (!started || gap || Vector3.Distance(spot, target) > SameTarget || distance < Best - Nearer || strayed.magnitude >= Reach)
+			bool otherSpot = (!followsMoving && Vector3.Distance(spot, target) > SameTarget);
+			if (!started || gap || otherSpot || distance < Best - Nearer || strayed.magnitude >= Reach)
 			{
 				started = true;
 				target = spot;

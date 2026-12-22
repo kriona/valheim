@@ -452,8 +452,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
 		/// or the one it works at today (see DayProfession), in its work time (see CityChores) - and only the fields
-		/// while it's working late (see CityLateWork.LateChore) or on the Harvest Festival's morning (see
-		/// FestivalCropsOnly)
+		/// while it's working late (see CityLateWork.LateChore), none for a Farm Guard working late waiting for its Farmers
+		/// to go back out (see GuardWaitsInside), or on the Harvest Festival's morning (see FestivalCropsOnly)
 		/// </summary>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
@@ -464,7 +464,7 @@ namespace VikingVillages
 				return(true);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(CityProfessions.Of(nview.GetZDO()), chore)) || (FestivalCropsOnly() && chore != CityChores.Chore.Farm))
+			if (!activity.HasValue || (workingLate && (!CityLateWork.LateChore(CityProfessions.Of(nview.GetZDO()), chore) || GuardWaitsInside())) || (FestivalCropsOnly() && chore != CityChores.Chore.Farm))
 			{
 				return(false);
 			}

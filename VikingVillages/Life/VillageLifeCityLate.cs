@@ -33,6 +33,12 @@ namespace VikingVillages
 		private string guardBeside = "";
 
 		/// <summary>
+		/// When a Farm Guard off work next looks at whether a Farmer of its farm works late, to join them (see
+		/// CityLateWork.GuardJoinsLate), in Time.time seconds
+		/// </summary>
+		private float nextGuardJoinCheck;
+
+		/// <summary>
 		/// When a city's cook was last seen at its kitchen's work, in Time.time seconds (see CityLateWork.KitchenWorkLeft)
 		/// </summary>
 		private float kitchenWorkAt = -1000f;
@@ -47,7 +53,9 @@ namespace VikingVillages
 		/// Works out what a city viking does now, its schedule aside - keeping at work while it's working late, which a
 		/// Farmer, Farm Guard, Chef or Baker starts as its work time ends with its work not done (see LateWorkLeft), and
 		/// stops once it is or its schedule has it waking up or at work again - or for the night once it runs in from a
-		/// fight outside the walls (see RanInAtNight). One in the fields stops to eat along the way (see EatWhileLate)
+		/// fight outside the walls (see RanInAtNight). A Farm Guard off work also joins the Farmers of its farm whenever
+		/// one works late (see CityLateWork.GuardJoinsLate). One in the fields stops to eat along the way (see
+		/// EatWhileLate)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -87,22 +95,40 @@ namespace VikingVillages
 				zdo.Set(CityLateWork.WorkingLateKey, false);
 				TestLog.Count("City vikings' late work, by profession and how it ended", CityProfessions.Name(profession) + ", ended unseen");
 			}
-			if (lastCityActivity != CitySchedule.Activity.Work || scheduled == CitySchedule.Activity.Work || !CityLateWork.WorksLate(profession))
+			if (lastCityActivity == CitySchedule.Activity.Work && scheduled != CitySchedule.Activity.Work && CityLateWork.WorksLate(profession) && CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, LateWorkLeft(profession), lateStoppedTonight))
+			{
+				StartLate(profession);
+				Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
+				LogGuardBeside();
+				return(CitySchedule.Activity.Work);
+			}
+			if (profession != CityProfessions.Profession.FarmGuard || lateStoppedTonight || Time.time < nextGuardJoinCheck)
 			{
 				return(scheduled);
 			}
-			if (!CityLateWork.StartsLate(profession, CitySchedule.Activity.Work, scheduled, LateWorkLeft(profession), lateStoppedTonight))
+			nextGuardJoinCheck = Time.time + CityLateWork.GuardJoinInterval;
+			if (!CityLateWork.GuardJoinsLate(scheduled, LateFarmersOfFarm(HomeFarm(), out int _).Count > 0))
 			{
 				return(scheduled);
 			}
+			StartLate(profession);
+			Plugin.Log.LogInfo("City: " + LogName() + " joins the Farmers of its farm working late at " + TestLog.Clock(DayClock.Now()) + ", after its work time ended, from " + scheduled);
+			TestLog.Count("Farm Guards joining the Farmers of their farm working late after their work time, by what they left", scheduled.ToString());
+			LogGuardBeside();
+			return(CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Starts the viking working late, noting when and counting it by profession
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		private void StartLate(CityProfessions.Profession profession)
+		{
 			SetWorkingLate(true);
 			lateSince = ((ZNet.instance != null) ? ZNet.instance.GetTimeSeconds() : -1.0);
 			nextLateCheck = Time.time + CityLateWork.CheckInterval;
 			guardBeside = "";
-			Plugin.Log.LogInfo("City: " + LogName() + (CityLateWork.CooksLate(profession) ? " works late to cook while the city is low on food" : " works late to finish the day's plots"));
 			TestLog.Count("City vikings working late, by profession", CityProfessions.Name(profession));
-			LogGuardBeside();
-			return(CitySchedule.Activity.Work);
 		}
 
 		/// <summary>

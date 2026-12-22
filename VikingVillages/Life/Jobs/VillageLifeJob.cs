@@ -141,6 +141,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the job walks the viking to a spot that moves with what it follows, like a Farmer it guards,
+			/// so the spot moving doesn't start its count toward giving up its walk over (see CheckStuck)
+			/// </summary>
+			/// <returns>True for a job that does</returns>
+			public virtual bool FollowsMovingSpot()
+			{
+				return(false);
+			}
+
+			/// <summary>
 			/// Finds the creature the job is about, which the viking walks right up to rather than around - the viking
 			/// it's talking with, or the animal it's petting
 			/// </summary>

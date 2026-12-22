@@ -98,6 +98,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Whether a Farm Guard working late last waited for the Farmers of its farm to go back out, and the frame it was
+		/// found on (see GuardWaitsInside)
+		/// </summary>
+		private bool guardWaits;
+		private int guardWaitsFrame = -1;
+
+		/// <summary>
+		/// Checks whether a Farm Guard working late takes on no work in the fields - after dark, while the Farmers of its
+		/// farm working late are all inside the walls (see CityLateWork.GuardWaitsInside) - once a frame, since each
+		/// chore it looks at asks, writing when it starts waiting
+		/// </summary>
+		/// <returns>True when it waits, never for any other viking or one not working late</returns>
+		private bool GuardWaitsInside()
+		{
+			if (!workingLate || village == null || !village.IsCity() || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.FarmGuard)
+			{
+				guardWaits = false;
+				return(false);
+			}
+			if (guardWaitsFrame == Time.frameCount)
+			{
+				return(guardWaits);
+			}
+			guardWaitsFrame = Time.frameCount;
+			bool farmersLate = (LateFarmersOfFarm(HomeFarm(), out int _).Count > 0);
+			bool waits = CityLateWork.GuardWaitsInside(IsNight() || IsDusk(), farmersLate, GuardedPoints().Count > 0);
+			if (waits && !guardWaits)
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Farm: " + TestLog.Name(humanoid, "F1") + ", a Farm Guard working late, takes on no work in the fields while the Farmers of its farm working late are all inside the walls");
+				}
+				TestLog.Count("Farm Guards working late waiting for their Farmers to go back out", (CityBounds.Inside(village, transform.position) ? "inside the walls" : "outside the walls"));
+			}
+			guardWaits = waits;
+			return(waits);
+		}
+
+		/// <summary>
 		/// Where the Farmers a Farm Guard working late guards stood, and the frame it was found on (see GuardedPoints)
 		/// </summary>
 		private List<Vector3> guardedPoints = new List<Vector3>();
@@ -184,7 +223,7 @@ namespace VikingVillages
 				}
 			}
 			// A gate's first guard going out with a Farmer keeps to place 0's side, so the Farm Guard keeps to the other
-			return((nearest != null) ? new EscortJob(this, nearest, 1, FarmCheckInterval) : null);
+			return((nearest != null) ? new EscortJob(this, nearest, 1, FarmCheckInterval, null) : null);
 		}
 
 		/// <summary>
