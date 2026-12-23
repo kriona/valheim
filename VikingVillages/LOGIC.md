@@ -555,7 +555,7 @@ PC and NPC Vikings answer your emotes - what they say is in [DIALOG.md](DIALOG.m
 
 A Viking sitting on a chair, bench, ship's stool or the floor now and then sips from a tankard, yawns, stretches, touches their hair, reaches out in front of them or glances around. One listening in a talk only sips or touches their hair, and one speaking does none of them.
 
-- **Talking:** in a tavern, they turn toward the one they talk with, their chest up to 30° and their head the rest, while their hands stay in their lap. They prefer to sit across a table from each other, and only talk with someone in front of them or right beside them (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md)
+- **Talking:** in a tavern, they turn toward the one they talk with, their chest up to 30° and their head the rest. They prefer to sit across a table from each other, and only talk with someone in front of them or right beside them (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md)
 
 - **Tankards:** they drink from any of the game's tankards on an item stand within reach of their seat - up to 1.3 meters across, from 0.2 meters below where they sit to 1.4 meters above it, and not behind them. They pick it up, take a sip and set it back. Only one Viking drinks from a tankard at a time, and one holding something in their right hand doesn't drink
 
