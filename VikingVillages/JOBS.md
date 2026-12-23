@@ -1149,7 +1149,7 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 | Ashlands | Asksvin | Voltures |
 | Deep North | Moose, seals | |
 
-Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no enemy within 50 meters of it - so a dangerous one like a greydwarf, a lox or a wolf only with no other monster near it, its own kind included - or for an archer, a bird nearer than it. After resin, they take the greyling or greydwarf they expect the most from ahead of a nearer one: each drops 1, doubled by each star.
+Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no dangerous enemy within 50 meters of it - so a dangerous one like a greydwarf, a lox or a wolf only with no other dangerous monster near it, its own kind included - or for an archer, a bird nearer than it. After resin, they take the greyling or greydwarf they expect the most from ahead of a nearer one: each drops 1, doubled by each star.
 
 1. They run there, and within 60 meters crouch and stalk it, swinging around to come at its back when that's 30-90° around
 2. Fighting hand to hand, they take it on from 8 meters
