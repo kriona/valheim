@@ -821,7 +821,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their ski
 - The Viking with the bow also carries a melee weapon, and the rest carry one weapon of any kind
 - No Dverger circlets - every Viking lights their way with torches
 - They hunt boar and necks, an archer deer too, and greylings only for their resin - never out onto the ground of a harder biome (see [Hunting](#hunting))
-- A Meadows village never goes mining ore, and goes mining stone only with a pickaxe in the village, and its workbench is level 2
+- A Meadows village never goes mining ore, and goes mining stone only with a pickaxe in the village. Its Vikings build its workbench up to level 2, though about 1 in 9 starts at level 3
 
 #### Black Forest
 
