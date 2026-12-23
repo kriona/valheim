@@ -874,13 +874,10 @@ namespace VikingVillages
 					holdings.AddStation(Utils.GetPrefabName(station.gameObject), station.GetLevel());
 				}
 			}
-			foreach (Smelter smelter in LoadedObjects.Smelters.Loaded())
+			foreach (Smelter smelter in SmeltersOf(village))
 			{
-				if (village.OwnsPiece(smelter.transform.position) && smelter.GetComponent<CraftingStation>() == null)
-				{
-					holdings.AddStation(Utils.GetPrefabName(smelter.gameObject), 1);
-					AddSmelting(holdings, smelter, smelter.GetComponent<ZNetView>().GetZDO());
-				}
+				holdings.AddStation(Utils.GetPrefabName(smelter.gameObject), 1);
+				AddSmelting(holdings, smelter, smelter.GetComponent<ZNetView>().GetZDO());
 			}
 			foreach (WispSpawner spawner in WispSpawner.s_spawners)
 			{
@@ -930,6 +927,39 @@ namespace VikingVillages
 				}
 			}
 			return(holdings);
+		}
+
+		/// <summary>
+		/// Finds a village's loaded smelters, windmills and other stations that turn one item into another, leaving out
+		/// those that are crafting stations too
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The smelters</returns>
+		private static IEnumerable<Smelter> SmeltersOf(Village village)
+		{
+			foreach (Smelter smelter in LoadedObjects.Smelters.Loaded())
+			{
+				if (village.OwnsPiece(smelter.transform.position) && smelter.GetComponent<CraftingStation>() == null)
+				{
+					yield return(smelter);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out how much of what a village has (see HoldingsOf) is still in its smelters and windmills, as what it
+		/// will be - barley in a windmill as flour, ore in a smelter as bars
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each item, by prefab name</returns>
+		public static Dictionary<string, int> InStations(Village village)
+		{
+			VillageHoldings holdings = new VillageHoldings();
+			foreach (Smelter smelter in SmeltersOf(village))
+			{
+				AddSmelting(holdings, smelter, smelter.GetComponent<ZNetView>().GetZDO());
+			}
+			return(holdings.Stock);
 		}
 
 		/// <summary>

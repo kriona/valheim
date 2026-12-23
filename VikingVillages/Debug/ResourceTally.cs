@@ -62,12 +62,13 @@ namespace VikingVillages
 		/// Takes a count, describing it against the last one, and starts noting the players' moves again from it
 		/// </summary>
 		/// <param name="now">What the village holds, by prefab name</param>
+		/// <param name="inStations">How much of that is still in its stations, by prefab name</param>
 		/// <param name="when">When it's taken, like "day 42 06:01"</param>
 		/// <param name="day">The game day it's taken on</param>
 		/// <returns>The description (see Describe)</returns>
-		public string Count(Dictionary<string, int> now, string when, int day)
+		public string Count(Dictionary<string, int> now, Dictionary<string, int> inStations, string when, int day)
 		{
-			string text = when + ", " + ((last != null) ? "since " + lastWhen : "the first count") + " - " + Describe(last, now, playerMoves);
+			string text = when + ", " + ((last != null) ? "since " + lastWhen : "the first count") + " - " + Describe(last, now, playerMoves, inStations);
 			last = new Dictionary<string, int>(now);
 			lastWhen = when;
 			Day = day;
@@ -78,14 +79,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes what a village holds against what it held before - how many items of how many kinds, how much that
 		/// changed and how much of it without what players moved, then every item by prefab name in name order with
-		/// how many it has and how that changed, those it ran out of at 0, and what players put in and took out
+		/// how many it has and how that changed, those it ran out of at 0, what players put in and took out, and how much
+		/// of what it has is still in its stations
 		/// </summary>
 		/// <param name="before">What it held at the last count, or null when this is the first</param>
 		/// <param name="now">What it holds</param>
 		/// <param name="moves">What players moved in since, below 0 for what they took out</param>
-		/// <returns>Like "130 items of 2 kinds, +15, +5 without players' moves - Stone 10 (-4), Wood 120 (+19); players
-		/// put in Wood 10"</returns>
-		internal static string Describe(Dictionary<string, int> before, Dictionary<string, int> now, Dictionary<string, int> moves)
+		/// <param name="inStations">How much of what it holds is still in its stations, counted as what it will be</param>
+		/// <returns>Like "130 items of 2 kinds, +15, +5 without players' moves - Copper 10 (-4), Wood 120 (+19); players
+		/// put in Wood 10; still in stations Copper 8"</returns>
+		internal static string Describe(Dictionary<string, int> before, Dictionary<string, int> now, Dictionary<string, int> moves, Dictionary<string, int> inStations)
 		{
 			int total = Sum(now);
 			StringBuilder text = new StringBuilder(total + " items of " + now.Count + " kinds");
@@ -108,8 +111,9 @@ namespace VikingVillages
 				items.Add(name + " " + has + ((before != null && has != had) ? " (" + Signed(has - had) + ")" : ""));
 			}
 			text.Append(" - " + ((items.Count > 0) ? string.Join(", ", items) : "nothing"));
-			string putIn = Moves(moves, true);
-			string tookOut = Moves(moves, false);
+			string putIn = Amounts(moves, true);
+			string tookOut = Amounts(moves, false);
+			string unfinished = Amounts(inStations, true);
 			if (putIn.Length > 0)
 			{
 				text.Append("; players put in " + putIn);
@@ -118,30 +122,34 @@ namespace VikingVillages
 			{
 				text.Append("; players took " + tookOut);
 			}
+			if (unfinished.Length > 0)
+			{
+				text.Append("; still in stations " + unfinished);
+			}
 			return(text.ToString());
 		}
 
 		/// <summary>
-		/// Lists the items players moved one way, in name order
+		/// Lists the items with an amount above 0, or those with one below 0, in name order
 		/// </summary>
-		/// <param name="moves">What players moved in, below 0 for what they took out</param>
-		/// <param name="into">True for what they put in, false for what they took out</param>
-		/// <returns>Like "Stone 2, Wood 10", or "" when they moved none that way</returns>
-		private static string Moves(Dictionary<string, int> moves, bool into)
+		/// <param name="amounts">How many of each item, by prefab name</param>
+		/// <param name="above">True for those above 0, false for those below it</param>
+		/// <returns>Like "Stone 2, Wood 10", without signs, or "" when there are none</returns>
+		private static string Amounts(Dictionary<string, int> amounts, bool above)
 		{
 			List<string> names = new List<string>();
-			foreach (KeyValuePair<string, int> move in moves)
+			foreach (KeyValuePair<string, int> amount in amounts)
 			{
-				if ((into && move.Value > 0) || (!into && move.Value < 0))
+				if ((above && amount.Value > 0) || (!above && amount.Value < 0))
 				{
-					names.Add(move.Key);
+					names.Add(amount.Key);
 				}
 			}
 			names.Sort(System.StringComparer.Ordinal);
 			List<string> parts = new List<string>();
 			foreach (string name in names)
 			{
-				parts.Add(name + " " + System.Math.Abs(moves[name]));
+				parts.Add(name + " " + System.Math.Abs(amounts[name]));
 			}
 			return(string.Join(", ", parts));
 		}

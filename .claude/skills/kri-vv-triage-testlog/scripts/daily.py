@@ -643,7 +643,7 @@ def resourceChanges(villages, day):
 	"""
 	changes = []
 	for label, counts in villages.items():
-		for (entry, _, before, _), (nextEntry, nextWhen, now, moves) in zip(counts, counts[1:]):
+		for (entry, _, before, _, _), (nextEntry, nextWhen, now, moves, _) in zip(counts, counts[1:]):
 			if entry.day != day:
 				continue
 			own = collections.Counter()

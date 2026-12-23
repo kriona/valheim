@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// A village's resources are what it has to work with (see VillageLife.HoldingsOf) - the items in its chests,
 	/// carried by its vikings and lying in it, and the ore in its smelters as the bars it will be - without its
-	/// stations. A village is counted as a game day begins, or as soon after as every zone it reaches across has loaded
+	/// stations. The line ends with how much of that is still in the smelters and windmills, where no one can use it
+	/// yet. A village is counted as a game day begins, or as soon after as every zone it reaches across has loaded
 	/// and settled, so one only partly loaded isn't counted short. One that wasn't loaded for a while is counted against
 	/// its last count, days before. Only the local player's moves are seen - what they put in or take out of a village
 	/// chest, noted as they close it, and what they drop in the village or pick up from it - so another player's moves
@@ -56,7 +57,7 @@ namespace VikingVillages
 						continue;
 					}
 					string when = "day " + today + " " + TestLog.Clock(DayClock.Now());
-					Plugin.Log.LogInfo("Resources: " + tally.Label + " on " + tally.Count(Resources(village), when, today));
+					Plugin.Log.LogInfo("Resources: " + tally.Label + " on " + tally.Count(Resources(village), VillageLife.InStations(village), when, today));
 				}
 				catch (Exception exception)
 				{

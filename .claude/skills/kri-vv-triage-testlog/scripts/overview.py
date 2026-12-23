@@ -73,11 +73,15 @@ hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms')
 
 # A village's count of its resources at the start of a game day, like "Resources: the village at (5238 1639 31) on
 # day 42 06:01, since day 41 06:00 - 135 items of 2 kinds, +15, +5 without players' moves - Stone 20, Wood 115 (+15);
-# players put in Wood 10"
+# players put in Wood 10; still in stations Copper 8"
 resourcesPattern = re.compile(r'^Resources: (.+?) on (day \d+ \d\d:\d\d), (?:the first count|since day \d+ \d\d:\d\d) - (\d+) items of \d+ kinds(?:, [+-]?\d+, [+-]?\d+ without players\' moves)? - (.*)$')
 
-# An item in a count of resources, or in what players moved, like "Wood 115 (+15)" or "Wood 10"
+# An item in a count of resources, in what players moved or in what's still in the stations, like "Wood 115 (+15)" or
+# "Wood 10"
 resourceItemPattern = re.compile(r'^(\S+) (\d+)(?: \([+-]?\d+\))?$')
+
+# What starts the part of a count of resources that lists how much of it is still in the stations
+inStationsPrefix = 'still in stations '
 
 # How many items are named as falling or rising the most over a village's counts
 resourceTrendsListed = 8
@@ -1000,7 +1004,8 @@ def readResources(entries):
 
 	@param entries The entries
 	@return For each village, by its label, its counts in order - each the entry, when it was taken, how many of each
-		item the village held, and what players moved in since the count before, below 0 for what they took out
+		item the village held, what players moved in since the count before, below 0 for what they took out, and how
+		many of each item held were still in the stations, empty when the line doesn't say
 	"""
 	villages = collections.OrderedDict()
 	for entry in entries:
@@ -1010,12 +1015,15 @@ def readResources(entries):
 		label, when, _, rest = match.groups()
 		parts = rest.split('; ')
 		moves = {}
+		inStations = {}
 		for part in parts[1:]:
 			for prefix, sign in (('players put in ', 1), ('players took ', -1)):
 				if part.startswith(prefix):
 					for name, count in parseResourceItems(part[len(prefix):]).items():
 						moves[name] = moves.get(name, 0) + sign * count
-		villages.setdefault(label, []).append((entry, when, parseResourceItems(parts[0]), moves))
+			if part.startswith(inStationsPrefix):
+				inStations = parseResourceItems(part[len(inStationsPrefix):])
+		villages.setdefault(label, []).append((entry, when, parseResourceItems(parts[0]), moves, inStations))
 	return(villages)
 
 
@@ -1029,27 +1037,33 @@ def signed(number):
 	return(('+' if number > 0 else '') + str(number))
 
 
-def resourceCell(now, before, moved):
+def resourceCell(now, before, moved, inStations):
 	"""
-	Writes one item's count in the table of a village's resources, with its change since the count before and, when
-	players moved any of it, the change without them
+	Writes one item's count in the table of a village's resources, with its change since the count before, the change
+	without players when they moved any of it, and how much of it is still in the stations when any is
 
 	@param now How many the village held
 	@param before How many it held at the count before, or None for the first count
 	@param moved How many players moved in since, below 0 for what they took out
-	@return Like "115", "115 (+15)" or "115 (+15, own +5)"
+	@param inStations How many of those held were still in the stations
+	@return Like "115", "115 (+15)", "115 (+15, own +5)" or "115 (+15, 90 in stations)"
 	"""
-	if before is None or (now == before and moved == 0):
-		return(str(now))
-	own = now - before - moved
-	return(str(now) + ' (' + signed(now - before) + ((', own ' + signed(own)) if moved != 0 else '') + ')')
+	notes = []
+	if before is not None and (now != before or moved != 0):
+		notes.append(signed(now - before))
+		if moved != 0:
+			notes.append('own ' + signed(now - before - moved))
+	if inStations > 0:
+		notes.append(str(inStations) + ' in stations')
+	return(str(now) + ((' (' + ', '.join(notes) + ')') if notes else ''))
 
 
 def printResources(entries):
 	"""
 	Prints each village's resources at the start of each game day, a row per item and a column per count, with the
-	change since the count before and the change without what players moved, then the items the village used up or
-	piled up the most on its own over the run - so a resource used faster than it's made, or one piling up, shows
+	change since the count before, the change without what players moved and how much is in the stations, then the items
+	the village used up or piled up the most on its own over the run - so a resource used faster than it's made, or one
+	piling up, shows
 
 	@param entries The entries
 	"""
@@ -1060,14 +1074,14 @@ def printResources(entries):
 		print()
 		return
 	for label, counts in villages.items():
-		names = sorted(set(name for _, _, items, _ in counts for name in items), key=str.lower)
+		names = sorted(set(name for _, _, items, _, _ in counts for name in items), key=str.lower)
 		print(label + ', ' + str(len(counts)) + ' counts, the first at ' + counts[0][0].when())
-		print('item | ' + ' | '.join(when for _, when, _, _ in counts) + ' | own change over the run | counts down, up')
+		print('item | ' + ' | '.join(when for _, when, _, _, _ in counts) + ' | own change over the run | counts down, up')
 		totalCells = []
 		ownChanges = []
-		for index, (_, _, items, moves) in enumerate(counts):
+		for index, (_, _, items, moves, inStations) in enumerate(counts):
 			before = (sum(counts[index - 1][2].values()) if index > 0 else None)
-			totalCells.append(resourceCell(sum(items.values()), before, sum(moves.values())))
+			totalCells.append(resourceCell(sum(items.values()), before, sum(moves.values()), sum(inStations.values())))
 			if before is not None:
 				ownChanges.append(sum(items.values()) - before - sum(moves.values()))
 		print('all items | ' + ' | '.join(totalCells) + ' | ' + signed(sum(ownChanges)) + ' | ' + str(sum(1 for change in ownChanges if change < 0)) + ', ' + str(sum(1 for change in ownChanges if change > 0)))
@@ -1077,11 +1091,11 @@ def printResources(entries):
 			own = 0
 			down = 0
 			up = 0
-			for index, (_, _, items, moves) in enumerate(counts):
+			for index, (_, _, items, moves, inStations) in enumerate(counts):
 				now = items.get(name, 0)
 				before = (counts[index - 1][2].get(name, 0) if index > 0 else None)
 				moved = moves.get(name, 0)
-				cells.append(resourceCell(now, before, moved))
+				cells.append(resourceCell(now, before, moved, inStations.get(name, 0)))
 				if before is not None:
 					change = now - before - moved
 					own += change
