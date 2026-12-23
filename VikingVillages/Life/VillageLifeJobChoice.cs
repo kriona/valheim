@@ -924,7 +924,7 @@ namespace VikingVillages
 		/// batch or better ones than its best, then while the village is short of food prey to hunt or livestock to
 		/// slaughter for it (see FindFoodWork), then for a village's viking or a city's Forager a ripe beehive's honey (see
 		/// FindRipeHoneyWork),
-		/// then for a city's Woodcutter the Storage Hall's wood to stock (see FindCityStockWork), then for a Provider
+		/// then for a city's Woodcutter wood to carry to its shops (see FindWoodcutterShopWork), then for a Provider
 		/// until the chests are well stocked its food work (see FindProviderWork), then a path for a house added for a
 		/// player's bed (see FindPathWork), then
 		/// the nearest damaged piece of the village to repair, then
@@ -1175,11 +1175,9 @@ namespace VikingVillages
 			{
 				return(honey);
 			}
-			// A city's Woodcutters carry wood to the shops running short of it, then stock the Storage Hall with the wood
-			// lying about while its wood chest has room, ahead of the chores of a profession taken up for the day
-			bool stocksCityWood = (village.IsCity() && CityLets(CityChores.Chore.Stock));
-			bool stocksWoodFirst = (stocksCityWood && CityChores.StocksWoodFirst(CityProfessions.Of(nview.GetZDO()), DayProfession()));
-			Job stockWood = (stocksWoodFirst ? (FindWoodcutterShopWork() ?? FindCityStockWork()) : null);
+			// A city's Woodcutters carry wood to the shops running short of it, ahead of the chores of a profession taken up
+			// for the day
+			Job stockWood = (CityLets(CityChores.Chore.ShopWood) ? FindWoodcutterShopWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "city wood stocking", start);
 			if (stockWood != null)
 			{
@@ -1369,13 +1367,6 @@ namespace VikingVillages
 			if (sort != null)
 			{
 				return(sort);
-			}
-			// With the chests sorted, a city's Maintenance Worker gathers the wood lying about into the Storage Hall too
-			Job gatherWood = ((stocksCityWood && !stocksWoodFirst) ? FindCityStockWork() : null);
-			start = PerfLog.Next(PerfLog.FindGroup, "city wood gathering", start);
-			if (gatherWood != null)
-			{
-				return(gatherWood);
 			}
 			Job lightSupplies = ((peaceful || !CityLets(CityChores.Chore.LightSupplies)) ? null : FindLightSupplyWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "light supplies", start);

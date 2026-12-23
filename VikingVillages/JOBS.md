@@ -81,7 +81,6 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Get food](#get-food) | Day 12 | Short of food, [hunt](#hunt) prey that drops it, or with none about, slaughter livestock | First, slaughtering only |
 | [Slaughter](#slaughter) | Day 12, as part of getting food, and weight 60 with no work - in a city, day work while it's short of lox meat | Kill one of the village's livestock for its meat | First, with the village's butcher knife or their own knife - in a city, only its Farmers and Farm Guards |
 | [Take the honey](#forage) | Day 12, after getting food | Take the honey once a beehive holds 3, that hive first - in a city, only its Foragers | First |
-| [Stock the Storage Hall with wood](#stock-the-chests-with-wood) | In a city, after taking the honey - for the Maintenance Worker, after sorting the chests | A city's Woodcutters and Maintenance Worker gather the wood lying about into the Storage Hall's wood chest | Only a city's Maintenance Worker |
 | [Provide food](#provide-food) | Day 12, after taking the honey | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
@@ -918,7 +917,7 @@ What they carry is carried like loot, so a trip cut short still ends with it put
 
 The Farmers do that part themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, after the fields but ahead of their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - and anything else in a Farmhouse chest that doesn't keep it, leaving the lox meat for the Chef to fetch.
 
-The [Woodcutters](CITIES.md#woodcutter) stock the shops' wood too, whenever a shop is short of 50 or more, ahead of gathering the wood lying about and the chores of a profession they took up for the day.
+The [Woodcutters](CITIES.md#woodcutter) stock the shops' wood too, whenever a shop is short of 50 or more, ahead of the chores of a profession they took up for the day.
 
 ### Get Resin for the Lights
 
@@ -1109,7 +1108,7 @@ They gather up to 20 wood from the ground - branches and wood within 60 meters p
 
 In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging for wood instead, among the branches of its own biome when they lie there and otherwise of an easier biome, which brings home at least what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
-A [city's](CITIES.md#woodcutter) Woodcutters do this as work, rather than when it's rolled, while the Storage Hall's wood chest has room and there's wood lying about. They do it after [taking the honey](#forage) and stocking the shops' wood (see [Sort the Chests](#sort-the-chests)), and ahead of the chores of a profession they took up for the day. The [Maintenance Worker](CITIES.md#maintenance-worker) does it too, once the chests are sorted. Only one Viking at a time does it.
+No one does this in a city, as no branches lie in the Plains. Its [Woodcutters](CITIES.md#woodcutter) chop trees for its wood.
 
 ### Forage
 

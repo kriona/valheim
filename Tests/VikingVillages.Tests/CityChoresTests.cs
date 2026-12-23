@@ -24,9 +24,9 @@ namespace VikingVillages.Tests
 		[InlineData("Hunter", "Hunt", true)]
 		[InlineData("Adventurer", "Hunt", false)]
 		[InlineData("Forager", "Forage", true)]
-		[InlineData("Woodcutter", "Stock", true)]
-		[InlineData("MaintenanceWorker", "Stock", true)]
-		[InlineData("Forager", "Stock", false)]
+		[InlineData("Woodcutter", "ShopWood", true)]
+		[InlineData("Woodcutter", "Stock", false)]
+		[InlineData("MaintenanceWorker", "Stock", false)]
 		[InlineData("MaintenanceWorker", "Repair", true)]
 		[InlineData("MaintenanceWorker", "Lights", true)]
 		[InlineData("MaintenanceWorker", "Flour", true)]
@@ -55,26 +55,6 @@ namespace VikingVillages.Tests
 			Assert.True(CityChores.TakesNow(CityProfessions.Profession.Chef, CitySchedule.Activity.Work, CityChores.Chore.Cook));
 			Assert.False(CityChores.TakesNow(CityProfessions.Profession.Chef, CitySchedule.Activity.Free, CityChores.Chore.Cook));
 			Assert.False(CityChores.TakesNow(CityProfessions.Profession.Chef, CitySchedule.Activity.WakeUp, CityChores.Chore.Cook));
-		}
-
-		/// <summary>
-		/// Checks that a Woodcutter, or one working as one today, stocks wood ahead of the city's upkeep, and the
-		/// Maintenance Worker, or one working as one, doesn't
-		/// </summary>
-		/// <param name="own">Its own profession</param>
-		/// <param name="day">The profession it works at today</param>
-		/// <param name="first">Whether it stocks wood first</param>
-		[Theory]
-		[InlineData("Woodcutter", "None", true)]
-		[InlineData("Woodcutter", "MaintenanceWorker", true)]
-		[InlineData("Hunter", "Woodcutter", true)]
-		[InlineData("MaintenanceWorker", "None", false)]
-		[InlineData("Hunter", "MaintenanceWorker", false)]
-		public void WoodcuttersStockWoodFirst(string own, string day, bool first)
-		{
-			CityProfessions.Profession who = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), own);
-			CityProfessions.Profession today = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), day);
-			Assert.Equal(first, CityChores.StocksWoodFirst(who, today));
 		}
 
 		/// <summary>

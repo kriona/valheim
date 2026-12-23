@@ -395,7 +395,6 @@ PC. Sleeps in the barracks, or their spouse's house.
 PC. Sleeps in the barracks.
 
 - They carry wood from the Storage Hall to the Cookhouse, Bakery, Brewery and Smithy when one is short of 50 or more (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
-- They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 - They go on chop trees quests until the city's wood chests are full, up to twice a day, and stock the chests when they're back (see [A City's Wood](QUESTS.md#a-citys-wood) in QUESTS.md)
 - With enough wood in the city, or once it's too late in the day for another trip, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - ✅When the city needs resin and they'd bring home more than the Adventurers, or no Adventurers can go, they chop trees for it (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
@@ -531,7 +530,6 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
 - ✅**Deliver Food** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the farm fetch and stocking the Bakery's lox meat, delivers for the Chef or Baker, whichever has more of their orders undone, at the end of their shift or when a place is out of a food. The cooks leave those deliveries to them, so they spend that time cooking
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
 - Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
-- ✅Once the chests are sorted, stocks the Storage Hall's wood chest with the wood lying about, as the Woodcutters do (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 - ✅Keeps 40 lox meat in the Bakery's misc chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
 - Fuels the lights, going into people's homes to fuel theirs too - the only Viking whose work takes them up into another Viking's upstairs (see [Homes and Beds](#homes-and-beds)). Coal comes from the Smith. The resin candles in the buildings get resin, which the game doesn't let you give one without Torch Chores' Refill Candles setting. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there but the candles, which Torch Chores fills only with that setting on
 - Neither the Vikings nor Torch Chores ever fuel a light or fire with fine wood or core wood. The game's fires only burn plain wood, and the Vikings already keep both for the recipes that ask for them, so this holds as long as a fire from another mod doesn't take them
@@ -640,6 +638,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - Work toward the goal as a job for everyone - the city still has a goal, but only some professions work toward it: the Smith crafting and upgrading, and the Adventurers and Merchant on the quests it needs
 - Train (as a job - PC Vikings train in their free time), silver arrows (taking them)
 - Stand about - specific jobs handle idling
+- Stock the chests with wood - no branches lie in the Plains, so the Woodcutters chop trees instead
 - Get resin for the lights - no greylings or greydwarfs live in the Plains, so a quest gets it instead: the Adventurers hunting greydwarfs or greylings, or the Woodcutters chopping trees, whichever brings home the most
 - Fuel the lights, for anyone but the Maintenance Worker
 
@@ -948,7 +947,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Coal | Smithy | Smith |
 | Tools (hammers, hoes, axes, pickaxes) | Smithy | Smith |
 | Farm tools (scythe, cultivators, butcher knife) | Farmhouse | Smith, through the city's goal |
-| Wood | Storage Hall, shops | Woodcutters, Maintenance Worker |
+| Wood | Storage Hall, shops | Woodcutters (chop trees); the Maintenance Worker stocks the shops too |
 | Fine wood, core wood | Storage Hall, Smithy (up to 100 each) | Woodcutters |
 | Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Smithy, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |
 | Stone | Storage Hall | Adventurers (mine stone) |

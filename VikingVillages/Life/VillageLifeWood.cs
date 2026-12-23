@@ -480,19 +480,18 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest to stock with wood among the village's chests the viking may use with room for more - one with
 		/// an unfinished stack of wood to top up first, so the wood fills a stack before it's spread over new ones (see
-		/// NearestStacking). In a city, only the Storage Hall's own wood chest is stocked (see WoodStoreChest) - the
-		/// shops' are stocked from it - so with it full, there's no stocking to do
+		/// NearestStacking). A city's chests are never stocked this way, since no branches lie in the Plains - its wood
+		/// comes from its quests for it (see CityNeeds.WantsWood)
 		/// </summary>
-		/// <returns>The chest, or null when none has room</returns>
+		/// <returns>The chest, or null in a city or when none has room</returns>
 		private Container FindStockChest()
 		{
 			ItemDrop.ItemData plain = ItemOf("Wood");
-			if (plain == null)
+			if (plain == null || village.IsCity())
 			{
 				return(null);
 			}
-			bool city = village.IsCity();
-			return(NearestStacking(UsableChests().FindAll((Container chest) => (!city || WoodStoreChest(chest)) && ChestRoom(chest, plain, null) > 0), plain, CarryMax));
+			return(NearestStacking(UsableChests().FindAll((Container chest) => ChestRoom(chest, plain, null) > 0), plain, CarryMax));
 		}
 
 		/// <summary>
@@ -520,28 +519,6 @@ namespace VikingVillages
 			}
 			Container store = FindStockChest();
 			return((store != null) ? new StockJob(this, store) : null);
-		}
-
-		/// <summary>
-		/// Finds work stocking a city's Storage Hall with wood for a viking whose profession stocks it, while its wood
-		/// chest has room and there's wood lying about to gather - a Woodcutter ahead of the city's upkeep, and the
-		/// Maintenance Worker once its chests are sorted (see CityChores.StocksWoodFirst). It's the viking's own work, so a
-		/// Woodcutter takes up another profession for the day only while there's none to stock (see FindDayWork)
-		/// </summary>
-		/// <returns>The job, or null when the chest is full, there's no wood about, another viking is stocking, or it's
-		/// left to an NPC viking</returns>
-		private Job FindCityStockWork()
-		{
-			if (Time.time < noWoodUntil || OtherDoing(StockingKey))
-			{
-				return(null);
-			}
-			Container store = FindStockChest();
-			if (store == null || FindWood() == null)
-			{
-				return(null);
-			}
-			return(NPCFirst(new StockJob(this, store), "Stock"));
 		}
 
 		/// <summary>
