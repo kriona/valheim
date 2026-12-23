@@ -16,6 +16,7 @@
   <Project Path="SafeSneak/SafeSneak.csproj" />
   <Project Path="SkillProgress/SkillProgress.csproj" />
   <Project Path="SnapPoints/SnapPoints.csproj" />
+  <Project Path="Subtitles/Subtitles.csproj" />
   <Project Path="SwapGear/SwapGear.csproj" />
   <Project Path="TooLow/TooLow.csproj" />
   <Project Path="TorchChores/TorchChores.csproj" />

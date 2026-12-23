@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<Reference Include="UnityEngine.AudioModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AudioModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UIModule">
+			<HintPath>$(ManagedPath)\UnityEngine.UIModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<!-- Which sounds get which subtitle, and the subtitles' words - in English in Subtitles.pot, and a .po file per language, named as the game names it -->
+	<ItemGroup>
+		<EmbeddedResource Include="Sounds\Sounds.txt" LogicalName="Sounds.txt" />
+		<EmbeddedResource Include="Translations\*.po;Translations\*.pot" LogicalName="Translations/%(Filename)%(Extension)" />
+	</ItemGroup>
+
+</Project>

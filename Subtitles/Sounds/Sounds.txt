@@ -1,0 +1,338 @@
+# The subtitles of sounds the game has none for, or the wrong one - every other sound keeps the game's
+#
+# <sound> = <words>, where the words are any of:
+#   general, wildlife, enemy or boss - the kind of subtitle
+#   own - a player's own action, hidden when it's yours unless ShowOwnActions is on
+#   owngame - an own action whose sound is always created by the game of the player doing it, which tells whose it is
+#   anywhere - with owngame, an action that's yours however far from you it sounds
+#   interface - the interface's, like a button's click, which is also shown on the main screen, where no other sound is
+#   hidden - never shown
+#   $name $phrase, or one of them alone - what the subtitle says, from the game's texts and Translations\Subtitles.pot
+# A sound without a $ keeps the game's words. A * at the end of a sound stands for anything, and the longest match wins.
+# A sound inside an effect can be given as <effect>/<sound>
+# The steps of creatures don't go by these rules - StepSounds works out their subtitles
+#
+# $<token> = $<token> replaces a token the game uses but has no text for
+
+# Creature names
+$enemy_bear = $enemy_bjorn
+$enemy_father = $enemy_fader
+$enemy_frosttroll = $enemy_trollfrost
+$enemy_jotunwarrior = $enemy_jotun_warrior
+$enemy_jotunwitch = $enemy_jotun_witch
+$enemy_moleman = $enemy_elakingmole
+$enemy_writhn = $enemy_writhan
+$sfx_fallenwarrio = $enemy_fallenwarrior
+$sfx_fallenwarrior = $enemy_fallenwarrior
+$sfx_frozenking = $enemy_frozenking
+$sfx_jotunwarrior = $enemy_jotun_warrior
+$sfx_jotunwitch = $enemy_jotun_witch
+$sfx_moose = $enemy_moose
+$sfx_seal = $enemy_seal
+$sfx_seal_pup = $enemy_seal_baby
+
+# Phrases
+$caption_alert = $caption_alerted
+$caption_attack = $caption_attacking
+$caption_beingborn = $caption_born
+$caption_death = $caption_dying
+$caption_idle = $caption_grunting
+$caption_projectile_exploding = $caption_projexploding
+$caption_shooting = $caption_firing
+$caption_swing = $caption_swung
+$caption_throw = $caption_throwing
+
+# The seal's sound plays for boars' footsteps
+sfx_seal_crawl = hidden
+# Full adrenaline setting off a trinket plays two sounds at once, so only one gets a subtitle
+fx_Adrenaline1/sfx_shieldgenerator_startup = general owngame $caption_trinket
+fx_Adrenaline1/sfx_ui_player_firedamage_ignite = hidden
+
+# Wrong words
+sfx_bogwitch_greet = general $npc_bogwitch $caption_hello
+sfx_bogwitch_random = general $npc_bogwitch $caption_talking
+sfx_bogwitch_trade = general $npc_bogwitch $caption_trading
+sfx_deathsquito_attack = enemy $enemy_deathsquito $caption_attacking
+sfx_elaking_alerted = enemy $enemy_elaking $caption_alerted
+sfx_elaking_alerted_old = enemy $enemy_elaking $caption_alerted
+sfx_elaking_death = enemy $enemy_elaking $caption_dying
+sfx_elaking_death_old = enemy $enemy_elaking $caption_dying
+sfx_elaking_hit = enemy $enemy_elaking $caption_hurt
+sfx_elaking_idle = wildlife $enemy_elaking $caption_grunting
+sfx_elaking_idle_old = wildlife $enemy_elaking $caption_grunting
+sfx_fader_firewall_start = boss $enemy_fader $caption_summoning
+sfx_fader_idle = boss $enemy_fader $caption_growling
+sfx_fallenwarrior_hurt = enemy $enemy_fallenwarrior $caption_hurt
+sfx_fist_metal_blocked = general $caption_blockedattack
+sfx_greydwarf_idle = wildlife $enemy_greydwarf $caption_growling
+sfx_haldor_greet = general $npc_haldor $caption_hello
+sfx_kvastur_death = enemy $enemy_kvastur $caption_dying
+sfx_perfectblock = general $caption_parried
+sfx_skeleton_basic_death = enemy $enemy_skeleton $caption_dying
+sfx_skeleton_basic_verse_idle = wildlife $enemy_skeleton $caption_rattling
+sfx_skeleton_frozen_death = enemy $enemy_skeleton $caption_dying
+sfx_skeleton_frozen_verse_idle = wildlife $enemy_skeleton $caption_rattling
+sfx_skeleton_hildir_death = enemy $enemy_skeleton $caption_dying
+sfx_skeleton_hildir_verse_idle = wildlife $enemy_skeleton $caption_rattling
+sfx_skeleton_poison_death = enemy $enemy_skeleton $caption_dying
+sfx_skeleton_poison_verse_idle = wildlife $enemy_skeleton $caption_rattling
+sfx_skeleton_swamp_death = enemy $enemy_skeleton $caption_dying
+sfx_skeleton_swamp_verse_idle = wildlife $enemy_skeleton $caption_rattling
+sfx_stonegolem_second_start = enemy $enemy_stonegolem $caption_attacking
+sfx_stonegolem_spikeattack_trailon = enemy $enemy_stonegolem $caption_attacking
+sfx_tentaroot_attack = enemy $enemy_root $caption_attacking
+sfx_trainingdummy_throw_impact = enemy $enemy_trainingdummy $caption_attacking
+sfx_unbjorn_claw_attack_slash = enemy $enemy_unbjorn $caption_attacking
+sfx_unbjorn_hurt = enemy $enemy_unbjorn $caption_hurt
+sfx_unbjorn_idle = enemy $enemy_unbjorn $caption_groaning
+sfx_WishbonePing_far = general $item_wishbone $sfx_wishbone_far
+sfx_WishbonePing_further = general $item_wishbone $sfx_wishbone_further
+sfx_WishbonePing_med = general $item_wishbone $sfx_wishbone_med
+sfx_WishbonePing_near = general $item_wishbone $sfx_wishbone_near
+sfx_writhan_bite_attack = enemy $enemy_writhan $caption_attacking
+sfx_writhan_bite_attack_impact = enemy $enemy_writhan $caption_attacking
+sfx_writhan_fizz = enemy $enemy_writhan $caption_attacking
+
+# Wrong kind
+sfx_Abomination_move = enemy
+sfx_babyseal_idle = wildlife $enemy_seal_baby $caption_barking
+sfx_bear_idle = wildlife
+sfx_boar_birth = wildlife
+sfx_charred_death = enemy
+sfx_draugr_hit = enemy
+sfx_fallenvalkyrie_attack_claw = enemy
+sfx_fallenvalkyrie_attack_spin_charge = enemy
+sfx_GoblinShaman_hurt = enemy
+sfx_GoblinShaman_idle = wildlife
+sfx_greydwarf_hit = enemy
+sfx_hare_death_vocal = wildlife
+sfx_moose_calf_verse = wildlife $enemy_moosecalf $caption_calling
+sfx_moose_idle = wildlife
+sfx_seal_alert = wildlife
+sfx_seal_death = wildlife
+sfx_seal_idle = wildlife $enemy_seal $caption_barking
+sfx_seeker_attack_claws_flying = enemy
+sfx_seeker_hurt = enemy
+sfx_serpent_hurt = enemy
+sfx_stonegolem_idle = wildlife
+sfx_stonegolem_primary_start = enemy
+sfx_wolf_birth = wildlife
+
+# Kall Fimbulbringer, whose sounds only have a name
+sfx_frozenking_attackmelee_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_chainflurry_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_charge_* = boss $enemy_frozenking $caption_charging
+sfx_frozenking_death_* = boss $enemy_frozenking $caption_dying
+sfx_frozenking_doubleslam_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_frozenspark_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_frozentwirl_* = boss $enemy_frozenking $caption_spinning
+sfx_frozenking_idle_* = boss $enemy_frozenking $caption_groaning
+sfx_frozenking_intro_* = boss $enemy_frozenking $caption_awakening
+sfx_frozenking_punchaoe_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_spikerain_* = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_spirit_* = boss $enemy_frozenking $caption_summoning
+sfx_frozenking_tendril_* = boss $enemy_frozenking $caption_summoning
+sfx_frozenking_turn = boss $enemy_frozenking $caption_moving
+sfx_frozenking_voice_attack = boss $enemy_frozenking $caption_attacking
+sfx_frozenking_voice_scream = boss $enemy_frozenking $caption_roaring
+sfx_deepnorth_gate_* = general $caption_gateopen
+sfx_deepnorth_gate_close* = general $caption_gateclose
+sfx_frozenking_death_crystal_loop = hidden
+sfx_frozenking_fly_loop = boss $enemy_frozenking $caption_flying
+
+# Buzzing
+Beehive/SFX = wildlife $caption_bees
+piece_beehive/SFX = wildlife $caption_bees
+bee_aoe/SFX = wildlife $caption_bees
+Deathsquito/SFX = enemy $enemy_deathsquito $caption_buzzing
+
+# Hugin and Munin coming and going in a puff of smoke, which plays two sounds at once - RavenSounds puts in Munin's name
+# and whether it's leaving
+fx_raven_despawn/sfx_raven_teleport = wildlife $npc_hugin $caption_spawning
+fx_raven_despawn/sfx_raven_poof = hidden
+fx_raven_despawn/sfx_raven_kaw = wildlife $npc_hugin $caption_cawing
+
+# Projectiles hitting something
+fx_shaman_fireball_expl/sfx = enemy $enemy_goblinshaman $caption_projexploding
+fx_DvergerMage_Fire_hit/sfx = enemy $enemy_dvergr_mage $caption_projexploding
+fx_DvergerMage_Ice_hit/sfx_dragon_coldball_explode = enemy $enemy_dvergr_mage $caption_projexploding
+sfx_hatchling_coldball_explode = enemy $enemy_drake $caption_projexploding
+# Surtlings and Fryslings share this one
+sfx_imp_fireball_explode = enemy $caption_projectile
+# Every thrown bomb that bursts shares this one
+sfx_oozebomb_explode = general owngame anywhere $caption_bomb
+
+# Using the interface
+sfx_gui_button = general own interface $caption_click
+sfx_gui_select = general own interface $caption_click
+sfx_gui_moveitem = general own interface $caption_movingitem
+sfx_gui_inventory_open = general own interface $caption_openinventory
+sfx_gui_inventory_close = general own interface $caption_closeinventory
+sfx_gui_sell = general own interface $caption_selling
+# Buying plays the sound for picking up an item
+Store_Screen/sfx_pickup = general own interface $caption_buying
+
+# What happens to players and creatures alike
+sfx_Poison_Start = general $caption_poisoned
+
+# Footsteps of what's big enough to matter
+sfx_asksvin_footstep = enemy $enemy_asksvin $caption_footsteps
+sfx_bear_footstep = enemy $enemy_bjorn $caption_footsteps
+sfx_dragon_footstep = boss $enemy_dragon $caption_footsteps
+sfx_eikthyr_footstep = boss $enemy_eikthyr $caption_footsteps
+sfx_fader_footstep = boss $enemy_fader $caption_footsteps
+sfx_gameltroll_footstep = enemy $enemy_trollfrost $caption_footsteps
+sfx_gdking_footstep = boss $enemy_gdking $caption_footsteps
+sfx_ghosts_footstep = enemy $enemy_ghost $caption_footsteps
+sfx_lox_footstep* = wildlife $enemy_lox $caption_footsteps
+sfx_morgen_footstep = enemy $enemy_morgen $caption_footsteps
+sfx_seeker_brute_footstep = enemy $enemy_seekerbrute $caption_footsteps
+sfx_stonegolem_footstep = enemy $enemy_stonegolem $caption_footsteps
+sfx_troll_footstep* = enemy $enemy_troll $caption_footsteps
+sfx_unbjorn_footstep = enemy $enemy_unbjorn $caption_footsteps
+# The Abomination walks with the lox's sound
+fx_Abomination_footstep_run/sfx_lox_footstep_run = enemy $enemy_abomination $caption_footsteps
+fx_Abomination_footstep_walk/sfx_lox_footstep = enemy $enemy_abomination $caption_footsteps
+
+# Creatures landing - Moder does with the troll's footstep
+fx_dragon_land/sfx_troll_footstep = boss $enemy_dragon $caption_landing
+sfx_blob_land = enemy $enemy_blob $caption_landing
+sfx_bloblava_land = enemy $enemy_bloblava $caption_landing
+sfx_morgen_roll_land = enemy $enemy_morgen $caption_landing
+sfx_seeker_land = enemy $enemy_seeker $caption_landing
+sfx_tick_attack_land = enemy $enemy_tick $caption_landing
+
+# Creatures the game has no subtitle for
+fx_bat_death/SFX = enemy $enemy_bat $caption_dying
+fx_chicken_birth/sfx = wildlife $enemy_chicken $caption_born
+fx_chicken_death/sfx = wildlife $enemy_chicken $caption_dying
+fx_asksvin_tamed/SFX = wildlife $caption_tamed
+fx_creature_tamed/SFX = wildlife $caption_tamed
+fx_lox_tamed/SFX = wildlife $caption_tamed
+fx_hen_love/sfx_love = wildlife $enemy_hen $caption_love
+fx_deatsquito_death/SFX = enemy $enemy_deathsquito $caption_dying
+fx_hen_death/sfx = wildlife $enemy_hen $caption_dying
+sfx_boar_love = wildlife $enemy_boar $caption_love
+sfx_chicken_idle_vocal = wildlife $enemy_hen $caption_clucking
+sfx_creature_consume = wildlife $caption_animaleating
+sfx_goblin_hit = enemy $enemy_goblin $caption_hurt
+sfx_goblinbrute_hit = enemy $enemy_goblinbrute $caption_hurt
+sfx_hatchling_flap = enemy $enemy_drake $caption_wingflap
+sfx_lox_death = enemy $enemy_lox $caption_dying
+sfx_prespawn = boss $caption_bosscoming
+sfx_prespawn_fader = boss $caption_bosscoming
+sfx_prespawnLastBossGate = boss $caption_bosscoming
+sfx_rooster_idle = wildlife $caption_crowing
+sfx_seeker_flying = enemy $enemy_seeker $caption_flying
+sfx_skeleton_big_alerted = enemy $enemy_skeletonpoison $caption_alerted
+sfx_skeleton_big_death = enemy $enemy_skeletonpoison $caption_dying
+sfx_troll_hit = enemy $enemy_troll $caption_hurt
+sfx_vulture_wing_flap = enemy $enemy_volture $caption_wingflap
+sfx_wolf_love = wildlife $enemy_wolf $caption_love
+
+# The world
+fx_Lightning/sfx = general $caption_lightning
+fx_Lightning_red/sfx = general $caption_lightning
+sfx_bombdynamite_explosion = general $caption_explosion
+sfx_bombdynamite_fuse = general $caption_fuse
+# The sounds of doors and gates, which many share - DoorSounds puts in which it is and whether it opens or closes
+sfx_flametalgate_door_close = general $caption_gateclose
+sfx_flametalgate_door_open = general $caption_gateopen
+sfx_kiln_produce = general $piece_charcoalkiln $caption_finished
+sfx_leviathanlava_sink = general $caption_leviathansink
+sfx_lever = general $caption_lever
+sfx_metaldoor_sliding_open = general $caption_dooropen
+sfx_mill_produce = general $piece_windmill $caption_finished
+sfx_morkhalla_gate_open_* = general $caption_gateopen
+sfx_queendoor_open = general $caption_gateopen
+sfx_rock_wall_crumble = general $caption_rockdestroyed
+sfx_ship_destroyed = general $caption_shipbreaking
+sfx_ship_waterimpact = general $caption_shipsplash
+sfx_smelter_produce = general $piece_smelter $caption_finished
+sfx_stonedoor_sliding_open = general $caption_dooropen
+sfx_treasurechest_destroyed = general $piece_chestwood $caption_destroyed
+sfx_tree_fall_hit = general $caption_treeland
+sfx_wood_destroyed = general $caption_buildingbreaking
+fx_crystal_destruction/sfx = general $caption_crystalwallbreaking
+
+# Players' own actions
+sfx_arbalest_fire = own
+sfx_arrow_hit = own
+sfx_atgeir_attack* = own
+sfx_axe_flint_hit = own
+sfx_axe_hit = own $caption_axe $caption_hit
+sfx_axe_swing = own $caption_axe $caption_swung
+sfx_battleaxe_hit = own
+sfx_battleaxe_swing_wosh = own
+sfx_beehive_hit = own $piece_beehive $caption_gettinghit
+sfx_bow_draw = owngame
+sfx_bow_fire = own
+sfx_build_* = own
+sfx_club_hit = own
+sfx_club_swing = own $item_club $caption_swung
+sfx_dodge = own $caption_dodging
+sfx_drink = own $caption_drinking
+sfx_drop = own $caption_droppingitem
+sfx_equip = general owngame $caption_changinggear
+sfx_equip_start = general owngame $hud_equipping
+fx_GP_Activation/sfx_expl = general owngame $caption_forsakenpower
+sfx_eat = own $caption_eating
+sfx_fermenter_add = own
+sfx_fermenter_tap = own
+sfx_FireAddFuel = own
+sfx_firestaff_launch = own
+fx_fireball_staff_explosion/sfx = general owngame anywhere $item_stafffireball $caption_projexploding
+sfx_fishingrod_* = own
+sfx_fishingrod_linebreak = owngame anywhere
+sfx_gui_craftitem* = owngame
+sfx_gui_repairitem* = owngame anywhere
+sfx_knife_swing = own
+sfx_kromsword_swing = own
+sfx_MeadBurp = own
+sfx_oven_close = own
+sfx_oven_open = own
+sfx_perfect_dodge = own $caption_dodging
+sfx_pickable_pick = own $caption_picking
+sfx_pickup = general own $caption_pickingup
+sfx_pickaxe_hit = own
+sfx_pickaxe_swing = own $inventory_pickaxe $caption_swung
+sfx_Potion_* = own
+sfx_Puke_* = own
+sfx_reload_start = owngame
+sfx_rock_hit = own $caption_rockhit
+sfx_shieldgenerator_refuel = own
+sfx_sledge_swing = own $caption_sledge $caption_swung
+sfx_smelter_add = own $piece_smelter $caption_refilled
+sfx_spear_hit = own
+sfx_spear_throw = own $caption_spear $caption_throwing
+sfx_staff_* = own
+sfx_sword_hit = own $caption_sword $caption_hit
+sfx_sword_swing = own $caption_sword $caption_swung
+sfx_torch_swing = own $item_torch $caption_swung
+sfx_tree_hit = own $caption_treehit
+sfx_unarmed_swing = own
+sfx_wood_break = general $caption_logbreaking
+sfx_wood_hit = own $caption_loghit
+fx_footstep_ash_land/sfx_footstep = general own $caption_land
+fx_footstep_grass_land/sfx_footstep = general own $caption_land
+fx_footstep_snow_land/sfx_footstep = general own $caption_land
+fx_footstep_stone_land/sfx_footstep = general own $caption_land
+fx_footstep_wood_land/sfx_footstep = general own $caption_land
+sfx_footstep_ice_land = general own $caption_land
+sfx_footstep_swim = general own $caption_swim
+sfx_footstep_water = general own $caption_wade
+# A fishing float plays the wading sound
+fx_float_hitwater/sfx_footstep_water = general $caption_splash
+fx_float_nibble/sfx_footstep_water = general $caption_nibble
+sfx_land = general own $caption_land
+sfx_land_tar = general own $caption_land
+sfx_land_water = general own $caption_splash
+fx_asksvin_pet/SFX = general owngame $caption_petting
+fx_boar_pet/SFX = general owngame $caption_petting
+fx_chicken_pet/SFX = general owngame $caption_petting
+fx_lox_pet/SFX = general owngame $caption_petting
+fx_skeleton_pet/SFX = general owngame $caption_petting
+fx_wolf_pet/SFX = general owngame $caption_petting
+fx_candle_addfuel/sfx = own
+fx_candle_off/sfx = own
+fx_candle_on/sfx = own
