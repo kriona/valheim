@@ -2872,9 +2872,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Brings a quest that sailed from its village home by boat while a player is near enough to see - each of its
-		/// boats with any of its crew still living back out at sea (see SailInStart), with them on board, sailing in to the
-		/// shore it set sail from, where it's left for the village or broken up (see KeepsBoat). A boat whose crew all died
-		/// is lost with them
+		/// boats with any of its crew still living back out at sea (see SailInStart), with them on board. One left for the
+		/// village (see KeepsBoat) sails in to an empty berth at its dock (see DockWay), and any other to the shore it set
+		/// sail from, where it's left or broken up. A boat whose crew all died is lost with them
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
@@ -2926,14 +2926,22 @@ namespace VikingVillages
 				{
 					route.Add(home.Points[p], TravelLeg.Sea);
 				}
-				VikingBoat boat = VikingBoat.Build(prefab, spot, facing, group, i, crew, route, shore, 0, 0);
+				bool kept = KeepsBoat(village, plan, keptKinds);
+				Vector3 land = shore;
+				Vector3 berth = Vector3.zero;
+				bool docks = (kept && DockWay(village, plan.Prefab, ref route, ref land, out berth));
+				VikingBoat boat = VikingBoat.Build(prefab, spot, facing, group, i, crew, route, land, 0, 0);
 				if (boat == null)
 				{
 					continue;
 				}
 				placed++;
 				boat.MarkQuest(record.Id, true, plan.Owned);
-				boat.SetKept(KeepsBoat(village, plan, keptKinds));
+				boat.SetKept(kept);
+				if (docks)
+				{
+					boat.SetBerth(berth);
+				}
 				for (int seat = 0; seat < crew.Count; seat++)
 				{
 					byte[] snapshot = alive[crew[seat]];
@@ -2950,6 +2958,31 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + Coords.Of(village.Farm) + " in " + placed + " boats, from " + Coords.Of(start) + ", " + reach.ToString("F0") + "m out along its sea");
 			TestLog.Count("Quests", record.Kind + " sailed home");
 			return(placed > 0);
+		}
+
+		/// <summary>
+		/// Finds the way for a boat sailing home to an empty berth at its village's dock (see VillageDocks.FreeBerth and
+		/// VillageDocks.WayIn), when a game runs both the berth and where it turns to back in to it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="route">Its road home to the shore, changed to end where it turns when it has a berth</param>
+		/// <param name="land">Where it lands, changed to the spot ashore beside the dock when it has a berth</param>
+		/// <param name="berth">Set to where its middle goes in the berth</param>
+		/// <returns>False when it has no berth it can get to</returns>
+		private static bool DockWay(Village village, string prefab, ref TravelRoad route, ref Vector3 land, out Vector3 berth)
+		{
+			if (!VillageDocks.FreeBerth(village, prefab, out berth, out Vector3 _) || !VillageDocks.WayIn(village, prefab, route, berth, out TravelRoad road, out Vector3 ashore))
+			{
+				return(false);
+			}
+			if (!RunByAnyone(berth) || !RunByAnyone(road.Points[road.Count - 1]))
+			{
+				return(false);
+			}
+			route = road;
+			land = ashore;
+			return(true);
 		}
 
 		/// <summary>

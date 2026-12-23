@@ -395,6 +395,85 @@ namespace VikingVillages.Tests
 			Assert.Equal(Ship.Speed.Slow, BoatRules.ComeInSpeed(5f));
 		}
 
+		/// <summary>
+		/// Checks that a boat moved in to a dock lies in its berth facing out within a minute and a half, whichever way it
+		/// comes in and faces, keeping off the dock and going no faster than DockBackSpeed beside it
+		/// </summary>
+		/// <param name="x">How far out past the dock's end it starts, in meters</param>
+		/// <param name="z">How far to the berth's side of its line it starts, in meters</param>
+		/// <param name="heading">Which way it faces, in degrees to the right of facing out along the dock</param>
+		[Theory]
+		[InlineData(20f, 0f, 180f)]
+		[InlineData(5f, 19f, 90f)]
+		[InlineData(5f, -19f, -90f)]
+		[InlineData(15f, 10f, 0f)]
+		[InlineData(0f, 0f, 170f)]
+		public void ABoatIsWorkedIntoItsBerthFacingOut(float x, float z, float heading)
+		{
+			Vector3 berth = Vector3.zero;
+			Vector3 turnAt = new Vector3(20f, 0f, 0f);
+			Vector3 at = turnAt + new Vector3(x, 0f, z);
+			float radians = heading * Mathf.Deg2Rad;
+			float step = 0.1f;
+			float seconds = 0f;
+			Vector3 forward = new Vector3(Mathf.Cos(radians), 0f, -Mathf.Sin(radians));
+			Assert.True(BoatRules.DockGuided(at, berth, turnAt));
+			while (!BoatRules.DockStep(at, forward, berth, turnAt, out Vector3 velocity, out float turn))
+			{
+				Assert.True(seconds < 90f, "it's still at " + at + " facing " + forward);
+				Assert.True(BoatRules.DockGuided(at, berth, turnAt), "its crew works it in all the way");
+				if (at.x < turnAt.x - 10f)
+				{
+					Assert.True(velocity.magnitude <= BoatRules.DockBackSpeed + 0.01f);
+					Assert.InRange(at.z, -1f, 1f);
+				}
+				at += velocity * step;
+				radians += turn * Mathf.Deg2Rad * step;
+				forward = new Vector3(Mathf.Cos(radians), 0f, -Mathf.Sin(radians));
+				seconds += step;
+			}
+			Assert.True(TravelRoad.Flat(at, berth) <= 1.2f);
+			Assert.True(forward.x > 0.98f);
+		}
+
+		/// <summary>
+		/// Checks that a boat's road to a dock leaves its road home where the way is clear, coming in from farther out when
+		/// only that is, and that there's none when nothing is clear
+		/// </summary>
+		[Fact]
+		public void ABoatsRoadToADockKeepsToClearWater()
+		{
+			TravelRoad home = RoadOf((150f, false), (100f, true), (50f, true));
+			Vector3 turnAt = new Vector3(50f, 30f, 40f);
+			TravelRoad road = BoatRules.DockRoad(home, turnAt, Vector3.right, (Vector3 from, Vector3 to) => true);
+			Assert.Equal(new[] { home.Points[0], turnAt }, road.Points);
+			Assert.True(road.SeaLeg(1));
+			// Only clear in line with the dock, from its second point
+			road = BoatRules.DockRoad(home, turnAt, Vector3.right, (Vector3 from, Vector3 to) => from.z == to.z || (from == home.Points[1] && to.x > 80f));
+			Assert.Equal(new[] { home.Points[0], home.Points[1], new Vector3(90f, 30f, 40f), turnAt }, road.Points);
+			Assert.Null(BoatRules.DockRoad(home, turnAt, Vector3.right, (Vector3 from, Vector3 to) => false));
+		}
+
+		/// <summary>
+		/// Checks that a viking jumping off its boat comes down on the spot it jumps to, higher or lower than it stands
+		/// </summary>
+		/// <param name="rise">How much higher the spot is, in meters</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(0.8f)]
+		[InlineData(-1.5f)]
+		public void AJumpComesDownOnItsSpot(float rise)
+		{
+			Vector3 to = new Vector3(3f, rise, 4f);
+			Vector3 leap = BoatRules.Leap(Vector3.zero, to, 6f, 9.81f, 9f);
+			float air = to.x / leap.x;
+			Assert.Equal(to.z, leap.z * air, 2);
+			Assert.Equal(rise, leap.y * air - 9.81f * air * air / 2f, 2);
+			Assert.True(leap.y - 9.81f * air < 0f, "it comes down on it");
+			Vector3 far = BoatRules.Leap(Vector3.zero, new Vector3(50f, 0f, 0f), 6f, 9.81f, 9f);
+			Assert.Equal(9f, far.x, 2);
+		}
+
 		[Fact]
 		public void ABoatSlowsAndStopsForSomeoneOverboard()
 		{

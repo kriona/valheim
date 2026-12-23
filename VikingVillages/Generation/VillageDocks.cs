@@ -827,7 +827,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds an empty berth at a village's dock for a boat coming home - its own side first, then its other side
-		/// when a boat like its own has room there
+		/// when a boat like its own has room there - that no other boat is sailing in to (see Taken)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefab">The boat's prefab</param>
@@ -853,7 +853,7 @@ namespace VikingVillages
 				}
 				Vector3 berth = plan.Berth(halfBeam, other);
 				berth.y = water;
-				if (ShipNear(berth))
+				if (Taken(berth))
 				{
 					continue;
 				}
@@ -865,20 +865,131 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a berth is taken - a ship lies in it, or one of the vikings' boats is sailing in to it (see
+		/// VikingBoat.Berth)
+		/// </summary>
+		/// <param name="berth">Where a boat's middle goes in it</param>
+		/// <returns>True when it is</returns>
+		private static bool Taken(Vector3 berth)
+		{
+			return(ShipNear(berth, null) || VikingBoat.All.Exists((VikingBoat boat) => boat != null && boat.Berth(out Vector3 theirs) && Utils.DistanceXZ(theirs, berth) <= BerthReach));
+		}
+
+		/// <summary>
 		/// Checks whether a ship lies within BerthReach of a spot
 		/// </summary>
 		/// <param name="spot">The spot</param>
+		/// <param name="except">A ship that doesn't count, or null</param>
 		/// <returns>True when one does</returns>
-		private static bool ShipNear(Vector3 spot)
+		internal static bool ShipNear(Vector3 spot, Ship except)
 		{
 			foreach (Ship ship in VikingBoat.Ships())
 			{
-				if (ship != null && Utils.DistanceXZ(ship.transform.position, spot) <= BerthReach)
+				if (ship != null && ship != except && Utils.DistanceXZ(ship.transform.position, spot) <= BerthReach)
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds the way a boat sails in to a berth at a village's dock (see the other WayIn), by the boat's size
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="home">The boat's road home to the shore</param>
+		/// <param name="berth">Where the boat's middle goes in the berth (see FreeBerth)</param>
+		/// <param name="road">Set to its road to where it turns to back in, or null</param>
+		/// <param name="ashore">Set to the spot ashore beside the dock</param>
+		/// <returns>False when the boat has no way there</returns>
+		internal static bool WayIn(Village village, string prefab, TravelRoad home, Vector3 berth, out TravelRoad road, out Vector3 ashore)
+		{
+			road = null;
+			ashore = berth;
+			if (!Read(village.Zdo, out Plan plan))
+			{
+				return(false);
+			}
+			HalfSize(prefab, out float halfBeam, out float halfLength);
+			float floor = ZoneSystem.instance.m_waterLevel - VillageShoreBoat.Draft(prefab);
+			return(WayIn(plan, home, berth, halfBeam, halfLength, VillageShoreBoat.Room(prefab), floor, VillageShoreBoat.GroundHeight, out road, out ashore));
+		}
+
+		/// <summary>
+		/// Finds the way a boat sails in to a berth at a dock - off its road home to a spot out past the dock's end, in
+		/// line with the berth, with room to turn around there and back in, all of it on water deep enough and clear of
+		/// the dock (see BoatRules.DockRoad)
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="home">The boat's road home to the shore</param>
+		/// <param name="berth">Where the boat's middle goes in the berth</param>
+		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="room">How far around it has to be deep where it turns, in meters</param>
+		/// <param name="floor">How high the ground can be for the boat to float over it</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="road">Set to its road, ending where it turns, or null</param>
+		/// <param name="ashore">Set to the spot ashore beside the dock, on the berth's side, where it lands when it can't
+		/// reach the berth and anyone in the water swims to</param>
+		/// <returns>False when the boat has no way there</returns>
+		internal static bool WayIn(Plan plan, TravelRoad home, Vector3 berth, float halfBeam, float halfLength, float room, float floor, Func<float, float, float> height, out TravelRoad road, out Vector3 ashore)
+		{
+			road = null;
+			float side = Mathf.Sign(Vector3.Dot(berth - plan.Landing, plan.Side));
+			ashore = plan.Point(-FloorSize, side * (Width / 2f + Gap));
+			Func<float, float, float> clearHeight = (float x, float z) => (OnDock(plan, x, z) ? plan.Deck() : height(x, z));
+			Func<Vector3, Vector3, bool> clear = (Vector3 from, Vector3 to) => ClearWater(from, to, halfBeam, floor, clearHeight);
+			Vector3 turnAt = berth + plan.Out * (Mathf.Max(plan.Length - plan.BerthAlong, halfLength) + room);
+			if (!HasRoom(turnAt, room, floor, clearHeight) || !clear(turnAt, berth - plan.Out * halfLength))
+			{
+				return(false);
+			}
+			road = BoatRules.DockRoad(home, turnAt, plan.Out, clear);
+			return(road != null);
+		}
+
+		/// <summary>
+		/// Checks whether a point is under a dock's deck
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">The point's z</param>
+		/// <returns>True when it is</returns>
+		private static bool OnDock(Plan plan, float x, float z)
+		{
+			Vector3 offset = new Vector3(x - plan.Landing.x, 0f, z - plan.Landing.z);
+			float along = Vector3.Dot(offset, plan.Out);
+			return(along >= 0f && along <= plan.Length && Mathf.Abs(Vector3.Dot(offset, plan.Side)) <= Width / 2f);
+		}
+
+		/// <summary>
+		/// Checks whether the water between two points is deep enough for a boat sailing from one to the other, across its
+		/// width - read every VillageBoatSite.GridStep at most
+		/// </summary>
+		/// <param name="from">One point</param>
+		/// <param name="to">The other</param>
+		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+		/// <param name="floor">How high the ground can be for the boat to float over it</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <returns>True when it is</returns>
+		internal static bool ClearWater(Vector3 from, Vector3 to, float halfBeam, float floor, Func<float, float, float> height)
+		{
+			Vector3 way = new Vector3(to.x - from.x, 0f, to.z - from.z);
+			Vector3 across = new Vector3(way.z, 0f, -way.x).normalized * halfBeam;
+			int steps = Mathf.Max(1, Mathf.CeilToInt(way.magnitude / VillageBoatSite.GridStep));
+			for (int i = 0; i <= steps; i++)
+			{
+				for (int sign = -1; sign <= 1; sign++)
+				{
+					Vector3 point = from + way * ((float)i / steps) + across * sign;
+					if (height(point.x, point.z) >= floor)
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
 		}
 	}
 }

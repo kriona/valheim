@@ -181,6 +181,15 @@ namespace VikingVillages
 		private float ashoreFor;
 
 		/// <summary>
+		/// Its jump onto the dock its boat came home to - the fastest it jumps out, in meters a second, how many jumps it
+		/// tries before it's put there, the spot on the deck it jumps to, or zero, and how many times it has jumped
+		/// </summary>
+		private const float LeapMost = 9f;
+		private const int LeapTries = 3;
+		private Vector3 leapTo;
+		private int leaps;
+
+		/// <summary>
 		/// How a player walking on the boat pushes a viking sitting on its boards - how near they have to come, how far from
 		/// its seat it can be pushed, in meters, and how fast it's pushed and slides back, in meters a second
 		/// </summary>
@@ -1257,11 +1266,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rides along on the boat, keeping its place on the road with the boat's - and gets off at the far shore, or swims
-		/// for it when the boat is gone from under it. Knocked out of its seat, like by a fight, it sits back down while
-		/// it's still on board, and in the water while the boat sails on, it's overboard and swims back to it (see
-		/// SwimBack). With a flying enemy or a sea serpent attacking the boat, it stands at its seat and shoots at it (see
-		/// DefendBoat)
+		/// Rides along on the boat, keeping its place on the road with the boat's - and gets off at the far shore, or onto
+		/// the dock its boat came home to, or swims for the shore when the boat is gone from under it. Knocked
+		/// out of its seat, like by a fight, it sits back down while it's still on board, and in the water while the boat
+		/// sails on, it's overboard and swims back to it (see SwimBack). With a flying enemy or a sea serpent attacking the
+		/// boat, it stands at its seat and shoots at it (see DefendBoat)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -1334,12 +1343,72 @@ namespace VikingVillages
 				GetOffBoard();
 				Vector3 shore = LandingShore();
 				shore = ((shore != Vector3.zero) ? shore : NearestShore(transform.position));
+				if (myBoat.Berth(out Vector3 _) && VillageDocks.JumpSpot(myBoat.transform.position, out Vector3 deck))
+				{
+					StartSwim(zdo, Crossing.Landing, shore);
+					leapTo = deck;
+					leaps = 0;
+					LeapToDock();
+					return(true);
+				}
 				Vector3 toward = shore - transform.position;
 				toward.y = 0f;
 				humanoid.m_body.linearVelocity = toward.normalized * JumpOut + Vector3.up * JumpUp;
 				StartSwim(zdo, Crossing.Landing, shore);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Jumps the viking from its boat onto the dock beside it - level with where it stands, when that's beside the dock
+		/// (see VillageDocks.JumpSpot)
+		/// </summary>
+		private void LeapToDock()
+		{
+			if (VillageDocks.JumpSpot(transform.position, out Vector3 level))
+			{
+				leapTo = level;
+			}
+			leaps++;
+			jumpedAt = Time.time;
+			Face(leapTo);
+			humanoid.ForceJump(BoatRules.Leap(transform.position, leapTo, JumpUp, -Physics.gravity.y, LeapMost));
+		}
+
+		/// <summary>
+		/// Follows the viking's jump onto the dock until it's off the boat - jumping again when it comes down on board, and
+		/// putting it on the dock after LeapTries jumps
+		/// </summary>
+		/// <returns>True while it's jumping, and false once it's on the dock, or in the water to swim ashore</returns>
+		private bool Leaping()
+		{
+			if (leapTo == Vector3.zero)
+			{
+				return(false);
+			}
+			mover = "jumping onto the dock";
+			if (!humanoid.InWater() && !humanoid.IsOnGround() && Time.time - jumpedAt < JumpLand)
+			{
+				ai.StopMoving();
+				return(true);
+			}
+			if (humanoid.GetStandingOnShip() == null)
+			{
+				leapTo = Vector3.zero;
+				return(false);
+			}
+			if (leaps < LeapTries)
+			{
+				LeapToDock();
+				return(true);
+			}
+			Plugin.Log.LogInfo(LogName() + " was put on the dock at " + Coords.Of(leapTo) + " after " + leaps + " jumps from its boat");
+			humanoid.m_body.position = leapTo;
+			humanoid.m_body.linearVelocity = Vector3.zero;
+			transform.position = leapTo;
+			humanoid.m_maxAirAltitude = leapTo.y;
+			leapTo = Vector3.zero;
+			return(false);
 		}
 
 		/// <summary>
@@ -1526,6 +1595,7 @@ namespace VikingVillages
 			swimFrom = transform.position;
 			swimTo = ((to != Vector3.zero) ? to : NearestShore(transform.position));
 			ashoreFor = 0f;
+			leapTo = Vector3.zero;
 			SetCrossing(zdo, why);
 		}
 
@@ -1783,16 +1853,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Swims the viking for the shore - drowning on the way once its stamina runs out, as any viking in the water does
-		/// (see LivingVikingBody.OnSwimming) - and once it has been out of the water a moment, goes on along its road from
-		/// the far shore, or plans its road again from where it washed up. One swimming for the nearest land climbs onto
-		/// any ship whose ladder is nearer than that instead, a player's too, and rides along on it (see BoardAsPassenger)
+		/// Swims the viking for the shore, once any jump onto a dock is done (see Leaping) - drowning on the way once its
+		/// stamina runs out, as any viking in the water does (see LivingVikingBody.OnSwimming) - and once it has been out of
+		/// the water a moment, goes on along its road from the far shore, or plans its road again from where it washed up.
+		/// One swimming for the nearest land climbs onto any ship whose ladder is nearer than that instead, a player's too,
+		/// and rides along on it (see BoardAsPassenger)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>True, as it takes the update over</returns>
 		private bool SwimAshore(float dt, ZDO zdo)
 		{
+			if (Leaping())
+			{
+				return(true);
+			}
 			if (humanoid.InWater() && swimForShips)
 			{
 				Ship ship = NearestShip(null, out Vector3 ladder, out float distance);

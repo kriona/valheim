@@ -18,7 +18,8 @@ namespace VikingVillages
 	/// out to it, with a farewell to whoever it leaves behind, or at once with no player near. It
 	/// steers for each waypoint in turn, backing off when it's stuck, and once it's near the shore its crew jumps off and
 	/// swims to land, and one of them breaks it up - waiting for any player on board to get off, for up to BreakWait
-	/// seconds. A player can ride along, but not take the helm (see VikingBoatPatches)
+	/// seconds. One sailing home to its village's dock backs into its berth there and is left in it (see DockIn). A player
+	/// can ride along, but not take the helm (see VikingBoatPatches)
 	/// </remarks>
 	internal class VikingBoat : MonoBehaviour
 	{
@@ -56,6 +57,30 @@ namespace VikingVillages
 		/// On a boat, that its crew leaves it for the village they came to rather than breaking it up (see DecideKept)
 		/// </summary>
 		public static readonly int KeptKey = "kriona.VikingVillages.boatKept".GetStableHashCode();
+
+		/// <summary>
+		/// On a quest's boat sailing home to its village's dock, where its middle goes in its berth there, its road ending
+		/// where it turns to back in to it (see VillageDocks.WayIn), or zero for a boat with no berth
+		/// </summary>
+		public static readonly int BerthKey = "kriona.VikingVillages.boatBerth".GetStableHashCode();
+
+		/// <summary>
+		/// The longest a boat takes to get into its berth, waiting for another at the same dock to get into theirs
+		/// included, before it lands by the dock instead, in seconds, and how far apart two berths at one dock can be at
+		/// most, in meters
+		/// </summary>
+		private const float DockMost = 180f;
+		private const float SameDockReach = 40f;
+
+		/// <summary>
+		/// How fast a boat its crew moves into its berth changes how fast it turns, in radians a second each second
+		/// </summary>
+		private const float DockTurnGain = 0.5f;
+
+		/// <summary>
+		/// Since when the boat has been coming in to its berth, in Time.time seconds, or -1 (see DockIn)
+		/// </summary>
+		private float dockSince = -1f;
 
 		/// <summary>
 		/// On a boat, that it's a Sailing event's ship (see SailingShip) - what it came for, one more than
@@ -1582,7 +1607,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Steers the boat along its road, a waypoint at a time, then for the spot ashore - backing off when it's stuck,
+		/// Steers the boat along its road, a waypoint at a time, then into its berth when it has one at its village's dock
+		/// (see DockIn), or for the spot ashore - backing off when it's stuck, giving up its berth when it stays stuck,
 		/// and letting its crew off once it's there, or once it has been stuck StuckLimit times, or has had no crew on
 		/// board for CrewlessTime seconds. While someone who was on it is overboard, it comes about for them instead (see
 		/// ComeAbout), and sails on once they're back on board, ashore or dead
@@ -1655,6 +1681,12 @@ namespace VikingVillages
 			int leg = Leg;
 			Vector3 target = ((leg < route.Count) ? route.Points[leg] : Land);
 			float distance = Utils.DistanceXZ(transform.position, target);
+			// The road of a boat with a berth ends where it turns to back in to it
+			if (leg == route.Count - 1 && Berth(out Vector3 berth) && (distance < BoatRules.ComeInReach || BoatRules.DockGuided(transform.position, berth, target)))
+			{
+				DockIn(dt, berth, target);
+				return;
+			}
 			if (leg < route.Count && distance < WaypointReach)
 			{
 				nview.GetZDO().Set(LegKey, leg + 1);
@@ -1693,6 +1725,11 @@ namespace VikingVillages
 					if (stuckTimes >= StuckLimit && OnQuest() && !Homeward() && BoatRules.TurnsBack(Utils.DistanceXZ(transform.position, Launch)))
 					{
 						TurnBack();
+						return;
+					}
+					if (stuckTimes >= StuckLimit && Berth(out Vector3 _))
+					{
+						GiveUpBerth("it's stuck on its way there");
 						return;
 					}
 					if (stuckTimes >= StuckLimit)
@@ -1882,6 +1919,7 @@ namespace VikingVillages
 			backUntil = 0f;
 			beachBest = float.MaxValue;
 			beachSince = -1f;
+			dockSince = -1f;
 			float distance = Utils.DistanceXZ(transform.position, who.transform.position);
 			Ship.Speed speed = BoatRules.RescueSpeed(distance);
 			if (speed == Ship.Speed.Stop)
@@ -2067,6 +2105,132 @@ namespace VikingVillages
 			Ship.m_speed = BoatRules.ComeInSpeed(distance);
 			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
 			return(false);
+		}
+
+		/// <summary>
+		/// Gets the berth at its village's dock the boat sails home to (see BerthKey)
+		/// </summary>
+		/// <param name="berth">Set to where its middle goes in it, on the water</param>
+		/// <returns>False when it has none</returns>
+		public bool Berth(out Vector3 berth)
+		{
+			berth = (Valid() ? nview.GetZDO().GetVec3(BerthKey, Vector3.zero) : Vector3.zero);
+			return(berth != Vector3.zero);
+		}
+
+		/// <summary>
+		/// Gives a boat just built a berth at its village's dock to sail home to, its road ending where it turns to back in
+		/// to it (see BerthKey)
+		/// </summary>
+		/// <param name="berth">Where its middle goes in it, on the water</param>
+		public void SetBerth(Vector3 berth)
+		{
+			if (Valid())
+			{
+				nview.GetZDO().Set(BerthKey, berth);
+			}
+		}
+
+		/// <summary>
+		/// Brings the boat in to its berth - slowing as it nears where it turns, then its crew turning it around there and
+		/// backing it in beside the dock (see BoatRules.DockStep), and letting them off once it lies there. It waits its
+		/// turn while another boat nearer its berth is coming in to the same dock, and gives its berth up when another ship
+		/// lies in it or it isn't in it after DockMost seconds
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="berth">Where the boat's middle goes in its berth</param>
+		/// <param name="turnAt">Where it turns to back in</param>
+		private void DockIn(float dt, Vector3 berth, Vector3 turnAt)
+		{
+			dockSince = ((dockSince < 0f) ? Time.time : dockSince);
+			ForgetStuck();
+			if (VillageDocks.ShipNear(berth, Ship))
+			{
+				GiveUpBerth("another ship lies in it");
+				return;
+			}
+			if (Time.time - dockSince > DockMost)
+			{
+				GiveUpBerth("it couldn't get into it in " + DockMost.ToString("F0") + "s");
+				return;
+			}
+			UpdateTalk();
+			if (WaitsToDock(berth))
+			{
+				Hold();
+				Brake(dt, 0f);
+				return;
+			}
+			if (!BoatRules.DockGuided(transform.position, berth, turnAt))
+			{
+				float distance = Utils.DistanceXZ(transform.position, turnAt);
+				Helm(dt, turnAt, BoatRules.ComeInSpeed(distance));
+				Brake(dt, BoatRules.DockApproachSpeed(distance));
+				return;
+			}
+			if (BoatRules.DockStep(transform.position, transform.forward, berth, turnAt, out Vector3 velocity, out float turn))
+			{
+				Hold();
+				LandHo();
+				Plugin.Log.LogInfo("Boat: " + Key + " moored at its village's dock at " + Coords.Of(transform.position));
+				TestLog.Count("Boats", "moored at the dock");
+				SetPhase(Phase.Landing);
+				return;
+			}
+			Glide(dt, velocity, turn);
+		}
+
+		/// <summary>
+		/// Checks whether the boat waits for another to get into its berth at the same dock first - one still sailing that's
+		/// nearer its berth than this one is
+		/// </summary>
+		/// <param name="berth">This boat's berth</param>
+		/// <returns>True when it waits</returns>
+		private bool WaitsToDock(Vector3 berth)
+		{
+			float distance = Utils.DistanceXZ(transform.position, berth);
+			return(All.Exists((VikingBoat other) => other != null && other != this && other.CurrentPhase == Phase.Sailing && other.Berth(out Vector3 theirs) && Utils.DistanceXZ(theirs, berth) <= SameDockReach && Utils.DistanceXZ(other.transform.position, theirs) < distance));
+		}
+
+		/// <summary>
+		/// Moves the boat the way its crew works it into its berth, sail down, leaving how it rises, falls and rolls on the
+		/// waves alone
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="velocity">How fast it goes and which way, flat, in meters a second</param>
+		/// <param name="turn">How fast it turns, in degrees a second, to the right above 0</param>
+		private void Glide(float dt, Vector3 velocity, float turn)
+		{
+			Hold();
+			Rigidbody body = Ship.m_body;
+			if (body == null)
+			{
+				return;
+			}
+			float ahead = Vector3.Dot(velocity, transform.forward);
+			if (Mathf.Abs(ahead) > BoatRules.DockBackSpeed / 2f)
+			{
+				Ship.m_speed = ((ahead > 0f) ? Ship.Speed.Slow : Ship.Speed.Back);
+			}
+			Vector3 now = body.linearVelocity;
+			Vector3 flat = Vector3.MoveTowards(new Vector3(now.x, 0f, now.z), velocity, BrakeRate * dt);
+			body.linearVelocity = new Vector3(flat.x, now.y, flat.z);
+			Vector3 spin = body.angularVelocity;
+			body.angularVelocity = new Vector3(spin.x, Mathf.MoveTowards(spin.y, turn * Mathf.Deg2Rad, DockTurnGain * dt), spin.z);
+		}
+
+		/// <summary>
+		/// Gives up on the boat's berth, so it makes for the shore beside the dock and lands there as it would on any shore
+		/// </summary>
+		/// <param name="why">Why, for the log</param>
+		private void GiveUpBerth(string why)
+		{
+			Plugin.Log.LogInfo("Boat: " + Key + " at " + Coords.Of(transform.position) + " gives up its berth at the dock, as " + why + ", and lands beside it");
+			TestLog.Count("Boats", "gave up on the dock");
+			ZDO zdo = nview.GetZDO();
+			zdo.Set(BerthKey, Vector3.zero);
+			zdo.Set(LegKey, Route().Count);
+			ForgetStuck();
 		}
 
 		/// <summary>
@@ -2346,7 +2510,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves the boat for the village its crew came to, once they're all off it - a ship like the village's own moored
-		/// one from then on (see VillageShoreBoat): its sail down where it came in, no longer sailed by its crew, dropping
+		/// one from then on (see VillageShoreBoat): its sail down where it came in, in its berth at the dock when it had one
+		/// (see DockIn), no longer sailed by its crew, dropping
 		/// what it's built from when it breaks, and a player's once they take its helm with no viking near (see
 		/// VikingVehicles)
 		/// </summary>
@@ -2388,6 +2553,7 @@ namespace VikingVillages
 			zdo.Set(GroupKey, "");
 			zdo.Set(CrewKey, "");
 			zdo.Set(KeptKey, false);
+			zdo.Set(BerthKey, Vector3.zero);
 			zdo.Set(BreakAtKey, 0L);
 			zdo.Set(QuestKey, "");
 			zdo.Set(HomewardKey, false);

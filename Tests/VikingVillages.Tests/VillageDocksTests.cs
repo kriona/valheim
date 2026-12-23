@@ -210,6 +210,61 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a boat coming home sails to a spot past the dock's end in line with its berth, on either side of the
+		/// dock, and has the spot ashore beside the dock on that side
+		/// </summary>
+		/// <param name="otherSide">Whether the berth is on the dock's other side</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void ABoatComesInPastTheDocksEnd(bool otherSide)
+		{
+			Assert.True(Find(new Vector3(30f, Water, 0f), Shore, true, out VillageDocks.Plan plan));
+			Vector3 berth = plan.Berth(HalfBeam, otherSide);
+			Assert.True(WayIn(plan, berth, Shore, out TravelRoad road, out Vector3 ashore));
+			Vector3 turnAt = road.Points[road.Count - 1];
+			Assert.Equal(0f, Vector3.Dot(turnAt - berth, plan.Side), 2);
+			Assert.True(Vector3.Dot(turnAt - plan.Landing, plan.Out) >= plan.Length + Room - 0.01f);
+			Assert.True(road.SeaLeg(road.Count - 1));
+			Assert.True(Shore(ashore.x, ashore.z) > Water);
+			Assert.Equal(Mathf.Sign(Vector3.Dot(berth - plan.Landing, plan.Side)), Mathf.Sign(Vector3.Dot(ashore - plan.Landing, plan.Side)));
+		}
+
+		/// <summary>
+		/// Checks that a boat has no way in to a dock with shallows across the water off its end, or in its berth
+		/// </summary>
+		[Fact]
+		public void NoWayInOverShallows()
+		{
+			Assert.True(Find(new Vector3(30f, Water, 0f), Shore, true, out VillageDocks.Plan plan));
+			Vector3 berth = plan.Berth(HalfBeam, false);
+			Assert.False(WayIn(plan, berth, (float x, float z) => ((x > 60f && x < 70f) ? Shallow : Shore(x, z)), out TravelRoad _, out Vector3 _));
+			Assert.False(WayIn(plan, berth, (float x, float z) => ((x < berth.x) ? Shallow : Shore(x, z)), out TravelRoad _, out Vector3 _));
+		}
+
+		/// <summary>
+		/// How far around where it turns a boat needs deep water in these tests, in meters
+		/// </summary>
+		private const float Room = 8f;
+
+		/// <summary>
+		/// Finds the way in to a berth for a boat coming home from 150 meters out, north of the dock
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="berth">The berth</param>
+		/// <param name="height">The ground's height by x and z</param>
+		/// <param name="road">Set to its road</param>
+		/// <param name="ashore">Set to the spot ashore beside the dock</param>
+		/// <returns>Whether there's one</returns>
+		private static bool WayIn(VillageDocks.Plan plan, Vector3 berth, Func<float, float, float> height, out TravelRoad road, out Vector3 ashore)
+		{
+			TravelRoad home = new TravelRoad();
+			home.Add(new Vector3(150f, Water, 60f), TravelLeg.Foot);
+			home.Add(new Vector3(100f, Water, 60f), TravelLeg.Sea);
+			return(VillageDocks.WayIn(plan, home, berth, HalfBeam, HalfLength, Room, Water - 2f, height, out road, out ashore));
+		}
+
+		/// <summary>
 		/// Checks that tar for darkwood poles comes from gathering it at the Plains' tar pits, where growths are fought
 		/// </summary>
 		[Fact]

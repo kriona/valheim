@@ -407,6 +407,187 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far out to sea from where a boat turns to back in to a dock its road there can come in from, in line with
+		/// the dock, and in what steps that's tried, in meters (see DockRoad)
+		/// </summary>
+		internal const float DockWayOut = 80f;
+		internal const float DockWayStep = 20f;
+
+		/// <summary>
+		/// Finds the shortest road for a boat coming home to where it turns to back in to a dock - along its road home,
+		/// leaving it at one of its points for the spot, or for a point farther out in line with the dock and in from there
+		/// </summary>
+		/// <param name="home">Its road home</param>
+		/// <param name="turnAt">Where it turns</param>
+		/// <param name="outward">Which way the dock runs out over the water, flat</param>
+		/// <param name="clear">Whether the boat can sail from one point to another</param>
+		/// <returns>The road, ending where it turns, or null when it can't get there</returns>
+		internal static TravelRoad DockRoad(TravelRoad home, Vector3 turnAt, Vector3 outward, System.Func<Vector3, Vector3, bool> clear)
+		{
+			TravelRoad best = null;
+			float shortest = float.MaxValue;
+			float covered = 0f;
+			for (int p = 0; p < home.Count; p++)
+			{
+				covered += ((p > 0) ? TravelRoad.Flat(home.Points[p - 1], home.Points[p]) : 0f);
+				for (float away = 0f; away <= DockWayOut; away += DockWayStep)
+				{
+					Vector3 via = turnAt + outward * away;
+					float length = covered + TravelRoad.Flat(home.Points[p], via) + away;
+					if (length >= shortest || !clear(home.Points[p], via) || (away > 0f && !clear(via, turnAt)))
+					{
+						continue;
+					}
+					shortest = length;
+					best = new TravelRoad();
+					for (int i = 0; i <= p; i++)
+					{
+						best.Add(home.Points[i], home.LegTo(i));
+					}
+					if (away > 0f)
+					{
+						best.Add(via, TravelLeg.Sea);
+					}
+					best.Add(turnAt, TravelLeg.Sea);
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// How near where it turns a boat coming in to a dock is moved by its crew rather than sailed (see DockStep), in
+		/// meters, how fast it goes there and how much faster it may still go for each meter farther out, how fast it backs
+		/// in, slow enough that bumping the dock hurts neither, in meters a second, and how fast it turns at most, in
+		/// degrees a second
+		/// </summary>
+		internal const float DockGuide = 20f;
+		internal const float DockSpeed = 2.5f;
+		internal const float DockSlowing = 0.15f;
+		internal const float DockBackSpeed = 1.3f;
+		internal const float DockTurnMost = 15f;
+
+		/// <summary>
+		/// How near where it turns a boat stops to turn, how far to either side of its berth's line and how far off facing
+		/// out along the dock, in degrees, it can be and still back in, how near its place in the berth it's moored, and how
+		/// far to either side of the line it still counts as between the two, in meters
+		/// </summary>
+		private const float DockTurnReach = 4f;
+		private const float DockLineReach = 1f;
+		private const float DockLineAngle = 8f;
+		internal const float DockedReach = 0.5f;
+		private const float DockLaneReach = 3f;
+
+		/// <summary>
+		/// Works out the fastest a boat sailing in to a dock may go, by how far it still is from where it turns to back in
+		/// </summary>
+		/// <param name="distance">How far that is, in meters</param>
+		/// <returns>The speed, in meters a second</returns>
+		internal static float DockApproachSpeed(float distance)
+		{
+			return(DockSpeed + Mathf.Max(0f, distance - DockGuide) * DockSlowing);
+		}
+
+		/// <summary>
+		/// Checks whether a boat is moved by its crew rather than sailed as it comes in to a dock - within DockGuide of
+		/// where it turns, or between there and its berth
+		/// </summary>
+		/// <param name="at">Where the boat's middle is</param>
+		/// <param name="berth">Where it goes in its berth</param>
+		/// <param name="turnAt">Where it turns, out past the dock's end in line with the berth</param>
+		/// <returns>True when it is</returns>
+		internal static bool DockGuided(Vector3 at, Vector3 berth, Vector3 turnAt)
+		{
+			if (TravelRoad.Flat(at, turnAt) <= DockGuide)
+			{
+				return(true);
+			}
+			Vector3 lane = Flat(turnAt - berth);
+			Vector3 from = Flat(at - berth);
+			float along = Vector3.Dot(from, lane.normalized);
+			return(along >= -DockLaneReach && along <= lane.magnitude && (from - lane.normalized * along).magnitude <= DockLaneReach);
+		}
+
+		/// <summary>
+		/// Works out how a boat moves in to its berth at a dock from where it is - ahead to where it turns, around there
+		/// until it faces out along the dock, then back into the berth, keeping to its line
+		/// </summary>
+		/// <param name="at">Where the boat's middle is</param>
+		/// <param name="forward">Which way it faces</param>
+		/// <param name="berth">Where it goes in its berth</param>
+		/// <param name="turnAt">Where it turns, out past the dock's end in line with the berth</param>
+		/// <param name="velocity">Set to how fast it moves and which way, flat, in meters a second</param>
+		/// <param name="turn">Set to how fast it turns, in degrees a second, to the right above 0</param>
+		/// <returns>True once it lies in its berth</returns>
+		internal static bool DockStep(Vector3 at, Vector3 forward, Vector3 berth, Vector3 turnAt, out Vector3 velocity, out float turn)
+		{
+			velocity = Vector3.zero;
+			turn = 0f;
+			forward = Flat(forward).normalized;
+			Vector3 outward = Flat(turnAt - berth).normalized;
+			Vector3 from = Flat(at - berth);
+			float along = Vector3.Dot(from, outward);
+			Vector3 across = from - outward * along;
+			float off = Vector3.SignedAngle(forward, outward, Vector3.up);
+			if (across.magnitude <= DockLineReach && Mathf.Abs(off) <= DockLineAngle)
+			{
+				if (Mathf.Abs(along) <= DockedReach)
+				{
+					return(true);
+				}
+				velocity = -outward * Mathf.Clamp(along, -DockBackSpeed, DockBackSpeed) - across;
+				turn = DockTurn(off);
+				return(false);
+			}
+			Vector3 toTurn = Flat(turnAt - at);
+			if (toTurn.magnitude > DockTurnReach)
+			{
+				off = Vector3.SignedAngle(forward, toTurn, Vector3.up);
+				velocity = forward * (DockSpeed * Mathf.Max(0f, Mathf.Cos(off * Mathf.Deg2Rad)));
+			}
+			else
+			{
+				velocity = Vector3.ClampMagnitude(toTurn, DockBackSpeed);
+			}
+			turn = DockTurn(off);
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out how fast a boat coming in to a dock turns - slower the nearer it is to facing where it turns to
+		/// </summary>
+		/// <param name="off">How far off it still is, in degrees, to the right above 0</param>
+		/// <returns>How fast, in degrees a second, to the right above 0</returns>
+		private static float DockTurn(float off)
+		{
+			return(Mathf.Clamp(off * 0.5f, -DockTurnMost, DockTurnMost));
+		}
+
+		/// <summary>
+		/// Leaves the height out of a vector
+		/// </summary>
+		/// <param name="vector">The vector</param>
+		/// <returns>It, flat</returns>
+		private static Vector3 Flat(Vector3 vector)
+		{
+			return(new Vector3(vector.x, 0f, vector.z));
+		}
+
+		/// <summary>
+		/// Works out how a viking has to jump off to come down on a spot
+		/// </summary>
+		/// <param name="from">Where it jumps from</param>
+		/// <param name="to">The spot</param>
+		/// <param name="up">How fast it jumps up, in meters a second</param>
+		/// <param name="gravity">How strong gravity is, in meters a second each second</param>
+		/// <param name="most">The fastest it can jump out, in meters a second</param>
+		/// <returns>The velocity it jumps off with</returns>
+		internal static Vector3 Leap(Vector3 from, Vector3 to, float up, float gravity, float most)
+		{
+			float air = (up + Mathf.Sqrt(Mathf.Max(0f, up * up - 2f * gravity * (to.y - from.y)))) / gravity;
+			return(Vector3.ClampMagnitude(Flat(to - from) / air, most) + Vector3.up * up);
+		}
+
+		/// <summary>
 		/// How near a boat comes to someone overboard before it stops for them, and how near it slows for them, in meters
 		/// </summary>
 		internal const float RescueStop = 8f;
