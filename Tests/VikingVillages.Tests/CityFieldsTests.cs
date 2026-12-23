@@ -380,5 +380,70 @@ namespace VikingVillages.Tests
 			}
 			Assert.False(CityFields.SpotAt(field, field.Center + new Vector3(20f, 0f, 0f), true, out FarmPlots.Spot _));
 		}
+
+		/// <summary>
+		/// Checks that a field turned any way takes in its ground out to its corners, and none past its sides
+		/// </summary>
+		/// <param name="yaw">Which way the field is turned, in degrees</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(37f)]
+		[InlineData(45f)]
+		[InlineData(90f)]
+		[InlineData(180f)]
+		[InlineData(270f)]
+		public void TakesInAFieldOutToItsCorners(float yaw)
+		{
+			CityFarms.FieldRecord field = new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = yaw, Crop = "Onion", Columns = 6, Rows = 10, Spacing = 1.5f };
+			// 4.5m to each side and 7.5m to each end
+			foreach (float side in new[] { -1f, 1f })
+			{
+				foreach (float end in new[] { -1f, 1f })
+				{
+					Vector3 corner = PointIn(field, 4.4f * side, 7.4f * end);
+					Assert.Equal((end < 0f) ? 0 : 3, CityFields.QuarterOf(field, corner));
+					Assert.True(CityFields.SpotAt(field, corner, true, out FarmPlots.Spot _));
+				}
+				Assert.Equal(-1, CityFields.QuarterOf(field, PointIn(field, 4.6f * side, 0f)));
+				Assert.Equal(-1, CityFields.QuarterOf(field, PointIn(field, 0f, 7.6f * side)));
+				Assert.False(CityFields.SpotAt(field, PointIn(field, 0f, 7.6f * side), true, out FarmPlots.Spot _));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a ripe crop is harvested in the ready quarter of the field it's in, barley beside it too while the
+		/// city is low on food, anywhere in the fields before a day is noted for them, and never outside them
+		/// </summary>
+		[Fact]
+		public void HarvestsOnlyInTheFieldsReadyQuarter()
+		{
+			CityFarms.FieldRecord onions = new CityFarms.FieldRecord { Center = new Vector3(100f, 20f, 50f), Yaw = 90f, Crop = "Onion", Columns = 4, Rows = 8, Spacing = 1f };
+			CityFarms.FieldRecord barley = new CityFarms.FieldRecord { Center = new Vector3(120f, 20f, 50f), Yaw = 270f, Crop = "Barley", Columns = 4, Rows = 8, Spacing = 1f };
+			List<CityFarms.FieldRecord> fields = new List<CityFarms.FieldRecord> { onions, barley };
+			foreach (CityFarms.FieldRecord field in fields)
+			{
+				Vector3 ready = PointIn(field, 0f, 3.5f);
+				Vector3 beside = PointIn(field, 0f, 1.5f);
+				Assert.True(CityFields.HarvestedAt(fields, ready, 3, false));
+				Assert.False(CityFields.HarvestedAt(fields, beside, 3, false));
+				Assert.Equal(field.Crop == "Barley", CityFields.HarvestedAt(fields, beside, 3, true));
+				Assert.True(CityFields.HarvestedAt(fields, beside, -1, false));
+			}
+			Assert.False(CityFields.HarvestedAt(fields, new Vector3(110f, 20f, 50f), 3, true));
+			Assert.False(CityFields.HarvestedAt(fields, new Vector3(110f, 20f, 50f), -1, false));
+		}
+
+		/// <summary>
+		/// Gets a point in the world from where it is in a field
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="across">How far across the field from its middle, in meters</param>
+		/// <param name="along">How far along it from its middle, in meters</param>
+		/// <returns>The point</returns>
+		private static Vector3 PointIn(CityFarms.FieldRecord field, float across, float along)
+		{
+			Vector2 turned = CityLayout.Turn(new Vector2(across, along), field.Yaw);
+			return(field.Center + new Vector3(turned.x, 0f, turned.y));
+		}
 	}
 }

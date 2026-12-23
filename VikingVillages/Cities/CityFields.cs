@@ -94,6 +94,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is too far from a field's middle to be in it whichever way it's turned - farther east,
+		/// west, north or south than half its width and half its length together - which is much quicker than turning
+		/// the point to the field, for the vikings looking through thousands of crops in many fields
+		/// </summary>
+		/// <param name="field">The field</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is, so the point is outside the field</returns>
+		private static bool FarFrom(CityFarms.FieldRecord field, Vector3 point)
+		{
+			float reach = (field.Columns + field.Rows) * Mathf.Max(0.01f, field.Spacing) / 2f;
+			return(Mathf.Abs(point.x - field.Center.x) > reach || Mathf.Abs(point.z - field.Center.z) > reach);
+		}
+
+		/// <summary>
 		/// Works out which quarter of a field a point is in, by its row
 		/// </summary>
 		/// <param name="field">The field</param>
@@ -101,6 +115,10 @@ namespace VikingVillages
 		/// <returns>The quarter, or -1 when the point is outside the field</returns>
 		internal static int QuarterOf(CityFarms.FieldRecord field, Vector3 point)
 		{
+			if (FarFrom(field, point))
+			{
+				return(-1);
+			}
 			Vector2 local = CityLayout.Turn(new Vector2(point.x - field.Center.x, point.z - field.Center.z), -field.Yaw);
 			float halfX = field.Columns * field.Spacing / 2f;
 			float halfZ = field.Rows * field.Spacing / 2f;
@@ -367,6 +385,10 @@ namespace VikingVillages
 		internal static bool SpotAt(CityFarms.FieldRecord field, Vector3 point, bool seeds, out FarmPlots.Spot spot)
 		{
 			spot = default(FarmPlots.Spot);
+			if (FarFrom(field, point))
+			{
+				return(false);
+			}
 			Vector2 local = CityLayout.Turn(new Vector2(point.x - field.Center.x, point.z - field.Center.z), -field.Yaw);
 			float spacing = Mathf.Max(0.01f, field.Spacing);
 			if (Mathf.Abs(local.x) > field.Columns * spacing / 2f || Mathf.Abs(local.y) > field.Rows * spacing / 2f)
@@ -504,6 +526,28 @@ namespace VikingVillages
 				if (quarter >= 0)
 				{
 					return(!WorkedToday(quarter, ready, harvest, field.Crop, foodLow, plantsAnyQuarter));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether what's ripe at a point is harvested today - in one of a city's fields, in a quarter harvested
+		/// today (see WorkedToday)
+		/// </summary>
+		/// <param name="cityFields">The city's fields</param>
+		/// <param name="point">The point</param>
+		/// <param name="ready">Today's ready quarter, or -1 before the city's crops are planted, when any is</param>
+		/// <param name="foodLow">Whether the city is low on food</param>
+		/// <returns>True when it is, false for a point outside the fields</returns>
+		internal static bool HarvestedAt(List<CityFarms.FieldRecord> cityFields, Vector3 point, int ready, bool foodLow)
+		{
+			foreach (CityFarms.FieldRecord field in cityFields)
+			{
+				int quarter = QuarterOf(field, point);
+				if (quarter >= 0)
+				{
+					return(ready < 0 || WorkedToday(quarter, ready, true, field.Crop, foodLow, false));
 				}
 			}
 			return(false);

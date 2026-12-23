@@ -989,6 +989,7 @@ namespace VikingVillages
 		/// <returns>The pickable, or null when there's none</returns>
 		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false, CityFieldWork.Part? part = null)
 		{
+			long start = PerfLog.Start();
 			HarvestRules rules = RulesForHarvest(look, asLate);
 			if (rules == null)
 			{
@@ -1004,37 +1005,74 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float distance = Vector3.Distance(pickable.m_nview.transform.position, transform.position);
-				if (distance >= nearestDistance || !OnFarm(pickable.transform.position, farm) || !NearGuarded(pickable.transform.position, guarded) || !Harvests(rules, pickable, out ItemDrop.ItemData _))
+				Vector3 point = pickable.transform.position;
+				float distance = Vector3.Distance(point, transform.position);
+				if (distance >= nearestDistance || !NearGuarded(point, guarded) || !Harvests(rules, pickable, out ItemDrop.ItemData _) || !OnFarm(point, farm))
 				{
 					continue;
 				}
 				nearest = pickable;
 				nearestDistance = distance;
 			}
+			PerfLog.End(PerfLog.FindGroup, "fields: look for a harvest", start);
 			return(nearest);
 		}
 
 		/// <summary>
 		/// What decides whether the viking harvests something in the village's fields now (see Harvests) - what was seen
-		/// of them, whether it's a city, whether it's low on food, which crops the viking works (see FieldWork), and the
-		/// chests it may use, with how many of each thing they take in all, by prefab name, once that's been worked out
-		/// (see RoomPastOthers)
+		/// of them, whether it's a city, and if so its fields and today's ready quarter, whether it's low on food, which
+		/// crops the viking works (see FieldWork), and the chests it may use, with how many of each thing they take in all,
+		/// by prefab name, once that's been worked out (see RoomPastOthers). Gives holds what the viking gets from each
+		/// thing it may pick, by its prefab and how many a pick gives, or null for one there's no room for (see
+		/// GivesWithRoom) - only until it picks something, which changes what it carries
 		/// </summary>
 		private class HarvestRules
 		{
 			public FieldLook Look;
 			public bool City;
+			public List<CityFarms.FieldRecord> Fields;
+			public int Ready;
 			public bool FoodLow;
 			public CityFieldWork.Part Part;
 			public List<Container> Chests;
 			public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
+			public readonly Dictionary<(GameObject Prefab, int Amount), ItemDrop.ItemData> Gives = new Dictionary<(GameObject Prefab, int Amount), ItemDrop.ItemData>();
+		}
+
+		/// <summary>
+		/// Gets what a pickable gives when the viking has room to carry it and the chests have room for it, past what the
+		/// other vikings bring there (see RoomPastOthers) - worked out once for each thing, as every ripe crop asks (see
+		/// HarvestRules.Gives)
+		/// </summary>
+		/// <param name="rules">What decides what it harvests, which keeps the answers</param>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>What it gives, which callers only read, or null when there's no room for it</returns>
+		private ItemDrop.ItemData GivesWithRoom(HarvestRules rules, Pickable pickable)
+		{
+			int amount = ForageAmount(pickable);
+			(GameObject Prefab, int Amount) key = (pickable.m_itemPrefab, amount);
+			if (rules.Gives.TryGetValue(key, out ItemDrop.ItemData gives))
+			{
+				return(gives);
+			}
+			gives = ItemOf(PrefabNames.Of(pickable.m_itemPrefab));
+			if (gives != null)
+			{
+				ItemDrop.ItemData load = gives.Clone();
+				load.m_stack = CarriedLootOf(load) + amount;
+				if (CarryRoom(load, CarryLoot) < amount || !RoomPastOthers(rules, load) || !AnyHasRoom(load, rules.Chests))
+				{
+					gives = null;
+				}
+			}
+			rules.Gives[key] = gives;
+			return(gives);
 		}
 
 		/// <summary>
 		/// Checks whether the chests the viking may use take what it harvests past what the village's other vikings are
-		/// already carrying there (see LootWithOthers) - the chests' room looked at once for each thing, as every ripe
-		/// crop asks
+		/// already carrying there (see LootWithOthers) - the chests' room looked at once for each thing, as it stays the
+		/// same through a swing of the scythe that picks many crops
 		/// </summary>
 		/// <param name="rules">What decides what it harvests, which keeps the chests' room</param>
 		/// <param name="load">What it harvests, all it would then carry of it in one stack</param>
@@ -1069,7 +1107,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), Part = FieldWork(asLate), Chests = UsableChests() });
+			return(new HarvestRules { Look = look, City = city, Fields = CityFields.Fields(village), Ready = CityFields.ReadyToday(village), FoodLow = (city && FoodLow(village)), Part = FieldWork(asLate), Chests = UsableChests() });
 		}
 
 		/// <summary>
@@ -1109,34 +1147,24 @@ namespace VikingVillages
 		{
 			gives = null;
 			ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-			if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !CityFieldWork.Takes(rules.Part, pickable.m_itemPrefab.name))
-			{
-				return(false);
-			}
-			if (!pickable.CanBePicked() || !InFields(rules.Look, view.transform.position, rules.City))
+			if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !CityFieldWork.Takes(rules.Part, PrefabNames.Of(pickable.m_itemPrefab)) || !pickable.CanBePicked())
 			{
 				return(false);
 			}
 			// A city harvests only the quarter of its fields that's ready today, and while it's low on food, the barley
 			// beside it (see CityFields)
-			if (rules.City && (CityFields.LeftToday(village, view.transform.position, true, rules.FoodLow, false) || FestivalLeaves(view.transform.position)))
+			Vector3 point = view.transform.position;
+			if (rules.City ? (!CityFields.HarvestedAt(rules.Fields, point, rules.Ready, rules.FoodLow) || FestivalLeaves(point)) : !InFields(rules.Look, point, false))
+			{
+				return(false);
+			}
+			ItemDrop.ItemData item = GivesWithRoom(rules, pickable);
+			if (item == null)
 			{
 				return(false);
 			}
 			ZDOID id = view.GetZDO().m_uid;
 			if (Avoided(id) || HeldByOther(id))
-			{
-				return(false);
-			}
-			ItemDrop.ItemData item = ItemOf(pickable.m_itemPrefab.name);
-			if (item == null)
-			{
-				return(false);
-			}
-			ItemDrop.ItemData load = item.Clone();
-			int amount = ForageAmount(pickable);
-			load.m_stack = CarriedLootOf(load) + amount;
-			if (CarryRoom(load, CarryLoot) < amount || !RoomPastOthers(rules, load) || !AnyHasRoom(load, rules.Chests))
 			{
 				return(false);
 			}
@@ -1443,6 +1471,7 @@ namespace VikingVillages
 			/// </summary>
 			private void PlanReady()
 			{
+				long start = PerfLog.Start();
 				FieldLook look = LookAtFields(life.village);
 				Dictionary<string, int> needed = new Dictionary<string, int>();
 				Dictionary<string, int> gives = new Dictionary<string, int>();
@@ -1462,12 +1491,12 @@ namespace VikingVillages
 						{
 							continue;
 						}
-						if (!life.OnFarm(pickable.transform.position, farm) || !life.Harvests(rules, pickable, out ItemDrop.ItemData _))
+						if (!life.Harvests(rules, pickable, out ItemDrop.ItemData _) || !life.OnFarm(pickable.transform.position, farm))
 						{
 							continue;
 						}
 						wantsScythe |= pickable.m_harvestable;
-						AddHeld(gives, pickable.m_itemPrefab.name, ForageAmount(pickable));
+						AddHeld(gives, PrefabNames.Of(pickable.m_itemPrefab), ForageAmount(pickable));
 						if (!life.ReplantSpot(look, pickable.transform.position, out FarmPlots.Spot spot))
 						{
 							continue;
@@ -1505,6 +1534,7 @@ namespace VikingVillages
 					}
 				}
 				TestLog.Count("Farm jobs setting out, by what they take", (wantsScythe ? "scythe, " : "") + (wantsCultivator ? "cultivator, " : "") + ((wantsCultivator && startSeeds.Count > 0) ? "seeds" : "no seeds"));
+				PerfLog.End(PerfLog.FindGroup, "fields: plan setting out", start);
 			}
 
 			/// <summary>
@@ -2356,6 +2386,8 @@ namespace VikingVillages
 						{
 							Vector3 at = pickable.transform.position;
 							int got = life.Pick(pickable, gives);
+							// It carries more now, so what it has room for is worked out again for the next crop
+							rules.Gives.Clear();
 							Picked(gives, got);
 							if (got > 0)
 							{
