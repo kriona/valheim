@@ -91,6 +91,21 @@ msgctxt "caption_callingforaid"
 msgid "{name} calling for aid"
 msgstr ""
 
+#. A creature putting a magic shield around itself and those near it - "Fuling Shaman putting up a shield"
+msgctxt "caption_shielding"
+msgid "{name} putting up a shield"
+msgstr ""
+
+#. A magic shield around a creature or player being hit, not a shield held in the hand
+msgctxt "caption_shieldhit"
+msgid "Magic shield hit"
+msgstr ""
+
+#. A magic shield around a creature or player giving way
+msgctxt "caption_shieldbreaking"
+msgid "Magic shield breaking"
+msgstr ""
+
 #. A creature using magic - "Greydwarf Shaman casting a spell"
 msgctxt "caption_castingspell"
 msgid "{name} casting a spell"
