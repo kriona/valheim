@@ -30,6 +30,13 @@ namespace VikingVillages
 		internal const float CouncilPauseMax = 10f;
 
 		/// <summary>
+		/// How long the Ambassador waits at most for the Jarl's spouse to take their seat before its first talk, and how
+		/// often it looks whether they have, in seconds
+		/// </summary>
+		private const float CouncilSpouseWait = 60f;
+		private const float CouncilSpouseLook = 2f;
+
+		/// <summary>
 		/// The professions of the shopkeepers the talks name, in the order EnvoyCouncilSpeech.Shopkeepers has them
 		/// </summary>
 		internal static readonly CityProfessions.Profession[] ShopkeeperProfessions = { CityProfessions.Profession.Merchant, CityProfessions.Profession.Brewer, CityProfessions.Profession.Smith, CityProfessions.Profession.Chef, CityProfessions.Profession.Weaver };
@@ -40,6 +47,12 @@ namespace VikingVillages
 		private bool councilPause;
 
 		/// <summary>
+		/// When the Ambassador started waiting for the Jarl's spouse before its first talk, in Time.time seconds, or -1
+		/// before it has
+		/// </summary>
+		private float councilWaitSince = -1f;
+
+		/// <summary>
 		/// How long it stands or sits at its spot the next time, in seconds, or -1 for a while picked at random (see
 		/// RunSpot)
 		/// </summary>
@@ -47,7 +60,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what one keeping with the Jarl does in the Jarl's house - the Ambassador starting the next talk once it
-		/// has sat a while after the last, and the other mage, or the Ambassador with no talk to have, sitting at its spot
+		/// has sat a while after the last, sitting a while first for the Jarl's spouse on their way (see WaitsForSpouse),
+		/// and the other mage, or the Ambassador with no talk to have, sitting at its spot
 		/// </summary>
 		/// <param name="jarl">The Jarl, when this client runs them</param>
 		/// <param name="free">Whether the Jarl has come to their place in the house, near enough to talk with</param>
@@ -60,6 +74,10 @@ namespace VikingVillages
 					councilPause = false;
 					spotFor = Random.Range(CouncilPauseMin, CouncilPauseMax);
 				}
+				else if (WaitsForSpouse())
+				{
+					spotFor = CouncilSpouseLook;
+				}
 				else if (StartCouncilTalk(jarl))
 				{
 					councilPause = true;
@@ -68,6 +86,33 @@ namespace VikingVillages
 			}
 			until = -1f;
 			SetDoing(Doing.Spot);
+		}
+
+		/// <summary>
+		/// Checks whether the Ambassador holds off its first talk for the Jarl's spouse - for CouncilSpouseWait at most,
+		/// while they're free to come and not in their seat yet (see VillageLife.ComingToEnvoy). A spouse who comes later
+		/// joins in from the next talk on
+		/// </summary>
+		/// <returns>True while it waits, false once the talks have begun, or with no spouse on their way that this client
+		/// runs</returns>
+		private bool WaitsForSpouse()
+		{
+			ZDO zdo = Zdo();
+			if (zdo == null || zdo.GetInt(CouncilNextKey, 0) > 0)
+			{
+				return(false);
+			}
+			VillageLife spouse = VillageLife.JarlSpouseIn(village);
+			if (spouse == null || !spouse.ComingToEnvoy())
+			{
+				return(false);
+			}
+			if (councilWaitSince < 0f)
+			{
+				councilWaitSince = Time.time;
+				Plugin.Log.LogInfo(EscortedName() + " waits for " + spouse.LogName() + " to sit down before talking with the Jarl");
+			}
+			return(Time.time - councilWaitSince < CouncilSpouseWait);
 		}
 
 		/// <summary>

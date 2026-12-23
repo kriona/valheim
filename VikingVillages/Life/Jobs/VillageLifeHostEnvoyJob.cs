@@ -110,6 +110,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the Jarl's spouse is free to come and sit with the envoy's mages, and not there yet - up, in the
+		/// city, with nothing to fight and no raid on, and not already in their place or given up getting there - so the
+		/// Ambassador waits a while for them before its first talk (see EnvoyLife.WaitsForSpouse)
+		/// </summary>
+		/// <returns>True when they are</returns>
+		internal bool ComingToEnvoy()
+		{
+			return(village != null && !HostsEnvoySettled() && !Asleep() && ai.m_targetCreature == null && !VillageRaids.On(village) && InVillage(transform.position));
+		}
+
+		/// <summary>
 		/// Checks whether the viking is the Jarl or the Jarl's spouse walking an envoy's mages in or out - on its way in
 		/// while either mage keeping with the Jarl is still walking in with its escort, or seeing its mage out to the gate -
 		/// so it leaves the doors it opens for the mages and the others walking in behind it (see VikingDoors.Update)
