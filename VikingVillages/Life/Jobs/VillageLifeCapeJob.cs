@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Vikings swapping their capes at the Weaver Shop (see CapeJob) - a lox cape for a quest to a freezing
-	/// biome, leaving their own cape there, and their own back once they're home
+	/// biome, leaving their own cape there, and their own back once they're home - and one with no cape taking a linen
+	/// cape there
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -17,13 +18,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The quest this viking last tried to swap its cape for, so a swap that can't be made doesn't hold it back from
-		/// setting out, and when it next looks to swap its cape back, in Time.time seconds
+		/// setting out, and when it next looks for a linen cape at the Weaver Shop, in Time.time seconds
 		/// </summary>
 		private string capeTriedFor = "";
 		private float nextCapeLook;
 
 		/// <summary>
-		/// Seconds between a viking's looks to swap its cape back
+		/// Seconds between a viking's looks for a linen cape at the Weaver Shop
 		/// </summary>
 		private const float CapeLookInterval = 30f;
 
@@ -51,12 +52,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job swapping a city viking's lox cape back for its own cape at the Weaver Shop, once it's home from
-		/// the quest it took it for and the chest holds a cape of its own kind
+		/// the quest it took it for and the chest holds a cape of its own kind - or taking a linen cape there when it has
+		/// no cape at all, like one a player took it from
 		/// </summary>
-		/// <returns>The job, or null when it has nothing to swap back</returns>
+		/// <returns>The job, or null when it needs no cape or the chest holds none</returns>
 		private Job FindCapeBackWork()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextCapeLook || !nview.GetZDO().GetBool(CapeSwappedKey))
+			if (village == null || !village.IsCity() || Time.time < nextCapeLook)
+			{
+				return(null);
+			}
+			bool swapped = nview.GetZDO().GetBool(CapeSwappedKey);
+			if (!swapped && (CityProfessions.OwnOf(nview.GetZDO()) == CityProfessions.Profession.None || HasCape()))
 			{
 				return(null);
 			}
@@ -65,13 +72,22 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (OwnCape(CityCrafts.LoxCape) == null)
+			if (swapped && OwnCape(CityCrafts.LoxCape) == null)
 			{
 				SetCapeSwapped(false);
 				return(null);
 			}
 			Container chest = CapeChest(CityColors.CapePrefab);
 			return((chest != null) ? new CapeJob(this, chest, false) : null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking has any cape of its own, worn or not
+		/// </summary>
+		/// <returns>True when it has one</returns>
+		private bool HasCape()
+		{
+			return(humanoid.m_shoulderItem != null || humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shoulder && !VikingItems.IsCarried(item)));
 		}
 
 		/// <summary>
@@ -110,7 +126,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A city viking swapping capes at the Weaver Shop's chest - taking a lox cape and leaving the cape it wears,
-		/// for a quest to a freezing biome, or the other way around once it's home
+		/// for a quest to a freezing biome, or the other way around once it's home - or taking a linen cape and leaving
+		/// nothing when it has none
 		/// </summary>
 		private class CapeJob : Job
 		{
@@ -136,7 +153,11 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return(toLox ? "Taking a lox cape for a quest" : "Leaving the lox cape at the Weaver Shop");
+				if (toLox)
+				{
+					return("Taking a lox cape for a quest");
+				}
+				return((life.OwnCape(CityCrafts.LoxCape) != null) ? "Leaving the lox cape at the Weaver Shop" : "Getting a linen cape at the Weaver Shop");
 			}
 
 			/// <summary>
@@ -206,6 +227,12 @@ namespace VikingVillages
 				}
 				life.humanoid.EquipItem(taken, false);
 				life.SetCapeSwapped(toLox);
+				if (!toLox && worn == null)
+				{
+					Plugin.Log.LogInfo("City: " + life.LogName() + " had no cape and takes a linen cape from the Weaver Shop");
+					TestLog.Count("City capes", "linen capes taken by Vikings with none");
+					return;
+				}
 				Plugin.Log.LogInfo("City: " + life.LogName() + (toLox ? " takes a lox cape from the Weaver Shop for a quest" : " leaves the lox cape at the Weaver Shop and takes back a cape of its own"));
 				TestLog.Count("City capes", (toLox ? "lox capes taken for quests" : "lox capes left back"));
 			}

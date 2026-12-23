@@ -610,7 +610,8 @@ namespace VikingVillages
 		/// Lists what a viking could work toward, in the order it's wanted - upgrades of the pieces it wears, lowest
 		/// quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces it would take
 		/// up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
-		/// or in place of all of them, the trinket it prefers, while it wears none
+		/// or in place of all of them, the trinket it prefers, while it wears none. A city viking's new cape is left to the
+		/// Weaver (see CityGear.FromWeaver)
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="trinkets">True for only its trinket, false for everything but</param>
@@ -643,6 +644,7 @@ namespace VikingVillages
 			{
 				return(candidates);
 			}
+			CityProfessions.Profession profession = CityProfessions.OwnOf(humanoid.m_nview.GetZDO());
 			foreach (string kind in CraftedGearKinds)
 			{
 				if (kind == TrinketKind)
@@ -657,7 +659,7 @@ namespace VikingVillages
 						continue;
 					}
 					ItemDrop.ItemData item = ItemOf(recipe.m_item);
-					if (item != null && CraftedGearKind(item) == kind && core.WouldTakeUp(item))
+					if (item != null && CraftedGearKind(item) == kind && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && core.WouldTakeUp(item))
 					{
 						pieces.Add(new KeyValuePair<float, string>(core.GearValue(item), item.m_dropPrefab.name));
 					}

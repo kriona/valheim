@@ -184,7 +184,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Carries what a city's Smith, Weaver or Tavernkeeper crafted, as loot for the chest that keeps it - dropping
-		/// what it has no room to carry at its feet, where it's picked up like any loot
+		/// what it has no room to carry at its feet, where it's picked up like any loot. A linen cape is made in the city's
+		/// colors, either one at random in a city of two (see CityColors.CapeStyle)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="amount">How many it made</param>
@@ -194,6 +195,10 @@ namespace VikingVillages
 			if (made == null)
 			{
 				return;
+			}
+			if (prefab == CityCrafts.LinenCape)
+			{
+				made.m_variant = CityColors.CapeStyle(CityColors.Of(village.Zdo), Random.Range(0, 1000));
 			}
 			int carried = Carry(made, amount, CarryLoot);
 			if (carried < amount)
@@ -206,7 +211,8 @@ namespace VikingVillages
 		/// Finds something for a city's Weaver or Tavernkeeper to craft (see CityCrafts) - the first of their profession's
 		/// items the city holds fewer of than it keeps, counting what the viking carries, that the city's stations and
 		/// chests can make. The Midsummer Crown, whose recipe the game has turned off, is crafted from dandelions at a
-		/// workbench, and the Horn of Celebration from its recipe even though it's turned off
+		/// workbench, and the Horn of Celebration from its recipe even though it's turned off. A linen cape takes only what
+		/// the city's goal leaves (see HasSpare), so its linen thread goes to better gear first
 		/// </summary>
 		/// <returns>The job, or null when nothing's wanted or nothing wanted can be made</returns>
 		private Job FindCityCraftWork()
@@ -229,6 +235,11 @@ namespace VikingVillages
 					{
 						TestLog.Count("City crafts not made, by what they lacked", item + " (no " + missing + ")");
 					}
+					continue;
+				}
+				if (item == CityCrafts.LinenCape && plan.Others.Exists((KeyValuePair<string, int> other) => !HasSpare(other.Key, other.Value, UsableChests(), item, 1)))
+				{
+					TestLog.Count("City crafts not made, by what they lacked", item + " (left for the goal)");
 					continue;
 				}
 				string wanted = item;

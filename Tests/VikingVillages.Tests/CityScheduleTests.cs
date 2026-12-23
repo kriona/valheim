@@ -302,6 +302,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a city viking's cape comes from the Weaver, and the rest of their gear doesn't
+		/// </summary>
+		[Fact]
+		public void LeavesCityCapesToTheWeaver()
+		{
+			Assert.True(CityGear.FromWeaver(Profession.Hunter, ItemDrop.ItemData.ItemType.Shoulder));
+			Assert.False(CityGear.FromWeaver(Profession.Hunter, ItemDrop.ItemData.ItemType.Chest));
+			Assert.False(CityGear.FromWeaver(Profession.None, ItemDrop.ItemData.ItemType.Shoulder));
+		}
+
+		/// <summary>
 		/// Checks that a Farmer always picks harvester clothes and every other city NPC viking never does, whatever the
 		/// roll
 		/// </summary>

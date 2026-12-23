@@ -750,13 +750,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds gear in a chest the viking would take up over its own - for an NPC viking, only what none of the
-		/// village's PC vikings would take up, so a spare dverger circlet or strength belt goes to a PC viking first
+		/// village's PC vikings would take up, so a spare dverger circlet or strength belt goes to a PC viking first, and
+		/// for a city viking, no cape (see CityGear.FromWeaver)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The gear, or null when there's none</returns>
 		private ItemDrop.ItemData UpgradeIn(Container chest)
 		{
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsGear(item) && viking.WouldTakeUp(item) && !(Peaceful() && PCWants(item))));
+			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsGear(item) && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && viking.WouldTakeUp(item) && !(Peaceful() && PCWants(item))));
 		}
 
 		/// <summary>

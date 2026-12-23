@@ -26,7 +26,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the rest of what a city's crafters keep that it holds fewer of than it keeps, each with how many it wants
 		/// in all - the Weaver's and Tavernkeepers' crafts past the lox capes (see CityCrafts), and the Brewer's mead
-		/// bases
+		/// bases. The spare linen capes are left out, made only from what the city has, so no quest goes for them
 		/// </summary>
 		/// <param name="holdings">What it has</param>
 		/// <returns>Each item and how many it wants in all, in the order they're gone for</returns>

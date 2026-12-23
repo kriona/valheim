@@ -14,6 +14,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData(CityCrafts.Cap)]
 		[InlineData(CityCrafts.LoxCape)]
+		[InlineData(CityCrafts.LinenCape)]
 		[InlineData(CityCrafts.Crown)]
 		[InlineData(CityCrafts.Tankard)]
 		[InlineData(CityCrafts.Horn)]
@@ -39,6 +40,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData(CityCrafts.Cap)]
 		[InlineData(CityCrafts.LoxCape)]
+		[InlineData(CityCrafts.LinenCape)]
 		[InlineData(CityCrafts.Crown)]
 		[InlineData(CityCrafts.Tankard)]
 		[InlineData(CityCrafts.Horn)]
@@ -58,7 +60,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks how many of each the city keeps - a cap and a Tankard for every Viking sleeping in the taverns and
-		/// barracks, a lox cape for each of the 7 Adventurers, 2 crowns and a horn
+		/// barracks, a lox cape for each of the 7 Adventurers, 2 linen capes, 2 crowns and a horn
 		/// </summary>
 		[Fact]
 		public void KeepsTargets()
@@ -66,6 +68,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityCrafts.Cap));
 			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityCrafts.Tankard));
 			Assert.Equal(7, CityCrafts.Target(CityCrafts.LoxCape));
+			Assert.Equal(2, CityCrafts.Target(CityCrafts.LinenCape));
 			Assert.Equal(2, CityCrafts.Target(CityCrafts.Crown));
 			Assert.Equal(1, CityCrafts.Target(CityCrafts.Horn));
 			Assert.Equal(0, CityCrafts.Target("Wood"));
@@ -77,7 +80,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ListsMakers()
 		{
-			Assert.Equal(new[] { CityCrafts.LoxCape, CityCrafts.Crown, CityCrafts.Cap }, CityCrafts.Makes(CityProfessions.Profession.Weaver));
+			Assert.Equal(new[] { CityCrafts.LoxCape, CityCrafts.Crown, CityCrafts.Cap, CityCrafts.LinenCape }, CityCrafts.Makes(CityProfessions.Profession.Weaver));
 			Assert.Equal(new[] { CityCrafts.Horn, CityCrafts.Tankard }, CityCrafts.Makes(CityProfessions.Profession.Tavernkeeper));
 			Assert.Empty(CityCrafts.Makes(CityProfessions.Profession.Smith));
 		}

@@ -605,13 +605,14 @@ NPC. Stays in the city, sleeps in their tavern.
 NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
-- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
+- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax and plant it again, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft linen capes, craft Midsummer Crowns
 - ✅Takes a scythe and a cultivator from the Farmhouse each time they tend the flax, and puts them back after (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
+- ✅**Craft linen capes** - when the Weaver Shop has fewer than 2, after everything else they craft and only from what the city's goal leaves. Every Viking arrives in one, so the spares are for one who has lost theirs (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
   - 1 chest of linen thread - starts with 1 stack
-  - 1 chest of spare clothes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start
+  - 1 chest of spare clothes, 2 linen capes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with no linen capes and with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start
   - 2 black metal chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -956,8 +957,8 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Thunderstone, for a show's finale | Shop | Merchant (Haldor, on the trip to Hildir) |
 | Celebratory Caps | Weaver Shop, every house | Weaver |
 | Tankards | Taverns, every house | Tavernkeepers |
-| Linen capes | Weaver Shop, on the Vikings | Weaver |
-| Harvester clothes | Weaver Shop, on the Farmers | Weaver |
+| ✅Linen capes | Weaver Shop, on the Vikings | Weaver, beyond the one every Viking starts with |
+| ✅Harvester clothes | On the Farmers, any spares in the Weaver Shop | No one - Farmers start with them, and they can't be crafted since the game has turned off their recipes |
 | Lox capes | Weaver Shop | Weaver, from lox pelts the Hunters bring from the Plains |
 | Midsummer Crowns | Jarl's house | Weaver, from 10 dandelions at a workbench, though the game has turned off the recipe. A wedding gives the couple crowns anyway when the Jarl is short |
 | Horn of Celebration | Jarl's house | Tavernkeepers, from its recipe |

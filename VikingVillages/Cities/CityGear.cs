@@ -197,6 +197,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a piece of gear is a cape for a city viking, who gets a new one only at the Weaver Shop (see
+		/// VillageLife.FindCapeBackWork), so it's never the city's goal or taken from a chest as better gear
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <param name="type">The piece's type</param>
+		/// <returns>True when it is</returns>
+		internal static bool FromWeaver(CityProfessions.Profession profession, ItemDrop.ItemData.ItemType type)
+		{
+			return(profession != CityProfessions.Profession.None && type == ItemDrop.ItemData.ItemType.Shoulder);
+		}
+
+		/// <summary>
 		/// Gives a new viking its light and, for the Jarl, its crown, worn in place of any helmet or hat it was rolled
 		/// </summary>
 		/// <param name="gear">Its inventory</param>
