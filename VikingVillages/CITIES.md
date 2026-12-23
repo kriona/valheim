@@ -510,7 +510,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s day they still harvest and plant the onions and barley in the morning, leaving the flax, with an Adventurer helping each, and take the rest of the day off once those are done or at noon
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
-- At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
+- At the end of the shift, takes what the livestock drops other than meat into the city - lox pelts to the Smithy, trophies to the Storage Hall
 - Farmhouse chests (the 5x2 chests) - they start with what the farm's fields hold back to replant every spot, and about a day's grinding of barley past it:
   - 2 chests of onions - starts with 12 stacks
   - 2 chests of onion seeds - starts with 16 stacks
