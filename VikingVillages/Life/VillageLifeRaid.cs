@@ -163,6 +163,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When a viking woken by an alarm in its city shouts to wake the others, in Time.time seconds, or below 0 when it
+		/// has nothing to shout (see OnAlarm)
+		/// </summary>
+		private float wokenShoutAt = -1f;
+
+		/// <summary>
+		/// Has a viking an alarm woke in its city shout to wake the others once its moment comes (see
+		/// CityAlarm.WokenShoutSpread) - only a line over its head, which wakes nobody itself, so one shout never sets off
+		/// another. An NPC viking that has noticed a raid has already cried out about it (see UpdateRaid)
+		/// </summary>
+		private void UpdateWokenShout()
+		{
+			if (wokenShoutAt < 0f || Time.time < wokenShoutAt)
+			{
+				return;
+			}
+			wokenShoutAt = -1f;
+			if (Peaceful() && raidNoticed)
+			{
+				return;
+			}
+			string[] lines = (Peaceful() ? CityAlarm.NPCWokenLines : CityAlarm.WokenLines);
+			VikingSpeech.SayFirst(humanoid, lines[Random.Range(0, lines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+		}
+
+		/// <summary>
 		/// Picks what the viking does through a raid on its village - keeping watch at night when it's the watch, taking
 		/// done food off a cooking station, eating, or resting by the fire by day, while it's wounded, or else keeping
 		/// guard. Resting by the fire ends at dusk (see GatherJob), so after dark a wounded viking keeps guard. An NPC

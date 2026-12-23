@@ -761,7 +761,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Wakes the viking when its village's watch raises the alarm, and sends it after the enemy nearest the village it
-		/// would fight (see NearestEnemy)
+		/// would fight (see NearestEnemy). One woken in a city shouts to wake the others (see UpdateWokenShout)
 		/// </summary>
 		/// <param name="farm">The village's farm</param>
 		public void OnAlarm(Vector3 farm)
@@ -770,6 +770,10 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if ((inBed || dulled) && village.IsCity())
+			{
+				wokenShoutAt = Time.time + Random.Range(0f, CityAlarm.WokenShoutSpread);
+			}
 			// An NPC viking gets up and stays up inside until the danger has passed (see StaysUp), sheltering from what it's
 			// about (see UpdateShelter) rather than going after it
 			if (Peaceful())
@@ -777,14 +781,8 @@ namespace VikingVillages
 				WakeForDanger("an alarm");
 				return;
 			}
-			bool woken = (inBed || dulled);
 			Interrupt("an alarm");
 			SetDulled(false);
-			// A city's woken vikings shout to wake the others (see CityAlarm)
-			if (woken && village.IsCity() && Random.value < CityAlarm.WokenShoutChance)
-			{
-				VikingSpeech.SayFirst(humanoid, CityAlarm.WokenLines[Random.Range(0, CityAlarm.WokenLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
-			}
 			Character enemy = NearestEnemy(AlarmRange);
 			if (enemy != null)
 			{

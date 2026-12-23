@@ -2503,6 +2503,7 @@ namespace VikingVillages
 			UpdateRaid();
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "raid", partStart);
 			UpdateTooFewFighting();
+			UpdateWokenShout();
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "too few fighting", partStart);
 			UpdateClearWay();
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "clearing the way for the Farmers and quests", partStart);

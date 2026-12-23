@@ -16,12 +16,13 @@ namespace VikingVillages
 		internal const float CheckInterval = 2f;
 
 		/// <summary>
-		/// How likely a PC viking woken by an alarm in a city is to shout to wake the others
+		/// The most time after an alarm wakes a city's vikings that each shouts to wake the others, in seconds - each
+		/// picks its own moment, since the alarm wakes them all at once
 		/// </summary>
-		internal const float WokenShoutChance = 0.3f;
+		internal const float WokenShoutSpread = 5f;
 
 		/// <summary>
-		/// What a PC viking calls out when too few are fighting, and what a woken one shouts
+		/// What a PC viking calls out when too few are fighting, and what a woken PC and a woken NPC viking shout
 		/// </summary>
 		internal static readonly string[] CallLines =
 		{
@@ -34,6 +35,12 @@ namespace VikingVillages
 			"Up! There's fighting!",
 			"Wake up! They need us!",
 			"Everyone up! To arms!"
+		};
+		internal static readonly string[] NPCWokenLines =
+		{
+			"Wake up! There's trouble!",
+			"Up, everyone! Something's out there!",
+			"Get up, quick! And stay inside!"
 		};
 
 		/// <summary>
