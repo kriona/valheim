@@ -467,7 +467,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
   - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work. ✅While the city is low on food, the pantry's backup food goes along
 - ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
-- A full chest of a food means its ingredients aren't gathered, all but lox meat - the Hunters stockpile it, hunting until the city holds enough to fill the lox meat chest, however much food is made
+- However much food is made, its ingredients are gathered until their own chests are full - onions, barley, cloudberries and lox meat
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
   - 1 chest of onion soup - starts with 3 days of it for the Vikings outside the barracks
