@@ -42,7 +42,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone half the time
-- 50% a helmet, 25% a cape, 40% a shield
+- 50% a helmet, 25% a troll hide cape, 40% a shield
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
 - 10% a trinket - Heart of the Forest, the only one they can prefer
@@ -57,7 +57,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone a quarter of the time
-- 75% a helmet, 50% a cape, 60% a shield
+- 75% a helmet, 50% the Black Forest's troll hide cape, 60% a shield
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
 - 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
@@ -316,8 +316,8 @@ Every village has at least one Viking with a ranged weapon: it starts with one, 
 | Biome | Helmet | Cape | Shield |
 | --- | --- | --- | --- |
 | Meadows | 25% | Never | 20% |
-| Black Forest | 50% | 25% | 40% |
-| Swamp | 75% | 50% | 60% |
+| Black Forest | 50% | 25%, a troll hide cape with any set | 40% |
+| Swamp | 75% | 50%, the Black Forest's troll hide cape | 60% |
 | Mountains | Always their set's | Always - their set's, or the biome's own: a wolf fur cape | 80% |
 | Plains on | Always their set's | Always - their set's, or the biome's own: a lox or linen cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak or ashen cape in the Ashlands and a moose hide cape in the Deep North, 50% each where there are two | Always |
 

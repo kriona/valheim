@@ -59,7 +59,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// The capes a viking of the biome wears one of, picked at random, when its armor set has none or it wears no
-		/// armor, for a biome whose vikings always wear one (see VikingGear.AlwaysCaped), or null
+		/// armor - every viking of a biome where they always wear one (see VikingGear.AlwaysCaped), and before that only
+		/// a PC viking that rolls a cape (see VikingGear.PCCape) - or null
 		/// </summary>
 		public string[] Capes;
 		public float Health;
@@ -157,6 +158,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowBronze" },
 				Shields = new[] { "ShieldBronzeBuckler" },
 				Armor = new[] { new ArmorSet("ArmorTrollLeatherChest", "ArmorTrollLeatherLegs", "HelmetTrollLeather", "CapeTrollHide"), new ArmorSet("ArmorBerserkerChest", "ArmorBerserkerLegs", "HelmetBerserkerHood", null), new ArmorSet("ArmorBronzeChest", "ArmorBronzeLegs", "HelmetBronze", null) },
+				Capes = new[] { "CapeTrollHide" },
 				Health = 120f, SkillMin = 13f, SkillMax = 25f, CoinsMin = 10, CoinsMax = 30, Remains = null, Unarmed = 45f, MeleeScale = 1.7f, Power = "GP_TheElder"
 			},
 			new BiomeGear
@@ -166,6 +168,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowIron", "ArrowPoison" },
 				Shields = new[] { "ShieldBanded", "ShieldRoots", "ShieldIronBuckler" },
 				Armor = new[] { new ArmorSet("ArmorRootChest", "ArmorRootLegs", "HelmetRoot", null), new ArmorSet("ArmorIronChest", "ArmorIronLegs", "HelmetIron", null) },
+				Capes = new[] { "CapeTrollHide" },
 				Health = 200f, SkillMin = 26f, SkillMax = 37f, CoinsMin = 30, CoinsMax = 40, Unarmed = 75f, MeleeScale = 1.8f, Power = "GP_Bonemass"
 			},
 			new BiomeGear
@@ -481,8 +484,9 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// The chance that a PC viking of a biome before the Mountains wears its armor set's cape - a biome not
-		/// listed, like the Meadows, never does, and from the Mountains on every one does (see AlwaysCaped)
+		/// The chance that a PC viking of a biome before the Mountains wears a cape, its armor set's or its biome's - one
+		/// of a biome not listed, like the Meadows, never does, and from the Mountains on every one does (see
+		/// AlwaysCaped)
 		/// </summary>
 		internal static readonly Dictionary<Heightmap.Biome, float> CapeChances = new Dictionary<Heightmap.Biome, float>()
 		{
@@ -491,7 +495,7 @@ namespace Kriona.Vikings
 		};
 
 		/// <summary>
-		/// Checks whether a PC viking of a biome wears its armor set's cape, by CapeChances
+		/// Checks whether a PC viking of a biome wears a cape, by CapeChances
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
 		/// <param name="roll">A random number from 0 to 1</param>
@@ -543,7 +547,7 @@ namespace Kriona.Vikings
 		/// Rolls a viking of the world's armor, weapon, ammo and shield from its biome and the one before, by the chances
 		/// in the config, upgraded once for each of its stars when ZombieStarsUpgradeGear is on, with each piece marked as
 		/// worn. From the Mountains on it always wears a cape - its set's, or its biome's when its set has none or it
-		/// wears no armor (see AlwaysCaped)
+		/// wears no armor (see AlwaysCaped) - and a PC viking of a biome before that rolls a cape wears one the same way
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
 		/// <param name="level">Its level, where 2 is one star</param>
@@ -565,8 +569,9 @@ namespace Kriona.Vikings
 			Inventory inventory = new Inventory(VikingCore.ZombiePrefabName, null, data.Width, data.Height);
 			int quality = (VikingSettings.Get(VikingSettings.ZombieStarsUpgradeGear, true) ? level : 1);
 			System.Predicate<string> allowed = IsAllowed;
-			// Every viking from the Mountains on wears a cape
-			bool caped = AlwaysCaped(index);
+			// Every viking from the Mountains on wears a cape, and a PC viking of a biome before by its biome's odds,
+			// whether or not its armor set has one
+			bool caped = (armed ? PCCape(index, Random.value) : AlwaysCaped(index));
 			bool capeWorn = false;
 			if (armed || Roll(VikingSettings.ZombieArmorChance))
 			{
@@ -578,7 +583,7 @@ namespace Kriona.Vikings
 				{
 					Wear(inventory, MakeItem(set.Helmet, quality, 1), worn);
 				}
-				if (set.Cape != null && (caped || (armed ? PCCape(index, Random.value) : Roll(VikingSettings.CapeChance))))
+				if (set.Cape != null && (caped || (!armed && Roll(VikingSettings.CapeChance))))
 				{
 					Wear(inventory, MakeItem(set.Cape, quality, 1), worn);
 					capeWorn = true;

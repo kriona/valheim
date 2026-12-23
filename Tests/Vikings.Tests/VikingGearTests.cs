@@ -50,15 +50,15 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that every biome whose vikings always wear a cape has at least one of its own, for a viking whose armor set has
-		/// none or who wears no armor
+		/// Checks that every biome where a PC viking can wear a cape has at least one for a viking whose armor set has none
+		/// or who wears no armor
 		/// </summary>
 		[Fact]
 		public void CapedBiomesHaveCapes()
 		{
 			for (int i = 0; i < VikingGear.Biomes.Length; i++)
 			{
-				if (VikingGear.AlwaysCaped(i))
+				if (VikingGear.PCCape(i, 0f))
 				{
 					Assert.NotNull(VikingGear.Biomes[i].Capes);
 					Assert.NotEmpty(VikingGear.Biomes[i].Capes);
@@ -386,7 +386,18 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome its armor set's cape
+		/// Checks that the Swamp's PC vikings wear the Black Forest's cape, since the Swamp has none
+		/// </summary>
+		[Fact]
+		public void TheSwampWearsTheBlackForestsCape()
+		{
+			string[] capes = VikingGear.Get(VikingGear.IndexOf(Heightmap.Biome.BlackForest)).Capes;
+			Assert.Equal(new[] { "CapeTrollHide" }, capes);
+			Assert.Equal(capes, VikingGear.Get(VikingGear.IndexOf(Heightmap.Biome.Swamp)).Capes);
+		}
+
+		/// <summary>
+		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome a cape
 		/// </summary>
 		/// <param name="biome">The biome</param>
 		/// <param name="capes">How many rolls should give a cape</param>
