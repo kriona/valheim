@@ -398,8 +398,8 @@ What 2 ghosts, 3 skeletons and a rancid remains for each of them drop, at least 
 
 What 1 frost cave chest, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)) - and the 20 crystal formations and 5 strands of Fenris hair in the cave. The numbers are for the 3 Vikings it takes, with 3 chests, 20 crystal formations, 5 strands, 9 ulvs, 3 cultists and 6 bats.
 
+- Crystals - 70
 - Coins - 66
-- Crystals - 20
 - Obsidian - 20
 - Wolf fangs - 6.7
 - Red jute - 6
