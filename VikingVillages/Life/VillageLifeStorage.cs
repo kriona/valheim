@@ -535,15 +535,27 @@ namespace VikingVillages
 		/// <returns>The chest, or null when none has room for any of it</returns>
 		private Container FindChestFor(ItemDrop.ItemData item)
 		{
-			List<Container> chests = UsableChests();
-			bool anywhere = PutsAnywhere();
+			return(FindChestFor(item, UsableChests(), transform.position, PutInCheck(item, PutsAnywhere())));
+		}
+
+		/// <summary>
+		/// Finds the chest to put an item in among some of a village's chests, by how each ranks for it (see
+		/// ChestRankFor), for a viking or a visitor putting something away
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The chests, all of which count the village's stacks of it</param>
+		/// <param name="from">Where whoever puts it away is</param>
+		/// <param name="mayPutIn">Which of the chests it may go in (see PutInCheck), or null for all of them</param>
+		/// <returns>The chest, or null when none has room for any of it</returns>
+		internal static Container FindChestFor(ItemDrop.ItemData item, List<Container> chests, Vector3 from, System.Predicate<Container> mayPutIn = null)
+		{
 			Container best = null;
 			int bestRank = int.MaxValue;
 			float bestDistance = float.MaxValue;
 			int villageStacks = -1;
 			foreach (Container chest in chests)
 			{
-				if (!MayPutIn(chest, item, anywhere))
+				if (mayPutIn != null && !mayPutIn(chest))
 				{
 					continue;
 				}
@@ -560,7 +572,7 @@ namespace VikingVillages
 				{
 					rank += OverflowRank;
 				}
-				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				float distance = Vector3.Distance(chest.transform.position, from);
 				if (rank < bestRank || (rank == bestRank && distance < bestDistance))
 				{
 					best = chest;

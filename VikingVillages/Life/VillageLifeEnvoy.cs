@@ -96,6 +96,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Puts as much of the envoy's gift in one of the village's chests as a viking would (see ChestRoom)
+		/// </summary>
+		/// <param name="host">The village</param>
+		/// <param name="chest">The chest, taken over and brought up to date</param>
+		/// <param name="gift">The gift, whose stack is how many there are</param>
+		/// <returns>How many it put in</returns>
+		internal static int StoreGift(Village host, Container chest, ItemDrop.ItemData gift)
+		{
+			int amount = Mathf.Min(gift.m_stack, ChestRoom(chest, gift, VillageChests(host)));
+			if (amount <= 0)
+			{
+				return(0);
+			}
+			ItemDrop.ItemData item = gift.Clone();
+			item.m_stack = amount;
+			return(chest.GetInventory().AddItem(item) ? amount : 0);
+		}
+
+		/// <summary>
 		/// Finds one of an envoy visiting the village to talk with, free to talk - while the viking is in the village and
 		/// hasn't greeted this envoy yet, one anywhere in it that came to the middle, or else one at random within
 		/// TalkSearch. A viking out of the village, like one out foraging, greets the envoy once it's back. Only one seen

@@ -36,6 +36,7 @@ namespace VikingVillages
 			Pet,
 			Talk,
 			Gift,
+			GiftChest,
 			Leave,
 			Raid,
 			FollowEscort,
@@ -708,6 +709,9 @@ namespace VikingVillages
 				case Doing.Gift:
 					RunTalk(dt);
 					break;
+				case Doing.GiftChest:
+					RunGiftChest(dt);
+					break;
 				case Doing.Leave:
 					if (IsTraveler())
 					{
@@ -1241,7 +1245,8 @@ namespace VikingVillages
 		/// Talks with one of the village's vikings (see EnvoyTalk) - walking up to it when it started the talk, or
 		/// standing and facing it as it comes up, then taking turns to speak. The giver, with no talk yet, looks for one
 		/// of the village's vikings to hand the gift to, handing it over once their talk ends - and to the nearest of
-		/// them where it stands when it finds none to come up to, or none comes, for GiftLookTime
+		/// them where it stands when it finds none to come up to, or none comes, for GiftLookTime, or taking it to a chest
+		/// when none is free (see GiveOrStore)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunTalk(float dt)
@@ -1262,7 +1267,8 @@ namespace VikingVillages
 				EndTalk();
 				if (gift && !nview.GetZDO().GetBool(GiftDoneKey))
 				{
-					GiveNearest();
+					GiveOrStore();
+					return;
 				}
 				SetDoing(Doing.Choose);
 				return;
@@ -1297,7 +1303,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks for one of the village's vikings to hand the gift to, starting a talk with it - or hands it to the nearest
-		/// where it stands once it has looked for GiftLookTime
+		/// where it stands once it has looked for GiftLookTime, or takes it to a chest when none is free (see GiveOrStore)
 		/// </summary>
 		private void LookToGive()
 		{
@@ -1307,8 +1313,7 @@ namespace VikingVillages
 			{
 				if (Time.time - doingSince > GiftLookTime)
 				{
-					GiveNearest();
-					SetDoing(Doing.Choose);
+					GiveOrStore();
 				}
 				return;
 			}
@@ -1321,10 +1326,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hands the gift to the nearest of the village's vikings this client runs, wherever it is - or to none when there
-		/// are none, noting it either way
+		/// Hands the gift to the nearest of the village's vikings this client runs that's up and about, wherever it is
 		/// </summary>
-		private void GiveNearest()
+		/// <returns>False when there's none to hand it to</returns>
+		private bool GiveNearest()
 		{
 			VillageLife nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -1342,41 +1347,34 @@ namespace VikingVillages
 				}
 			}
 			Give(nearest);
+			return(nearest != null);
 		}
 
 		/// <summary>
-		/// Hands one of the gifts of the biome the envoy comes from, picked at random (see Envoy.GiftsFrom), to one of the
-		/// village's vikings, who carries it for the village's chests, and notes that the gift is given
+		/// Hands the gift (see PickGift) to one of the village's vikings, who carries it for the village's chests, and
+		/// notes that the gift is given
 		/// </summary>
-		/// <param name="receiver">The viking, or null to give none</param>
+		/// <param name="receiver">The viking</param>
 		private void Give(VillageLife receiver)
 		{
 			ZDO zdo = Zdo();
-			if (zdo == null || zdo.GetBool(GiftDoneKey))
+			if (zdo == null || receiver == null || zdo.GetBool(GiftDoneKey))
 			{
 				return;
 			}
 			zdo.Set(GiftDoneKey, true);
-			if (receiver == null)
-			{
-				Plugin.Log.LogInfo(LogName() + " had no one in " + VillageNames.Get(village) + " to hand the envoy's gift to");
-				return;
-			}
-			Envoy.Gift[] gifts = Envoy.GiftsFrom(FromAshlands());
-			Envoy.Gift gift = gifts[Envoy.PickIndex(gifts.Length, Random.value)];
-			ItemDrop.ItemData item = Envoy.GiftItem(gift);
+			ItemDrop.ItemData item = PickGift();
 			if (item == null)
 			{
-				Plugin.Log.LogWarning("The envoy's gift " + gift.Prefab + " isn't an item the game has");
 				return;
 			}
-			int amount = Random.Range(gift.Min, gift.Max + 1);
+			int amount = item.m_stack;
 			int carried = receiver.TakeGift(item, amount);
 			if (carried > 0)
 			{
 				Envoy.NoteGift(village, VisitId());
 			}
-			Plugin.Log.LogInfo(LogName() + " handed " + carried + " " + gift.Prefab + " to " + VikingNames.Get(receiver.Body()) + " as the envoy's gift to " + VillageNames.Get(village) + ((carried < amount) ? " - they had room for only " + carried + " of " + amount : ""));
+			Plugin.Log.LogInfo(LogName() + " handed " + carried + " " + item.m_dropPrefab.name + " to " + VikingNames.Get(receiver.Body()) + " as the envoy's gift to " + VillageNames.Get(village) + ((carried < amount) ? " - they had room for only " + carried + " of " + amount : ""));
 		}
 
 		/// <summary>
@@ -1438,15 +1436,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves at once, the envoy having gone while no player was near - its giver handing the gift to one of the
-		/// village's vikings first, when it hasn't yet
+		/// village's vikings first, when it hasn't yet, or putting it in a chest when none is free (see StoreGiftAway)
 		/// </summary>
 		private void LeaveWhileAway()
 		{
 			Host();
 			ZDO zdo = nview.GetZDO();
-			if (village != null && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero && Giver() == this && !Envoy.GiftGiven(village, VisitId()) && !zdo.GetBool(GiftDoneKey))
+			if (village != null && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero && Giver() == this && !Envoy.GiftGiven(village, VisitId()) && !zdo.GetBool(GiftDoneKey) && !GiveNearest())
 			{
-				GiveNearest();
+				StoreGiftAway();
 			}
 			Plugin.Log.LogInfo(LogName() + " left while no player was near");
 			nview.Destroy();

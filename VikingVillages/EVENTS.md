@@ -203,7 +203,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 - The village's Vikings come up to greet them, each Viking greeting one of them and shaking their hand - kneeling to one of the Dvergr - while they're in the village, so one out foraging greets them once they're back (see [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
 - By day they stand about, stroll about the village, pet its animals, go back to their spots by the fire a while and talk with the village's Vikings - the Dvergr Vikings far more than the Dvergr - and the village's Vikings come up to talk with them too (see [JOBS.md](JOBS.md#dvergr-envoys))
 - They fight off anything that threatens the village, and help the village's Vikings fight a raid - going after the raider nearest them, anywhere in the village or within 20 meters past its edge, whenever they have nothing to fight, and keeping to their spots by the fire between raiders. They leave only once it's over
-- In the afternoon, one of them hands the village a gift - the first of the Dvergr Vikings, or else the mage, or else the first of the rogues. They walk up to one of the village's Vikings within 30 meters - one standing or strolling about if there is one, or else any who's up and about in the village - and hand it over as they talk, and the Viking carries it to one of the village's chests. With no one to hand it to for a minute, it goes to the nearest of the village's Vikings, wherever they are. The rest of the envoy waits up to 2 minutes for it
+- In the afternoon, one of them hands the village a gift - the first of the Dvergr Vikings, or else the mage, or else the first of the rogues. They walk up to one of the village's Vikings within 30 meters - one standing or strolling about if there is one, or else any who's up and about in the village - and hand it over as they talk, and the Viking carries it to one of the village's chests. With no one to hand it to for a minute, it goes to the nearest of the village's Vikings who's up and about, wherever they are. If there are none, they put it in the chest the Vikings would, and it's lost only when no chest has room. The rest of the envoy waits up to 2 minutes for it
 - The gift is one of these, each as likely:
 
 | Envoy from | Gifts |
@@ -217,7 +217,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 
 **When you leave**
 
-They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone a few seconds after the village loads, having handed their gift to one of the village's Vikings.
+They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone a few seconds after the village loads, having handed their gift to one of the village's Vikings, or left it in a chest.
 
 #### In a City
 
