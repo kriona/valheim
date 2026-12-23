@@ -1126,7 +1126,7 @@ namespace VikingVillages
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's the viking's bedtime (see NightBedtime) or day - for a traveler, only once it's day - or for a wounded viking by day, once it's
 			/// rested or it's dusk - or for a city viking gathered outside the taverns, once it can spend its evening in one (see
-			/// TavernTime) - or resting inside, once it's no longer badly hurt or the rain stops - and for a cold
+			/// TavernTime) - or resting inside, once it's no longer wounded (see Wounded) or the rain stops - and for a cold
 			/// one, once the weather clears, it's dusk or its fire goes out. A traveler sitting by the fire a while by day is
 			/// done once it's sat there that long, or it's dusk. In a city, dusk ends resting, keeping warm or sitting a
 			/// while only once the viking's free time is over (see FiresideDayOver). Out in the rain where it would be better

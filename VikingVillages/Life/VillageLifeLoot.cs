@@ -277,8 +277,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking picks up what an enemy it fought dropped - within KillLootTime of the kill, while
-		/// it isn't badly hurt or held back by its load, and with nothing to do it wouldn't drop for loot after a fight
-		/// (see YieldsToLoot) - the night watch included, which goes back to its watch after
+		/// it isn't hurt enough to rest first (see Wounded) or held back by its load, and with nothing to do it wouldn't
+		/// drop for loot after a fight (see YieldsToLoot) - the night watch included, which goes back to its watch after
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool PicksUpKillLoot()

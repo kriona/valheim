@@ -29,7 +29,7 @@ A viking eats a food again once 60% of it has worn off (`VikingFood.CityTopUpSha
 
 ## The Chests
 
-Something a chest keeps by name goes only into the chests that name it, never into a pantry or misc chest (`CityChests.KeptBy`).
+Something a chest keeps by name goes only into the chests that name it, never into a pantry or misc chest (`CityChests.KeptBy`). Only while a player has that chest open does it go in another in the same building, after a wait, to be sorted later (`StopGapChestFor`).
 
 | Chest | Keeps |
 | --- | --- |
@@ -89,7 +89,7 @@ Carried items and items on the ground are never in them.
 - Each field is split into 4 quarters by row. One quarter is ready each day (`CityFields`)
 - The Farmers harvest the ready quarter and plant it again
 - A loaded spot outside today's quarter with nothing growing is planted after today's quarter (`PlantsAnyQuarter`, looked at every 60s). Only working late keeps to today's quarter
-- Ripe crops outside today's quarter wait for their own day (`CityFields.WorkedToday`). A crop takes 2.78 days to grow, so a spot planted more than about a day after its quarter's day isn't ripe on the next one and waits another 4 days
+- Ripe crops outside today's quarter wait for their own day (`CityFields.WorkedToday`), except some barley while food is low. A crop takes 2.78 days to grow, so a spot planted more than about a day after its quarter's day isn't ripe on the next one and waits another 4 days
 - While food is low, ripe barley in the quarters beside today's is harvested too
 - 1 spot in 4 of an onion field is a seed spot, planted with an onion. The rest are planted with onion seeds (`Crops.IsSeedSpot`)
 

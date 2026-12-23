@@ -173,7 +173,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest only picks on the way home - mining and raiding, which go out for what they bring back
+		/// Checks whether a quest only picks on the way home - mining, raiding anything but greydwarf nests, blasting gold,
+		/// gathering tar, hunting ghosts and killing the Queen
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>

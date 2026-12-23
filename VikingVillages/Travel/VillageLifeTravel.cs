@@ -1312,7 +1312,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking fights an enemy rather than running from it - a viking on the road runs unless it
 		/// can't get away or someone near it needs help, and a lost or wandering viking runs only from a monster it can't
-		/// take on. It fights a player who hurt it, an enemy attacking a player or PC viking near it, one that's
+		/// take on. It fights a player who hurt it, an enemy attacking a player or a PC or NPC viking near it, one that's
 		/// faster than it, and one that has it cornered or caught
 		/// </summary>
 		/// <param name="target">The enemy</param>
@@ -1337,7 +1337,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an enemy is attacking a player or another PC viking within HelpRange of the viking
+		/// Checks whether an enemy is attacking a player or another PC or NPC viking within HelpRange of the viking
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it is</returns>

@@ -199,7 +199,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Uses a tavern's bed - renting it, when no one has it, no one is sleeping in it and the player rents no other
 		/// bed, for Rent coins paid into the city's treasury, or taken when the treasury isn't loaded or has no room, and
-		/// making it the player's spawn point, lying down in it straight away when it's time to sleep;
+		/// making it the player's spawn point, lying down in it at once when it's time to sleep;
 		/// sleeping in it, once it's rented to them and is their spawn point, as the game's own bed does; or making it
 		/// their spawn point again. Runs on the player's own client
 		/// </summary>
@@ -274,7 +274,7 @@ namespace VikingVillages
 				StoreGui.instance.m_buyEffects.Create(player.transform.position, Quaternion.identity);
 			}
 			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + Coords.Of(bed.transform.position) + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + (paid ? ", paid into the treasury" : ", with the treasury not loaded or full, so the coins went nowhere"));
-			// Renting it at night is going to bed, so the player lies down straight away when they can sleep
+			// Renting it at night is going to bed, so the player lies down at once when they can sleep
 			if (EnvMan.CanSleep())
 			{
 				Sleep(bed, player);

@@ -236,9 +236,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the next step toward building back a missing piece of the village whose materials aren't at hand -
-		/// the fire and training dummy first, then the lowest pieces, those in ruins last, as the vikings build them back
-		/// (see FindWoodWork) - passing over a piece whose materials are at hand, which the vikings build back as it is,
-		/// and one the village can't get what it takes for, like a barrel's hoop it hasn't the coins for, which it goes
+		/// the fire and training dummy first, then the lowest pieces, those in ruins last. The vikings build pieces back in
+		/// that order too, but for the dummy, which comes after all but those in ruins (see FindWoodWork). It passes over a
+		/// piece whose materials are at hand, which the vikings build back as it is, and one the village can't get what it takes for, like a barrel's hoop it hasn't the coins for, which it goes
 		/// for the coins for instead (see VillageQuests.HoopsChoice). A piece whose next step is a quest, like the
 		/// training dummy's ectoplasm, waits while a later one has a step the village takes at home (see RebuildPick),
 		/// so a windmill's iron nails are made rather than waiting on a quest that may be long in coming. What a piece

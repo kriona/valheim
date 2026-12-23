@@ -47,7 +47,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists the professions a viking tries taking up for the day, in the order it tries them - none for an NPC
+		/// Lists the professions a viking tries taking up for the day, in the order it tries them before those the city has
+		/// work for go first (see OrdersFirst), which leaves an Adventurer putting food first as it is - none for an NPC
 		/// viking or a profession whose work doesn't come and go, only Hunter and Farmer for an Adventurer when food is
 		/// very low, the one for what the city is shortest of first, and otherwise every needed profession but its own, in
 		/// an order of its own that day, with Hunter then Farmer first for a Forager or Woodcutter when food is very low
