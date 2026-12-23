@@ -382,8 +382,8 @@ namespace VikingVillages
 			bool slaughter = (foodLow && mayHunt && !village.IsCity() && !OtherDoing(SlaughteringKey) && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: livestock to slaughter", start);
-			// A PC viking trains on one of the village's dummies now and then, while one stands free
-			VillageTraining.Stand? dummy = (raining ? null : FindTrainingDummy());
+			// A PC viking trains on one of the village's dummies now and then, rain or shine, while one stands free
+			VillageTraining.Stand? dummy = FindTrainingDummy();
 			float train = ((dummy != null) ? TrainWeight : 0f);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: a dummy to train on", start);
 			// One viking at a time climbs one of the village's towers to look out from it a while

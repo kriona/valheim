@@ -1068,7 +1068,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
 | Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
 | [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, fewer hunting than one for every 5 Vikings, and no other Viking slaughtering |
-| Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon or a bow, one of the village's training dummies standing with no other Viking training on it, it isn't raining, not below three quarters of their health, and they haven't trained in the last 10 minutes |
+| Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon or a bow, one of the village's training dummies standing with no other Viking training on it, not below three quarters of their health, and they haven't trained in the last 10 minutes |
 | Keep a lookout | 10 | The village's farm has a lookout tower standing, with its stepladders, it isn't raining, no other Viking is up it, and they haven't kept a lookout in the last 10 minutes |
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
