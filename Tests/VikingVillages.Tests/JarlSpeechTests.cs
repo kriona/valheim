@@ -6,8 +6,9 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what a city's vikings say of their Jarl - that every talk and line names the Jarl, uses only the tokens
-	/// filled in for it, suits a woman or a man, and reads cleanly filled in
+	/// Tests what a city's vikings, the Jarl's spouse among them, say of their Jarl - that every talk and line names the
+	/// Jarl, uses only the tokens filled in for it, suits a woman or a man, and reads cleanly filled in - and what the
+	/// Jarl says, naming only the one spoken to
 	/// </summary>
 	public class JarlSpeechTests
 	{
@@ -23,7 +24,16 @@ namespace VikingVillages.Tests
 		/// <returns>The talks</returns>
 		private static List<string[]> AllTalks()
 		{
-			return(JarlSpeech.PraiseTalks.Concat(JarlSpeech.AwayTalks).ToList());
+			return(JarlSpeech.PraiseTalks.Concat(JarlSpeech.AwayTalks).Concat(JarlSpeech.SpouseTalks).ToList());
+		}
+
+		/// <summary>
+		/// Lists the talks the Jarl has about being Jarl, whoever starts them
+		/// </summary>
+		/// <returns>The talks</returns>
+		private static List<string[]> OwnTalks()
+		{
+			return(JarlSpeech.OwnTalks.Concat(JarlSpeech.ToJarlTalks).ToList());
 		}
 
 		/// <summary>
@@ -32,7 +42,7 @@ namespace VikingVillages.Tests
 		/// <returns>The lines</returns>
 		private static List<string> AllChat()
 		{
-			return(JarlSpeech.PraiseChat.Concat(JarlSpeech.AwayChat).ToList());
+			return(JarlSpeech.PraiseChat.Concat(JarlSpeech.AwayChat).Concat(JarlSpeech.SpouseChat).ToList());
 		}
 
 		/// <summary>
@@ -85,6 +95,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what the Jarl says to a player names the player, and that both speak in the Jarl's talks, which name
+		/// only the one spoken to
+		/// </summary>
+		[Fact]
+		public void TheJarlNamesTheOneSpokenTo()
+		{
+			foreach (string line in JarlSpeech.OwnChat)
+			{
+				Assert.Contains("{0}", line);
+				AssertFits(line, "{0}");
+			}
+			foreach (string[] talk in OwnTalks())
+			{
+				Assert.True(talk.Length >= 2);
+				Assert.All(talk, (string line) => AssertFits(line, "{name}"));
+			}
+		}
+
+		/// <summary>
 		/// Checks that every talk reads cleanly filled in, with a name to speak to and without one
 		/// </summary>
 		/// <param name="listener">The name of the one spoken to, or ""</param>
@@ -93,7 +122,7 @@ namespace VikingVillages.Tests
 		[InlineData("")]
 		public void TalksReadCleanly(string listener)
 		{
-			foreach (string line in AllTalks().SelectMany((string[] talk) => JarlSpeech.Fill(talk, "Alice")))
+			foreach (string line in AllTalks().Concat(OwnTalks()).SelectMany((string[] talk) => JarlSpeech.Fill(talk, "Alice")))
 			{
 				string said = VikingSpeech.Address(line, listener, "", "", "", "");
 				Assert.False(said.Contains("{") || said.Contains("  ") || said.StartsWith(" "), "\"" + line + "\" reads \"" + said + "\"");
@@ -108,7 +137,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TalksStartWithDifferentLines()
 		{
-			List<string> firsts = AllTalks().ConvertAll((string[] talk) => talk[0]);
+			List<string> firsts = AllTalks().Concat(OwnTalks()).Select((string[] talk) => talk[0]).ToList();
 			Assert.Equal(firsts.Count, firsts.Distinct().Count());
 		}
 	}

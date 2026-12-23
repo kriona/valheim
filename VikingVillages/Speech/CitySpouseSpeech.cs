@@ -3,11 +3,51 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city viking who lost a spouse says of them now and then when a player talks to it (see
-	/// CitySuccession.PastSpousesKey)
+	/// What a city viking says of its spouse now and then - of one it lost when a player talks to it (see
+	/// CitySuccession.PastSpousesKey), and of the one it's married to, while they aren't there, to players and to the
+	/// city's other vikings (see VillageLife.SpouseAnswer and SpouseTalk)
 	/// </summary>
+	/// <remarks>
+	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. A spouse may be a woman or a man,
+	/// so a line goes by their name
+	/// </remarks>
 	internal static class CitySpouseSpeech
 	{
+		/// <summary>
+		/// The token the spouse's name is filled in at
+		/// </summary>
+		internal const string SpouseToken = "{spouse}";
+
+		/// <summary>
+		/// The share of the times a player talks to a married viking that it talks of its spouse, and the share of the
+		/// talks it starts with another viking that are about them, when it talks of nothing newer
+		/// </summary>
+		internal const float MarriedChatChance = 0.15f;
+		internal const float MarriedTalkChance = 0.1f;
+
+		/// <summary>
+		/// What a married viking says to a player of its spouse, with "{0}" for the player's name
+		/// </summary>
+		internal static readonly string[] MarriedChat =
+		{
+			"Have you met {spouse}, {0}? We're married. I still don't know how I managed it.",
+			"If you run into {spouse}, {0}, say hello from me. I miss that face already.",
+			"{spouse} and I never run out of things to talk about, {0}. Mostly which of us snores.",
+			"{spouse} says I work too hard, {0}. {spouse} is usually right.",
+			"I'd marry {spouse} all over again, {0}. I'd wear better boots, though.",
+			"The day goes faster with {spouse} waiting at the end of it, {0}."
+		};
+
+		/// <summary>
+		/// The talks a married viking starts about its spouse, with "{name}" for the viking spoken to
+		/// </summary>
+		internal static readonly string[][] MarriedTalks =
+		{
+			new[] { "{spouse} sang all the way home from the tavern, {name}.", "Was it any good?", "No. I'd have walked twice as far to hear it." },
+			new[] { "What should I give {spouse} as a gift, {name}?", "What did you give last time?", "Nothing. That's why I'm asking." },
+			new[] { "Have you seen {spouse}, {name}?", "Not for a while. Why?", "No reason. I just like asking." }
+		};
+
 		/// <summary>
 		/// The share of the time a viking who lost a spouse talks of them
 		/// </summary>
@@ -41,7 +81,30 @@ namespace VikingVillages
 			}
 			string[] spouses = past.Split('\n');
 			string spouse = spouses[Random.Range(0, spouses.Length)];
-			return(LineMemory.ChooseFor(viking, Chat).Replace("{spouse}", spouse).Replace("{0}", player));
+			return(Fill(LineMemory.ChooseFor(viking, Chat), spouse, player));
+		}
+
+		/// <summary>
+		/// Fills in a line said to a player
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="spouse">The spouse's name</param>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line to say</returns>
+		internal static string Fill(string line, string spouse, string player)
+		{
+			return(line.Replace(SpouseToken, spouse).Replace("{0}", player));
+		}
+
+		/// <summary>
+		/// Fills in the spouse's name in each line of a talk
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <param name="spouse">The spouse's name</param>
+		/// <returns>The lines, filled in but for the name of the one spoken to</returns>
+		internal static string[] Fill(string[] talk, string spouse)
+		{
+			return(System.Array.ConvertAll(talk, (string line) => line.Replace(SpouseToken, spouse)));
 		}
 	}
 }

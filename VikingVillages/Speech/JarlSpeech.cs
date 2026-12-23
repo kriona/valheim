@@ -3,7 +3,9 @@ namespace VikingVillages
 	/// <summary>
 	/// What a city's vikings say of their Jarl, to each other and to players - speaking well of the Jarl while the Jarl is
 	/// in the city (see VillageLife.JarlPraiseTalk and JarlPraiseAnswer), and remarking on it while the Jarl is away on a
-	/// quest (see VillageLife.JarlAwayTalk and JarlAwayAnswer)
+	/// quest (see VillageLife.JarlAwayTalk and JarlAwayAnswer) - and what the Jarl (see VillageLife.JarlOwnTalk and
+	/// JarlOwnAnswer) and the one married to the Jarl (see VillageLife.JarlSpouseTalk and JarlSpouseAnswer) say
+	/// themselves
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{jarl}" is the Jarl's first name,
@@ -30,6 +32,69 @@ namespace VikingVillages
 		/// </summary>
 		internal const float AwayTalkChance = 0.2f;
 		internal const float AwayChatChance = 0.25f;
+
+		/// <summary>
+		/// The share of the Jarl's talks with the city's vikings, whoever starts them, that are about being Jarl, when they
+		/// talk of nothing newer, and the share of the times a player talks to the Jarl that the Jarl speaks of it
+		/// </summary>
+		internal const float OwnTalkChance = 0.2f;
+		internal const float OwnChatChance = 0.25f;
+
+		/// <summary>
+		/// The share of the talks the Jarl's spouse starts that are about being married to the Jarl, when they talk of
+		/// nothing newer, and the share of the times a player talks to them that they speak of it
+		/// </summary>
+		internal const float SpouseTalkChance = 0.1f;
+		internal const float SpouseChatChance = 0.15f;
+
+		/// <summary>
+		/// The talks the Jarl starts with one of the city's vikings, and those one of them starts with the Jarl
+		/// </summary>
+		internal static readonly string[][] OwnTalks =
+		{
+			new[] { "How are you getting on, {name}?", "Well enough. No complaints, Jarl.", "You're the first today." },
+			new[] { "Is there anything the city needs, {name}?", "Shorter winters, Jarl.", "I'll take it up with the gods." },
+			new[] { "Do they grumble about me in the taverns, {name}?", "Only when the mead runs out, Jarl.", "Then let's see that it doesn't." }
+		};
+		internal static readonly string[][] ToJarlTalks =
+		{
+			new[] { "I've a complaint to make, {name}.", "Then get in line.", "I was in line. This is the front of it." },
+			new[] { "Do you ever get tired of being Jarl, {name}?", "Only when people ask me things.", "Right. I'll be off, then." }
+		};
+
+		/// <summary>
+		/// What the Jarl says to a player
+		/// </summary>
+		internal static readonly string[] OwnChat =
+		{
+			"Being Jarl is mostly listening, {0}. The rest is remembering names.",
+			"The throne looks better than it feels, {0}. I'd sooner be out walking the streets.",
+			"A whole city behind these walls, {0}, and half of it's sure it'd make a better Jarl.",
+			"The crown's only dandelions, {0}. It's the speeches that weigh on me.",
+			"If anyone here gives you trouble, {0}, come and tell me. If you give them trouble, they'll come and tell me."
+		};
+
+		/// <summary>
+		/// The talks the Jarl's spouse starts about being married to the Jarl
+		/// </summary>
+		internal static readonly string[][] SpouseTalks =
+		{
+			new[] { "Everyone asks me to put in a word with {jarl}, {name}.", "Could you put in a word with {jarl} for me?", "And that's one more." },
+			new[] { "{jarl} listens to everyone's troubles all day, {name}.", "And who listens to yours?", "{jarl}. Over supper." },
+			new[] { "I told {jarl} the city could do without a Jarl for one evening, {name}.", "What did {jarl} say?", "That the city might start to like it." }
+		};
+
+		/// <summary>
+		/// What the Jarl's spouse says to a player about being married to the Jarl
+		/// </summary>
+		internal static readonly string[] SpouseChat =
+		{
+			"Yes, I'm married to {jarl}, {0}. No, I can't get you a better price on a house.",
+			"{jarl} settles the city's quarrels all day, {0}. At home, I settle ours.",
+			"The city sees a Jarl, {0}. I see {jarl}, asking where the other boot went.",
+			"Marrying {jarl} didn't get me out of a day's work, {0}. I did ask.",
+			"{jarl} practices every speech on me first, {0}. You only hear the good ones."
+		};
 
 		/// <summary>
 		/// The talks two vikings have speaking well of their Jarl

@@ -4,7 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's married or engaged couple together - their kiss as one goes to bed or leaves for work (see SpouseKissJob)
-	/// and their couple's chats in the morning, at the tavern, before going to bed and through the day (see CoupleSpeech)
+	/// and their couple's chats in the morning, at the tavern, before going to bed and through the day (see CoupleSpeech) -
+	/// and what a married viking says of its spouse while they aren't there (see CitySpouseSpeech)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -88,6 +89,64 @@ namespace VikingVillages
 		private bool Engaged()
 		{
 			return(nview.GetZDO().GetBool(CitySuccession.EngagedKey));
+		}
+
+		/// <summary>
+		/// Finds the one a city viking at home is married to, rather than engaged, while they're alive and in the city too
+		/// - one away on a quest has no ZDO to find, and neither does one who died, before the viking hears of it
+		/// </summary>
+		/// <returns>The spouse's ZDO, or null</returns>
+		private ZDO SpouseAtHome()
+		{
+			return((AtHomeInCity() && !Engaged()) ? CityMarriage.SpouseIn(nview.GetZDO(), village) : null);
+		}
+
+		/// <summary>
+		/// Gets the name of the viking's spouse to talk about while they aren't there - in the city, but farther than
+		/// TalkSearch (see SpouseAtHome)
+		/// </summary>
+		/// <returns>The spouse's first name, or "" with none to talk about</returns>
+		private string AbsentSpouseName()
+		{
+			ZDO spouse = SpouseAtHome();
+			if (spouse == null || Vector3.Distance(spouse.GetPosition(), transform.position) <= TalkSearch)
+			{
+				return("");
+			}
+			return(VikingNames.CallName(VikingNames.Get(spouse)));
+		}
+
+		/// <summary>
+		/// Picks a talk a married city viking starts about its spouse while they aren't there, now and then (see
+		/// CitySpouseSpeech.MarriedTalkChance)
+		/// </summary>
+		/// <param name="leader">The viking that started the talk</param>
+		/// <param name="partner">The viking it talks to</param>
+		/// <returns>The talk's lines, or null for a talk about anything else</returns>
+		private static string[] SpouseTalk(VillageLife leader, VillageLife partner)
+		{
+			if (Random.value >= CitySpouseSpeech.MarriedTalkChance || !partner.AtHomeInCity())
+			{
+				return(null);
+			}
+			string spouse = leader.AbsentSpouseName();
+			return((spouse.Length > 0) ? CitySpouseSpeech.Fill(LineMemory.Choose(CitySpouseSpeech.MarriedTalks, VikingSpeech.FirstLine), spouse) : null);
+		}
+
+		/// <summary>
+		/// Picks what a married city viking says to a player of its spouse while they aren't there, now and then (see
+		/// CitySpouseSpeech.MarriedChatChance)
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line, or null when it says something else</returns>
+		private string SpouseAnswer(string player)
+		{
+			if (Random.value >= CitySpouseSpeech.MarriedChatChance)
+			{
+				return(null);
+			}
+			string spouse = AbsentSpouseName();
+			return((spouse.Length > 0) ? CitySpouseSpeech.Fill(LineMemory.ChooseFor(humanoid, CitySpouseSpeech.MarriedChat), spouse, player) : null);
 		}
 
 		/// <summary>

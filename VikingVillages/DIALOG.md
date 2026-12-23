@@ -1652,11 +1652,25 @@ A [city's](CITIES.md#marriage) married or engaged couple have a couple's chat wh
 | An engaged couple, before going to bed, just before they kiss | "Goodnight, {name}. One night closer to the wedding."<br>"Goodnight. Dream of the maypole." | PC, NPC |
 | | "I wish you didn't have to go, {name}."<br>"Not long now, and I won't have to." | PC, NPC |
 
+A married Viking also talks of their spouse to others, while the spouse is in the city but more than 30 meters away - when you talk to one who knows you, 15% of the time when they don't talk about something newer or a spouse who died, over their head, within 20 m, for 6 s, and in 10% of the talks they start with another of the city that aren't about something newer. {spouse} is the spouse's first name. An engaged Viking doesn't - what they say of the one they're to wed is in [Weddings](#weddings):
+
+| About | To you | Talks, in turn | Who |
+|---|---|---|---|
+| Their spouse | "Have you met {spouse}, {player}? We're married. I still don't know how I managed it."<br>"If you run into {spouse}, {player}, say hello from me. I miss that face already."<br>"{spouse} and I never run out of things to talk about, {player}. Mostly which of us snores."<br>"{spouse} says I work too hard, {player}. {spouse} is usually right."<br>"I'd marry {spouse} all over again, {player}. I'd wear better boots, though."<br>"The day goes faster with {spouse} waiting at the end of it, {player}." | "{spouse} sang all the way home from the tavern, {name}."<br>"Was it any good?"<br>"No. I'd have walked twice as far to hear it."<br><br>"What should I give {spouse} as a gift, {name}?"<br>"What did you give last time?"<br>"Nothing. That's why I'm asking."<br><br>"Have you seen {spouse}, {name}?"<br>"Not for a while. Why?"<br>"No reason. I just like asking." | PC, NPC |
+
 ## The Jarl
 
-What a [city's](CITIES.md#dialog) Vikings say of their Jarl, a woman or a man, PC or NPC. The Jarl never says these. {jarl} is the Jarl's first name.
+What a [city's](CITIES.md#dialog) Jarl, a woman or a man, PC or NPC, and the Jarl's spouse say, and what its other Vikings say of the Jarl. {jarl} is the Jarl's first name.
 
-They speak well of the Jarl while the Jarl is in the city - when you talk to one who knows you, 15% of the time when they don't talk about something newer or a spouse who died, over their head, within 20 m, for 6 s, and in 10% of the talks two of them have that aren't about something newer:
+The Jarl speaks of being Jarl 25% of the time when you talk to them, knowing you, when they don't talk about something newer or a spouse who died, over their head, within 20 m, for 6 s, and in 20% of their talks with the city's other Vikings, whoever starts them, that aren't about something newer. The one married to the Jarl speaks of it 15% of the time when you talk to them, and in 10% of the talks they start, while the Jarl isn't away. One who's only engaged to the Jarl doesn't:
+
+| About | To you | Talks, in turn | Who |
+|---|---|---|---|
+| Being Jarl | "Being Jarl is mostly listening, {player}. The rest is remembering names."<br>"The throne looks better than it feels, {player}. I'd sooner be out walking the streets."<br>"A whole city behind these walls, {player}, and half of it's sure it'd make a better Jarl."<br>"The crown's only dandelions, {player}. It's the speeches that weigh on me."<br>"If anyone here gives you trouble, {player}, come and tell me. If you give them trouble, they'll come and tell me." | "How are you getting on, {name}?"<br>"Well enough. No complaints, Jarl."<br>"You're the first today."<br><br>"Is there anything the city needs, {name}?"<br>"Shorter winters, Jarl."<br>"I'll take it up with the gods."<br><br>"Do they grumble about me in the taverns, {name}?"<br>"Only when the mead runs out, Jarl."<br>"Then let's see that it doesn't." | The Jarl - PC, NPC, answered by PC or NPC |
+| To the Jarl | - | "I've a complaint to make, {name}."<br>"Then get in line."<br>"I was in line. This is the front of it."<br><br>"Do you ever get tired of being Jarl, {name}?"<br>"Only when people ask me things."<br>"Right. I'll be off, then." | PC, NPC, answered by the Jarl |
+| Being married to the Jarl | "Yes, I'm married to {jarl}, {player}. No, I can't get you a better price on a house."<br>"{jarl} settles the city's quarrels all day, {player}. At home, I settle ours."<br>"The city sees a Jarl, {player}. I see {jarl}, asking where the other boot went."<br>"Marrying {jarl} didn't get me out of a day's work, {player}. I did ask."<br>"{jarl} practices every speech on me first, {player}. You only hear the good ones." | "Everyone asks me to put in a word with {jarl}, {name}."<br>"Could you put in a word with {jarl} for me?"<br>"And that's one more."<br><br>"{jarl} listens to everyone's troubles all day, {name}."<br>"And who listens to yours?"<br>"{jarl}. Over supper."<br><br>"I told {jarl} the city could do without a Jarl for one evening, {name}."<br>"What did {jarl} say?"<br>"That the city might start to like it." | The Jarl's spouse - PC, NPC, answered by PC or NPC |
+
+The others speak well of the Jarl while the Jarl is in the city - when you talk to one who knows you, 15% of the time when they don't talk about something newer or a spouse, over their head, within 20 m, for 6 s, and in 10% of the talks two of them have that aren't about something newer or a spouse:
 
 | About | To you | Talks, in turn | Who |
 |---|---|---|---|
@@ -1670,7 +1684,7 @@ While the Jarl is away on a quest, like the trip to Haldor for their pockets, th
 
 ## Their Work in a City
 
-A [city's](CITIES.md#professions) Vikings talk about their profession's work - when you talk to one who knows you, 15% of the time when they don't talk about something newer, a spouse who died or their Jarl, over their head, within 20 m, for 6 s, and in 10% of the talks they start with another of the city that aren't about something newer or their Jarl. Anyone of the city may be the one answering. A Viking standing in for a dead Farmer, Chef or Baker doesn't, until they're back at their own work. Talking to the Merchant opens their shop, so they only talk about their work to the other Vikings:
+A [city's](CITIES.md#professions) Vikings talk about their profession's work - when you talk to one who knows you, 15% of the time when they don't talk about something newer, a spouse or their Jarl, over their head, within 20 m, for 6 s, and in 10% of the talks they start with another of the city that aren't about something newer, a spouse or their Jarl. Anyone of the city may be the one answering. A Viking standing in for a dead Farmer, Chef or Baker doesn't, until they're back at their own work. Talking to the Merchant opens their shop, so they only talk about their work to the other Vikings:
 
 | Profession | To you | Talks, in turn | Who |
 |---|---|---|---|

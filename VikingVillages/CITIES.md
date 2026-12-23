@@ -888,12 +888,12 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 - ✅Each profession has its own lines about its work, on top of the lines every Viking says ([Their Work in a City](DIALOG.md#their-work-in-a-city) in DIALOG.md)
 - ✅Now and then, the Vikings talk about the villages on the other side of the portal hub, as an Ashlands or Deep North village's Vikings talk about the village through their portal home ([Speech](DIALOG.md#speech) and [Talks](DIALOG.md#talks) in DIALOG.md)
 
-- Married Vikings have warm lines with and about each other
+- ✅Married Vikings have warm lines with and about each other ([Couples](DIALOG.md#couples) in DIALOG.md)
 - ✅Engaged Vikings too, and are excited about the wedding to come ([Weddings](DIALOG.md#weddings) and [Couples](DIALOG.md#couples) in DIALOG.md)
 - The Jarl:
-  - Lines of their own, and for anyone they talk to
+  - ✅Their own lines, and lines for anyone they talk to ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
   - ✅Lines for Vikings talking well of the Jarl ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
-  - Lines for the Jarl's spouse
+  - ✅Lines for the Jarl's spouse ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
   - ✅While the Jarl is away (on the trip for their pockets, or any other quest), the city remarks on it: "We'll hold down the fort until X gets back", "I'm acting Jarl while X is gone" / "No you're not" ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
 - Dvergr envoys:
   - Rogues and mages talking with the Vikings
