@@ -1160,7 +1160,9 @@ namespace VikingVillages
 		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, or from a city,
 		/// the Merchant what pays for the meals they can carry home (see CityFoodTrips.PlanPayment), buying barley, each
 		/// the coins for as much of it as they can carry home, the trip buying no more than that (see
-		/// FoodTrade.BarleyShares), or selling a city's excess, as much of it as each can carry (see CityExcess.Share)
+		/// FoodTrade.BarleyShares), or selling a city's excess, as much of it as each can carry (see CityExcess.Share). A
+		/// city's trip for circlets, belts or pockets takes only what pays for them, leaving what the city keeps back (see
+		/// CityGearTrips.Reserve) in its chests
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest, its plans made</param>
@@ -1225,7 +1227,8 @@ namespace VikingVillages
 				}
 			}
 			// A city sells all but what its Shop keeps of each treasure (see CityTreasury)
-			if (village.IsCity() && (record.Kind == QuestKind.SellTreasure || record.Kind == QuestKind.TradeFood))
+			bool cityGear = (village.IsCity() && CityGearTrips.BuysGear(record.Kind));
+			if (cityGear || (village.IsCity() && (record.Kind == QuestKind.SellTreasure || record.Kind == QuestKind.TradeFood)))
 			{
 				foreach (string name in new List<string>(spend.Keys))
 				{
@@ -1244,6 +1247,19 @@ namespace VikingVillages
 			{
 				CityFoodTrips.PlanPayment(record, spend, spaces);
 				return;
+			}
+			int mostBuyers = int.MaxValue;
+			if (cityGear)
+			{
+				int held = CityLedger.Get(spend, ResourceBook.Coins);
+				int cost = Mathf.Min(CityGearTrips.Cost(record.Buys, QuestGame.PriceOfItem), CityGearTrips.Budget(held, FoodTrade.PurseValue(spend) - held));
+				spend[ResourceBook.Coins] = CityGearTrips.CoinsToTake(held);
+				if (!ResourceBook.BuysPockets(record.Kind))
+				{
+					record.Plans[0].Spend = CityFoodTrips.Payment(cost, spend, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));
+					return;
+				}
+				mostBuyers = cost / Mathf.Max(1, QuestGame.PriceOf(record.Kind));
 			}
 			// Trading for food, its goods to spare make up what its coins and treasure don't pay for
 			if (record.Kind == QuestKind.TradeFood)
@@ -1268,7 +1284,7 @@ namespace VikingVillages
 			List<int> buyers = new List<int>();
 			for (int i = 0; i < members.Count && i < record.Plans.Count; i++)
 			{
-				if (VillageQuests.Lacks(record.Kind, members[i]))
+				if (buyers.Count < mostBuyers && VillageQuests.Lacks(record.Kind, members[i]))
 				{
 					buyers.Add(i);
 				}

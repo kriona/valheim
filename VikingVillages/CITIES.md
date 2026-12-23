@@ -752,6 +752,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Forage - goes with the Forager profession, in the Plains and every easier biome
 - ✅Find bees - goes with the Forager profession
 - ✅Sell treasure, buy circlets and belts - go with the Merchant
+- ✅Circlets, belts and pockets are bought as often as the coins allow, never ahead of food, fireworks or keeping warm (see [A City's Trips to Haldor](QUESTS.md#a-citys-trips-to-haldor) in QUESTS.md)
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
 - ✅Trade for food - goes with the Merchant. While the city is low on food, they go to a Plains village for the meals the city is shortest of (see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md)
 - ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets), and of the PC Vikings, everyone. The Watch and the Farm Guards go one at a time, with an Adventurer taking over their work until they're back (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)

@@ -512,8 +512,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
 		/// back, noting it gone once its vikings have all left, or giving up on it when it's long overdue (see
-		/// QuestRules.GiveUpOnQuest) or one of the Watch or a Farm Guard waiting to leave on it has to stay home (see
-		/// GuardMayGo)
+		/// QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to leave on it has to stay home (see
+		/// GuardMayGo), or the city can't buy the gear it's for now (see GearWaits)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -525,7 +525,7 @@ namespace VikingVillages
 			switch (record.Phase)
 			{
 				case QuestPhase.Waiting:
-					if (CanSetOutNow(village, record))
+					if (CanSetOutNow(village, record) && !GearWaits(village, record))
 					{
 						if (record.Guard.Length > 0 && !GuardMayGo(village, record.Id))
 						{
@@ -598,10 +598,65 @@ namespace VikingVillages
 		/// <param name="record">The trip</param>
 		private static void GiveUpForGuard(Village village, QuestRecord record)
 		{
+			GiveUpWaiting(village, record, "the guard picked for it has to stay home - a raid is on, food is very low or no Adventurer is free to take over", "its guard needed at home");
+		}
+
+		/// <summary>
+		/// Gives up on a city's trip to Haldor that's still waiting to set out, leaving what it was to buy as never bought
+		/// so it's next in turn (see CityGearTrips.PocketsNext), and writes why to the log
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="record">The trip</param>
+		/// <param name="why">Why, for the log</param>
+		/// <param name="count">Why, as it's counted under "Quests" in the test log</param>
+		private static void GiveUpWaiting(Village village, QuestRecord record, string why, string count)
+		{
 			Remove(village, record.Id);
-			village.Zdo.Set(LastBoughtKey(record.Kind), 0L);
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as the guard picked for it has to stay home - a raid is on, food is very low or no Adventurer is free to take over");
-			TestLog.Count("Quests", record.Kind + " given up on, its guard needed at home");
+			foreach (KeyValuePair<string, int> bought in record.Buys)
+			{
+				village.Zdo.Set(LastBoughtKey(ResourceBook.PurchaseOf(bought.Key)), 0L);
+			}
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as " + why);
+			TestLog.Count("Quests", record.Kind + " given up on, " + count);
+		}
+
+		/// <summary>
+		/// Checks whether a city's waiting trip for circlets, belts or pockets doesn't set out now - giving up on it when
+		/// the city has run low on food, a quest it puts first waits for its Adventurers or its coins and spare treasure
+		/// don't pay for it any more, and leaving it waiting while another trip that takes coins or treasure along hasn't
+		/// left with them yet
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, waiting</param>
+		/// <returns>True when it doesn't, false for any other quest</returns>
+		private static bool GearWaits(Village village, QuestRecord record)
+		{
+			if (!village.IsCity() || !CityGearTrips.BuysGear(record.Kind))
+			{
+				return(false);
+			}
+			string why = CityGearTrips.WhyWait(VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), false);
+			if (why.Length == 0 && CityGearTrips.Cost(record.Buys, QuestGame.PriceOfItem) > VillageLife.HoldingsOf(village).GearBudget)
+			{
+				why = "the city's coins and spare treasure past what it keeps back don't pay for it now";
+			}
+			if (why.Length > 0)
+			{
+				GiveUpWaiting(village, record, why, "its coins or vikings needed for something else");
+				return(true);
+			}
+			return(ReadAll(village).Exists((QuestRecord other) => other.Id != record.Id && !CityGearTrips.BuysGear(other.Kind) && TakesPurse(other)));
+		}
+
+		/// <summary>
+		/// Checks whether a quest is about to take coins or treasure from the village's chests - a trade other than selling
+		/// a city's excess that's picked and hasn't left yet
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <returns>True when it is</returns>
+		private static bool TakesPurse(QuestRecord record)
+		{
+			return((record.Phase == QuestPhase.Waiting || record.Phase == QuestPhase.Leaving) && ResourceBook.IsTrade(record.Kind) && record.Kind != QuestKind.SellExcess);
 		}
 
 		/// <summary>
@@ -771,8 +826,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the treasure in a village's chests has to be worth before it's taken to Haldor to sell, in coins, how many
-		/// game days apart the village buys each thing from him, how much stone a quest mining it is after, and how much
-		/// resin a quest for the village's torches is after (see ResinChoice)
+		/// game days apart a village, but not a city, buys each thing from him, how much stone a quest mining it is after,
+		/// and how much resin a quest for the village's torches is after (see ResinChoice)
 		/// </summary>
 		public const int SellAt = 100;
 		private const float BuyDays = 7f;
@@ -817,8 +872,8 @@ namespace VikingVillages
 		/// trees when it's short of the wood it wants, foraging for wood when it's stranded without a stone axe (see
 		/// VillageLife.Stranded), going for resin when its torches need it (see ResinChoice), buying barrel hoops for its
 		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
-		/// buying from him, each at most once a week, a Dverger circlet for a viking still using torches, a strength belt
-		/// for one without, or wider or deeper pockets for one without (see GearChoice and PocketsChoice), and going for
+		/// buying from him, each at most once a week but in a city, a Dverger circlet for a viking still using torches, a
+		/// strength belt for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for
 		/// coins when it can't pay for one of those (see ShortOfCoins) - setting out at once by day, or waiting for the
 		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
 		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
@@ -876,7 +931,8 @@ namespace VikingVillages
 			{
 				TestLog.Count("Quests", record.Kind + " picked with food short a long time");
 			}
-			// Each thing the trip buys waits BuyDays before it's bought again
+			// Each thing the trip buys waits BuyDays before a village buys it again, and gives a city's others their turn
+			// (see PocketsTurn)
 			foreach (KeyValuePair<string, int> bought in record.Buys)
 			{
 				QuestKind purchase = ResourceBook.PurchaseOf(bought.Key);
@@ -1026,7 +1082,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it was null or the village can't go on it now</returns>
 		private static Choice Spared(Village village, Choice choice)
 		{
-			if (choice == null || WaitsForFood(village, choice))
+			if (choice == null || WaitsForFood(village, choice) || GearHeld(village, choice))
 			{
 				return(null);
 			}
@@ -1052,6 +1108,29 @@ namespace VikingVillages
 				return(false);
 			}
 			NotePassedOver(village, choice, "the city is low on food, so it keeps its coins for food");
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a city passes over a trip for circlets, belts or pockets it has the coins for, for what it puts
+		/// first or another trip taking coins along (see CityGearTrips.WhyWait), writing why to the log (see
+		/// NotePassedOver)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest</param>
+		/// <returns>True when it does, false for any other quest</returns>
+		private static bool GearHeld(Village village, Choice choice)
+		{
+			if (!village.IsCity() || !CityGearTrips.BuysGear(choice.Kind))
+			{
+				return(false);
+			}
+			string why = CityGearTrips.WhyWait(VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), ReadAll(village).Exists(TakesPurse));
+			if (why.Length == 0)
+			{
+				return(false);
+			}
+			NotePassedOver(village, choice, why);
 			return(true);
 		}
 
@@ -1643,20 +1722,18 @@ namespace VikingVillages
 					return(excess);
 				}
 			}
-			Choice gear = Spared(village, GearChoice(village, book, holdings));
+			// A city pays for its vikings' gear only with what it doesn't keep back (see CityGearTrips.Budget)
+			VillageHoldings purse = holdings.Copy();
+			if (village.IsCity())
+			{
+				purse.Coins = holdings.GearBudget;
+			}
+			Choice gear = HaldorChoice(village, book, purse);
 			if (gear != null)
 			{
 				return(gear);
 			}
-			foreach (QuestKind kind in new[] { QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
-			{
-				Choice pockets = Spared(village, PocketsChoice(village, book, holdings, kind));
-				if (pockets != null)
-				{
-					return(pockets);
-				}
-			}
-			if (ShortOfCoins(village, book, holdings))
+			if (ShortOfCoins(village, book, purse))
 			{
 				Choice coins = CoinChoice(village, book, holdings);
 				if (coins != null)
@@ -1665,6 +1742,80 @@ namespace VikingVillages
 				}
 			}
 			return(Spared(village, TarChoice(village, book, holdings)));
+		}
+
+		/// <summary>
+		/// The quests that buy pockets, wider ones first
+		/// </summary>
+		private static readonly QuestKind[] PocketQuests = { QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets };
+
+		/// <summary>
+		/// Finds a trip to Haldor for the circlets, strength belts or pockets a village's vikings lack - circlets and
+		/// belts first (see GearChoice), then pockets (see PocketsChoice). In a city the two take turns, and while it's
+		/// pockets' turn and the coins don't pay for them, it saves up rather than buying the cheaper belts
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on them</param>
+		/// <returns>The quest, or null when it buys none now</returns>
+		private static Choice HaldorChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			bool pocketsFirst = PocketsTurn(village, book, holdings, out bool paid);
+			if (!pocketsFirst)
+			{
+				return(Spared(village, GearChoice(village, book, holdings)) ?? AnyPockets(village, book, holdings));
+			}
+			return(AnyPockets(village, book, holdings) ?? (paid ? Spared(village, GearChoice(village, book, holdings)) : null));
+		}
+
+		/// <summary>
+		/// Finds a trip to Haldor for wider or deeper pockets the village can go on now (see PocketsChoice)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on them</param>
+		/// <returns>The quest, or null when it can go for neither</returns>
+		private static Choice AnyPockets(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			foreach (QuestKind kind in PocketQuests)
+			{
+				Choice pockets = Spared(village, PocketsChoice(village, book, holdings, kind));
+				if (pockets != null)
+				{
+					return(pockets);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether it's pockets' turn to be bought in a city (see CityGearTrips.PocketsNext)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on them</param>
+		/// <param name="paid">Set to whether its coins pay for any of the pockets it wants</param>
+		/// <returns>True when it is, never in a village</returns>
+		private static bool PocketsTurn(Village village, ResourceBook book, VillageHoldings holdings, out bool paid)
+		{
+			paid = false;
+			if (!village.IsCity())
+			{
+				return(false);
+			}
+			bool wanted = false;
+			long pocketsAt = 0L;
+			foreach (QuestKind kind in PocketQuests)
+			{
+				pocketsAt = System.Math.Max(pocketsAt, village.Zdo.GetLong(LastBoughtKey(kind), 0L));
+				if (Wanting(village, book, holdings, kind, false) > 0)
+				{
+					wanted = true;
+					paid |= (holdings.Coins >= PriceOf(book, kind));
+				}
+			}
+			long gearAt = System.Math.Max(village.Zdo.GetLong(LastBoughtKey(QuestKind.BuyCirclet), 0L), village.Zdo.GetLong(LastBoughtKey(QuestKind.BuyBelt), 0L));
+			return(CityGearTrips.PocketsNext(gearAt, pocketsAt, wanted));
 		}
 
 		/// <summary>
@@ -1715,14 +1866,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a village wants something from Haldor its coins and treasure don't pay for one of - a Dverger
 		/// circlet, strength belt, or wider or deeper pockets for a viking that lacks them (see Wanting), when no
-		/// wandering merchant in the village has it - so it goes for coins (see CoinChoice)
+		/// wandering merchant in the village has it - so it goes for coins (see CoinChoice), a city one such quest at a
+		/// time and only when nothing it puts first needs its Adventurers (see CityGearTrips.GoesForCoins)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
-		/// <param name="holdings">What the village has</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on them</param>
 		/// <returns>True when it's short of coins for one</returns>
 		private static bool ShortOfCoins(Village village, ResourceBook book, VillageHoldings holdings)
 		{
+			if (village.IsCity())
+			{
+				bool coinsOut = ReadAll(village).Exists((QuestRecord record) => record.Item == ResourceBook.Coins);
+				bool rested = System.Array.TrueForAll(ResourceBook.CoinQuests, (QuestKind kind) => Rested(village, kind, ResourceBook.Coins));
+				if (!CityGearTrips.GoesForCoins(VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), holdings.Count(ResourceBook.Coins), coinsOut, rested))
+				{
+					return(false);
+				}
+			}
 			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
 			{
 				bool unpaid = (holdings.Coins < PriceOf(book, kind));
@@ -1769,22 +1930,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts how many of something from Haldor a village wants (see ResourceBook.Bought) - one for each of its vikings
-		/// that lacks it (see Lacks), less the spare strength belts its chests hold, when the village's biome is the
-		/// quest's or harder, it has the coins and treasure to pay for one, unless that's left out, and it hasn't bought
-		/// it in the last BuyDays days
+		/// that lacks it (see Lacks), less the spare ones it holds (see CityGearTrips.Missing), when the village's biome
+		/// is the quest's or harder, it has the coins and treasure to pay for one, unless that's left out, and it hasn't
+		/// bought it in the last BuyDays days, or in a city when no trip for it is out
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
-		/// <param name="holdings">What the village has</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on it</param>
 		/// <param name="kind">The quest that buys it</param>
 		/// <param name="paying">Whether the coins and treasure have to pay for one</param>
 		/// <returns>How many it wants, or 0 when it shouldn't buy any</returns>
 		private static int Wanting(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind, bool paying = true)
 		{
-			long last = village.Zdo.GetLong(LastBoughtKey(kind), 0L);
-			if (last > 0L && NetTime.Now() < last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * BuyDays))
+			if (village.IsCity())
 			{
-				return(0);
+				string bought = ResourceBook.Bought(kind);
+				if (ReadAll(village).Exists((QuestRecord record) => record.Buys.Exists((KeyValuePair<string, int> buy) => buy.Key == bought)))
+				{
+					return(0);
+				}
+			}
+			else
+			{
+				long last = village.Zdo.GetLong(LastBoughtKey(kind), 0L);
+				if (last > 0L && NetTime.Now() < last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * BuyDays))
+				{
+					return(0);
+				}
 			}
 			string item = ResourceBook.BoughtItem(kind);
 			if (Possible(book, holdings, kind, (item ?? ""), 1, paying) == null)
@@ -1792,11 +1964,13 @@ namespace VikingVillages
 				return(0);
 			}
 			int lacking = village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && Lacks(kind, humanoid)).Count;
-			if (kind == QuestKind.BuyBelt)
+			if (item == null)
 			{
-				lacking -= holdings.Count(ResourceBook.Belt);
+				return(lacking);
 			}
-			return(Mathf.Max(0, lacking));
+			// What the village holds counts what its vikings wear, which none of the others can have
+			int owners = village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && HasOwn(humanoid, item)).Count;
+			return(CityGearTrips.Missing(lacking, holdings.Count(item), owners));
 		}
 
 		/// <summary>
@@ -2232,8 +2406,8 @@ namespace VikingVillages
 			}
 			if (pockets)
 			{
-				// It buys pockets for each of those going who lacks them
-				int buying = going.FindAll((Humanoid viking) => Lacks(kind, viking)).Count;
+				// It buys pockets for each of those going who lacks them, as many as the coins pay for
+				int buying = Mathf.Min(Mathf.Max(1, amount), going.FindAll((Humanoid viking) => Lacks(kind, viking)).Count);
 				record.Amount = buying;
 				record.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(kind), buying) };
 			}

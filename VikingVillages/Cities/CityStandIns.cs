@@ -409,7 +409,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>True when one does</returns>
-		private static bool AdventurersNeeded(Village village)
+		internal static bool AdventurersNeeded(Village village)
 		{
 			ZDOID id = village.Zdo.m_uid;
 			if (neededKept.TryGetValue(id, out KeyValuePair<float, bool> kept) && Time.time - kept.Key < NeededInterval)

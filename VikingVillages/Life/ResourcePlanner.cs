@@ -16,6 +16,12 @@ namespace VikingVillages
 		public int Coins;
 
 		/// <summary>
+		/// What a city's chests can pay for its vikings' circlets, belts and pockets (see CityGearTrips.Budget), 0 for a
+		/// village
+		/// </summary>
+		public int GearBudget;
+
+		/// <summary>
 		/// Gets how many of an item the village has
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
@@ -65,7 +71,7 @@ namespace VikingVillages
 		/// <returns>The copy</returns>
 		public VillageHoldings Copy()
 		{
-			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins };
+			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins, GearBudget = GearBudget };
 			foreach (KeyValuePair<string, int> item in Stock)
 			{
 				copy.Stock[item.Key] = item.Value;
