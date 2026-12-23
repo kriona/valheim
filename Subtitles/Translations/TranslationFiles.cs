@@ -5,7 +5,8 @@ using System.IO;
 namespace Subtitles
 {
 	/// <summary>
-	/// Loads the subtitles' words for the game's language from the translation files embedded in the plugin
+	/// Loads the subtitles' words for the game's language from the translation files embedded in the plugin and
+	/// those of other mods
 	/// </summary>
 	internal class TranslationFiles : IDisposable
 	{
@@ -16,7 +17,10 @@ namespace Subtitles
 
 		private const string English = "English";
 
+		private const string ModTemplate = "Subtitles.pot";
+
 		private readonly Action changed;
+		private IReadOnlyList<ModFile> modFiles = new ModFile[0];
 		private SubtitleTexts texts;
 
 		/// <summary>
@@ -43,6 +47,38 @@ namespace Subtitles
 		{
 			this.changed = changed;
 			Localization.OnLanguageChange += OnLanguageChange;
+		}
+
+		/// <summary>
+		/// Adds other mods' texts
+		/// </summary>
+		/// <param name="files">The mods' files</param>
+		public void AddMods(IReadOnlyList<ModFile> files)
+		{
+			modFiles = files;
+			OnLanguageChange();
+		}
+
+		/// <summary>
+		/// Adds the texts of mods' files for the tokens that have none yet
+		/// </summary>
+		/// <param name="texts">The texts by token, to add to</param>
+		/// <param name="files">The mods' files</param>
+		/// <param name="name">The name of the files to read</param>
+		/// <param name="read">Reads a file's texts by token</param>
+		internal static void AddMissing(Dictionary<string, string> texts, IEnumerable<ModFile> files, string name, Func<string, Dictionary<string, string>> read)
+		{
+			foreach (ModFile file in files)
+			{
+				if (!string.Equals(file.Name, name, StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				foreach (KeyValuePair<string, string> text in read(file.Contents))
+				{
+					texts.TryAdd(text.Key, text.Value);
+				}
+			}
 		}
 
 		/// <summary>
@@ -86,11 +122,13 @@ namespace Subtitles
 		/// Loads the words in the game's language
 		/// </summary>
 		/// <returns>The words, in English where the language has no translation</returns>
-		private static SubtitleTexts Load()
+		private SubtitleTexts Load()
 		{
 			string language = Localization.instance.GetSelectedLanguage();
 			Dictionary<string, string> translated = PoFile.ReadTranslations(ReadEmbedded("Translations/" + language + ".po"));
 			Dictionary<string, string> english = PoFile.ReadEnglish(ReadEmbedded(Template));
+			AddMissing(translated, modFiles, language + ".po", PoFile.ReadTranslations);
+			AddMissing(english, modFiles, ModTemplate, PoFile.ReadEnglish);
 			Func<string, string> gameEnglish = null;
 			if (language != English)
 			{

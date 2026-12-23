@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using BepInEx;
 using Kriona.Shared;
 
@@ -52,6 +54,22 @@ namespace Subtitles
 			{
 				Listener.FindConstant();
 			}
+		}
+
+		/// <summary>
+		/// Adds the subtitles of other mods, once all of them have loaded
+		/// </summary>
+		private void Start()
+		{
+			List<ModFile> files = ModFiles.Find(Logger);
+			foreach (ModFile file in files)
+			{
+				if (file.Name.Equals("Sounds.txt", StringComparison.OrdinalIgnoreCase))
+				{
+					Listener.AddMod(file.Contents, (string problem) => Logger.LogWarning(file.Mod + "'s Sounds.txt: " + problem));
+				}
+			}
+			translations.AddMods(files);
 		}
 
 		/// <summary>

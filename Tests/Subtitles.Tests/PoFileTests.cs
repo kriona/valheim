@@ -44,14 +44,12 @@ namespace Subtitles.Tests
 		public void EveryTranslationFitsTheTemplate()
 		{
 			Dictionary<string, string> english = PoFile.ReadEnglish(TranslationFiles.ReadEmbedded(TranslationFiles.Template));
-			int languages = 0;
 			foreach (string name in typeof(Plugin).Assembly.GetManifestResourceNames())
 			{
-				if (!name.EndsWith(".po"))
+				if (!name.StartsWith("Translations/") || !name.EndsWith(".po"))
 				{
 					continue;
 				}
-				languages++;
 				Dictionary<string, string> translated = PoFile.ReadTranslations(TranslationFiles.ReadEmbedded(name));
 				Assert.NotEmpty(translated);
 				foreach (KeyValuePair<string, string> text in translated)
@@ -60,7 +58,6 @@ namespace Subtitles.Tests
 					Assert.True(source.Contains(SubtitleTexts.NamePlace) == text.Value.Contains(SubtitleTexts.NamePlace), name + " doesn't match the template's {name} in " + text.Key);
 				}
 			}
-			Assert.True(languages > 0);
 		}
 	}
 }

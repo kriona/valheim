@@ -31,6 +31,11 @@ namespace Subtitles
 		private const string AlertPhrase = "caption_alerted";
 
 		/// <summary>
+		/// What the tokens of creatures' names start with
+		/// </summary>
+		private const string CreatureStart = "enemy_";
+
+		/// <summary>
 		/// The name of the traders' store screen, given as the effect its sounds are inside of in Sounds.txt
 		/// </summary>
 		private const string StoreEffect = "Store_Screen";
@@ -45,6 +50,7 @@ namespace Subtitles
 		private readonly TranslationFiles translations;
 		private readonly SoundRules rules;
 		private readonly CreatureAlerts alerts;
+		private readonly CreatureSounds creatures = new CreatureSounds(KindOf);
 		private readonly ConstantSounds constants = new ConstantSounds();
 
 		/// <summary>
@@ -196,6 +202,56 @@ namespace Subtitles
 		}
 
 		/// <summary>
+		/// Remembers a creature that's about to be gone, whose dying sound is still to come
+		/// </summary>
+		/// <param name="creature">The creature</param>
+		public void Remember(Character creature)
+		{
+			creatures.Remember(creature);
+		}
+
+		/// <summary>
+		/// Adds other mods' rules
+		/// </summary>
+		/// <param name="text">The contents of a mod's Sounds.txt</param>
+		/// <param name="complain">Called with what's wrong with each line that can't be read</param>
+		public void AddMod(string text, Action<string> complain)
+		{
+			rules.AddMod(text, complain);
+		}
+
+		/// <summary>
+		/// Gets the token of a creature's name
+		/// </summary>
+		/// <param name="creature">The creature</param>
+		/// <returns>The token without its $, plain words marked as such, or null when it has no name</returns>
+		private string NameOf(Character creature)
+		{
+			return(rules.NameOf(Utils.GetPrefabName(creature.gameObject), creature.m_name));
+		}
+
+		/// <summary>
+		/// Puts the name of the creature that made a sound in its subtitle, in place of the one the sound is named after,
+		/// and doesn't call it an enemy when it's friendly
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		/// <param name="name">The token of the creature the sound is named after</param>
+		/// <param name="kind">The subtitle's kind</param>
+		private void NameMaker(ZSFX sfx, ref string name, ref SubtitleKind kind)
+		{
+			CreatureSounds.Maker maker = creatures.Find(sfx, rules.Resolve(name));
+			if (maker == null)
+			{
+				return;
+			}
+			name = (rules.NameOf(maker.Prefab, maker.Name) ?? name);
+			if (kind == SubtitleKind.Enemy || kind == SubtitleKind.Boss)
+			{
+				kind = maker.Kind;
+			}
+		}
+
+		/// <summary>
 		/// Adds a line to the subtitles
 		/// </summary>
 		/// <param name="line">The line, or null for none</param>
@@ -228,7 +284,7 @@ namespace Subtitles
 			{
 				// The rule for a step's sound is for a player taking it, or for only one of the creatures that share it
 				rule = null;
-				if (!settings.ShowFootsteps.Value || step.Creature == null || !step.Creature.m_name.StartsWith("$"))
+				if (!settings.ShowFootsteps.Value || step.Creature == null || NameOf(step.Creature) == null)
 				{
 					return(null);
 				}
@@ -259,19 +315,27 @@ namespace Subtitles
 			SubtitleKind kind = (rule?.Kind ?? (SubtitleKind)(int)sfx.m_captionType);
 			if (step != null)
 			{
-				name = step.Creature.m_name.Substring(1);
+				name = NameOf(step.Creature);
 				phrase = step.Phrase;
 				kind = KindOf(step.Creature);
 			}
 			else if (phrase != AlertPhrase)
 			{
 				Character alerted = alerts.Find(sfx);
-				if (alerted != null && alerted.m_name.StartsWith("$"))
+				if (alerted != null && NameOf(alerted) != null)
 				{
-					name = alerted.m_name.Substring(1);
+					name = NameOf(alerted);
 					phrase = AlertPhrase;
 					kind = KindOf(alerted);
 				}
+				else if (name != null && rules.Resolve(name).StartsWith(CreatureStart))
+				{
+					NameMaker(sfx, ref name, ref kind);
+				}
+			}
+			else if (name != null)
+			{
+				NameMaker(sfx, ref name, ref kind);
 			}
 			if (phrase == null || !settings.Shows(kind))
 			{
@@ -350,19 +414,27 @@ namespace Subtitles
 		private static void ReadGameTokens(ZSFX sfx, out string name, out string phrase)
 		{
 			name = null;
-			phrase = null;
-			string first = sfx.m_closedCaptionToken;
-			if (string.IsNullOrEmpty(first) || first[0] != '$')
-			{
-				return;
-			}
-			phrase = first.Substring(1);
-			string second = sfx.m_secondaryCaptionToken;
-			if (!string.IsNullOrEmpty(second) && second[0] == '$')
+			phrase = Token(sfx.m_closedCaptionToken);
+			string second = Token(sfx.m_secondaryCaptionToken);
+			if (phrase != null && second != null)
 			{
 				name = phrase;
-				phrase = second.Substring(1);
+				phrase = second;
 			}
+		}
+
+		/// <summary>
+		/// Reads one of a sound's captions
+		/// </summary>
+		/// <param name="caption">The caption, a token or a mod's plain words</param>
+		/// <returns>The token without its $, plain words marked as such, or null for none</returns>
+		private static string Token(string caption)
+		{
+			if (string.IsNullOrEmpty(caption))
+			{
+				return(null);
+			}
+			return((caption[0] == '$') ? caption.Substring(1) : SubtitleTexts.Plain + caption);
 		}
 
 		/// <summary>

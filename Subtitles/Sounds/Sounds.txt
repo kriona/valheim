@@ -13,6 +13,7 @@
 # The steps of creatures don't go by these rules - StepSounds works out their subtitles
 #
 # $<token> = $<token> replaces a token the game uses but has no text for
+# creature <prefab> = $<token> names a creature, for one whose name in the game is plain words or the wrong ones
 
 # Creature names
 $enemy_bear = $enemy_bjorn

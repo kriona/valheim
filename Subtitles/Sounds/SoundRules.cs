@@ -5,7 +5,7 @@ namespace Subtitles
 {
 	/// <summary>
 	/// The rules in Sounds.txt - the subtitles of sounds the game has none for or the wrong one, and the tokens that
-	/// stand in for ones the game has no text for
+	/// stand in for ones the game has no text for - and those other mods add
 	/// </summary>
 	internal class SoundRules
 	{
@@ -17,6 +17,16 @@ namespace Subtitles
 		private readonly Dictionary<string, SoundRule> prefixes = new Dictionary<string, SoundRule>(StringComparer.OrdinalIgnoreCase);
 
 		private readonly Dictionary<string, string> tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>
+		/// What a line that names a creature starts with, before its prefab's name
+		/// </summary>
+		private const string CreatureStart = "creature ";
+
+		/// <summary>
+		/// The tokens of creatures' names by their prefabs' names
+		/// </summary>
+		private readonly Dictionary<string, string> creatures = new Dictionary<string, string>();
 
 		/// <summary>
 		/// Every rule, for checking them
@@ -45,18 +55,73 @@ namespace Subtitles
 		{
 			foreach (KeyValuePair<string, string> line in TextLines.Parse(text))
 			{
-				if (line.Key[0] == '$')
+				Add(line.Key, line.Value);
+			}
+		}
+
+		/// <summary>
+		/// Adds another mod's rules, which go before those there are
+		/// </summary>
+		/// <param name="text">The contents of its Sounds.txt</param>
+		/// <param name="complain">Called with what's wrong with each line that can't be read, which is left out</param>
+		public void AddMod(string text, Action<string> complain)
+		{
+			foreach (KeyValuePair<string, string> line in TextLines.Parse(text))
+			{
+				try
 				{
-					tokens[line.Key.Substring(1)] = line.Value.TrimStart('$');
+					Add(line.Key, line.Value);
 				}
-				else if (line.Key.EndsWith("*"))
+				catch (FormatException exception)
 				{
-					prefixes[line.Key.TrimEnd('*')] = SoundRule.Parse(line.Value);
+					complain(exception.Message);
 				}
-				else
-				{
-					exact[line.Key] = SoundRule.Parse(line.Value);
-				}
+			}
+		}
+
+		/// <summary>
+		/// Gets the token of a creature's name
+		/// </summary>
+		/// <param name="prefab">Its prefab's name</param>
+		/// <param name="name">Its name as the game has it, which is a token or plain words</param>
+		/// <returns>The token without its $, plain words marked as such, or null when it has no name</returns>
+		public string NameOf(string prefab, string name)
+		{
+			if (creatures.TryGetValue(prefab, out string token))
+			{
+				return(token);
+			}
+			if (string.IsNullOrEmpty(name))
+			{
+				return(null);
+			}
+			return((name[0] == '$') ? name.Substring(1) : SubtitleTexts.Plain + name);
+		}
+
+		/// <summary>
+		/// Adds a line
+		/// </summary>
+		/// <param name="key">What's before the =</param>
+		/// <param name="value">What's after it</param>
+		/// <exception cref="FormatException">The line holds a word that isn't allowed</exception>
+		private void Add(string key, string value)
+		{
+			if (key[0] == '$')
+			{
+				// A token stands in for the game's own, so the first to say what for keeps it
+				tokens.TryAdd(key.Substring(1), value.TrimStart('$'));
+			}
+			else if (key.StartsWith(CreatureStart, StringComparison.OrdinalIgnoreCase))
+			{
+				creatures[key.Substring(CreatureStart.Length).Trim()] = value.TrimStart('$');
+			}
+			else if (key.EndsWith("*"))
+			{
+				prefixes[key.TrimEnd('*')] = SoundRule.Parse(value);
+			}
+			else
+			{
+				exact[key] = SoundRule.Parse(value);
 			}
 		}
 
