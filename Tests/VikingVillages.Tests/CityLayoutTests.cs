@@ -123,7 +123,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the gates take the best rated sides - open ones before rough ones before those by the water - and
+		/// Checks that the gates take the best rated sides - open ones before steep ones before those in the water - and
 		/// that the first two, which get the farms, are always the best
 		/// </summary>
 		/// <param name="north">The north side's rating</param>
@@ -131,9 +131,10 @@ namespace VikingVillages.Tests
 		/// <param name="south">The south side's</param>
 		/// <param name="west">The west side's</param>
 		[Theory]
-		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Rough, CityGateSides.Water)]
-		[InlineData(CityGateSides.Water, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Open)]
-		[InlineData(CityGateSides.Rough, CityGateSides.Rough, CityGateSides.Water, CityGateSides.Open)]
+		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Steep, CityGateSides.Water)]
+		[InlineData(CityGateSides.Water, CityGateSides.Steep, CityGateSides.Open, CityGateSides.Open)]
+		[InlineData(CityGateSides.Steep, CityGateSides.Steep, CityGateSides.Water, CityGateSides.Open)]
+		[InlineData(CityGateSides.Steeper, CityGateSides.NoFarm, CityGateSides.Steep, CityGateSides.Water)]
 		public void GatesTakeTheBestSides(int north, int east, int south, int west)
 		{
 			int[] ratings = { north, east, south, west };
@@ -167,9 +168,9 @@ namespace VikingVillages.Tests
 		/// <param name="west">The west side's</param>
 		/// <param name="count">How many gates the city has</param>
 		[Theory]
-		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Rough, CityGateSides.Water, 2)]
-		[InlineData(CityGateSides.Open, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Rough, 2)]
-		[InlineData(CityGateSides.Open, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Open, 3)]
+		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Steep, CityGateSides.Water, 2)]
+		[InlineData(CityGateSides.Open, CityGateSides.Steeper, CityGateSides.Open, CityGateSides.Steeper, 2)]
+		[InlineData(CityGateSides.Open, CityGateSides.Steeper, CityGateSides.Open, CityGateSides.Open, 3)]
 		[InlineData(CityGateSides.Open, CityGateSides.Open, CityGateSides.Water, CityGateSides.Open, 3)]
 		[InlineData(CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, 4)]
 		public void ExtraGatesOnEveryOpenSide(int north, int east, int south, int west, int count)
@@ -204,7 +205,7 @@ namespace VikingVillages.Tests
 		[InlineData(false, false, false, false, 2)]
 		public void ExtraGatesOnEverySideWithAWayOut(bool wayNorth, bool wayEast, bool waySouth, bool wayWest, int count)
 		{
-			int[] ratings = { CityGateSides.Open, CityGateSides.Open, CityGateSides.NoFarm, CityGateSides.Rough };
+			int[] ratings = { CityGateSides.Open, CityGateSides.Open, CityGateSides.NoFarm, CityGateSides.Steeper };
 			bool[] ways = { wayNorth, wayEast, waySouth, wayWest };
 			System.Func<int, int> pick = Seeded(9);
 			for (int i = 0; i < 200; i++)

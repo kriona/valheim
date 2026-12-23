@@ -121,9 +121,11 @@ What the design takes for granted unless you say otherwise:
   1. **The plaza**, with stone roads around it in a rectangle
   2. **The gates' sides** - never two on the same wall. Each side is rated by the ground out past it, where its farm would go, as the world made it:
      - Open: Plains at least 1 meter above the water and no more than 12 meters from the city's height
-     - No farm: anything else
+     - Steep: Plains at least 1 meter above the water, farther from the city's height - "steeper" when the farms have two flatter sides
+     - Water: Plains reaching into the water
+     - No farm: anything out of the Plains, where barley and flax don't grow
 
-     The first two gates take open sides, at random among them, and get the farms. Past the first two, every other side with a way out gets a gate too - a narrower, shorter strip than a farm takes, just past the gate's road out to where the moat's bank meets the world's ground, with no water, mountains or ground more than 12 meters from the city's under it, in any biome, even where no farm would fit - so a city with a way out on all four sides has 4 gates (see [Cities](LOGIC.md#cities) in LOGIC.md).
+     The first two gates take the best sides, at random among the open ones, and get the farms. Without two open sides, the flattest steep ones make up the two. Every city the world places has two open or steep sides, so its farms never go on the last two kinds. Past the first two, every other side with a way out gets a gate too - a narrower, shorter strip than a farm takes, just past the gate's road out to where the moat's bank meets the world's ground, with no water, mountains or ground more than 12 meters from the city's under it, in any biome, even where no farm would fit - so a city with a way out on all four sides has 4 gates (see [Cities](LOGIC.md#cities) in LOGIC.md).
 
      The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
   3. **The buildings** - one tavern by the plaza, then the other tavern on the first gate's road and the barracks on the second's, each as near the plaza as it fits, then the rest, each where it keeps the city smallest - reaching least far from the plaza along the grid lines, then closest to it - so the city fills out to the corners of its walls rather than leaving them empty, and the four quarters between the roads come out of different sizes, the plaza off the middle of the walls. Each building takes the first free spot of these, in order:

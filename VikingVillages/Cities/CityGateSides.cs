@@ -4,14 +4,14 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Rates each side of a city for a gate by the world's ground out past it, where the gate's farm and the way out
-	/// would go - the open sides first, then the rough ones, cut into mountains or rising or falling far from the city's
-	/// height, then those running into the water, and those with no ground for a farm last - out of the Plains, where a
-	/// farm's crops wouldn't grow, in the water, or standing farther from the city's height than CitySites.FarmRise
-	/// (see CityLayout.PickGates). A city's site always has at least two sides with ground for a farm (see
-	/// CitySites.Measure), so the first two gates, which get the farms, never take one without. A gate past those two
-	/// has no farm, so its side only needs a way out - a narrower, shorter strip past the gate's road, out past where
-	/// the moat's bank meets the world's ground, open whatever its biome (see RateWays)
+	/// Rates each side of a city for a gate by the world's ground out past it, where the gate's farm would go (see
+	/// RateFarms) - the open sides first, no farther from the city's height than CitySites.FarmRise, then the steep ones,
+	/// the flattest two first, then those reaching into the water, whose farm is raised out of it (see CityPlan.Make),
+	/// and last those out of the Plains, where a farm's crops don't grow (see CityLayout.PickGates). Every site picked
+	/// for a city has at least two sides of Plains above the water (see CitySites.Measure), so the first two gates,
+	/// which get the farms, only take one of the last two kinds in a city spawned where none would go. A gate past those
+	/// two has no farm, so its side only needs a way out - a narrower, shorter strip past the gate's road, out past
+	/// where the moat's bank meets the world's ground, open whatever its biome (see RateWays)
 	/// </summary>
 	/// <remarks>
 	/// The ground is read from the world's generator, as it was made, so every game rates a city's sides the same,
@@ -20,18 +20,19 @@ namespace VikingVillages
 	internal static class CityGateSides
 	{
 		/// <summary>
-		/// The ratings, worst first - a side with no ground for a farm, one running into the water, a rough side and an
-		/// open one
+		/// The ratings, worst first - a side out of the Plains, one of Plains reaching into the water, a steep side with
+		/// flatter ones enough for the farms, a steep side the farms need, and an open one
 		/// </summary>
 		public const int NoFarm = 0;
 		public const int Water = 1;
-		public const int Rough = 2;
-		public const int Open = 3;
+		public const int Steeper = 2;
+		public const int Steep = 3;
+		public const int Open = 4;
 
 		/// <summary>
 		/// The ratings' names for the log, by rating
 		/// </summary>
-		public static readonly string[] Names = { "no farm", "water", "rough", "open" };
+		public static readonly string[] Names = { "no farm", "water", "steeper", "steep", "open" };
 
 		/// <summary>
 		/// Where the ground past a side is read - from how far out from the city's middle to how far, how far either side
@@ -44,7 +45,7 @@ namespace VikingVillages
 		internal const float Step = 10f;
 
 		/// <summary>
-		/// The most the ground past a side can rise or fall from the city's height for it to be open, in meters
+		/// The most the ground past a side can rise or fall from the city's height for a way out, in meters
 		/// </summary>
 		internal const float MostRise = 12f;
 
@@ -72,32 +73,54 @@ namespace VikingVillages
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
 			Vector2 spot = new Vector2(anchor.x, anchor.z);
 			float level = CitySites.LevelAt(spot);
-			int[] ratings = new int[CityLayout.Sides.Length];
+			bool[] plains = new bool[CityLayout.Sides.Length];
+			float[] rises = new float[CityLayout.Sides.Length];
+			for (int side = 0; side < rises.Length; side++)
+			{
+				plains[side] = Farmable(spot, side);
+				rises[side] = (plains[side] ? FarmGround(spot, side, level, water) : float.PositiveInfinity);
+			}
+			return(RateFarms(plains, rises));
+		}
+
+		/// <summary>
+		/// Rates each side of a city for a gate with a farm by what was found past it - of the steep ones, only as many
+		/// as the farms need with the flatter sides are rated Steep, so the farms go on the sides the city's site was
+		/// measured by (see CitySites.FarmRiseOf)
+		/// </summary>
+		/// <param name="plains">Whether the ground past each side is Plains (see Farmable)</param>
+		/// <param name="rises">How far the ground past each side stands from the city's height, infinite for a side
+		/// reaching into the water (see FarmGround)</param>
+		/// <returns>Each side's rating</returns>
+		internal static int[] RateFarms(bool[] plains, float[] rises)
+		{
+			float needed = CitySites.FarmRiseOf(rises);
+			int[] ratings = new int[rises.Length];
 			for (int side = 0; side < ratings.Length; side++)
 			{
-				if (FarmGround(spot, side, level, water) > CitySites.FarmRise)
+				if (!plains[side])
 				{
 					ratings[side] = NoFarm;
-					continue;
 				}
-				List<float> heights = new List<float>();
-				bool mountains = false;
-				foreach (Vector2 offset in SidePoints(side))
+				else if (float.IsPositiveInfinity(rises[side]))
 				{
-					float x = anchor.x + offset.x;
-					float z = anchor.z + offset.y;
-					heights.Add(world.GetHeight(x, z));
-					mountains |= (world.GetBiome(x, z) == Heightmap.Biome.Mountain);
+					ratings[side] = Water;
 				}
-				ratings[side] = RateSide(heights, mountains, level, water);
+				else if (rises[side] <= CitySites.FarmRise)
+				{
+					ratings[side] = Open;
+				}
+				else
+				{
+					ratings[side] = ((rises[side] <= needed) ? Steep : Steeper);
+				}
 			}
 			return(ratings);
 		}
 
 		/// <summary>
-		/// Checks each side of a city for a way out past a gate with no farm - the ground past the gate's road open (see
-		/// RateSide), with no water under it, none of it in the mountains and none rising or falling more than MostRise
-		/// from the city's height, whatever its biome or room for a farm
+		/// Checks each side of a city for a way out past a gate with no farm, on the ground past the gate's road (see
+		/// IsWay), whatever its biome or room for a farm
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands, on the ground</param>
 		/// <returns>Whether each side has a way out, by its index into CityLayout.Sides, or null with no world to
@@ -123,7 +146,7 @@ namespace VikingVillages
 					heights.Add(world.GetHeight(x, z));
 					mountains |= (world.GetBiome(x, z) == Heightmap.Biome.Mountain);
 				}
-				ways[side] = (RateSide(heights, mountains, level, water) == Open);
+				ways[side] = IsWay(heights, mountains, level, water);
 			}
 			return(ways);
 		}
@@ -297,25 +320,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rates a side by its ground's heights - running into the water when any lies under it, rough when any is in the
-		/// mountains or rises or falls more than MostRise from the city's height, and open otherwise
+		/// Checks whether a side's ground gives a way out - none of it under the water or in the mountains, or rising or
+		/// falling more than MostRise from the city's height
 		/// </summary>
 		/// <param name="heights">The ground's heights past the side</param>
 		/// <param name="mountains">Whether any of it is in the mountains</param>
 		/// <param name="level">The city's height</param>
 		/// <param name="water">The water's height</param>
-		/// <returns>The rating</returns>
-		internal static int RateSide(List<float> heights, bool mountains, float level, float water)
+		/// <returns>True when it does</returns>
+		internal static bool IsWay(List<float> heights, bool mountains, float level, float water)
 		{
-			if (heights.Exists((float height) => height < water))
-			{
-				return(Water);
-			}
-			if (mountains || heights.Exists((float height) => Mathf.Abs(height - level) > MostRise))
-			{
-				return(Rough);
-			}
-			return(Open);
+			return(!mountains && !heights.Exists((float height) => height < water || Mathf.Abs(height - level) > MostRise));
 		}
 	}
 }

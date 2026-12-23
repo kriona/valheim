@@ -43,10 +43,10 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Ratings for a city with 3 gates - every side open but the west, which is rough, so its walls have a side with
-		/// no gate, farm or landing, where the bank past the moat runs back to the world's ground
+		/// Ratings for a city with 3 gates - every side open but the west, which is too steep, so its walls have a side
+		/// with no gate, farm or landing, where the bank past the moat runs back to the world's ground
 		/// </summary>
-		internal static readonly int[] ThreeGates = { CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, CityGateSides.Rough };
+		internal static readonly int[] ThreeGates = { CityGateSides.Open, CityGateSides.Open, CityGateSides.Open, CityGateSides.Steeper };
 
 		/// <summary>
 		/// Reads the city's designs and measures them the way the game does, marking the fires by their prefabs' names
@@ -775,7 +775,7 @@ namespace VikingVillages.Tests
 		[InlineData(42)]
 		public void GatesAndFarmsKeepFromTheWater(int seed)
 		{
-			int[] ratings = { CityGateSides.Water, CityGateSides.Open, CityGateSides.Rough, CityGateSides.Water };
+			int[] ratings = { CityGateSides.Water, CityGateSides.Open, CityGateSides.Steep, CityGateSides.Water };
 			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor, (string crop) => Spacing, ratings);
 			Assert.Equal(new List<int> { 1, 2 }, plan.Layout.Gates);
 			Assert.Equal(2, plan.Farms.Count);

@@ -15,17 +15,54 @@ namespace VikingVillages.Tests
 		private const float Level = 60f;
 
 		/// <summary>
-		/// Checks that a side is by the water when any of its ground lies under it, even rough ground, rough in the
-		/// mountains or past MostRise from the city's height either way, and open otherwise
+		/// Checks that a side gives a way out unless some of its ground is in the mountains, past MostRise from the
+		/// city's height either way, or under the water
 		/// </summary>
 		[Fact]
-		public void RatesSides()
+		public void FindsWaysOut()
 		{
-			Assert.Equal(CityGateSides.Open, CityGateSides.RateSide(new List<float> { Level, Level + 5f, Level - CityGateSides.MostRise, Level + CityGateSides.MostRise }, false, Level, Water));
-			Assert.Equal(CityGateSides.Rough, CityGateSides.RateSide(new List<float> { Level, Level + 1f }, true, Level, Water));
-			Assert.Equal(CityGateSides.Rough, CityGateSides.RateSide(new List<float> { Level, Level + CityGateSides.MostRise + 1f }, false, Level, Water));
-			Assert.Equal(CityGateSides.Rough, CityGateSides.RateSide(new List<float> { Level, Level - CityGateSides.MostRise - 1f }, false, Level, Water));
-			Assert.Equal(CityGateSides.Water, CityGateSides.RateSide(new List<float> { Level, Level + 40f, Water - 0.1f }, true, Level, Water));
+			Assert.True(CityGateSides.IsWay(new List<float> { Level, Level + 5f, Level - CityGateSides.MostRise, Level + CityGateSides.MostRise }, false, Level, Water));
+			Assert.False(CityGateSides.IsWay(new List<float> { Level, Level + 1f }, true, Level, Water));
+			Assert.False(CityGateSides.IsWay(new List<float> { Level, Level + CityGateSides.MostRise + 1f }, false, Level, Water));
+			Assert.False(CityGateSides.IsWay(new List<float> { Level, Level - CityGateSides.MostRise - 1f }, false, Level, Water));
+			Assert.False(CityGateSides.IsWay(new List<float> { Water + 5f, Water - 0.1f }, false, Water + 5f, Water));
+		}
+
+		/// <summary>
+		/// Checks that a side of Plains is open up to CitySites.FarmRise from the city's height and steep past that, one
+		/// in the water comes behind however steep the dry ones are, and one out of the Plains last
+		/// </summary>
+		[Fact]
+		public void RatesFarmSides()
+		{
+			const float inWater = float.PositiveInfinity;
+			Assert.Equal(new[] { CityGateSides.Open, CityGateSides.Steep, CityGateSides.Water, CityGateSides.NoFarm }, CityGateSides.RateFarms(new[] { true, true, true, false }, new[] { CitySites.FarmRise, 50f, inWater, inWater }));
+			Assert.Equal(new[] { CityGateSides.NoFarm, CityGateSides.Water, CityGateSides.Steep, CityGateSides.Water }, CityGateSides.RateFarms(new[] { false, true, true, true }, new[] { inWater, inWater, 13f, inWater }));
+		}
+
+		/// <summary>
+		/// Checks that with too few open sides, the farms go on the flattest of the steep ones, never on one in the
+		/// water or out of the Plains
+		/// </summary>
+		/// <param name="north">How far the ground past the north side stands from the city's height, or infinite in the
+		/// water</param>
+		/// <param name="east">How far past the east side</param>
+		/// <param name="south">How far past the south side</param>
+		/// <param name="west">How far past the west side</param>
+		/// <param name="first">One of the sides the farms go on</param>
+		/// <param name="second">The other</param>
+		[Theory]
+		[InlineData(float.PositiveInfinity, 12.3f, 14.7f, 17.7f, 1, 2)]
+		[InlineData(20f, 13f, 11f, float.PositiveInfinity, 1, 2)]
+		[InlineData(45f, float.PositiveInfinity, float.PositiveInfinity, 13f, 0, 3)]
+		public void FarmsGoOnTheFlattestDrySides(float north, float east, float south, float west, int first, int second)
+		{
+			int[] ratings = CityGateSides.RateFarms(new[] { true, true, true, true }, new[] { north, east, south, west });
+			for (int seed = 0; seed < 20; seed++)
+			{
+				List<int> gates = CityLayout.PickGates(CityLayoutTests.Seeded(seed), ratings);
+				Assert.Equal(new HashSet<int> { first, second }, new HashSet<int>(gates.GetRange(0, 2)));
+			}
 		}
 
 		/// <summary>
@@ -113,7 +150,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FarmsGoOnPlainsSides()
 		{
-			int[] ratings = { CityGateSides.NoFarm, CityGateSides.Water, CityGateSides.NoFarm, CityGateSides.Rough };
+			int[] ratings = { CityGateSides.NoFarm, CityGateSides.Water, CityGateSides.NoFarm, CityGateSides.Steep };
 			for (int seed = 0; seed < 20; seed++)
 			{
 				List<int> gates = CityLayout.PickGates(CityLayoutTests.Seeded(seed), ratings);
