@@ -16,21 +16,21 @@ namespace VikingVillages.Tests
 		private static readonly Regex Token = new Regex("\\{[^}]*\\}");
 
 		/// <summary>
-		/// Lists both sides' talks
+		/// Lists both sides' talks and a city's
 		/// </summary>
 		/// <returns>The talks</returns>
 		private static List<string[]> AllTalks()
 		{
-			return(VillagePortalSpeech.EasierTalks.Concat(VillagePortalSpeech.HarderTalks).ToList());
+			return(VillagePortalSpeech.EasierTalks.Concat(VillagePortalSpeech.HarderTalks).Concat(VillagePortalSpeech.CityTalks).ToList());
 		}
 
 		/// <summary>
-		/// Lists both sides' lines said to a player
+		/// Lists both sides' lines said to a player and a city's
 		/// </summary>
 		/// <returns>The lines</returns>
 		private static List<string> AllChat()
 		{
-			return(VillagePortalSpeech.EasierChat.Concat(VillagePortalSpeech.HarderChat).Concat(VillagePortalSpeech.HarderBiomeChat.Values).ToList());
+			return(VillagePortalSpeech.EasierChat.Concat(VillagePortalSpeech.HarderChat).Concat(VillagePortalSpeech.HarderBiomeChat.Values).Concat(VillagePortalSpeech.CityChat).ToList());
 		}
 
 		/// <summary>

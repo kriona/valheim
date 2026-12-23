@@ -197,6 +197,7 @@ namespace VikingVillages
 					{
 						portal.ClaimOwnership();
 						portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
+						portal.GetZDO().Set(VillagePortals.SignTextKey, answer.DestinationName ?? "");
 						// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
 						VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
 						Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + Coords.Of(anchor) + " leads to " + answer.DestinationName + " in the " + Biomes[index] + " at " + Coords.Of(answer.Destination));
@@ -490,6 +491,52 @@ namespace VikingVillages
 				}
 			}
 			return(joined);
+		}
+
+		/// <summary>
+		/// Picks one of the villages a city's hub portals lead to at random, for its vikings to talk about - by the
+		/// portals' ZDOs, so none of them has to be loaded
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="name">Set to the village's name - the whole of it when it's noted on the portal (see Join), since a
+		/// portal's own name is cut short</param>
+		/// <param name="biome">Set to the village's biome</param>
+		/// <returns>False when none of the hub's portals is joined</returns>
+		internal static bool VillageThrough(Village city, out string name, out Heightmap.Biome biome)
+		{
+			name = "";
+			biome = Heightmap.Biome.None;
+			CityPlan plan = ((city != null && city.IsCity() && ZDOMan.instance != null) ? CityBuilder.PlanOf(city.Zdo) : null);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			List<Vector3> spots = PortalSpots(plan);
+			List<ZDO> portals = ZDOMan.instance.GetPortalList();
+			List<KeyValuePair<string, Heightmap.Biome>> villages = new List<KeyValuePair<string, Heightmap.Biome>>();
+			for (int i = 0; i < spots.Count && i < Biomes.Length; i++)
+			{
+				Vector3 at = anchor + spots[i];
+				ZDO portal = portals.Find((ZDO candidate) => Utils.DistanceXZ(candidate.GetPosition(), at) <= PortalMatch);
+				if (portal == null || portal.GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal).IsNone())
+				{
+					continue;
+				}
+				string village = portal.GetString(VillagePortals.SignTextKey, portal.GetString(ZDOVars.s_tag)).RemoveRichTextTags().Trim();
+				if (village.Length > 0)
+				{
+					villages.Add(new KeyValuePair<string, Heightmap.Biome>(village, Biomes[i]));
+				}
+			}
+			if (villages.Count == 0)
+			{
+				return(false);
+			}
+			KeyValuePair<string, Heightmap.Biome> picked = villages[Random.Range(0, villages.Count)];
+			name = picked.Key;
+			biome = picked.Value;
+			return(true);
 		}
 
 		/// <summary>

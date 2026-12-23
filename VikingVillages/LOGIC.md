@@ -351,6 +351,7 @@ Large walled towns in the Plains, each home to 68 Vikings. [CITIES.md](CITIES.md
 - Once the city is built, all 4 villages are found, their farms made and the villages named in the order of the hub's portals, the same way as an Ashlands or Deep North village's (see [Portals Home](#portals-home)) - in the background while the game is settled, one portal at a time across the whole world, a few seconds each - and each portal is joined as soon as its village is named
 - The villages are set up after, the same way as an Ashlands or Deep North village's, one at a time while a player's game is quiet. A portal you go through before its village is set up leads to a village that sets itself up around you, the way any farm does as you come to it, its portal moving from the middle of the farm out to its own open ground
 - A city's quests leave through the hub portal their road starts through, as every village's do through a portal inside it (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md and [Quests](CITIES.md#quests)): its Vikings gather in front of the portal and go from there, and come home out of it, taking no cart or boat. A quest bringing home what a portal turns away, like ore, walks back in by the road planned without it
+- The city's Vikings talk about the villages its joined portals lead to, among themselves and now and then to you (see [Talks](DIALOG.md#talks) in DIALOG.md)
 
 ### Chests
 

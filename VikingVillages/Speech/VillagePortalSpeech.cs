@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// What the vikings of a village with a portal say about the village on its other side, while it's still up and has
 	/// a name (see VillagePortals.Linked) - the talks two of them have, and now and then what they say when a player
 	/// talks to them. Those in an Ashlands or Deep North village talk of the gentler land their portal leads to, and
-	/// those in the village it leads to of the hard land on the other side
+	/// those in the village it leads to of the hard land on the other side. A city's talk of the villages its portal hub
+	/// leads to (see CityHub.VillageThrough)
 	/// </summary>
 	/// <remarks>
 	/// "{linked}" is the other village's name and "{biome}" the biome it stands in, with "the" before it, so no line
@@ -22,9 +23,11 @@ namespace VikingVillages
 		internal const string BiomeToken = "{biome}";
 
 		/// <summary>
-		/// The share of the times a player talks to a viking of such a village that it talks about the other village
+		/// The share of the times a player talks to a viking of such a village that it talks about the other village, and
+		/// to a city's that it talks about one of the villages its hub leads to
 		/// </summary>
 		private const float ChatChance = 0.25f;
+		private const float CityChatChance = 0.15f;
 
 		/// <summary>
 		/// The talks of the vikings of an Ashlands or Deep North village about the gentler village their portal leads to
@@ -80,6 +83,32 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks of a city's vikings about one of the villages its portal hub leads to
+		/// </summary>
+		internal static readonly string[][] CityTalks =
+		{
+			new[] { "Someone from {linked} came through the portal this morning.", "All the way from {biome}? What did they want?", "To see our walls. They stood there with their mouth open." },
+			new[] { "Have you ever been through to {linked}, {name}?", "Once. The whole village would fit inside our market.", "Quiet, though. I'd sleep well there." },
+			new[] { "What's it like in {linked}, {name}?", "Small. One fire, a few houses, and everyone knows your name.", "That doesn't sound so bad." },
+			new[] { "Do you think the folk in {linked} envy us, {name}?", "With our walls and our taverns? Of course they do.", "Some days I envy them the quiet." },
+			new[] { "One step through the portal and you're in {biome}.", "And there's {linked}, waiting for you. I'll never get used to it." },
+			new[] { "If I ever tire of the city, {name}, I'm moving to {linked}.", "Out in {biome}? You'd be back before supper." }
+		};
+
+		/// <summary>
+		/// What a city's vikings say about one of the villages its portal hub leads to when a player talks to them, where
+		/// "{0}" is the player's name
+		/// </summary>
+		internal static readonly string[] CityChat =
+		{
+			"One of our portals goes to {linked}, {0}, out in {biome}. Go and say hello.",
+			"Have you been through to {linked} yet, {0}? It's a small place, but they're good folk.",
+			"Is the city too loud for you, {0}? Step through the portal to {linked} and rest a while.",
+			"Folk from {linked} come through the portal now and then, {0}. They always stare at our walls.",
+			"If you go through to {linked}, {0}, give them our greetings. Life's simpler out in {biome}."
+		};
+
+		/// <summary>
 		/// Names a biome the way a viking says it in a line, with "the" before it
 		/// </summary>
 		/// <param name="biome">The biome</param>
@@ -125,13 +154,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what a viking says about the village on the other side of its village's portal when a player talks to it,
-		/// ChatChance of the time while that village is still up and has a name
+		/// ChatChance of the time while that village is still up and has a name - or in a city, about one of the villages
+		/// its portal hub leads to, CityChatChance of the time
 		/// </summary>
 		/// <param name="village">The viking's village, or null</param>
 		/// <param name="player">The player's name</param>
 		/// <returns>The line, or null when it says something else</returns>
 		public static string Chat(Village village, string player)
 		{
+			if (village != null && village.IsCity())
+			{
+				if (Random.value >= CityChatChance || !CityHub.VillageThrough(village, out string through, out Heightmap.Biome land))
+				{
+					return(null);
+				}
+				return(Fill(LineMemory.Choose(CityChat), player, through, BiomeName(land)));
+			}
 			if (Random.value >= ChatChance || !VillagePortals.Linked(village, out string linked, out Heightmap.Biome biome))
 			{
 				return(null);

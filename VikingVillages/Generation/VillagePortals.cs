@@ -27,7 +27,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// On a portal, where the farm of the village it stands in and of the village on its other side stand, and
-		/// whether it's waiting at the farm's middle for its village's paths to be laid, with the name for its sign
+		/// whether it's waiting at the farm's middle for its village's paths to be laid, with the name for its sign - which
+		/// a city's joined hub portal has too (see CityHub.VillageThrough)
 		/// </summary>
 		public static readonly int VillageKey = "kriona.VikingVillages.portalVillage".GetStableHashCode();
 		public static readonly int OtherKey = "kriona.VikingVillages.portalOther".GetStableHashCode();

@@ -223,6 +223,12 @@ namespace VikingVillages
 					LinkedBiome = VillagePortalSpeech.BiomeName(biome);
 					linkedTalks = VillagePortalSpeech.Talks(biome);
 				}
+				else if (lines == null && CityHub.VillageThrough(leader.village, out string through, out Heightmap.Biome land))
+				{
+					LinkedName = through;
+					LinkedBiome = VillagePortalSpeech.BiomeName(land);
+					linkedTalks = VillagePortalSpeech.CityTalks;
+				}
 				if (lines == null && leader.CoupleOf(partner))
 				{
 					lines = leader.CoupleLines(CoupleSpeech.OccasionOf(leader.CityActivity()));
