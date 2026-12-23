@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -573,9 +574,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The tokens each line holds, found once for each - the lines are the same few written ones every time
+		/// The tokens each line holds, found once for each - the lines are the same few written ones every time. Safe to ask
+		/// from several threads at once, as the tests do
 		/// </summary>
-		private static readonly Dictionary<string, string[]> lineTokens = new Dictionary<string, string[]>();
+		private static readonly ConcurrentDictionary<string, string[]> lineTokens = new ConcurrentDictionary<string, string[]>();
 
 		/// <summary>
 		/// Finds the tokens a line holds, remembering them for the next time it's looked at

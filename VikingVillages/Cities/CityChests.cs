@@ -419,14 +419,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The prefabs and prefab starts some chest names, and the groups some chest keeps, worked out from Roles the
-		/// first time they're needed
+		/// first time they're needed. The names are volatile and set last, so a thread that sees them sees all three
 		/// </summary>
-		private static HashSet<string> named;
+		private static volatile HashSet<string> named;
 		private static List<string> namedStarts;
 		private static HashSet<Group> grouped;
 
 		/// <summary>
-		/// Lists what Roles names and groups, once
+		/// Lists what Roles names and groups, once - each list set only when it's whole, since the tests ask for them from
+		/// several threads at once
 		/// </summary>
 		private static void ListHomes()
 		{
@@ -434,9 +435,9 @@ namespace VikingVillages
 			{
 				return;
 			}
-			named = new HashSet<string>();
-			namedStarts = new List<string>();
-			grouped = new HashSet<Group>();
+			HashSet<string> names = new HashSet<string>();
+			List<string> starts = new List<string>();
+			HashSet<Group> groups = new HashSet<Group>();
 			foreach (Kept[][] building in Roles.Values)
 			{
 				foreach (Kept[] chest in building)
@@ -445,19 +446,22 @@ namespace VikingVillages
 					{
 						if (kept.Item == null)
 						{
-							grouped.Add(kept.Group);
+							groups.Add(kept.Group);
 						}
 						else if (kept.Item.EndsWith("*"))
 						{
-							namedStarts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
+							starts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
 						}
 						else
 						{
-							named.Add(kept.Item);
+							names.Add(kept.Item);
 						}
 					}
 				}
 			}
+			grouped = groups;
+			namedStarts = starts;
+			named = names;
 		}
 
 		/// <summary>

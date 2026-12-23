@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -76,9 +77,10 @@ namespace VikingVillages
 		public const float Chance = 0.5f;
 
 		/// <summary>
-		/// The mirrored copies made, by the design they mirror, so a design mirrors to the same copy each time
+		/// The mirrored copies made, by the design they mirror, so a design mirrors to the same copy each time - safe to
+		/// ask from several threads at once, as the tests do
 		/// </summary>
-		private static readonly Dictionary<VillageBlueprints.Design, VillageBlueprints.Design> mirrored = new Dictionary<VillageBlueprints.Design, VillageBlueprints.Design>();
+		private static readonly ConcurrentDictionary<VillageBlueprints.Design, VillageBlueprints.Design> mirrored = new ConcurrentDictionary<VillageBlueprints.Design, VillageBlueprints.Design>();
 
 		/// <summary>
 		/// Gets a design mirrored - made the first time it's asked for, after the design has been read, checked and its
@@ -92,12 +94,7 @@ namespace VikingVillages
 			{
 				return(design.Drawn);
 			}
-			if (!mirrored.TryGetValue(design, out VillageBlueprints.Design copy))
-			{
-				copy = Mirror(design);
-				mirrored[design] = copy;
-			}
-			return(copy);
+			return(mirrored.GetOrAdd(design, Mirror));
 		}
 
 		/// <summary>

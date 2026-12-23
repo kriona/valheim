@@ -149,5 +149,29 @@ namespace VikingVillages.Tests
 				Assert.Equal(drawn[BlueprintMirror.DrawnOf(chest.Key)].Label, chest.Value.Label);
 			}
 		}
+
+		/// <summary>
+		/// Checks that threads mirroring designs at the same time all get the same copy of each, as the tests do when they
+		/// lay out cities beside each other
+		/// </summary>
+		[Fact]
+		public void MirrorsOnceAcrossThreads()
+		{
+			VillageBlueprints.Design[] designs = new VillageBlueprints.Design[200];
+			for (int i = 0; i < designs.Length; i++)
+			{
+				designs[i] = new VillageBlueprints.Design { Name = "Design " + i, Problems = new List<string>(), Stations = new List<string>() };
+			}
+			VillageBlueprints.Design[][] copies = new VillageBlueprints.Design[8][];
+			System.Threading.Tasks.Parallel.For(0, copies.Length, (int thread) => copies[thread] = System.Array.ConvertAll(designs, BlueprintMirror.Mirrored));
+			foreach (VillageBlueprints.Design[] each in copies)
+			{
+				for (int i = 0; i < designs.Length; i++)
+				{
+					Assert.Same(copies[0][i], each[i]);
+					Assert.Same(designs[i], each[i].Drawn);
+				}
+			}
+		}
 	}
 }
