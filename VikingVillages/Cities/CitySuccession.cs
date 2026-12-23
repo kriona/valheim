@@ -8,14 +8,16 @@ namespace VikingVillages
 	/// What happens in a city as one of its vikings dies (see CITIES.md's Deaths) - a dead shopkeeper's profession taken
 	/// up by an NPC Forager, Farmer or Maintenance Worker, who moves into the house engaged to the widow or widower, a
 	/// dead Jarl's by a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker - or anyone living in the city -
-	/// and a married profession's widow or widower marrying a candidate who moves in. A new viking then comes for the
-	/// profession left empty, which the city's professions pick as it moves in (see CityProfessions.Pick)
+	/// and a married profession's widow or widower marrying a candidate who moves in. With a couple both dead, the Jarl's
+	/// place and the spouse's go to 2 of the Watch, and any other couple's are left to the new vikings (see OnCoupleDeath).
+	/// A new viking then comes for the profession left empty, which the city's professions pick as it moves in (see
+	/// CityProfessions.Pick)
 	/// </summary>
 	/// <remarks>
-	/// Done before the city's new viking is spawned, on the client that owned the viking as it died when the city is
-	/// loaded there (see VillageRespawn.OnVikingDeath), and otherwise on the one that runs the city - for one that died on
-	/// a quest as the others come home (see VillageQuests.FellOnQuest), and for one that died where the city wasn't loaded
-	/// as the city is next looked after (see CityDeaths)
+	/// Done before the city's new viking is spawned - for an unmarried viking on the client that owned it as it died when
+	/// the city is loaded there (see VillageRespawn.OnVikingDeath), and otherwise on the one that runs the city, as the
+	/// city is looked after (see CityDeaths). One that died on a quest is handed over as the others come home (see
+	/// VillageQuests.FellOnQuest)
 	/// </remarks>
 	internal static class CitySuccession
 	{
@@ -194,6 +196,27 @@ namespace VikingVillages
 			}
 			HandOn(village, dead, living, spouse, away);
 			return(!away);
+		}
+
+		/// <summary>
+		/// Works out what the city does as a couple of its vikings both die - the Jarl's and spouse's places go to 2 of the
+		/// Watch (see WatchSucceeds), or with fewer than 2, the Jarl's as for any Jarl, while any other couple's are left
+		/// empty for the new vikings, who arrive married to each other (see VillageRespawn.BringSpouse)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="first">One of the couple</param>
+		/// <param name="second">The other</param>
+		public static void OnCoupleDeath(Village village, CityDeaths.Dead first, CityDeaths.Dead second)
+		{
+			CityDeaths.Dead jarl = ((first.Profession == CityProfessions.Profession.Jarl) ? first : second);
+			if (jarl.Profession != CityProfessions.Profession.Jarl)
+			{
+				Plugin.Log.LogInfo("City: " + CityDeaths.Label(first) + " and " + CityDeaths.Label(second) + ", a couple, both died, so their places wait for new vikings");
+				return;
+			}
+			// The dead can still be among the ZDOs this client has, just after they died
+			List<ZDO> living = Living(village, null).FindAll((ZDO zdo) => !ZdoLinkRules.Matches(first.Tag, ZdoLink.CarriedTag(zdo)) && !ZdoLinkRules.Matches(second.Tag, ZdoLink.CarriedTag(zdo)));
+			HandOn(village, jarl, living, null, false);
 		}
 
 		/// <summary>

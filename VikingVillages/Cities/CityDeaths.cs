@@ -11,9 +11,11 @@ namespace VikingVillages
 	/// who hears of it once they're home
 	/// </summary>
 	/// <remarks>
-	/// A dead viking's place is handed on at once where its city is loaded. One who died where it isn't is noted on the
-	/// city's anchor, for the client that runs the city to hand on as it next looks after it. One whose spouse isn't in
-	/// the city is noted there too, until the spouse is back or dies as well
+	/// An unmarried dead viking's place is handed on at once where its city is loaded. One who died where it isn't is
+	/// noted on the city's anchor, for the client that runs the city to hand on as it next looks after it. A married one
+	/// is noted there wherever it died, and its place handed on once CoupleWait has passed and no raid is on, so a spouse
+	/// who dies in the same fight, raid or quest is settled together with it (see TakeCouple). One whose spouse isn't in
+	/// the city then stays noted, until the spouse is back or dies as well
 	/// </remarks>
 	internal static class CityDeaths
 	{
@@ -33,8 +35,14 @@ namespace VikingVillages
 		internal const int MaxKept = 32;
 
 		/// <summary>
+		/// How long a married viking's place waits to be handed on, in case its spouse dies too, in seconds
+		/// </summary>
+		internal const float CoupleWait = 180f;
+
+		/// <summary>
 		/// What a city needs to know of a dead viking of it - its profession and kind, its name as it's shown, the tags of
-		/// it and of its spouse, or 0 for none (see ZdoLink), and whether its place has been handed on
+		/// it and of its spouse, or 0 for none (see ZdoLink), when its death was noted, in ZNet time ticks, and whether its
+		/// place has been handed on
 		/// </summary>
 		internal struct Dead
 		{
@@ -43,6 +51,7 @@ namespace VikingVillages
 			public string Name;
 			public long Tag;
 			public long SpouseTag;
+			public long Time;
 			public bool HandedOn;
 		}
 
@@ -91,8 +100,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a city hand on a dead viking's place - at once when the city is loaded here, and otherwise by its anchor's
-		/// owner, who also hears of one whose spouse is away. Does nothing for a viking that isn't a city's
+		/// Has a city hand on a dead viking's place - at once when the city is loaded here and the viking was unmarried, or
+		/// the city is still getting its first vikings, who fill any place left empty as they come - and otherwise by its
+		/// anchor's owner (see Settle). Does nothing for a viking that isn't a city's
 		/// </summary>
 		/// <param name="farm">Where the city's anchor stands</param>
 		/// <param name="village">The city, or null when it isn't loaded here</param>
@@ -104,7 +114,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (village != null)
+			dead.Time = NetTime.Now();
+			if (village != null && (dead.SpouseTag == 0L || !village.Zdo.GetBool(VillageRespawn.PopulatedKey)))
 			{
 				dead.HandedOn = true;
 				if (CitySuccession.OnDeath(village, dead, body))
@@ -141,15 +152,16 @@ namespace VikingVillages
 			foreach (Dead dead in Decode(pkg.GetArray()))
 			{
 				Note(kept, dead);
-				Plugin.Log.LogInfo("City: noted that " + Label(dead) + ", " + CityProfessions.NameWithArticle(dead.Profession) + ", died" + (dead.HandedOn ? " while their spouse is away" : " far from the city"));
+				Plugin.Log.LogInfo("City: noted that " + Label(dead) + ", " + CityProfessions.NameWithArticle(dead.Profession) + ", died" + (dead.HandedOn ? " while their spouse is away" : ", their place still to be handed on"));
 			}
 			anchor.Set(DeadKey, Encode(kept));
 		}
 
 		/// <summary>
-		/// Settles a city's dead noted on its anchor, as the city is looked after (see VillageRespawn.Update) - handing on
-		/// the places of those who died where it wasn't loaded, and having those back from a quest hear that their spouse
-		/// died
+		/// Settles a city's dead noted on its anchor, as the city is looked after (see VillageRespawn.Update) - the couples
+		/// who both died together, then the places of the others once they've waited long enough (see Waits), and having
+		/// those back from a quest hear that their spouse died. A wedding is called off as soon as one of its couple is
+		/// among the dead
 		/// </summary>
 		/// <param name="village">The village, whose anchor this client owns</param>
 		/// <param name="vikings">Its vikings' ZDOs</param>
@@ -163,11 +175,26 @@ namespace VikingVillages
 			List<Dead> waiting = Decode(bytes);
 			List<Dead> kept = new List<Dead>();
 			bool changed = false;
+			foreach (Dead dead in waiting)
+			{
+				CityCelebration.CallOffWeddingOf(village, dead.Tag);
+			}
+			while (TakeCouple(waiting, out Dead first, out Dead second))
+			{
+				changed = true;
+				CitySuccession.OnCoupleDeath(village, first, second);
+			}
+			long now = NetTime.Now();
+			bool raid = VillageRaids.On(village);
 			foreach (Dead one in waiting)
 			{
 				Dead dead = one;
 				bool settled;
-				if (dead.HandedOn)
+				if (Waits(dead, now, raid))
+				{
+					settled = false;
+				}
+				else if (dead.HandedOn)
 				{
 					ZDO spouse = vikings.Find((ZDO zdo) => CityMarriage.Spouse.PointsAt(zdo, dead.Tag));
 					settled = (spouse != null);
@@ -191,6 +218,73 @@ namespace VikingVillages
 			{
 				village.Zdo.Set(DeadKey, Encode(kept));
 			}
+		}
+
+		/// <summary>
+		/// Checks whether any place of a city's dead is still to be handed on, so no new viking comes to take it first
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when one is</returns>
+		public static bool AnyWaiting(Village village)
+		{
+			return(Decode(village.Zdo.GetByteArray(DeadKey)).Exists((Dead dead) => !dead.HandedOn));
+		}
+
+		/// <summary>
+		/// Checks whether a dead viking's place waits to be handed on, in case its spouse dies too - a married one's, for
+		/// CoupleWait after its death and until no raid is on
+		/// </summary>
+		/// <param name="dead">The dead viking</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		/// <param name="raid">Whether a raid is on at the city</param>
+		/// <returns>True while it waits</returns>
+		internal static bool Waits(Dead dead, long now, bool raid)
+		{
+			return(!dead.HandedOn && dead.SpouseTag != 0L && (raid || now - dead.Time < NetTime.Ticks(CoupleWait)));
+		}
+
+		/// <summary>
+		/// Checks whether two of a city's dead were a couple whose places are settled together - neither's handed on yet,
+		/// or only that of the Jarl's spouse, which is left empty until a new viking comes
+		/// </summary>
+		/// <param name="one">One of them</param>
+		/// <param name="other">The other</param>
+		/// <returns>True when they were</returns>
+		internal static bool DiedTogether(Dead one, Dead other)
+		{
+			if (!ZdoLinkRules.Matches(one.SpouseTag, other.Tag) && !ZdoLinkRules.Matches(other.SpouseTag, one.Tag))
+			{
+				return(false);
+			}
+			return((!one.HandedOn && (!other.HandedOn || one.Profession == CityProfessions.Profession.Jarl)) || (!other.HandedOn && other.Profession == CityProfessions.Profession.Jarl));
+		}
+
+		/// <summary>
+		/// Takes the first couple who died together out of a city's dead (see DiedTogether)
+		/// </summary>
+		/// <param name="waiting">The city's dead, changed</param>
+		/// <param name="first">One of the couple</param>
+		/// <param name="second">The other</param>
+		/// <returns>False when there's none</returns>
+		internal static bool TakeCouple(List<Dead> waiting, out Dead first, out Dead second)
+		{
+			for (int i = 0; i < waiting.Count; i++)
+			{
+				for (int j = i + 1; j < waiting.Count; j++)
+				{
+					if (DiedTogether(waiting[i], waiting[j]))
+					{
+						first = waiting[i];
+						second = waiting[j];
+						waiting.RemoveAt(j);
+						waiting.RemoveAt(i);
+						return(true);
+					}
+				}
+			}
+			first = default(Dead);
+			second = default(Dead);
+			return(false);
 		}
 
 		/// <summary>
@@ -238,6 +332,7 @@ namespace VikingVillages
 				pkg.Write(one.Name);
 				pkg.Write(one.Tag);
 				pkg.Write(one.SpouseTag);
+				pkg.Write(one.Time);
 				pkg.Write(one.HandedOn);
 			}
 			return(pkg.GetArray());
@@ -261,7 +356,7 @@ namespace VikingVillages
 				int count = pkg.ReadInt();
 				for (int i = 0; i < count; i++)
 				{
-					dead.Add(new Dead { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Name = pkg.ReadString(), Tag = pkg.ReadLong(), SpouseTag = pkg.ReadLong(), HandedOn = pkg.ReadBool() });
+					dead.Add(new Dead { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Name = pkg.ReadString(), Tag = pkg.ReadLong(), SpouseTag = pkg.ReadLong(), Time = pkg.ReadLong(), HandedOn = pkg.ReadBool() });
 				}
 			}
 			catch (System.Exception)

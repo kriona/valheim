@@ -1367,6 +1367,11 @@ namespace VikingVillages
 				dueWaits.Remove(id);
 				return;
 			}
+			if (city && CityDeaths.AnyWaiting(village))
+			{
+				dueWaits[id] = "waiting for a dead viking's place to be handed on";
+				return;
+			}
 			if (!ReadyToArrive(village, out Vector3 spot, out bool outside, out string why))
 			{
 				dueWaits[id] = why;

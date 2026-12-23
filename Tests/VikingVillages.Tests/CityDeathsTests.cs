@@ -29,7 +29,7 @@ namespace VikingVillages.Tests
 		{
 			List<CityDeaths.Dead> dead = new List<CityDeaths.Dead>
 			{
-				new CityDeaths.Dead { Profession = Profession.Merchant, NPC = true, Name = "Alice", Tag = 638000000000000000L, SpouseTag = -7L, HandedOn = true },
+				new CityDeaths.Dead { Profession = Profession.Merchant, NPC = true, Name = "Alice", Tag = 638000000000000000L, SpouseTag = -7L, Time = 637000000000000000L, HandedOn = true },
 				new CityDeaths.Dead { Profession = Profession.Jarl, NPC = false, Name = "", Tag = 0L, SpouseTag = 0L, HandedOn = false }
 			};
 			Assert.Equal(dead, CityDeaths.Decode(CityDeaths.Encode(dead)));
@@ -78,6 +78,66 @@ namespace VikingVillages.Tests
 			CityDeaths.Note(kept, Handed("Astrid", 0L, 0L));
 			CityDeaths.Note(kept, Handed("Sigrid", 0L, 0L));
 			Assert.Equal(4, kept.Count);
+		}
+
+		/// <summary>
+		/// Makes a dead viking whose place is still to be handed on
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="tag">Its tag</param>
+		/// <param name="spouse">Its spouse's tag, or 0</param>
+		/// <returns>The dead viking</returns>
+		private static CityDeaths.Dead Waiting(Profession profession, long tag, long spouse)
+		{
+			return(new CityDeaths.Dead { Profession = profession, Name = "Jane", Tag = tag, SpouseTag = spouse, Time = 1000L });
+		}
+
+		/// <summary>
+		/// Checks that a married viking's place waits CoupleWait, and through a raid however long, while an unmarried
+		/// one's and one handed on don't
+		/// </summary>
+		[Fact]
+		public void OnlyAMarriedVikingsPlaceWaits()
+		{
+			CityDeaths.Dead married = Waiting(Profession.Baker, 1L, 2L);
+			long after = married.Time + NetTime.Ticks(CityDeaths.CoupleWait);
+			Assert.True(CityDeaths.Waits(married, after - 1L, false));
+			Assert.False(CityDeaths.Waits(married, after, false));
+			Assert.True(CityDeaths.Waits(married, after * 10L, true));
+			Assert.False(CityDeaths.Waits(Waiting(Profession.Baker, 1L, 0L), 1000L, true));
+			Assert.False(CityDeaths.Waits(Handed("Alice", 1L, 2L), 0L, true));
+		}
+
+		/// <summary>
+		/// Checks that a couple both waiting are taken out together, whoever died first, and the others are left
+		/// </summary>
+		[Fact]
+		public void TakesACoupleWhoDiedTogether()
+		{
+			List<CityDeaths.Dead> dead = new List<CityDeaths.Dead> { Waiting(Profession.Hunter, 2L, 1L), Waiting(Profession.Smith, 3L, 4L), Waiting(Profession.Baker, 1L, 2L), Waiting(Profession.Watch, 0L, 0L), Waiting(Profession.Watch, 0L, 0L) };
+			Assert.True(CityDeaths.TakeCouple(dead, out CityDeaths.Dead first, out CityDeaths.Dead second));
+			Assert.Equal(Profession.Hunter, first.Profession);
+			Assert.Equal(Profession.Baker, second.Profession);
+			Assert.Equal(3, dead.Count);
+			Assert.False(CityDeaths.TakeCouple(dead, out first, out second));
+			Assert.Equal(3, dead.Count);
+		}
+
+		/// <summary>
+		/// Checks that once one of a couple's places is handed on, the other's death is settled alone - but for a Jarl
+		/// whose spouse died before them, since the spouse's place was only left empty
+		/// </summary>
+		[Fact]
+		public void ACoupleIsSettledTogetherOnlyBeforeAnyoneTakesAPlace()
+		{
+			CityDeaths.Dead spouse = Handed("Alice", 1L, 2L);
+			Assert.False(CityDeaths.DiedTogether(spouse, Waiting(Profession.Baker, 2L, 1L)));
+			Assert.True(CityDeaths.DiedTogether(spouse, Waiting(Profession.Jarl, 2L, 1L)));
+			Assert.True(CityDeaths.DiedTogether(Waiting(Profession.Jarl, 2L, 1L), spouse));
+			CityDeaths.Dead jarl = Waiting(Profession.Jarl, 2L, 1L);
+			jarl.HandedOn = true;
+			Assert.False(CityDeaths.DiedTogether(jarl, Waiting(Profession.Hunter, 1L, 2L)));
+			Assert.False(CityDeaths.DiedTogether(jarl, spouse));
 		}
 
 		/// <summary>

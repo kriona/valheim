@@ -400,6 +400,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Calls off a city's wedding when a dead viking is one of its couple, whether or not the other has heard yet (see
+		/// CityDeaths.Settle)
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="tag">The dead viking's tag (see ZdoLink.TagOf)</param>
+		internal static void CallOffWeddingOf(Village village, long tag)
+		{
+			Step noted = Noted(village);
+			if (noted.Stage != Stage.PrepareWedding && noted.Stage != Stage.Wedding)
+			{
+				return;
+			}
+			if (CoupleFirst.PointsAt(village.Zdo, tag) || CoupleSecond.PointsAt(village.Zdo, tag))
+			{
+				CallOffWedding(village, noted.Stage, EnvMan.instance.GetDay());
+			}
+		}
+
+		/// <summary>
+		/// Calls off a city's wedding, as one of its couple died
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="stage">The stage it's at</param>
+		/// <param name="today">Today, by the world's clock</param>
+		private static void CallOffWedding(Village village, Stage stage, long today)
+		{
+			Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " calls off " + Describe(stage) + ", as one of the couple died");
+			Set(village, new Step(Stage.None, today));
+		}
+
+		/// <summary>
 		/// Marries a wedding's couple - engaged no longer
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -608,8 +639,7 @@ namespace VikingVillages
 			bool wedding = (noted.Stage == Stage.PrepareWedding || noted.Stage == Stage.Wedding);
 			if (wedding && !CoupleHolds(village))
 			{
-				Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " calls off " + Describe(noted.Stage) + ", as one of the couple died");
-				Set(village, new Step(Stage.None, today));
+				CallOffWedding(village, noted.Stage, today);
 				return;
 			}
 			int deaths = village.Zdo.GetInt(DeathsKey, 0);
