@@ -722,6 +722,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 - The Jarl, Baker, Brewer, Chef, Merchant, Smith and Weaver are married. Each lives in a house with a second bed, shared with their spouse
 - Marriage candidates are Adventurers, NPC Foragers, Farmers, Farm Guards, Hunters and the Maintenance Worker. Any two Vikings can marry, except the Jarl and a Farmer - a Farmer works the farms all day, and the Jarl's spouse spends the whole day with a [Dvergr Envoy](EVENTS.md#dvergr-envoy)
+- ✅([The People](LOGIC.md#the-people) in LOGIC.md) The spouse of a city's first Jarl has a profession picked at random among those the Jarl can marry, each as likely
 - A Viking who marries moves in with their spouse. Candidates who don't marry sleep in the barracks or a tavern
 - ✅([Kiss Their Spouse](JOBS.md#kiss-their-spouse) in JOBS.md) When a married couple are both in their house as one or both go to bed, they kiss - the wedding's kiss - just before going to sleep
 - ✅([A Couple's Chat](JOBS.md#a-couples-chat) in JOBS.md, [Couples](DIALOG.md#couples) in DIALOG.md) A married or engaged couple have a couple's chat when they're near each other - in the morning once they're up, at the tavern in the evening and before going to bed - and whenever the two of them talk, the engaged couple about the wedding to come

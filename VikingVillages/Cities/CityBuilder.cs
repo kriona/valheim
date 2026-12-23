@@ -1646,6 +1646,7 @@ namespace VikingVillages
 			zdo.Set(VillageRespawn.HeadCountKey, Population);
 			// Arendelle's Jarl is Elsa, an NPC viking
 			zdo.Set(CityAnchor.NPCsKey, NPCs + ((ArendelleFolk.Found(zdo) || Random.value < NPCJarlChance) ? 1 : 0));
+			zdo.Set(CityMarriage.JarlSpouseKey, (int)CityMarriage.PickJarlSpouse((int count) => Random.Range(0, count)));
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
 			Village.RefreshSoon();
 			VillageRespawn.CheckSoon();

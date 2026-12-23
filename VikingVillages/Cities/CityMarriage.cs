@@ -9,11 +9,17 @@ namespace VikingVillages
 	/// Weaver are married, each to one of the marriage candidates - an Adventurer, NPC Forager, Farmer, Farm Guard,
 	/// Hunter or the Maintenance Worker, though never the Jarl to a Farmer - who moves into their house. A viking is married as it moves in - to a
 	/// newcomer of the other side arriving with it, when another of the city's dead is waiting to be replaced (see
-	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random. The couples an
-	/// Arendelle starts with wait for each other (see ArendelleFolk)
+	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random. As a city gets
+	/// its first vikings, its Jarl waits for one of the profession picked for their spouse (see PickJarlSpouse), and the
+	/// couples an Arendelle starts with wait for each other (see ArendelleFolk)
 	/// </summary>
 	internal static class CityMarriage
 	{
+		/// <summary>
+		/// On a city's anchor, the profession picked for the spouse of the Jarl it starts with (see PickJarlSpouse)
+		/// </summary>
+		public static readonly int JarlSpouseKey = "kriona.VikingVillages.cityJarlSpouse".GetStableHashCode();
+
 		/// <summary>
 		/// On a city viking, the link to its spouse
 		/// </summary>
@@ -95,32 +101,87 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the profession of the spouse of the Jarl a city starts with, among those the Jarl can marry (see CanWed),
+		/// each as likely however many of it the city has
+		/// </summary>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		/// <returns>The profession</returns>
+		internal static CityProfessions.Profession PickJarlSpouse(System.Func<int, int> pick)
+		{
+			// The Jarl's own kind makes no difference to whom they can marry
+			CityProfessions.Slot[] matches = System.Array.FindAll(CityProfessions.Slots, (CityProfessions.Slot slot) => CanWed(CityProfessions.Profession.Jarl, false, slot.Profession, slot.NPC));
+			return(matches[pick(matches.Length)].Profession);
+		}
+
+		/// <summary>
 		/// Picks who a new viking marries among those waiting - a married profession marries a candidate and a candidate a
-		/// married profession, neither married yet (see CanWed)
+		/// married profession, neither married yet (see CanWed). While the Jarl waits for a spouse of the profession picked
+		/// for them, the first of it to come marries the Jarl, whoever else is waiting, and no one else does
 		/// </summary>
 		/// <param name="profession">The new viking's profession</param>
 		/// <param name="npc">Whether the new viking is an NPC viking</param>
 		/// <param name="others">The others, as each one's profession, whether it's an NPC viking, and whether it's
 		/// already married</param>
+		/// <param name="jarlSpouse">The profession the Jarl waits for (see JarlWaitsFor), or None for any</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The index of the one it marries, or -1 for none</returns>
-		internal static int PickSpouse(CityProfessions.Profession profession, bool npc, List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> others, System.Func<int, int> pick)
+		internal static int PickSpouse(CityProfessions.Profession profession, bool npc, List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> others, CityProfessions.Profession jarlSpouse, System.Func<int, int> pick)
 		{
+			bool held = (jarlSpouse != CityProfessions.Profession.None);
 			List<int> waiting = new List<int>();
 			for (int i = 0; i < others.Count; i++)
 			{
-				if (!others[i].Wed && CanWed(profession, npc, others[i].Profession, others[i].NPC))
+				if (others[i].Wed || !CanWed(profession, npc, others[i].Profession, others[i].NPC))
 				{
-					waiting.Add(i);
+					continue;
 				}
+				if (held && others[i].Profession == CityProfessions.Profession.Jarl)
+				{
+					if (profession == jarlSpouse)
+					{
+						return(i);
+					}
+					continue;
+				}
+				if (held && profession == CityProfessions.Profession.Jarl && others[i].Profession != jarlSpouse)
+				{
+					continue;
+				}
+				waiting.Add(i);
 			}
 			return((waiting.Count > 0) ? waiting[pick(waiting.Count)] : -1);
 		}
 
 		/// <summary>
+		/// Gets the profession a city's Jarl waits for a spouse of - the one picked for them, while the city's first
+		/// vikings are still coming
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The profession, or None when the Jarl marries any candidate they can</returns>
+		private static CityProfessions.Profession JarlWaitsFor(Village village)
+		{
+			return(village.Zdo.GetBool(VillageRespawn.PopulatedKey) ? CityProfessions.Profession.None : (CityProfessions.Profession)village.Zdo.GetInt(JarlSpouseKey));
+		}
+
+		/// <summary>
+		/// Marries a city's Jarl to any candidate they can marry, once every one of the city's first vikings has come, when
+		/// none of the profession picked for their spouse did or the one who married them died
+		/// </summary>
+		/// <param name="village">The city, marked as having had its first vikings</param>
+		/// <param name="vikings">Its vikings' ZDOs</param>
+		public static void WedWaitingJarl(Village village, List<ZDO> vikings)
+		{
+			ZDO jarl = vikings.Find((ZDO zdo) => CityProfessions.OwnOf(zdo) == CityProfessions.Profession.Jarl);
+			if (jarl != null && !IsWed(jarl))
+			{
+				Wed(village, jarl, vikings);
+			}
+		}
+
+		/// <summary>
 		/// Marries a city's new viking to one waiting for a spouse, when there is one, and moves the candidate of the two
-		/// into the other's house. One of the couples an Arendelle starts with marries only the one it's meant for, as the
-		/// second of the two comes (see ArendelleFolk)
+		/// into the other's house (see PickSpouse). One of the couples an Arendelle starts with marries only the one it's
+		/// meant for, as the second of the two comes (see ArendelleFolk)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO, with its profession</param>
@@ -139,7 +200,7 @@ namespace VikingVillages
 				return;
 			}
 			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.OwnOf(other), IsNPC(other), IsWed(other)));
-			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
+			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, JarlWaitsFor(village), (int count) => Random.Range(0, count));
 			if (index < 0)
 			{
 				return;

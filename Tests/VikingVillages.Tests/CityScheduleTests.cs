@@ -331,18 +331,76 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city filled one viking at a time, PC and NPC spread as the city spreads them, ends with its Jarl
-		/// and six shopkeepers each married to a marriage candidate, and no one married twice
+		/// Checks that the profession picked for the Jarl's spouse is each of those the Jarl can marry about as often, and
+		/// never any other
 		/// </summary>
-		/// <param name="seed">The seed for the random picks</param>
+		[Fact]
+		public void PicksTheJarlsSpouse()
+		{
+			System.Func<int, int> pick = CityLayoutTests.Seeded(5);
+			Dictionary<Profession, int> picked = new Dictionary<Profession, int>();
+			for (int i = 0; i < 1000; i++)
+			{
+				Profession profession = CityMarriage.PickJarlSpouse(pick);
+				picked.TryGetValue(profession, out int times);
+				picked[profession] = times + 1;
+			}
+			Assert.Equal(new HashSet<Profession> { Profession.Adventurer, Profession.FarmGuard, Profession.Forager, Profession.Hunter, Profession.MaintenanceWorker }, new HashSet<Profession>(picked.Keys));
+			Assert.All(picked.Values, (int times) => Assert.InRange(times, 150, 250));
+		}
+
+		/// <summary>
+		/// Checks that while a Jarl waits for a spouse of the profession picked for them, only one of it marries them, PC
+		/// Foragers left out, and marries them rather than a shopkeeper waiting too
+		/// </summary>
+		[Fact]
+		public void JarlWaitsForTheirSpouse()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			foreach (bool npc in new[] { false, true })
+			{
+				List<(Profession Profession, bool NPC, bool Wed)> waiting = new List<(Profession, bool, bool)> { (Profession.Baker, true, false), (Profession.Jarl, npc, false) };
+				Assert.Equal(1, CityMarriage.PickSpouse(Profession.Forager, true, waiting, Profession.Forager, first));
+				Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Forager, false, waiting, Profession.Forager, first));
+				Assert.Equal(0, CityMarriage.PickSpouse(Profession.Hunter, false, waiting, Profession.Forager, (int count) => count - 1));
+				Assert.Equal(1, CityMarriage.PickSpouse(Profession.Hunter, false, waiting, Profession.None, (int count) => count - 1));
+				List<(Profession Profession, bool NPC, bool Wed)> candidates = new List<(Profession, bool, bool)> { (Profession.Hunter, false, false), (Profession.Forager, true, false) };
+				Assert.Equal(1, CityMarriage.PickSpouse(Profession.Jarl, npc, candidates, Profession.Forager, first));
+				Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Jarl, npc, candidates, Profession.FarmGuard, first));
+				Assert.Equal(0, CityMarriage.PickSpouse(Profession.Jarl, npc, candidates, Profession.None, first));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a city filled one viking at a time, PC and NPC spread as the city spreads them, ends with its Jarl
+		/// married to one of the profession picked for their spouse, its six shopkeepers each married to a marriage
+		/// candidate, and no one married twice - whichever profession is picked, for a PC and an NPC Jarl
+		/// </summary>
+		/// <param name="jarlSpouse">The profession picked for the Jarl's spouse</param>
 		[Theory]
-		[InlineData(1)]
-		[InlineData(2)]
-		[InlineData(3)]
-		public void MarriesShopkeepers(int seed)
+		[InlineData(Profession.Adventurer)]
+		[InlineData(Profession.FarmGuard)]
+		[InlineData(Profession.Forager)]
+		[InlineData(Profession.Hunter)]
+		[InlineData(Profession.MaintenanceWorker)]
+		internal void MarriesShopkeepers(Profession jarlSpouse)
+		{
+			for (int seed = 1; seed <= 20; seed++)
+			{
+				FillsAndMarries(jarlSpouse, seed % 2 == 0, seed);
+			}
+		}
+
+		/// <summary>
+		/// Fills a city one viking at a time, checking its marriages (see MarriesShopkeepers)
+		/// </summary>
+		/// <param name="jarlSpouse">The profession picked for the Jarl's spouse</param>
+		/// <param name="npcJarl">Whether the Jarl is an NPC viking</param>
+		/// <param name="seed">The seed for the random picks</param>
+		private static void FillsAndMarries(Profession jarlSpouse, bool npcJarl, int seed)
 		{
 			System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-			List<(Profession Profession, bool NPC, int Spouse)> city = new List<(Profession, bool, int)> { (Profession.Jarl, false, -1) };
+			List<(Profession Profession, bool NPC, int Spouse)> city = new List<(Profession, bool, int)> { (Profession.Jarl, npcJarl, -1) };
 			int npcs = 0;
 			for (int i = 0; i < CityBuilder.Population - 1; i++)
 			{
@@ -358,7 +416,7 @@ namespace VikingVillages.Tests
 				{
 					others.Add((city[j].Profession, city[j].NPC, city[j].Spouse >= 0));
 				}
-				int spouse = CityMarriage.PickSpouse(city[i].Profession, city[i].NPC, others, pick);
+				int spouse = CityMarriage.PickSpouse(city[i].Profession, city[i].NPC, others, jarlSpouse, pick);
 				if (spouse >= 0)
 				{
 					Assert.True(city[i].Spouse < 0 && city[spouse].Spouse < 0);
@@ -369,7 +427,7 @@ namespace VikingVillages.Tests
 			List<(Profession Profession, bool NPC, int Spouse)> married = city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => CityMarriage.IsMarried(viking.Profession));
 			Assert.Equal(7, married.Count);
 			Assert.All(married, ((Profession Profession, bool NPC, int Spouse) viking) => Assert.True(viking.Spouse >= 0 && CityMarriage.IsCandidate(city[viking.Spouse].Profession, city[viking.Spouse].NPC)));
-			Assert.NotEqual(Profession.Farmer, city[city[0].Spouse].Profession);
+			Assert.Equal(jarlSpouse, city[city[0].Spouse].Profession);
 			Assert.Equal(14, city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => viking.Spouse >= 0).Count);
 		}
 
@@ -384,11 +442,11 @@ namespace VikingVillages.Tests
 			List<(Profession Profession, bool NPC, bool Wed)> farmer = new List<(Profession, bool, bool)> { (Profession.Farmer, true, false) };
 			List<(Profession Profession, bool NPC, bool Wed)> jarl = new List<(Profession, bool, bool)> { (Profession.Jarl, false, false) };
 			List<(Profession Profession, bool NPC, bool Wed)> smith = new List<(Profession, bool, bool)> { (Profession.Smith, true, false) };
-			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Jarl, false, farmer, first));
-			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Farmer, true, jarl, first));
-			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Smith, true, farmer, first));
-			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Farmer, true, smith, first));
-			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Hunter, false, jarl, first));
+			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Jarl, false, farmer, Profession.None, first));
+			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Farmer, true, jarl, Profession.None, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Smith, true, farmer, Profession.None, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Farmer, true, smith, Profession.None, first));
+			Assert.Equal(0, CityMarriage.PickSpouse(Profession.Hunter, false, jarl, Profession.None, first));
 		}
 
 		/// <summary>

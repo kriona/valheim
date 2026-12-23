@@ -528,6 +528,10 @@ namespace VikingVillages
 			CityStartSpots.MoveIn(village, newcomers);
 			CityStartSpots.MovedIn(village);
 			zdo.Set(PopulatedKey, true);
+			if (village.IsCity())
+			{
+				CityMarriage.WedWaitingJarl(village, vikings);
+			}
 			unpopulatedLogged.Remove(zdo.m_uid);
 			return(true);
 		}

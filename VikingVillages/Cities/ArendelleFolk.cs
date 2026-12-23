@@ -13,8 +13,8 @@ namespace VikingVillages
 	internal static class ArendelleFolk
 	{
 		/// <summary>
-		/// On the anchor of a city built with the name Arendelle, the seed its couples' professions are picked by, never 0
-		/// (see PickRoles), and which of Names and Olaf have come, a bit each
+		/// On the anchor of a city built with the name Arendelle, the seed Anna and Kristoff's professions are picked by,
+		/// never 0 (see PickRoles), and which of Names and Olaf have come, a bit each
 		/// </summary>
 		private static readonly int SeedKey = "kriona.VikingVillages.arendelleSeed".GetStableHashCode();
 		private static readonly int CameKey = "kriona.VikingVillages.arendelleCame".GetStableHashCode();
@@ -46,12 +46,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the profession and kind of each of Names, by the same index - Elsa the NPC Jarl, Honeymaren one the Jarl
-		/// may marry, and of Anna and Kristoff one a shopkeeper and the other any marriage candidate, either way around
+		/// Picks the profession and kind of each of Names, by the same index - Elsa the NPC Jarl, Honeymaren of the
+		/// profession picked for the Jarl's spouse, and of Anna and Kristoff one a shopkeeper and the other any marriage
+		/// candidate, either way around
 		/// </summary>
+		/// <param name="jarlSpouse">The profession picked for the Jarl's spouse (see CityMarriage.PickJarlSpouse)</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The professions and kinds, no more of any than the city has</returns>
-		internal static CityProfessions.Slot[] PickRoles(System.Func<int, int> pick)
+		internal static CityProfessions.Slot[] PickRoles(CityProfessions.Profession jarlSpouse, System.Func<int, int> pick)
 		{
 			CityProfessions.Slot jarl = new CityProfessions.Slot { Profession = CityProfessions.Profession.Jarl, NPC = true, Count = 1 };
 			List<CityProfessions.Slot> keepers = new List<CityProfessions.Slot>();
@@ -67,8 +69,7 @@ namespace VikingVillages
 					candidates.Add(slot);
 				}
 			}
-			List<CityProfessions.Slot> matches = candidates.FindAll((CityProfessions.Slot slot) => CityMarriage.Matches(jarl.Profession, slot.Profession));
-			CityProfessions.Slot honeymaren = matches[pick(matches.Count)];
+			CityProfessions.Slot honeymaren = candidates.Find((CityProfessions.Slot slot) => slot.Profession == jarlSpouse);
 			// The city's one Maintenance Worker can't be both Honeymaren and Anna or Kristoff
 			candidates.RemoveAll((CityProfessions.Slot slot) => slot.Count < 2 && slot.Profession == honeymaren.Profession && slot.NPC == honeymaren.NPC);
 			CityProfessions.Slot keeper = keepers[pick(keepers.Count)];
@@ -182,7 +183,7 @@ namespace VikingVillages
 			}
 			System.Random random = new System.Random(village.Zdo.GetInt(SeedKey));
 			int came = village.Zdo.GetInt(CameKey);
-			string name = NameFor(PickRoles((int count) => random.Next(count)), came, CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, out int bit);
+			string name = NameFor(PickRoles((CityProfessions.Profession)village.Zdo.GetInt(CityMarriage.JarlSpouseKey), (int count) => random.Next(count)), came, CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, out int bit);
 			if (name == null)
 			{
 				return;
