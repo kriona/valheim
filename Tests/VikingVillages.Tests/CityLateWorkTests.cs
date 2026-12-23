@@ -106,6 +106,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Farmer takes in the farm's pelts and trophies in the last hour of their shift, and at any hour
+		/// while working late
+		/// </summary>
+		/// <param name="workingLate">Whether the Farmer is working late</param>
+		/// <param name="hoursLeft">How long until the part of their day they're in ends, in hours</param>
+		/// <param name="expected">Whether they take them in</param>
+		[Theory]
+		[InlineData(false, 5f, false)]
+		[InlineData(false, 1.01f, false)]
+		[InlineData(false, 1f, true)]
+		[InlineData(false, 0.2f, true)]
+		[InlineData(true, 3f, true)]
+		[InlineData(true, 7f, true)]
+		[InlineData(true, 0.2f, true)]
+		public void TakesInFarmDropsLate(bool workingLate, float hoursLeft, bool expected)
+		{
+			Assert.Equal(expected, CityLateWork.TakesInFarmDrops(workingLate, hoursLeft));
+		}
+
+		/// <summary>
 		/// Checks that a Farmer, Chef or Baker hurries while working late or in the last hour of work, and no one else
 		/// does
 		/// </summary>

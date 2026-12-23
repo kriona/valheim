@@ -1138,7 +1138,8 @@ namespace VikingVillages
 			{
 				return(fetch);
 			}
-			// At the end of their shift, a city's Farmers take the livestock's pelts and trophies in from the Farmhouse
+			// At the end of their shift or working late, a city's Farmers with nothing to do in the fields take the
+			// livestock's pelts and trophies in from the Farmhouse
 			Job drops = (CityLets(CityChores.Chore.FarmDrops) ? FindFarmDropsWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "farm drops", start);
 			if (drops != null)

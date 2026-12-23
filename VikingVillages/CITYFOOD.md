@@ -109,7 +109,7 @@ A Farmer's chores come in this order (`FindOwnWork`):
 2. Wait at the gate when an enemy is near its farm
 3. Tend the fields
 4. Put away what it carries
-5. Take the farm's pelts and trophies into the city at the end of its shift (`FindFarmDropsWork`)
+5. Take the farm's pelts and trophies into the city at the end of its shift or working late (`FindFarmDropsWork`)
 6. Slaughter
 7. Fill a windmill
 8. Feed the livestock

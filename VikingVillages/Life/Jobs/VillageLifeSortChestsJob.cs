@@ -113,21 +113,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How long before the end of a Farmer's shift they take what the livestock drops to the chests that keep it, in
-		/// hours
-		/// </summary>
-		private const float FarmDropsWindow = 1f;
-
-		/// <summary>
 		/// Finds what the livestock drops other than meat - the lox pelts and trophies passing through the Farmhouse's
 		/// chests - for a city's Farmer to take to the chests that keep it, the Storage Hall's trophies and the Smith's
-		/// pelts, in the last FarmDropsWindow hours of their shift. The lox meat is left for the Chef to fetch (see
-		/// FindFetchWork)
+		/// pelts, at the end of their shift or working late (see CityLateWork.TakesInFarmDrops). The lox meat is left for
+		/// the Chef to fetch (see FindFetchWork)
 		/// </summary>
 		/// <returns>The job, or null outside that time or with nothing to take</returns>
 		private Job FindFarmDropsWork()
 		{
-			if (village == null || !village.IsCity() || CitySchedule.UntilPartEndNow(nview.GetZDO()) > FarmDropsWindow)
+			if (village == null || !village.IsCity() || !CityLateWork.TakesInFarmDrops(workingLate, CitySchedule.UntilPartEndNow(nview.GetZDO())))
 			{
 				return(null);
 			}

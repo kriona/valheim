@@ -238,6 +238,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long before the end of a Farmer's shift they take what the livestock drops to the chests that keep it, in
+		/// hours (see TakesInFarmDrops)
+		/// </summary>
+		internal const float FarmDropsWindow = 1f;
+
+		/// <summary>
+		/// Checks whether it's time for a Farmer to take what the livestock drops to the chests that keep it - in the last
+		/// FarmDropsWindow hours of their shift, or at any hour while they work late
+		/// </summary>
+		/// <param name="workingLate">Whether the Farmer is working late</param>
+		/// <param name="hoursLeft">How long until the part of the day their schedule has them in ends, in hours</param>
+		/// <returns>True when it is</returns>
+		internal static bool TakesInFarmDrops(bool workingLate, float hoursLeft)
+		{
+			return(workingLate || hoursLeft <= FarmDropsWindow);
+		}
+
+		/// <summary>
 		/// Checks whether a viking hurries through its work, running everywhere - a Farmer, Chef or Baker working late,
 		/// or at work with HurryHours or less until its work time ends
 		/// </summary>
