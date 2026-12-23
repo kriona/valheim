@@ -88,6 +88,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a woman can be named Brünnhilde, found whatever the case of its "ü"
+		/// </summary>
+		[Fact]
+		public void BrunnhildeIsAWomansName()
+		{
+			Assert.Contains("Brünnhilde", VikingNames.FemaleNames);
+			Assert.Equal(1, VikingNames.ModelFor("brünnhilde"));
+			Assert.Equal(1, VikingNames.ModelFor("BRÜNNHILDE"));
+		}
+
+		/// <summary>
 		/// Checks that NAMES.md lists exactly the names in the code, under the heading for each kind
 		/// </summary>
 		[Fact]
@@ -111,7 +122,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that no viking goes by the name of one of Flight of the Valkyrie's valkyries (its ValkyrieLines.Names),
-		/// nor another spelling of one
+		/// nor another spelling of one, but for Brünnhilde, which is a woman's name too
 		/// </summary>
 		[Fact]
 		public void NoVikingHasAValkyriesName()
@@ -123,7 +134,7 @@ namespace VikingVillages.Tests
 				"Hladgudr", "Hljod", "Hlökk", "Hrist", "Hrund", "Mist", "Ölrún", "Ortlinde", "Radgridr", "Randgriz", "Reginleif",
 				"Roßweiße", "Róta", "Sanngridr", "Schwertleite", "Siegrune", "Sigrdrífa", "Sigrún", "Skalmöld", "Skeggjöld",
 				"Skögul", "Skuld", "Sváfa", "Sveidr", "Svipul", "Thögn", "Thrima", "Thrud", "Walküre", "Waltraute",
-				"Brünnhilde", "Brynhild", "Geiravor", "Goll", "Hlokk", "Olrun", "Rossweisse", "Rota", "Sigrun", "Skogul", "Svafa",
+				"Brynhild", "Geiravor", "Goll", "Hlokk", "Olrun", "Rossweisse", "Rota", "Sigrun", "Skogul", "Svafa",
 				"Thogn", "Walkure"
 			};
 			foreach (string name in valkyries)

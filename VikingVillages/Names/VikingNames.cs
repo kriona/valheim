@@ -114,7 +114,7 @@ namespace VikingVillages
 		};
 		internal static readonly string[] FemaleNames =
 		{
-			"Alva", "Asta", "Astrid", "Bodil", "Borghild", "Dagmar", "Dagny", "Embla", "Estrid",
+			"Alva", "Asta", "Astrid", "Bodil", "Borghild", "Brünnhilde", "Dagmar", "Dagny", "Embla", "Estrid",
 			"Frida", "Gro", "Gudrun", "Gunhild", "Helga", "Hilda", "Inga", "Ingrid", "Jorunn", "Kara", "Liv", "Maeva",
 			"Maja", "Oda", "Ragna", "Ragnhild", "Revna", "Saxa", "Sigrid", "Signe", "Siv", "Solveig",
 			"Thyra", "Tove", "Turid", "Ulfhild", "Unna", "Valdis", "Vigdis", "Aud", "Freydis", "Gudrid", "Hallgerd", "Aslaug",

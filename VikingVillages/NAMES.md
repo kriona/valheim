@@ -27,7 +27,7 @@ Valgard, Vandrad, Vebjorn, Vermund, Vestein, Vigfus, Viggo, Vigleik, Völsung
 
 Agda, Agnhild, Aldis, Alfdis, Alfhild, Alva, Anna, Arnbjorg, Arndis, Arnfrid, Arnora, Asdis, Åse, Aslaug,
 Asleif, Asny, Asta, Astrid, Asvor, Aud, Audbjorg, Bera, Bergdis, Bergljot, Bergthora, Birna, Bjorg, Bodil,
-Borghild, Borgny, Bothild, Brynja, Dagmar, Dagny, Dagrun, Dalla, Disa, Eivor, Eldbjorg, Eldrid, Elsa, Embla,
+Borghild, Borgny, Bothild, Brünnhilde, Brynja, Dagmar, Dagny, Dagrun, Dalla, Disa, Eivor, Eldbjorg, Eldrid, Elsa, Embla,
 Erna, Estrid, Eydis, Eyja, Freydis, Freygerd, Frida, Fridgerd, Geirlaug, Geirrid, Gerda, Gertrud, Gislaug,
 Grima, Gro, Gudfinna, Gudlaug, Gudny, Gudrid, Gudrun, Gunhild, Gunnbjorg, Gunvor, Gyda, Gyrid, Halla, Hallbera,
 Halldis, Hallfrid, Hallgerd, Hallveig, Helga, Herborg, Herdis, Herja, Hervor, Hilda, Hildigunn, Hjördis, Hlif,
