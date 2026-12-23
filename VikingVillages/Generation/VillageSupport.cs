@@ -572,6 +572,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Whether each prefab stands on the ground on its own, by its hash, worked out once (see SettlesOnGround)
+		/// </summary>
+		internal static readonly Dictionary<int, bool> SettlesByPrefab = new Dictionary<int, bool>();
+
+		/// <summary>
+		/// Checks whether a piece stands on the ground on its own, by its prefab's hash
+		/// </summary>
+		/// <param name="prefab">Its prefab's hash</param>
+		/// <returns>True when it does, false when it doesn't or the prefab isn't known</returns>
+		internal static bool SettlesOnGround(int prefab)
+		{
+			if (SettlesByPrefab.TryGetValue(prefab, out bool settles))
+			{
+				return(settles);
+			}
+			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
+			if (asset == null)
+			{
+				return(false);
+			}
+			settles = SettlesOnGround(asset.name);
+			SettlesByPrefab[prefab] = settles;
+			return(settles);
+		}
+
+		/// <summary>
 		/// Works out how far a fence section or beehive is lowered to touch the ground - until the highest ground under it meets its
 		/// bottom, sinking it a little into it - never raising one whose bottom is in the ground already, which would lift
 		/// it off the spot it was noted at

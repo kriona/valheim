@@ -1034,7 +1034,7 @@ namespace VikingVillages
 			{
 				int prefab = view.GetZDO().GetPrefab();
 				Vector3 position = view.transform.position;
-				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(record.Position, position));
+				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(prefab, record.Position, position));
 				view.ClaimOwnership();
 				ZNetScene.instance.Destroy(view.gameObject);
 			}

@@ -125,7 +125,7 @@ namespace VikingVillages
 			}
 			foreach (Vector3 position in positions)
 			{
-				if ((keptNoted ? VillageRecords.Matches(position, spot) : VillageRecords.Matches(spot, position)))
+				if ((keptNoted ? VillageRecords.Matches(prefab, position, spot) : VillageRecords.Matches(prefab, spot, position)))
 				{
 					return(true);
 				}

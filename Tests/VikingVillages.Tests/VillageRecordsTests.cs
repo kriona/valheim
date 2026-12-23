@@ -15,6 +15,15 @@ namespace VikingVillages.Tests
 		private const float AngleStep = 360f / 65536f;
 
 		/// <summary>
+		/// Has prefab 111 be a fence section, which is lowered onto the ground, and 444 a wall, which isn't
+		/// </summary>
+		static VillageRecordsTests()
+		{
+			VillageSupport.SettlesByPrefab[111] = VillageSupport.SettlesOnGround("wood_fence");
+			VillageSupport.SettlesByPrefab[444] = VillageSupport.SettlesOnGround("woodwall");
+		}
+
+		/// <summary>
 		/// Checks that angles are written as 65536ths of a turn, wrapping angles below zero or past a full turn
 		/// </summary>
 		/// <param name="degrees">The angle, in degrees</param>
@@ -214,6 +223,26 @@ namespace VikingVillages.Tests
 			StandingPieces standing = Standing(111, new Vector3(10f + x, 2f - down, 10f));
 			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
 			Assert.Equal(expected, VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
+		/// Checks that the upper of 2 stacked pieces is missing while only the lower stands, and isn't taken for the lower
+		/// one's noted spot either
+		/// </summary>
+		/// <param name="apart">How far apart they're stacked, in meters</param>
+		[Theory]
+		[InlineData(1f)]
+		[InlineData(2f)]
+		public void MissesTheUpperOfAStack(float apart)
+		{
+			Vector3 lower = new Vector3(10f, 2f, 10f);
+			Vector3 upper = lower + new Vector3(0f, apart, 0f);
+			StandingPieces standing = Standing(444, lower);
+			Assert.True(VillageRecords.Stands(standing, new PieceRecord { Prefab = 444, Position = lower }));
+			Assert.False(VillageRecords.Stands(standing, new PieceRecord { Prefab = 444, Position = upper }));
+			List<PieceRecord> records = new List<PieceRecord> { new PieceRecord { Prefab = 444, Position = upper } };
+			Assert.False(VillageRecords.IsNotedAt(records, 444, lower));
+			Assert.False(VillageRecords.IsNotedAt(VillageRecords.NotedSpots(records), 444, lower));
 		}
 
 		/// <summary>

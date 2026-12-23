@@ -1031,7 +1031,7 @@ namespace VikingVillages
 			{
 				int prefab = zdo.GetPrefab();
 				Vector3 position = zdo.GetPosition();
-				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(record.Position, position));
+				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(prefab, record.Position, position));
 				ZNetView view = TakeOver(zdo);
 				zdo.Set(ZDOVars.s_creator, owner);
 				Piece piece = ((view != null) ? view.GetComponent<Piece>() : null);

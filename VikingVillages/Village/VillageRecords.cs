@@ -1222,7 +1222,7 @@ namespace VikingVillages
 			// A piece that settled where it isn't taken for the one noted would leave the noted one missing, and be built
 			// again and again on top of itself
 			Vector3 settled = instance.transform.position;
-			if (!Matches(record.Position, settled))
+			if (!Matches(record.Prefab, record.Position, settled))
 			{
 				ZNetScene.instance.Destroy(instance);
 				LeaveOut(village, record, prefab.name, "would settle away from where it was noted", "as it would settle at " + Coords.Of(settled, "F1") + ", " + Vector3.Distance(record.Position, settled).ToString("F2") + "m from where it was noted");
@@ -1603,7 +1603,7 @@ namespace VikingVillages
 		/// <returns>True when a noted piece of its prefab is taken for it</returns>
 		internal static bool IsNotedAt(List<PieceRecord> records, int prefab, Vector3 position)
 		{
-			return(records.Exists((PieceRecord record) => record.Prefab == prefab && Matches(record.Position, position)));
+			return(records.Exists((PieceRecord record) => record.Prefab == prefab && Matches(prefab, record.Position, position)));
 		}
 
 		/// <summary>
@@ -1630,7 +1630,7 @@ namespace VikingVillages
 			VillageRespawn.ZdosNear(record.Position, MatchReach, zdos);
 			foreach (ZDO zdo in zdos)
 			{
-				if (zdo.GetPrefab() == record.Prefab && Matches(record.Position, zdo.GetPosition()))
+				if (zdo.GetPrefab() == record.Prefab && Matches(record.Prefab, record.Position, zdo.GetPosition()))
 				{
 					return(true);
 				}
@@ -1639,26 +1639,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far below where it was noted a piece can stand and still be the one noted, in meters - as far as a fence
-		/// section is lowered onto the ground (see VillageSupport.Lower), with some to spare
+		/// How far below where it was noted a fence section or beehive can stand and still be the one noted, in meters - as
+		/// far as one is lowered onto the ground (see VillageSupport.Lower), with some to spare
 		/// </summary>
 		internal const float LoweredMost = 2.5f;
 
 		/// <summary>
-		/// Checks whether a piece standing somewhere is the one noted at a spot - within MatchReach of it, or straight below
-		/// it by no more than LoweredMost, the way a fence section noted before it was lowered onto the ground stands
+		/// Checks whether a piece that's never lowered, like a sign, standing somewhere is the one noted at a spot - within
+		/// MatchReach of it
 		/// </summary>
 		/// <param name="noted">Where the piece was noted</param>
 		/// <param name="standing">Where a piece of the same kind stands</param>
 		/// <returns>True when it's the one</returns>
 		internal static bool Matches(Vector3 noted, Vector3 standing)
 		{
-			if (Vector3.Distance(noted, standing) <= MatchReach)
+			return(Vector3.Distance(noted, standing) <= MatchReach);
+		}
+
+		/// <summary>
+		/// Checks whether a piece standing somewhere is the one of its prefab noted at a spot - within MatchReach of it, or
+		/// for a fence section or beehive (see VillageSupport.SettlesOnGround), directly below it by no more than
+		/// LoweredMost, the way one noted before it was lowered onto the ground stands. Any other piece directly below is
+		/// another piece in the same stack, like the lower of 2 chests or the wall under an upper floor's
+		/// </summary>
+		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="noted">Where the piece was noted</param>
+		/// <param name="standing">Where a piece of the prefab stands</param>
+		/// <returns>True when it's the one</returns>
+		internal static bool Matches(int prefab, Vector3 noted, Vector3 standing)
+		{
+			if (Matches(noted, standing))
 			{
 				return(true);
 			}
 			float drop = noted.y - standing.y;
-			return(Utils.DistanceXZ(noted, standing) <= MatchReach && drop > 0f && drop <= LoweredMost);
+			return(drop > 0f && drop <= LoweredMost && Utils.DistanceXZ(noted, standing) <= MatchReach && VillageSupport.SettlesOnGround(prefab));
 		}
 
 		/// <summary>
