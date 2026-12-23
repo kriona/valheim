@@ -357,10 +357,10 @@ Iron scrap from the muddy scrap piles, as much as they can carry - about 24 each
 - Withered bones - 0.7
 - Blob trophy - 0.3
 - Draugr elite trophy - 0.2
-- Iron protection idol - 0.2
-- Iron battle idol - 1 in 13
-- Silver battle idol - 1 in 58
-- Silver protection idol - 1 in 67
+- Bronze protection idol - 0.2
+- Bronze battle idol - 1 in 13
+- Iron protection idol - 1 in 31
+- Iron battle idol - 1 in 58
 
 ### Burial Chambers
 
@@ -377,12 +377,12 @@ What 2 chests, 4 skeletons, a rancid remains and half a ghost for each of them d
 - Surtling cores - 2
 - Silver necklaces - 0.9
 - Skeleton trophy - 0.8
-- Bronze protection idol - 0.5
-- Bronze battle idol - 0.2
+- Wooden protection idol - 0.5
+- Wooden battle idol - 0.2
 - Rancid remains trophy - 0.2
 - Ghost trophy - 1 in 10
-- Iron protection idol - 1 in 11
-- Iron battle idol - 1 in 20
+- Bronze protection idol - 1 in 11
+- Bronze battle idol - 1 in 20
 
 ### Ghosts
 
@@ -406,12 +406,12 @@ What 1 frost cave chest, 3 ulvs, a cultist and 2 bats for each of them drop - ev
 - Fenris hair - 5
 - Rubies - 3.1
 - Leather scraps - 3
-- Silver protection idol - 1.8
+- Iron protection idol - 1.8
 - Ulv trophy - 0.9
 - Silver necklaces - 0.6
 - Cultist trophy - 0.3
-- Black metal protection idol - 1 in 8
-- Black metal battle idol - 1 in 15
+- Silver protection idol - 1 in 8
+- Silver battle idol - 1 in 15
 
 ### Trolls
 
