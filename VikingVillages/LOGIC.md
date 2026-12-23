@@ -444,7 +444,7 @@ Large walled towns in the Plains, each home to 68 Vikings. [CITIES.md](CITIES.md
 
 ### Who They Are
 
-- A PC Viking is a Viking of their village's biome - their skills rolled from their biome's range, from 1-12 in the Meadows to 88-100 in the Deep North, each skill rolled on its own, their health what their food gives them (see [Eating](#eating)), and their melee hits scaled by their biome (see [PROGRESSION.md](PROGRESSION.md)) - and their gear all their biome's own (a piece their biome has none of, like a bow, still comes from the nearest biome below that has one), and from the Mountains on they always wear their set's helmet
+- A PC Viking is a Viking of their village's biome - their skills rolled from their biome's range, from 1-12 in the Meadows to 88-100 in the Deep North, each skill rolled on its own, and their health what their food gives them (see [Eating](#eating)) - and their gear all their biome's own (a piece their biome has none of, like a bow, still comes from the nearest biome below that has one), and from the Mountains on they always wear their set's helmet
 - They don't groan like the draugr
 - Spawn one with the console command `spawn Viking` - in a village or within 150 meters of one they join it straight away, and out in the wild they're lost for a little while before setting out for the nearest village (see [Vikings With No Village](#vikings-with-no-village))
 
