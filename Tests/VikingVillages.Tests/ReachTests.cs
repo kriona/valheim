@@ -9,7 +9,8 @@ namespace VikingVillages.Tests
 	public class ReachTests
 	{
 		/// <summary>
-		/// Checks that a viking reaches as far from its eyes as a player, 5 meters, and no farther
+		/// Checks that a viking reaches something to use within 5 meters of its eyes, past the 3.5 a player reaches, and
+		/// no farther
 		/// </summary>
 		/// <param name="eyeDistance">How far the thing's nearest point is from the eyes, in meters</param>
 		/// <param name="expected">Whether it's within reach</param>
@@ -18,9 +19,23 @@ namespace VikingVillages.Tests
 		[InlineData(4.9f, true)]
 		[InlineData(5f, true)]
 		[InlineData(5.1f, false)]
-		public void ReachesAsFarAsAPlayer(float eyeDistance, bool expected)
+		public void ReachesThingsWithinFiveMeters(float eyeDistance, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.WithinInteractReach(eyeDistance));
+		}
+
+		/// <summary>
+		/// Checks that a viking swings its hammer as far from its eyes as a player, 8 meters, and no farther
+		/// </summary>
+		/// <param name="eyeDistance">How far the point is from the eyes, in meters</param>
+		/// <param name="expected">Whether it's within reach</param>
+		[Theory]
+		[InlineData(5.1f, true)]
+		[InlineData(8f, true)]
+		[InlineData(8.1f, false)]
+		public void SwingsAsFarAsAPlayer(float eyeDistance, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WithinHammerReach(eyeDistance));
 		}
 
 		/// <summary>
@@ -55,7 +70,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking where the Farmhouse's vikings stopped by its chest bank, which a player opens from there,
-		/// has the top chest's near face within reach of its eyes and the chest within the 4 meters of its feet a chest
+		/// has the top chest's near face within reach of its eyes and the chest within the 5 meters of its feet a chest
 		/// stays open within
 		/// </summary>
 		[Fact]
@@ -70,15 +85,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a chest stays usable within 4 meters of the viking's feet and not past them
+		/// Checks that a chest stays usable within 5 meters of the viking's feet and not past them
 		/// </summary>
 		/// <param name="feetDistance">How far the chest stands from the viking's feet, in meters</param>
 		/// <param name="expected">Whether it's near enough</param>
 		[Theory]
 		[InlineData(2.2f, true)]
-		[InlineData(4f, true)]
-		[InlineData(4.1f, false)]
-		public void ChestStaysOpenWithinFourMeters(float feetDistance, bool expected)
+		[InlineData(5f, true)]
+		[InlineData(5.1f, false)]
+		public void ChestStaysOpenWithinFiveMeters(float feetDistance, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.WithinChestClose(feetDistance));
 		}
@@ -161,16 +176,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a roof piece 6m above a viking's eyes at the spot it walked to, past the 5m it reaches on its way,
+		/// Checks that a roof piece 9m above a viking's eyes at the spot it walked to, past the 8m it reaches on its way,
 		/// is still reached there when the ray to it is clear, and not when a floor stands well short of it
 		/// </summary>
 		[Fact]
 		public void RoofHighAboveTheSpotIsReachedThroughAClearRay()
 		{
-			float toRoof = 6f;
-			Assert.False(VillageLife.WithinInteractReach(toRoof));
+			float toRoof = 9f;
+			Assert.False(VillageLife.WithinHammerReach(toRoof));
 			VillageLife.ReachHit[] kinds = { VillageLife.ReachHit.Thing };
-			Assert.True(VillageLife.PointRayReaches(0, kinds, new float[] { 5.9f }, toRoof));
+			Assert.True(VillageLife.PointRayReaches(0, kinds, new float[] { 8.9f }, toRoof));
 			Assert.True(VillageLife.PointRayReaches(-1, kinds, new float[] { 0f }, toRoof));
 			VillageLife.ReachHit[] floor = { VillageLife.ReachHit.Blocker };
 			Assert.False(VillageLife.PointRayReaches(0, floor, new float[] { 2.5f }, toRoof));

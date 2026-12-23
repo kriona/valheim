@@ -12,9 +12,9 @@ namespace VikingVillages
 		/// <summary>
 		/// How near a viking's eye a piece has to be for it to repair the piece from where its walk there was held up,
 		/// through whatever is in the way, in meters - as near as a player's aim has to hit a piece to repair it
-		/// (Player.m_maxPlaceDistance)
+		/// (see HammerReach)
 		/// </summary>
-		private const float RepairThroughReach = 5f;
+		private const float RepairThroughReach = HammerReach;
 
 		/// <summary>
 		/// Repairing a damaged piece of the village - walking to it and swinging at it, which takes no wood, or swinging

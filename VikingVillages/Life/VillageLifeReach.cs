@@ -6,21 +6,27 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Whether a viking reaches something to use it from where it stands, the way a player does - a ray from its eyes
-	/// meeting the thing first, within the reach the game gives a player
+	/// meeting the thing first, within at least the reach the game gives a player
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How far from a viking's eyes it reaches something to use it, or a point to build at, in meters - the game's
-		/// Player.m_maxInteractDistance, and Player.m_maxPlaceDistance for building
+		/// How far from a viking's eyes it reaches something to use it, in meters - farther than a player, whose prefab
+		/// sets Player.m_maxInteractDistance to 3.5
 		/// </summary>
 		internal const float InteractReach = 5f;
 
 		/// <summary>
-		/// How far a chest can stand from a viking's feet for it to use the chest, in meters - the game's
-		/// InventoryGui.m_autoCloseDistance, past which it closes a chest a player has open
+		/// How far from a viking's eyes it reaches a point to swing its hammer at, in meters - as far as a player, whose
+		/// prefab sets Player.m_maxPlaceDistance to 8
 		/// </summary>
-		internal const float ChestCloseReach = 4f;
+		internal const float HammerReach = 8f;
+
+		/// <summary>
+		/// How far a chest can stand from a viking's feet for it to use the chest, in meters - what the inventory
+		/// screen's prefab sets InventoryGui.m_autoCloseDistance to, past which it closes a chest a player has open
+		/// </summary>
+		internal const float ChestCloseReach = 5f;
 
 		/// <summary>
 		/// How far the ray's aim at the nearest point of something is moved in toward the middle of the collider it lies
@@ -106,10 +112,11 @@ namespace VikingVillages
 		private Collider reachPointBlocker;
 
 		/// <summary>
-		/// What the viking's last reach check found, for the log - how far its eyes were from the thing or point, what
-		/// the ray met first in the way, or null when nothing was, and what the later rays to a thing met (see
-		/// LaterBlockers)
+		/// What the viking's last reach check found, for the log - how far it could reach, InteractReach or HammerReach,
+		/// how far its eyes were from the thing or point, what the ray met first in the way, or null when nothing was, and
+		/// what the later rays to a thing met (see LaterBlockers)
 		/// </summary>
+		private float reachLimit = InteractReach;
 		private float reachEyeDistance;
 		private Collider reachBlocker;
 		private LaterBlockers reachLaterBlockers;
@@ -143,6 +150,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			reachLimit = InteractReach;
 			if (reachFrame == Time.frameCount && reachThing == thing && reachThingPast == past)
 			{
 				reachEyeDistance = reachThingEye;
@@ -164,7 +172,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking reaches a point to swing its hammer at from where it stands, the way a player places
-		/// or repairs a piece - within InteractReach of its eyes, with the ray there meeting the thing the point lies on,
+		/// or repairs a piece - within HammerReach of its eyes, with the ray there meeting the thing the point lies on,
 		/// or nothing on the game's interact layers but the characters' more than PointReachSlack short of it. Kept for
 		/// the frame
 		/// </summary>
@@ -178,6 +186,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			reachLimit = HammerReach;
 			if (reachPointFrame == Time.frameCount && reachPoint == point && reachPointThing == thing)
 			{
 				reachEyeDistance = reachPointEye;
@@ -196,8 +205,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the ray from the viking's eyes to a point to swing its hammer at is clear, however far off the
-		/// point is - the way ReachesPoint checks it within InteractReach - for a viking at the spot it walked to for the
-		/// work, which reaches a piece high above it, like a roof, from there. A ray past InteractReach is only cast once
+		/// point is - the way ReachesPoint checks it within HammerReach - for a viking at the spot it walked to for the
+		/// work, which reaches a piece high above it, like a roof, from there. A ray past HammerReach is only cast once
 		/// the viking is at that spot
 		/// </summary>
 		/// <param name="point">The point</param>
@@ -235,6 +244,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			reachLimit = HammerReach;
 			return(FindPointReach(eye, point, thing, true));
 		}
 
@@ -246,7 +256,7 @@ namespace VikingVillages
 		/// <param name="point">The point</param>
 		/// <param name="thing">The thing the point lies on, or null</param>
 		/// <param name="anyDistance">True to look along the ray however far off the point is, false to stop at
-		/// InteractReach</param>
+		/// HammerReach</param>
 		/// <returns>True when it reaches it</returns>
 		private bool FindPointReach(Vector3 eye, Vector3 point, GameObject thing, bool anyDistance)
 		{
@@ -255,7 +265,7 @@ namespace VikingVillages
 			reachEyeDistance = distance;
 			reachBlocker = null;
 			reachLaterBlockers = default(LaterBlockers);
-			if (!anyDistance && !WithinInteractReach(distance))
+			if (!anyDistance && !WithinHammerReach(distance))
 			{
 				return(false);
 			}
@@ -688,6 +698,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point to swing a hammer at lies within the reach of a viking's eyes (see HammerReach)
+		/// </summary>
+		/// <param name="eyeDistance">How far the point is from the eyes, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool WithinHammerReach(float eyeDistance)
+		{
+			return(eyeDistance <= HammerReach);
+		}
+
+		/// <summary>
 		/// Checks whether something may lie within the reach of a viking's eyes, going by its position alone - so the
 		/// reach to something far off is ruled out without looking at its colliders or casting a ray (see ReachThingSize)
 		/// </summary>
@@ -765,7 +785,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log what the viking's last reach check found - how far its eyes were from the thing, and what
-		/// each ray met first in its way (see LaterRaysNote) or that it was past InteractReach
+		/// each ray met first in its way (see LaterRaysNote) or that it was past how far the check reached
 		/// </summary>
 		/// <returns>The words, like "its eyes 2.1m from it, the ray hitting first the wood_beam_26 at (...), the ray to its
 		/// middle the wood_floor at (...)"</returns>
@@ -776,9 +796,9 @@ namespace VikingVillages
 			{
 				return(eyes + ", the ray hitting first " + BlockerNote(reachBlocker) + LaterRaysNote(BlockerNote(reachLaterBlockers.Middle), BlockerNote(reachLaterBlockers.Side), BlockerNote(reachLaterBlockers.OtherSide)));
 			}
-			if (!WithinInteractReach(reachEyeDistance))
+			if (reachEyeDistance > reachLimit)
 			{
-				return(eyes + ", past the " + InteractReach.ToString("F0") + "m it reaches");
+				return(eyes + ", past the " + reachLimit.ToString("F0") + "m it reaches");
 			}
 			return(eyes + ", nothing in the ray's way");
 		}
@@ -830,7 +850,7 @@ namespace VikingVillages
 			{
 				return("ray blocked by " + BlockerName(reachBlocker));
 			}
-			return((!WithinInteractReach(reachEyeDistance)) ? "out of the " + InteractReach.ToString("F0") + "m reach" : "ray clear");
+			return((reachEyeDistance > reachLimit) ? "out of the " + reachLimit.ToString("F0") + "m reach" : "ray clear");
 		}
 
 		/// <summary>
