@@ -48,6 +48,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a village's vikings do with one of its carts loaded near them (see WorkFor)
+		/// </summary>
+		internal enum CartWork
+		{
+			/// <summary>
+			/// They leave it as it is
+			/// </summary>
+			Leave,
+
+			/// <summary>
+			/// They take what it holds out of it where it stands and put it away
+			/// </summary>
+			Unload,
+
+			/// <summary>
+			/// They take it down
+			/// </summary>
+			TakeDown,
+
+			/// <summary>
+			/// They pull it home with what it holds
+			/// </summary>
+			Fetch
+		}
+
+		/// <summary>
 		/// The weight in a cart that slows a viking pulling it as much as it's slowed at all - its "full" load, which
 		/// the cart is loaded up to (see ShareWithCart) - and how much longer a trip takes pulling it full, as a share
 		/// </summary>
@@ -372,6 +398,35 @@ namespace VikingVillages
 				return((awaySeconds >= daySeconds) ? CartState.Missing : CartState.Away);
 			}
 			return(inside ? CartState.Home : CartState.Astray);
+		}
+
+		/// <summary>
+		/// Works out what a village's vikings do with one of its carts - the village's own is fetched home and emptied
+		/// there, while an old one is emptied wherever it stands, then taken down
+		/// </summary>
+		/// <param name="own">Whether it's the cart the village keeps, rather than an old one</param>
+		/// <param name="inside">Whether it stands in the village</param>
+		/// <param name="holds">Whether it holds anything</param>
+		/// <param name="unload">Whether what it holds is marked to be put away</param>
+		/// <param name="pulled">Whether anyone is pulling it</param>
+		/// <param name="brought">Whether a living viking is still bringing it along, even one that let go of it for a
+		/// fight</param>
+		/// <returns>What they do with it</returns>
+		internal static CartWork WorkFor(bool own, bool inside, bool holds, bool unload, bool pulled, bool brought)
+		{
+			if (pulled || (brought && !inside))
+			{
+				return(CartWork.Leave);
+			}
+			if (own && !inside)
+			{
+				return(CartWork.Fetch);
+			}
+			if (holds)
+			{
+				return(unload ? CartWork.Unload : CartWork.Leave);
+			}
+			return(own ? CartWork.Leave : CartWork.TakeDown);
 		}
 
 		/// <summary>

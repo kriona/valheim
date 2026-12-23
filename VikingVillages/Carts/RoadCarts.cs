@@ -104,6 +104,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Leaves the cart a viking takes along on the road to a village near it (see VillageCarts.Abandon) as the viking
+		/// dies, on the client that owns the viking - or the cart it was filling as its village was disbanded, before it
+		/// set out with it
+		/// </summary>
+		/// <param name="character">The creature dying</param>
+		public static void OnVikingDeath(Character character)
+		{
+			ZNetView view = ((character != null) ? character.m_nview : null);
+			if (view == null || !view.IsValid() || !view.IsOwner())
+			{
+				return;
+			}
+			ZDO viking = view.GetZDO();
+			ZDO cart = Find(viking);
+			if (cart == null && viking.GetBool(VillageFounding.LeavingKey) && character.TryGetComponent(out VillageLife life))
+			{
+				cart = life.LootCartZdo();
+			}
+			if (cart != null)
+			{
+				VillageCarts.Abandon(cart);
+			}
+		}
+
+		/// <summary>
 		/// Takes the cart a viking takes along out of the world with it, as the server takes it off the road - keeping
 		/// what the cart holds on the viking, so its cart comes back with it holding the same (see PutBack). Only a cart
 		/// carrying the link's tag is taken

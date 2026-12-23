@@ -140,10 +140,94 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds cart work for the viking, every CartCheckInterval seconds - putting away what a cart brought home from a
-		/// quest, taking down an old cart of the village's, fetching the village's cart back from outside it, or building
-		/// one when the village has none - taking down and building only with a hammer that works (see HasHammer) - each
-		/// claimed so only one viking does it
+		/// Checks whether a living viking loaded here is still bringing a cart along, home from a quest or on the road
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <returns>True when one is</returns>
+		internal static bool BroughtAlong(ZDO cart)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				ZDO zdo = ((character != null && !character.IsDead() && character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
+				if (zdo != null && (QuestCartLink.Points(zdo, cart) || RoadCarts.CartLink.Points(zdo, cart)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether the viking may go to empty or take down one of the village's carts where it stands - never past
+		/// where a city viking's profession keeps it, and out of the village only by day, while the viking may leave it
+		/// (see MayLeave), with no danger near the cart and no ward over it
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>True when it may</returns>
+		private bool MayTendCart(Vagon cart)
+		{
+			Vector3 at = cart.transform.position;
+			if (!CityReaches(at))
+			{
+				return(false);
+			}
+			if (VillageCarts.Inside(village, at))
+			{
+				return(true);
+			}
+			return(!IsNight() && !IsDusk() && (KeptToCity() || MayLeave()) && !Warded(at) && !DangerNear(at));
+		}
+
+		/// <summary>
+		/// Checks whether a cart the viking set out to empty or take down is no longer there for it to - gone, pulled away,
+		/// or no longer the village's, as once a player took it
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>True when it isn't</returns>
+		private bool CartGone(Vagon cart)
+		{
+			return(cart == null || cart.m_nview == null || !cart.m_nview.IsValid() || cart.IsAttached() || !VillageCarts.IsVillageCart(cart.m_nview.GetZDO(), village));
+		}
+
+		/// <summary>
+		/// Checks whether a cart the viking set out to empty or take down stands outside the village
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>True when it does</returns>
+		private bool CartOutside(Vagon cart)
+		{
+			return(cart != null && !VillageCarts.Inside(village, cart.transform.position));
+		}
+
+		/// <summary>
+		/// Has the viking give up on a cart outside the village for the day at dusk, or run home once it's out there with
+		/// danger near it
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>True when it leaves the cart</returns>
+		private bool LeavesCart(Vagon cart)
+		{
+			if (!CartOutside(cart))
+			{
+				return(false);
+			}
+			if (IsNight() || IsDusk())
+			{
+				return(true);
+			}
+			if (!village.Contains(transform.position) && DangerNear(transform.position))
+			{
+				Flee(FleeReason.Forage);
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds cart work for the viking, every CartCheckInterval seconds - putting away what a cart brought to the
+		/// village holds, an old one's wherever it stands, taking down an old cart of the village's, fetching the
+		/// village's cart back from outside it, or building one when the village has none - taking down and building only
+		/// with a hammer that works (see HasHammer) - each claimed so only one viking does it
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindCartWork()
@@ -157,7 +241,7 @@ namespace VikingVillages
 			foreach (Vagon full in status.Unload)
 			{
 				ZNetView view = ((full != null) ? full.m_nview : null);
-				if (view != null && view.IsValid() && !Avoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
+				if (view != null && view.IsValid() && !Avoided(view.GetZDO().m_uid) && !OpenByOther(full.m_container) && IsFree(view) && MayTendCart(full) && ClaimWork(view.GetZDO().m_uid))
 				{
 					return(new CartUnloadJob(this, full));
 				}
@@ -167,7 +251,7 @@ namespace VikingVillages
 			foreach (Vagon extra in (hammer ? status.Extras : new List<Vagon>()))
 			{
 				ZNetView view = ((extra != null) ? extra.m_nview : null);
-				if (view != null && view.IsValid() && !Warded(extra.transform.position) && !HammerAvoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
+				if (view != null && view.IsValid() && !Warded(extra.transform.position) && !HammerAvoided(view.GetZDO().m_uid) && MayTendCart(extra) && ClaimWork(view.GetZDO().m_uid))
 				{
 					return(new CartTakeDownJob(this, extra));
 				}
@@ -609,9 +693,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Putting away what a cart brought home from a quest - walking to it the way the viking walks to a chest (see
-		/// GoToChest), reaching in the way a player opens it and taking out as much as the viking can carry, which it puts
-		/// away in the chests like any loot it carries
+		/// Putting away what a cart brought to the village, or an old one wherever it stands - walking to it the way the
+		/// viking walks to a chest (see GoToChest), reaching in the way a player opens it and taking out as much as the
+		/// viking can carry, which it puts away in the chests like any loot it carries, coming back for the rest
 		/// </summary>
 		private class CartUnloadJob : Job
 		{
@@ -640,13 +724,32 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Claims the cart for the viking on every client, and notes when it heads out of the village for it
+			/// </summary>
+			public override void Begin()
+			{
+				life.ClaimObject(cart.m_nview);
+				life.UpdateOuting(Outing());
+			}
+
+			/// <summary>
+			/// Checks whether the cart stands outside the village
+			/// </summary>
+			/// <returns>True when it does</returns>
+			public override bool Outing()
+			{
+				return(life.CartOutside(cart));
+			}
+
+			/// <summary>
 			/// Walks to the cart and takes out what it can carry
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has taken what it can, or the cart is gone, pulled or out of reach</returns>
+			/// <returns>True once it has taken what it can, or the cart is gone, pulled, open, another viking's to empty or
+			/// out of reach, or for one outside the village, it's dusk or there's danger near</returns>
 			public override bool Tick(float dt)
 			{
-				if (cart == null || cart.m_nview == null || !cart.m_nview.IsValid() || cart.IsAttached())
+				if (life.CartGone(cart) || life.OpenByOther(cart.m_container) || !life.IsFree(cart.m_nview) || life.LeavesCart(cart))
 				{
 					return(true);
 				}
@@ -679,6 +782,7 @@ namespace VikingVillages
 				{
 					cart.m_nview.ClaimOwnership();
 				}
+				cart.m_container.Load();
 				Inventory store = cart.m_container.GetInventory();
 				int took = 0;
 				foreach (ItemDrop.ItemData item in new List<ItemDrop.ItemData>(store.GetAllItems()))
@@ -710,11 +814,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the cart
+			/// Lets go of the cart - leaving its claim to run out while a player has it open, since letting go of that takes
+			/// the cart over from the player's game
 			/// </summary>
 			public override void End()
 			{
 				Release(id);
+				if (!life.CartGone(cart) && !life.OpenByOther(cart.m_container))
+				{
+					life.ReleaseObject(cart.m_nview);
+				}
 			}
 		}
 
@@ -750,18 +859,40 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the cart, swings at it and takes it down
+			/// Notes when the viking heads out of the village for the cart
+			/// </summary>
+			public override void Begin()
+			{
+				life.UpdateOuting(Outing());
+			}
+
+			/// <summary>
+			/// Checks whether the cart stands outside the village
+			/// </summary>
+			/// <returns>True when it does</returns>
+			public override bool Outing()
+			{
+				return(life.CartOutside(cart));
+			}
+
+			/// <summary>
+			/// Walks to the cart, swings at it and takes it down - leaving it alone for a while when it can't get to it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's down, gone or out of reach, or it's dusk</returns>
+			/// <returns>True once it's down, gone, pulled, holds something or is out of reach, it's dusk, or there's danger
+			/// near one outside the village</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk() || cart == null || cart.m_nview == null || !cart.m_nview.IsValid())
+				if (IsNight() || IsDusk() || life.CartGone(cart) || VillageCarts.HoldsAnything(cart) || life.LeavesCart(cart))
 				{
 					return(true);
 				}
 				if (!work.Tick(dt, cart.transform.position, cart.gameObject))
 				{
+					if (life.moveFailed)
+					{
+						life.AvoidHammerWork(cart.m_nview, true);
+					}
 					return(life.moveFailed);
 				}
 				WearNTear wear = cart.GetComponent<WearNTear>();

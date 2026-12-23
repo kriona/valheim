@@ -165,6 +165,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the ZDO of the cart the viking is filling with what a disbanded village's chests hold, until it's done and
+		/// takes it along (see FinishDisbandLoot)
+		/// </summary>
+		/// <returns>The cart's ZDO, or null when it's filling none</returns>
+		internal ZDO LootCartZdo()
+		{
+			return((!disbandLootDone && lootCart != null && lootCart.m_nview != null && lootCart.m_nview.IsValid()) ? lootCart.m_nview.GetZDO() : null);
+		}
+
+		/// <summary>
 		/// Looks after the viking's cart on the road before it goes on - putting its kept cart back behind it as it comes
 		/// back into the world, leaving behind a cart it's lost track of, and when its cart was destroyed, picking up what
 		/// spilled from it, most useful first, and building it back from nothing, putting what it picked up back in
@@ -191,6 +201,7 @@ namespace VikingVillages
 				{
 					Plugin.Log.LogInfo(LogName() + " lost track of its cart, " + Utils.DistanceXZ(cart.GetPosition(), transform.position).ToString("F0") + "m behind it, and goes on without it");
 					RoadCarts.Forget(zdo);
+					VillageCarts.Abandon(cart);
 				}
 				return(false);
 			}

@@ -155,6 +155,73 @@ namespace VikingVillages.Tests
 			Assert.Equal(CartRules.CartState.Astray, CartRules.Decide(true, false, true, true, false, true, false, 0, Day));
 		}
 
+		/// <summary>
+		/// Checks that the village's own cart is fetched home with whatever it holds, and emptied only there
+		/// </summary>
+		/// <param name="inside">Whether it stands in the village</param>
+		/// <param name="holds">Whether it holds anything</param>
+		/// <param name="unload">Whether what it holds is marked to be put away</param>
+		/// <param name="expected">What the vikings do with it, as a CartWork</param>
+		[Theory]
+		[InlineData(false, true, true, CartRules.CartWork.Fetch)]
+		[InlineData(false, false, false, CartRules.CartWork.Fetch)]
+		[InlineData(true, true, true, CartRules.CartWork.Unload)]
+		[InlineData(true, false, false, CartRules.CartWork.Leave)]
+		public void TheVillagesOwnCartIsFetchedHomeAndEmptiedThere(bool inside, bool holds, bool unload, object expected)
+		{
+			Assert.Equal(expected, CartRules.WorkFor(true, inside, holds, unload, false, false));
+		}
+
+		/// <summary>
+		/// Checks that an old cart is emptied wherever it stands, then taken down there
+		/// </summary>
+		/// <param name="inside">Whether it stands in the village</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void AnOldCartIsEmptiedThenTakenDownWhereItStands(bool inside)
+		{
+			Assert.Equal(CartRules.CartWork.Unload, CartRules.WorkFor(false, inside, true, true, false, false));
+			Assert.Equal(CartRules.CartWork.TakeDown, CartRules.WorkFor(false, inside, false, false, false, false));
+			Assert.Equal(CartRules.CartWork.TakeDown, CartRules.WorkFor(false, inside, false, true, false, false));
+		}
+
+		/// <summary>
+		/// Checks that an old cart holding something not marked to be put away is neither emptied nor taken down
+		/// </summary>
+		[Fact]
+		public void AnOldCartWithALoadThatIsntTheVillagesIsLeft()
+		{
+			Assert.Equal(CartRules.CartWork.Leave, CartRules.WorkFor(false, false, true, false, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a cart someone is pulling is left to them, whosever and wherever it is
+		/// </summary>
+		/// <param name="own">Whether it's the village's own</param>
+		/// <param name="inside">Whether it stands in the village</param>
+		[Theory]
+		[InlineData(true, true)]
+		[InlineData(true, false)]
+		[InlineData(false, true)]
+		[InlineData(false, false)]
+		public void ACartBeingPulledIsLeft(bool own, bool inside)
+		{
+			Assert.Equal(CartRules.CartWork.Leave, CartRules.WorkFor(own, inside, true, true, true, false));
+			Assert.Equal(CartRules.CartWork.Leave, CartRules.WorkFor(own, inside, false, false, true, false));
+		}
+
+		/// <summary>
+		/// Checks that a cart a living viking let go of on its way home is left to it until it stands in the village
+		/// </summary>
+		[Fact]
+		public void ACartALivingVikingBringsIsLeftUntilItsHome()
+		{
+			Assert.Equal(CartRules.CartWork.Leave, CartRules.WorkFor(false, false, true, true, false, true));
+			Assert.Equal(CartRules.CartWork.Leave, CartRules.WorkFor(false, false, false, false, false, true));
+			Assert.Equal(CartRules.CartWork.Unload, CartRules.WorkFor(false, true, true, true, false, true));
+		}
+
 		[Fact]
 		public void TheBackOfTheHouseComesFirstThenItsSides()
 		{

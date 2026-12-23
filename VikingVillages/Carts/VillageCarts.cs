@@ -14,10 +14,10 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Each cart notes its village's farm, and the village links to its own cart (see ZdoLink), so a cart of the
-	/// village's that isn't the one it links to - an old one that turned up again after the village built another - is
-	/// taken down. The link finds the cart again after the world loads, when the game gives every ZDO a new ID. A cart
-	/// this client doesn't know, where it was last seen is loaded, was destroyed; one where it isn't loaded is only out
-	/// of reach
+	/// village's that isn't the one it links to - an old one that turned up again after the village built another, or
+	/// one whose viking died on the road nearby (see AdoptAbandoned) - is emptied and taken down. The link finds the
+	/// cart again after the world loads, when the game gives every ZDO a new ID. A cart this client doesn't know, where
+	/// it was last seen is loaded, was destroyed; one where it isn't loaded is only out of reach
 	/// </remarks>
 	internal static class VillageCarts
 	{
@@ -40,8 +40,8 @@ namespace VikingVillages
 		internal static readonly int PlacedKey = "kriona.VikingVillages.villageCartPlaced".GetStableHashCode();
 
 		/// <summary>
-		/// On a cart, the farm of the village it belongs to, and whether it came home from a quest with what it holds
-		/// still to be put away
+		/// On a cart, the farm of the village it belongs to, and whether it came to its village with what it holds still
+		/// to be put away
 		/// </summary>
 		internal static readonly int VillageKey = "kriona.VikingVillages.cartVillage".GetStableHashCode();
 		internal static readonly int UnloadKey = "kriona.VikingVillages.cartUnload".GetStableHashCode();
@@ -52,6 +52,12 @@ namespace VikingVillages
 		/// makes it theirs (see Claim)
 		/// </summary>
 		private static readonly int VikingKey = "kriona.VikingVillages.vikingCart".GetStableHashCode();
+
+		/// <summary>
+		/// On a cart a viking took along on the road, that the viking has died or gone on without it, so a village near it
+		/// takes it on (see AdoptAbandoned)
+		/// </summary>
+		private static readonly int AbandonedKey = "kriona.VikingVillages.cartAbandoned".GetStableHashCode();
 
 		/// <summary>
 		/// On a farm's generator, until when in ZNet time ticks its village's cart is out on a quest, or 0 while it isn't -
@@ -83,13 +89,9 @@ namespace VikingVillages
 		private const float Lift = 0.1f;
 
 		/// <summary>
-		/// How far outside the village an old cart of its own is still taken down, in meters
-		/// </summary>
-		private const float ExtraReach = 40f;
-
-		/// <summary>
-		/// What a village's cart is up to - its state, the cart when it's loaded, the village's old carts loaded near it
-		/// to take down, and its carts standing in it that came home from a quest with things still in them to put away
+		/// What a village's cart is up to - its state, the cart when it's loaded, the village's empty old carts loaded here
+		/// to take down, and its carts with things still in them to put away - its own standing in the village, or old
+		/// ones wherever they're loaded (see CartRules.WorkFor)
 		/// </summary>
 		internal class Status
 		{
@@ -163,6 +165,7 @@ namespace VikingVillages
 				return;
 			}
 			nextCheck = Time.time + CheckInterval;
+			AdoptAbandoned();
 			HashSet<ZDOID> seen = new HashSet<ZDOID>();
 			foreach (Village village in Village.Loaded())
 			{
@@ -267,8 +270,69 @@ namespace VikingVillages
 			zdo.Set(VikingKey, false);
 			zdo.Set(VillageKey, Vector3.zero);
 			zdo.Set(UnloadKey, false);
+			zdo.Set(AbandonedKey, false);
 			VikingVehicles.SetCreator(cart.GetComponent<Piece>(), player);
 			Plugin.Log.LogInfo("Cart: " + player.GetPlayerName() + " took a Vikings' cart at " + Coords.Of(cart.transform.position));
+		}
+
+		/// <summary>
+		/// Marks a vikings' cart as left behind by the viking that took it along on the road, no village's until one near
+		/// it takes it on (see AdoptAbandoned), whether or not the cart is loaded - never one a player took
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		public static void Abandon(ZDO cart)
+		{
+			if (!cart.GetBool(VikingKey))
+			{
+				return;
+			}
+			if (!cart.IsOwner())
+			{
+				cart.SetOwner(ZDOMan.GetSessionID());
+			}
+			cart.Set(VillageKey, Vector3.zero);
+			cart.Set(AbandonedKey, true);
+			Plugin.Log.LogInfo("Cart: a cart was left behind on the road at " + Coords.Of(cart.GetPosition()));
+		}
+
+		/// <summary>
+		/// Has each cart left behind on the road (see Abandon) taken on by the village it stands in or near (see
+		/// Village.Find), on the client that owns the village - but not one in a ward, or by a city, one out of reach of
+		/// the Farm Guards who look after its carts
+		/// </summary>
+		private static void AdoptAbandoned()
+		{
+			foreach (Vagon cart in new List<Vagon>(Vagon.m_instances))
+			{
+				if (!IsVikingCart(cart) || !cart.m_nview.GetZDO().GetBool(AbandonedKey) || cart.IsAttached())
+				{
+					continue;
+				}
+				Vector3 at = cart.transform.position;
+				Village village = Village.Find(at);
+				if (village == null || !village.IsOwner() || VillageLife.Warded(at) || !CityRange.Allows(village, CityProfessions.Profession.FarmGuard, at))
+				{
+					continue;
+				}
+				if (!cart.m_nview.IsOwner())
+				{
+					cart.m_nview.ClaimOwnership();
+				}
+				cart.m_container.Load();
+				Adopt(village, cart);
+				Plugin.Log.LogInfo("Cart: the village at " + Coords.Of(village.Farm) + " took on a cart left behind on the road at " + Coords.Of(at));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a point is in a village, or in one of its houses
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool Inside(Village village, Vector3 point)
+		{
+			return(village.Contains(point) || village.InHouse(point, 0.5f));
 		}
 
 		/// <summary>
@@ -317,34 +381,35 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (zdo.GetBool(UnloadKey))
-				{
-					Vector3 at = cart.transform.position;
-					if (!HoldsAnything(cart))
-					{
-						zdo.Set(UnloadKey, false);
-					}
-					else if ((village.Contains(at) || village.InHouse(at, 0.5f)) && !cart.IsAttached())
-					{
-						status.Unload.Add(cart);
-					}
-				}
-				if (recorded && zdo.m_uid == id)
-				{
-					status.Cart = cart;
-					continue;
-				}
 				if (!recorded && allowed && owner)
 				{
 					Record(village, zdo);
 					id = zdo.m_uid;
 					noted = zdo;
 					recorded = true;
-					status.Cart = cart;
-					continue;
 				}
-				// One being pulled, or with things in it still to put away, waits to be taken down
-				if (village.DistanceOutside(cart.transform.position) <= ExtraReach && !cart.IsAttached() && !HoldsAnything(cart))
+				if (recorded && zdo.m_uid == id)
+				{
+					status.Cart = cart;
+				}
+				// A cart just loaded reads empty until its container has read what it holds
+				cart.m_container.Load();
+				bool holds = HoldsAnything(cart);
+				bool unload = zdo.GetBool(UnloadKey);
+				if (unload && !holds)
+				{
+					zdo.Set(UnloadKey, false);
+				}
+				// Until the village's owner has noted one as its own, any of its carts may be the one
+				bool own = (status.Cart == cart || (!recorded && allowed));
+				bool atHome = Inside(village, cart.transform.position);
+				bool brought = (!own && !atHome && VillageLife.BroughtAlong(zdo));
+				CartRules.CartWork work = CartRules.WorkFor(own, atHome, holds, unload, cart.IsAttached(), brought);
+				if (work == CartRules.CartWork.Unload)
+				{
+					status.Unload.Add(cart);
+				}
+				else if (work == CartRules.CartWork.TakeDown)
 				{
 					status.Extras.Add(cart);
 				}
@@ -572,6 +637,7 @@ namespace VikingVillages
 			ZDO zdo = cart.m_nview.GetZDO();
 			zdo.Set(VillageKey, village.Farm);
 			zdo.Set(UnloadKey, HoldsAnything(cart));
+			zdo.Set(AbandonedKey, false);
 			if (!CartLink.IsSet(village.Zdo) && village.Zdo.GetLong(OnQuestUntilKey, 0L) == 0L && Allowed(village))
 			{
 				Record(village, zdo);
@@ -932,7 +998,8 @@ namespace VikingVillages
 			}
 			string where = ((status.Cart != null) ? " at " + Coords.Of(status.Cart.transform.position) : "");
 			string extras = ((status.Extras.Count > 0) ? ", " + status.Extras.Count + " old to take down" : "");
-			return("Cart: " + status.State.ToString().ToLowerInvariant() + where + extras + "\n");
+			string unload = ((status.Unload.Count > 0) ? ", " + status.Unload.Count + " to empty" : "");
+			return("Cart: " + status.State.ToString().ToLowerInvariant() + where + extras + unload + "\n");
 		}
 	}
 }

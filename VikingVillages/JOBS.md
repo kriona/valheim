@@ -88,7 +88,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench, forge, black forge or galdr table | Yes - their clothes and knife |
 | [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
-| [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
+| [Look after the cart](#look-after-the-cart) | Day 19 | Unload, fetch back or build the village's cart, and empty and take down old ones | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
 | [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
@@ -849,12 +849,14 @@ The village took up a new fire, and one of the sitting logs it built by the old 
 
 Every village from the Black Forest on keeps a cart, which you can open but not pull while a Viking is within 100 meters, but not in the Ashlands (see [The Cart](LOGIC.md#the-cart) and [Taking the Vikings' Carts and Boats](LOGIC.md#taking-the-vikings-carts-and-boats) in LOGIC.md). One Viking at a time, each looking every 10 seconds:
 
-1. Takes what a cart brought home from a quest out of it, as much as they can carry, reaching in the way you open one, as they do a chest (see [Chests](#chests)), and puts it away in the chests like any loot. With no room to carry anything, they leave the cart alone for a while
-2. Takes down an old cart of the village's that turned up again after it built another, once it's empty and within 40 meters of the village's edge - one swing, dropping nothing. One left outside the village with a quest's loot still in it stays until you take the loot out
+1. Takes what a cart brought to the village out of it, as much as they can carry, reaching in the way you open one, as they do a chest (see [Chests](#chests)), and puts it away in the chests like any loot, then comes back for the rest. An old cart is emptied wherever it stands. With no room to carry anything, they leave the cart alone for a while, and they leave one you have open
+2. Takes down an old cart once it's empty - one swing, dropping nothing. Old carts are those that turned up again after the village built another, and those [left behind on the road](LOGIC.md#taking-the-vikings-carts-and-boats) near it
 3. Fetches the village's cart back when it stands outside the village - walking to its handle, hooking it up the way you do and pulling it home to a spot beside a house, nearest where it stood, or else on the nearest open ground in the village when no house has room (see [The Cart](LOGIC.md#the-cart)). When it snags on something, its handle left more than 1.6 meters behind, or comes loose, for 3 seconds, it's set down on their way behind them and hooked up again
 4. Builds a cart when the village has none - from nothing, like their boats, putting it up with one swing beside a house, or else on open ground in the village when no house has room
 
-Building, fetching and taking one down end at dusk, and a fight unhooks the cart where it stands. A Viking who came home from a quest pulling the cart brings it into the village before anything else, even at night, as part of [putting away what a quest brought home](#put-away-what-a-quest-brought-home).
+They go out to an old cart only while another Viking is home, in a village of more than 2, with no enemy within 50 meters of it but a lone greyling, and never to one in a ward. A city's Farm Guards go no farther than its farms.
+
+Building, fetching, taking one down and emptying one outside the village end at dusk, and a fight unhooks the cart where it stands. A Viking who came home from a quest pulling the cart brings it into the village before anything else, even at night, as part of [putting away what a quest brought home](#put-away-what-a-quest-brought-home).
 
 ### Build More Chests
 
