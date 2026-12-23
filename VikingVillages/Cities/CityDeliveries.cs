@@ -250,8 +250,7 @@ namespace VikingVillages
 			{
 				return(Mathf.CeilToInt(Days * MeadPerDay * (pcs + npcs)));
 			}
-			int eaters = (CityFood.InDiet(item, false) ? pcs : 0) + (CityFood.InDiet(item, true) ? npcs : 0);
-			return(Mathf.CeilToInt(Days * eaters * CityFood.MealsPerDay(dayLength, new[] { burnTime })));
+			return(CityFood.Eaten(item, Days, pcs, npcs, dayLength, burnTime));
 		}
 
 		/// <summary>

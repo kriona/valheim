@@ -253,7 +253,10 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 **Prepare for Harvest Festival**
 
 - A new city waits 6 days for its first, counted from the first day its events are rolled
-- It's only rolled when the city has the food for every Viking to skip a day's chores - anything above very low, which leaves it 2 days of meals (see [The People](LOGIC.md#the-people)) - and the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food, and the finale's 2 more and a 50-coin thunderstone. It's never rolled while another celebration is on or waiting
+- It only starts when the city has the food for every Viking to skip a day's chores: 2 days of each food they eat, for all 68 of them. That's about 340 onion soup, 280 cooked lox meat, 190 lox meat pies, 50 bread and 80 cloudberries. Raw lox meat, dough and the like don't count, since nobody cooks that day
+- It also takes the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food (see [The People](LOGIC.md#the-people)), and the finale's 2 more and a 50-coin thunderstone
+- Wood and resin aren't checked, since the city's fires and lights burn only about 6 wood and 13 resin a day
+- It never starts while another celebration is on or waiting
 - The show ends with a finale of 2 fireworks in the city's color and a thunderstone or a surtling core, which a fire sets off as a firework too - a surtling core from the city's own chests half the time when they hold one, and otherwise a thunderstone, picked as the city starts preparing
 - The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, the finale's 2 in the city's color and half the rest, and for a thunderstone finale the shop has none for, on to Haldor's for one, staying half their time at each (see [Traders](QUESTS.md#traders) in QUESTS.md)
 - While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them - besides the trip for fireworks. A quest planned before then waits until the festival is over

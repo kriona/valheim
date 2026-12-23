@@ -20,6 +20,38 @@ namespace VikingVillages
 		internal const float EndHour = 22f;
 
 		/// <summary>
+		/// How many days of each of its foods a city holds before it prepares for a festival - the day's, and the next's,
+		/// which nobody makes on the festival's day
+		/// </summary>
+		internal const int FoodDays = 2;
+
+		/// <summary>
+		/// Checks whether a city holds FoodDays of each food its vikings eat, by its ledger - what's in its chests,
+		/// delivered, carried and lying about, of the food as it's eaten and not what it's made from, since nobody cooks
+		/// on the festival's day. The Dvergr foods and backup food aren't needed, as the city makes none
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <param name="pcs">How many of its vikings eat the PC vikings' diet (see CityFood.CountDiets)</param>
+		/// <param name="npcs">How many of them eat the NPC vikings' diet</param>
+		/// <param name="dayLength">How long a day lasts, in seconds</param>
+		/// <param name="burnTime">Gives how long a food lasts, in seconds (see CityFood.BurnTime)</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasFood(CityLedger ledger, int pcs, int npcs, float dayLength, System.Func<string, float> burnTime)
+		{
+			foreach (string[] diet in new[] { CityFood.PCDiet, CityFood.NPCDiet })
+			{
+				foreach (string food in diet)
+				{
+					if (ledger.Total(food) < CityFood.Eaten(food, FoodDays, pcs, npcs, dayLength, burnTime(food)))
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// The hour the Farmers and the Adventurers helping them leave the fields for the day, and how many Adventurers
 		/// help each Farmer
 		/// </summary>

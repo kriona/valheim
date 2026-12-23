@@ -287,6 +287,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of a food some vikings eat in a number of days - those whose diet has it (see InDiet), each
+		/// eating it again once it's 60% worn off (see MealsPerDay)
+		/// </summary>
+		/// <param name="food">The food's prefab</param>
+		/// <param name="days">How many days</param>
+		/// <param name="pcs">How many of them eat the PC vikings' diet (see OnNPCDiet)</param>
+		/// <param name="npcs">How many of them eat the NPC vikings' diet</param>
+		/// <param name="dayLength">How long a day lasts, in seconds</param>
+		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <returns>How many, rounded up</returns>
+		internal static int Eaten(string food, float days, int pcs, int npcs, float dayLength, float burnTime)
+		{
+			int eaters = (InDiet(food, false) ? pcs : 0) + (InDiet(food, true) ? npcs : 0);
+			return(Mathf.CeilToInt(days * eaters * MealsPerDay(dayLength, new[] { burnTime })));
+		}
+
+		/// <summary>
+		/// Counts how many of a city's vikings eat the PC and the NPC vikings' diet (see OnNPCDiet) with every place in
+		/// it filled, so those out on quests and the dead soon to be replaced count too
+		/// </summary>
+		/// <param name="npcJarl">Whether its Jarl is an NPC viking</param>
+		/// <param name="pcs">Given how many eat the PC vikings' diet</param>
+		/// <param name="npcs">Given how many eat the NPC vikings' diet</param>
+		internal static void CountDiets(bool npcJarl, out int pcs, out int npcs)
+		{
+			npcs = (OnNPCDiet(npcJarl, CityProfessions.Profession.Jarl) ? 1 : 0);
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				npcs += (OnNPCDiet(slot.NPC, slot.Profession) ? slot.Count : 0);
+			}
+			pcs = CityBuilder.Population - npcs;
+		}
+
+		/// <summary>
 		/// Works out a city's food level from the days of meals its chests hold - very low below VeryLowDays, and kept
 		/// very low until it's back to LowDays, then low below LowDays
 		/// </summary>

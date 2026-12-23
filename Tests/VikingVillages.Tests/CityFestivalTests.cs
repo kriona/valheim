@@ -9,6 +9,31 @@ namespace VikingVillages.Tests
 	public class CityFestivalTests
 	{
 		/// <summary>
+		/// Checks that a festival takes 2 days of each food for those who eat it, wherever in the city it is, and that
+		/// neither plenty of another food nor what it's made from makes up for one that's short
+		/// </summary>
+		[Fact]
+		public void TakesTwoDaysOfEachFood()
+		{
+			// Each food eaten every 600 seconds of a 1800-second day, 3 a day each - 4 vikings on the PC diet and 2 on the
+			// NPC diet
+			CityLedger ledger = new CityLedger();
+			ledger.Stored["OnionSoup"] = 30;
+			ledger.Delivered["OnionSoup"] = 6;
+			ledger.Stored["CookedLoxMeat"] = 20;
+			ledger.Carried["CookedLoxMeat"] = 4;
+			ledger.Stored["LoxPie"] = 24;
+			ledger.Stored["Bread"] = 12;
+			ledger.Stored["Cloudberry"] = 12;
+			Assert.True(CityFestival.HasFood(ledger, 4, 2, 1800f, (string food) => 1000f));
+			ledger.Stored["LoxPie"] = 23;
+			ledger.Stored["Bread"] = 500;
+			ledger.Stored["LoxMeat"] = 500;
+			Assert.False(CityFestival.HasFood(ledger, 4, 2, 1800f, (string food) => 1000f));
+			Assert.True(CityFestival.HasFood(ledger, 0, 2, 1800f, (string food) => 1000f));
+		}
+
+		/// <summary>
 		/// Checks that nobody does their chores that day but the Watch and the Tavernkeepers
 		/// </summary>
 		[Fact]

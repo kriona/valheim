@@ -234,17 +234,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city can prepare for a Harvest Festival - it has waited NewCityDays since it was new, no
-		/// celebration is on or waiting, it has the food for its vikings to skip a day's chores (anything above very
-		/// low, which is 2 days of meals), and the coins for its show
+		/// celebration is on or waiting, it has the food for its vikings to skip a day's chores, and the coins for its show
 		/// </summary>
 		/// <param name="stage">The stage noted on the city</param>
 		/// <param name="settled">Whether it has waited NewCityDays (see Settled)</param>
-		/// <param name="food">Its food level</param>
+		/// <param name="hasFood">Whether it has the food (see CityFestival.HasFood)</param>
+		/// <param name="lowOnFood">Whether it's low on food, so its show is smaller (see ShowSize)</param>
 		/// <param name="coins">The coins in its chests</param>
 		/// <returns>True when it can</returns>
-		internal static bool CanPrepareHarvest(Stage stage, bool settled, CityFood.Level food, int coins)
+		internal static bool CanPrepareHarvest(Stage stage, bool settled, bool hasFood, bool lowOnFood, int coins)
 		{
-			return(stage == Stage.None && settled && food != CityFood.Level.VeryLow && coins >= MostCost(ShowSize(food == CityFood.Level.Low)));
+			return(stage == Stage.None && settled && hasFood && coins >= MostCost(ShowSize(lowOnFood)));
 		}
 
 		/// <summary>
@@ -543,8 +543,20 @@ namespace VikingVillages
 			long today = EnvMan.instance.GetDay();
 			Step noted = Noted(village);
 			bool settled = Settled(village.Zdo.GetLong(FirstDayKey, -1L), today);
-			CityFood.Level food = CityFood.Of(village);
-			return(CanPrepareHarvest(noted.Stage, settled, food, CoinsOf(village)));
+			CityLedger ledger = CityLedger.Of(village);
+			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int pcs, out int npcs);
+			bool hasFood = (ledger != null && CityFestival.HasFood(ledger, pcs, npcs, EnvMan.instance.m_dayLengthSec, CityFood.BurnTime));
+			return(CanPrepareHarvest(noted.Stage, settled, hasFood, LowOnFood(village), CoinsOf(village)));
+		}
+
+		/// <summary>
+		/// Checks whether a city is low on food, or very low, for the size of its Harvest Festival's show (see ShowSize)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when it is</returns>
+		private static bool LowOnFood(Village village)
+		{
+			return(CityFood.Of(village) != CityFood.Level.Enough);
 		}
 
 		/// <summary>
@@ -555,8 +567,7 @@ namespace VikingVillages
 		/// <returns>True, as it always starts</returns>
 		internal static bool PrepareHarvest(Village village)
 		{
-			bool low = (CityFood.Of(village) != CityFood.Level.Enough);
-			SetShow(village, ShowSize(low));
+			SetShow(village, ShowSize(LowOnFood(village)));
 			Set(village, new Step(Stage.PrepareHarvest, EnvMan.instance.GetDay()));
 			return(true);
 		}

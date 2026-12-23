@@ -63,8 +63,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city prepares for a Harvest Festival only once it has waited 6 days, with no celebration on, food
-		/// above very low and the coins for its show - 10 fireworks and a finale of 2 more and a thunderstone, or 5 and the
+		/// Checks that a city prepares for a Harvest Festival only once it has waited 6 days, with no celebration on, the
+		/// food for it and the coins for its show - 10 fireworks and a finale of 2 more and a thunderstone, or 5 and the
 		/// finale when it's low on food
 		/// </summary>
 		[Fact]
@@ -73,13 +73,13 @@ namespace VikingVillages.Tests
 			Assert.False(CityCelebration.Settled(-1, 30));
 			Assert.False(CityCelebration.Settled(10, 15));
 			Assert.True(CityCelebration.Settled(10, 16));
-			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 770));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 769));
-			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 470));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 469));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.VeryLow, 1000));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, false, CityFood.Level.Enough, 1000));
-			Assert.False(CityCelebration.CanPrepareHarvest(Stage.CleanUp, true, CityFood.Level.Enough, 1000));
+			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, true, false, 770));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, true, false, 769));
+			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, true, true, 470));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, true, true, 469));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, false, true, 1000));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, false, true, false, 1000));
+			Assert.False(CityCelebration.CanPrepareHarvest(Stage.CleanUp, true, true, false, 1000));
 		}
 
 		/// <summary>

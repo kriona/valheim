@@ -58,6 +58,7 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | Check | What it counts | Against | Decides |
 | --- | --- | --- | --- |
 | The food level (`CityFood.Of`, counted by `CityFood.CountFood`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | The Merchant's food buying, NPCs leaving onion soup to PCs, Adventurers farming |
+| A Harvest Festival's food (`CityFestival.HasFood`) | Each food of the two diets on its own, in the city's chests, carried and lying in it, from the ledger | 2 days of that food for all 68 Vikings (`CityFood.CountDiets`) | Whether the city can prepare for a Harvest Festival |
 | A cook's source chest room (`SourceRoom`, `Life\VillageLifeCity.cs:498-523`) | Room in that one chest | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, the city's from `CountReserve`, `Life\Jobs\VillageLifeFarmJob.cs:298, 471, 523`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:2's room, about 1,200 | Slaughter |

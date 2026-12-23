@@ -64,6 +64,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a full city's vikings are counted by the diet they eat - its 4 Farmers with the PC vikings, and an
+		/// NPC Jarl with the other NPC vikings
+		/// </summary>
+		[Fact]
+		public void CountsAFullCitysDiets()
+		{
+			CityFood.CountDiets(false, out int pcs, out int npcs);
+			Assert.Equal(CityBuilder.NPCs - 4, npcs);
+			Assert.Equal(CityBuilder.Population, pcs + npcs);
+			CityFood.CountDiets(true, out int pcsBesideJarl, out int npcsWithJarl);
+			Assert.Equal(npcs + 1, npcsWithJarl);
+			Assert.Equal(pcs - 1, pcsBesideJarl);
+		}
+
+		/// <summary>
 		/// Checks that while the city is low on food, those on the PC vikings' diet eat its backup food - any food no
 		/// chest keeps by name - and those on the NPC vikings' diet never do
 		/// </summary>

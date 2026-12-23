@@ -90,6 +90,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a new city starts with the food a Harvest Festival takes, 2 days of each food its vikings eat, by
+		/// a PC or an NPC Jarl - and that short of any one of them it doesn't have it
+		/// </summary>
+		/// <param name="npcJarl">Whether the Jarl is an NPC viking</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void StartsWithAFestivalsFood(bool npcJarl)
+		{
+			const float CloudberryBurn = 900f;
+			const int CloudberryStack = 50;
+			CityLedger ledger = new CityLedger();
+			foreach (KeyValuePair<string, CityStock.Entry[][]> building in CityStock.Buildings)
+			{
+				int copies = ((building.Key == CityDesigns.TavernName) ? CityDesigns.Taverns : 1);
+				foreach (CityStock.Entry[] chest in building.Value)
+				{
+					foreach (CityStock.Entry entry in chest)
+					{
+						if (CityFood.DietFood(entry.Item))
+						{
+							int count = ((entry.Item == CityFood.Cloudberry) ? CityStock.CountOf(entry, CloudberryStack, DayLength, CloudberryBurn) : Meals(entry));
+							CityLedger.Add(ledger.Stored, entry.Item, copies * count);
+						}
+					}
+				}
+			}
+			CityFood.CountDiets(npcJarl, out int pcs, out int npcs);
+			System.Func<string, float> burnTime = (string food) => ((food == CityFood.Cloudberry) ? CloudberryBurn : BurnTimes[food]);
+			Assert.True(CityFestival.HasFood(ledger, pcs, npcs, DayLength, burnTime));
+			foreach (string food in new List<string>(ledger.Stored.Keys))
+			{
+				int held = ledger.Stored[food];
+				ledger.Stored[food] = CityFood.Eaten(food, CityFestival.FoodDays, pcs, npcs, DayLength, burnTime(food)) - 1;
+				Assert.False(CityFestival.HasFood(ledger, pcs, npcs, DayLength, burnTime), "a festival is held short of " + food);
+				ledger.Stored[food] = held;
+			}
+		}
+
+		/// <summary>
 		/// Checks that no chest starts with more of a delivered food or mead than it keeps, so each of them has room
 		/// </summary>
 		[Fact]

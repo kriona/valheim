@@ -821,7 +821,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 - ✅A new city starts with a 6-day cooldown on it. 10% chance a day, 6 day cooldown
-- ✅Only when the city has the food and resources for every Viking to skip their chores for a day - if it eats 25 lox meat and 50 bread a day, it needs 50 lox meat and 100 bread in store, to make up for the day's food that won't be made tomorrow
+- ✅Only when the city has the food for every Viking to skip their chores for a day - if it eats 25 cooked lox meat and 50 bread a day, it needs 50 cooked lox meat and 100 bread in store, to make up for the day's food that won't be made tomorrow. Nothing else would run out in a day
 - ✅Only when the city has the coins for fireworks - 10, or 5 when it's low on food, and a finale of 2 more in the city's color and a thunderstone or surtling core - a surtling core of the city's own half the time when it has one, and otherwise a thunderstone
 - ✅Not while a wedding event or Clean Up Celebration is on
 - ✅2 or more Vikings dying calls it off, and Clean Up Celebration comes the next day
