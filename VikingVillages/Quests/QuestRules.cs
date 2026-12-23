@@ -479,7 +479,7 @@ namespace VikingVillages
 		/// <param name="village">How many vikings the village has, all told</param>
 		/// <param name="everyExtra">Whether every viking fit to go can go along on a quest that takes extra vikings</param>
 		/// <param name="staffed">The most it needs, for a city with fewer of the professions that go on it than the
-		/// quest's own number (see CityQuests.Staffed)</param>
+		/// quest's own number (see CityQuests.Staffed), or for its forages (see CityQuests.ForageParty)</param>
 		/// <returns>How many go, or 0 when the village can't spare enough</returns>
 		public static int GroupSize(QuestRule rule, int biome, int tools, int available, int village, bool everyExtra = false, int staffed = int.MaxValue)
 		{

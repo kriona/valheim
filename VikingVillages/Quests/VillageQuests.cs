@@ -1994,7 +1994,8 @@ namespace VikingVillages
 		/// kills creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
 		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
-		/// can spare (see QuestRules.GroupSize), and on a trip for pockets, every viking it buys them for (see
+		/// can spare (see QuestRules.GroupSize), as few as one on a city's forage to the Meadows (see
+		/// CityQuests.ForageParty), and on a trip for pockets, every viking it buys them for (see
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
@@ -2178,7 +2179,17 @@ namespace VikingVillages
 				why = "none of the " + fit.Count + " vikings fit to go carries " + ((source.Tool == ToolKind.Axe) ? "an axe" : "a pickaxe") + " good enough for it, and no chest holds one";
 				return(null);
 			}
-			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, village.IsCity(), (village.IsCity() ? CityQuests.Staffed(kind) : int.MaxValue));
+			bool cityForage = (village.IsCity() && kind == QuestKind.Forage);
+			int needed = (village.IsCity() ? CityQuests.Staffed(kind) : int.MaxValue);
+			if (cityForage)
+			{
+				// One Forager can go to the Meadows alone, so a trip there and one for cloudberries can be out together
+				List<string> wanted = CityNeeds.Forage(CityLedger.Of(village)).ConvertAll((KeyValuePair<string, int> plant) => plant.Key);
+				List<string> gone = others.FindAll((QuestRecord other) => other.Kind == QuestKind.Forage).ConvertAll((QuestRecord other) => other.Item);
+				int spare = Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome);
+				needed = Mathf.Min(needed, CityQuests.ForageParty(questBiome, rule.VikingsFor(biome), spare, CityQuests.CloudberriesWait((item ?? ""), wanted, gone)));
+			}
+			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, village.IsCity(), needed);
 			if (size <= 0)
 			{
 				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";
@@ -2200,7 +2211,6 @@ namespace VikingVillages
 			record.Item = (item ?? "");
 			record.Amount = amount;
 			// A city's PC Forager goes for cloudberries first and its NPC Foragers for the other plants
-			bool cityForage = (village.IsCity() && kind == QuestKind.Forage);
 			if (cityForage)
 			{
 				fit = CityQuests.ForageOrder(fit, record.Item, (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()), (Humanoid viking) => VikingCore.IsNPCViking(viking));

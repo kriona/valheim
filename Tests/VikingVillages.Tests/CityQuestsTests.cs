@@ -287,6 +287,64 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how many go on a Plains city's forage by who's fit to go - one alone or two to the Meadows, with two left
+		/// home for a cloudberry trip that has yet to go where there are more, and always two to the Plains and the biomes
+		/// between - and that two always stay home
+		/// </summary>
+		/// <param name="biome">The biome it forages in</param>
+		/// <param name="available">How many are fit to go</param>
+		/// <param name="village">How many Vikings are home</param>
+		/// <param name="cloudberriesWait">Whether the cloudberry trip has yet to go</param>
+		/// <param name="expected">How many go</param>
+		[Theory]
+		[InlineData(ResourceBook.Meadows, 1, 60, false, 1)]
+		[InlineData(ResourceBook.Meadows, 2, 60, false, 2)]
+		[InlineData(ResourceBook.Meadows, 4, 60, false, 2)]
+		[InlineData(ResourceBook.Meadows, 0, 60, false, 0)]
+		[InlineData(ResourceBook.Meadows, 1, 60, true, 1)]
+		[InlineData(ResourceBook.Meadows, 2, 60, true, 1)]
+		[InlineData(ResourceBook.Meadows, 3, 60, true, 1)]
+		[InlineData(ResourceBook.Meadows, 4, 60, true, 2)]
+		[InlineData(ResourceBook.Meadows, 3, 3, false, 1)]
+		[InlineData(ResourceBook.Meadows, 3, 2, false, 0)]
+		[InlineData(ResourceBook.BlackForest, 1, 60, false, 0)]
+		[InlineData(ResourceBook.Plains, 1, 60, false, 0)]
+		[InlineData(ResourceBook.Plains, 2, 60, false, 2)]
+		[InlineData(ResourceBook.Plains, 3, 60, false, 2)]
+		public void OneForagerCanGoToTheMeadows(int biome, int available, int village, bool cloudberriesWait, int expected)
+		{
+			QuestRule forage = new QuestRule { Kind = QuestKind.Forage, Vikings = 1, PlainsVikings = 2, MaxVikings = 2 };
+			int spare = System.Math.Min(available, village - QuestRules.MinHome);
+			int needed = System.Math.Min(CityQuests.Staffed(QuestKind.Forage), CityQuests.ForageParty(biome, forage.VikingsFor(ResourceBook.Plains), spare, cloudberriesWait));
+			Assert.Equal(expected, QuestRules.GroupSize(forage, ResourceBook.Plains, 0, available, village, true, needed));
+		}
+
+		/// <summary>
+		/// Checks that a forage leaves Vikings home for the cloudberry trip only while the city needs cloudberries, none
+		/// are being fetched, and it isn't that trip itself
+		/// </summary>
+		[Fact]
+		public void CloudberryTripKeepsItsForagers()
+		{
+			List<string> needed = new List<string> { "Cloudberry", "Raspberry" };
+			List<string> none = new List<string>();
+			Assert.True(CityQuests.CloudberriesWait("Raspberry", needed, none));
+			Assert.True(CityQuests.CloudberriesWait("Raspberry", needed, new List<string> { "Dandelion" }));
+			Assert.False(CityQuests.CloudberriesWait("Raspberry", needed, new List<string> { "Cloudberry" }));
+			Assert.False(CityQuests.CloudberriesWait("Raspberry", new List<string> { "Raspberry" }, none));
+			Assert.False(CityQuests.CloudberriesWait("Cloudberry", needed, none));
+		}
+
+		/// <summary>
+		/// Checks that a full day's foraging in the Meadows does a Forager in the Plains' gear no harm, even alone
+		/// </summary>
+		[Fact]
+		public void MeadowsDoALoneForagerNoHarm()
+		{
+			Assert.Equal(0f, QuestSim.Harm(QuestKind.Forage, ResourceBook.Meadows, ResourceBook.Plains, 1, 2, QuestRules.ActiveSeconds(QuestKind.Forage), 100f));
+		}
+
+		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

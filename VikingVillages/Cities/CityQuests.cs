@@ -210,6 +210,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's forage for another plant has to leave Vikings home for its cloudberry trip - while it
+		/// needs cloudberries and no trip for them is out, like when the last has only just come back
+		/// </summary>
+		/// <param name="item">The prefab name of what the forage is for</param>
+		/// <param name="wanted">The plants the city needs (see CityNeeds.Forage)</param>
+		/// <param name="gone">What the city's other forages, out or waiting to set out, are for</param>
+		/// <returns>True when it has to</returns>
+		internal static bool CloudberriesWait(string item, List<string> wanted, List<string> gone)
+		{
+			return(item != CityFood.Cloudberry && wanted.Contains(CityFood.Cloudberry) && !gone.Contains(CityFood.Cloudberry));
+		}
+
+		/// <summary>
+		/// Works out how many Vikings a city's forage needs - to the Meadows, the quest's own number while they can be
+		/// spared, but only those left over from its cloudberry trip while that has yet to go, and one alone when that's
+		/// all there is, PC or NPC - and anywhere harder, always the quest's own number
+		/// </summary>
+		/// <param name="biome">The biome it forages in, by VikingGear's order</param>
+		/// <param name="party">The quest's own number (see QuestRule.VikingsFor)</param>
+		/// <param name="spare">How many Vikings fit to go the city can spare</param>
+		/// <param name="cloudberriesWait">Whether it leaves Vikings home for the cloudberry trip (see
+		/// CloudberriesWait)</param>
+		/// <returns>How many</returns>
+		internal static int ForageParty(int biome, int party, int spare, bool cloudberriesWait)
+		{
+			if (biome > ResourceBook.Meadows)
+			{
+				return(party);
+			}
+			int free = (cloudberriesWait ? spare - party : spare);
+			return(System.Math.Max(1, System.Math.Min(party, free)));
+		}
+
+		/// <summary>
 		/// Counts how many of a city's Vikings have a profession that goes on a quest, so it needs no more of them than
 		/// that (see QuestRules.GroupSize) - its one Woodcutter chopping trees alone
 		/// </summary>
