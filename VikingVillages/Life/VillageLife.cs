@@ -447,7 +447,7 @@ namespace VikingVillages
 		private const float NoWoodWait = 60f;
 
 		/// <summary>
-		/// The most wood the viking carries
+		/// The most wood the viking carries, but for a job that takes more (see WoodLoad)
 		/// </summary>
 		private const int CarryMax = 20;
 

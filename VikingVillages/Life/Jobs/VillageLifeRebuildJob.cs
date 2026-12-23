@@ -10,10 +10,10 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Makes sure the viking carries enough wood to rebuild, getting more when it doesn't - from the village's chests
-		/// first, then the ground
+		/// Makes sure the viking carries all the wood a job takes, getting more when it doesn't - from the village's
+		/// chests first, then the ground, as many times as it takes, starting from what it carries already
 		/// </summary>
-		/// <param name="needed">The wood the job takes, at most CarryMax</param>
+		/// <param name="needed">The wood the job takes</param>
 		/// <param name="run">The job's wood run, started and finished here</param>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="done">Set to true when there's no wood left to get, so the job is over</param>
@@ -21,14 +21,13 @@ namespace VikingVillages
 		private bool HaveWood(int needed, ref WoodRun run, float dt, out bool done)
 		{
 			done = false;
-			int enough = Mathf.Min(needed, CarryMax);
-			if (CarriedWood() >= enough)
+			if (CarriedWood() >= needed)
 			{
 				return(true);
 			}
 			if (run == null)
 			{
-				run = new WoodRun(this, enough, true);
+				run = new WoodRun(this, needed, true);
 			}
 			if (run.Tick(dt))
 			{
@@ -131,7 +130,7 @@ namespace VikingVillages
 					}
 					return(life.moveFailed);
 				}
-				if (needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value) || !BossDropsKept())
+				if (life.CarriedWood() < record.Wood || needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value) || !BossDropsKept())
 				{
 					return(true);
 				}

@@ -353,8 +353,7 @@ namespace VikingVillages
 						return;
 					}
 				}
-				int wood = Mathf.Min(bridge.Wood, CarryMax);
-				if (!life.HaveWood(wood, ref bridgeRun, dt, out bool done))
+				if (!life.HaveWood(bridge.Wood, ref bridgeRun, dt, out bool done))
 				{
 					if (done)
 					{
@@ -375,9 +374,9 @@ namespace VikingVillages
 					}
 					return;
 				}
-				if (life.CarriedWood() >= wood && !bridge.Others.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
+				if (life.CarriedWood() >= bridge.Wood && !bridge.Others.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
 				{
-					life.UseWood(wood);
+					life.UseWood(bridge.Wood);
 					foreach (KeyValuePair<string, int> need in bridge.Others)
 					{
 						life.UseCarriedCraft(need.Key, need.Value);

@@ -47,7 +47,7 @@ namespace VikingVillages
 				ItemDrop.ItemData plain = ItemOf("Wood");
 				if (plain != null)
 				{
-					life.AddWood(plain, wood);
+					life.AddWood(plain, wood, CarryMax);
 				}
 				return(true);
 			}

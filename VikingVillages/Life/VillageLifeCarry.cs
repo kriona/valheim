@@ -39,24 +39,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much more wood of a kind the viking can carry - up to CarryMax in all, and as much as its
+		/// Works out the most wood a viking carries while it gets the wood for a job - CarryMax, or all the job takes when
+		/// that's more, like a windmill's 30
+		/// </summary>
+		/// <param name="needed">The wood the job takes</param>
+		/// <returns>The most it carries</returns>
+		internal static int WoodLoad(int needed)
+		{
+			return(Mathf.Max(CarryMax, needed));
+		}
+
+		/// <summary>
+		/// Works out how much more wood of a kind the viking can carry - up to a load in all, and as much as its
 		/// inventory has room for
 		/// </summary>
 		/// <param name="wood">The kind of wood</param>
+		/// <param name="load">The most wood it carries (see WoodLoad)</param>
 		/// <returns>How much it can take</returns>
-		private int WoodRoom(ItemDrop.ItemData wood)
+		private int WoodRoom(ItemDrop.ItemData wood, int load)
 		{
-			return(Mathf.Min(CarryMax - CarriedWood(), CarryRoom(wood, CarryWood)));
+			return(Mathf.Min(load - CarriedWood(), CarryRoom(wood, CarryWood)));
 		}
 
 		/// <summary>
 		/// Checks whether the viking can carry any more wood
 		/// </summary>
-		/// <returns>True when it's below CarryMax and its inventory has room</returns>
-		private bool CanCarryWood()
+		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <returns>True when it carries less than the load and its inventory has room</returns>
+		private bool CanCarryWood(int load)
 		{
 			ItemDrop.ItemData plain = ItemOf("Wood");
-			return(plain != null && WoodRoom(plain) > 0);
+			return(plain != null && WoodRoom(plain, load) > 0);
 		}
 
 		/// <summary>
@@ -64,10 +77,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="wood">The kind of wood, whose stack is ignored</param>
 		/// <param name="amount">How much</param>
+		/// <param name="load">The most wood it carries (see WoodLoad)</param>
 		/// <returns>How much it took, up to WoodRoom</returns>
-		private int AddWood(ItemDrop.ItemData wood, int amount)
+		private int AddWood(ItemDrop.ItemData wood, int amount, int load)
 		{
-			return(Carry(wood, Mathf.Min(amount, WoodRoom(wood)), CarryWood));
+			return(Carry(wood, Mathf.Min(amount, WoodRoom(wood, load)), CarryWood));
 		}
 
 		/// <summary>

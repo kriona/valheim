@@ -42,6 +42,7 @@ namespace VikingVillages
 		{
 			private readonly VillageLife life;
 			private readonly int wanted;
+			private readonly int load;
 			private bool fromChests;
 			private Container chest;
 			private ZNetView wood;
@@ -101,6 +102,7 @@ namespace VikingVillages
 			{
 				life = owner;
 				wanted = needed;
+				load = WoodLoad(needed);
 				fromChests = chests;
 			}
 
@@ -128,7 +130,7 @@ namespace VikingVillages
 				if (wood == null || !IsWood(wood))
 				{
 					Release();
-					wood = (life.CanCarryWood() ? FindReachable() : null);
+					wood = (life.CanCarryWood(load) ? FindReachable() : null);
 					if (wood == null)
 					{
 						GiveUp();
@@ -150,7 +152,7 @@ namespace VikingVillages
 					{
 						return(false);
 					}
-					int gathered = life.GatherWood(wood);
+					int gathered = life.GatherWood(wood, load);
 					Release();
 					wood = null;
 					return(gathered > 0);
@@ -197,11 +199,11 @@ namespace VikingVillages
 						return(false);
 					}
 					takeAt = -1f;
-					int taken = life.TakeWood(chest, Mathf.Max(1, wanted - life.CarriedWood()));
+					int taken = life.TakeWood(chest, Mathf.Max(1, wanted - life.CarriedWood()), load);
 					if (taken <= 0)
 					{
 						// Its inventory is full, or the chest was emptied or opened meanwhile
-						if (!life.CanCarryWood())
+						if (!life.CanCarryWood(load))
 						{
 							fromChests = false;
 						}

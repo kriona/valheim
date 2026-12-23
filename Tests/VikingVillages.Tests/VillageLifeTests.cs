@@ -16,6 +16,22 @@ namespace VikingVillages.Tests
 		private const float Day = 1200f;
 
 		/// <summary>
+		/// Checks that a viking carries up to 20 wood, and all of it for a job that takes more, like a windmill's 30
+		/// </summary>
+		/// <param name="needed">The wood the job takes</param>
+		/// <param name="expected">The most wood it carries</param>
+		[Theory]
+		[InlineData(0, 20)]
+		[InlineData(10, 20)]
+		[InlineData(20, 20)]
+		[InlineData(25, 25)]
+		[InlineData(30, 30)]
+		public void CarriesAllTheWoodAJobTakes(int needed, int expected)
+		{
+			Assert.Equal(expected, VillageLife.WoodLoad(needed));
+		}
+
+		/// <summary>
 		/// Checks that an empty chest takes one first stack of loot, keeping a slot for wood and one for food, and none
 		/// once the chest or the village has enough stacks of it
 		/// </summary>

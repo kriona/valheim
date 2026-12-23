@@ -75,7 +75,7 @@ namespace VikingVillages
 					return(true);
 				}
 				int wanted = Mathf.Min(CarryMax, ChestRoom(chest, plain, null));
-				if (life.CarriedWood() >= wanted || !life.CanCarryWood())
+				if (life.CarriedWood() >= wanted || !life.CanCarryWood(CarryMax))
 				{
 					loaded = true;
 					return(false);
