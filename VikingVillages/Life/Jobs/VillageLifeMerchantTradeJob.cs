@@ -378,8 +378,8 @@ namespace VikingVillages
 		/// CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back (see
 		/// CityBuying.CoinReserve), then what its chests keep by name that's running very low, then what's running low,
 		/// each up to half of what its chests keep - while the city is low on food, only what feeds it (see
-		/// CityBuying.FeedsCity). Never the food its Chef, Baker and Brewer deliver past the first round, nor treasure or
-		/// coins
+		/// CityBuying.FeedsCity). Never the food its Chef, Baker and Brewer deliver past the first round, nor treasure, the
+		/// loot kept with it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -430,7 +430,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (ware.Prefab == TraderTrade.CoinPrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || System.Array.IndexOf(CityChests.DeliveredFood, ware.Prefab) >= 0)
+					if (ware.Prefab == TraderTrade.CoinPrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || System.Array.IndexOf(CityChests.DeliveredFood, ware.Prefab) >= 0)
 					{
 						continue;
 					}

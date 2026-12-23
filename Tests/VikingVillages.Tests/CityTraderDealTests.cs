@@ -30,6 +30,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that idols and fuling totems are all sold, and surtling cores past the 5 the city keeps, in whole sets
+		/// </summary>
+		[Fact]
+		public void SellsIdolsCoresAndTotems()
+		{
+			Assert.Equal(3, CityTraderDeal.LootSale("Upgrader0Armor", 3, 1));
+			Assert.Equal(1, CityTraderDeal.LootSale("Upgrader4Weapon", 1, 1));
+			Assert.Equal(4, CityTraderDeal.LootSale("GoblinTotem", 4, 1));
+			Assert.Equal(0, CityTraderDeal.LootSale("SurtlingCore", 3, 5));
+			Assert.Equal(0, CityTraderDeal.LootSale("SurtlingCore", 9, 5));
+			Assert.Equal(10, CityTraderDeal.LootSale("SurtlingCore", 17, 5));
+		}
+
+		/// <summary>
+		/// Checks that a Plains trader buys everything the city counts as loot to sell, and that treasure, excess and
+		/// trophies aren't counted as it
+		/// </summary>
+		[Fact]
+		public void KnowsTheLootItSells()
+		{
+			foreach (string prefab in new[] { "Upgrader0Armor", "Upgrader4Weapon", "SurtlingCore", "GoblinTotem" })
+			{
+				Assert.True(CityTraderDeal.LootStock(prefab));
+				Assert.Contains(TraderStock.CityLinesFor(TraderStock.Plains, false), (TraderStock.Line line) => line.Prefab == prefab);
+			}
+			Assert.False(CityTraderDeal.LootStock("Ruby"));
+			Assert.False(CityTraderDeal.LootStock("Wood"));
+			Assert.False(CityTraderDeal.LootStock("TrophyGoblin"));
+		}
+
+		/// <summary>
 		/// Checks that only the goods past half a chest are sold, in whole sets, and nothing else
 		/// </summary>
 		[Fact]

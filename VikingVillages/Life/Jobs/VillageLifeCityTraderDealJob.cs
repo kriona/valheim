@@ -46,9 +46,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its excess, its fine wood and
-		/// core wood past half their chests, and its meals, barley and onions past half their chests while it has food
-		/// enough, in whole sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways)
+		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols, surtling cores and
+		/// fuling totems, its excess, its fine wood and core wood past half their chests, and its meals, barley and onions
+		/// past half their chests while it has food enough, in whole sets (see CityTraderDeal) - never gear, a circlet or
+		/// belt, or coins (see KeepsAlways)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -83,6 +84,10 @@ namespace VikingVillages
 				if (TraderStock.Treasure.ContainsKey(pair.Key))
 				{
 					count = CityTraderDeal.TreasureSale(pair.Key, pair.Value, ware.Set);
+				}
+				else if (CityTraderDeal.LootStock(pair.Key))
+				{
+					count = CityTraderDeal.LootSale(pair.Key, pair.Value, ware.Set);
 				}
 				else if (KeepsAlways(ware))
 				{

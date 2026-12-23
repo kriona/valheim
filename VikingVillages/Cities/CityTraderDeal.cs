@@ -2,12 +2,48 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
-	/// what its treasury keeps (see CityTreasury.ToSell), its excess (see CityExcess.Excess), its fine wood and core wood
-	/// past half their chests (see WoodSale) and the food past half its chests while it has food enough (see FoodSale),
-	/// in whole sets
+	/// what its treasury keeps (see CityTreasury.ToSell), the idols, surtling cores and fuling totems kept with it (see
+	/// LootSale), its excess (see CityExcess.Excess), its fine wood and core wood past half their chests (see WoodSale)
+	/// and the food past half its chests while it has food enough (see FoodSale), in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{
+		/// <summary>
+		/// The start of every protection and battle idol's prefab name, and the fuling totem's prefab name
+		/// </summary>
+		private const string IdolPrefix = "Upgrader";
+		private const string TotemPrefab = "GoblinTotem";
+
+		/// <summary>
+		/// How many surtling cores the city keeps - one for its fireworks' finale (see CityFireworks.PickFinale), and
+		/// enough to build back a smelter, kiln or blast furnace, which each take 5
+		/// </summary>
+		internal const int CoresKept = 5;
+
+		/// <summary>
+		/// Checks whether an item is loot the Shop's treasure chests keep to sell a wandering trader, besides treasure - a
+		/// protection or battle idol, a surtling core or a fuling totem. The city never buys any of it
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool LootStock(string prefab)
+		{
+			return(prefab == CityFireworks.SurtlingCore || prefab == TotemPrefab || prefab.StartsWith(IdolPrefix, System.StringComparison.Ordinal));
+		}
+
+		/// <summary>
+		/// Works out how many of its idols, surtling cores or fuling totems the city sells (see LootStock) - all of them but
+		/// CoresKept of the cores, in whole sets
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="held">How many the city's chests hold</param>
+		/// <param name="set">How many make a set</param>
+		/// <returns>How many</returns>
+		internal static int LootSale(string prefab, int held, int set)
+		{
+			return(WholeSets(held - ((prefab == CityFireworks.SurtlingCore) ? CoresKept : 0), set));
+		}
+
 		/// <summary>
 		/// Works out how many of a treasure the city sells - what its treasury doesn't keep, in whole sets
 		/// </summary>

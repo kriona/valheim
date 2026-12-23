@@ -421,7 +421,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 40. **Most traders sell no city meals.** The Merchant only buys the three meals, which only Plains and Mountains traders carry. On day 38, with food low, a Meadows trader came and the Merchant bought resin, arrows and wood (`Plains-22.log:37187`)
 
-41. **Coins past the reserve go on stock the city should sell.** The Merchant tops up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve
+41. **Coins past the reserve go on stock the city should sell.** The Merchant tops up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve. Fixed: the Merchant never buys what the treasure chests keep, and sells the trader its surtling cores past 5 (`CityTraderDeal.LootStock`)
 
 42. **A city never trades for food on a quest.** CITIES.md lists a trade-for-food quest for the Merchant. QUESTS.md says a city skips it, and the code does (`VillageQuests.cs:1232`). Food can only be bought when a trader happens to come
 
