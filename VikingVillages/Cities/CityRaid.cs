@@ -42,6 +42,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether one of a Dvergr envoy's rogues and mages is alert, its weapon drawn, for a raid - all through a
+		/// raid on the city they visit, with an enemy in sight or not, unless it's sitting, as a mage does with the Jarl
+		/// until the two are up
+		/// </summary>
+		/// <param name="city">Whether they visit a city</param>
+		/// <param name="guest">Whether it's a Dvergr traveler or of a wandering trader's party, rather than of an
+		/// envoy</param>
+		/// <param name="seated">Whether it's sitting</param>
+		/// <param name="raid">Whether a raid is on the city</param>
+		/// <returns>True when it is</returns>
+		internal static bool EnvoyAlert(bool city, bool guest, bool seated, bool raid)
+		{
+			return(city && !guest && !seated && raid);
+		}
+
+		/// <summary>
 		/// How far along the walls the archers spread around the point nearest the raid, how far apart along the gate
 		/// those holding it stand, and how far in from the gate they stand, in meters
 		/// </summary>

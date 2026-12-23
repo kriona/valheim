@@ -185,6 +185,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an envoy's rogues and mages are alert all through a raid on the city they visit, but not while they
+		/// sit, in a village, or as a traveler or a trader's party
+		/// </summary>
+		[Fact]
+		public void KeepsTheDvergrEnvoyAlert()
+		{
+			Assert.True(CityRaid.EnvoyAlert(true, false, false, true));
+			Assert.False(CityRaid.EnvoyAlert(true, false, false, false));
+			Assert.False(CityRaid.EnvoyAlert(true, false, true, true));
+			Assert.False(CityRaid.EnvoyAlert(false, false, false, true));
+			Assert.False(CityRaid.EnvoyAlert(true, true, false, true));
+		}
+
+		/// <summary>
 		/// Checks that only a city's own Vikings eat what they carry through a raid, once they've noticed it and are up,
 		/// and never in the middle of an attack
 		/// </summary>

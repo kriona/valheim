@@ -632,6 +632,8 @@ namespace VikingVillages
 			{
 				raid = (doing != Doing.Choose && doing != Doing.PartyShelter && doing != Doing.PartyKeepBy && doing != Doing.Raid && doing != Doing.PartyLeave);
 			}
+			// Through a raid on a city its rogues get up from their tavern chairs, alert with the rest (see AlertInRaid)
+			raid = (raid || LeavesTavernForRaid());
 			part = PerfLog.Next(PerfLog.EnvoyGroup, "raids", part);
 			if (raid)
 			{

@@ -8,13 +8,24 @@ namespace VikingVillages
 	/// Runs the day of one of a Dvergr envoy once the game's AI has had its update, so the game's AI still finds and
 	/// fights its enemies while the envoy's life moves it the rest of the time (see EnvoyLife) - but not while it's
 	/// taken over for a handshake on command (see ForcedShake). In a city, its rogues and mages open the doors in their
-	/// way and close them behind them, as vikings do (see EnvoyLife.UsesDoors)
+	/// way and close them behind them, as vikings do (see EnvoyLife.UsesDoors), and a raid on it keeps them alert (see
+	/// EnvoyLife.HoldAlert)
 	/// </summary>
 	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
 	public static class EnvoyAIPatch
 	{
 		/// <summary>
-		/// Opens and closes the doors in its way, then runs the envoy's life after the AI's update
+		/// Gives the AI back the alert it would have without a raid for its update
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		private static void Prefix(MonsterAI __instance)
+		{
+			EnvoyLife.Of(__instance)?.LetGoOfAlert();
+		}
+
+		/// <summary>
+		/// Puts a raid's alert back and opens and closes the doors in its way, then runs the envoy's life after the AI's
+		/// update
 		/// </summary>
 		/// <param name="__instance">The creature's AI</param>
 		/// <param name="dt">Seconds since the last update</param>
@@ -25,6 +36,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			life.HoldAlert();
 			if (life.UsesDoors())
 			{
 				VikingDoors.Update(__instance.m_character, false);
@@ -32,6 +44,75 @@ namespace VikingVillages
 			if (!ForcedShake.Has(__instance.m_character))
 			{
 				life.AfterAI(dt);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Has what alerts one of an envoy outside its AI's update while a raid keeps it alert, like being hit, change the
+	/// alert the game's AI has rather than the raid's (see EnvoyLife.HoldAlert)
+	/// </summary>
+	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.SetAlerted))]
+	public static class EnvoyAlertPatch
+	{
+		/// <summary>
+		/// Gives the AI back its own alert to change
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		/// <param name="__state">Set to whether the raid's alert has to be put back</param>
+		private static void Prefix(MonsterAI __instance, out bool __state)
+		{
+			EnvoyLife life = EnvoyLife.Of(__instance);
+			__state = (life != null && life.LetGoOfAlert());
+		}
+
+		/// <summary>
+		/// Puts the raid's alert back
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		/// <param name="__state">Whether it has to be put back</param>
+		private static void Postfix(MonsterAI __instance, bool __state)
+		{
+			if (__state)
+			{
+				EnvoyLife.Of(__instance)?.HoldAlert();
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps one of an envoy a raid has alert from greeting and chatting to players behind it, whom the game has only
+	/// alerted creatures see (see EnvoyLife.CalmForTalk)
+	/// </summary>
+	[HarmonyPatch(typeof(NpcTalk), nameof(NpcTalk.UpdateTarget))]
+	public static class EnvoyAlertTalkPatch
+	{
+		/// <summary>
+		/// Has it look calm while its talk looks for a player
+		/// </summary>
+		/// <param name="__instance">The Dvergr's talk</param>
+		/// <param name="__state">Set to whether its alert has to be put back</param>
+		private static void Prefix(NpcTalk __instance, out bool __state)
+		{
+			__state = false;
+			// The game's talk looks for a player only once a second, though it's asked to every frame
+			if (Time.time - __instance.m_lastTargetUpdate > 1f)
+			{
+				EnvoyLife life = EnvoyLife.Of(__instance.m_monsterAI);
+				__state = (life != null && life.CalmForTalk());
+			}
+		}
+
+		/// <summary>
+		/// Puts its alert back
+		/// </summary>
+		/// <param name="__instance">The Dvergr's talk</param>
+		/// <param name="__state">Whether it has to be put back</param>
+		private static void Postfix(NpcTalk __instance, bool __state)
+		{
+			if (__state)
+			{
+				EnvoyLife.Of(__instance.m_monsterAI)?.AlertAfterTalk();
 			}
 		}
 	}
