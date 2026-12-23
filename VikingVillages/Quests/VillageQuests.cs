@@ -823,7 +823,7 @@ namespace VikingVillages
 			{
 				VillageLife.ForgetFoodShort(village);
 			}
-			if (choice.Why.Length > 0)
+			if (choice.Why.Length > 0 && IsFoodQuest(choice.Kind, choice.Item))
 			{
 				TestLog.Count("Quests", record.Kind + " picked with food short a long time");
 			}
@@ -882,7 +882,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a quest for resin for a village whose torches need it (see VillageLighting.WantsResin) - the one
 		/// ResinQuest picks, or hunting greylings when the village can't go on that or spare the vikings for it (see
-		/// Spared)
+		/// Spared). A city goes for whichever brings home the most instead (see CityResinChoice)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -891,9 +891,80 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it can go on none</returns>
 		private static Choice ResinChoice(Village village, ResourceBook book, VillageHoldings holdings, int woodShort)
 		{
+			if (village.IsCity())
+			{
+				return(CityResinChoice(village, book, holdings));
+			}
 			QuestKind kind = ResinQuest(holdings.Biome, woodShort > 0);
 			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", woodShort) : Possible(book, holdings, kind, ResinItem, ResinWanted));
 			return(Spared(village, choice) ?? Spared(village, Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted)));
+		}
+
+		/// <summary>
+		/// Finds a city's quest for resin - of every quest the book has for it, hunting greydwarfs or greylings or chopping
+		/// trees, the one the vikings the city can spare for it now can be expected to bring the most home from (see
+		/// QuestGame.Expected). One it can't spare them for, or whose biome is nowhere near, is left out, so the next best
+		/// goes in its place
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <returns>The quest, or null when it can go on none</returns>
+		private static Choice CityResinChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			List<KeyValuePair<Choice, float>> yields = new List<KeyValuePair<Choice, float>>();
+			foreach (ResourceSource source in book.SourcesOf(ResinItem))
+			{
+				Choice choice = ((source.Kind == SourceKind.Quest) ? Possible(book, holdings, source.Quest, ResinItem, ResinWanted) : null);
+				if (choice == null || GoesNowhere(village, choice.Kind, choice.Item))
+				{
+					continue;
+				}
+				QuestRecord planned = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why);
+				if (planned == null)
+				{
+					NotePassedOver(village, choice, why);
+					continue;
+				}
+				RoadNoted(village, choice.Kind, choice.Item, out float there, out float back);
+				yields.Add(new KeyValuePair<Choice, float>(choice, QuestGame.Expected(village, planned, choice.Source, there, back)));
+			}
+			Choice best = QuestYield.Most(yields);
+			if (best != null)
+			{
+				best.Why = "resin expected: " + string.Join(", ", yields.ConvertAll((KeyValuePair<Choice, float> entry) => entry.Key.Kind + " " + entry.Value.ToString("F1")));
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether the server has answered that a quest has nowhere to go from a village, with no ground of its
+		/// biome in reach (see TravelPlanner.AskQuestRoute)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>True when it has, and false while the road hasn't been asked for</returns>
+		private static bool GoesNowhere(Village village, QuestKind kind, string item)
+		{
+			RouteKeys(kind, item, out int there, out int _, out int _, out int _);
+			return(village.Zdo.GetFloat(there, -1f) >= 0f && RouteBiome(village, kind, item) < 0);
+		}
+
+		/// <summary>
+		/// Gets how long the road to a quest takes from a village as the server last answered, without asking it - or
+		/// QuestRules.DefaultTravel each way when it hasn't
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="there">Set to the time there, in seconds</param>
+		/// <param name="back">Set to the time back, in seconds</param>
+		private static void RoadNoted(Village village, QuestKind kind, string item, out float there, out float back)
+		{
+			RouteKeys(kind, item, out int thereKey, out int backKey, out int _, out int _);
+			there = village.Zdo.GetFloat(thereKey, QuestRules.DefaultTravel);
+			back = village.Zdo.GetFloat(backKey, there);
 		}
 
 		/// <summary>

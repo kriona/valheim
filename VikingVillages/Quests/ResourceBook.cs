@@ -661,6 +661,8 @@ namespace VikingVillages
 			Brings("TrollHide", QuestKind.HuntTrolls, BlackForest);
 			Brings("Resin", QuestKind.HuntGreylings, Meadows);
 			Brings("Resin", QuestKind.HuntGreydwarfs, BlackForest);
+			// Any axe cuts the trees that give the most resin (see QuestTargets.TreeBiome)
+			Chops("Resin", Meadows, "Pinetree_01");
 			Brings("GreydwarfEye", QuestKind.HuntGreydwarfs, BlackForest);
 			Brings("BlackMetalScrap", QuestKind.HuntGoblins, Plains);
 			Brings(Circlet, QuestKind.BuyCirclet, BlackForest);

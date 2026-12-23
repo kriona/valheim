@@ -332,6 +332,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item a quest finds on average in what it kills, opens and picks besides hunting and
+		/// foraging (see Sources), from the game's own drops
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="vikings">How many go</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many</returns>
+		internal static float Expected(QuestKind kind, int vikings, string item)
+		{
+			return(QuestYield.FoundBy(Sources(kind), vikings, TableOf, item));
+		}
+
+		/// <summary>
 		/// Works out how many plants one of a quest's vikings picks besides foraging (see PickedPlants) - each plant's
 		/// count shared out among them, the first of them picking one more of what doesn't share out evenly
 		/// </summary>

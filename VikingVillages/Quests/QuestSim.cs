@@ -328,6 +328,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out what tools working together get done in the time they have (see Gather) - when all that's wanted would
+		/// take longer, only as much as there's time for, and at least one
+		/// </summary>
+		/// <param name="unitsWanted">How many of the item are wanted</param>
+		/// <param name="healthPerUnit">How much damage breaks off one, on average</param>
+		/// <param name="tools">The tools</param>
+		/// <param name="swingSeconds">How long a swing takes</param>
+		/// <param name="durabilityRate">How fast tools wear, as the world sets it (see Game.m_durabilityRate)</param>
+		/// <param name="most">The most time they have, in seconds</param>
+		/// <returns>What they got done</returns>
+		public static GatherResult GatherWithin(int unitsWanted, float healthPerUnit, List<QuestTool> tools, float swingSeconds, float durabilityRate, float most)
+		{
+			GatherResult result = Gather(unitsWanted, healthPerUnit, tools, swingSeconds, durabilityRate);
+			if (result.Seconds <= most || result.Units <= 1)
+			{
+				return(result);
+			}
+			int units = System.Math.Max(1, (int)System.Math.Floor(result.Units * most / result.Seconds));
+			return(Gather(units, healthPerUnit, tools, swingSeconds, durabilityRate));
+		}
+
+		/// <summary>
 		/// Works out how many of an item vikings can carry home between them - by the weight each can still carry and its
 		/// empty slots
 		/// </summary>

@@ -514,7 +514,6 @@ namespace VikingVillages
 		{
 			List<QuestTool> tools = new List<QuestTool>();
 			List<int> owners = new List<int>();
-			Skills.SkillType skill = ((source.Tool == ToolKind.Pickaxe) ? Skills.SkillType.Pickaxes : Skills.SkillType.WoodCutting);
 			for (int i = 0; i < members.Count; i++)
 			{
 				ItemDrop.ItemData tool = ToolFor(members[i], record.Tools[i], source);
@@ -522,36 +521,30 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float damage = ((source.Tool == ToolKind.Pickaxe) ? tool.GetDamage().m_pickaxe : tool.GetDamage().m_chop);
-				tools.Add(new QuestTool { Damage = damage * QuestSim.SkillFactor(members[i].GetSkillFactor(skill) * 100f), Durability = tool.m_durability, Drain = tool.m_shared.m_useDurabilityDrain });
+				tools.Add(WorkOf(members[i], tool, source));
 				owners.Add(i);
 				record.Plans[i].Tool = tool.m_dropPrefab.name;
 			}
 			int units = QuestSim.CarryUnits(spaces, WeightOf(record.Item), StackOf(record.Item));
 			string target = TargetOf(record, source);
 			float unitHealth = HealthPerUnit(target, record.Item);
-			GatherResult result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
 			float boost = ((powers != null) ? ToolBoostOf(VikingPowers.Elder, source.Tool) : 0f);
-			if (boost > 0f && result.Seconds > 0f)
+			float seconds = ((boost > 0f) ? QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate).Seconds : 0f);
+			if (seconds > 0f)
 			{
 				// Under the Elder's power their tools hit harder, as much quicker on the whole as the stretches under it
 				// make the work
-				float taken = powers.Stretch(VikingPowers.Elder, from, result.Seconds, 1f + boost);
-				float faster = ((taken > 0f) ? result.Seconds / taken : 1f);
+				float taken = powers.Stretch(VikingPowers.Elder, from, seconds, 1f + boost);
+				float faster = ((taken > 0f) ? seconds / taken : 1f);
 				for (int i = 0; i < tools.Count; i++)
 				{
 					QuestTool tool = tools[i];
 					tool.Damage *= faster;
 					tools[i] = tool;
 				}
-				result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
 			}
-			if (result.Seconds > most && result.Units > 1)
-			{
-				// Too long for the time they have, so they break off only as much as it gives time for
-				units = Mathf.Max(1, Mathf.FloorToInt(result.Units * most / result.Seconds));
-				result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
-			}
+			// They break off only as much as they have time for
+			GatherResult result = QuestSim.GatherWithin(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate, most);
 			for (int t = 0; t < owners.Count; t++)
 			{
 				MemberPlan plan = record.Plans[owners[t]];
@@ -561,6 +554,68 @@ namespace VikingVillages
 			QuestSim.Add(found, record.Item, Scale(record.Item, result.Units));
 			AddTreeLoot(target, record, result.Units, found);
 			return(result.Seconds);
+		}
+
+		/// <summary>
+		/// Works out how a viking works with a tool on a quest - how hard each hit is at its skill, and how the tool wears
+		/// </summary>
+		/// <param name="member">The viking</param>
+		/// <param name="tool">The tool</param>
+		/// <param name="source">The way the quest gets its item, with the kind of tool it takes</param>
+		/// <returns>The tool as it works</returns>
+		private static QuestTool WorkOf(Humanoid member, ItemDrop.ItemData tool, ResourceSource source)
+		{
+			bool mines = (source.Tool == ToolKind.Pickaxe);
+			float damage = (mines ? tool.GetDamage().m_pickaxe : tool.GetDamage().m_chop);
+			float skill = member.GetSkillFactor(mines ? Skills.SkillType.Pickaxes : Skills.SkillType.WoodCutting) * 100f;
+			return(new QuestTool { Damage = damage * QuestSim.SkillFactor(skill), Durability = tool.m_durability, Drain = tool.m_shared.m_useDurabilityDrain });
+		}
+
+		/// <summary>
+		/// Works out how many of its item a quest can be expected to bring home, setting out as the vikings wake - what
+		/// the creatures it kills drop on average, or what its vikings cut or mine before their tools wear out and in time
+		/// to be home before night, no more than they can carry. The world's resource rate is left out, since it scales
+		/// the same item alike whichever quest brings it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest, its vikings and their tools picked</param>
+		/// <param name="source">The way the quest gets its item</param>
+		/// <param name="there">How long the road there takes, in seconds</param>
+		/// <param name="back">How long the road back takes, in seconds</param>
+		/// <returns>How many, 0 when one of its vikings isn't loaded here</returns>
+		public static float Expected(Village village, QuestRecord record, ResourceSource source, float there, float back)
+		{
+			List<Humanoid> members = Members(village, record);
+			if (members == null || EnvMan.instance == null)
+			{
+				return(0f);
+			}
+			int biome = QuestTargets.BiomeOf(record.Kind, record.Item, VillageCooking.VillageBiome(village));
+			List<CarrySpace> spaces = new List<CarrySpace>();
+			List<QuestTool> tools = new List<QuestTool>();
+			for (int i = 0; i < members.Count; i++)
+			{
+				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), biome));
+				ItemDrop.ItemData tool = ((source.Tool != ToolKind.None) ? ToolFor(members[i], record.Tools[i], source) : null);
+				if (tool != null)
+				{
+					tools.Add(WorkOf(members[i], tool, source));
+				}
+			}
+			int room = QuestSim.CarryUnits(spaces, WeightOf(record.Item), StackOf(record.Item));
+			if (source.Tool == ToolKind.None)
+			{
+				return(Mathf.Min(room, QuestLoot.Expected(record.Kind, members.Count, record.Item)));
+			}
+			float dayLength = EnvMan.instance.m_dayLengthSec;
+			float most = float.MaxValue;
+			if (QuestRules.BoundByNight(record.Kind, there, back, dayLength))
+			{
+				float work = QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(QuestRules.StartEarliest, dayLength), there, back);
+				most = Mathf.Max(QuestRules.TreesLeastSeconds, work - QuestRules.ActiveSeconds(record.Kind));
+			}
+			float unitHealth = HealthPerUnit(TargetIn(record.Kind, record.Item, biome, source), record.Item);
+			return(QuestSim.GatherWithin(room, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate, most).Units);
 		}
 
 		/// <summary>
@@ -599,23 +654,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the rock or tree a quest mines or cuts for its item - for chopping trees, the commonest tree growing in the
-		/// quest's biome that drops the item and that the quest's axes cut (see TreeGrowth.TreeFor), so what the trees
-		/// give besides it is theirs, like a fir's resin; otherwise, or when the game's trees aren't known, the one its
-		/// way of getting the item names
+		/// Gets the rock or tree a quest mines or cuts for its item (see TargetIn), writing the tree to the log
 		/// </summary>
 		/// <param name="record">The quest, its biome filled in</param>
 		/// <param name="source">The way the quest gets its item</param>
 		/// <returns>The rock's or tree's prefab name, or null</returns>
 		private static string TargetOf(QuestRecord record, ResourceSource source)
 		{
-			if (record.Kind != QuestKind.ChopTrees)
+			string target = TargetIn(record.Kind, record.Item, record.QuestBiome, source);
+			if (record.Kind == QuestKind.ChopTrees)
 			{
-				return(source.ToolTarget);
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " for " + record.Item + " cuts " + target + " in " + VikingGear.Get(record.QuestBiome).Biome);
 			}
-			string tree = TreeGrowth.TreeFor(record.Item, record.QuestBiome, source.ToolTier) ?? source.ToolTarget;
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " for " + record.Item + " cuts " + tree + " in " + VikingGear.Get(record.QuestBiome).Biome);
-			return(tree);
+			return(target);
+		}
+
+		/// <summary>
+		/// Gets the rock or tree a quest mines or cuts for an item in a biome - for chopping trees, the commonest tree
+		/// growing there that drops the item and that the quest's axes cut (see TreeGrowth.TreeFor), so what the trees
+		/// give besides it is theirs, like a fir's resin; otherwise, or when the game's trees aren't known, the one its
+		/// way of getting the item names
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for</param>
+		/// <param name="biome">The biome it works in, by VikingGear's order</param>
+		/// <param name="source">The way the quest gets its item</param>
+		/// <returns>The rock's or tree's prefab name, or null</returns>
+		private static string TargetIn(QuestKind kind, string item, int biome, ResourceSource source)
+		{
+			return(((kind == QuestKind.ChopTrees) ? TreeGrowth.TreeFor(item, biome, source.ToolTier) : null) ?? source.ToolTarget);
 		}
 
 		/// <summary>

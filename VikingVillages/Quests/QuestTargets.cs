@@ -350,13 +350,20 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the biome a quest cuts the trees a kind of wood comes from in - the village's own when trees there give
 		/// it, by the game's vegetation (see TreeGrowth), or else the hardest biome easier than the village's that has
-		/// them, or else where that wood usually grows (see UsualTreeBiome)
+		/// them, or else where that wood usually grows (see UsualTreeBiome). Resin is cut from the trees any axe cuts that
+		/// give the most of it for the chopping, in whichever biome no harder than the village's they grow, since those
+		/// that give some grow nearly everywhere (see TreeGrowth.RichestBiome)
 		/// </summary>
-		/// <param name="item">The wood's prefab name</param>
+		/// <param name="item">The wood's prefab name, or resin's</param>
 		/// <param name="villageBiome">The village's biome</param>
 		/// <returns>The biome, by VikingGear's order</returns>
 		internal static int TreeBiome(string item, int villageBiome)
 		{
+			if (item == VillageLighting.ResinPrefab)
+			{
+				int richest = TreeGrowth.RichestBiome(item, villageBiome, 0);
+				return((richest >= 0) ? richest : UsualTreeBiome(item, villageBiome));
+			}
 			return(TreeBiome(item, villageBiome, TreeGrowth.Grows));
 		}
 
@@ -390,15 +397,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the biome the trees a kind of wood comes from usually grow in, for when the game's vegetation can't say
+		/// Gets the biome the trees a kind of wood or resin comes from usually grow in, for when the game's vegetation
+		/// can't say - for resin, the Black Forest's pines, or a Meadows village's own trees
 		/// </summary>
-		/// <param name="item">The wood's prefab name</param>
+		/// <param name="item">The wood's prefab name, or resin's</param>
 		/// <param name="villageBiome">The village's biome, for plain wood, which grows nearly everywhere</param>
 		/// <returns>The biome, by VikingGear's order</returns>
 		internal static int UsualTreeBiome(string item, int villageBiome)
 		{
 			switch (item)
 			{
+				case VillageLighting.ResinPrefab:
+					return(System.Math.Min(villageBiome, ResourceBook.BlackForest));
 				case "FineWood":
 					return(ResourceBook.Meadows);
 				case "RoundLog":

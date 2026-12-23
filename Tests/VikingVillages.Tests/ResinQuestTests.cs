@@ -48,6 +48,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city can chop trees for resin too, with any axe, its Woodcutters going while its Adventurers hunt
+		/// </summary>
+		[Fact]
+		public void TreesAreCutForResinByTheWoodcutters()
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf("Resin"), (ResourceSource source) => source.Quest == QuestKind.ChopTrees && source.Tool == ToolKind.Axe);
+			Assert.True(CityQuests.Goes(QuestKind.ChopTrees, CityProfessions.Profession.Woodcutter));
+			Assert.False(CityQuests.Goes(QuestKind.ChopTrees, CityProfessions.Profession.Adventurer));
+			Assert.True(CityQuests.Goes(QuestKind.HuntGreydwarfs, CityProfessions.Profession.Adventurer));
+			Assert.True(CityQuests.Goes(QuestKind.HuntGreylings, CityProfessions.Profession.Adventurer));
+		}
+
+		/// <summary>
 		/// Checks that each quest fights the creatures of its own biome, there
 		/// </summary>
 		[Fact]

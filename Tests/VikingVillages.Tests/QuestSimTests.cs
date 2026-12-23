@@ -62,6 +62,21 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, result.Seconds, 3);
 		}
 
+		/// <summary>
+		/// Checks that tools with time enough get all that's wanted, those without only as much as there's time for, and
+		/// at least one however short it is
+		/// </summary>
+		[Fact]
+		public void TimeRunningOutStopsTheWork()
+		{
+			List<QuestTool> tools = new List<QuestTool> { new QuestTool { Damage = 10f, Durability = 1000f, Drain = 1f } };
+			Assert.Equal(20, QuestSim.GatherWithin(20, 50f, tools, 1f, 1f, float.MaxValue).Units);
+			GatherResult half = QuestSim.GatherWithin(20, 50f, tools, 1f, 1f, 50f);
+			Assert.Equal(10, half.Units);
+			Assert.Equal(50, half.Hits[0]);
+			Assert.Equal(1, QuestSim.GatherWithin(20, 50f, tools, 1f, 1f, 2f).Units);
+		}
+
 		[Fact]
 		public void CarryingIsLimitedByWeightAndSlots()
 		{

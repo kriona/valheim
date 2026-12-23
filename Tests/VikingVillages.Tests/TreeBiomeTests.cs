@@ -59,6 +59,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(ResourceBook.Meadows, QuestTargets.TreeBiome("FineWood", ResourceBook.Plains, unknown));
 			Assert.Equal(ResourceBook.Swamp, QuestTargets.TreeBiome("Wood", ResourceBook.Swamp, unknown));
 			Assert.Equal(ResourceBook.Swamp, QuestTargets.TreeBiome("ElderBark", ResourceBook.Plains, Grows(Woods)));
+			Assert.Equal(ResourceBook.BlackForest, QuestTargets.UsualTreeBiome("Resin", ResourceBook.Plains));
+			Assert.Equal(ResourceBook.Meadows, QuestTargets.UsualTreeBiome("Resin", ResourceBook.Meadows));
 		}
 	}
 }

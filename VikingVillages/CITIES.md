@@ -355,12 +355,12 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - Raid sunken crypts for iron scrap
   - Raid burial chambers for yellow mushrooms
   - ✅Go along with the Merchant on every quest they go on, buying or selling - the Merchant's spouse first, when they're an Adventurer (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
-  - Hunt greylings for resin
+  - ✅Hunt greydwarfs or greylings for resin, whichever brings home the most, unless the Woodcutters would bring more from trees (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
   - Find bees, when a beehive was destroyed and needs building back
   - With no quest, their work time is free time, and they may take up another profession for the day
 - ✅**When food is very low**, the Adventurers put food first: they take up Hunter or Farmer for the day - Hunter when the city is shortest of lox meat, Farmer when it's shortest of onions or barley and the fields have a quarter ready to harvest or plant - and then go only on that profession's quests. As Hunters they go on the city's hunt quests with the Hunters, and help in the fields and with the Maintenance Worker's chores until one sets out (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md). One still goes along to buy barley, the Merchant's spouse when they're an Adventurer. One with neither to do goes on their own quests, and an Adventurer already out on a quest isn't called back
 - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s morning, 2 for each [Farmer](#farmer) take up Farmer for the day and help with the onions and barley until they're done or it's noon
-- Back from a quest: store the loot, repair their gear, swap the lox cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greylings, say) - otherwise the rest of the day is free time
+- Back from a quest: store the loot, repair their gear, swap the lox cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greydwarfs for resin, say) - otherwise the rest of the day is free time
 - They gather at the tavern and sleep only when they're back from their quest
 
 ### Farm Guard
@@ -397,6 +397,7 @@ PC. Sleeps in the barracks.
 - They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 - With enough wood in the city (see [Storage Hall](#maintenance-worker)), or none lying about, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - Short of wood, they go on a chop trees quest, and stock the chests when they're back
+- ✅When the city needs resin and they'd bring home more than the Adventurers, or no Adventurers can go, they chop trees for it (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅They keep an axe of their own on them all the time (see [Gear](#gear))
 
 ### Forager
@@ -636,7 +637,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - Work toward the goal as a job for everyone - the city still has a goal, but only some professions work toward it: the Smith crafting and upgrading, and the Adventurers and Merchant on the quests it needs
 - Train (as a job - PC Vikings train in their free time), silver arrows (taking them)
 - Stand about - specific jobs handle idling
-- Get resin for the lights - nothing in the Plains drops resin, so the Adventurers' "Hunt greylings for resin" quest gets it instead
+- Get resin for the lights - no greylings or greydwarfs live in the Plains, so a quest gets it instead: the Adventurers hunting greydwarfs or greylings, or the Woodcutters chopping trees, whichever brings home the most
 - Fuel the lights, for anyone but the Maintenance Worker
 
 ### New and Changed Jobs
@@ -944,7 +945,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Fine wood, core wood | Storage Hall, Smithy (up to 100 each) | Woodcutters |
 | Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Smithy, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |
 | Stone | Storage Hall | Adventurers (mine stone) |
-| Resin | Storage Hall | Adventurers (hunt greylings) |
+| Resin | Storage Hall | Adventurers (hunt greydwarfs or greylings), Woodcutters (chop trees) |
 | Feathers | Storage Hall | Hunters (Plains hunts), Adventurers (burial chambers) |
 | Trophies | Storage Hall | Hunters, Farmers, Adventurers |
 | Dungeon loot | Storage Hall | Adventurers |
