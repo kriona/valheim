@@ -719,8 +719,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Taking down an old cart of the village's that turned up again after it built another - walking to it and
-		/// swinging a hammer at it, which drops nothing but what it held, for the vikings to put away
+		/// Taking down an old, empty cart of the village's that turned up again after it built another (see
+		/// VillageCarts.Status.Extras) - walking to it and swinging a hammer at it, which drops nothing it's made of
 		/// </summary>
 		private class CartTakeDownJob : Job
 		{
