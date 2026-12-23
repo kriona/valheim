@@ -955,7 +955,7 @@ What Vikings say back to your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md)
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
-| You wave to a Viking who greeted you in the last 3 minutes - one who hasn't greets you instead, as on seeing you arrive | 20 m, 6 s | "{player}! Hello again."<br>"Hail, {player}!"<br>"Yes, yes, I see you, {player}."<br>"Still here, {player}?" | PC, NPC |
+| You wave to a Viking who greeted you in the last 3 minutes, or hold out your hand to one who stays seated - one who hasn't greets you instead, as on seeing you arrive | 20 m, 6 s | "{player}! Hello again."<br>"Hail, {player}!"<br>"Yes, yes, I see you, {player}."<br>"Still here, {player}?" | PC, NPC |
 | You wave to a Viking on the road, who waves back as they go | 20 m, 6 s | "Safe travels, {player}!"<br>"Farewell, {player}!"<br>"Can't stop, {player}!"<br>A stranger: "Hail, traveler!"<br>"Safe travels!" | PC, NPC |
 | A Viking you waved over gets to you - one who doesn't know you greets you instead | 20 m, 6 s | "Yes, {player}?"<br>"You called, {player}?"<br>"What do you need, {player}?"<br>"Here I am, {player}. What is it?" | PC, NPC |
 | You wave over a Viking at work | 20 m, 6 s | "In a moment, {player} - I'm working."<br>"Can't it wait, {player}?"<br>"Busy, {player}! Busy!"<br>A stranger: "I'm busy, traveler."<br>"Not now, traveler." | PC, NPC |
@@ -990,7 +990,7 @@ What Vikings say back to your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md)
 | You kneel to a Viking, with no corpse by you | 20 m, 6 s | "Up, up! No need for that."<br>"Am I a jarl now?"<br>"Get up, {player}, before someone sees."<br>A stranger: "Up, up! No need for that."<br>"Am I a jarl now?" | PC, NPC |
 | A Viking comes over to you crying or in despair - or says it from their work | 20 m, 6 s | "What's wrong, {player}?"<br>"It'll be alright, {player}."<br>"Come and sit by the fire, {player}. It'll pass."<br>A stranger: "Are you alright, traveler?"<br>"It'll be alright." | PC, NPC |
 | A Viking comes over to you crying or in despair when one of the village died in the last game day, grieving with you, {fallen} being the last of them | 20 m, 6 s | "I miss {fallen} too."<br>"We all miss {fallen}, {player}."<br>"{fallen} wouldn't want to see you like this." | PC, NPC |
-| You blow a kiss or say you love them, or lean in to kiss a Viking who doesn't know you well | 20 m, 6 s | "Ha! Go on with you."<br>"Careful, {player}, people will talk."<br>"Oh, stop it, {player}."<br>A stranger: "We've only just met!"<br>"Do I know you?" | PC, NPC |
+| You blow a kiss or say you love them, or lean in to kiss a Viking who doesn't know you well or stays seated | 20 m, 6 s | "Ha! Go on with you."<br>"Careful, {player}, people will talk."<br>"Oh, stop it, {player}."<br>A stranger: "We've only just met!"<br>"Do I know you?" | PC, NPC |
 | You lean in to kiss a Viking who knows you well, who comes over and kisses you | 20 m, 6 s | "Come here, you."<br>"Ha! Alright, {player}."<br>"Just the one, {player}." | PC, NPC |
 | You lean in to kiss a Viking at work who knows you well | 20 m, 6 s | "Not while I'm working, {player}!"<br>"Later, {player}. Hands full." | PC, NPC |
 | You hold out your hand to a Viking, who comes over and shakes it | 20 m, 6 s | "Good to see you, {player}."<br>"Ha! Well met, {player}."<br>"That's a firm grip, {player}."<br>A stranger: "Well met, traveler."<br>"A pleasure, traveler." | PC, NPC |

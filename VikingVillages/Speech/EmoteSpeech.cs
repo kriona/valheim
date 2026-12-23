@@ -50,7 +50,8 @@ namespace VikingVillages
 		internal const string WorkToken = "{work}";
 
 		/// <summary>
-		/// What a viking says as it waves back to a player it has greeted in the last few minutes
+		/// What a viking says as it waves back to a player it has greeted in the last few minutes, or to one holding out
+		/// their hand to it while it stays seated
 		/// </summary>
 		internal static readonly Lines Wave = new Lines
 		{
@@ -392,7 +393,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a viking says going to kiss a player who knows it well and leans in to kiss it, and what one at work says
-		/// to them instead - one who doesn't know them well answers with the lines for a blown kiss above
+		/// to them instead - one who stays seated, or doesn't know them well, answers with the lines for a blown kiss above
 		/// </summary>
 		internal static readonly Lines KissBack = new Lines
 		{

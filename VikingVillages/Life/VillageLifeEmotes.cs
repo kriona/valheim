@@ -292,7 +292,7 @@ namespace VikingVillages
 					return;
 				case "blowkiss":
 				case "loveyou":
-					Answer(player, EmoteSpeech.Pick(EmoteSpeech.Kiss, known, name), ((UnityEngine.Random.value < 0.4f) ? "blowkiss" : "laugh"), free);
+					BlownKissBack(player, known, free);
 					return;
 				case "toast":
 					if (ToastsTheDay(player))
@@ -404,7 +404,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Goes up to a player holding out their hand to shake it, when it's free (see ShakeHandsWith), or says it's busy
+		/// Goes up to a player holding out their hand to shake it, when it's free (see ShakeHandsWith) - or greets them
+		/// from its seat, or from the floor while it needs the fire's warmth, as it does one who waves (see WaveBack), or
+		/// says it's busy
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="known">Whether it knows them</param>
@@ -412,17 +414,44 @@ namespace VikingVillages
 		private void ShakeBack(Player player, bool known, bool free)
 		{
 			string name = player.GetPlayerName();
-			if (!free || !ShakeHandsWith(player, "with a player who held out their hand"))
+			if (free && ShakeHandsWith(player, "with a player who held out their hand"))
 			{
-				SayTo(EmoteSpeech.Pick(EmoteSpeech.ShakeBusy, known, name));
+				SayTo(EmoteSpeech.Pick(EmoteSpeech.Shake, known, name));
 				return;
 			}
-			SayTo(EmoteSpeech.Pick(EmoteSpeech.Shake, known, name));
+			if (Seated())
+			{
+				WaveBack(player, known, free);
+				return;
+			}
+			SayTo(EmoteSpeech.Pick(EmoteSpeech.ShakeBusy, known, name));
+		}
+
+		/// <summary>
+		/// Checks whether the viking sits in a seat, in a saddle or on the floor, or lies on a bed
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool Seated()
+		{
+			// A rider in a saddle is attached, but not in a chair's or the floor's pose
+			return(attachPoint != null || VikingPoses.SettledDown(humanoid, out bool _));
+		}
+
+		/// <summary>
+		/// Answers a player blowing it a kiss or saying they love it, blowing one back or laughing when it's free
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="known">Whether it knows them</param>
+		/// <param name="free">Whether it's free to stop</param>
+		private void BlownKissBack(Player player, bool known, bool free)
+		{
+			Answer(player, EmoteSpeech.Pick(EmoteSpeech.Kiss, known, player.GetPlayerName()), ((UnityEngine.Random.value < 0.4f) ? "blowkiss" : "laugh"), free);
 		}
 
 		/// <summary>
 		/// Goes up to a player leaning in to kiss it and kisses them, when it knows them well (see VikingIdentity.OldFriends)
-		/// and it's free (see KissPlayerJob) - or laughs it off as it does a blown kiss, or says it's busy
+		/// and it's free (see KissPlayerJob) - or answers from its seat as it does a blown kiss (see BlownKissBack), or
+		/// says it's busy. One that doesn't know them well laughs it off
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="known">Whether it knows them</param>
@@ -435,12 +464,17 @@ namespace VikingVillages
 				Answer(player, EmoteSpeech.Pick(EmoteSpeech.Kiss, known, name), "laugh", free);
 				return;
 			}
-			if (!free || !KissPlayer(player))
+			if (free && KissPlayer(player))
 			{
-				SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBusy, known, name));
+				SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBack, known, name));
 				return;
 			}
-			SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBack, known, name));
+			if (Seated())
+			{
+				BlownKissBack(player, known, free);
+				return;
+			}
+			SayTo(EmoteSpeech.Pick(EmoteSpeech.KissBusy, known, name));
 		}
 
 		/// <summary>
