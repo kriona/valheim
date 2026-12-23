@@ -43,19 +43,24 @@ namespace VikingVillages
 		private bool hasPartyEdge;
 
 		/// <summary>
-		/// Its spot at the stall, once it's picked, and how many times it has started again on the way there
+		/// Its spots at the stall by the fire and at a city in the Merchant's shop, once they're picked, and how many times
+		/// it has started again on the way there
 		/// </summary>
 		private Vector3 partyStall;
 		private bool hasPartyStall;
+		private Vector3 partyShop;
+		private bool hasPartyShop;
 		private int partyWalkTries;
 
 		/// <summary>
 		/// The food the trader gives a city low on food next, the chest it takes it to, when its reach into the chest ends,
-		/// or -1 on the way there, and when it next looks for food to give, in Time.time seconds
+		/// or -1 on the way there, whether it has said its line about it, and when it next looks for food to give, in
+		/// Time.time seconds
 		/// </summary>
 		private string giftFood;
 		private Container giftChest;
 		private float giftAt = -1f;
+		private bool giftSpoken;
 		private float nextPartyGift;
 
 		/// <summary>
@@ -415,23 +420,54 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what it says to a player it knows talking to it - the trader putting them off while it's in danger and
-		/// won't trade
+		/// won't trade, and either now and then about the city's Harvest Festival or its hard times (see PartyCityAnswers)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line, or null when none fits</returns>
 		private string PartyAnswer(Player player)
 		{
 			bool portal = Traveler.ByPortal(nview.GetZDO());
+			bool trader = IsPartyTrader();
 			Dictionary<string, string> values = PartyValues(player.GetPlayerName());
-			if (!IsPartyTrader())
-			{
-				return(MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(DvergrMerchantSpeech.GuardAnswers, portal), values));
-			}
-			if (InDanger())
+			if (trader && InDanger())
 			{
 				return(MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantDangerAnswers, values));
 			}
+			string[] city = PartyCityAnswers(trader);
+			if (city != null)
+			{
+				return(MerchantSpeech.Pick(city, values));
+			}
+			if (!trader)
+			{
+				return(MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(DvergrMerchantSpeech.GuardAnswers, portal), values));
+			}
 			return(MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(Merchant.ModelKey, Merchant.NoModel), portal), values));
+		}
+
+		/// <summary>
+		/// Picks the lines either of the party answers a player from about their city, as a party of vikings does - on the
+		/// Harvest Festival's day about the festival FestivalSpeech.AnswerChance of the time, and in a city low on food
+		/// about its hard times MerchantSpeech.LowFoodAnswerChance of the time
+		/// </summary>
+		/// <param name="trader">Whether it's the trader</param>
+		/// <returns>The lines, or null for its other answers</returns>
+		private string[] PartyCityAnswers(bool trader)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			bool low = (CityFood.Of(village) != CityFood.Level.Enough);
+			if (CityCelebration.Of(village) == CityCelebration.Stage.Harvest && Random.value < FestivalSpeech.AnswerChance)
+			{
+				return(low ? DvergrMerchantSpeech.FestivalLowAnswers : DvergrMerchantSpeech.FestivalStockedAnswers);
+			}
+			if (low && Random.value < MerchantSpeech.LowFoodAnswerChance)
+			{
+				return(trader ? DvergrMerchantSpeech.LowFoodMerchantAnswers : DvergrMerchantSpeech.LowFoodGuardAnswers);
+			}
+			return(null);
 		}
 
 		/// <summary>
@@ -735,9 +771,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets its spot at the stall, as a party of vikings picks theirs - for the trader VillageLife.StallFromFire from
 		/// the village's gathering fire, toward where the cart was set down, and for the guard VillageLife.GuardBeside to
-		/// the side of it - or at a city, in the Merchant's shop, the trader on its floor and the guard beside the trader,
-		/// noted on the trader for a guard of either kind to stand beside (see VillageLife.BesideTrader) - and for the
-		/// trader, beside the city's Merchant while they call it over to trade (see CityTraderCall)
+		/// the side of it - or at a city, in the Merchant's shop (see PartyShopSpot), but by the plaza's fire while a Dvergr
+		/// envoy's mages keep with the Merchant - and for the trader, beside the city's Merchant while they call it over to
+		/// trade (see CityTraderCall)
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 PartyStallSpot()
@@ -746,39 +782,12 @@ namespace VikingVillages
 			{
 				return(called);
 			}
+			if (KeepsToShop() && PartyShopSpot(out Vector3 inShop))
+			{
+				return(inShop);
+			}
 			if (hasPartyStall)
 			{
-				return(partyStall);
-			}
-			ZDO zdo = nview.GetZDO();
-			bool trader = IsPartyTrader();
-			if (village.IsCity() && VillageLife.CityShop(village, out VillagePaths.House shop))
-			{
-				Vector3 traderSpot = (trader ? zdo.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
-				if (!trader)
-				{
-					ZDO partner = Merchant.PartnerZdoOf(zdo);
-					traderSpot = ((partner != null) ? partner.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
-				}
-				if (traderSpot == Vector3.zero)
-				{
-					traderSpot = VillageLife.FloorSpot(shop);
-					if (trader && nview.IsOwner())
-					{
-						zdo.Set(Merchant.ShopSpotKey, traderSpot);
-					}
-					else if (!trader)
-					{
-						// Its trader hasn't picked its spot yet, so the guard looks again next time
-						return(traderSpot);
-					}
-				}
-				partyStall = (trader ? traderSpot : VillageLife.BesideTrader(traderSpot, shop.Center));
-				if (!trader && Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 beside, partyStall, 1.5f, Pathfinding.AgentType.Humanoid))
-				{
-					partyStall = beside;
-				}
-				hasPartyStall = true;
 				return(partyStall);
 			}
 			Fireplace fire = village.Fire();
@@ -792,13 +801,70 @@ namespace VikingVillages
 			{
 				spot = valid;
 			}
-			if (!trader)
+			if (!IsPartyTrader())
 			{
 				spot += Vector3.Cross(Vector3.up, way) * VillageLife.GuardBeside;
 			}
 			partyStall = spot;
 			hasPartyStall = true;
 			return(partyStall);
+		}
+
+		/// <summary>
+		/// Checks whether the party keeps to a city's Merchant's shop - while no Dvergr envoy's mages keep with the
+		/// Merchant there
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool KeepsToShop()
+		{
+			return(village.IsCity() && !Keeping(village, Envoy.CityMerchant));
+		}
+
+		/// <summary>
+		/// Gets its spot in a city's Merchant's shop - the trader on its floor and the guard beside the trader, noted on the
+		/// trader for a guard of either kind to stand beside (see VillageLife.BesideTrader)
+		/// </summary>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when the city has no Merchant's shop</returns>
+		private bool PartyShopSpot(out Vector3 spot)
+		{
+			spot = partyShop;
+			if (hasPartyShop)
+			{
+				return(true);
+			}
+			if (!VillageLife.CityShop(village, out VillagePaths.House shop))
+			{
+				return(false);
+			}
+			ZDO zdo = nview.GetZDO();
+			bool trader = IsPartyTrader();
+			ZDO holder = (trader ? zdo : Merchant.PartnerZdoOf(zdo));
+			spot = ((holder != null) ? holder.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
+			if (spot == Vector3.zero)
+			{
+				spot = VillageLife.FloorSpot(shop);
+				if (!trader)
+				{
+					// Its trader hasn't picked its spot yet, so the guard looks again next time
+					return(true);
+				}
+				if (nview.IsOwner())
+				{
+					zdo.Set(Merchant.ShopSpotKey, spot);
+				}
+			}
+			if (!trader)
+			{
+				spot = VillageLife.BesideTrader(spot, shop.Center);
+				if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 beside, spot, 1.5f, Pathfinding.AgentType.Humanoid))
+				{
+					spot = beside;
+				}
+			}
+			partyShop = spot;
+			hasPartyShop = true;
+			return(true);
 		}
 
 		/// <summary>
@@ -969,13 +1035,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stands at its stall a while, facing out from the fire, or at a city from the middle of the shop
+		/// Stands at its stall a while, facing out from the fire, or in a city's Merchant's shop from the city's middle
 		/// </summary>
 		private void RunPartyStall()
 		{
 			ai.StopMoving();
 			Fireplace fire = village.Fire();
-			Vector3 center = ((fire != null && !village.IsCity()) ? fire.transform.position : village.Middle);
+			Vector3 center = ((fire != null && !KeepsToShop()) ? fire.transform.position : village.Middle);
 			Vector3 outward = transform.position + (transform.position - center);
 			Vector3 look = outward;
 			look.y = character.GetEyePoint().y;
@@ -997,6 +1063,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			giftSpoken = false;
 			SetDoing(Doing.PartyGift);
 			return(true);
 		}
@@ -1027,7 +1094,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the trader's food to a city low on food - walking to the nearest chest with room for each food in turn and
-		/// putting all that fits there, until it has none left or no chest has room
+		/// putting all that fits there, until it has none left or no chest has room, saying a word as it puts the first, or
+		/// on the Harvest Festival's day, that it's for the festival
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunPartyGift(float dt)
@@ -1052,6 +1120,16 @@ namespace VikingVillages
 					if (VillageLife.GiveFood(village, nview.GetZDO(), giftChest, giftFood, LogName()) <= 0)
 					{
 						avoidedChests.Add(giftChest.m_nview.GetZDO().m_uid);
+					}
+					else if (!giftSpoken)
+					{
+						giftSpoken = true;
+						bool festival = (CityCelebration.Of(village) == CityCelebration.Stage.Harvest);
+						string line = MerchantSpeech.Pick((festival ? DvergrMerchantSpeech.FestivalGift : DvergrMerchantSpeech.FoodGift), PartyValues(""));
+						if (!string.IsNullOrEmpty(line))
+						{
+							VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+						}
 					}
 					giftChest.m_closeEffects.Create(giftChest.transform.position, giftChest.transform.rotation);
 					giftChest = null;

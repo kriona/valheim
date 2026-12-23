@@ -171,7 +171,7 @@ namespace VikingVillages.Tests
 		private static List<string> EveryLine()
 		{
 			List<string> lines = new List<string>();
-			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets, DvergrMerchantSpeech.Goodbyes })
+			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets, DvergrMerchantSpeech.Goodbyes })
 			{
 				lines.AddRange(set);
 			}
@@ -217,6 +217,28 @@ namespace VikingVillages.Tests
 					Assert.DoesNotContain("{player}", line);
 					Assert.DoesNotContain("{name}", line);
 				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that what the trader says giving a city its food names no player, since it says it to no one in
+		/// particular, and that no line about a city's food or festival is about the cart, which a party that came through
+		/// a portal doesn't have
+		/// </summary>
+		[Fact]
+		public void CityLinesFitAnyParty()
+		{
+			foreach (string[] set in new[] { DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift })
+			{
+				foreach (string line in set)
+				{
+					Assert.DoesNotContain("{player}", line);
+				}
+			}
+			foreach (string[] set in new[] { DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers })
+			{
+				Assert.NotEmpty(set);
+				Assert.DoesNotContain(set, (string line) => line.Contains("cart"));
 			}
 		}
 

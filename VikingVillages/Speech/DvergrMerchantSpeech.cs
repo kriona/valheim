@@ -4,7 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a wandering trader or guard who's one of the game's Dvergr says, chatting and grumbling the way the game's own
-	/// Dvergr do - answering players about the road, the trade and the cart, talking with the village's vikings and the
+	/// Dvergr do - answering players about the road, the trade and the cart, and about a city's hard times and Harvest
+	/// Festival, giving a city low on food its food, talking with the village's vikings and the
 	/// other of its party, mourning it and saying goodbye (see Merchant.IsDvergr). A trader wearing Haldor's or Hildir's
 	/// model hears about the likeness now and then. What the village's vikings say about the party is the same as for a
 	/// party of vikings (see MerchantSpeech)
@@ -65,6 +66,54 @@ namespace VikingVillages
 			"Keep your hands off the cart, {player}. The crates are counted. I counted them twice.",
 			"Wolves, trolls, Vikings who haggle - I've seen them all off.",
 			"Back home, nobody shouts this much. Even the Gjall are quieter."
+		};
+
+		/// <summary>
+		/// What the trader and the guard say to a player they know talking to them at a city low on food, in place of their
+		/// other answers MerchantSpeech.LowFoodAnswerChance of the time
+		/// </summary>
+		internal static readonly string[] LowFoodMerchantAnswers =
+		{
+			"I looked in your food chests, {player}. Not much to count. So I'm not charging for food.",
+			"Empty larders are bad for business, {player}. Worse for the belly.",
+			"I'll sell you anything but food today. The food's a gift. Don't get used to it."
+		};
+		internal static readonly string[] LowFoodGuardAnswers =
+		{
+			"{trader}'s giving food away. For nothing! I had to sit down.",
+			"This city's hungry, and still this loud. Where do you find the strength, {player}?",
+			"I'd share my ale, {player}. But then we'd both be sad."
+		};
+
+		/// <summary>
+		/// What the trader says as it puts the first of the food it gives a city low on food in a chest, and on the Harvest
+		/// Festival's day
+		/// </summary>
+		internal static readonly string[] FoodGift =
+		{
+			"Food, and no charge. Don't tell the other traders.",
+			"Eat, all of you. Hungry Vikings shout even louder.",
+			"Keep your coins. This once. My knees are glad to be rid of the weight."
+		};
+		internal static readonly string[] FestivalGift =
+		{
+			"For your festival. It isn't much, but it beats an empty table.",
+			"Food for the feast, no charge. The ale I'm keeping."
+		};
+
+		/// <summary>
+		/// What the trader and the guard say to a player they know on the Harvest Festival's day, FestivalSpeech.AnswerChance
+		/// of the time - congratulating the city with its stores full, and with them low on the food they gave it
+		/// </summary>
+		internal static readonly string[] FestivalStockedAnswers =
+		{
+			"A harvest like this calls for ale, {player}. Congratulations!",
+			"Full chests, a big fire, and a feast. Well done, {player}. Even my knees want to dance."
+		};
+		internal static readonly string[] FestivalLowAnswers =
+		{
+			"We gave what food we had, {player}. It isn't much, but a feast is a feast.",
+			"A thin harvest, this one. We've had those back home. Drink up, {player}. The next will be better."
 		};
 
 		/// <summary>
