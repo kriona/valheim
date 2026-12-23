@@ -4,8 +4,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out how many of an item a quest can be expected to bring home, from what the game's creatures drop on
-	/// average, and which of several quests brings the most - apart from the game, so it can be tested. A city picks its
-	/// quest for resin by it (see VillageQuests.CityResinChoice)
+	/// average, and which of several quests brings the most - apart from the game, so it can be tested. A village picks
+	/// its quest for resin by it (see VillageQuests.MostResinChoice), and a viking the prey it hunts for resin near home
+	/// (see VillageLife.FindPrey)
 	/// </summary>
 	internal static class QuestYield
 	{
@@ -35,6 +36,18 @@ namespace VikingVillages
 				average = ((weights > 0f) ? average * picks / weights : 0f);
 			}
 			return(average * table.Chance + ((table.Also != null) ? AverageOf(table.Also, item) : 0f));
+		}
+
+		/// <summary>
+		/// Works out how many of an item a creature of a level drops on average - twice as many for each star, the way
+		/// CharacterDrop.GenerateDropList multiplies a drop that goes by the creature's level, like resin
+		/// </summary>
+		/// <param name="average">How many it drops on average with no stars (see AverageOf)</param>
+		/// <param name="level">Its level, 1 for no stars</param>
+		/// <returns>How many</returns>
+		internal static float AtLevel(float average, int level)
+		{
+			return(average * System.Math.Max(1, (int)System.Math.Pow(2, level - 1)));
 		}
 
 		/// <summary>

@@ -47,7 +47,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 20% a strength belt
 - 10% a trinket - Heart of the Forest, the only one they can prefer
 - A level 2 hammer
-- Hunts greylings for anything they drop, not only their resin, on ground no harder than the Black Forest
+- Hunts greylings for anything they drop, not only their resin, and greydwarfs for their resin, on ground no harder than the Black Forest
 - A wandering trader's party from the Black Forest is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
 
@@ -444,7 +444,7 @@ A Viking hunts the prey of their own biome and every biome before it - only on g
 | Biome | Adds to their prey | Archers only |
 | --- | --- | --- |
 | Meadows | Boar, necks, and greylings only for their resin | Deer |
-| Black Forest | Greylings for anything | |
+| Black Forest | Greylings for anything, and greydwarfs only for their resin | |
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drakes |
 | Plains | Lox | Deathsquitos |
@@ -841,7 +841,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Biome from | Quests |
 | --- | --- |
 | Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Forage for wood when stranded with no axe and too little wood for a stone axe, where a Meadows village stocks its chests with the wood lying about unless there's none - among its own biome's branches when they lie there, as in the Black Forest, and otherwise among those of the Meadows or the Black Forest, whichever its Vikings reach first - mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings - a [city](CITIES.md#quests) goes for greydwarfs, greylings or trees, whichever brings home the most (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
+| Black Forest | Forage for wood when stranded with no axe and too little wood for a stone axe, where a Meadows village stocks its chests with the wood lying about unless there's none - among its own biome's branches when they lie there, as in the Black Forest, and otherwise among those of the Meadows or the Black Forest, whichever its Vikings reach first - mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin when they bring home more than greylings - a [city](CITIES.md#quests) weighs trees too (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
 | Swamp | Forage in the Swamp for turnip seeds, bringing home thistle and wood too, raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy, hunt abominations for their roots and guck, hunt writhans for their roots, kill Bonemass for a piece that takes his wishbone - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Forage in the Mountains for onion seeds, bringing home stone, bone fragments and a treasure chest's loot too, mine silver, raid frost caves, for Fenris hair among the rest, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets, kill Moder for a piece that takes her tear |
 | Plains | Hunt goblins, bringing home barley and fuling totems too, kill Yagluth with the totems for a piece that takes his torn spirit, like a Mistlands village's wisp fountain, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters, or deathsquitos for their needles - hunt viles for their ribcages and hides, gather tar at the tar pits for darkwood poles, and a [city](CITIES.md#food) buys barley at another Plains village when it can't replant its fields and trades for its own meals at one while it's low on food (see [Buying Barley](QUESTS.md#buying-barley) and [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md) |

@@ -4,30 +4,23 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the quests a village goes on for resin for its torches - hunting greylings in the Meadows and greydwarfs
-	/// from the Black Forest on, or chopping trees when it's low on wood too
+	/// Tests the quests a village goes on for resin for its torches - hunting greylings, and greydwarfs from the Black
+	/// Forest on, or for a city chopping trees too
 	/// </summary>
 	public class ResinQuestTests
 	{
 		/// <summary>
-		/// Checks that a Meadows village hunts greylings and one of the Black Forest or harder hunts greydwarfs
+		/// Checks that every village weighs hunting greylings and greydwarfs for resin, and only a city chopping trees
 		/// </summary>
 		[Fact]
-		public void VillageHuntsTheResinOfItsBiome()
+		public void OnlyACityWeighsTreesForResin()
 		{
-			Assert.Equal(QuestKind.HuntGreylings, VillageQuests.ResinQuest(ResourceBook.Meadows, false));
-			Assert.Equal(QuestKind.HuntGreydwarfs, VillageQuests.ResinQuest(ResourceBook.BlackForest, false));
-			Assert.Equal(QuestKind.HuntGreydwarfs, VillageQuests.ResinQuest(ResourceBook.Mistlands, false));
-		}
-
-		/// <summary>
-		/// Checks that a village low on wood as well cuts trees, which bring resin home with the wood
-		/// </summary>
-		[Fact]
-		public void VillageLowOnWoodTooCutsTrees()
-		{
-			Assert.Equal(QuestKind.ChopTrees, VillageQuests.ResinQuest(ResourceBook.Meadows, true));
-			Assert.Equal(QuestKind.ChopTrees, VillageQuests.ResinQuest(ResourceBook.Plains, true));
+			Assert.True(VillageQuests.GoesForResin(QuestKind.HuntGreylings, false));
+			Assert.True(VillageQuests.GoesForResin(QuestKind.HuntGreydwarfs, false));
+			Assert.False(VillageQuests.GoesForResin(QuestKind.ChopTrees, false));
+			Assert.True(VillageQuests.GoesForResin(QuestKind.HuntGreylings, true));
+			Assert.True(VillageQuests.GoesForResin(QuestKind.HuntGreydwarfs, true));
+			Assert.True(VillageQuests.GoesForResin(QuestKind.ChopTrees, true));
 		}
 
 		/// <summary>

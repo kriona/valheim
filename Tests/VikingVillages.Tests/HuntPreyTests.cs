@@ -77,6 +77,63 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that vikings from the Black Forest on hunt plain greydwarfs for their resin and nothing else, and that
+		/// Meadows vikings never do
+		/// </summary>
+		[Fact]
+		public void GreydwarfsAreHuntedOnlyForResin()
+		{
+			int meadows = Index(Heightmap.Biome.Meadows);
+			int forest = Index(Heightmap.Biome.BlackForest);
+			Assert.True(HuntPrey.Hunts("Greydwarf", false, forest, "Resin"));
+			Assert.True(HuntPrey.Hunts("Greydwarf", false, Index(Heightmap.Biome.DeepNorth), "Resin"));
+			Assert.False(HuntPrey.Hunts("Greydwarf", true, forest));
+			Assert.False(HuntPrey.Hunts("Greydwarf", true, forest, "Wood"));
+			Assert.False(HuntPrey.Hunts("Greydwarf", true, meadows, "Resin"));
+			Assert.False(HuntPrey.Hunts("Greydwarf_Elite", true, forest, "Resin"));
+			Assert.False(HuntPrey.Hunts("Greydwarf_Shaman", true, forest, "Resin"));
+		}
+
+		/// <summary>
+		/// Checks that a greydwarf is dangerous prey, hunted only with no other greydwarf near and as a party from the
+		/// Plains on, while greylings near it don't matter
+		/// </summary>
+		[Fact]
+		public void GreydwarfsAreDangerousPrey()
+		{
+			Assert.False(HuntPrey.IsHarmless("Greydwarf"));
+			Assert.False(HuntPrey.Ignores("Greydwarf", "Greydwarf"));
+			Assert.False(HuntPrey.Ignores("Greyling", "Greydwarf"));
+			Assert.True(HuntPrey.Ignores("Greydwarf", "Greyling"));
+			Assert.True(HuntPrey.ForParty("Greydwarf"));
+		}
+
+		/// <summary>
+		/// Checks that hunting quests leave out greylings and greydwarfs, which have quests for their resin
+		/// </summary>
+		[Fact]
+		public void HuntQuestsLeaveOutResinPrey()
+		{
+			Assert.False(HuntPrey.OnHuntQuests("Greyling"));
+			Assert.False(HuntPrey.OnHuntQuests("Greydwarf"));
+			Assert.True(HuntPrey.OnHuntQuests("Boar"));
+		}
+
+		/// <summary>
+		/// Checks that a hunter goes first for the prey expected to drop more, however far it is, and for the nearer of
+		/// two expected to drop as much
+		/// </summary>
+		[Fact]
+		public void GoesForThePreyThatDropsTheMost()
+		{
+			Assert.True(HuntPrey.Compare(2f, 50f, 1f, 10f) < 0);
+			Assert.True(HuntPrey.Compare(1f, 10f, 2f, 50f) > 0);
+			Assert.True(HuntPrey.Compare(1f, 10f, 1f, 50f) < 0);
+			Assert.True(HuntPrey.Compare(0f, 50f, 0f, 10f) > 0);
+			Assert.Equal(0, HuntPrey.Compare(1f, 10f, 1f, 10f));
+		}
+
+		/// <summary>
 		/// Checks that a Mountains viking hunts wolves, but not lox from the Plains, while a Plains viking does
 		/// </summary>
 		[Fact]

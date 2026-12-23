@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a torch for the viking to craft - when its own is half burnt or it has none, and it has no spare (see
 		/// NeedsTorch) - with what the torch takes in the village's chests or carried, and wood it can get, or else the
-		/// job that gets what the village is short of, like a hunt for greylings for their resin (see GatherFor)
+		/// job that gets what the village is short of, like a hunt for resin (see GatherFor)
 		/// </summary>
 		/// <returns>The job, or null when it needs no torch or can't get what one takes</returns>
 		private Job FindTorchWork()

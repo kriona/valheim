@@ -5,7 +5,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how many of an item a quest can be expected to bring home, and which of several quests brings the most -
-	/// a city's quest for resin going by it
+	/// a village's quest for resin going by it
 	/// </summary>
 	public class QuestYieldTests
 	{
@@ -89,6 +89,21 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(0f, QuestYield.AverageOf(new LootTable { Picks = true }, "Resin"));
 			Assert.Equal(0f, QuestYield.AverageOf(new LootTable { Picks = true, Drops = new List<LootDrop> { new LootDrop { Item = "Resin", Weight = 0f } } }, "Resin"));
+		}
+
+		/// <summary>
+		/// Checks that a creature with no stars drops its average, and each star doubles it
+		/// </summary>
+		/// <param name="level">The creature's level</param>
+		/// <param name="expected">How many it drops of what it drops 1.5 of with no stars</param>
+		[Theory]
+		[InlineData(0, 1.5f)]
+		[InlineData(1, 1.5f)]
+		[InlineData(2, 3f)]
+		[InlineData(3, 6f)]
+		public void EachStarDoublesTheDrops(int level, float expected)
+		{
+			Assert.Equal(expected, QuestYield.AtLevel(1.5f, level), 4);
 		}
 
 		/// <summary>

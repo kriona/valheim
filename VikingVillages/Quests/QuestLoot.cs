@@ -345,6 +345,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item one creature drops on average, from the game's own drops, more for each star it
+		/// has (see QuestYield.AtLevel)
+		/// </summary>
+		/// <param name="prefab">The creature's prefab name</param>
+		/// <param name="level">Its level, 1 for no stars</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many</returns>
+		internal static float ExpectedFrom(string prefab, int level, string item)
+		{
+			return(QuestYield.AtLevel(QuestYield.AverageOf(TableOf(prefab), item), level));
+		}
+
+		/// <summary>
 		/// Works out how many plants one of a quest's vikings picks besides foraging (see PickedPlants) - each plant's
 		/// count shared out among them, the first of them picking one more of what doesn't share out evenly
 		/// </summary>
@@ -597,7 +610,7 @@ namespace VikingVillages
 			}
 			foreach (PreyKind kind in HuntPrey.Kinds)
 			{
-				if (kind.Prefab != HuntPrey.FoughtOnTheWay && VikingGear.IndexOf(kind.Biome) == biome && Drops(kind.Prefab, item))
+				if (HuntPrey.OnHuntQuests(kind.Prefab) && VikingGear.IndexOf(kind.Biome) == biome && Drops(kind.Prefab, item))
 				{
 					prey.Add(kind.Prefab);
 				}

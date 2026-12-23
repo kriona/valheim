@@ -48,8 +48,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the job that gets what the village's light work is short of, like a hunt for greylings for their resin
-		/// (see GatherFor) - out of resin, the village also sends a quest for it (see VillageLighting.WantsResin)
+		/// Finds the job that gets what the village's light work is short of, like a hunt for greylings or greydwarfs for
+		/// their resin (see GatherFor) - out of resin, the village also sends a quest for it (see VillageLighting.WantsResin)
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindLightSupplyWork()

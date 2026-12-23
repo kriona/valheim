@@ -49,7 +49,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The prey PC vikings hunt in each biome, and which of it a viking takes on - prey of its own biome and the
 	/// biomes before it, by the biome its gear comes from (see VikingCore.BiomeIndex), so a Black Forest viking hunts
-	/// greylings but not the Swamp's leeches and draugr. A Meadows viking hunts greylings too, but only for their resin
+	/// greylings but not the Swamp's leeches and draugr. A Meadows viking hunts greylings too, but only for their resin,
+	/// and a viking from the Black Forest on hunts greydwarfs, only for theirs
 	/// </summary>
 	/// <remarks>
 	/// The young of a herd, like a lox calf or a wolf cub, aren't hunted. The Swamp's prey is the leech, which an archer
@@ -64,10 +65,16 @@ namespace VikingVillages
 		public const string FoughtOnTheWay = "Greyling";
 
 		/// <summary>
-		/// What a Meadows viking hunts greylings for, though they're only a Black Forest viking's prey for anything else -
-		/// the resin its village's lights burn and its torch is made with
+		/// The monster hunted only for its resin (see ResinDrop), by prefab name - a plain greydwarf, never a brute or a
+		/// shaman
 		/// </summary>
-		public const string GreylingDrop = "Resin";
+		public const string OnlyForResin = "Greydwarf";
+
+		/// <summary>
+		/// What a Meadows viking hunts greylings for, though they're only a Black Forest viking's prey for anything else,
+		/// and what greydwarfs are hunted for - the resin its village's lights burn and its torch is made with
+		/// </summary>
+		public const string ResinDrop = "Resin";
 
 		/// <summary>
 		/// Every kind of prey, in the order of its biomes
@@ -78,6 +85,7 @@ namespace VikingVillages
 			new PreyKind("Neck", Heightmap.Biome.Meadows, false, false, false),
 			new PreyKind("Deer", Heightmap.Biome.Meadows, true, false, false),
 			new PreyKind(FoughtOnTheWay, Heightmap.Biome.BlackForest, false, false, false),
+			new PreyKind(OnlyForResin, Heightmap.Biome.BlackForest, false, true, true),
 			new PreyKind("Leech", Heightmap.Biome.Swamp, true, true, false),
 			new PreyKind("Draugr", Heightmap.Biome.Swamp, false, true, true),
 			new PreyKind("Wolf", Heightmap.Biome.Mountain, false, true, true),
@@ -124,8 +132,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking hunts a kind of creature - prey within its reach (see InReach), or a greyling when
-		/// it's after the greyling's resin (see GreylingDrop), and for prey only an archer hunts, one that's an archer
+		/// Checks whether a viking hunts a kind of creature - prey within its reach (see InReach), a greydwarf only when
+		/// it's after its resin (see ResinDrop), or a greyling out of its reach when it's after that one's, and for prey
+		/// only an archer hunts, one that's an archer
 		/// </summary>
 		/// <param name="prefab">The creature's prefab name</param>
 		/// <param name="archer">Whether the viking is an archer</param>
@@ -138,11 +147,41 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (prefab == FoughtOnTheWay && wanted == GreylingDrop)
+			if (prefab == FoughtOnTheWay && wanted == ResinDrop)
 			{
 				return(true);
 			}
+			if (prefab == OnlyForResin && wanted != ResinDrop)
+			{
+				return(false);
+			}
 			return(InReach(VikingGear.IndexOf(kind.Biome), vikingBiome));
+		}
+
+		/// <summary>
+		/// Checks whether a hunting quest takes a kind of prey - any but greylings and greydwarfs, which have quests for
+		/// their resin (see QuestKind.HuntGreylings and QuestKind.HuntGreydwarfs)
+		/// </summary>
+		/// <param name="prefab">The creature's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnHuntQuests(string prefab)
+		{
+			return(prefab != FoughtOnTheWay && prefab != OnlyForResin);
+		}
+
+		/// <summary>
+		/// Compares two prey a viking could go for, the one it goes for first - the one expected to drop more of what
+		/// it's after, or the nearer of two expected to drop as much
+		/// </summary>
+		/// <param name="expected">How many the first is expected to drop, or 0 when only the distance counts</param>
+		/// <param name="distance">How far the first is, in meters</param>
+		/// <param name="otherExpected">How many the second is expected to drop, or 0 when only the distance counts</param>
+		/// <param name="otherDistance">How far the second is, in meters</param>
+		/// <returns>Below 0 when the first goes first, above 0 when the second does, and 0 when they're even</returns>
+		internal static int Compare(float expected, float distance, float otherExpected, float otherDistance)
+		{
+			int more = otherExpected.CompareTo(expected);
+			return((more != 0) ? more : distance.CompareTo(otherDistance));
 		}
 
 		/// <summary>

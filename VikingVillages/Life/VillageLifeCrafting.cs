@@ -14,10 +14,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds the job that gets something the viking is short of to craft with - foraging for it when it's picked,
-		/// like flint or stone, or else hunting only the prey or birds that drop it, like greylings for resin, boars for
-		/// leather or birds for feathers - from the Plains on, as a party for prey that isn't only for archers (see
+		/// like flint or stone, or else hunting only the prey or birds that drop it, like greylings and greydwarfs for resin,
+		/// boars for leather or birds for feathers - from the Plains on, as a party for prey that isn't only for archers (see
 		/// HuntParty) - or with nothing wild about that drops it, slaughtering one of the village's livestock that does -
-		/// one viking at a time for each, and none while it's badly hurt
+		/// one viking at a time for each, and none while it's badly hurt. An NPC viking only forages and slaughters for it
 		/// </summary>
 		/// <remarks>
 		/// What drops what comes from the game's own drop tables (see Drops), so a recipe's ingredients are gathered
@@ -40,12 +40,14 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (FindPrey(archer, item, false) != null || (archer && FindBird(item) != null))
+			// An NPC viking never hunts wild prey, though it slaughters livestock with its knife
+			bool hunter = !Peaceful();
+			if (hunter && (FindPrey(archer, item, false) != null || (archer && FindBird(item) != null)))
 			{
 				return(new HuntJob(this, archer, item, false));
 			}
 			// From the Plains on, prey that isn't only for archers is hunted by a party (see HuntParty)
-			if (CanLeadParty(item))
+			if (hunter && CanLeadParty(item))
 			{
 				Job led = LeadParty(item);
 				if (led != null)

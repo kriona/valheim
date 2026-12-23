@@ -1148,9 +1148,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a quest for resin for a village whose torches need it (see VillageLighting.WantsResin) - the one
-		/// ResinQuest picks, or hunting greylings when the village can't go on that or spare the vikings for it (see
-		/// Spared). A city goes for whichever brings home the most instead (see CityResinChoice)
+		/// Finds a quest for resin for a village whose torches need it (see VillageLighting.WantsResin) - chopping trees
+		/// when it's short of its wood goal too, as the trees it cuts bring resin home with the wood, and otherwise
+		/// whichever quest for resin brings home the most (see MostResinChoice)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -1159,31 +1159,33 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it can go on none</returns>
 		private static Choice ResinChoice(Village village, ResourceBook book, VillageHoldings holdings, int woodShort)
 		{
-			if (village.IsCity())
+			if (!village.IsCity() && woodShort > 0)
 			{
-				return(CityResinChoice(village, book, holdings));
+				Choice trees = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", woodShort));
+				if (trees != null)
+				{
+					return(trees);
+				}
 			}
-			QuestKind kind = ResinQuest(holdings.Biome, woodShort > 0);
-			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", woodShort) : Possible(book, holdings, kind, ResinItem, ResinWanted));
-			return(Spared(village, choice) ?? Spared(village, Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted)));
+			return(MostResinChoice(village, book, holdings));
 		}
 
 		/// <summary>
-		/// Finds a city's quest for resin - of every quest the book has for it, hunting greydwarfs or greylings or chopping
-		/// trees, the one the vikings the city can spare for it now can be expected to bring the most home from (see
-		/// QuestGame.Expected). One it can't spare them for, or whose biome is nowhere near, is left out, so the next best
-		/// goes in its place
+		/// Finds a village's quest for resin - of hunting greylings, hunting greydwarfs from the Black Forest on, and for a
+		/// city chopping trees (see GoesForResin), the one the vikings it can spare for it now can be expected to bring the
+		/// most home from (see QuestGame.Expected). One it can't spare them for, or whose biome is nowhere near, is left
+		/// out, so the next best goes in its place
 		/// </summary>
-		/// <param name="village">The city</param>
+		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
-		/// <param name="holdings">What the city has</param>
+		/// <param name="holdings">What the village has</param>
 		/// <returns>The quest, or null when it can go on none</returns>
-		private static Choice CityResinChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		private static Choice MostResinChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			List<KeyValuePair<Choice, float>> yields = new List<KeyValuePair<Choice, float>>();
 			foreach (ResourceSource source in book.SourcesOf(ResinItem))
 			{
-				Choice choice = ((source.Kind == SourceKind.Quest) ? Possible(book, holdings, source.Quest, ResinItem, ResinWanted) : null);
+				Choice choice = ((source.Kind == SourceKind.Quest && GoesForResin(source.Quest, village.IsCity())) ? Possible(book, holdings, source.Quest, ResinItem, ResinWanted) : null);
 				if (choice == null || GoesNowhere(village, choice.Kind, choice.Item) || WaitsForGate(village, choice))
 				{
 					continue;
@@ -1489,20 +1491,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the quest a village goes on for resin - chopping trees when it's short of its wood goal too, as the trees
-		/// it cuts bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings
-		/// in the Meadows
+		/// Checks whether a village weighs a quest among those for resin by how much it brings home - any of them for a
+		/// city, whose Woodcutters chop trees for it, and all but chopping trees for the rest, who cut them for resin only
+		/// when they're short of wood too (see ResinChoice)
 		/// </summary>
-		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
-		/// <param name="woodLow">Whether the village's chests hold less wood than its goal (see VillageLife.WoodGoal)</param>
-		/// <returns>The quest</returns>
-		internal static QuestKind ResinQuest(int villageBiome, bool woodLow)
+		/// <param name="kind">The quest</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesForResin(QuestKind kind, bool city)
 		{
-			if (woodLow)
-			{
-				return(QuestKind.ChopTrees);
-			}
-			return((villageBiome >= ResourceBook.BlackForest) ? QuestKind.HuntGreydwarfs : QuestKind.HuntGreylings);
+			return(city || kind != QuestKind.ChopTrees);
 		}
 
 		/// <summary>

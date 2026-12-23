@@ -925,7 +925,7 @@ The [Woodcutters](CITIES.md#woodcutter) stock the shops' wood too, whenever a sh
 
 ### Get Resin for the Lights
 
-With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings or greydwarfs near the village, which drop it. The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
+With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings near the village, or from the Black Forest on, greylings or greydwarfs, whichever they expect more resin from (see [Hunt](#hunt)). The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
 ### Fill From the Chests
 
@@ -945,7 +945,7 @@ The Smith carries the arrows until there's nothing left to craft or smelt, then 
 
 ### Craft a Torch
 
-By day, a Viking with no torch, or only one worn down to half, crafts one where they stand - going out for the resin when the chests have none, hunting greylings for it. With two or more, or a Dverger circlet of their own, they don't. See [Torches](#torches) for dusk and night.
+By day, a Viking with no torch, or only one worn down to half, crafts one where they stand - going out for the resin when the chests have none, hunting greylings or greydwarfs for it, which only PC Vikings do. With two or more, or a Dverger circlet of their own, they don't. See [Torches](#torches) for dusk and night.
 
 ### Craft a Second Weapon
 
@@ -1139,7 +1139,7 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 | Biome | Prey | Only for archers |
 | --- | --- | --- |
 | Meadows | Boar, necks, and greylings only for their resin | Deer |
-| Black Forest | Greylings | |
+| Black Forest | Greylings, and greydwarfs only for their resin | |
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drake hatchlings |
 | Plains | Lox | Deathsquitos |
@@ -1147,7 +1147,7 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 | Ashlands | Asksvin | Voltures |
 | Deep North | Moose, seals | |
 
-Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no enemy within 50 meters of it - so a dangerous one like a lox or a wolf only with no other monster near it, its own kind included - or for an archer, a bird nearer than it.
+Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no enemy within 50 meters of it - so a dangerous one like a greydwarf, a lox or a wolf only with no other monster near it, its own kind included - or for an archer, a bird nearer than it. After resin, they take the greyling or greydwarf they expect the most from ahead of a nearer one: each drops 1, doubled by each star.
 
 1. They run there, and within 60 meters crouch and stalk it, swinging around to come at its back when that's 30-90° around
 2. Fighting hand to hand, they take it on from 8 meters

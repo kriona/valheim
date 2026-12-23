@@ -219,12 +219,13 @@ namespace VikingVillages
 		/// Finds the nearest prey within HuntReach of the village that no other viking is after and with no enemy near it
 		/// but what a hunter doesn't mind (see IgnoredByHunter), so dangerous prey is only hunted alone - only in the
 		/// village while the viking may not leave it (see MayLeave), wild prey only on a city's own ground, whose Hunters
-		/// go on quests for it (see CityNeeds.Hunt), and out in deep water only for an archer
+		/// go on quests for it (see CityNeeds.Hunt), and out in deep water only for an archer. For resin it's the prey
+		/// expected to drop the most of it, and the nearest of those expected to drop as much (see HuntPrey.Compare)
 		/// </summary>
 		/// <param name="archer">Whether the viking is an archer, which also hunts the prey only archers hunt (see
 		/// HuntPrey)</param>
-		/// <param name="wanted">The prefab name of what the prey has to drop, like resin from a greyling, or null for any
-		/// prey</param>
+		/// <param name="wanted">The prefab name of what the prey has to drop, like resin from a greyling or
+		/// greydwarf, or null for any prey</param>
 		/// <param name="livestock">True to take only the village's own livestock, which it slaughters when nothing wild
 		/// drops what it's after (see GatherFor)</param>
 		/// <param name="party">True for prey a hunting party goes after - from the Plains on, a viking hunts wild prey
@@ -267,7 +268,14 @@ namespace VikingVillages
 				}
 				found.Add(creature);
 			}
-			found.Sort((Character a, Character b) => Vector3.Distance(a.transform.position, transform.position).CompareTo(Vector3.Distance(b.transform.position, transform.position)));
+			// Greylings and greydwarfs both drop resin, so a hunt for it goes by how much each one can be expected to drop
+			bool forResin = (!livestock && wanted == HuntPrey.ResinDrop);
+			Dictionary<Character, float> expected = new Dictionary<Character, float>();
+			foreach (Character prey in found)
+			{
+				expected[prey] = (forResin ? QuestLoot.ExpectedFrom(Utils.GetPrefabName(prey.gameObject), prey.GetLevel(), wanted) : 0f);
+			}
+			found.Sort((Character a, Character b) => HuntPrey.Compare(expected[a], Vector3.Distance(a.transform.position, transform.position), expected[b], Vector3.Distance(b.transform.position, transform.position)));
 			foreach (Character prey in found)
 			{
 				if (!EnemyNear(prey.transform.position, ForageSafety, (Character other) => other == prey || IgnoredByHunter(prey, other)))

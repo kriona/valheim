@@ -551,7 +551,7 @@ namespace VikingVillages
 			Rule(QuestKind.FindBees, Meadows, 1, 1, 1, false, new string[0]).HivesBelow = HivesWanted;
 			Rule(QuestKind.HuntGhosts, BlackForest, 2, 2, 2, true, new string[0]);
 			Rule(QuestKind.RaidFrostCaves, Mountain, 3, 3, 3, true, new string[0]);
-			// Getting resin for the village's torches - greylings in the Meadows, greydwarfs from the Black Forest on
+			// Getting resin for the village's torches - greylings from the Meadows on, greydwarfs from the Black Forest on
 			Rule(QuestKind.HuntGreylings, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.HuntGreydwarfs, BlackForest, 2, 3, 3, false, new string[0]);
 			// Getting what the trinkets vikings wear take (see AdrenalineTrinkets) - ancient seeds from greydwarf nests,
