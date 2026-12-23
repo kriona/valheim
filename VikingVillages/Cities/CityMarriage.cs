@@ -351,6 +351,7 @@ namespace VikingVillages
 			if (house.HasValue)
 			{
 				village.Adopt(mover, house.Value);
+				CitySuccession.SendPlace(mover);
 			}
 			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", " + CityProfessions.NameWithArticle(CityProfessions.OwnOf(mover)) +", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.OwnOf(keeper)) + (house.HasValue ? ", and moved into their house at " + Coords.Of(house.Value.Center) : ""));
 		}

@@ -118,6 +118,7 @@ namespace VikingVillages
 			CityOrderClaims.Register();
 			CityDeaths.Register();
 			CityMarriage.Register();
+			CitySuccession.Register();
 			CityJoining.Register();
 			VillageTraining.Register();
 			VillageFounding.RegisterRpc();

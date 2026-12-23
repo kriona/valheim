@@ -20,6 +20,12 @@ namespace VikingVillages
 	internal static class CitySuccession
 	{
 		/// <summary>
+		/// The RPC every client is sent a viking's place in its city by, with the viking, for its owner to note (see
+		/// SendPlace)
+		/// </summary>
+		private const string PlaceRpc = Plugin.PluginGuid + ".CityPlace";
+
+		/// <summary>
 		/// On a city viking, that it's engaged to its spouse rather than married to them, and the names of the spouses it
 		/// has lost, a line each
 		/// </summary>
@@ -41,6 +47,60 @@ namespace VikingVillages
 			public bool NPC;
 			public bool Wed;
 			public bool Widowed;
+		}
+
+		/// <summary>
+		/// Registers the RPC with a world's routed RPC
+		/// </summary>
+		public static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(PlaceRpc, OnPlace);
+		}
+
+		/// <summary>
+		/// Has the client that owns a viking note its place in the city as it's noted here - its profession, shift,
+		/// whether it's the Jarl, and its home. The owner's next change to the viking would otherwise write over it with
+		/// the viking as the owner has it, as it would its marriage (see CityMarriage.Send). Does nothing for a viking
+		/// this client owns, or no one does
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		public static void SendPlace(ZDO zdo)
+		{
+			if (zdo.IsOwner() || !zdo.HasOwner() || ZRoutedRpc.instance == null)
+			{
+				return;
+			}
+			ZPackage pkg = new ZPackage();
+			pkg.Write((int)CityProfessions.OwnOf(zdo));
+			pkg.Write(zdo.GetInt(CityProfessions.ShiftKey));
+			pkg.Write(CityFolk.IsJarl(zdo));
+			pkg.Write(zdo.GetVec3(Village.HomeKey, Vector3.zero));
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, PlaceRpc, zdo.m_uid, pkg);
+		}
+
+		/// <summary>
+		/// Notes a viking's place in its city as another client has it when this client owns the viking (see SendPlace),
+		/// ending its standing in for another profession when its own changes
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="id">The viking</param>
+		/// <param name="pkg">Its place</param>
+		private static void OnPlace(long sender, ZDOID id, ZPackage pkg)
+		{
+			ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
+			if (zdo == null || !zdo.IsOwner())
+			{
+				return;
+			}
+			CityProfessions.Profession profession = (CityProfessions.Profession)pkg.ReadInt();
+			if (CityProfessions.OwnOf(zdo) != profession)
+			{
+				CityStandIns.Clear(zdo);
+				zdo.Set(CityProfessions.ProfessionKey, (int)profession);
+			}
+			zdo.Set(CityProfessions.ShiftKey, pkg.ReadInt());
+			zdo.Set(CityFolk.JarlKey, pkg.ReadBool());
+			zdo.Set(Village.HomeKey, pkg.ReadVector3());
 		}
 
 		/// <summary>
@@ -305,6 +365,7 @@ namespace VikingVillages
 				{
 					village.Adopt(taker, house.Value);
 				}
+				SendPlace(taker);
 				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + CityDeaths.Label(dead) + "'s place as " + CityProfessions.Name(profession));
 				if (spouse != null && spouse != taker && !members[heir].Wed)
 				{
@@ -340,6 +401,7 @@ namespace VikingVillages
 			if (home.HasValue)
 			{
 				village.Adopt(mover, home.Value);
+				SendPlace(mover);
 			}
 			Plugin.Log.LogInfo("City: " + TestLog.Name(spouse) + ", widowed, married " + TestLog.Name(mover) + ", who moved in");
 		}
@@ -374,6 +436,7 @@ namespace VikingVillages
 				adventurer.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Watch);
 				CityStandIns.Clear(adventurer);
 				adventurer.Set(CityProfessions.ShiftKey, betrothed.GetInt(CityProfessions.ShiftKey));
+				SendPlace(adventurer);
 				Plugin.Log.LogInfo("City: " + TestLog.Name(adventurer) + ", an Adventurer, joins the Watch in " + TestLog.Name(betrothed) + "'s place");
 			}
 			betrothed.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Adventurer);
@@ -382,6 +445,8 @@ namespace VikingVillages
 				village.Adopt(jarl, house.Value);
 				village.Adopt(betrothed, house.Value);
 			}
+			SendPlace(jarl);
+			SendPlace(betrothed);
 			Plugin.Log.LogInfo("City: the Jarl and their spouse both died, so " + TestLog.Name(jarl) + " of the Watch becomes Jarl");
 			Engage(jarl, betrothed);
 			return(true);
