@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Puts a city's work orders (see CityWorkOrders) and its Smith's order (see CityOrders) in words, for a Viking's
-	/// debug hover text
+	/// debug hover text and the vv_cityorders console command (see CityOrdersCommand)
 	/// </summary>
 	internal static class CityOrderText
 	{
@@ -46,6 +46,61 @@ namespace VikingVillages
 				}
 			}
 			return((parts.Count > 0) ? "Order: " + string.Join(", ", parts) : "");
+		}
+
+		/// <summary>
+		/// Describes an open order for the list of a city's orders (see CityOrdersCommand)
+		/// </summary>
+		/// <param name="order">The order</param>
+		/// <param name="holder">The name of the Viking holding its claim, or null when no one does</param>
+		/// <param name="itemName">Names an item by its prefab name (see NameOf)</param>
+		/// <returns>Like "Deliver 6 Bread - Baker, urgent, claimed by Jane"</returns>
+		internal static string Listed(CityWorkOrders.Order order, string holder, Func<string, string> itemName)
+		{
+			return(Work(order, itemName) + " - " + CityProfessions.Name(order.Profession) + (order.Urgent ? ", urgent" : "") + ((holder != null) ? ", claimed by " + holder : ""));
+		}
+
+		/// <summary>
+		/// Describes how old a city's ledger is and whose game counts it - saying when it's too old for the city's Vikings
+		/// to go by (see CityLedger.StaleAfter)
+		/// </summary>
+		/// <param name="seconds">How long ago it was counted, in seconds</param>
+		/// <param name="runHere">Whether this game runs the city</param>
+		/// <returns>Like "Counted 12 seconds ago, run by your game"</returns>
+		internal static string Counted(float seconds, bool runHere)
+		{
+			int age = Math.Max(0, (int)Math.Round(seconds));
+			return("Counted " + age + ((age == 1) ? " second" : " seconds") + " ago, run by " + (runHere ? "your game" : "another game") + ((seconds > CityLedger.StaleAfter) ? " - too old for its Vikings to go by" : ""));
+		}
+
+		/// <summary>
+		/// Says that a city's orders can't be listed, as this game knows no count of it
+		/// </summary>
+		/// <param name="runHere">Whether this game runs the city</param>
+		/// <returns>The line</returns>
+		internal static string NotCounted(bool runHere)
+		{
+			return(runHere ? "Your game hasn't counted it yet, so it has no orders to list" : "Another game runs it and hasn't shared a count of it, so its orders can't be listed here");
+		}
+
+		/// <summary>
+		/// Describes where the Smith's order is
+		/// </summary>
+		/// <param name="state">Where it is</param>
+		/// <returns>Like "waiting for them to ask", or "" for no order</returns>
+		internal static string SmithState(CityOrders.State state)
+		{
+			switch (state)
+			{
+				case CityOrders.State.Asking:
+					return("waiting for them to ask");
+				case CityOrders.State.Working:
+					return("the Smith is working on it");
+				case CityOrders.State.Delivering:
+					return("the Smith is bringing it back");
+				default:
+					return("");
+			}
 		}
 
 		/// <summary>

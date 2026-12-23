@@ -71,5 +71,46 @@ namespace VikingVillages.Tests
 			Assert.Equal("Upgrade 1 Iron Sword to quality 3 for Jane", CityOrderText.SmithWork(CityOrders.Kind.Upgrade, "Iron Sword", 3, "Jane"));
 			Assert.Equal("Line 1 Iron Axe with silver for Alice", CityOrderText.SmithWork(CityOrders.Kind.Line, "Iron Axe", 1, "Alice"));
 		}
+
+		/// <summary>
+		/// Checks that a listed order names its profession, and says when it's urgent and who claimed it
+		/// </summary>
+		[Fact]
+		public void ListsAnOrder()
+		{
+			CityWorkOrders.Order order = Order(CityWorkOrders.Kind.Stock, "LoxMeat", 40);
+			order.Profession = CityProfessions.Profession.MaintenanceWorker;
+			Assert.Equal("Stock 40 LoxMeat - Maintenance Worker", CityOrderText.Listed(order, null, ItemName));
+			order.Urgent = true;
+			Assert.Equal("Stock 40 LoxMeat - Maintenance Worker, urgent, claimed by Jane", CityOrderText.Listed(order, "Jane", ItemName));
+		}
+
+		/// <summary>
+		/// Checks that a ledger's age is given in whole seconds, never below 0, and marked once it's too old to go by
+		/// </summary>
+		[Fact]
+		public void SaysHowOldTheLedgerIs()
+		{
+			Assert.Equal("Counted 12 seconds ago, run by your game", CityOrderText.Counted(12.3f, true));
+			Assert.Equal("Counted 1 second ago, run by another game", CityOrderText.Counted(1f, false));
+			Assert.Equal("Counted 0 seconds ago, run by your game", CityOrderText.Counted(-0.4f, true));
+			Assert.EndsWith("ago, run by another game", CityOrderText.Counted(CityLedger.StaleAfter, false));
+			Assert.EndsWith("too old for its Vikings to go by", CityOrderText.Counted(CityLedger.StaleAfter + 1f, false));
+		}
+
+		/// <summary>
+		/// Checks that a city with no count says so differently on the game that runs it, and that each state of the
+		/// Smith's order reads as something but no order at all
+		/// </summary>
+		[Fact]
+		public void SaysWhatIsMissing()
+		{
+			Assert.Contains("Your game", CityOrderText.NotCounted(true));
+			Assert.Contains("Another game", CityOrderText.NotCounted(false));
+			Assert.Equal("", CityOrderText.SmithState(CityOrders.State.None));
+			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Asking));
+			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Working));
+			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Delivering));
+		}
 	}
 }

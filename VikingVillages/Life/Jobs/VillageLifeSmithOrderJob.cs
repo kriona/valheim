@@ -376,10 +376,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the city's Smith
+		/// Finds a city's Smith
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <returns>The Smith, or null when the city has none living and loaded</returns>
-		private Character CitySmith()
+		internal static Character CitySmith(Village village)
 		{
 			return(village.Vikings().Find((Character other) => other != null && !other.IsDead() && other.m_nview != null && other.m_nview.IsValid() && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Smith));
 		}
@@ -395,7 +396,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Character smith = CitySmith();
+			Character smith = CitySmith(village);
 			if (smith == null || smith == humanoid)
 			{
 				return(null);
