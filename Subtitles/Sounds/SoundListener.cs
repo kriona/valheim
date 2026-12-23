@@ -1,0 +1,421 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Subtitles
+{
+	/// <summary>
+	/// Turns the sounds the game plays into subtitles, leaving out those the settings hide
+	/// </summary>
+	internal class SoundListener
+	{
+		/// <summary>
+		/// How close a sound with no known maker is to count as the player's own, in meters - about as far as an axe
+		/// reaches
+		/// </summary>
+		private const float OwnDistance = 4f;
+
+		/// <summary>
+		/// How close a sound is to come from the player, with no direction to show, in meters
+		/// </summary>
+		private const float NoDirectionDistance = 1.5f;
+
+		/// <summary>
+		/// How many objects up from a sound to look for the effect it's part of
+		/// </summary>
+		private const int MaxEffectDepth = 3;
+
+		/// <summary>
+		/// The phrase of a creature becoming alert
+		/// </summary>
+		private const string AlertPhrase = "caption_alerted";
+
+		/// <summary>
+		/// The name of the traders' store screen, given as the effect its sounds are inside of in Sounds.txt
+		/// </summary>
+		private const string StoreEffect = "Store_Screen";
+
+		/// <summary>
+		/// How often to check which constant sounds can be heard, in seconds
+		/// </summary>
+		private const float ConstantInterval = 0.5f;
+
+		private readonly Settings settings;
+		private readonly SubtitleList list;
+		private readonly TranslationFiles translations;
+		private readonly SoundRules rules;
+		private readonly CreatureAlerts alerts;
+		private readonly ConstantSounds constants = new ConstantSounds();
+
+		/// <summary>
+		/// The constant sounds that have a subtitle, near or far
+		/// </summary>
+		private readonly HashSet<ZSFX> looping = new HashSet<ZSFX>();
+
+		private float nextConstants;
+
+		/// <summary>
+		/// The subtitle of each name and phrase already put into words, null for one with no text
+		/// </summary>
+		private readonly Dictionary<(string, string), string> composed = new Dictionary<(string, string), string>();
+
+		/// <summary>
+		/// Creates the listener
+		/// </summary>
+		/// <param name="settings">The mod's settings</param>
+		/// <param name="list">Where the subtitles go</param>
+		/// <param name="translations">The subtitles' words</param>
+		/// <param name="rules">The rules in Sounds.txt</param>
+		/// <param name="alerts">Which creatures have just become alert</param>
+		public SoundListener(Settings settings, SubtitleList list, TranslationFiles translations, SoundRules rules, CreatureAlerts alerts)
+		{
+			this.settings = settings;
+			this.list = list;
+			this.translations = translations;
+			this.rules = rules;
+			this.alerts = alerts;
+		}
+
+		/// <summary>
+		/// Forgets the subtitles already put into words, for when the words change
+		/// </summary>
+		public void ForgetTexts()
+		{
+			composed.Clear();
+		}
+
+		/// <summary>
+		/// Shows a sound's subtitle when it can be heard, and keeps a constant sound to show later when it can't yet
+		/// </summary>
+		/// <param name="sfx">The sound, about to play</param>
+		public void Heard(ZSFX sfx)
+		{
+			Subtitle line = Read(sfx);
+			if (sfx.IsLooping())
+			{
+				Follow(sfx);
+				if (line != null)
+				{
+					constants.Note(line.Text, Time.time);
+				}
+			}
+			Show(line);
+		}
+
+		/// <summary>
+		/// Shows the subtitles of constant sounds the player has come within earshot of - call it every frame
+		/// </summary>
+		public void Update()
+		{
+			if (Time.time < nextConstants)
+			{
+				return;
+			}
+			nextConstants = Time.time + ConstantInterval;
+			looping.RemoveWhere((ZSFX sfx) => sfx == null);
+			foreach (ZSFX sfx in looping)
+			{
+				if (!sfx.IsPlaying())
+				{
+					continue;
+				}
+				Subtitle line = Read(sfx);
+				if (line != null && constants.Note(line.Text, Time.time))
+				{
+					Show(line);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Finds the constant sounds that are already playing, for when the mod is turned on
+		/// </summary>
+		public void FindConstant()
+		{
+			constants.Clear();
+			looping.Clear();
+			foreach (IMonoUpdater updater in ZSFX.Instances)
+			{
+				ZSFX sfx = updater as ZSFX;
+				if (sfx != null && sfx.IsLooping())
+				{
+					Follow(sfx);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Keeps a constant sound to check on, when it has a subtitle
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		private void Follow(ZSFX sfx)
+		{
+			SoundRule rule = FindRule(sfx.transform, Utils.GetPrefabName(sfx.gameObject));
+			bool captioned = ((rule?.Phrase != null) || !string.IsNullOrEmpty(sfx.m_closedCaptionToken));
+			if (captioned && (rule == null || !rule.Hidden))
+			{
+				looping.Add(sfx);
+			}
+		}
+
+		/// <summary>
+		/// Works out the subtitle of one of the interface's sounds, which come from nowhere in the world
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		/// <returns>The subtitle, or null when it isn't one of the interface's or the settings hide it</returns>
+		private Subtitle ReadInterface(ZSFX sfx)
+		{
+			string sound = Utils.GetPrefabName(sfx.gameObject);
+			SoundRule rule = FindRule(sfx.transform, sound);
+			if (rule == null || !rule.FromInterface || (rule.Own && !settings.ShowOwnActions.Value))
+			{
+				return(null);
+			}
+			SubtitleKind kind = (rule.Kind ?? SubtitleKind.General);
+			float volume = SoundVolume.At(sfx, sfx.transform.position);
+			if (!settings.Shows(kind) || volume < settings.MinimumVolume.Value)
+			{
+				return(null);
+			}
+			string text = Compose(rule.Name, rule.Phrase);
+			if (text == null || settings.IsHidden(text, sound))
+			{
+				return(null);
+			}
+			return(new Subtitle(text, kind, sfx.transform.position, false, volume));
+		}
+
+		/// <summary>
+		/// Checks whether the traders' store screen made a sound, which it creates at its own place on the screen
+		/// </summary>
+		/// <param name="transform">The sound's transform</param>
+		/// <returns>True when it did</returns>
+		private static bool IsFromStore(Transform transform)
+		{
+			return(StoreGui.IsVisible() && transform.position == StoreGui.instance.transform.position);
+		}
+
+		/// <summary>
+		/// Adds a line to the subtitles
+		/// </summary>
+		/// <param name="line">The line, or null for none</param>
+		private void Show(Subtitle line)
+		{
+			if (line != null)
+			{
+				Player player = Player.m_localPlayer;
+				Vector3 ears = ((player == null) ? Vector3.zero : player.GetHeadPoint());
+				list.Add(line, ears, Time.unscaledTime, settings.MaxLines.Value);
+			}
+		}
+
+		/// <summary>
+		/// Works out a sound's subtitle
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		/// <returns>The subtitle, or null when it has none, the settings hide it or the player can't hear it</returns>
+		private Subtitle Read(ZSFX sfx)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null)
+			{
+				return((FejdStartup.instance == null) ? null : ReadInterface(sfx));
+			}
+			string sound = Utils.GetPrefabName(sfx.gameObject);
+			SoundRule rule = FindRule(sfx.transform, sound);
+			StepSounds.Step step = StepSounds.Find(sfx);
+			if (step != null)
+			{
+				// The rule for a step's sound is for a player taking it, or for only one of the creatures that share it
+				rule = null;
+				if (!settings.ShowFootsteps.Value || step.Creature == null || !step.Creature.m_name.StartsWith("$"))
+				{
+					return(null);
+				}
+			}
+			if (rule != null && rule.FromInterface)
+			{
+				return(ReadInterface(sfx));
+			}
+			if (rule != null && rule.Hidden)
+			{
+				return(null);
+			}
+			string name = rule?.Name;
+			string phrase = rule?.Phrase;
+			if (phrase == null)
+			{
+				ReadGameTokens(sfx, out name, out phrase);
+			}
+			else if (phrase == EquipSounds.AnyPhrase && IsOwn(sfx, player, rule))
+			{
+				phrase = EquipSounds.OwnPhrase;
+			}
+			if (name == RavenSounds.SharedName)
+			{
+				RavenSounds.Correct(sfx.transform.position, ref name, ref phrase);
+			}
+			phrase = DoorSounds.Correct(sfx.transform.position, phrase);
+			SubtitleKind kind = (rule?.Kind ?? (SubtitleKind)(int)sfx.m_captionType);
+			if (step != null)
+			{
+				name = step.Creature.m_name.Substring(1);
+				phrase = step.Phrase;
+				kind = KindOf(step.Creature);
+			}
+			else if (phrase != AlertPhrase)
+			{
+				Character alerted = alerts.Find(sfx);
+				if (alerted != null && alerted.m_name.StartsWith("$"))
+				{
+					name = alerted.m_name.Substring(1);
+					phrase = AlertPhrase;
+					kind = KindOf(alerted);
+				}
+			}
+			if (phrase == null || !settings.Shows(kind))
+			{
+				return(null);
+			}
+			Vector3 ears = player.GetHeadPoint();
+			float volume = SoundVolume.At(sfx, ears);
+			if (volume <= 0f || volume < settings.MinimumVolume.Value)
+			{
+				return(null);
+			}
+			if (rule != null && rule.Own && !settings.ShowOwnActions.Value && IsOwn(sfx, player, rule))
+			{
+				return(null);
+			}
+			string text = Compose(name, phrase);
+			if (text == null || settings.IsHidden(text, sound))
+			{
+				return(null);
+			}
+			Vector3 offset = sfx.transform.position - ears;
+			offset.y = 0f;
+			bool hasDirection = sfx.m_audioSource.spatialBlend > 0f && offset.magnitude > NoDirectionDistance;
+			return(new Subtitle(text, kind, sfx.transform.position, hasDirection, volume, step != null));
+		}
+
+		/// <summary>
+		/// Gets the kind of subtitle a creature's alerts and steps have
+		/// </summary>
+		/// <param name="creature">The creature</param>
+		/// <returns>Boss for a boss, Wildlife for one that's friendly or only runs away, and Enemy for the rest</returns>
+		private static SubtitleKind KindOf(Character creature)
+		{
+			if (creature.IsBoss())
+			{
+				return(SubtitleKind.Boss);
+			}
+			return((creature.GetBaseAI() is AnimalAI || !BaseAI.IsEnemy(Player.m_localPlayer, creature)) ? SubtitleKind.Wildlife : SubtitleKind.Enemy);
+		}
+
+		/// <summary>
+		/// Finds the rule for a sound, one for the sound inside its effect before one for the sound alone
+		/// </summary>
+		/// <param name="transform">The sound's transform</param>
+		/// <param name="sound">The sound's name</param>
+		/// <returns>The rule, or null when it has none</returns>
+		private SoundRule FindRule(Transform transform, string sound)
+		{
+			Transform parent = transform.parent;
+			for (int i = 0; i < MaxEffectDepth && parent != null; i++)
+			{
+				SoundRule rule = rules.Find(Utils.GetPrefabName(parent.gameObject) + "/" + sound);
+				if (rule != null)
+				{
+					return(rule);
+				}
+				parent = parent.parent;
+			}
+			if (IsFromStore(transform))
+			{
+				SoundRule rule = rules.Find(StoreEffect + "/" + sound);
+				if (rule != null)
+				{
+					return(rule);
+				}
+			}
+			return(rules.Find(sound));
+		}
+
+		/// <summary>
+		/// Reads the name and phrase the game gives a sound
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		/// <param name="name">Set to the name's token, or null when the phrase stands alone</param>
+		/// <param name="phrase">Set to the phrase's token, or null when the sound has no caption</param>
+		private static void ReadGameTokens(ZSFX sfx, out string name, out string phrase)
+		{
+			name = null;
+			phrase = null;
+			string first = sfx.m_closedCaptionToken;
+			if (string.IsNullOrEmpty(first) || first[0] != '$')
+			{
+				return;
+			}
+			phrase = first.Substring(1);
+			string second = sfx.m_secondaryCaptionToken;
+			if (!string.IsNullOrEmpty(second) && second[0] == '$')
+			{
+				name = phrase;
+				phrase = second.Substring(1);
+			}
+		}
+
+		/// <summary>
+		/// Puts a subtitle into words, remembering them for the next time
+		/// </summary>
+		/// <param name="name">The name's token, or null</param>
+		/// <param name="phrase">The phrase's token</param>
+		/// <returns>The subtitle, or null when there's no text for it</returns>
+		private string Compose(string name, string phrase)
+		{
+			(string, string) key = (name, phrase);
+			if (!composed.TryGetValue(key, out string text))
+			{
+				text = translations.Texts.Compose((name == null) ? null : rules.Resolve(name), rules.Resolve(phrase));
+				composed[key] = text;
+			}
+			return(text);
+		}
+
+		/// <summary>
+		/// Checks whether the player made a sound - by who the game says made it, or by how close it is when it doesn't
+		/// say, following ZSFX.IsPlayerCreator
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		/// <param name="player">The local player</param>
+		/// <param name="rule">The sound's rule</param>
+		/// <returns>True when it's the player's</returns>
+		private static bool IsOwn(ZSFX sfx, Player player, SoundRule rule)
+		{
+			ZDOID id = player.GetZDOID();
+			if (sfx.m_sfxCreator != ZDOID.None)
+			{
+				return(sfx.m_sfxCreator == id);
+			}
+			ZNetView view = sfx.GetComponentInParent<ZNetView>();
+			if (view != null && view.IsValid())
+			{
+				long user = view.GetZDO().GetLong(ZDOVars.s_ownerZDOUserId, 0L);
+				if (user != 0L)
+				{
+					return(user == id.UserID && view.GetZDO().GetLong(ZDOVars.s_ownerZDOId, 0L) == id.ID);
+				}
+				// An object's ID starts with the ID of the game that created it, as the player's own does
+				if (rule.FromOwnGame && view.GetZDO().m_uid.UserID != id.UserID)
+				{
+					return(false);
+				}
+				if (rule.Anywhere)
+				{
+					return(true);
+				}
+			}
+			return(Vector3.Distance(sfx.transform.position, player.GetCenterPoint()) < OwnDistance);
+		}
+	}
+}

@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Subtitles
+{
+	/// <summary>
+	/// Loads the subtitles' words for the game's language from the translation files embedded in the plugin
+	/// </summary>
+	internal class TranslationFiles : IDisposable
+	{
+		/// <summary>
+		/// The template translations are made from, which holds the English texts
+		/// </summary>
+		internal const string Template = "Translations/Subtitles.pot";
+
+		private const string English = "English";
+
+		private readonly Action changed;
+		private SubtitleTexts texts;
+
+		/// <summary>
+		/// The words in the game's language, loaded the first time they're needed, since the game sets up its languages
+		/// after plugins load
+		/// </summary>
+		public SubtitleTexts Texts
+		{
+			get
+			{
+				if (texts == null)
+				{
+					texts = Load();
+				}
+				return(texts);
+			}
+		}
+
+		/// <summary>
+		/// Starts following the game's language
+		/// </summary>
+		/// <param name="changed">Called when the language changes</param>
+		public TranslationFiles(Action changed)
+		{
+			this.changed = changed;
+			Localization.OnLanguageChange += OnLanguageChange;
+		}
+
+		/// <summary>
+		/// Stops following the game's language
+		/// </summary>
+		public void Dispose()
+		{
+			Localization.OnLanguageChange -= OnLanguageChange;
+		}
+
+		/// <summary>
+		/// Reads a text file embedded in the plugin
+		/// </summary>
+		/// <param name="name">The file's name, like Translations/German.po</param>
+		/// <returns>Its contents, or an empty string when the plugin has no such file</returns>
+		internal static string ReadEmbedded(string name)
+		{
+			using (Stream stream = typeof(TranslationFiles).Assembly.GetManifestResourceStream(name))
+			{
+				if (stream == null)
+				{
+					return("");
+				}
+				using (StreamReader reader = new StreamReader(stream))
+				{
+					return(reader.ReadToEnd());
+				}
+			}
+		}
+
+		/// <summary>
+		/// Drops the words of the language the game was in, so the next subtitle loads the new one's
+		/// </summary>
+		private void OnLanguageChange()
+		{
+			texts = null;
+			changed();
+		}
+
+		/// <summary>
+		/// Loads the words in the game's language
+		/// </summary>
+		/// <returns>The words, in English where the language has no translation</returns>
+		private static SubtitleTexts Load()
+		{
+			string language = Localization.instance.GetSelectedLanguage();
+			Dictionary<string, string> translated = PoFile.ReadTranslations(ReadEmbedded("Translations/" + language + ".po"));
+			Dictionary<string, string> english = PoFile.ReadEnglish(ReadEmbedded(Template));
+			Func<string, string> gameEnglish = null;
+			if (language != English)
+			{
+				gameEnglish = (string token) => Localization.instance.TranslateSingleId(token, English);
+			}
+			return(new SubtitleTexts(translated, english, GameText, gameEnglish));
+		}
+
+		/// <summary>
+		/// Gets the game's text for a token in its language, which is its English one when it has no translation
+		/// </summary>
+		/// <param name="token">The token, without its $</param>
+		/// <returns>The text, or null when the game has none</returns>
+		private static string GameText(string token)
+		{
+			string text = Localization.instance.Localize("$" + token);
+			return((text == "[" + token + "]") ? null : text);
+		}
+	}
+}

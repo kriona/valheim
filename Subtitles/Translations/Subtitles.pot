@@ -1,0 +1,1042 @@
+# The subtitles in English
+#
+# Make a translation from this file with Poedit or a text editor like Notepad
+#
+# {name} is where the creature or object goes, like "Wolf" in "Wolf howling" - put it wherever your language needs it
+# Creature and object names come from the game's own translation
+# Leave anything you're not sure of empty and it shows in English
+# Put your name after Last-Translator to be credited
+msgid ""
+msgstr ""
+"Project-Id-Version: Subtitles for Valheim\n"
+"Report-Msgid-Bugs-To: https://github.com/kriona/valheim/issues?q=is%3Aissue+state%3Aopen+label%3A%22Mod%3A+Subtitles%22\n"
+"Last-Translator: \n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. A trader saying yes - "Haldor agreeing"
+msgctxt "caption_agreeing"
+msgid "{name} agreeing"
+msgstr ""
+
+#. A creature noticing you or another target, about to attack or run away - "Troll alerted"
+msgctxt "caption_alerted"
+msgid "{name} alerted"
+msgstr ""
+
+#. A creature landing where it's about to fight, like Fader coming down as a meteor - "Fader arriving"
+msgctxt "caption_arriving"
+msgid "{name} arriving"
+msgstr ""
+
+#. A creature attacking, by any means - "Wolf attacking"
+msgctxt "caption_attacking"
+msgid "{name} attacking"
+msgstr ""
+
+#. A creature waking up or coming to life - "Stone Golem awakening"
+msgctxt "caption_awakening"
+msgid "{name} awakening"
+msgstr ""
+
+#. A deer or seal making its bark-like call - "Deer barking"
+msgctxt "caption_barking"
+msgid "{name} barking"
+msgstr ""
+
+#. A creature biting someone - "Lox biting"
+msgctxt "caption_biting"
+msgid "{name} biting"
+msgstr ""
+
+#. A young animal being born or hatching - "Boar being born"
+msgctxt "caption_born"
+msgid "{name} being born"
+msgstr ""
+
+#. A dragon breathing out ice as an attack - "Moder breathing ice"
+msgctxt "caption_breathing_ice"
+msgid "{name} breathing ice"
+msgstr ""
+
+#. A dragon breathing out fire as an attack - "Fader breathing fire"
+msgctxt "caption_breathingfire"
+msgid "{name} breathing fire"
+msgstr ""
+
+#. Thick liquid bubbling, from a slimy creature or a cooking pot - "Lava Blob bubbling", "Cauldron bubbling"
+msgctxt "caption_bubbling"
+msgid "{name} bubbling"
+msgstr ""
+
+#. A creature digging itself into the ground - "The Queen burrowing"
+msgctxt "caption_burrowing"
+msgid "{name} burrowing"
+msgstr ""
+
+#. A trader saying goodbye as you leave - "Hildir saying goodbye"
+msgctxt "caption_bye"
+msgid "{name} saying goodbye"
+msgstr ""
+
+#. An animal's call, not a person calling someone - "Volture calling"
+msgctxt "caption_calling"
+msgid "{name} calling"
+msgstr ""
+
+#. A boss roaring for others to come and fight beside it - "Fader calling for aid"
+msgctxt "caption_callingforaid"
+msgid "{name} calling for aid"
+msgstr ""
+
+#. A creature using magic - "Greydwarf Shaman casting a spell"
+msgctxt "caption_castingspell"
+msgid "{name} casting a spell"
+msgstr ""
+
+#. The raven Hugin or Munin leaving in a puff of smoke - "Munin vanishing"
+msgctxt "caption_vanishing"
+msgid "{name} vanishing"
+msgstr ""
+
+#. The raven Hugin's or Munin's caw - "Hugin cawing"
+msgctxt "caption_cawing"
+msgid "{name} cawing"
+msgstr ""
+
+#. A creature rushing at someone, or building up power for an attack - "The Queen charging", "Charred Warlock charging"
+msgctxt "caption_charging"
+msgid "{name} charging"
+msgstr ""
+
+#. The quick clicks and squeaks of insects and small animals - "Seeker chittering", "Hare chittering"
+msgctxt "caption_chittering"
+msgid "{name} chittering"
+msgstr ""
+
+#. A hen's everyday clucking - "Hen clucking"
+msgctxt "caption_clucking"
+msgid "{name} clucking"
+msgstr ""
+
+#. A rooster crowing
+msgctxt "caption_crowing"
+msgid "Rooster crowing"
+msgstr ""
+
+#. A ghost fading away into nothing as it's defeated - "Ghost dispersing"
+msgctxt "caption_dispersing"
+msgid "{name} dispersing"
+msgstr ""
+
+#. A creature being killed - "Troll dying"
+msgctxt "caption_dying"
+msgid "{name} dying"
+msgstr ""
+
+#. A creature or object blowing up - "Lava Blob exploding"
+msgctxt "caption_exploding"
+msgid "{name} exploding"
+msgstr ""
+
+#. A creature or weapon shooting, with a bow, magic or anything else - "Drake firing", "Bow firing"
+msgctxt "caption_firing"
+msgid "{name} firing"
+msgstr ""
+
+#. The hum of a flying insect's wings - "Deathsquito buzzing"
+msgctxt "caption_buzzing"
+msgid "{name} buzzing"
+msgstr ""
+
+#. Bees humming around their hive
+msgctxt "caption_bees"
+msgid "Bees buzzing"
+msgstr ""
+
+#. A creature moving through the air - "Seeker flying"
+msgctxt "caption_flying"
+msgid "{name} flying"
+msgstr ""
+
+#. The steps of a creature walking or running - "Troll footsteps"
+msgctxt "caption_footsteps"
+msgid "{name} footsteps"
+msgstr ""
+
+#. A creature walking through shallow water - "Draugr wading"
+msgctxt "caption_wading"
+msgid "{name} wading"
+msgstr ""
+
+#. A creature swimming - "Deer swimming"
+msgctxt "caption_swimming"
+msgid "{name} swimming"
+msgstr ""
+
+#. A ghost's eerie sound, like wind rushing past - "Ghost whooshing"
+msgctxt "caption_ghostnoises"
+msgid "{name} whooshing"
+msgstr ""
+
+#. A creature's low moan, whether in pain or just standing around - "Bear groaning"
+msgctxt "caption_groaning"
+msgid "{name} groaning"
+msgstr ""
+
+#. A creature's low, threatening growl - "Fenring growling"
+msgctxt "caption_growling"
+msgid "{name} growling"
+msgstr ""
+
+#. Someone muttering grumpily to themselves - "Dvergr grumbling"
+msgctxt "caption_grumbling"
+msgid "{name} grumbling"
+msgstr ""
+
+#. An animal's or monster's short, deep grunt - "Boar grunting"
+msgctxt "caption_grunting"
+msgid "{name} grunting"
+msgstr ""
+
+#. A creature using magic to heal itself or others - "Greydwarf Shaman healing"
+msgctxt "caption_healing"
+msgid "{name} healing"
+msgstr ""
+
+#. A trader saying hello as you come near - "Haldor greeting"
+msgctxt "caption_hello"
+msgid "{name} greeting"
+msgstr ""
+
+#. A wolf's long howl - "Wolf howling"
+msgctxt "caption_howling"
+msgid "{name} howling"
+msgstr ""
+
+#. A creature crying out as it's wounded - "Troll hurt"
+msgctxt "caption_hurt"
+msgid "{name} hurt"
+msgstr ""
+
+#. A creature taking a deep breath before it breathes fire or spits - "Fader inhaling"
+msgctxt "caption_inhaling"
+msgid "{name} inhaling"
+msgstr ""
+
+#. A creature leaping - "Tick jumping"
+msgctxt "caption_jumping"
+msgid "{name} jumping"
+msgstr ""
+
+#. A creature coming down on the ground after a jump or a flight - "Seeker landing"
+msgctxt "caption_landing"
+msgid "{name} landing"
+msgstr ""
+
+#. Someone laughing - "Haldor laughing"
+msgctxt "caption_laughing"
+msgid "{name} laughing"
+msgstr ""
+
+#. Two tamed animals mating - "Boar in love"
+msgctxt "caption_love"
+msgid "{name} in love"
+msgstr ""
+
+#. A huge creature shifting its body - "Abomination moving"
+msgctxt "caption_moving"
+msgid "{name} moving"
+msgstr ""
+
+#. A skeleton's bones knocking together - "Skeleton rattling"
+msgctxt "caption_rattling"
+msgid "{name} rattling"
+msgstr ""
+
+#. A crossbow being loaded with its next bolt, naming the crossbow or who holds it - "Arbalest reloading"
+msgctxt "caption_reloading"
+msgid "{name} reloading"
+msgstr ""
+
+#. The undead coming up out of the ground - "Skeleton rising"
+msgctxt "caption_rising"
+msgid "{name} rising"
+msgstr ""
+
+#. A big creature's loud roar - "Moder roaring"
+msgctxt "caption_roaring"
+msgid "{name} roaring"
+msgstr ""
+
+#. A lox chewing its food, as a cow does - "Lox chewing"
+msgctxt "caption_ruminating"
+msgid "{name} chewing"
+msgstr ""
+
+#. A creature screaming in rage or pain - "Fuling Berserker screaming"
+msgctxt "caption_screaming"
+msgid "{name} screaming"
+msgstr ""
+
+#. A flying creature's high, piercing cry - "Fallen Valkyrie screeching"
+msgctxt "caption_screeching"
+msgid "{name} screeching"
+msgstr ""
+
+#. A creature shaking its whole body - "Gjall shaking"
+msgctxt "caption_shaking"
+msgid "{name} shaking"
+msgstr ""
+
+#. A Gjall, a huge flying creature, dropping the ticks that live on it - "Gjall shedding"
+msgctxt "caption_shedding"
+msgid "{name} shedding"
+msgstr ""
+
+#. A creature trembling - "Gjall shivering"
+msgctxt "caption_shivering"
+msgid "{name} shivering"
+msgstr ""
+
+#. Someone shouting - "Fuling Berserker shouting"
+msgctxt "caption_shouting"
+msgid "{name} shouting"
+msgstr ""
+
+#. A creature breathing out loudly - "Lox sighing"
+msgctxt "caption_sighing"
+msgid "{name} sighing"
+msgstr ""
+
+#. A creature growling with its teeth bared - "Fader snarling"
+msgctxt "caption_snarling"
+msgid "{name} snarling"
+msgstr ""
+
+#. A creature coming into view out of nowhere, or the raven Hugin or Munin in a puff of smoke - "Eyeless One appearing"
+msgctxt "caption_spawning"
+msgid "{name} appearing"
+msgstr ""
+
+#. A creature whirling around as an attack - "Fader spinning"
+msgctxt "caption_spinning"
+msgid "{name} spinning"
+msgstr ""
+
+#. What a creature spat out blowing up where it lands - "Gjall spit exploding"
+msgctxt "caption_spitexploding"
+msgid "{name} spit exploding"
+msgstr ""
+
+#. A creature spitting at someone as an attack - "Bonemaw spitting"
+msgctxt "caption_spitting"
+msgid "{name} spitting"
+msgstr ""
+
+#. A sea creature moving through water, or a creature falling into it - "Serpent splashing"
+msgctxt "caption_splashing"
+msgid "{name} splashing"
+msgstr ""
+
+#. A leech's wet gurgling - "Leech sputtering"
+msgctxt "caption_sputtering"
+msgid "{name} sputtering"
+msgstr ""
+
+#. A seagull's harsh cry - "Seagull squawking"
+msgctxt "caption_squawking"
+msgid "{name} squawking"
+msgstr ""
+
+#. A huge creature slamming its foot on the ground as an attack - "The Elder stomping"
+msgctxt "caption_stomping"
+msgid "{name} stomping"
+msgstr ""
+
+#. A creature using magic to make other creatures or fire appear - "Bonemass summoning"
+msgctxt "caption_summoning"
+msgid "{name} summoning"
+msgstr ""
+
+#. A walking broom sweeping the floor - "Kvastur sweeping"
+msgctxt "caption_sweeping"
+msgid "{name} sweeping"
+msgstr ""
+
+#. A magical root lashing out sideways at someone - "Summoned Root swiping"
+msgctxt "caption_swiping"
+msgid "{name} swiping"
+msgstr ""
+
+#. A creature being hit - "Chicken taking damage"
+msgctxt "caption_takingdamage"
+msgid "{name} taking damage"
+msgstr ""
+
+#. A creature leaving the ground to fly - "Seeker taking off"
+msgctxt "caption_takingoff"
+msgid "{name} taking off"
+msgstr ""
+
+#. A trader chatting - "Hildir talking"
+msgctxt "caption_talking"
+msgid "{name} talking"
+msgstr ""
+
+#. A creature throwing something, or a spear being thrown - "Greydwarf throwing", "Spear throwing"
+msgctxt "caption_throwing"
+msgid "{name} throwing"
+msgstr ""
+
+#. A trader sounding happy after you buy or sell something - "Hildir pleased with a trade"
+msgctxt "caption_trading"
+msgid "{name} pleased with a trade"
+msgstr ""
+
+#. A creature flapping its wings - "Drake flapping"
+msgctxt "caption_wingflap"
+msgid "{name} flapping"
+msgstr ""
+
+#. A crow being killed
+msgctxt "sfx_bird_death"
+msgid "Bird dying"
+msgstr ""
+
+#. A crow's caw
+msgctxt "sfx_crow_idle"
+msgid "Crow cawing"
+msgstr ""
+
+#. A raven's caw
+msgctxt "caption_ravencaw"
+msgid "Raven cawing"
+msgstr ""
+
+#. A raven flapping its wings
+msgctxt "caption_ravenflap"
+msgid "Raven flapping"
+msgstr ""
+
+#. A tame or wild animal eating food off the ground
+msgctxt "caption_animaleating"
+msgid "Animal eating"
+msgstr ""
+
+#. A boss about to appear, after a player summons it
+msgctxt "caption_bosscoming"
+msgid "Boss approaching"
+msgstr ""
+
+#. A wild animal becoming tame, so it belongs to the players
+msgctxt "caption_tamed"
+msgid "Animal tamed"
+msgstr ""
+
+#. A magic shield stopping something shot or thrown at it - "Shield Generator absorbing projectile"
+msgctxt "caption_absorbingproj"
+msgid "{name} absorbing projectile"
+msgstr ""
+
+#. A nest that monsters come from falling to pieces - "Greydwarf Nest breaking apart"
+msgctxt "caption_breakingapart"
+msgid "{name} breaking apart"
+msgstr ""
+
+#. Food left too long in an oven turning to coal - "Stone Oven burning food"
+msgctxt "caption_burningfood"
+msgid "{name} burning food"
+msgstr ""
+
+#. A chest's lid or an oven's door closing - "Chest closing"
+msgctxt "caption_closing"
+msgid "{name} closing"
+msgstr ""
+
+#. The creaking of old wood at the witch's hut - "The Bog Witch creaking"
+msgctxt "caption_creaking"
+msgid "{name} creaking"
+msgstr ""
+
+#. An object being broken - "Beehive destroyed"
+msgctxt "caption_destroyed"
+msgid "{name} destroyed"
+msgstr ""
+
+#. The food in an oven being ready to take out - "Stone Oven done cooking"
+msgctxt "caption_donecooking"
+msgid "{name} done cooking"
+msgstr ""
+
+#. A candle's flame going out, not someone leaving - "Resin Candle going out"
+msgctxt "caption_extinguish"
+msgid "{name} going out"
+msgstr ""
+
+#. A smelter, kiln or windmill completing an item, like a bar of metal - "Smelter finishing"
+msgctxt "caption_finished"
+msgid "{name} finishing"
+msgstr ""
+
+#. A thrown bomb failing to go off - "Basalt Bomb fizzling"
+msgctxt "caption_fizzling"
+msgid "{name} fizzling"
+msgstr ""
+
+#. An object being struck - "Cart getting hit"
+msgctxt "caption_gettinghit"
+msgid "{name} getting hit"
+msgstr ""
+
+#. A magical root growing out of the ground - "Summoned Root growing"
+msgctxt "caption_growing"
+msgid "{name} growing"
+msgstr ""
+
+#. A candle being set alight - "Resin Candle being lit"
+msgctxt "caption_lit"
+msgid "{name} being lit"
+msgstr ""
+
+#. A catapult being given something to shoot - "Catapult loaded"
+msgctxt "caption_loaded"
+msgid "{name} loaded"
+msgstr ""
+
+#. A chest's lid or an oven's door opening - "Chest opening"
+msgctxt "caption_opening"
+msgid "{name} opening"
+msgstr ""
+
+#. Something shot by a creature or magic staff blowing up where it lands - "Moder projectile exploding"
+msgctxt "caption_projexploding"
+msgid "{name} projectile exploding"
+msgstr ""
+
+#. A magic staff getting ready for its next shot - "Dundr recharging"
+msgctxt "caption_recharging"
+msgid "{name} recharging"
+msgstr ""
+
+#. Someone putting more ingredients or ore into something - "Fermenter refilled"
+msgctxt "caption_refilled"
+msgid "{name} refilled"
+msgstr ""
+
+#. Someone adding more fuel to something, so it keeps going - "Shield Generator refueled"
+msgctxt "caption_refueled"
+msgid "{name} refueled"
+msgstr ""
+
+#. A heap of bones and bodies that monsters come from breaking into pieces - "Body Pile shattering"
+msgctxt "caption_shattering"
+msgid "{name} shattering"
+msgstr ""
+
+#. A magical machine turning off - "Shield Generator shutting down"
+msgctxt "caption_shuttingdown"
+msgid "{name} shutting down"
+msgstr ""
+
+#. A magical machine turning on - "Shield Generator starting up"
+msgctxt "caption_startup"
+msgid "{name} starting up"
+msgstr ""
+
+#. The Wishbone, an item that rings like a bell near buried things, when one is still far away - "Wishbone giving off a dull ring"
+msgctxt "sfx_wishbone_far"
+msgid "{name} giving off a dull ring"
+msgstr ""
+
+#. The Wishbone, an item that rings like a bell near buried things, when one is closer - "Wishbone ringing"
+msgctxt "sfx_wishbone_med"
+msgid "{name} ringing"
+msgstr ""
+
+#. The Wishbone, an item that rings like a bell near buried things, when one is very close - "Wishbone ringing sharply"
+msgctxt "sfx_wishbone_near"
+msgid "{name} ringing sharply"
+msgstr ""
+
+#. The Wishbone, an item that rings like a bell near buried things, as you walk away from one - "Wishbone ringing with a low tone"
+msgctxt "sfx_wishbone_further"
+msgid "{name} ringing with a low tone"
+msgstr ""
+
+#. The Wishbone, an item that rings like a bell near buried things, as you walk toward one - "Wishbone ringing sharper"
+msgctxt "sfx_wishbone_closer"
+msgid "{name} ringing sharper"
+msgstr ""
+
+#. A boss's trophy being hung on its stone, which gives the players a power
+msgctxt "caption_altar_empowered"
+msgid "Altar empowered"
+msgstr ""
+
+#. A wall built out of crystal being destroyed
+msgctxt "caption_crystalwallbreaking"
+msgid "Crystal wall breaking"
+msgstr ""
+
+#. Part of a building, like a wall or a roof, being destroyed
+msgctxt "caption_buildingbreaking"
+msgid "Building piece breaking"
+msgstr ""
+
+#. A player or creature being poisoned
+msgctxt "caption_poisoned"
+msgid "Poisoned"
+msgstr ""
+
+#. A creature, player or object starting to burn
+msgctxt "caption_catchfire"
+msgid "Something catching fire"
+msgstr ""
+
+#. A house door closing
+msgctxt "caption_doorclose"
+msgid "Door closing"
+msgstr ""
+
+#. A house door opening
+msgctxt "caption_dooropen"
+msgid "Door opening"
+msgstr ""
+
+#. A thrown bomb bursting where it lands, like an Ooze Bomb
+msgctxt "caption_bomb"
+msgid "Bomb bursting"
+msgstr ""
+
+#. A shot from an unnamed creature blowing up where it lands
+msgctxt "caption_projectile"
+msgid "Projectile exploding"
+msgstr ""
+
+#. The sound of clicking a button or choosing something in a menu
+msgctxt "caption_click"
+msgid "Click"
+msgstr ""
+
+#. Buying something from a trader
+msgctxt "caption_buying"
+msgid "Buying an item"
+msgstr ""
+
+#. Selling something to a trader
+msgctxt "caption_selling"
+msgid "Selling an item"
+msgstr ""
+
+#. The sound of the player's inventory opening
+msgctxt "caption_openinventory"
+msgid "Opening inventory"
+msgstr ""
+
+#. The sound of the player's inventory closing
+msgctxt "caption_closeinventory"
+msgid "Closing inventory"
+msgstr ""
+
+#. Moving an item to another place in the inventory or a chest
+msgctxt "caption_movingitem"
+msgid "Moving an item"
+msgstr ""
+
+#. Something blowing up
+msgctxt "caption_explosion"
+msgid "Explosion"
+msgstr ""
+
+#. A firework bursting in the sky
+msgctxt "caption_firework_explode"
+msgid "Firework exploding"
+msgstr ""
+
+#. Meat left too long over a fire turning to coal
+msgctxt "caption_food_burnt"
+msgid "Food burnt"
+msgstr ""
+
+#. Meat over a fire being ready to eat
+msgctxt "caption_food_done"
+msgid "Food cooked"
+msgstr ""
+
+#. Someone putting wood on a fire, or resin in a torch
+msgctxt "caption_fueladded"
+msgid "Fuel added"
+msgstr ""
+
+#. The fuse, or wick, of an explosive burning down before it goes off
+msgctxt "caption_fuse"
+msgid "Fuse burning"
+msgstr ""
+
+#. A drawbridge being raised
+msgctxt "caption_drawbridgeclose"
+msgid "Drawbridge closing"
+msgstr ""
+
+#. A drawbridge being lowered
+msgctxt "caption_drawbridgeopen"
+msgid "Drawbridge opening"
+msgstr ""
+
+#. A large gate closing, like in a fence or castle wall
+msgctxt "caption_gateclose"
+msgid "Gate closing"
+msgstr ""
+
+#. A large gate opening, like in a fence or castle wall
+msgctxt "caption_gateopen"
+msgid "Gate opening"
+msgstr ""
+
+#. A block of ice breaking into pieces
+msgctxt "caption_iceshatter"
+msgid "Ice shattering"
+msgstr ""
+
+#. A sheet of ice floating on the sea breaking
+msgctxt "caption_iceshelf_breaking"
+msgid "Ice shelf breaking"
+msgstr ""
+
+#. A leviathan, a creature so large that players stand on it like an island, going under
+msgctxt "caption_leviathansink"
+msgid "Leviathan sinking"
+msgstr ""
+
+#. Someone pulling a lever, the handle that works a mechanism
+msgctxt "caption_lever"
+msgid "Lever being pulled"
+msgstr ""
+
+#. A bolt of lightning hitting close by
+msgctxt "caption_lightning"
+msgid "Lightning striking"
+msgstr ""
+
+#. A felled tree's trunk breaking into wood
+msgctxt "caption_logbreaking"
+msgid "Log splitting"
+msgstr ""
+
+#. Someone chopping at a felled tree's trunk
+msgctxt "caption_loghit"
+msgid "Log being hit"
+msgstr ""
+
+#. A meteor blowing up as it hits the ground
+msgctxt "caption_meteor_exploding"
+msgid "Meteor exploding"
+msgstr ""
+
+#. The stone platform a player made on lava by throwing a Basalt Bomb falling apart
+msgctxt "caption_platform_crumbling"
+msgid "Lava platform crumbling"
+msgstr ""
+
+#. Stone coming up out of lava after a player throws a Basalt Bomb, making a platform to stand on
+msgctxt "caption_platform_rising"
+msgid "Platform rising"
+msgstr ""
+
+#. A magic portal that players travel through being activated
+msgctxt "caption_portalopen"
+msgid "Portal opening"
+msgstr ""
+
+#. A boulder or a piece of one breaking
+msgctxt "caption_rockdestroyed"
+msgid "Rock breaking"
+msgstr ""
+
+#. Someone striking a rock with a pickaxe
+msgctxt "caption_rockhit"
+msgid "Rock being hit"
+msgstr ""
+
+#. A ship dropping onto the water, when it's just been built or in high waves
+msgctxt "caption_shipsplash"
+msgid "Ship hitting the water"
+msgstr ""
+
+#. A ship being destroyed
+msgctxt "caption_shipbreaking"
+msgid "Ship breaking apart"
+msgstr ""
+
+#. Thunder far away
+msgctxt "caption_thunder"
+msgid "Distant thunder"
+msgstr ""
+
+#. A tree starting to fall over
+msgctxt "caption_treefall"
+msgid "Tree falling"
+msgstr ""
+
+#. Someone chopping at a standing tree
+msgctxt "caption_treehit"
+msgid "Tree being hit"
+msgstr ""
+
+#. A falling tree landing
+msgctxt "caption_treeland"
+msgid "Tree hitting the ground"
+msgstr ""
+
+#. Glowing embers raining down from the sky
+msgctxt "sfx_cinder_rain_hit"
+msgid "Cinders falling"
+msgstr ""
+
+#. A clay pot being smashed
+msgctxt "sfx_clay_pot_break"
+msgid "Clay pot breaking"
+msgstr ""
+
+#. A ship bumping into land, a rock or a creature
+msgctxt "sfx_ship_impact"
+msgid "Ship hitting something"
+msgstr ""
+
+#. Someone stopping a blow with a shield or weapon
+msgctxt "caption_blockedattack"
+msgid "Attack blocked"
+msgstr ""
+
+#. Someone putting up part of a building - the action, not a house
+msgctxt "caption_building"
+msgid "Building"
+msgstr ""
+
+#. Someone burping after drinking mead
+msgctxt "caption_burp"
+msgid "Burping"
+msgstr ""
+
+#. Someone throwing out a fishing line, nothing to do with magic - "Fishing Rod casting"
+msgctxt "caption_casting"
+msgid "{name} casting"
+msgstr ""
+
+#. Someone using a magic staff, naming the staff - "Trollstav casting"
+msgctxt "caption_castingmagic"
+msgid "{name} casting"
+msgstr ""
+
+#. Someone rolling out of the way of an attack
+msgctxt "caption_dodging"
+msgid "Dodging"
+msgstr ""
+
+#. Someone pulling back a bow's string to shoot an arrow, nothing to do with pictures - "Bow being drawn"
+msgctxt "caption_drawn"
+msgid "{name} being drawn"
+msgstr ""
+
+#. Someone drinking
+msgctxt "caption_drinking"
+msgid "Drinking"
+msgstr ""
+
+#. Another player putting on or taking off a weapon, armor or other gear
+msgctxt "caption_changinggear"
+msgid "Changing equipment"
+msgstr ""
+
+#. A player using the power of one of the Forsaken, the bosses
+msgctxt "caption_forsakenpower"
+msgid "Forsaken Power activated"
+msgstr ""
+
+#. Taking an item from the ground into the inventory
+msgctxt "caption_pickingup"
+msgid "Picking up an item"
+msgstr ""
+
+#. Someone putting an item from their inventory on the ground
+msgctxt "caption_droppingitem"
+msgid "Dropping an item"
+msgstr ""
+
+#. Someone eating
+msgctxt "caption_eating"
+msgid "Eating"
+msgstr ""
+
+#. A weapon or tool hitting its target, naming the weapon - "Axe striking"
+msgctxt "caption_hit"
+msgid "{name} striking"
+msgstr ""
+
+#. A spear hitting its target - "Spear hitting"
+msgctxt "caption_hitting"
+msgid "{name} hitting"
+msgstr ""
+
+#. Someone making an item at a workbench or forge
+msgctxt "caption_itemcrafted"
+msgid "Item crafted"
+msgstr ""
+
+#. Someone coming down on the ground after a jump or a fall, always shown without a name
+msgctxt "caption_land"
+msgid "Landing"
+msgstr ""
+
+#. Someone, or a fishing float, falling into water, always shown without a name
+msgctxt "caption_splash"
+msgid "Splashing"
+msgstr ""
+
+#. Someone walking through shallow water, always shown without a name
+msgctxt "caption_wade"
+msgid "Wading"
+msgstr ""
+
+#. Someone swimming, always shown without a name
+msgctxt "caption_swim"
+msgid "Swimming"
+msgstr ""
+
+#. A fish tugging lightly at the bait on a fishing line
+msgctxt "caption_nibble"
+msgid "Fish nibbling"
+msgstr ""
+
+#. One of your skills, like running or swords, going up a level
+msgctxt "caption_levelup"
+msgid "Skill increased"
+msgstr ""
+
+#. A fishing line tearing, so the fish gets away
+msgctxt "caption_linebreak"
+msgid "Fishing line snapping"
+msgstr ""
+
+#. Someone blocking a blow at just the right moment, which leaves the attacker open
+msgctxt "caption_parried"
+msgid "Attack parried"
+msgstr ""
+
+#. Someone petting a tame animal, always shown without a name
+msgctxt "caption_petting"
+msgid "Petting"
+msgstr ""
+
+#. Someone gathering a plant or berries, not choosing something
+msgctxt "caption_picking"
+msgid "Something being picked"
+msgstr ""
+
+#. Someone drinking a potion
+msgctxt "caption_potion"
+msgid "Potion consumed"
+msgstr ""
+
+#. Someone vomiting
+msgctxt "caption_puking"
+msgid "Puking"
+msgstr ""
+
+#. Someone swinging their fist
+msgctxt "caption_punching"
+msgid "Punching"
+msgstr ""
+
+#. Someone mending a worn item
+msgctxt "caption_repaired"
+msgid "Item repaired"
+msgstr ""
+
+#. Someone swinging a weapon or tool, whether or not it hits, naming the weapon - "Sword being swung"
+msgctxt "caption_swung"
+msgid "{name} being swung"
+msgstr ""
+
+#. Someone working the soil with a hoe
+msgctxt "caption_tilling"
+msgid "Tilling"
+msgstr ""
+
+#. Someone's trinket, a piece of magic jewelry, giving them its power once their adrenaline is full
+msgctxt "caption_trinket"
+msgid "Trinket activated"
+msgstr ""
+
+#. Someone using a tool or object - "Cultivator being used"
+msgctxt "caption_used"
+msgid "{name} being used"
+msgstr ""
+
+#. An arrow or other pointed weapon sticking into its target
+msgctxt "sfx_piercing_dmg"
+msgid "Weapon piercing"
+msgstr ""
+
+#. A long pole weapon with a blade
+msgctxt "caption_atgeir"
+msgid "Atgeir"
+msgstr ""
+
+#. The tool for chopping wood, also used as a weapon
+msgctxt "caption_axe"
+msgid "Axe"
+msgstr ""
+
+#. The weapon that shoots arrows
+msgctxt "caption_bow"
+msgid "Bow"
+msgstr ""
+
+#. A knife used as a weapon
+msgctxt "caption_knife"
+msgid "Knife"
+msgstr ""
+
+#. The bird
+msgctxt "caption_seagull"
+msgid "Seagull"
+msgstr ""
+
+#. A large, heavy hammer used as a weapon, not a sled for snow
+msgctxt "caption_sledge"
+msgid "Sledge"
+msgstr ""
+
+#. A spear, thrown or held
+msgctxt "caption_spear"
+msgid "Spear"
+msgstr ""
+
+#. A sword
+msgctxt "caption_sword"
+msgid "Sword"
+msgstr ""
+
+#. A wooden dummy that players practice fighting on
+msgctxt "enemy_trainingdummy"
+msgid "Training Dummy"
+msgstr ""
+
+#. A magical tree root that attacks players. Leave it empty to use the name in the game's own translation
+msgctxt "enemy_root"
+msgid "Root"
+msgstr ""
+
+#. An undead warrior burned black - a noun, as in "Charred dying". Leave it empty to use the name in the game's own translation
+msgctxt "enemy_charred"
+msgid "Charred"
+msgstr ""
+
+#. One of the Dvergr, the dwarves - a single one, as in "Dvergr healing". Leave it empty to use the name in the game's own translation
+msgctxt "enemy_dvergrs"
+msgid "Dvergr"
+msgstr ""
