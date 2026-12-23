@@ -110,7 +110,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - A level 3 hammer
 - 60% wider pockets, and 20% deeper pockets as well
 - With Zombie Apocalypse, 75% silver-lined weapons
-- Adds hares to their prey, hunting as a party
+- Adds hares and seekers to their prey, hunting as a party
 - A traveler from the Mistlands is one of the game's Dvergr in their place 20% of the time - a rogue or a mage at even odds - leaving 3-4 of the Mistlands' foods when they trade (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A wandering trader from the Mistlands is one of the game's Dvergr in their place half the time - a rogue in Haldor's or Hildir's model - and their guard half the time on its own roll - a rogue or a mage at even odds (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the Plains' clothes, since the Mistlands have none of their own, with a feather cape in place of the linen one, and a wisp light like every Viking of the Mistlands, carrying the Plains' black metal knife
