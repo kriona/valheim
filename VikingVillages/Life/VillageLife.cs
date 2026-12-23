@@ -2555,8 +2555,9 @@ namespace VikingVillages
 			}
 			Character target = ai.m_targetCreature;
 			// Held back by its load, it can't run or fight well, so it drops what it can do without first - all but a city's
-			// Merchant, who keeps what players traded them rather than leave it on the ground for a player to pick up
-			if (body.IsEncumbered() && (target != null || fleeing) && !IsCityMerchant())
+			// Merchant, who keeps what players traded them rather than leave it on the ground for a player to pick up, unless
+			// it's what a piece they build back takes that holds them back
+			if (body.IsEncumbered() && (target != null || fleeing || sheltering) && (!IsCityMerchant() || HaulsForRebuild()))
 			{
 				ShedForFight();
 			}

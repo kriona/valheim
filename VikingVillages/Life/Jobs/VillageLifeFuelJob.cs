@@ -43,6 +43,7 @@ namespace VikingVillages
 			private readonly VillageLife life;
 			private readonly int wanted;
 			private readonly int load;
+			private readonly int laden;
 			private bool fromChests;
 			private Container chest;
 			private ZNetView wood;
@@ -98,11 +99,13 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="needed">How much wood the job needs in all</param>
 			/// <param name="chests">True to take stored wood from the village's chests first</param>
-			public WoodRun(VillageLife owner, int needed, bool chests)
+			/// <param name="overload">True to get all the wood the job needs however laden that leaves the viking</param>
+			public WoodRun(VillageLife owner, int needed, bool chests, bool overload = false)
 			{
 				life = owner;
 				wanted = needed;
 				load = WoodLoad(needed);
+				laden = (overload ? needed : 0);
 				fromChests = chests;
 			}
 
@@ -130,7 +133,7 @@ namespace VikingVillages
 				if (wood == null || !IsWood(wood))
 				{
 					Release();
-					wood = (life.CanCarryWood(load) ? FindReachable() : null);
+					wood = (life.CanCarryWood(load, laden) ? FindReachable() : null);
 					if (wood == null)
 					{
 						GiveUp();
@@ -152,7 +155,7 @@ namespace VikingVillages
 					{
 						return(false);
 					}
-					int gathered = life.GatherWood(wood, load);
+					int gathered = life.GatherWood(wood, load, laden);
 					Release();
 					wood = null;
 					return(gathered > 0);
@@ -199,11 +202,11 @@ namespace VikingVillages
 						return(false);
 					}
 					takeAt = -1f;
-					int taken = life.TakeWood(chest, Mathf.Max(1, wanted - life.CarriedWood()), load);
+					int taken = life.TakeWood(chest, Mathf.Max(1, wanted - life.CarriedWood()), load, laden);
 					if (taken <= 0)
 					{
 						// Its inventory is full, or the chest was emptied or opened meanwhile
-						if (!life.CanCarryWood(load))
+						if (!life.CanCarryWood(load, laden))
 						{
 							fromChests = false;
 						}

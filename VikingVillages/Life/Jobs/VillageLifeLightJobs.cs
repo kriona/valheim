@@ -191,6 +191,7 @@ namespace VikingVillages
 		private class CraftFetch
 		{
 			private readonly VillageLife life;
+			private readonly bool laden;
 			private Container chest;
 			private float takeAt = -1f;
 
@@ -198,9 +199,11 @@ namespace VikingVillages
 			/// Starts getting items for a viking
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
-			public CraftFetch(VillageLife owner)
+			/// <param name="overload">True to take all the job needs however laden that leaves the viking</param>
+			public CraftFetch(VillageLife owner, bool overload = false)
 			{
 				life = owner;
+				laden = overload;
 			}
 
 			/// <summary>
@@ -245,7 +248,7 @@ namespace VikingVillages
 					return(false);
 				}
 				// A chest it took nothing from - no room to carry it, say - is left alone for a while
-				if (life.TakeCraft(chest, name, needed) <= 0)
+				if (life.TakeCraft(chest, name, needed, laden) <= 0)
 				{
 					life.Avoid(chest.m_nview);
 				}

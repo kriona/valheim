@@ -280,8 +280,8 @@ namespace VikingVillages
 		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
 		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches) and,
 		/// for an NPC viking outside the walls, with no enemy near it (see AvoidsWorkAt), not given up on (see
-		/// RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), able to carry all it takes (see
-		/// CanCarryCost), outside any ward, and claiming it from the other vikings
+		/// RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it
+		/// from the other vikings - however heavy what it takes is (see RebuildJob)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <param name="moreWood">Whether there's more wood to get</param>
@@ -289,25 +289,7 @@ namespace VikingVillages
 		/// <returns>True when it does, with the piece claimed</returns>
 		private bool MayRebuild(PieceRecord record, bool moreWood, int carried)
 		{
-			return((moreWood || carried >= record.Wood) && CityReaches(record.Position) && !AvoidsWorkAt(record.Position) && !RebuildGivenUp(record) && HasRebuildNeeds(record) && CanCarryCost(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
-		}
-
-		/// <summary>
-		/// Checks whether the viking can carry the wood and the rest of what a missing piece takes, all at once, before
-		/// it's as laden as a player can be - counting what it carries of them already
-		/// </summary>
-		/// <param name="record">The piece</param>
-		/// <returns>True when it can</returns>
-		private bool CanCarryCost(PieceRecord record)
-		{
-			ItemDrop.ItemData plain = ItemOf(PieceCosts.WoodItem);
-			float weight = ((plain != null) ? plain.m_shared.m_weight * Mathf.Max(0, record.Wood - CarriedWood()) : 0f);
-			foreach (KeyValuePair<string, int> need in PieceCosts.OthersOf(record.Prefab))
-			{
-				ItemDrop.ItemData item = ItemOf(need.Key);
-				weight += ((item != null) ? item.m_shared.m_weight * Mathf.Max(0, need.Value - CarriedCraft(need.Key)) : 0f);
-			}
-			return(weight <= 0f || humanoid.GetInventory().GetTotalWeight() + weight <= body.GetMaxCarryWeight());
+			return((moreWood || carried >= record.Wood) && CityReaches(record.Position) && !AvoidsWorkAt(record.Position) && !RebuildGivenUp(record) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
 		}
 
 		/// <summary>
@@ -645,8 +627,9 @@ namespace VikingVillages
 		/// <param name="chest">The chest</param>
 		/// <param name="wanted">How much it needs</param>
 		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it (see WoodRoom)</param>
 		/// <returns>How much it took</returns>
-		private int TakeWood(Container chest, int wanted, int load)
+		private int TakeWood(Container chest, int wanted, int load, int laden)
 		{
 			if (wanted <= 0 || !OpenChest(chest))
 			{
@@ -663,7 +646,7 @@ namespace VikingVillages
 				{
 					break;
 				}
-				int took = AddWood(item, Mathf.Min(wanted - taken, item.m_stack), load);
+				int took = AddWood(item, Mathf.Min(wanted - taken, item.m_stack), load, laden);
 				if (took <= 0)
 				{
 					break;
@@ -778,8 +761,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="view">The branch, wood or tombstone</param>
 		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it (see WoodRoom)</param>
 		/// <returns>How much wood it gathered</returns>
-		private int GatherWood(ZNetView view, int load)
+		private int GatherWood(ZNetView view, int load, int laden)
 		{
 			if (view == null || !IsWood(view))
 			{
@@ -789,11 +773,11 @@ namespace VikingVillages
 			if (branch != null)
 			{
 				ItemDrop.ItemData picked = ItemOf((branch.m_itemPrefab != null) ? branch.m_itemPrefab.name : "Wood");
-				if (picked == null || WoodRoom(picked, load) <= 0 || !PickBranch(branch))
+				if (picked == null || WoodRoom(picked, load, laden) <= 0 || !PickBranch(branch))
 				{
 					return(0);
 				}
-				return(AddWood(picked, 1, load));
+				return(AddWood(picked, 1, load, laden));
 			}
 			Container grave = GraveOf(view);
 			ItemDrop drop = view.GetComponent<ItemDrop>();
@@ -806,7 +790,7 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			int taken = AddWood(wood, wood.m_stack, load);
+			int taken = AddWood(wood, wood.m_stack, load, laden);
 			if (taken <= 0)
 			{
 				return(0);

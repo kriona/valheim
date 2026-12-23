@@ -32,6 +32,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking takes no more wood than it can carry, but all the wood a piece it builds back takes however
+		/// laden that leaves it, as long as it has slots - and only what the piece takes past what it can carry, not a load
+		/// </summary>
+		/// <param name="carried">The wood it carries</param>
+		/// <param name="load">The most wood it carries</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it</param>
+		/// <param name="slots">How much more wood it has slots for</param>
+		/// <param name="weight">How much more wood it can carry before it's too heavily laden</param>
+		/// <param name="expected">How much it takes</param>
+		[Theory]
+		[InlineData(0, 20, 0, 100, 50, 20)]
+		[InlineData(5, 20, 0, 100, 50, 15)]
+		[InlineData(0, 20, 0, 100, 3, 3)]
+		[InlineData(0, 20, 0, 100, 0, 0)]
+		[InlineData(0, 20, 0, 8, 50, 8)]
+		[InlineData(0, 30, 30, 100, 0, 30)]
+		[InlineData(10, 30, 30, 100, 4, 20)]
+		[InlineData(0, 30, 30, 12, 0, 12)]
+		[InlineData(0, 20, 4, 100, 0, 4)]
+		[InlineData(0, 20, 4, 100, 50, 20)]
+		[InlineData(4, 20, 4, 100, 0, 0)]
+		public void OnlyRebuildingTakesWoodPastWhatAVikingCanCarry(int carried, int load, int laden, int slots, int weight, int expected)
+		{
+			Assert.Equal(expected, VillageLife.WoodRoomFor(carried, load, laden, slots, weight));
+		}
+
+		/// <summary>
 		/// Checks that an empty chest takes one first stack of loot, keeping a slot for wood and one for food, and none
 		/// once the chest or the village has enough stacks of it
 		/// </summary>

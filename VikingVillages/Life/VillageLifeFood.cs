@@ -186,11 +186,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking leaves its job a moment to take done food off a cooking station before it burns -
 		/// resting or gathering by the fire, talking, repairing, building back, stocking the chests with wood, or keeping
-		/// guard through a raid, all of which it picks up again after
+		/// guard through a raid, all of which it picks up again after - but not while it's held back by what a piece it
+		/// builds back takes (see HaulsForRebuild)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool TakesOffDoneFood()
 		{
+			if (HaulsForRebuild())
+			{
+				return(false);
+			}
 			return(job is GatherJob || job is TalkJob || job is RepairJob || job is RebuildJob || job is StockJob || job is GuardJob);
 		}
 

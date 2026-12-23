@@ -66,12 +66,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking is a city's Merchant held back by their load with something to put away, who drops
-		/// whatever they're doing to take it to the city's chests (see UnburdenJob)
+		/// whatever they're doing to take it to the city's chests (see UnburdenJob) - but not building back a piece with
+		/// what it takes (see HaulsForRebuild)
 		/// </summary>
 		/// <returns>True when they are</returns>
 		private bool LadenMerchant()
 		{
-			return(body.IsEncumbered() && IsCityMerchant() && HeaviestSpare() != null);
+			return(body.IsEncumbered() && IsCityMerchant() && !HaulsForRebuild() && HeaviestSpare() != null);
 		}
 
 		/// <summary>

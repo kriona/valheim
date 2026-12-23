@@ -50,26 +50,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much more wood of a kind the viking can carry - up to a load in all, and as much as its
-		/// inventory has room for
+		/// Works out how much more wood of a kind the viking can carry (see WoodRoomFor)
 		/// </summary>
 		/// <param name="wood">The kind of wood</param>
 		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it, or 0 to keep within what it can
+		/// carry</param>
 		/// <returns>How much it can take</returns>
-		private int WoodRoom(ItemDrop.ItemData wood, int load)
+		private int WoodRoom(ItemDrop.ItemData wood, int load, int laden = 0)
 		{
-			return(Mathf.Min(load - CarriedWood(), CarryRoom(wood, CarryWood)));
+			return(WoodRoomFor(CarriedWood(), load, laden, SlotRoom(wood, CarryWood), WeightRoom(wood)));
+		}
+
+		/// <summary>
+		/// Works out how much more wood a viking can carry - up to a load in all while it's no more laden than a player
+		/// can be, and what a piece it builds back takes however laden that leaves it, as long as its inventory has slots
+		/// </summary>
+		/// <param name="carried">The wood it carries</param>
+		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it, or 0 for none</param>
+		/// <param name="slots">How much more wood its inventory has slots for</param>
+		/// <param name="weight">How much more wood it can carry before it's too heavily laden</param>
+		/// <returns>How much it can take, 0 or less for none</returns>
+		internal static int WoodRoomFor(int carried, int load, int laden, int slots, int weight)
+		{
+			return(Mathf.Min(slots, Mathf.Max(Mathf.Min(load - carried, weight), laden - carried)));
 		}
 
 		/// <summary>
 		/// Checks whether the viking can carry any more wood
 		/// </summary>
 		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it (see WoodRoom)</param>
 		/// <returns>True when it carries less than the load and its inventory has room</returns>
-		private bool CanCarryWood(int load)
+		private bool CanCarryWood(int load, int laden = 0)
 		{
 			ItemDrop.ItemData plain = ItemOf("Wood");
-			return(plain != null && WoodRoom(plain, load) > 0);
+			return(plain != null && WoodRoom(plain, load, laden) > 0);
 		}
 
 		/// <summary>
@@ -78,10 +95,11 @@ namespace VikingVillages
 		/// <param name="wood">The kind of wood, whose stack is ignored</param>
 		/// <param name="amount">How much</param>
 		/// <param name="load">The most wood it carries (see WoodLoad)</param>
+		/// <param name="laden">How much wood it carries however laden that leaves it (see WoodRoom)</param>
 		/// <returns>How much it took, up to WoodRoom</returns>
-		private int AddWood(ItemDrop.ItemData wood, int amount, int load)
+		private int AddWood(ItemDrop.ItemData wood, int amount, int load, int laden = 0)
 		{
-			return(Carry(wood, Mathf.Min(amount, WoodRoom(wood, load)), CarryWood));
+			return(CarryLaden(wood, Mathf.Min(amount, WoodRoom(wood, load, laden)), CarryWood));
 		}
 
 		/// <summary>

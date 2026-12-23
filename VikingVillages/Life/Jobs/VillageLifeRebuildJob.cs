@@ -17,8 +17,9 @@ namespace VikingVillages
 		/// <param name="run">The job's wood run, started and finished here</param>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="done">Set to true when there's no wood left to get, so the job is over</param>
+		/// <param name="overload">True to get all of it however laden that leaves the viking</param>
 		/// <returns>True once it carries enough</returns>
-		private bool HaveWood(int needed, ref WoodRun run, float dt, out bool done)
+		private bool HaveWood(int needed, ref WoodRun run, float dt, out bool done, bool overload = false)
 		{
 			done = false;
 			if (CarriedWood() >= needed)
@@ -27,7 +28,7 @@ namespace VikingVillages
 			}
 			if (run == null)
 			{
-				run = new WoodRun(this, needed, true);
+				run = new WoodRun(this, needed, true, overload);
 			}
 			if (run.Tick(dt))
 			{
@@ -39,10 +40,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is held back by its load as it builds back a piece of the village, which it sees
+		/// through first, since breaking off would have it put what the piece takes back in a chest (see UnburdenJob)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool HaulsForRebuild()
+		{
+			return(job is RebuildJob && body.IsEncumbered());
+		}
+
+		/// <summary>
 		/// Rebuilding a piece of the village that was destroyed, paying what a player pays for it (see PieceCosts) -
 		/// getting what it takes besides wood, like a barrel's hoop, from the village's chests, then wood from the
 		/// village's chests or the ground until it carries the piece's wood, then swinging at where it stood and putting
-		/// it back, using them up along with the boss drops it takes from the village's hidden store (see BossStore)
+		/// it back, using them up along with the boss drops it takes from the village's hidden store (see BossStore). It
+		/// carries all of it at once, however laden that leaves it, and walks encumbered until the piece is built
 		/// </summary>
 		private class RebuildJob : Job
 		{
@@ -79,7 +91,7 @@ namespace VikingVillages
 				isFire = fire;
 				needs = PieceCosts.OthersOf(missing.Prefab);
 				bossDrops = PieceCosts.BossDropsOf(missing.Prefab);
-				fetch = new CraftFetch(owner);
+				fetch = new CraftFetch(owner, true);
 				work = new HammerWork(owner, RebuildSwings);
 				penFence = (owner.village != null && owner.PenOf(missing) != null);
 			}
@@ -112,7 +124,7 @@ namespace VikingVillages
 						return(fetch.Tick(dt, need.Key, shortBy));
 					}
 				}
-				if (!life.HaveWood(record.Wood, ref run, dt, out bool done))
+				if (!life.HaveWood(record.Wood, ref run, dt, out bool done, true))
 				{
 					return(done);
 				}

@@ -352,8 +352,8 @@ namespace VikingVillages
 		/// Checks whether the viking drops its job to clear up loot after a fight - standing about, strolling, petting a
 		/// boar, talking, gathering at the fire or resting for the night, and the work loot comes ahead of (repairing,
 		/// rebuilding, keeping the fire stacked, stocking the chests with wood, crafting arrows and repairing its gear),
-		/// which it picks up again after. Not keeping watch, cooking, eating or resting while wounded, or going out to
-		/// hunt or forage
+		/// which it picks up again after. Not keeping watch, cooking, eating or resting while wounded, going out to hunt
+		/// or forage, or held back by what a piece it builds back takes (see HaulsForRebuild)
 		/// </summary>
 		/// <remarks>
 		/// A fight interrupts the viking's job, and the loot it leaves is still coming to rest when the viking picks the
@@ -362,7 +362,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool YieldsToLoot()
 		{
-			if (Wounded() || IsWatch())
+			if (Wounded() || IsWatch() || HaulsForRebuild())
 			{
 				return(false);
 			}

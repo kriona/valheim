@@ -216,7 +216,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts the viking's jump over the jump link its path goes through from where it stands (see JumpLinks.Next) -
 		/// while it walks the path, found lately, on the ground and moving toward the link's end - aimed at the link's end,
-		/// the way it jumps a ledge (see StartAimedJump)
+		/// the way it jumps a ledge (see StartAimedJump). Encumbered, it can't jump, so it doesn't try and count as missing
+		/// the link
 		/// </summary>
 		/// <returns>True when it started a jump</returns>
 		private bool StartLinkJump()
@@ -226,7 +227,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!humanoid.IsOnGround() || humanoid.InWater() || humanoid.IsAttached())
+			if (!humanoid.IsOnGround() || humanoid.InWater() || humanoid.IsAttached() || humanoid.IsEncumbered())
 			{
 				return(false);
 			}
