@@ -17,6 +17,12 @@ namespace Subtitles
 		/// </summary>
 		internal static SoundListener Listener { get; private set; }
 
+		/// <summary>
+		/// The options in the game's settings that turn the subtitles on and off
+		/// </summary>
+		internal static MenuToggles Toggles { get; private set; }
+
+		private Settings settings;
 		private ConfigWatcher watcher;
 		private TranslationFiles translations;
 		private SubtitlePanel panel;
@@ -28,21 +34,45 @@ namespace Subtitles
 		private void Awake()
 		{
 			ModSwitch.Bind(Config);
-			Settings settings = new Settings(Config);
+			settings = new Settings(Config);
 			SubtitleList list = new SubtitleList();
 			translations = new TranslationFiles(() => Listener.ForgetTexts());
 			alerts = new CreatureAlerts();
 			Listener = new SoundListener(settings, list, translations, new SoundRules(TranslationFiles.ReadEmbedded("Sounds.txt")), alerts);
 			panel = new SubtitlePanel(settings, list);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			Toggles = new MenuToggles(translations, () => settings.ShowSubtitles.Value, SetShown);
+			settings.ShowSubtitles.SettingChanged += (sender, args) => OnSwitched(IsShowing());
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Removes the subtitles from the HUD when the mod is turned off
+		/// Checks whether subtitles are shown
 		/// </summary>
-		/// <param name="on">Whether the mod is on</param>
+		/// <returns>True when both the mod and the subtitles are on</returns>
+		private bool IsShowing()
+		{
+			return(ModSwitch.IsOn && settings.ShowSubtitles.Value);
+		}
+
+		/// <summary>
+		/// Turns the subtitles on or off from the game's settings
+		/// </summary>
+		/// <param name="on">Whether they're on</param>
+		private void SetShown(bool on)
+		{
+			if (settings.ShowSubtitles.Value != on)
+			{
+				settings.ShowSubtitles.Value = on;
+				watcher.Remember();
+			}
+		}
+
+		/// <summary>
+		/// Removes the subtitles from the HUD when the mod or the subtitles are turned off
+		/// </summary>
+		/// <param name="on">Whether the one that changed is on</param>
 		private void OnSwitched(bool on)
 		{
 			if (!on)
@@ -81,11 +111,11 @@ namespace Subtitles
 		}
 
 		/// <summary>
-		/// Shows the subtitles after the camera has moved, so their arrows follow it, while the mod is on
+		/// Shows the subtitles after the camera has moved, so their arrows follow it, while they're on
 		/// </summary>
 		private void LateUpdate()
 		{
-			if (ModSwitch.IsOn)
+			if (IsShowing())
 			{
 				alerts.Update();
 				Listener.Update();

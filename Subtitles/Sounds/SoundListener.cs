@@ -96,6 +96,10 @@ namespace Subtitles
 		/// <param name="sfx">The sound, about to play</param>
 		public void Heard(ZSFX sfx)
 		{
+			if (!settings.ShowSubtitles.Value)
+			{
+				return;
+			}
 			Subtitle line = Read(sfx);
 			if (sfx.IsLooping())
 			{

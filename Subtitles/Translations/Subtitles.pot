@@ -16,6 +16,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#. The option that turns subtitles on and off, in the game's audio and accessibility settings
+msgctxt "menu_subtitles"
+msgid "Subtitles"
+msgstr ""
+
 #. A trader saying yes - "Haldor agreeing"
 msgctxt "caption_agreeing"
 msgid "{name} agreeing"
