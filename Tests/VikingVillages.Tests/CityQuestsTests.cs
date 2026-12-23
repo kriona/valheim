@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -137,6 +138,94 @@ namespace VikingVillages.Tests
 			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.None, true, true));
 			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true, false));
 			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Watch, CityProfessions.Profession.None, true, false));
+		}
+
+		/// <summary>
+		/// A Viking fit to go on a quest - their name, profession and spouse's name, or "" for none
+		/// </summary>
+		private class Candidate
+		{
+			public string Name;
+			public CityProfessions.Profession Profession;
+			public string Spouse;
+		}
+
+		/// <summary>
+		/// Makes a Viking fit to go on a quest
+		/// </summary>
+		/// <param name="name">Their name</param>
+		/// <param name="profession">Their profession</param>
+		/// <param name="spouse">Their spouse's name, or "" for none</param>
+		/// <returns>The Viking</returns>
+		private static Candidate Fit(string name, CityProfessions.Profession profession, string spouse = "")
+		{
+			return(new Candidate { Name = name, Profession = profession, Spouse = spouse });
+		}
+
+		/// <summary>
+		/// Lists who goes on a quest of two, by name, the Merchant being the only NPC Viking
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="fit">Those fit to go, in the order they'd go</param>
+		/// <returns>The names of those who go, sorted</returns>
+		private static List<string> Going(QuestKind kind, List<Candidate> fit)
+		{
+			CityQuests.SpouseFirst(fit, (Candidate c) => c.Profession, (Candidate one, Candidate other) => one.Spouse == other.Name);
+			List<string> names = NPCQuests.Pick(kind, fit, (Candidate c) => c.Profession == CityProfessions.Profession.Merchant, (Candidate c) => false, 2).ConvertAll((Candidate c) => c.Name);
+			names.Sort();
+			return(names);
+		}
+
+		/// <summary>
+		/// Checks that the Merchant's spouse goes along on every quest the Merchant goes on when they're an Adventurer fit
+		/// to go, and otherwise the first Adventurer in line
+		/// </summary>
+		[Fact]
+		public void MerchantTakesTheirSpouse()
+		{
+			Candidate merchant = Fit("Merchant", CityProfessions.Profession.Merchant, "Jane");
+			Candidate alice = Fit("Alice", CityProfessions.Profession.Adventurer);
+			Candidate jane = Fit("Jane", CityProfessions.Profession.Adventurer, "Merchant");
+			foreach (QuestKind kind in System.Enum.GetValues(typeof(QuestKind)))
+			{
+				if (CityQuests.Goes(kind, CityProfessions.Profession.Merchant))
+				{
+					Assert.Equal(new List<string> { "Jane", "Merchant" }, Going(kind, new List<Candidate> { alice, merchant, jane }));
+					Assert.Equal(new List<string> { "Alice", "Merchant" }, Going(kind, new List<Candidate> { alice, merchant }));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the order stays as it is on a quest the Merchant isn't fit to go on
+		/// </summary>
+		[Fact]
+		public void KeepsTheOrderWithoutTheMerchant()
+		{
+			List<Candidate> fit = new List<Candidate> { Fit("Alice", CityProfessions.Profession.Adventurer), Fit("Jane", CityProfessions.Profession.Adventurer, "Merchant") };
+			CityQuests.SpouseFirst(fit, (Candidate c) => c.Profession, (Candidate one, Candidate other) => one.Spouse == other.Name);
+			Assert.Equal("Alice", fit[0].Name);
+		}
+
+		/// <summary>
+		/// Checks that a hunt leaves the Merchant's spouse home for the trip for barley when they're an Adventurer fit to
+		/// go, and otherwise the last Adventurer in line
+		/// </summary>
+		[Fact]
+		public void KeepsTheMerchantsSpouseForBarley()
+		{
+			System.Func<Candidate, CityProfessions.Profession> professionOf = (Candidate c) => c.Profession;
+			System.Func<Candidate, Candidate, bool> married = (Candidate one, Candidate other) => one.Spouse == other.Name;
+			Candidate merchant = Fit("Merchant", CityProfessions.Profession.Merchant, "Jane");
+			Candidate jane = Fit("Jane", CityProfessions.Profession.Adventurer, "Merchant");
+			Candidate alice = Fit("Alice", CityProfessions.Profession.Adventurer);
+			Candidate hunter = Fit("Hunter", CityProfessions.Profession.Hunter);
+			Assert.Same(jane, CityQuests.KeptForBarley(merchant, new List<Candidate> { jane, alice, hunter }, professionOf, married));
+			Assert.Same(alice, CityQuests.KeptForBarley(null, new List<Candidate> { jane, alice, hunter }, professionOf, married));
+			Assert.Same(alice, CityQuests.KeptForBarley(merchant, new List<Candidate> { alice, hunter }, professionOf, married));
+			Assert.Null(CityQuests.KeptForBarley(merchant, new List<Candidate> { hunter }, professionOf, married));
+			Candidate wedToHunter = Fit("Merchant", CityProfessions.Profession.Merchant, "Hunter");
+			Assert.Same(alice, CityQuests.KeptForBarley(wedToHunter, new List<Candidate> { hunter, alice }, professionOf, married));
 		}
 
 		/// <summary>

@@ -1780,7 +1780,8 @@ namespace VikingVillages
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
 		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
 		/// can spare (see QuestRules.GroupSize), and on a trip for pockets, every viking it buys them for (see
-		/// QuestRules.PocketsGroup). Who goes of NPC and PC vikings is picked by NPCQuests.Pick. A quest that takes a tool
+		/// QuestRules.PocketsGroup). A city's Merchant takes their spouse along ahead of the other Adventurers (see
+		/// CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by NPCQuests.Pick. A quest that takes a tool
 		/// needs at least one
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1925,26 +1926,18 @@ namespace VikingVillages
 				int strength = (fights ? BiomeOf(b, biome).CompareTo(BiomeOf(a, biome)) : 0);
 				return((strength != 0) ? strength : b.GetHealthPercentage().CompareTo(a.GetHealthPercentage()));
 			});
-			// A hunt leaves an Adventurer home for the trip for barley the city is about to go on, which takes one along
-			// with the Merchant - the last in line for the hunt
-			if (foodHunt && BarleyChoice(village, book, VillageLife.HoldingsOf(village)) != null)
+			if (village.IsCity())
 			{
-				int left = fit.FindLastIndex((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Adventurer);
-				if (left >= 0)
+				System.Func<Humanoid, CityProfessions.Profession> professionOf = (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO());
+				System.Func<Humanoid, Humanoid, bool> married = (Humanoid one, Humanoid other) => CityMarriage.IsSpouse(one.m_nview.GetZDO(), other.m_nview.GetZDO());
+				// A hunt leaves an Adventurer home for the trip for barley the city is about to go on, which takes one along
+				// with the Merchant, who never hunts and so is looked for among all the city's vikings
+				if (foodHunt && BarleyChoice(village, book, VillageLife.HoldingsOf(village)) != null)
 				{
-					fit.RemoveAt(left);
+					Humanoid merchant = vikings.Find((Character viking) => viking is Humanoid humanoid && professionOf(humanoid) == CityProfessions.Profession.Merchant) as Humanoid;
+					fit.Remove(CityQuests.KeptForBarley(merchant, fit, professionOf, married));
 				}
-			}
-			// A city's Merchant takes their spouse along for its fireworks, when they're an Adventurer
-			if (kind == QuestKind.BuyFireworks && village.IsCity())
-			{
-				Humanoid merchant = fit.Find((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Merchant);
-				Humanoid partner = ((merchant != null) ? fit.Find((Humanoid viking) => CityMarriage.IsSpouse(merchant.m_nview.GetZDO(), viking.m_nview.GetZDO())) : null);
-				if (partner != null)
-				{
-					fit.Remove(partner);
-					fit.Insert(0, partner);
-				}
+				CityQuests.SpouseFirst(fit, professionOf, married);
 			}
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
 			if (source.Tool != ToolKind.None && carried + chestTools.Count == 0)

@@ -1,11 +1,13 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
-	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, the Foragers and the
-	/// Jarl buy their own pockets, and the Adventurers go on the rest, every one of them on a quest that takes extra
-	/// Vikings. A Viking who took up another profession for the day goes on its quests too, and while food is very low the
-	/// Adventurers hunt with the Hunters
+	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, their spouse first
+	/// when they're one, the Foragers and the Jarl buy their own pockets, and the Adventurers go on the rest, every one of
+	/// them on a quest that takes extra Vikings. A Viking who took up another profession for the day goes on its quests
+	/// too, and while food is very low the Adventurers hunt with the Hunters
 	/// </summary>
 	internal static class CityQuests
 	{
@@ -132,6 +134,54 @@ namespace VikingVillages
 		internal static bool JoinsFoodHunt(CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow, bool farmFirst)
 		{
 			return(veryLow && !farmFirst && own == CityProfessions.Profession.Adventurer && day == CityProfessions.Profession.None);
+		}
+
+		/// <summary>
+		/// Finds the Adventurer married to a city's Merchant among those fit to go on a quest
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="merchant">The Merchant, or null when there's none</param>
+		/// <param name="fit">Those fit to go</param>
+		/// <param name="professionOf">Gets a Viking's profession</param>
+		/// <param name="married">Checks whether the first Viking's spouse is the second</param>
+		/// <returns>The Merchant's spouse, or null when they aren't an Adventurer fit to go</returns>
+		private static T MerchantsSpouse<T>(T merchant, List<T> fit, System.Func<T, CityProfessions.Profession> professionOf, System.Func<T, T, bool> married) where T : class
+		{
+			return((merchant != null) ? fit.Find((T viking) => professionOf(viking) == CityProfessions.Profession.Adventurer && married(merchant, viking)) : null);
+		}
+
+		/// <summary>
+		/// Puts the Merchant's spouse first in line for a quest the Merchant is fit to go on, when they're an Adventurer
+		/// fit to go too, so they're the PC Viking who goes along (see NPCQuests.Pick). Leaves the order as it is
+		/// otherwise
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="fit">Those fit to go, in the order they'd go, reordered</param>
+		/// <param name="professionOf">Gets a Viking's profession</param>
+		/// <param name="married">Checks whether the first Viking's spouse is the second</param>
+		internal static void SpouseFirst<T>(List<T> fit, System.Func<T, CityProfessions.Profession> professionOf, System.Func<T, T, bool> married) where T : class
+		{
+			T spouse = MerchantsSpouse(fit.Find((T viking) => professionOf(viking) == CityProfessions.Profession.Merchant), fit, professionOf, married);
+			if (spouse != null)
+			{
+				fit.Remove(spouse);
+				fit.Insert(0, spouse);
+			}
+		}
+
+		/// <summary>
+		/// Picks the Adventurer a hunt leaves home to go along with the Merchant for barley - the Merchant's spouse when
+		/// they're one, and otherwise the last Adventurer in line for the hunt
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="merchant">The Merchant, or null when there's none</param>
+		/// <param name="fit">Those fit to go on the hunt, in the order they'd go</param>
+		/// <param name="professionOf">Gets a Viking's profession</param>
+		/// <param name="married">Checks whether the first Viking's spouse is the second</param>
+		/// <returns>The Adventurer, or null when none is fit to go</returns>
+		internal static T KeptForBarley<T>(T merchant, List<T> fit, System.Func<T, CityProfessions.Profession> professionOf, System.Func<T, T, bool> married) where T : class
+		{
+			return(MerchantsSpouse(merchant, fit, professionOf, married) ?? fit.FindLast((T viking) => professionOf(viking) == CityProfessions.Profession.Adventurer));
 		}
 
 		/// <summary>
