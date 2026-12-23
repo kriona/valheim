@@ -360,7 +360,8 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome its armor set's helmet
+		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome a helmet, on average across the
+		/// biome's armor sets, where one with no helmet never gives one
 		/// </summary>
 		/// <param name="biome">The biome</param>
 		/// <param name="helmets">How many rolls should give a helmet</param>
@@ -374,15 +375,19 @@ namespace Kriona.Vikings.Tests
 		public void HelmetChanceRisesByBiome(Heightmap.Biome biome, int helmets)
 		{
 			int index = VikingGear.IndexOf(biome);
+			ArmorSet[] sets = VikingGear.Get(index).Armor;
 			int count = 0;
-			for (int i = 0; i < 1000; i++)
+			foreach (ArmorSet set in sets)
 			{
-				if (VikingGear.PCHelmet(index, (i + 0.5f) / 1000f))
+				for (int i = 0; i < 1000; i++)
 				{
-					count++;
+					if (set.Helmet != null && VikingGear.PCHelmet(index, (i + 0.5f) / 1000f))
+					{
+						count++;
+					}
 				}
 			}
-			Assert.Equal(helmets, count);
+			Assert.Equal(helmets * sets.Length, count);
 		}
 
 		/// <summary>

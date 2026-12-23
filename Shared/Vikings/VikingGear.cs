@@ -459,8 +459,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// The chance that a PC viking of a biome before the Mountains wears its armor set's helmet - from the
-		/// Mountains on every one does (see AlwaysHelmeted)
+		/// The share of all of a biome's PC vikings that wear a helmet, before the Mountains, counting the ones whose
+		/// armor set has none, like the Meadows' rags - from the Mountains on every one does (see AlwaysHelmeted)
 		/// </summary>
 		internal static readonly Dictionary<Heightmap.Biome, float> HelmetChances = new Dictionary<Heightmap.Biome, float>()
 		{
@@ -470,7 +470,8 @@ namespace Kriona.Vikings
 		};
 
 		/// <summary>
-		/// Checks whether a PC viking of a biome wears its armor set's helmet, by HelmetChances
+		/// Checks whether a PC viking whose armor set has a helmet wears it - likelier the fewer of its biome's sets have
+		/// one, so HelmetChances holds across all of the biome's vikings
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
 		/// <param name="roll">A random number from 0 to 1</param>
@@ -481,7 +482,10 @@ namespace Kriona.Vikings
 			{
 				return(true);
 			}
-			return(HelmetChances.TryGetValue(Get(index).Biome, out float chance) && roll < chance);
+			// Each of the biome's sets is as likely as the next
+			ArmorSet[] sets = Get(index).Armor;
+			float helmeted = (float)System.Array.FindAll(sets, (ArmorSet set) => set.Helmet != null).Length / sets.Length;
+			return(HelmetChances.TryGetValue(Get(index).Biome, out float chance) && roll * helmeted < chance);
 		}
 
 		/// <summary>
