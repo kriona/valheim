@@ -84,7 +84,7 @@ namespace VikingVillages
 			{ Chore.Farm, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard, CityProfessions.Profession.Weaver } },
 			{ Chore.Feed, new[] { CityProfessions.Profession.Farmer } },
 			{ Chore.Hive, new[] { CityProfessions.Profession.Brewer } },
-			{ Chore.Stock, new[] { CityProfessions.Profession.Woodcutter } },
+			{ Chore.Stock, new[] { CityProfessions.Profession.Woodcutter, CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.Forage, new[] { CityProfessions.Profession.Forager } },
 			{ Chore.Hunt, new[] { CityProfessions.Profession.Hunter } },
 			{ Chore.Butcher, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard } }
@@ -111,6 +111,18 @@ namespace VikingVillages
 		internal static bool TakesNow(CityProfessions.Profession profession, CitySchedule.Activity activity, Chore chore)
 		{
 			return(activity == CitySchedule.Activity.Work && Takes(profession, chore));
+		}
+
+		/// <summary>
+		/// Checks whether a city viking that stocks wood does it ahead of the city's upkeep - a Woodcutter, or one working
+		/// as a Woodcutter today. The Maintenance Worker does it once the rest of its work is done
+		/// </summary>
+		/// <param name="own">Its own profession</param>
+		/// <param name="day">The profession it works at beside its own today, or None</param>
+		/// <returns>True when it does</returns>
+		internal static bool StocksWoodFirst(CityProfessions.Profession own, CityProfessions.Profession day)
+		{
+			return(own == CityProfessions.Profession.Woodcutter || day == CityProfessions.Profession.Woodcutter);
 		}
 
 		/// <summary>

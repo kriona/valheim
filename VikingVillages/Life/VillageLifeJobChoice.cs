@@ -1177,7 +1177,9 @@ namespace VikingVillages
 			}
 			// A city's Woodcutters carry wood to the shops running short of it, then stock the Storage Hall with the wood
 			// lying about while its wood chest has room, ahead of the chores of a profession taken up for the day
-			Job stockWood = ((village.IsCity() && CityLets(CityChores.Chore.Stock)) ? (FindWoodcutterShopWork() ?? FindCityStockWork()) : null);
+			bool stocksCityWood = (village.IsCity() && CityLets(CityChores.Chore.Stock));
+			bool stocksWoodFirst = (stocksCityWood && CityChores.StocksWoodFirst(CityProfessions.Of(nview.GetZDO()), DayProfession()));
+			Job stockWood = (stocksWoodFirst ? (FindWoodcutterShopWork() ?? FindCityStockWork()) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "city wood stocking", start);
 			if (stockWood != null)
 			{
@@ -1367,6 +1369,13 @@ namespace VikingVillages
 			if (sort != null)
 			{
 				return(sort);
+			}
+			// With the chests sorted, a city's Maintenance Worker gathers the wood lying about into the Storage Hall too
+			Job gatherWood = ((stocksCityWood && !stocksWoodFirst) ? FindCityStockWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "city wood gathering", start);
+			if (gatherWood != null)
+			{
+				return(gatherWood);
 			}
 			Job lightSupplies = ((peaceful || !CityLets(CityChores.Chore.LightSupplies)) ? null : FindLightSupplyWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "light supplies", start);
