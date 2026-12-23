@@ -484,6 +484,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out what a city's guest does at an hour (see CitySchedule.GuestAt), with the plaza from 21:00 on the
+		/// Harvest Festival's evening and from 17:00 for a wedding, and the tavern early after it - a guest is up at both
+		/// hours
+		/// </summary>
+		/// <param name="stage">The city's celebration's stage today</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="alone">Whether it's a guest alone rather than one of a group</param>
+		/// <returns>What it does</returns>
+		internal static CitySchedule.Activity GuestAt(Stage stage, float hour, bool alone)
+		{
+			CitySchedule.Activity scheduled = CitySchedule.GuestAt(hour, alone);
+			if (stage == Stage.Harvest)
+			{
+				return(CityFestival.ActivityAt(CityProfessions.Profession.None, scheduled, hour, false, true, false));
+			}
+			if (stage == Stage.Wedding)
+			{
+				return(CityWedding.ActivityAt(CityProfessions.Profession.None, scheduled, hour, false, true));
+			}
+			return(scheduled);
+		}
+
+		/// <summary>
 		/// Checks whether a city celebrates today, by its anchor, loaded or not (see Holiday)
 		/// </summary>
 		/// <param name="anchor">The city's anchor</param>

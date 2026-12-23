@@ -1,3 +1,4 @@
+using Activity = VikingVillages.CitySchedule.Activity;
 using Stage = VikingVillages.CityCelebration.Stage;
 using Step = VikingVillages.CityCelebration.Step;
 
@@ -80,6 +81,33 @@ namespace VikingVillages.Tests
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, false, true, 1000));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, false, true, false, 1000));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.CleanUp, true, true, false, 1000));
+		}
+
+		/// <summary>
+		/// Checks that a city's guests are in the plaza from 21:00 to 22:00 on the Harvest Festival's day and from 17:00
+		/// to 18:20 on a wedding's, in a tavern after, and keep their own evening on any other day
+		/// </summary>
+		/// <param name="stage">The celebration's stage, as a number</param>
+		/// <param name="hour">The hour of the day</param>
+		/// <param name="expected">What the guest does, as a number</param>
+		[Theory]
+		[InlineData((int)Stage.None, 17.5f, (int)Activity.Free)]
+		[InlineData((int)Stage.None, 21.5f, (int)Activity.Tavern)]
+		[InlineData((int)Stage.CleanUp, 21.5f, (int)Activity.Tavern)]
+		[InlineData((int)Stage.Harvest, 17.5f, (int)Activity.Free)]
+		[InlineData((int)Stage.Harvest, 20.9f, (int)Activity.Tavern)]
+		[InlineData((int)Stage.Harvest, 21f, (int)Activity.Celebrate)]
+		[InlineData((int)Stage.Harvest, 21.9f, (int)Activity.Celebrate)]
+		[InlineData((int)Stage.Harvest, 22.1f, (int)Activity.Tavern)]
+		[InlineData((int)Stage.Harvest, 23f, (int)Activity.Sleep)]
+		[InlineData((int)Stage.Wedding, 16.9f, (int)Activity.Free)]
+		[InlineData((int)Stage.Wedding, 17f, (int)Activity.Celebrate)]
+		[InlineData((int)Stage.Wedding, 18.3f, (int)Activity.Celebrate)]
+		[InlineData((int)Stage.Wedding, 18.5f, (int)Activity.Tavern)]
+		[InlineData((int)Stage.Wedding, 23f, (int)Activity.Sleep)]
+		public void GuestsJoinThePlaza(int stage, float hour, int expected)
+		{
+			Assert.Equal((Activity)expected, CityCelebration.GuestAt((Stage)stage, hour, true));
 		}
 
 		/// <summary>

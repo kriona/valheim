@@ -42,6 +42,7 @@ namespace VikingVillages
 			FollowEscort,
 			Fireside,
 			TavernNight,
+			Celebrate,
 			Trade,
 			PartyArrive,
 			PartyStall,
@@ -637,7 +638,8 @@ namespace VikingVillages
 			// Through a raid on a city its rogues get up from their tavern chairs, alert with the rest (see AlertInRaid)
 			raid = (raid || LeavesTavernForRaid());
 			part = PerfLog.Next(PerfLog.EnvoyGroup, "raids", part);
-			if (raid)
+			// A city's guest drops what it's doing by day for the plaza too, as a celebration there begins
+			if (raid || DropsForCelebration())
 			{
 				LeaveSeat();
 				SetDoing(Doing.Choose);
@@ -733,6 +735,9 @@ namespace VikingVillages
 					break;
 				case Doing.TavernNight:
 					RunTavernNight(dt);
+					break;
+				case Doing.Celebrate:
+					RunCelebrate(dt);
 					break;
 				case Doing.Trade:
 					RunTrade(dt);

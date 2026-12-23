@@ -24,9 +24,9 @@ namespace VikingVillages
 		/// How near its spot a viking stands, in meters, and the least and most it stays at a spot before mingling on,
 		/// in seconds - a game hour being 75 seconds
 		/// </summary>
-		private const float CelebrateReach = 1f;
-		private const float MingleMin = 10f;
-		private const float MingleMax = 20f;
+		internal const float CelebrateReach = 1f;
+		internal const float MingleMin = 10f;
+		internal const float MingleMax = 20f;
 
 		/// <summary>
 		/// How many spots a viking tries before it settles for one CelebrateFireClear out from the fire toward it
@@ -105,16 +105,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the viking's city's Jarl near a spot, loaded on this client whichever client runs them - within
-		/// PlazaJarlReach of it
+		/// Finds a city's Jarl near a spot, loaded on this client whichever client runs them - within PlazaJarlReach of it
 		/// </summary>
 		/// <param name="at">The spot the Jarl speaks from</param>
 		/// <returns>The Jarl's life, or null when they aren't there</returns>
-		private VillageLife PlazaJarl(Vector3 at)
+		internal static VillageLife PlazaJarl(Vector3 at)
 		{
 			foreach (VillageLife other in All)
 			{
-				if (other != null && other != this && other.nview != null && other.nview.IsValid() && !other.humanoid.IsDead() && CityProfessions.Of(other.nview.GetZDO()) == CityProfessions.Profession.Jarl && Utils.DistanceXZ(other.transform.position, at) <= PlazaJarlReach)
+				if (other != null && other.nview != null && other.nview.IsValid() && !other.humanoid.IsDead() && CityProfessions.Of(other.nview.GetZDO()) == CityProfessions.Profession.Jarl && Utils.DistanceXZ(other.transform.position, at) <= PlazaJarlReach)
 				{
 					return(other);
 				}
@@ -125,22 +124,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where the plaza's fire burns - the village's own fire, or else the plaza's middle
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <returns>The spot</returns>
-		private Vector3 PlazaFireSpot()
+		internal static Vector3 PlazaFireSpot(Village village)
 		{
 			Fireplace fire = village.Fire();
 			if (fire != null)
 			{
 				return(fire.transform.position);
 			}
-			return(PlazaMiddle());
+			return(PlazaMiddle(village));
 		}
 
 		/// <summary>
 		/// Finds the plaza's middle, on the city's level ground
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <returns>The spot</returns>
-		private Vector3 PlazaMiddle()
+		private static Vector3 PlazaMiddle(Village village)
 		{
 			Vector3 anchor = village.Zdo.GetPosition();
 			return(new Vector3(anchor.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z));
@@ -150,8 +151,9 @@ namespace VikingVillages
 		/// Finds the plaza's maypole, loaded on this client - or else the plaza's fire, which a wedding is held before in
 		/// its place
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <returns>Where it stands</returns>
-		private Vector3 MaypoleSpot()
+		private static Vector3 MaypoleSpot(Village village)
 		{
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			Vector3 anchor = village.Zdo.GetPosition();
@@ -169,20 +171,21 @@ namespace VikingVillages
 					return(at);
 				}
 			}
-			return(PlazaFireSpot());
+			return(PlazaFireSpot(village));
 		}
 
 		/// <summary>
 		/// Works out where the wedding party stand - the Jarl out from the maypole toward the plaza's middle, or past the
 		/// fire when the maypole stands there, and the couple's middle further out, the way they stand apart across it
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <param name="jarl">Where the Jarl stands</param>
 		/// <param name="couple">The couple's middle</param>
 		/// <param name="across">The way the couple stand apart, flat</param>
-		private void CeremonySpots(out Vector3 jarl, out Vector3 couple, out Vector3 across)
+		internal static void CeremonySpots(Village village, out Vector3 jarl, out Vector3 couple, out Vector3 across)
 		{
-			Vector3 maypole = MaypoleSpot();
-			Vector3 outward = PlazaMiddle() - maypole;
+			Vector3 maypole = MaypoleSpot(village);
+			Vector3 outward = PlazaMiddle(village) - maypole;
 			outward.y = 0f;
 			if (outward.sqrMagnitude < 1f)
 			{
@@ -198,14 +201,16 @@ namespace VikingVillages
 		/// Picks a spot in the plaza to celebrate at - anywhere on it or the road around it, CelebrateFireClear from the
 		/// fire, and at a wedding CeremonyClear from the couple
 		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="from">Where the one celebrating is</param>
 		/// <param name="clearOf">The couple's middle to keep clear of, or null</param>
 		/// <returns>The spot</returns>
-		private Vector3 CelebrateSpot(Vector3? clearOf)
+		internal static Vector3 CelebrateSpot(Village village, Vector3 from, Vector3? clearOf)
 		{
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-			Vector3 fire = PlazaFireSpot();
+			Vector3 fire = PlazaFireSpot(village);
 			CityLayout.Box plaza = plan.Layout.Plaza.Grow(CelebratePastPlaza);
 			for (int i = 0; i < CelebrateSpotTries; i++)
 			{
@@ -216,17 +221,18 @@ namespace VikingVillages
 					return(spot);
 				}
 			}
-			return(fire + AwayFromFire(fire) * CelebrateFireClear);
+			return(fire + AwayFromFire(fire, from) * CelebrateFireClear);
 		}
 
 		/// <summary>
-		/// Works out the way from the plaza's fire to the viking, flat
+		/// Works out the way from the plaza's fire to a spot, flat
 		/// </summary>
 		/// <param name="fire">Where the fire burns</param>
+		/// <param name="to">The spot</param>
 		/// <returns>The way, a unit vector</returns>
-		private Vector3 AwayFromFire(Vector3 fire)
+		private static Vector3 AwayFromFire(Vector3 fire, Vector3 to)
 		{
-			Vector3 away = transform.position - fire;
+			Vector3 away = to - fire;
 			away.y = 0f;
 			return((away.sqrMagnitude < 0.01f) ? Vector3.forward : away.normalized);
 		}
@@ -377,7 +383,7 @@ namespace VikingVillages
 					partnerId = ((partner != null) ? partner.m_uid : ZDOID.None);
 				}
 				role = (life.IsCityJarl() ? CelebrateRole.Jarl : (inCouple ? CelebrateRole.Couple : CelebrateRole.Crowd));
-				Vector3 fire = life.PlazaFireSpot();
+				Vector3 fire = PlazaFireSpot(life.village);
 				faceAt = fire;
 				// The festival's speech is given from beside the fire
 				jarlSpot = fire;
@@ -387,7 +393,7 @@ namespace VikingVillages
 					CityCelebration.CoupleOf(life.village, out ZDO firstZdo, out ZDO secondZdo);
 					firstName = ((firstZdo != null) ? VikingNames.Get(firstZdo) : "");
 					secondName = ((secondZdo != null) ? VikingNames.Get(secondZdo) : "");
-					life.CeremonySpots(out jarlSpot, out ceremonyMiddle, out Vector3 across);
+					CeremonySpots(life.village, out jarlSpot, out ceremonyMiddle, out Vector3 across);
 					faceAt = ceremonyMiddle;
 					if (role == CelebrateRole.Jarl && hour < FireworksHour())
 					{
@@ -400,19 +406,19 @@ namespace VikingVillages
 					}
 					else
 					{
-						spot = life.CelebrateSpot(ceremonyMiddle);
+						spot = CelebrateSpot(life.village, life.transform.position, ceremonyMiddle);
 					}
 				}
 				else if (role == CelebrateRole.Jarl && hour < FireworksHour())
 				{
-					spot = fire + life.AwayFromFire(fire) * SpeechFromFire;
+					spot = fire + AwayFromFire(fire, life.transform.position) * SpeechFromFire;
 					jarlSpot = spot;
 					faceAt = spot + (spot - fire);
 					lowOnFood = life.CityLowOnFood();
 				}
 				else
 				{
-					spot = life.CelebrateSpot(null);
+					spot = CelebrateSpot(life.village, life.transform.position, null);
 				}
 				Plugin.Log.LogInfo("City: " + life.LogName() + " goes to the plaza to celebrate, as " + role + " at the " + CityCelebration.Describe(stage));
 				TestLog.Count("City celebrations", "went to the plaza for the " + CityCelebration.Describe(stage));
@@ -467,7 +473,7 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				int line = LineAt(hour);
 				// The crowd only keeps to the ceremony while the Jarl is there to hold it
-				if (line >= 0 && role != CelebrateRole.Jarl && life.PlazaJarl(jarlSpot) == null && !Wedding())
+				if (line >= 0 && role != CelebrateRole.Jarl && PlazaJarl(jarlSpot) == null && !Wedding())
 				{
 					line = -1;
 				}
@@ -478,7 +484,7 @@ namespace VikingVillages
 				bool keeps = ((role == CelebrateRole.Crowd) ? KeepsStill(hour, line) : hour < FireworksHour());
 				if (!keeps && Time.time >= mingleAt)
 				{
-					spot = life.CelebrateSpot(Wedding() ? (Vector3?)ceremonyMiddle : null);
+					spot = CelebrateSpot(life.village, life.transform.position, Wedding() ? (Vector3?)ceremonyMiddle : null);
 					settled = false;
 				}
 				return(false);
@@ -513,8 +519,8 @@ namespace VikingVillages
 					life.Face(faceAt);
 					return;
 				}
-				VillageLife jarl = ((line >= 0) ? life.PlazaJarl(jarlSpot) : null);
-				life.Face((jarl != null) ? jarl.transform.position : life.PlazaFireSpot());
+				VillageLife jarl = ((line >= 0) ? PlazaJarl(jarlSpot) : null);
+				life.Face((jarl != null) ? jarl.transform.position : PlazaFireSpot(life.village));
 			}
 
 			/// <summary>

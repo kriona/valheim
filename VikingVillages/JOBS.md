@@ -654,6 +654,8 @@ At 21:30 the Jarl walks up to within 3 meters of the fire and, while it burns, s
 
 On a city's [wedding](EVENTS.md#wedding) day the same goes from 17:00 to 18:20, with the ceremony in place of the speech. The Jarl stands 1.5 meters out from the plaza's maypole toward the plaza's middle - or from the fire when no maypole is loaded - and the couple 2 meters further out, 1.4 meters apart, facing each other, the Jarl facing them; the crowd picks spots at least 4 meters from the couple. From 17:30 to 18:00 the crowd keeps still facing the couple, holding up their Tankards from the vows on, and the wedding party keep to their spots until 18:00. As the Jarl names the couple wed, the couple step in to half a meter apart, or as near as they get in 1.5 seconds, and kiss - leaning in until their faces meet, heads tilted, each holding the other's upper arms, for 4 seconds, with one heart rising above them as their faces meet - the crowd cheers - 30% of them calling out - and the Jarl marries them. At 18:00 the Jarl sets off the fireworks, then the wedding party mingle with the rest.
 
+The city's Dvergr guests stand and mingle with the crowd, but have no Tankard to hold up, and don't toast, cheer or call out.
+
 ### Fetch and Put Back the Fireworks
 
 On the day of a city's celebration, until its show, a city's Jarl up and about with no fireworks fetches every firework from the nearest chest holding any - the Merchant's shop, where they're kept - and with no thunderstone or surtling core for the finale (see [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md), one of whichever it is from the nearest chest holding one, carrying them for the show (see [Celebrate in the Plaza](#celebrate-in-the-plaza)). Once the day is over, in their work or free time, they put back what they still carry in the nearest chest that keeps it with room for it. They look every 20 seconds.
@@ -1255,7 +1257,7 @@ A [Dvergr traveler](EVENTS.md#dvergr-travelers) is one of the game's Dvergr, who
 3. **Leave**, once they've traded: they say goodbye and set off as a traveler does - walking out to their asksvin, getting on and riding off, or calling their valkyrie by name 3 seconds after their goodbye and waiting up to a minute for her to land near them - or, without their animal, walking out past the village's edge on the side they came in and away out of your sight. They're gone once no player is within 40 meters, or 80 flying
 4. **Walk in** to their spot by the village's fire, until they've come to it
 5. **Keep to their spot** through a raid, going after the raiders as an envoy's Dvergr do - in a city taking a place at the walls, the gate or a house (see [Defend the City](#defend-the-city))
-6. **The night in a city**: a free tavern chair from 20:00 until 6:00, sitting in it all night and keeping it claimed, or with none free, a spot on a tavern's floor, looking again every 10 seconds
+6. **The evening and night in a city**: the plaza while the city celebrates there (see [Celebrate in the Plaza](#celebrate-in-the-plaza)), and otherwise a free tavern chair from 20:00 until 6:00, sitting in it all night and keeping it claimed, or with none free, a spot on a tavern's floor, looking again every 10 seconds
 7. **The night by the fire in a village**: from dusk, a free seat by the fire - a sitting log, bench or chair outside the houses, clear of the flames and no farther out than the ring the Vikings gather in - sitting there all night, and with none free, standing at their spot by the fire facing it, looking again every 10 seconds
 8. In a city by day, an envoy's city day - going into a shop, strolling, talking with whoever's near, sitting a while in a tavern or standing about (see [Dvergr Envoys](#dvergr-envoys))
 9. In a village by day, one of these at random, by weight: **talking** with one of the village's Vikings, 100, **sitting by the fire** for 1-2.5 minutes, 60, **petting** the village's animals, 10, **strolling**, 40, and **standing about**, 25
@@ -1280,7 +1282,7 @@ A [Dvergr trader or guard](EVENTS.md#dvergr-traders) has the same day, run the w
 - The Dvergr guard pulls the cart with its handle lowered to 0.6 meters, and a Dvergr trader pulls it once the guard has died
 - The trader never fights, running from whatever comes at them instead
 - By day the trader stands at their spot for 20-40 seconds at a time, and when the guard is one of the Dvergr too, 15% of the times they go back to it they start a talk with the guard first. A Dvergr guard picks by weight: **going back to the trader** for 30-60 seconds, 50, **talking with a Dvergr trader**, 15, **talking** with one of the village's Vikings, 100, **petting**, 10, **strolling**, 40, and **standing about**, 25
-- In a city they spend the evening and night in a free tavern chair from 20:00, standing in the tavern when there's none, until 6:00, as a Dvergr traveler does
+- In a city they spend the evening and night in a free tavern chair from 20:00, standing in the tavern when there's none, until 6:00, and join the plaza's celebrations, as a Dvergr traveler does
 - The village's Vikings come to greet them once they've reached the middle, as they greet an envoy's Dvergr (see [Dvergr Envoys](#dvergr-envoys))
 
 ## Dvergr Envoys

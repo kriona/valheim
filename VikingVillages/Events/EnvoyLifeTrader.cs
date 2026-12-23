@@ -548,10 +548,11 @@ namespace VikingVillages
 		/// Picks what it does next - through a raid the trader hiding in a house and the guard keeping by it, or in a city
 		/// taking a place at its walls, gates or houses, mourning the other of the two once it has died, then leaving,
 		/// leaving too once the afternoon comes, arriving until it has come to the middle, at a city keeping the city's
-		/// evening in a tavern, and by day the trader standing at its stall to trade - once it has given a city low on food
-		/// its food (see StartPartyGift) - and the guard strolling about, talking, petting the village's animals and going
-		/// back to stand by the trader now and then. A party that came to a city through its portal hub leaves through it
-		/// as soon as a raid comes, and its guard keeps by the trader all day
+		/// evening in a tavern, or its plaza for a celebration (see ChooseGuestEvening), and by day the trader standing at
+		/// its stall to trade - once it has given a city low on food its food (see StartPartyGift) - and the guard strolling
+		/// about, talking, petting the village's animals and going back to stand by the trader now and then. A party that
+		/// came to a city through its portal hub leaves through it as soon as a raid comes, and its guard keeps by the
+		/// trader all day
 		/// </summary>
 		private void ChooseParty()
 		{
@@ -608,14 +609,9 @@ namespace VikingVillages
 				SetDoing(Doing.PartyArrive);
 				return;
 			}
-			if (village.IsCity())
+			if (village.IsCity() && ChooseGuestEvening())
 			{
-				CitySchedule.Activity activity = CitySchedule.GuestAt(EnvMan.instance.GetDayFraction() * 24f, true);
-				if (activity == CitySchedule.Activity.Tavern || activity == CitySchedule.Activity.Sleep)
-				{
-					SetDoing(Doing.TavernNight);
-					return;
-				}
+				return;
 			}
 			if (trader)
 			{
