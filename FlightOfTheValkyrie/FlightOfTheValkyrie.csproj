@@ -83,4 +83,9 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- What the Subtitles mod calls the creatures, read from the DLL when it's installed -->
+	<ItemGroup>
+		<EmbeddedResource Include="Subtitles\*" LogicalName="Subtitles/%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>

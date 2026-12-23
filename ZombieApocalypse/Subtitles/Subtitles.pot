@@ -1,0 +1,13 @@
+# Zombie Apocalypse's texts for the Subtitles mod, by Kriona
+msgid ""
+msgstr ""
+"Project-Id-Version: Zombie Apocalypse\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. The creature's name in subtitles - "Zombie Viking attacking"
+msgctxt "zombieapocalypse_zombieviking"
+msgid "Zombie Viking"
+msgstr ""

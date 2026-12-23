@@ -101,7 +101,7 @@ namespace VikingVillages
 			sound.m_maxPitch = MaxPitch;
 			sound.m_minVol = Volume;
 			sound.m_maxVol = Volume;
-			sound.m_secondaryCaptionToken = "";
+			sound.m_secondaryCaptionToken = "$caption_sighing";
 			return(built);
 		}
 

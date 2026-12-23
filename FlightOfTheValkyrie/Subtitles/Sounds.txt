@@ -1,0 +1,3 @@
+# Names Flight of the Valkyrie's creatures in the Subtitles mod, which explains the format in its own Sounds.txt
+
+creature VikingValkyrie = $flightofthevalkyrie_valkyrie
