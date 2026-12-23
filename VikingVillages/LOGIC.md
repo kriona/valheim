@@ -442,7 +442,7 @@ Large walled towns in the Plains, each home to 68 Vikings. [CITIES.md](CITIES.md
 
 ### Who They Are
 
-- A PC Viking is a Viking of their village's biome - their skills rolled from their biome's range, from 1-12 in the Meadows to 88-100 in the Deep North, each skill rolled on its own, their health what their food gives them, never below their biome's least (see [Eating](#eating)), and their melee hits scaled by their biome (see [PROGRESSION.md](PROGRESSION.md)) - and their gear all their biome's own (a piece their biome has none of, like a bow, still comes from the nearest biome below that has one), and from the Mountains on they always wear their set's helmet
+- A PC Viking is a Viking of their village's biome - their skills rolled from their biome's range, from 1-12 in the Meadows to 88-100 in the Deep North, each skill rolled on its own, their health what their food gives them (see [Eating](#eating)), and their melee hits scaled by their biome (see [PROGRESSION.md](PROGRESSION.md)) - and their gear all their biome's own (a piece their biome has none of, like a bow, still comes from the nearest biome below that has one), and from the Mountains on they always wear their set's helmet
 - They don't groan like the draugr
 - Spawn one with the console command `spawn Viking` - in a village or within 150 meters of one they join it straight away, and out in the wild they're lost for a little while before setting out for the nearest village (see [Vikings With No Village](#vikings-with-no-village))
 
@@ -810,11 +810,11 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 
 ### By Biome
 
-A Viking is of their village's biome (see [Farms](#farms)), which sets their health, skills, gear and food, and the biome they stand in changes how they get by.
+A Viking is of their village's biome (see [Farms](#farms)), which sets their skills, gear and food, and the biome they stand in changes how they get by.
 
 #### Meadows
 
-- Skills of 1-12, at least 50 health, and Eikthyr's power, which they use as their job takes them out of the village
+- Skills of 1-12, 115 health fully fed on the Meadows' best food, and Eikthyr's power, which they use as their job takes them out of the village
 - No strength belts or pockets
 - The Viking with the bow also carries a melee weapon, and the rest carry one weapon of any kind
 - No Dverger circlets - every Viking lights their way with torches
@@ -872,7 +872,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their hea
 
 #### Deep North
 
-- Skills of 88-100, at least 325 health, and every forsaken power, as in the Ashlands
+- Skills of 88-100, 350 health fully fed on the Deep North's best food, and every forsaken power, as in the Ashlands
 - Every Viking wears a strength belt and has wider pockets, and 60% have deeper pockets as well
 - Every cape of the Deep North resists frost, so freezing weather doesn't drive them to the fire the way it does a Viking without one (see [Mountains](#mountains))
 - They knock the heavy snow off the village's pieces and clear the deep snow on its ground (see [Clear Snow](JOBS.md#clear-snow))

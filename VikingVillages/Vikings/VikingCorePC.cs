@@ -346,7 +346,7 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Sets the PC or NPC viking's max health from its biome and what it has eaten (see VikingFood.MaxHealth) - a
+		/// Sets the PC or NPC viking's max health from what it has eaten (see VikingFood.MaxHealth) - a
 		/// dvergr viking's is its biome's and its stars', the same as a zombie viking of the world's
 		/// </summary>
 		/// <param name="health">Its max health, set here</param>

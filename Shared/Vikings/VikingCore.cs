@@ -702,8 +702,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Gets the viking's health from its data - a viking of the world's is multiplied by its stars like any
-		/// creature's, and a tombstone viking's is the player's own. A PC viking's biome and food set its health
-		/// instead (see PCMaxHealth)
+		/// creature's, and a tombstone viking's is the player's own. A PC viking's food sets its health instead
+		/// (see PCMaxHealth)
 		/// </summary>
 		/// <returns>The health, or 0 before the viking's data is read</returns>
 		public float BaseHealth()
@@ -712,7 +712,7 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Sets a PC viking's max health, which its biome and what it has eaten decide
+		/// Sets a PC viking's max health from what it has eaten
 		/// </summary>
 		/// <param name="health">Its max health, set here</param>
 		partial void PCMaxHealth(ref float health);

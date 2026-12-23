@@ -23,7 +23,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Meadows Viking
 
-- Skills of 1-12, and at least 50 max health - 115 fully fed on the Meadows' best food
+- Skills of 1-12, and 115 max health fully fed on the Meadows' best food
 - Has just eaten cooked boar meat, raspberries and grilled neck tail, and carries 5-6 more of them
 - Knows Eikthyr's power
 - One weapon of any kind - one who comes to a village where no Viking has a ranged weapon carries a bow and a melee weapon
@@ -38,7 +38,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Black Forest Viking
 
-- Skills of 13-25, and at least 115 max health - 155 fully fed
+- Skills of 13-25, and 155 max health fully fed
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone half the time
@@ -53,7 +53,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Swamp Viking
 
-- Skills of 26-37, and at least 155 max health - 175 fully fed
+- Skills of 26-37, and 175 max health fully fed
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone a quarter of the time
@@ -68,7 +68,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Mountains Viking
 
-- Skills of 38-50, and at least 175 max health - 195 fully fed
+- Skills of 38-50, and 195 max health fully fed
 - Has just eaten sausages, onion soup and wolf jerky, and carries 5-6 more of them
 - Knows every power up to Moder's, using Moder's on long walks and on the roads of quests - both ways for one with no other power to keep for the work, and home from any - to go 10% faster, about 11% at sea
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
@@ -84,7 +84,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Plains Viking
 
-- Skills of 50-62, and at least 195 max health - 235 fully fed
+- Skills of 50-62, and 235 max health fully fed
 - Has just eaten cooked lox meat, bread and lox meat pie, and carries 5-6 more of them
 - Knows every power up to Yagluth's, using Yagluth's on quests against 3 or more creatures at once and foraging or finding bees
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
@@ -100,7 +100,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Mistlands Viking
 
-- Skills of 63-75, and at least 235 max health - 270 fully fed
+- Skills of 63-75, and 270 max health fully fed
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
@@ -117,7 +117,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Ashlands Viking
 
-- Skills of 76-87, and at least 270 max health - 325 fully fed
+- Skills of 76-87, and 325 max health fully fed
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
@@ -134,7 +134,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 ### Deep North Viking
 
-- Skills of 88-100, and at least 325 max health - 350 fully fed
+- Skills of 88-100, and 350 max health fully fed
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
