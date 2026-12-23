@@ -40,7 +40,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Coins dropped on death | None | None | 100-140, multiplied by stars | By biome, multiplied by stars |
 | Gear dropped on death | Everything, in their tombstone | Everything, in their tombstone | Each piece 5%, at most 2 | Each piece 5%, at most 2 - a tombstone zombie drops everything |
 | Comes back after dying | No - a new Viking, with a new name and fresh skills, takes their place after a day, or three if a player killed them | No - the same as a PC Viking, the newcomer being whichever kind keeps one in five of the village's Vikings NPC Vikings | No - an outpost never hires again | No |
-| Rises as a zombie Viking (with Zombie Apocalypse) | Yes, with their looks, name, gear and skills, dropping their silver - their zombie leaves everything in a tombstone | Yes, with their looks, name, clothes, knife and skills - their zombie leaves everything in a tombstone | Yes, with their looks, name, gear and skills | No |
+| Rises as a zombie Viking (with Zombie Apocalypse) | Yes, with their looks, name, gear and skills, dropping their silver - their zombie leaves everything in a tombstone | Yes, with their looks, name, clothes, knife and skills - their zombie leaves everything in a tombstone | Yes, with their looks, name, gear and skills, dropping their silver | No |
 | Silver-lined weapons (with Zombie Apocalypse) | From the Mountains on, 25% of the time rising to always from the Ashlands | Never - only a knife | 75% of the time | Never - no spirit weapons or ammo |
 | Flees at dawn | No | No | No | Night spawns do |
 | Zombie looks - tint, red eyes, flies and a lurch | No | No | No | Yes |

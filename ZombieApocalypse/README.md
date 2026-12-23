@@ -139,7 +139,7 @@ With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/
 - What they talk about follows the world's zombies - the dead walking while `RiseChance` is above 0, burning the dead while `FireStaysDead` is above 0 (and silver always), dead deer while `AnimalsRise` is on, the dead raiding while `VikingRaids` is on, and newcomers rising while `TombstoneZombies` is on
 - The empty abandoned houses within 100 meters of a farm are its PC Vikings', so zombie Vikings never hold them
 - From the Mountains on, PC and Dvergr Vikings may start with silver-lined weapons and silver arrows, and their villages line more weapons at the forge, hunting ghosts for the ectoplasm
-- A PC Viking rising as a zombie drops their silver-lined weapons, silver arrows and a Mistlands or Deep North bow on the spot, since the undead can't bear spirit damage
+- A PC or Dvergr Viking rising as a zombie drops their silver weapons and arrows, their silver-lined weapons and shields, and a Mistlands or Deep North bow on the spot, since the undead can't bear spirit damage
 
 Any version of Zombie Apocalypse works with any version of Viking Villages - what one has that the other doesn't know about yet is left out.
 
