@@ -2841,12 +2841,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes the death of a viking that died on a quest of a village, as the others come home without it - the way a
-		/// viking dying at home is noted, so another comes in its place in time, the village remembers it by name and the
-		/// neighbors hear of it
+		/// viking dying at home is noted, so a city hands on its place (see CityDeaths), another comes in its place in
+		/// time, the village remembers it by name and picks another joker when it was theirs, and the neighbors hear of it
 		/// </summary>
-		/// <param name="village">The village, whose generator this client owns</param>
+		/// <param name="village">The village</param>
 		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
-		public static void FellOnQuest(Village village, byte[] snapshot)
+		/// <param name="body">Its ZDO when it came back into the world, about to be taken out of it, or null</param>
+		public static void FellOnQuest(Village village, byte[] snapshot, ZDO body = null)
 		{
 			if (ZRoutedRpc.instance == null)
 			{
@@ -2859,13 +2860,18 @@ namespace VikingVillages
 			{
 				VikingNames.ReadRaw(values, out name, out author);
 			}
-			long now = NetTime.Now();
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, VillageRespawn.DeathRpc, village.Farm, now, false);
+			string shown = VikingNames.Filter(name, author).RemoveRichTextTags().Trim();
+			if (values != null)
+			{
+				// A city's dead viking's place is taken up, and its widow or widower remarried, before the new viking comes
+				CityDeaths.OnDeath(village.Farm, village, CityDeaths.Of(values, shown), body);
+				VillageJoker.OnDeathAway(village.Farm, values);
+			}
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, VillageRespawn.DeathRpc, village.Farm, NetTime.Now(), false);
 			if (name.Length > 0)
 			{
-				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, VillageFallen.FallenRpc, village.Farm, name, author, now);
+				VillageFallen.Report(village.Farm, name, author, values.Bytes.Find((KeyValuePair<int, byte[]> entry) => entry.Key == VikingCore.DataKey).Value);
 			}
-			string shown = VikingNames.Filter(name, author).RemoveRichTextTags().Trim();
 			NeighborNews.Report(NeighborEvent.Death, village.Farm, VillageNames.Get(village), shown);
 			TestLog.Count("Quests", "vikings who died on one");
 			Plugin.Log.LogInfo("Quest: " + ((shown.Length > 0) ? shown : "a viking") + " of the village at " + Coords.Of(village.Farm) + " died on it and didn't come home");

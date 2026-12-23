@@ -1017,7 +1017,7 @@ namespace VikingVillages
 			if (outcome != null && outcome.Died && village != null)
 			{
 				// One that died out there never comes home, wherever it came back into the world
-				VillageQuests.FellOnQuest(village, VillageDeparted.SnapshotOf(zdo));
+				VillageQuests.FellOnQuest(village, VillageDeparted.SnapshotOf(zdo), zdo);
 				nview.Destroy();
 				return;
 			}

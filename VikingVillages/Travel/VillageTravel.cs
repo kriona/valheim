@@ -553,11 +553,7 @@ namespace VikingVillages
 					outside = false;
 				}
 			}
-			foreach (byte[] snapshot in fallen)
-			{
-				VillageQuests.FellOnQuest(village, snapshot);
-				entry.Vikings.Remove(snapshot);
-			}
+			entry.Vikings.RemoveAll((byte[] snapshot) => fallen.Contains(snapshot));
 			while (entry.Vikings.Count > 0)
 			{
 				if (VillageRespawn.SpawnArrivalAt(village, vikings, entry.Vikings[0], spot, outside) == null)
@@ -566,6 +562,11 @@ namespace VikingVillages
 					break;
 				}
 				entry.Vikings.RemoveAt(0);
+			}
+			// Once the rest are home, since a city hands the places of its dead on to them too
+			foreach (byte[] snapshot in fallen)
+			{
+				VillageQuests.FellOnQuest(village, snapshot);
 			}
 			VillageQuests.Returned(village, entry.QuestId);
 		}

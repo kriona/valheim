@@ -116,6 +116,7 @@ namespace VikingVillages
 			CityHub.Register();
 			CityGates.Register();
 			CityOrderClaims.Register();
+			CityDeaths.Register();
 			VillageTraining.Register();
 			VillageFounding.RegisterRpc();
 			WardSimulation.Register();

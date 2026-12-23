@@ -258,7 +258,12 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string design = DesignFor(profession, zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+			bool npc = (zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+			if (vikings == null)
+			{
+				return(For(village, profession, npc));
+			}
+			string design = DesignFor(profession, npc);
 			VillagePaths.House? best = null;
 			int fewest = int.MaxValue;
 			foreach (Place place in Places(village))
@@ -266,10 +271,6 @@ namespace VikingVillages
 				if (!CityDesigns.Is(place.Design, design))
 				{
 					continue;
-				}
-				if (vikings == null)
-				{
-					return(place.House);
 				}
 				int claims = vikings.FindAll((ZDO other) => other != zdo && Utils.DistanceXZ(other.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match).Count;
 				if (claims < fewest)
@@ -279,6 +280,26 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Finds the house a profession calls home, the first of a city with two
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="profession">The profession</param>
+		/// <param name="npc">Whether it's an NPC viking's</param>
+		/// <returns>The house, or null when the city has no building for it</returns>
+		internal static VillagePaths.House? For(Village village, CityProfessions.Profession profession, bool npc)
+		{
+			string design = DesignFor(profession, npc);
+			foreach (Place place in Places(village))
+			{
+				if (CityDesigns.Is(place.Design, design))
+				{
+					return(place.House);
+				}
+			}
+			return(null);
 		}
 	}
 }

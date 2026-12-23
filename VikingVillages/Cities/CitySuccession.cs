@@ -12,8 +12,10 @@ namespace VikingVillages
 	/// profession left empty, which the city's professions pick as it moves in (see CityProfessions.Pick)
 	/// </summary>
 	/// <remarks>
-	/// Done on the client that owned the viking as it died, which is the one that reports its death (see
-	/// VillageRespawn.OnVikingDeath), before the city's new viking is spawned
+	/// Done before the city's new viking is spawned, on the client that owned the viking as it died when the city is
+	/// loaded there (see VillageRespawn.OnVikingDeath), and otherwise on the one that runs the city - for one that died on
+	/// a quest as the others come home (see VillageQuests.FellOnQuest), and for one that died where the city wasn't loaded
+	/// as the city is next looked after (see CityDeaths)
 	/// </remarks>
 	internal static class CitySuccession
 	{
@@ -174,30 +176,87 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what the city does as one of its vikings dies, on the client that owned it - who takes up its
-		/// profession and moves into its house, engaged to the widow or widower, or who the widow or widower marries
+		/// Works out what the city does as one of its vikings dies - who takes up its profession and moves into its house,
+		/// engaged to the widow or widower, or who the widow or widower marries
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="dead">The dead viking's ZDO</param>
-		public static void OnDeath(Village village, ZDO dead)
+		/// <param name="dead">The dead viking</param>
+		/// <param name="body">Its ZDO, or null when it died out of the world</param>
+		/// <returns>False when it was married and its spouse isn't in the city to hear of it (see OnWidowedHome)</returns>
+		public static bool OnDeath(Village village, CityDeaths.Dead dead, ZDO body)
 		{
-			CityProfessions.Profession profession = CityProfessions.OwnOf(dead);
-			if (profession == CityProfessions.Profession.None)
-			{
-				return;
-			}
-			List<ZDO> living = Living(village, dead);
-			ZDO spouse = CityMarriage.SpouseOf(dead, living);
+			List<ZDO> living = Living(village, body);
+			ZDO spouse = ((body != null) ? CityMarriage.SpouseOf(body, living) : living.Find((ZDO zdo) => CityMarriage.Spouse.PointsAt(zdo, dead.Tag)));
+			bool away = (spouse == null && dead.SpouseTag != 0L);
 			if (spouse != null)
 			{
-				CityMarriage.Unbind(spouse);
-				spouse.Set(EngagedKey, false);
-				spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + VikingNames.Get(dead)).Trim('\n'));
+				Bereave(spouse, dead);
 			}
-			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) });
+			HandOn(village, dead, living, spouse, away);
+			return(!away);
+		}
+
+		/// <summary>
+		/// Has a widow or widower back in the city hear that their spouse died while they were away - marrying a candidate
+		/// who moves in when theirs is a married profession, and otherwise engaged to the one who took up their spouse's
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="dead">The dead spouse</param>
+		/// <param name="spouse">The widow's or widower's ZDO</param>
+		public static void OnWidowedHome(Village village, CityDeaths.Dead dead, ZDO spouse)
+		{
+			Bereave(spouse, dead);
+			List<ZDO> living = Living(village, null);
+			if (CityMarriage.IsMarried(CityProfessions.OwnOf(spouse)))
+			{
+				Remarry(village, spouse, living, Members(living), (int count) => Random.Range(0, count));
+				return;
+			}
+			ZDO taker = (CityMarriage.IsMarried(dead.Profession) ? living.Find((ZDO zdo) => zdo != spouse && CityProfessions.OwnOf(zdo) == dead.Profession && !CityMarriage.IsWed(zdo)) : null);
+			if (taker != null)
+			{
+				Engage(taker, spouse);
+			}
+		}
+
+		/// <summary>
+		/// Leaves a widow or widower unmarried, remembering the spouse they lost
+		/// </summary>
+		/// <param name="spouse">The widow's or widower's ZDO</param>
+		/// <param name="dead">The dead spouse</param>
+		private static void Bereave(ZDO spouse, CityDeaths.Dead dead)
+		{
+			CityMarriage.Unbind(spouse);
+			spouse.Set(EngagedKey, false);
+			spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + dead.Name).Trim('\n'));
+		}
+
+		/// <summary>
+		/// Lists what the picks need to know of a city's vikings
+		/// </summary>
+		/// <param name="living">The vikings' ZDOs</param>
+		/// <returns>What they need to know of each, in the same order</returns>
+		private static List<Member> Members(List<ZDO> living)
+		{
+			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) }));
+		}
+
+		/// <summary>
+		/// Hands on a dead viking's place - to who takes up its profession and moves into its house, engaged to the widow
+		/// or widower - or marries the widow or widower to a candidate
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="dead">The dead viking</param>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="spouse">The widow or widower, already unmarried, or null</param>
+		/// <param name="away">Whether it has a spouse who is away</param>
+		private static void HandOn(Village village, CityDeaths.Dead dead, List<ZDO> living, ZDO spouse, bool away)
+		{
+			CityProfessions.Profession profession = dead.Profession;
+			List<Member> members = Members(living);
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
-			VillagePaths.House? house = CityHomes.For(village, dead);
-			if (profession == CityProfessions.Profession.Jarl && spouse == null && WatchSucceeds(village, living, members, house, pick))
+			VillagePaths.House? house = CityHomes.For(village, profession, dead.NPC);
+			if (profession == CityProfessions.Profession.Jarl && spouse == null && !away && WatchSucceeds(village, living, members, house, pick))
 			{
 				return;
 			}
@@ -216,7 +275,7 @@ namespace VikingVillages
 				{
 					village.Adopt(taker, house.Value);
 				}
-				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + TestLog.Name(dead) + "'s place as " + CityProfessions.Name(profession));
+				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + CityDeaths.Label(dead) + "'s place as " + CityProfessions.Name(profession));
 				if (spouse != null && spouse != taker && !CityMarriage.IsWed(taker))
 				{
 					Engage(taker, spouse);
@@ -226,20 +285,33 @@ namespace VikingVillages
 			// A married profession's spouse died - the widow or widower marries a candidate who moves in with them
 			if (spouse != null && CityMarriage.IsMarried(CityProfessions.OwnOf(spouse)))
 			{
-				int match = PickMatch(CityProfessions.OwnOf(spouse), members, pick);
-				if (match < 0)
-				{
-					return;
-				}
-				ZDO mover = living[match];
-				CityMarriage.Bind(mover, spouse);
-				VillagePaths.House? home = CityHomes.For(village, spouse);
-				if (home.HasValue)
-				{
-					village.Adopt(mover, home.Value);
-				}
-				Plugin.Log.LogInfo("City: " + TestLog.Name(spouse) + ", widowed, married " + TestLog.Name(mover) + ", who moved in");
+				Remarry(village, spouse, living, members, pick);
 			}
+		}
+
+		/// <summary>
+		/// Marries a widow or widower of a married profession to a candidate who moves in with them, when there is one
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="spouse">The widow's or widower's ZDO</param>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="members">What the picks need to know of each, in the same order</param>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		private static void Remarry(Village village, ZDO spouse, List<ZDO> living, List<Member> members, System.Func<int, int> pick)
+		{
+			int match = PickMatch(CityProfessions.OwnOf(spouse), members, pick);
+			if (match < 0)
+			{
+				return;
+			}
+			ZDO mover = living[match];
+			CityMarriage.Bind(mover, spouse);
+			VillagePaths.House? home = CityHomes.For(village, spouse);
+			if (home.HasValue)
+			{
+				village.Adopt(mover, home.Value);
+			}
+			Plugin.Log.LogInfo("City: " + TestLog.Name(spouse) + ", widowed, married " + TestLog.Name(mover) + ", who moved in");
 		}
 
 		/// <summary>
@@ -305,7 +377,7 @@ namespace VikingVillages
 		/// Lists a city's living vikings this client has, but the one that died
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="dead">The dead viking's ZDO</param>
+		/// <param name="dead">The dead viking's ZDO, or null when it isn't in the world</param>
 		/// <returns>Their ZDOs</returns>
 		private static List<ZDO> Living(Village village, ZDO dead)
 		{

@@ -106,7 +106,19 @@ namespace VikingVillages
 			{
 				return;
 			}
-			VikingData looks = VikingData.FromBytes(viking.m_nview.GetZDO().GetByteArray(VikingCore.DataKey));
+			Report(farm, name, author, viking.m_nview.GetZDO().GetByteArray(VikingCore.DataKey));
+		}
+
+		/// <summary>
+		/// Tells every client a named viking of a village died just now
+		/// </summary>
+		/// <param name="farm">Where its village's farm stands</param>
+		/// <param name="name">Its name as it was typed</param>
+		/// <param name="author">Who gave it</param>
+		/// <param name="data">Its looks and gear, as kept under VikingCore.DataKey, or null</param>
+		public static void Report(Vector3 farm, string name, string author, byte[] data)
+		{
+			VikingData looks = VikingData.FromBytes(data);
 			bool woman = (looks != null && looks.Model == 1);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, FallenRpc, farm, name, author, NetTime.Now(), woman);
 		}

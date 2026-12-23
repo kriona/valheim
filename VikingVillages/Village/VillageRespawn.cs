@@ -318,6 +318,7 @@ namespace VikingVillages
 				VillageBeds.Update(village, vikings);
 				VillageBeds.AssignBeds(village, vikings);
 				VillageTravel.Arrive(village, vikings);
+				CityDeaths.Settle(village, vikings);
 				CheckCount(village, vikings);
 				TryRespawn(village, vikings);
 				CityStandIns.Update(village, vikings);
@@ -702,7 +703,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reports a PC viking's death to every client as it dies on its owner, so the owner of its village's
-		/// generator can note it - and for a city's, hands its place on first (see CitySuccession)
+		/// generator can note it - and for a city's, has its place handed on first (see CityDeaths), wherever it died
 		/// </summary>
 		/// <param name="character">The dying creature</param>
 		public static void OnVikingDeath(Character character)
@@ -717,11 +718,12 @@ namespace VikingVillages
 			}
 			// A city's dead viking's place is taken up, and its widow or widower remarried, before the new viking comes
 			Village village = Village.ForFarm(farm);
+			ZDO zdo = character.m_nview.GetZDO();
 			if (village != null && village.IsCity())
 			{
-				CityOrderClaims.GiveBackAll(village, character.m_nview.GetZDO().m_uid);
-				CitySuccession.OnDeath(village, character.m_nview.GetZDO());
+				CityOrderClaims.GiveBackAll(village, zdo.m_uid);
 			}
+			CityDeaths.OnDeath(farm, village, CityDeaths.Of(zdo), zdo);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeathRpc, farm, NetTime.Now(), KilledByPlayer(character));
 			NeighborNews.Report(NeighborEvent.Death, farm, VillageNames.Get(Village.ForFarm(farm)), VikingNames.Get(character));
 		}

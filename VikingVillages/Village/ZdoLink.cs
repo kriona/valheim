@@ -157,6 +157,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Reads the tag a ZDO carries for links to point at it by, giving it none when it has none
+		/// </summary>
+		/// <param name="target">The ZDO</param>
+		/// <returns>Its tag, or 0 for none</returns>
+		public static long CarriedTag(ZDO target)
+		{
+			return(target.GetLong(TagKey, 0L));
+		}
+
+		/// <summary>
+		/// Reads the tag a viking kept out of the world carries (see VillageDeparted.SnapshotOf)
+		/// </summary>
+		/// <param name="values">The viking's values</param>
+		/// <returns>Its tag, or 0 for none</returns>
+		internal static long CarriedTag(VillageDeparted.VikingValues values)
+		{
+			return(LongIn(values, TagKey));
+		}
+
+		/// <summary>
+		/// Reads the tag the link on a ZDO notes
+		/// </summary>
+		/// <param name="from">The ZDO the link is noted on</param>
+		/// <returns>The tag of the ZDO it points at, or 0 for nothing</returns>
+		public long TagOn(ZDO from)
+		{
+			return(from.GetLong(tagKey, 0L));
+		}
+
+		/// <summary>
+		/// Reads the tag the link on a viking kept out of the world notes (see VillageDeparted.SnapshotOf)
+		/// </summary>
+		/// <param name="values">The viking's values</param>
+		/// <returns>The tag of the ZDO it points at, or 0 for nothing</returns>
+		internal long TagOn(VillageDeparted.VikingValues values)
+		{
+			return(LongIn(values, tagKey));
+		}
+
+		/// <summary>
+		/// Reads a long from the values a viking is kept as
+		/// </summary>
+		/// <param name="values">The values</param>
+		/// <param name="key">The long's hash</param>
+		/// <returns>The long, or 0 when it isn't among them</returns>
+		private static long LongIn(VillageDeparted.VikingValues values, int key)
+		{
+			return(values.Longs.Find((KeyValuePair<int, long> entry) => entry.Key == key).Value);
+		}
+
+		/// <summary>
+		/// Checks whether the link on a ZDO points at the ZDO that carries a tag, in the world or not
+		/// </summary>
+		/// <param name="from">The ZDO the link is noted on</param>
+		/// <param name="tag">The tag, or 0 for none</param>
+		/// <returns>True when it does</returns>
+		public bool PointsAt(ZDO from, long tag)
+		{
+			return(ZdoLinkRules.Matches(from.GetLong(tagKey, 0L), tag));
+		}
+
+		/// <summary>
 		/// Checks whether the link on a ZDO points at another
 		/// </summary>
 		/// <param name="from">The ZDO the link is noted on</param>

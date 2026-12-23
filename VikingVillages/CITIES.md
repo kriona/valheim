@@ -739,6 +739,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅When both the Jarl and the Jarl's spouse die, one of the Watch becomes Jarl, engaged to another of the Watch, who swaps professions with an Adventurer - the Adventurer joins the Watch, and the spouse-to-be becomes an Adventurer. 2 new Vikings come in for the places left empty: the new Jarl's in the Watch, and whatever profession the dead spouse had
 - When both Vikings of any other marriage die, the 2 who replace them arrive together, married to each other - a new Viking who would marry brings their spouse with them when another Viking is waiting to be replaced, even past the day's 5
 - The survivor of a married couple marries whoever moves into their house
+- ✅([The People](LOGIC.md#the-people) in LOGIC.md) All of this holds wherever a Viking dies, on a quest as at home
 
 ## Quests
 

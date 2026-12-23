@@ -157,6 +157,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Tells the client running a village it needs another joker when a viking that died out of the world was its joker
+		/// </summary>
+		/// <param name="farm">Where the village's farm stands</param>
+		/// <param name="values">The dead viking's values (see VillageDeparted.Decode)</param>
+		public static void OnDeathAway(Vector3 farm, VillageDeparted.VikingValues values)
+		{
+			// A bool is kept as an int
+			if (values.Ints.Exists((KeyValuePair<int, int> entry) => entry.Key == JokerKey && entry.Value != 0))
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, GoneRpc, farm);
+			}
+		}
+
+		/// <summary>
 		/// Has a joker joining another village stop being one, telling the client running the village it came from that
 		/// it needs another
 		/// </summary>
