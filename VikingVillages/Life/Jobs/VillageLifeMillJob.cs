@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -696,8 +697,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel. In a
-		/// city, only the Baker fuels the Bakery's oven, which the Farmers grinding on the farms are nowhere near
+		/// Finds an oven of the village's to fuel - the one with the least fuel left, once it's down to half (see
+		/// OvenToFuel), no other viking at it and not one the viking couldn't get to lately (see Avoided), when the
+		/// chests hold its fuel. In a city, only the Baker fuels the Bakery's ovens, which the Farmers grinding on the
+		/// farms are nowhere near
 		/// </summary>
 		/// <returns>The job, or null when no oven needs fuel the village has, or for a city's viking other than the
 		/// Baker</returns>
@@ -707,11 +710,13 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			CookingStation oven = VillageOven();
-			if (oven == null || !oven.m_useFuel || oven.m_fuelItem == null || oven.GetFuel() > oven.m_maxFuel / 2f)
+			List<CookingStation> ovens = FueledOvens().FindAll((CookingStation candidate) => IsFree(candidate.m_nview) && !Avoided(candidate.m_nview.GetZDO().m_uid));
+			int emptiest = OvenToFuel(ovens.ConvertAll(FuelShare));
+			if (emptiest < 0)
 			{
 				return(null);
 			}
+			CookingStation oven = ovens[emptiest];
 			string fuel = oven.m_fuelItem.gameObject.name;
 			int adding = Mathf.Min(Mathf.FloorToInt(oven.m_maxFuel - oven.GetFuel()), CraftStock(fuel, UsableChests()));
 			if (adding <= 0 || !ClaimObject(oven.m_nview))
@@ -722,8 +727,72 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Fueling the village's oven by day - taking its fuel from the chests, walking to the oven, which it has claimed,
-		/// and putting it in a piece at a time, the way a player does. What it doesn't put in goes back in a chest
+		/// Lists the village's loaded ovens that burn fuel
+		/// </summary>
+		/// <returns>The ovens</returns>
+		private List<CookingStation> FueledOvens()
+		{
+			List<CookingStation> ovens = new List<CookingStation>();
+			foreach (CookingStation oven in LoadedObjects.CookingStations.Loaded())
+			{
+				if (oven.m_useFuel && oven.m_fuelItem != null && oven.m_nview.GetZDO().GetPrefab() == VillageCooking.OvenHash && village.OwnsPiece(oven.transform.position))
+				{
+					ovens.Add(oven);
+				}
+			}
+			return(ovens);
+		}
+
+		/// <summary>
+		/// Works out how full of fuel an oven is
+		/// </summary>
+		/// <param name="oven">The oven</param>
+		/// <returns>From 0 for out of fuel to 1 for full</returns>
+		private static float FuelShare(CookingStation oven)
+		{
+			return((oven.m_maxFuel > 0) ? oven.GetFuel() / oven.m_maxFuel : 1f);
+		}
+
+		/// <summary>
+		/// Picks the oven to fuel - the one with the least fuel left, the first of those alike, once it's down to half
+		/// </summary>
+		/// <param name="shares">How full of fuel each oven is, from 0 to 1</param>
+		/// <returns>Its index, or -1 when none is down to half</returns>
+		internal static int OvenToFuel(List<float> shares)
+		{
+			int emptiest = -1;
+			for (int i = 0; i < shares.Count; i++)
+			{
+				if (shares[i] <= 0.5f && (emptiest < 0 || shares[i] < shares[emptiest]))
+				{
+					emptiest = i;
+				}
+			}
+			return(emptiest);
+		}
+
+		/// <summary>
+		/// Counts for the test log the fuel the viking put in an oven, and in a test run or debug mode writes it, with the
+		/// fuel each of the village's ovens has now
+		/// </summary>
+		/// <param name="oven">The oven</param>
+		/// <param name="fuel">The fuel's prefab name</param>
+		/// <param name="added">How much it put in</param>
+		private void NoteOvenFueled(CookingStation oven, string fuel, int added)
+		{
+			TestLog.Count("Put in ovens as fuel", fuel, added);
+			if ((!TestLog.On && !Player.m_debugMode) || village == null)
+			{
+				return;
+			}
+			List<string> ovens = FueledOvens().ConvertAll((CookingStation each) => Coords.Of(each.transform.position, "F1") + " " + each.GetFuel().ToString("F1") + " of " + each.m_maxFuel);
+			Plugin.Log.LogInfo("Fueled: " + TestLog.Name(humanoid) + " put " + added + " " + fuel + " in " + Utils.GetPrefabName(oven.gameObject) + " at " + Coords.Of(oven.transform.position, "F1") + " - the village's ovens hold " + string.Join(", ", ovens));
+		}
+
+		/// <summary>
+		/// Fueling one of the village's ovens by day - taking its fuel from the chests, walking to the oven, which it has
+		/// claimed, and putting it in a piece at a time, the way a player does. What it doesn't put in goes back in a
+		/// chest
 		/// </summary>
 		private class OvenFuelJob : Job
 		{
@@ -752,10 +821,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Sets when the viking next renews its claim on the oven
+			/// Claims the oven again, since a city's Baker that was cooking at it lets go of it as that job ends, and sets
+			/// when the viking next renews its claim
 			/// </summary>
 			public override void Begin()
 			{
+				life.ClaimObject(oven.m_nview);
 				nextRenew = Time.time + ClaimRenew;
 			}
 
@@ -802,7 +873,14 @@ namespace VikingVillages
 				Vector3 spot = ((oven.m_addFuelSwitch != null) ? oven.m_addFuelSwitch.transform.position : oven.transform.position);
 				if (!life.WalkToReach(dt, oven.gameObject, spot, SmelterReach))
 				{
-					return(life.moveFailed);
+					if (!life.moveFailed)
+					{
+						return(false);
+					}
+					// Left alone for a while, so the next look goes to another oven rather than back to the emptiest
+					life.moveFailed = false;
+					life.Avoid(oven.m_nview);
+					return(true);
 				}
 				life.Face(spot);
 				if (Time.time < feedAt)
@@ -869,13 +947,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the oven and carries what it didn't put in back to a chest
+			/// Lets go of the oven, noting what it put in, and carries what it didn't back to a chest
 			/// </summary>
 			public override void End()
 			{
 				if (oven != null && oven.m_nview != null)
 				{
 					life.ReleaseObject(oven.m_nview);
+					if (added > 0 && oven.m_nview.IsValid())
+					{
+						life.NoteOvenFueled(oven, fuel, added);
+					}
 				}
 				life.ReturnCraft();
 			}

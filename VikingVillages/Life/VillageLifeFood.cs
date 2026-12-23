@@ -202,14 +202,69 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds raw food the viking carries that a cooking station cooks - not what the village's chests are short of
 		/// for meals at the cauldron (see MealShort), which goes into a chest instead, and in a city only what cooks into
-		/// one of its profession's foods while there's room for it (see CityCooks)
+		/// one of its profession's foods while there's room for it (see CityCooks). Of several, it's the one that cooks
+		/// into what feeds best (see RawBestFirst)
 		/// </summary>
 		/// <param name="station">The station</param>
 		/// <returns>The food, or null when it carries none</returns>
 		private ItemDrop.ItemData CarriedRaw(CookingStation station)
 		{
 			List<Container> chests = (village.IsCity() ? UsableChests() : null);
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VillageCooking.Cooks(station, item) && !MealShort(PrefabNames.Of(item.m_dropPrefab)) && CityCooks(station, item, chests)));
+			return(RawBestFirst(humanoid.GetInventory(), station).Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !MealShort(PrefabNames.Of(item.m_dropPrefab)) && CityCooks(station, item, chests)));
+		}
+
+		/// <summary>
+		/// Lists the raw food in an inventory that a cooking station cooks, what cooks into the food that feeds best
+		/// first, by its health and stamina - so an oven bakes the unbaked lox pies before the bread dough
+		/// </summary>
+		/// <param name="inventory">The inventory</param>
+		/// <param name="station">The station</param>
+		/// <returns>The stacks, those that feed alike in the inventory's order</returns>
+		private static List<ItemDrop.ItemData> RawBestFirst(Inventory inventory, CookingStation station)
+		{
+			return(BestFirst(inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item)), (ItemDrop.ItemData item) => CookedFeeds(station, item)));
+		}
+
+		/// <summary>
+		/// Works out how well what a cooking station cooks a raw food into feeds - its health and stamina together
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="raw">The raw food</param>
+		/// <returns>How well, or 0 when the station doesn't cook it</returns>
+		private static float CookedFeeds(CookingStation station, ItemDrop.ItemData raw)
+		{
+			CookingStation.ItemConversion conversion = station.GetItemConversion(PrefabNames.Of(raw.m_dropPrefab));
+			if (conversion == null || conversion.m_to == null)
+			{
+				return(0f);
+			}
+			ItemDrop.ItemData.SharedData food = conversion.m_to.m_itemData.m_shared;
+			return(food.m_food + food.m_foodStamina);
+		}
+
+		/// <summary>
+		/// Puts things in order of how well they feed, the best first, those that feed alike keeping their order
+		/// </summary>
+		/// <typeparam name="T">The things</typeparam>
+		/// <param name="things">The things</param>
+		/// <param name="feeds">Works out how well one feeds</param>
+		/// <returns>The things in order</returns>
+		internal static List<T> BestFirst<T>(List<T> things, System.Func<T, float> feeds)
+		{
+			if (things.Count < 2)
+			{
+				return(things);
+			}
+			List<T> sorted = new List<T>(things.Count);
+			List<float> values = new List<float>(things.Count);
+			foreach (T thing in things)
+			{
+				float value = -feeds(thing);
+				int at = VillageCooking.SortedPlace(values, value);
+				values.Insert(at, value);
+				sorted.Insert(at, thing);
+			}
+			return(sorted);
 		}
 
 		/// <summary>
@@ -289,10 +344,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds raw food in a chest that a cooking station cooks, of which the village's chests hold more than they hold
-		/// back for meals at the cauldron (see MealHeld) - in a city, only what the viking cooks there (see CityCooks),
-		/// and none a chest keeps a set count of for its building, like the Bakery's lox meat for the Baker's pies (see
-		/// CityChests.KeepsCount)
+		/// Finds the raw food in a chest that a cook may take for a cooking station (see MayTakeRaw), what cooks into the
+		/// food that feeds best first (see RawBestFirst)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="station">The station</param>
@@ -300,9 +353,26 @@ namespace VikingVillages
 		/// <returns>The food, or null when there's none</returns>
 		private ItemDrop.ItemData RawIn(Container chest, CookingStation station, List<Container> chests)
 		{
+			return(RawBestFirst(chest.GetInventory(), station).Find((ItemDrop.ItemData item) => MayTakeRaw(chest, item, station, chests)));
+		}
+
+		/// <summary>
+		/// Checks whether a cook may take raw food a cooking station cooks from a chest - food the village's chests hold
+		/// more of than they hold back for meals at the cauldron (see MealHeld) - in a city, only what the viking cooks
+		/// there (see CityCooks), and none a chest keeps a set count of for its building, like the Bakery's lox meat for
+		/// the Baker's pies (see CityChests.KeepsCount)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The raw food</param>
+		/// <param name="station">The station</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>True when it may</returns>
+		private bool MayTakeRaw(Container chest, ItemDrop.ItemData item, CookingStation station, List<Container> chests)
+		{
+			string name = PrefabNames.Of(item.m_dropPrefab);
 			List<Container> city = (village.IsCity() ? chests : null);
 			CityChests.Kept[] keeps = ((city != null) ? CityChests.KeepsOf(chest) : null);
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && (keeps == null || !CityChests.KeepsCount(keeps, PrefabNames.Of(item.m_dropPrefab))) && SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests) > 0 && CityCooks(station, item, city)));
+			return((keeps == null || !CityChests.KeepsCount(keeps, name)) && SpareRaw(name, chests) > 0 && CityCooks(station, item, city));
 		}
 
 		/// <summary>
@@ -382,7 +452,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes raw food a cooking station cooks out of a chest the viking has reached, up to a number of pieces -
+		/// Takes raw food for a cooking station out of a chest the viking has reached, up to a number of pieces - only
+		/// what it may take (see MayTakeRaw), what cooks into the food that feeds best first (see RawBestFirst), and
 		/// leaving the village's chests what they hold back for meals at the cauldron (see MealHeld)
 		/// </summary>
 		/// <param name="chest">The chest</param>
@@ -398,11 +469,15 @@ namespace VikingVillages
 			Inventory store = chest.GetInventory();
 			List<Container> chests = UsableChests();
 			int taken = 0;
-			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => VillageCooking.Cooks(station, stored)))
+			foreach (ItemDrop.ItemData item in RawBestFirst(store, station))
 			{
 				if (taken >= wanted)
 				{
 					break;
+				}
+				if (!MayTakeRaw(chest, item, station, chests))
+				{
+					continue;
 				}
 				int spare = SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests);
 				int took = ((spare > 0) ? Carry(item, Mathf.Min(wanted - taken, Mathf.Min(item.m_stack, spare)), CarryLoot) : 0);

@@ -771,10 +771,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near a cooking station a viking cooks at it, and how near the station it sets out to cook at the others it
-		/// cooks at too have to be, as at the same fire, in meters
+		/// cooks at too have to be, as at the same fire, in meters - past the 4 meters between the outer two of a city
+		/// Bakery's three ovens, so the Baker bakes in all of them whichever it sets out for
 		/// </summary>
 		private const float CookReach = 2f;
-		private const float CookTogether = 4f;
+		private const float CookTogether = 4.5f;
 
 		/// <summary>
 		/// How much putting food on a cooking station and taking cooked food off raise the skill it uses, the same as a

@@ -73,9 +73,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's cook that has emptied its stations lets the look for work hand it a delivery or a fetch
-		/// from the farm before it fetches more raw food (see FindCookBreakWork) - once a round, after taking food off,
-		/// and not with a meal under way
+		/// Checks whether a city's cook that has emptied its stations lets the look for work hand it a delivery, a fetch
+		/// from the farm or an oven to fuel before it fetches more raw food (see FindCookBreakWork) - once a round, after
+		/// taking food off, and not with a meal under way
 		/// </summary>
 		/// <param name="takenOff">How many pieces it has taken off its stations in this job</param>
 		/// <param name="mealUnderWay">Whether it has a meal under way at the cauldron or food preparation table</param>
@@ -88,14 +88,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the work a city's cook between rounds on its stations takes up first (see CookJob.BetweenRounds) - a
-		/// delivery that has come due (see FindDeliveryWork), or a fetch from the farm for a chest of its building's
-		/// that has run short (see FindFetchWork)
+		/// delivery that has come due (see FindDeliveryWork), a fetch from the farm for a chest of its building's that
+		/// has run short (see FindFetchWork), or for the Baker an oven down to half its fuel (see FindOvenFuelWork),
+		/// since its other chores wait while there's food to bake
 		/// </summary>
-		/// <returns>The job, or null when neither is due</returns>
+		/// <returns>The job, or null when none is due</returns>
 		private Job FindCookBreakWork()
 		{
 			Job deliver = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryWork() : null);
-			return(deliver ?? (CityLets(CityChores.Chore.Fetch) ? FindFetchWork(true) : null));
+			Job work = deliver ?? (CityLets(CityChores.Chore.Fetch) ? FindFetchWork(true) : null);
+			return(work ?? (CityLets(CityChores.Chore.Mill) ? FindOvenFuelWork() : null));
 		}
 
 		/// <summary>
@@ -193,8 +195,8 @@ namespace VikingVillages
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
 		/// taking off what's done, coal included, to put away - or only taking off what's done, for a viking pulled off
 		/// other work. A city's cook makes a meal at the cauldron or food preparation table while its food cooks, from
-		/// the chests by its stations, puts what it carries in those chests between rounds, and lets a delivery or a
-		/// fetch from the farm that has come due take over then (see BetweenRounds)
+		/// the chests by its stations, puts what it carries in those chests between rounds, and lets a delivery, a fetch
+		/// from the farm or an oven to fuel that has come due take over then (see BetweenRounds)
 		/// </summary>
 		private class CookJob : Job
 		{
@@ -272,8 +274,8 @@ namespace VikingVillages
 			private bool breakAsked;
 
 			/// <summary>
-			/// Whether a city's cook is between rounds on its stations, for the look for work to hand it a delivery or a
-			/// fetch from the farm (see FindCookBreakWork)
+			/// Whether a city's cook is between rounds on its stations, for the look for work to hand it a delivery, a
+			/// fetch from the farm or an oven to fuel (see FindCookBreakWork)
 			/// </summary>
 			public bool BetweenRounds { get; private set; }
 			private float actAt = -1f;
@@ -359,7 +361,7 @@ namespace VikingVillages
 			/// much as its stations have room for, puts it on them a piece at a time, waits while it cooks and takes off
 			/// what's done - done food first, before it burns. A city's cook makes a meal while its food cooks (see
 			/// WorkOnSideMeal), and between rounds puts what it carries in a chest by its stations (see StartStow) and
-			/// lets a delivery or a fetch from the farm take over (see CookBreaksRound)
+			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to a
@@ -440,8 +442,8 @@ namespace VikingVillages
 							PauseSideMeal("putting food away");
 							return(false);
 						}
-						// Then the look for work, brought forward to the next update, may hand it a delivery or a fetch from
-						// the farm that has come due, which ends this job
+						// Then the look for work, brought forward to the next update, may hand it a delivery, a fetch from the
+						// farm or an oven to fuel that has come due, which ends this job
 						if (CookBreaksRound(takenOff, sideMeal != null, breakAsked))
 						{
 							roundPart = CookRoundPart.Break;
@@ -1026,7 +1028,7 @@ namespace VikingVillages
 					}
 					TestLog.Count("Cook rounds, by profession", who);
 					CookingStation first = stations.Find((CookingStation cooker) => cooker != null);
-					string at = ((first != null) ? " at " + stations.Count + ((stations.Count == 1) ? " station" : " stations") + " by " + Coords.Of(first.transform.position) : "");
+					string at = ((first != null) ? " at " + stations.Count + ((stations.Count == 1) ? " station" : " stations") + ", " + stations.FindAll(VillageCooking.IsLit).Count + " lit, by " + Coords.Of(first.transform.position) : "");
 					Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid) + " (" + who + ") ends a round" + at + " - " + DescribeCookRound(roundSeconds, putOn - roundPutOn, takenOff - roundTakenOff));
 				}
 				System.Array.Clear(roundSeconds, 0, roundSeconds.Length);

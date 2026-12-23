@@ -237,11 +237,11 @@ The Baker keeps the Chef's hours.
 
 Its chores, in order:
 1. **Deliver**, the same as the Chef
-2. **Cook** at the oven: dough or unbaked pies from a usable chest, while the oven is lit
-3. **A side meal** while the oven bakes: bread dough or unbaked pies from chests within 12m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
+2. **Cook** at the Bakery's three ovens, all in one round (`CookTogether`): unbaked pies before dough (`RawBestFirst`) from a usable chest, in the ovens that are lit. Between rounds, once no delivery is due, the Baker fuels the emptiest oven down to half (`FindCookBreakWork`)
+3. **A side meal** while the ovens bake: bread dough or unbaked pies from chests within 12m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
 4. **The flour run**, when flour is under 10
 5. **A meal** from any usable chest, which can reach the Cookhouse's lox meat about 50m away
-6. **The mill chore**, which also fuels the oven when it's under half full. Only the Baker does (`FindOvenFuelWork`)
+6. **The mill chore**, which also fuels the emptiest oven once it's down to half. Only the Baker does (`FindOvenFuelWork`)
 
 There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is the 40 in Bakery:5, which the Maintenance Worker stocks from Cookhouse:3 (`FindBakeryStockWork`). That comes after the farm fetch and ahead of delivering for the cooks, or ahead of picking up loot while Bakery:5 holds under 20 (`CityChests.StockUrgent`). The Chef never takes it to cook (`RawIn`). Past those 40, it's whatever the Chef left in Cookhouse:3.
 

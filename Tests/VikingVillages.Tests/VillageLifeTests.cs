@@ -2417,6 +2417,48 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the oven with the least fuel is the one fueled, the first of those alike, and only once it's down
+		/// to half
+		/// </summary>
+		/// <param name="first">How full of fuel the first oven is, from 0 to 1</param>
+		/// <param name="second">How full the second is</param>
+		/// <param name="third">How full the third is</param>
+		/// <param name="expected">The index of the oven fueled, or -1 for none</param>
+		[Theory]
+		[InlineData(1f, 0f, 0.2f, 1)]
+		[InlineData(0.4f, 0.5f, 0.1f, 2)]
+		[InlineData(0.9f, 0.3f, 0.3f, 1)]
+		[InlineData(0.5f, 0.6f, 0.7f, 0)]
+		[InlineData(0.51f, 1f, 0.8f, -1)]
+		public void TheEmptiestOvenIsFueled(float first, float second, float third, int expected)
+		{
+			Assert.Equal(expected, VillageLife.OvenToFuel(new List<float> { first, second, third }));
+		}
+
+		/// <summary>
+		/// Checks that a village with no oven has none to fuel
+		/// </summary>
+		[Fact]
+		public void NoOvenIsFueledWithoutOne()
+		{
+			Assert.Equal(-1, VillageLife.OvenToFuel(new List<float>()));
+		}
+
+		/// <summary>
+		/// Checks that raw food goes in the order of how well it feeds cooked, the best first, stacks that feed alike
+		/// keeping their order
+		/// </summary>
+		[Fact]
+		public void RawFoodThatFeedsBestGoesFirst()
+		{
+			Dictionary<string, float> feeds = new Dictionary<string, float> { { "dough 1", 93f }, { "dough 2", 93f }, { "pie 1", 99f }, { "pie 2", 99f }, { "coal", 0f } };
+			List<string> stacks = new List<string> { "dough 1", "coal", "pie 1", "dough 2", "pie 2" };
+			Assert.Equal(new List<string> { "pie 1", "pie 2", "dough 1", "dough 2", "coal" }, VillageLife.BestFirst(stacks, (string stack) => feeds[stack]));
+			Assert.Equal(new List<string> { "coal" }, VillageLife.BestFirst(new List<string> { "coal" }, (string stack) => feeds[stack]));
+			Assert.Empty(VillageLife.BestFirst(new List<string>(), (string stack) => feeds[stack]));
+		}
+
+		/// <summary>
 		/// Checks that a smelter is given as much ore as it has room for, and the coal to smelt that and what it already
 		/// holds, as much as it has room for
 		/// </summary>
