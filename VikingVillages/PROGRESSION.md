@@ -488,7 +488,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked deer meat, 10 blueberries, an antler pickaxe, a bronze pickaxe, 2 flint axes and a bronze axe
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
 - A forage patch of 8 blueberry bushes
-- Keeps boars in a roundpole pen, having no animals of its own
+- Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Wooden cooking stations in its houses and its workbench and forge buildings, a cauldron with no extensions in its cookhouse, and a cart
@@ -736,7 +736,8 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | Biome | Its own animals | Pen |
 | --- | --- | --- |
 | Meadows | Boars and deer | Roundpole, 8 meters square |
-| Black Forest, Swamp | None - boars instead | Roundpole, 8 meters square |
+| Black Forest | None - boars and deer instead | Roundpole, 8 meters square |
+| Swamp | None - boars instead | Roundpole, 8 meters square |
 | Mountains | Wolves | Roundpole, 8 meters square |
 | Plains | Lox and hens | Stone wall two meters high, 12 meters square, for the lox, and roundpole, 8 meters square, for the hens |
 | Mistlands | Hares, and hens, always kept from here on | Roundpole, 8 meters square |
