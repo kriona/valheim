@@ -183,7 +183,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry
+		/// as much as it can carry, and food only while the chests stay well stocked with it (see SpareFood)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -192,6 +192,7 @@ namespace VikingVillages
 		{
 			List<Fetch> fetches = new List<Fetch>();
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
+			int spareFood = SpareFood(village);
 			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
@@ -202,6 +203,11 @@ namespace VikingVillages
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
 				int kept = TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize);
 				int sets = TraderVillage.SurplusSets(pair.Value, kept, ware.Set);
+				bool food = VikingFood.IsFood(ware.Item);
+				if (food)
+				{
+					sets = TraderVillage.FoodSurplusSets(sets, ware.Set, spareFood);
+				}
 				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
 				if (setWeight > 0f)
 				{
@@ -213,6 +219,7 @@ namespace VikingVillages
 				}
 				room -= sets * setWeight;
 				int wanted = sets * ware.Set;
+				spareFood -= (food ? wanted : 0);
 				foreach (Container chest in chests)
 				{
 					int here = 0;
@@ -236,6 +243,45 @@ namespace VikingVillages
 				}
 			}
 			return(fetches);
+		}
+
+		/// <summary>
+		/// Counts the food in a village's chests past what keeps them well stocked (see WellStocked), which it can sell
+		/// without being short of food soon after
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How much, below 0 when they aren't well stocked, and none while the village is still loading, when its
+		/// vikings and chests may not all be there yet</returns>
+		private static int SpareFood(Village village)
+		{
+			if (!VillageRespawn.Settled(village))
+			{
+				return(0);
+			}
+			return(ChestFoodWithinReach(village, out int _) - Mathf.Max(1, village.Vikings().Count) * PlentyMeals);
+		}
+
+		/// <summary>
+		/// Checks whether a village buys food from a merchant - while its chests are short of it (see FoodShort), counting
+		/// the food its vikings are carrying to them too, so one trip's food isn't bought again before it's put away
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it does</returns>
+		private static bool BuysFood(Village village)
+		{
+			int food = ChestFoodWithinReach(village, out int _);
+			foreach (VillageLife other in All)
+			{
+				if (other.village != village || other.humanoid == null)
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in other.humanoid.GetInventory().GetAllItems())
+				{
+					food += ((IsCarriedFor(item, CarryLoot) && VikingFood.IsFood(item)) ? item.m_stack : 0);
+				}
+			}
+			return(FoodShort(food, village.Vikings().Count, VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>
@@ -308,9 +354,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
 		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
-		/// TrinketWants), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a viking has a bow, food
-		/// while it's short (see FoodLow), then a Dverger circlet and a strength belt for each of its vikings who lacks
-		/// one (see VillageQuests.Lacks), which it hands out once it's back - or a city's own wants (see CityTradeWants)
+		/// TrinketWants), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a viking has a bow, a set of
+		/// each of the TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see
+		/// BuysFood), then a Dverger circlet and a strength belt for each of its vikings who lacks one (see
+		/// VillageQuests.Lacks), which it hands out once it's back - or a city's own wants (see CityTradeWants)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -344,7 +391,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			if (FoodLow(village))
+			if (BuysFood(village))
 			{
 				List<TraderTrade.Ware> foods = new List<TraderTrade.Ware>(wares.Values).FindAll((TraderTrade.Ware ware) => VikingFood.IsFood(ware.Item));
 				foods.Sort((TraderTrade.Ware a, TraderTrade.Ware b) => a.Price.CompareTo(b.Price));
@@ -355,7 +402,8 @@ namespace VikingVillages
 					{
 						break;
 					}
-					if (AddWant(wants, wares, stock, food.Prefab, food.Set))
+					// Food no chest has room for would be put down where the viking stands
+					if (LootRoom(ItemOf(food.Prefab), chests, food.Set) >= food.Set && AddWant(wants, wares, stock, food.Prefab, food.Set))
 					{
 						added++;
 					}

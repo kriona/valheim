@@ -1030,7 +1030,7 @@ namespace VikingVillages
 			lines.AddRange(shopOffer.Wants);
 			foreach (VillageTradeOffer.Line line in lines)
 			{
-				ItemDrop.ItemData item = Merchant.ItemData(line.Prefab);
+				ItemDrop.ItemData item = QuestGame.ItemData(line.Prefab);
 				if (item != null && !wares.Exists((TraderTrade.Ware ware) => ware.Prefab == line.Prefab))
 				{
 					wares.Add(new TraderTrade.Ware { Prefab = line.Prefab, Item = item, Set = line.Set, Price = line.Price });

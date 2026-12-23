@@ -56,6 +56,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many sets of a food a village sells of those it has to sell - only as many as leave its chests
+		/// well stocked with food, so it doesn't sell food it's soon short of and buys back
+		/// </summary>
+		/// <param name="sets">How many sets it has to sell (see SurplusSets)</param>
+		/// <param name="set">How many a set is</param>
+		/// <param name="spare">How much food of every kind its chests hold past what keeps them well stocked, below 0
+		/// when they aren't</param>
+		/// <returns>How many sets</returns>
+		internal static int FoodSurplusSets(int sets, int set, int spare)
+		{
+			return(Mathf.Clamp(Mathf.Max(0, spare) / Mathf.Max(1, set), 0, Mathf.Max(0, sets)));
+		}
+
+		/// <summary>
 		/// Works out how many of an item the village keeps - KeptStacks full stacks of anything, and of a trophy only those
 		/// in KeptTrophies
 		/// </summary>

@@ -22,6 +22,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village sells only as many sets of a food as leave it well stocked, and none when it isn't
+		/// </summary>
+		[Fact]
+		public void SellsFoodOnlyWhileWellStocked()
+		{
+			Assert.Equal(3, TraderVillage.FoodSurplusSets(3, 20, 200));
+			Assert.Equal(2, TraderVillage.FoodSurplusSets(3, 20, 59));
+			Assert.Equal(0, TraderVillage.FoodSurplusSets(3, 20, 19));
+			Assert.Equal(0, TraderVillage.FoodSurplusSets(3, 20, -40));
+			Assert.Equal(0, TraderVillage.FoodSurplusSets(0, 20, 200));
+		}
+
+		/// <summary>
 		/// Checks that a village keeps two stacks of anything, and of trophies only the deer's two
 		/// </summary>
 		[Fact]

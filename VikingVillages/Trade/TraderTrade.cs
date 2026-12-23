@@ -268,7 +268,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What one row of a merchant's wares trades - its item, the set one trade is for and its price, worked out from the
-		/// lists and the game's item (see TraderStock)
+		/// lists and the game's item (see TraderStock). The item is a copy with its prefab set, so checks that need the
+		/// prefab, like VikingFood.IsFood, work on it
 		/// </summary>
 		internal class Ware
 		{
@@ -311,7 +312,7 @@ namespace VikingVillages
 			List<Ware> wares = new List<Ware>();
 			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active(), city))
 			{
-				ItemDrop.ItemData item = Merchant.ItemData(line.Prefab);
+				ItemDrop.ItemData item = QuestGame.ItemData(line.Prefab);
 				if (item == null)
 				{
 					continue;
