@@ -143,6 +143,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city gathers in its taverns at an hour - through the evening most professions spend there (see
+		/// Usual), but not while a celebration has everyone in the plaza
+		/// </summary>
+		/// <param name="stage">Where the city's celebrations stand that day</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>True when it does</returns>
+		internal static bool GathersInTaverns(CityCelebration.Stage stage, float hour)
+		{
+			if (OnTime(CityProfessions.Profession.None, CityProfessions.Shift.Morning, hour) != Activity.Tavern)
+			{
+				return(false);
+			}
+			if (stage == CityCelebration.Stage.Harvest)
+			{
+				return(hour < CityFestival.PlazaHour);
+			}
+			return(stage != CityCelebration.Stage.Wedding || hour >= CityWedding.EndHour);
+		}
+
+		/// <summary>
 		/// Works out what a viking does at an hour, getting up late by so much - its sleep and getting up run late, and the
 		/// rest of its morning with them, but the tavern and bedtime keep to the clock
 		/// </summary>

@@ -625,15 +625,16 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - Keep clear of roots, run out of flames, step away from poison, put themselves out, drop what slows them, run home, fight, wait for the dead, get out of a pen, get out of the water, walk back, mourn the dead
 - Lighten the load, pick up kill loot, put away what a quest brought home, leave on a quest
 - Eat, keep their foods up, keep warm, sleep, talk
-- Gather at the tavern (everyone but the Watch on duty at the time and the Tavernkeepers, who mind the tavern instead), rest in the tavern
+- Gather at the tavern (everyone but the Watch on duty at the time and the Tavernkeepers, who mind the tavern instead)
+- ✅Rest by the fire and get rested again, at the plaza's fire - by day and in their free time, never during the evening's gathering
 - Put away loot, pick up loot (an NPC Viking only inside the walls, but for the Farmers, Baker and Maintenance Worker, who pick it up on the farms too, a PC Viking where their job takes them, and the Chef and Baker never in their work time), take up better gear, fill their quiver, get food, repair their gear, teach a forsaken power
 
 ### Jobs Cities Don't Have
 
-- Keep guard, torches, craft a torch, gather at the fire, rest by the fire, take down a sitting log
+- Keep guard, torches, craft a torch, take down a sitting log
 - Craft a second weapon, craft better gear, upgrade their gear, line a weapon with silver - the Vikings ask the Smith, who does it for them
 - Work toward the goal as a job for everyone - the city still has a goal, but only some professions work toward it: the Smith crafting and upgrading, and the Adventurers and Merchant on the quests it needs
-- Get rested again, train (as a job - PC Vikings train in their free time), silver arrows (taking them)
+- Train (as a job - PC Vikings train in their free time), silver arrows (taking them)
 - Stand about - specific jobs handle idling
 - Get resin for the lights - nothing in the Plains drops resin, so the Adventurers' "Hunt greylings for resin" quest gets it instead
 - Fuel the lights, for anyone but the Maintenance Worker
@@ -641,10 +642,9 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ### New and Changed Jobs
 
 - **Keep watch** - by day too
-- **Rest in the tavern** - in place of rest by the fire
 - **Mind the Shop** - stand in the shop, idling in a spot of their own
 - **Mind the Tavern** - the Tavernkeepers' work, through the evening and the tavern gathering
-- **Gather at the tavern** - in place of gather at the fire. A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guard go to the same tavern, and so do married couples. They sit on its free chairs and talk with those near them
+- ✅**Gather at the tavern** - the evening's gathering, always in a tavern and never at the plaza's fire (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md). A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guard go to the same tavern, and so do married couples. They sit on its free chairs, talk with those near them and hear the evening's story there. With no chair free, or no way in, they go to the other tavern, and with no way into either, they spend the evening at home
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make

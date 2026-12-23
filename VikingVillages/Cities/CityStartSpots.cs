@@ -435,7 +435,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the tavern a viking starts its evening in - the one it lives in, or else the one the fewest start in,
-		/// the nearest its home of those, as ChooseTavern spreads them
+		/// the nearest its home of those, as EveningTaverns spreads them
 		/// </summary>
 		/// <param name="taverns">The city's taverns</param>
 		/// <param name="counts">How many vikings start in each</param>

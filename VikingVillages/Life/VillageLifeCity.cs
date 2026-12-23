@@ -7,68 +7,146 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city viking's day, kept to its profession's schedule (see CitySchedule) - going to bed and getting up when the
-	/// schedule says rather than at nightfall and dawn, gathering inside a tavern for the evening at the tavern - or at
-	/// the plaza's fire while the city has no tavern - and kissing its spouse when they're together as it goes to bed
-	/// and as it leaves for work. The rest of its day it does what a village's viking does, for now
+	/// schedule says rather than at nightfall and dawn, gathering inside a tavern for the evening at the tavern - or in
+	/// its home while it can't get into any - and kissing its spouse when they're together as it goes to bed and as it
+	/// leaves for work. The rest of its day it does what a village's viking does, for now
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Picks the tavern a city viking gathers in for its schedule's evening at the tavern - the one it lives in, the
-		/// one its spouse is gathering in, or else the one the fewest of the city's loaded vikings are gathering in, the
-		/// nearest of those. A merchant's party gathers in the tavern it sleeps in (see GuestTavern)
+		/// The taverns the viking couldn't get into, by their middles, and until when it passes each over, in Time.time
+		/// seconds, and how long it does for
+		/// </summary>
+		private readonly List<KeyValuePair<Vector3, float>> tavernsPassedOver = new List<KeyValuePair<Vector3, float>>();
+		private const float TavernRetryTime = 120f;
+
+		/// <summary>
+		/// Lists the taverns a city viking can gather in for its schedule's evening at the tavern, the one it would rather
+		/// be in first - the one its spouse is gathering in, the one it lives in, or else the one the fewest of the
+		/// city's loaded vikings are gathering in, the nearest of those. A merchant's party goes by the tavern nearest the
+		/// city's middle, the one it sleeps in (see GuestTavern). Leaves out one in ruins and one it couldn't get into
+		/// lately (see PassOverTavern)
+		/// </summary>
+		/// <param name="keepsTo">Whether it keeps to the first even with no chair free there, to be with its spouse or the
+		/// other of its merchant's party</param>
+		/// <returns>The taverns, none when it can't gather in any</returns>
+		private List<VillagePaths.House> EveningTaverns(out bool keepsTo)
+		{
+			tavernsPassedOver.RemoveAll((KeyValuePair<Vector3, float> passed) => Time.time >= passed.Value);
+			List<VillagePaths.House> standing = VillageRecords.StandingCore(village);
+			List<VillagePaths.House> taverns = new List<VillagePaths.House>();
+			foreach (CityHomes.Place place in CityHomes.Places(village))
+			{
+				if (CityDesigns.Is(place.Design, CityDesigns.TavernName) && standing.Exists((VillagePaths.House other) => SameHouse(other, place.House.Center)) && !tavernsPassedOver.Exists((KeyValuePair<Vector3, float> passed) => SameHouse(place.House, passed.Key)))
+				{
+					taverns.Add(place.House);
+				}
+			}
+			bool party = InMerchantParty();
+			Vector3 from = (party ? village.Zdo.GetPosition() : transform.position);
+			Vector3 home = nview.GetZDO().GetVec3(Village.HomeKey, Vector3.zero);
+			GameObject found = (party ? null : CityMarriage.LoadedSpouseObject(nview.GetZDO()));
+			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
+			GatherJob together = ((spouse != null) ? spouse.job as GatherJob : null);
+			int spouses = -1;
+			int own = -1;
+			int[] gathered = new int[taverns.Count];
+			float[] distances = new float[taverns.Count];
+			for (int i = 0; i < taverns.Count; i++)
+			{
+				if (together != null && together.InTavern(taverns[i]))
+				{
+					spouses = i;
+				}
+				if (!party && home != Vector3.zero && SameHouse(taverns[i], home))
+				{
+					own = i;
+				}
+				gathered[i] = (party ? 0 : TavernGatherers(taverns[i]));
+				distances[i] = Utils.DistanceXZ(from, taverns[i].Center);
+			}
+			keepsTo = (party || spouses >= 0);
+			return(TavernOrder(((spouses >= 0) ? spouses : own), gathered, distances).ConvertAll((int i) => taverns[i]));
+		}
+
+		/// <summary>
+		/// Puts a city's taverns in the order a viking would rather gather in them - one it has a reason to be in first,
+		/// then the one with the fewest gathered, the nearest of those with as many
+		/// </summary>
+		/// <param name="first">The one it has a reason to be in, or -1 for none</param>
+		/// <param name="gathered">How many are gathered in each</param>
+		/// <param name="distances">How far each is, in meters</param>
+		/// <returns>The taverns' places in the lists, in order</returns>
+		internal static List<int> TavernOrder(int first, int[] gathered, float[] distances)
+		{
+			List<int> order = new List<int>();
+			for (int i = 0; i < gathered.Length; i++)
+			{
+				order.Add(i);
+			}
+			order.Sort((int a, int b) =>
+			{
+				if (a == first || b == first)
+				{
+					return((b == first).CompareTo(a == first));
+				}
+				return((gathered[a] != gathered[b]) ? gathered[a].CompareTo(gathered[b]) : distances[a].CompareTo(distances[b]));
+			});
+			return(order);
+		}
+
+		/// <summary>
+		/// Checks whether a house is the one with its middle at a point
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="center">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool SameHouse(VillagePaths.House house, Vector3 center)
+		{
+			return(Utils.DistanceXZ(house.Center, center) <= CityHomes.Match);
+		}
+
+		/// <summary>
+		/// Notes that the viking couldn't get into a tavern, so it gathers elsewhere for TavernRetryTime
 		/// </summary>
 		/// <param name="tavern">The tavern</param>
-		/// <returns>False when it isn't the viking's evening at the tavern, or the city has no tavern</returns>
-		private bool ChooseTavern(out VillagePaths.House tavern)
+		private void PassOverTavern(VillagePaths.House tavern)
 		{
-			tavern = default(VillagePaths.House);
-			if (CityActivity() != CitySchedule.Activity.Tavern)
-			{
-				return(false);
-			}
-			if (InMerchantParty())
-			{
-				return(GuestTavern(out tavern));
-			}
-			List<CityHomes.Place> taverns = CityHomes.Places(village).FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName));
-			if (taverns.Count == 0)
-			{
-				return(false);
-			}
-			Vector3 home = nview.GetZDO().GetVec3(Village.HomeKey, Vector3.zero);
-			GameObject found = CityMarriage.LoadedSpouseObject(nview.GetZDO());
-			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
-			if (spouse != null && spouse.job is GatherJob together)
-			{
-				foreach (CityHomes.Place place in taverns)
-				{
-					if (together.InTavern(place.House))
-					{
-						tavern = place.House;
-						return(true);
-					}
-				}
-			}
-			int fewest = int.MaxValue;
+			tavernsPassedOver.Add(new KeyValuePair<Vector3, float>(tavern.Center, Time.time + TavernRetryTime));
+			TestLog.Count("City", "Taverns a viking couldn't get into for the evening");
+			Plugin.Log.LogInfo("City: " + LogName() + " couldn't get into the tavern at " + Coords.Of(tavern.Center) + " for the evening from " + Coords.Of(transform.position) + ", so they gather elsewhere");
+		}
+
+		/// <summary>
+		/// Finds the house a city viking spends its evening in when it can't gather in any tavern - its home, or for one
+		/// who lives in a tavern and a guest, the nearest standing house of the city that's neither a tavern nor the Player
+		/// House
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>False when none stands</returns>
+		private bool EveningHouse(out VillagePaths.House house)
+		{
+			house = default(VillagePaths.House);
+			bool hasHome = (!IsTraveler() && Home(out house));
+			Vector3 home = house.Center;
+			List<VillagePaths.House> standing = VillageRecords.StandingCore(village);
 			float nearest = float.MaxValue;
-			foreach (CityHomes.Place place in taverns)
+			bool found = false;
+			foreach (CityHomes.Place place in CityHomes.Places(village))
 			{
-				if (home != Vector3.zero && Utils.DistanceXZ(home, place.House.Center) <= CityHomes.Match)
+				if (CityDesigns.Is(place.Design, CityDesigns.TavernName) || CityDesigns.Is(place.Design, CityHomes.PlayerHouseName) || !standing.Exists((VillagePaths.House other) => SameHouse(other, place.House.Center)))
 				{
-					tavern = place.House;
-					return(true);
+					continue;
 				}
-				int gathered = TavernGatherers(place.House);
-				float distance = Utils.DistanceXZ(transform.position, place.House.Center);
-				if (gathered < fewest || (gathered == fewest && distance < nearest))
+				float distance = ((hasHome && SameHouse(place.House, home)) ? -1f : Utils.DistanceXZ(place.House.Center, transform.position));
+				if (distance < nearest)
 				{
-					tavern = place.House;
-					fewest = gathered;
+					house = place.House;
 					nearest = distance;
+					found = true;
 				}
 			}
-			return(true);
+			return(found);
 		}
 
 		/// <summary>
@@ -119,13 +197,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking gathering at a fire would rather be in a tavern - it's its evening at the tavern,
-		/// and the city has one
+		/// Checks whether it's a city viking's evening at the tavern, by its schedule
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool TavernEvening()
+		{
+			return(CityActivity() == CitySchedule.Activity.Tavern);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking gathering outside the taverns would rather be in one - it's its evening at the
+		/// tavern, and there's one it can gather in
 		/// </summary>
 		/// <returns>True when it would</returns>
 		private bool TavernTime()
 		{
-			return(ChooseTavern(out VillagePaths.House _));
+			return(TavernEvening() && EveningTaverns(out bool _).Count > 0);
 		}
 
 		/// <summary>

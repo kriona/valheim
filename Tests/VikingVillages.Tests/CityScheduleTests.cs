@@ -805,5 +805,48 @@ namespace VikingVillages.Tests
 			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(22f + CitySchedule.AloneBedLater, true));
 			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(3f, true));
 		}
+
+		/// <summary>
+		/// Checks that a city gathers in its taverns from 17:00 to 22:00, but not while a celebration has everyone in the
+		/// plaza - from 21:00 on the Harvest Festival, and until 18:20 at a wedding
+		/// </summary>
+		/// <param name="stage">Where the city's celebrations stand</param>
+		/// <param name="hour">The hour</param>
+		/// <param name="expected">Whether it gathers in its taverns</param>
+		[Theory]
+		[InlineData((int)CityCelebration.Stage.None, 16.9f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 17f, true)]
+		[InlineData((int)CityCelebration.Stage.None, 21.9f, true)]
+		[InlineData((int)CityCelebration.Stage.None, 22f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 3f, false)]
+		[InlineData((int)CityCelebration.Stage.PrepareHarvest, 21.5f, true)]
+		[InlineData((int)CityCelebration.Stage.Harvest, 20.9f, true)]
+		[InlineData((int)CityCelebration.Stage.Harvest, 21f, false)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 17.5f, false)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 18.5f, true)]
+		public void GathersInTavernsThroughTheEvening(int stage, float hour, bool expected)
+		{
+			Assert.Equal(expected, CitySchedule.GathersInTaverns((CityCelebration.Stage)stage, hour));
+		}
+
+		/// <summary>
+		/// Checks that a viking would rather gather in the tavern it has a reason to be in, then the one with the fewest
+		/// gathered, then the nearest
+		/// </summary>
+		/// <param name="first">The one it has a reason to be in, or -1</param>
+		/// <param name="gatheredA">How many are gathered in the first tavern</param>
+		/// <param name="gatheredB">How many in the second</param>
+		/// <param name="expected">The one it would rather gather in</param>
+		[Theory]
+		[InlineData(-1, 5, 3, 1)]
+		[InlineData(-1, 3, 5, 0)]
+		[InlineData(-1, 4, 4, 1)]
+		[InlineData(0, 9, 0, 0)]
+		[InlineData(1, 0, 9, 1)]
+		public void OrdersTheTaverns(int first, int gatheredA, int gatheredB, int expected)
+		{
+			List<int> order = VillageLife.TavernOrder(first, new[] { gatheredA, gatheredB }, new[] { 40f, 20f });
+			Assert.Equal(new List<int> { expected, 1 - expected }, order);
+		}
 	}
 }
