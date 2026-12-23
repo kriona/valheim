@@ -231,6 +231,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether one of a city's items is part of its Player House
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		internal static bool Has(CityPlan plan, CityPlan.Item item)
+		{
+			return(item.Building >= 0 && IsDesign(System.IO.Path.GetFileNameWithoutExtension(plan.Buildings[item.Building].Design.File ?? "")));
+		}
+
+		/// <summary>
 		/// Marks a piece just built in a Player House as its piece - a door as closed to the vikings, and a fire or light
 		/// as empty, to be filled when the house is sold (see StockFires)
 		/// </summary>

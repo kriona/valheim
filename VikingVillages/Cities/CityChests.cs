@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -834,6 +835,150 @@ namespace VikingVillages
 		{
 			ZNetView view = chest.m_nview;
 			return(view != null && view.IsValid() && view.GetZDO().GetBool(BuiltKey));
+		}
+
+		/// <summary>
+		/// Marks a chest as one a city was built with (see BuiltKey), and one that takes a role with what it's for, what
+		/// it keeps and whether it's the city's treasury
+		/// </summary>
+		/// <param name="zdo">The chest's ZDO, owned by this client</param>
+		/// <param name="stock">What the design gives the chest, or null for one that takes no role</param>
+		internal static void Mark(ZDO zdo, CityStock.Chest stock)
+		{
+			zdo.Set(BuiltKey, true);
+			if (stock == null)
+			{
+				return;
+			}
+			zdo.Set(CityStock.RoleKey, stock.Label);
+			if (stock.Role != null)
+			{
+				zdo.Set(RoleKey, stock.Role);
+			}
+			if (stock.Treasury)
+			{
+				zdo.Set(CityPlayerHouse.TreasuryKey, true);
+			}
+		}
+
+		/// <summary>
+		/// Finds the piece of a city's designs that a piece standing in the city is, the nearest of its prefab within
+		/// VillageRecords.MatchReach
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <param name="at">Where it stands, from the city's anchor across the ground and from the city's level in
+		/// height</param>
+		/// <param name="found">Set to the design's piece</param>
+		/// <returns>False when the designs have none there</returns>
+		internal static bool ItemAt(CityPlan plan, string prefab, Vector3 at, out CityPlan.Item found)
+		{
+			found = default(CityPlan.Item);
+			bool any = false;
+			float nearest = VillageRecords.MatchReach;
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind != CityPlan.ItemKind.Piece || item.Part.Prefab != prefab)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(item.Position, at);
+				if (distance <= nearest)
+				{
+					found = item;
+					nearest = distance;
+					any = true;
+				}
+			}
+			return(any);
+		}
+
+		/// <summary>
+		/// Marks a chest of a city's just built back the way the city built it - with its role, as the treasury's when
+		/// it's one of the Shop's coin chests (see Mark), and as the Player House's when it's one of its chests, until the
+		/// house is sold - but leaves it empty
+		/// </summary>
+		/// <param name="instance">The piece just built back, owned by this client</param>
+		/// <param name="village">Its village</param>
+		/// <returns>True when it was a chest the city was built with</returns>
+		public static bool Restore(GameObject instance, Village village)
+		{
+			if (village == null || !village.IsCity() || village.Zdo == null || instance.GetComponent<Container>() == null)
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			ZNetView view = instance.GetComponent<ZNetView>();
+			if (plan == null || view == null || view.GetZDO() == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector3 origin = new Vector3(anchor.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z);
+			if (!ItemAt(plan, Utils.GetPrefabName(instance), instance.transform.position - origin, out CityPlan.Item item))
+			{
+				return(false);
+			}
+			Mark(view.GetZDO(), item.Stock);
+			if (CityPlayerHouse.Has(plan, item) && !CityPlayerHouse.IsSold(village))
+			{
+				CityPlayerHouse.Mark(instance, view.GetZDO());
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the city whose missing chest the local player builds back by placing a piece (see RebuildGhosts)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab</param>
+		/// <param name="at">Where it's about to be placed</param>
+		/// <returns>The city, or null when it isn't a chest or none of a city's is missing there</returns>
+		public static Village MissingFrom(GameObject prefab, Vector3 at)
+		{
+			if (prefab.GetComponent<Container>() == null)
+			{
+				return(null);
+			}
+			int hash = prefab.name.GetStableHashCode();
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.IsCity() && village.Zdo != null && VillageRecords.Find(village, (PieceRecord record) => record.Prefab == hash && Vector3.Distance(record.Position, at) <= VillageRecords.MatchReach).Exists((PieceRecord record) => !VillageRecords.StandsAt(record)))
+				{
+					return(village);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Makes a chest the local player has just built back the city's own, marked as the city built it (see Restore) and
+		/// as built by no player, so it's kept from players the city doesn't welcome like its other chests (see
+		/// ViewOnlyChests)
+		/// </summary>
+		/// <param name="village">The city whose chest was missing there (see MissingFrom)</param>
+		/// <param name="prefab">The chest's prefab</param>
+		/// <param name="at">Where it was placed</param>
+		public static void NotePlaced(Village village, GameObject prefab, Vector3 at)
+		{
+			int hash = prefab.name.GetStableHashCode();
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(at, VillageRecords.MatchReach, zdos);
+			ZDO zdo = zdos.Find((ZDO near) => near.GetPrefab() == hash && near.IsOwner() && Vector3.Distance(near.GetPosition(), at) <= VillageRecords.MatchReach);
+			ZNetView view = ((zdo != null) ? ZNetScene.instance.FindInstance(zdo) : null);
+			if (view == null || !Restore(view.gameObject, village))
+			{
+				return;
+			}
+			VillageRecords.MarkBuilt(view.gameObject);
+			zdo.Set(ZDOVars.s_creator, 0L);
+			zdo.Set(ZDOVars.s_creatorIndex, -1);
+			Piece piece = view.GetComponent<Piece>();
+			if (piece != null)
+			{
+				piece.m_creator = 0L;
+				piece.m_creatorPlatformUserIDIndex = -1;
+			}
+			Plugin.Log.LogInfo("You built back the " + prefab.name + " at " + Coords.Of(at, "F1") + " of the city at " + Coords.Of(village.Farm));
 		}
 
 		/// <summary>

@@ -1201,26 +1201,17 @@ namespace VikingVillages
 			Container container = instance.GetComponent<Container>();
 			if (container != null)
 			{
-				zdo.Set(CityChests.BuiltKey, true);
-			}
-			if (item.Stock != null && container != null)
-			{
-				CityStock.Fill(container, item.Stock);
-				zdo.Set(CityStock.RoleKey, item.Stock.Label);
-				if (item.Stock.Role != null)
+				CityChests.Mark(zdo, item.Stock);
+				if (item.Stock != null)
 				{
-					zdo.Set(CityChests.RoleKey, item.Stock.Role);
-				}
-				if (item.Stock.Treasury)
-				{
-					zdo.Set(CityPlayerHouse.TreasuryKey, true);
+					CityStock.Fill(container, item.Stock);
 				}
 			}
 			if (item.Fermenter > 0)
 			{
 				CityBrewing.Start(zdo, item.Fermenter - 1);
 			}
-			if (item.Building >= 0 && CityPlayerHouse.IsDesign(System.IO.Path.GetFileNameWithoutExtension(plan.Buildings[item.Building].Design.File ?? "")))
+			if (CityPlayerHouse.Has(plan, item))
 			{
 				CityPlayerHouse.Mark(instance, zdo);
 			}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -35,6 +36,52 @@ namespace VikingVillages.Tests
 				Assert.Equal(coins, chest.Key.Prefab == "piece_chest_blackmetal");
 				Assert.Equal(coins, chest.Value.Treasury);
 			}
+		}
+
+		/// <summary>
+		/// Checks that each chest a city is built with is found again by its prefab and where it stands, as one built back
+		/// is, a few centimeters off - with its role, the Shop's 2 coin chests as the treasury and the Player House's as
+		/// the house's
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(42)]
+		public void FindsChestsBuiltBack(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			int roles = 0;
+			int treasury = 0;
+			int playerHouse = 0;
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind != CityPlan.ItemKind.Piece || !item.Part.Prefab.StartsWith("piece_chest"))
+				{
+					continue;
+				}
+				Assert.True(CityChests.ItemAt(plan, item.Part.Prefab, item.Position + new Vector3(0.02f, -0.02f, 0.02f), out CityPlan.Item found));
+				Assert.Equal(item.Position, found.Position);
+				Assert.Equal(item.Building, found.Building);
+				Assert.Same(item.Stock, found.Stock);
+				roles += ((found.Stock != null && found.Stock.Role != null) ? 1 : 0);
+				treasury += ((found.Stock != null && found.Stock.Treasury) ? 1 : 0);
+				playerHouse += (CityPlayerHouse.Has(plan, found) ? 1 : 0);
+			}
+			Assert.True(roles > 0);
+			Assert.Equal(CityTreasury.CoinChests.Length, treasury);
+			Assert.True(playerHouse > 0);
+		}
+
+		/// <summary>
+		/// Checks that a chest standing where the city was built with none, or with one of another kind, isn't found
+		/// </summary>
+		[Fact]
+		public void FindsNoChestElsewhere()
+		{
+			CityPlan plan = CityPlanTests.Make(1);
+			CityPlan.Item coins = plan.Items.Find((CityPlan.Item item) => item.Stock != null && item.Stock.Treasury);
+			Assert.False(CityChests.ItemAt(plan, "piece_chest_wood", coins.Position, out CityPlan.Item _));
+			Assert.False(CityChests.ItemAt(plan, coins.Part.Prefab, coins.Position + new Vector3(0.6f, 0f, 0f), out CityPlan.Item _));
 		}
 
 		/// <summary>
