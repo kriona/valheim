@@ -216,9 +216,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves a chore a PC viking found to the village's NPC vikings while one is free (see LeavesToNPC) - letting go
-		/// of what the job claimed. The chores are looting, cooking and cauldron meals, paths, repairs, clearing snow,
-		/// rebuilding and stacking the fire and the village, fueling and adding lights, taking down sitting logs, the
-		/// cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools and
+		/// of what the job claimed. The chores are looting, trading with a wandering trader, cooking and cauldron meals,
+		/// paths, repairs, clearing snow, rebuilding and stacking the fire and the village, fueling and adding lights,
+		/// taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's
+		/// goal, grinding, spinning and fueling the oven, stocking tools, tending the fields, feeding the hens and
 		/// building beehives, and among the rolled jobs, stocking the chests with wood, foraging and slaughtering
 		/// livestock
 		/// </summary>
