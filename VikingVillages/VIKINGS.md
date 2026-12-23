@@ -19,8 +19,8 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Inventory can be opened (I) | Yes, but not a traveler's | Yes | No | No |
 | Trades with you | No | Only a wandering trader (E) and a city's Merchant (E or T) (see [TRADER.md](TRADER.md)) | No | No |
 | Hostile to you | Only after you hurt one, until they've slept on it | Only after you hurt one, until they've slept on it | Only after you hurt one or a Dvergr, and they stay angry | Always |
-| Can be hurt with PvP off | No | No | Yes | Yes |
-| Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes | Yes |
+| Can be hurt with PvP off | No | No | Yes, but a Dvergr envoy's only when angry at you | Yes |
+| Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes, but a Dvergr envoy's only if angry at you or your PvP is on | Yes |
 | Fights | Goes after threats and comes to help those attacked | Never - runs inside a house, only fighting back with their knife when caught | Like the Dvergr | Always |
 | Keeps watch and guard | Yes | No - a raid or the night watch's alarm wakes them, and they stay up inside until the danger has passed | No | No |
 | Health and skills | Health from their food, and skills rolled from their biome's range | Health from their food, and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing - a city's only in their profession's work | A zombie Viking of their biome's health | Rolled from their biome's range, health multiplied by stars |
