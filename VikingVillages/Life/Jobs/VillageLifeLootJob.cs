@@ -101,8 +101,13 @@ namespace VikingVillages
 		private class LootJob : Job
 		{
 			private readonly bool afterFight;
-			private readonly bool takeOutside;
 			private readonly bool cookFirst;
+
+			/// <summary>
+			/// Whether the loot the viking is going for is what an enemy dropped (see FindKillLoot), wanted only while a
+			/// chest has room for it
+			/// </summary>
+			private bool killLoot;
 
 			/// <summary>
 			/// Whether the job puts away the food the viking carries at dusk or at night (see FindCarriedFoodWork)
@@ -191,9 +196,7 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The loot to pick up, or null to put away what it carries</param>
 			/// <param name="fight">True for clearing up after a fight, which goes on through dusk and night</param>
-			/// <param name="outside">True when the loot was picked as something no chest takes to carry out of the
-			/// village, as what an enemy dropped is, so it's still wanted once the viking gets to it, whether or not it may
-			/// leave the village then</param>
+			/// <param name="kill">True when the loot is what an enemy dropped (see FindKillLoot)</param>
 			/// <param name="cook">True to leave raw food it carries for a cooking station with room by day (see
 			/// FindWork), false when no cooking work could be had for it, so the job doesn't end only to be picked
 			/// again</param>
@@ -201,12 +204,12 @@ namespace VikingVillages
 			/// ItemReach for loot tucked away from where it can stand (see ReachFromStand)</param>
 			/// <param name="night">True for putting away the food it carries at dusk or at night (see
 			/// FindCarriedFoodWork)</param>
-			public LootJob(VillageLife owner, ZNetView target, bool fight, bool outside = false, bool cook = true, float lootReach = ItemReach, bool night = false) : base(owner)
+			public LootJob(VillageLife owner, ZNetView target, bool fight, bool kill = false, bool cook = true, float lootReach = ItemReach, bool night = false) : base(owner)
 			{
 				loot = target;
 				lootId = ((target != null) ? target.GetZDO().m_uid : ZDOID.None);
 				afterFight = fight;
-				takeOutside = outside;
+				killLoot = kill;
 				cookFirst = cook;
 				nightFood = night;
 				reach = lootReach;
@@ -339,6 +342,7 @@ namespace VikingVillages
 				}
 				loot = next;
 				lootId = next.GetZDO().m_uid;
+				killLoot = false;
 				reach = ReachFromStand(Utils.DistanceXZ(stand, next.transform.position));
 				setOut = Utils.DistanceXZ(next.transform.position, life.transform.position);
 				life.UpdateOuting(Outing());
@@ -347,8 +351,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to the loot and picks it up, while the chests still have room for it past what the viking carries of it
 			/// and it isn't lying in a fire's flames or FlameStep past them - checked every RoomCheckInterval on the way, and
-			/// the room again once it's there, when it takes only what the chests take of wood or food (see LootAmount) -
-			/// then goes for the next lying near it, as it does when the loot is
+			/// the room again once it's there, when it takes only what the chests take of wood, food or what an enemy dropped
+			/// (see LootAmount) - then goes for the next lying near it, as it does when the loot is
 			/// gone before it got there, grabbed going by or taken by another. It picks it up once it reaches it (see
 			/// Reaches), and when its walk there gets stuck or ends without reaching it within GrabRange of it, it pulls it
 			/// in instead (see Pull)
@@ -377,7 +381,7 @@ namespace VikingVillages
 					}
 					actAt = -1f;
 					NotePicked(loot);
-					life.PickUpLoot(loot, true, life.PutsAnywhere(), graveThing);
+					life.PickUpLoot(loot, true, life.PutsAnywhere(), graveThing, killLoot);
 					Release();
 					loot = null;
 					PickNext();
@@ -397,7 +401,7 @@ namespace VikingVillages
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = WantedItem();
 					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
-					if (item == null || life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave(), life.CarriedLootOf(item), life.PutInCheck(item, life.PutsAnywhere())) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
+					if (item == null || !Wants(item, life.UsableChests()) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
 					{
 						Release();
 						loot = null;
@@ -467,7 +471,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets the item the viking goes for - the loot on the ground, or for a viking's tombstone the first thing in it
-			/// the viking has room for and wants, weighed the way FindLoot weighs it, which is noted as graveThing
+			/// the viking has room for and wants (see Wants), which is noted as graveThing
 			/// </summary>
 			/// <returns>The item, or null for a tombstone holding nothing the viking wants</returns>
 			private ItemDrop.ItemData WantedItem()
@@ -479,10 +483,30 @@ namespace VikingVillages
 					return(loot.GetComponent<ItemDrop>().m_itemData);
 				}
 				List<Container> chests = life.UsableChests();
-				bool mayLeave = (takeOutside || life.MayLeave());
-				bool anywhere = life.PutsAnywhere();
-				graveThing = GraveThings(grave).Find((ItemDrop.ItemData item) => life.CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, life.CarriedLootOf(item), life.PutInCheck(item, anywhere)) || life.NeededToRebuild(item)));
+				graveThing = GraveThings(grave).Find((ItemDrop.ItemData item) => Wants(item, chests));
 				return(graveThing);
+			}
+
+			/// <summary>
+			/// Checks whether the viking still wants the loot it's going for and has room to carry it, weighed the way it was
+			/// picked - what an enemy dropped the way FindKillLoot weighs it, and anything else the way FindLoot does
+			/// </summary>
+			/// <param name="item">The loot, or a thing in the tombstone</param>
+			/// <param name="chests">The village's chests the viking may use</param>
+			/// <returns>True when it does</returns>
+			private bool Wants(ItemDrop.ItemData item, List<Container> chests)
+			{
+				if (life.CarryRoom(item, CarryLoot) <= 0)
+				{
+					return(false);
+				}
+				int carried = life.CarriedLootOf(item);
+				System.Predicate<Container> mayPutIn = life.PutInCheck(item, life.PutsAnywhere());
+				if (killLoot)
+				{
+					return(WantsKillLoot(item, chests, carried, mayPutIn));
+				}
+				return(WantsLoot(item, chests, life.MayLeave(), carried, mayPutIn) || life.NeededToRebuild(item));
 			}
 
 			/// <summary>
@@ -517,7 +541,7 @@ namespace VikingVillages
 					return(false);
 				}
 				NotePicked(loot);
-				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere(), graveThing))
+				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere(), graveThing, killLoot))
 				{
 					life.TakeUpGear();
 				}

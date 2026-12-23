@@ -58,6 +58,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking takes only as much of a kill's loot as the chests have room for past what it carries of
+		/// it, whatever kind of thing it is
+		/// </summary>
+		/// <param name="kind">What kind of thing the loot is, as a VillageLife.StoreKind</param>
+		/// <param name="chestRoom">How many the chests take</param>
+		/// <param name="carried">How many the viking carries</param>
+		/// <param name="expected">How many it takes of a pile of 50</param>
+		[Theory]
+		[InlineData((int)VillageLife.StoreKind.Other, 0, 0, 0)]
+		[InlineData((int)VillageLife.StoreKind.Other, 5, 0, 5)]
+		[InlineData((int)VillageLife.StoreKind.Other, 30, 20, 10)]
+		[InlineData((int)VillageLife.StoreKind.Other, 30, 30, 0)]
+		[InlineData((int)VillageLife.StoreKind.Other, 100, 0, 50)]
+		[InlineData((int)VillageLife.StoreKind.Food, 5, 0, 5)]
+		public void TakesOnlyKillLootTheChestsHaveRoomFor(int kind, int chestRoom, int carried, int expected)
+		{
+			Assert.Equal(expected, VillageLife.LootTake((VillageLife.StoreKind)kind, 50, chestRoom, carried, true));
+		}
+
+		/// <summary>
 		/// Checks that loot leaves a chest's last free slots for wood and food until it holds some of each
 		/// </summary>
 		[Fact]

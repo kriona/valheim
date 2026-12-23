@@ -759,6 +759,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the chests have room for more of an item than the viking carries of it, whatever kind of thing
+		/// it is - the loot from a kill it wants (see FindKillLoot)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
+		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
+		/// them</param>
+		/// <returns>True when they have</returns>
+		private static bool WantsKillLoot(ItemDrop.ItemData item, List<Container> chests, int carried, System.Predicate<Container> mayPutIn = null)
+		{
+			return(LootRoom(item, chests, carried + 1, mayPutIn) > carried);
+		}
+
+		/// <summary>
 		/// Works out how many of an item the village's chests the viking may put it in take in all (see ChestRoom),
 		/// stopping once they take as many as are asked about
 		/// </summary>
@@ -792,16 +807,17 @@ namespace VikingVillages
 		/// Works out how many of a pile of loot a viking takes to put away - of wood or food, which it puts down where it
 		/// stands when no chest takes it, only what the chests have room for past what it already carries of it, so the
 		/// rest is left lying for when they have room, and of anything else the whole pile, since what no chest takes it
-		/// carries out of the village
+		/// carries out of the village - but from a kill only what the chests have room for, whatever it is
 		/// </summary>
 		/// <param name="kind">What kind of thing the loot is</param>
 		/// <param name="stack">How many lie in the pile</param>
 		/// <param name="chestRoom">How many of it the chests take</param>
 		/// <param name="carried">How many of it the viking carries as loot</param>
+		/// <param name="fromKill">True for loot from a kill (see WantsKillLoot)</param>
 		/// <returns>How many it takes, from none to the whole pile</returns>
-		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried)
+		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried, bool fromKill = false)
 		{
-			if (kind == StoreKind.Other)
+			if (kind == StoreKind.Other && !fromKill)
 			{
 				return(stack);
 			}
@@ -816,16 +832,17 @@ namespace VikingVillages
 		/// <param name="item">The loot</param>
 		/// <param name="stack">How many lie in the pile</param>
 		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <param name="fromKill">True for loot from a kill (see WantsKillLoot)</param>
 		/// <returns>How many it takes</returns>
-		private int LootAmount(ItemDrop.ItemData item, int stack, bool anywhere)
+		private int LootAmount(ItemDrop.ItemData item, int stack, bool anywhere, bool fromKill = false)
 		{
 			StoreKind kind = KindOf(item);
-			if (kind == StoreKind.Other || NeededToRebuild(item))
+			if ((kind == StoreKind.Other && !fromKill) || NeededToRebuild(item))
 			{
 				return(stack);
 			}
 			int carried = CarriedLootOf(item);
-			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried, PutInCheck(item, anywhere)), carried));
+			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried, PutInCheck(item, anywhere)), carried, fromKill));
 		}
 
 		/// <summary>

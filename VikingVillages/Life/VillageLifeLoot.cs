@@ -72,7 +72,7 @@ namespace VikingVillages
 				{
 					chests = UsableChests();
 				}
-				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true, CarriedLootOf(drop.m_itemData)))
+				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsKillLoot(drop.m_itemData, chests, CarriedLootOf(drop.m_itemData)))
 				{
 					continue;
 				}
@@ -85,7 +85,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (PullItem(drop, middle, dt) && PickUpDrop(view, "Looted from kills", true, true))
+				if (PullItem(drop, middle, dt) && PickUpDrop(view, "Looted from kills", true, true, null, true))
 				{
 					TakeUpGear();
 				}
@@ -104,7 +104,7 @@ namespace VikingVillages
 				}
 				foreach (ItemDrop.ItemData item in GraveThings(grave))
 				{
-					if (CarryRoom(item, CarryLoot) > 0 && WantsLoot(item, chests, true, CarriedLootOf(item)) && PickUpDrop(view, "Looted from kills", true, true, item))
+					if (CarryRoom(item, CarryLoot) > 0 && WantsKillLoot(item, chests, CarriedLootOf(item)) && PickUpDrop(view, "Looted from kills", true, true, item, true))
 					{
 						TakeUpGear();
 					}
@@ -291,9 +291,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds what an enemy the viking fought dropped - the nearest loot within KillLootRadius of where it died, however
-		/// far from the village, once there's no danger there, and not lying in a fire's flames or FlameStep past them,
-		/// lit or not, or down in a city's moat - to pick up and put away with the loot near it
+		/// Finds what an enemy the viking fought dropped - the nearest loot within KillLootRadius of where it died that a
+		/// chest has room for (see WantsKillLoot), however far from the village, once there's no danger there, and not lying
+		/// in a fire's flames or FlameStep past them, lit or not, or down in a city's moat - to pick up and put away with
+		/// the loot near it
 		/// </summary>
 		/// <returns>The job, or null when there's none, or danger near</returns>
 		private Job FindKillLoot()
@@ -318,7 +319,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (CarryRoom(lying.Item, CarryLoot) <= 0 || !WantsLoot(lying.Item, chests, true, CarriedLootOf(lying.Item)))
+				if (CarryRoom(lying.Item, CarryLoot) <= 0 || !WantsKillLoot(lying.Item, chests, CarriedLootOf(lying.Item)))
 				{
 					continue;
 				}
@@ -561,8 +562,9 @@ namespace VikingVillages
 		/// counts (see MayPutIn)</param>
 		/// <param name="graveThing">For a viking's tombstone, the thing in it the viking picked, or null for the first it
 		/// has room to carry</param>
+		/// <param name="fromKill">True for loot from a kill (see WantsKillLoot)</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpLoot(ZNetView view, bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null)
+		private bool PickUpLoot(ZNetView view, bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null, bool fromKill = false)
 		{
 			if (view == null || !IsLoot(view) || !OwnItem(view))
 			{
@@ -575,7 +577,7 @@ namespace VikingVillages
 			}
 			int stack = item.m_stack;
 			Vector3 lay = view.transform.position;
-			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
+			int amount = (forChests ? LootAmount(item, stack, anywhere, fromKill) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
@@ -1071,8 +1073,10 @@ namespace VikingVillages
 		/// counts (see MayPutIn)</param>
 		/// <param name="graveThing">For a viking's tombstone, the thing in it the viking picked, or null for the first it
 		/// has room to carry</param>
+		/// <param name="fromKill">True to take no more than the chests have room for, whatever the item is (see
+		/// WantsKillLoot)</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null)
+		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null, bool fromKill = false)
 		{
 			if (view == null || !IsKillDrop(view) || !OwnItem(view))
 			{
@@ -1084,7 +1088,7 @@ namespace VikingVillages
 				return(false);
 			}
 			int stack = item.m_stack;
-			int amount = (forChests ? LootAmount(item, stack, anywhere) : stack);
+			int amount = (forChests ? LootAmount(item, stack, anywhere, fromKill) : stack);
 			int taken = ((amount > 0) ? Carry(item, amount, CarryLoot) : 0);
 			if (taken <= 0)
 			{
