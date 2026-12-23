@@ -793,7 +793,7 @@ And on the road:
 Coming home:
 
 - One who used a power out there still can't use another until 20 minutes after they last used one, so one who used Moder's on the way home has the rest of their cooldown left
-- Everyone on the quest learns the powers they were under, the same as one given a power in the world
+- The PC Vikings on the quest learn the powers they were under, the same as one given a power in the world
 - One still under Moder's as they come home has it for the time it has left
 
 ## How Hurt They Come Home
