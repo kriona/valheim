@@ -138,7 +138,7 @@ namespace VikingVillages
 	/// What a quest takes besides the tool for the item it's going for - the easiest biome a village going on it can be,
 	/// by VikingGear's order, whether it goes underground and takes a torch or a Dverger circlet, the stations the
 	/// village has to have, the coins it takes, counting the treasure the village could sell, how many vikings go on it
-	/// and how many can go with more tools, and the beehives the village has to have fewer of
+	/// and the most that can, and the beehives the village has to have fewer of
 	/// </summary>
 	internal class QuestRule
 	{
@@ -164,6 +164,11 @@ namespace VikingVillages
 		/// </summary>
 		public int PlainsMaxVikings;
 		public bool ExtrasJoin;
+
+		/// <summary>
+		/// Whether the extra vikings go whenever at least half the village stays home (see ResourceBook.HalfHomeQuests)
+		/// </summary>
+		public bool HalfStayHome;
 
 		/// <summary>
 		/// What the quest uses up where it goes, by prefab name, or "" for nothing, and how many - like the deer trophies
@@ -294,6 +299,12 @@ namespace VikingVillages
 		/// has to buy goes on, the first of them it can
 		/// </summary>
 		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidInfestedMines, QuestKind.RaidPutridHoles, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntTrolls, QuestKind.HuntGoblins };
+
+		/// <summary>
+		/// The fighting quests more vikings than they need go on while at least half the village stays home, for a safer
+		/// fight and, but for the bosses and the rarest monsters, more to bring home (see QuestRules.GroupSize)
+		/// </summary>
+		public static readonly QuestKind[] HalfHomeQuests = { QuestKind.HuntGoblins, QuestKind.HuntGolems, QuestKind.HuntSeekers, QuestKind.RaidPutridHoles, QuestKind.HuntJotnar, QuestKind.RaidInfestedMines, QuestKind.RaidMorkhalla, QuestKind.HuntViles, QuestKind.HuntGjall, QuestKind.HuntElaking, QuestKind.HuntBarka, QuestKind.RaidDeepNorthRuins, QuestKind.GatherTar, QuestKind.KillBonemass, QuestKind.KillModer, QuestKind.KillYagluth, QuestKind.KillQueen, QuestKind.KillFader };
 
 		/// <summary>
 		/// Gets what a quest to Haldor buys - an item's prefab name or the key of the pockets (see WiderPockets)
@@ -599,6 +610,10 @@ namespace VikingVillages
 			QuestRule fader = Rule(QuestKind.KillFader, AshLands, 4, 4, 5, false, new string[0]);
 			fader.Offering = "Bell";
 			fader.OfferingCount = 3;
+			foreach (QuestKind kind in HalfHomeQuests)
+			{
+				Quests[kind].HalfStayHome = true;
+			}
 			Brings("CryptKey", QuestKind.KillElder, BlackForest);
 			Brings("Wishbone", QuestKind.KillBonemass, Swamp);
 			Brings("DragonTear", QuestKind.KillModer, Mountain);
@@ -759,7 +774,7 @@ namespace VikingVillages
 		/// <param name="biome">The easiest biome a village going on it can be</param>
 		/// <param name="vikings">How many vikings go</param>
 		/// <param name="plainsVikings">How many go from the Plains on</param>
-		/// <param name="max">How many can go with more tools</param>
+		/// <param name="max">The most that can go, with more tools or when the village can spare them</param>
 		/// <param name="light">Whether it goes underground and takes a torch or circlet</param>
 		/// <param name="stations">The stations the village has to have</param>
 		/// <returns>The rule</returns>

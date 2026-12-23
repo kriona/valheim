@@ -2546,7 +2546,7 @@ namespace VikingVillages
 				int spare = Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome);
 				needed = Mathf.Min(needed, CityQuests.ForageParty(questBiome, rule.VikingsFor(biome), spare, CityQuests.CloudberriesWait((item ?? ""), wanted, gone)));
 			}
-			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, village.IsCity(), needed);
+			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, village.IsCity(), needed, taken.Count);
 			if (size <= 0)
 			{
 				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";

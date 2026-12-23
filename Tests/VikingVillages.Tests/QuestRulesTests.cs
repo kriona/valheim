@@ -210,6 +210,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a fighting quest's extra vikings go only while at least half the village stays home, those out on
+		/// other quests counted as gone, and never more than the quest's most, in a city too - while the vikings it needs
+		/// go as long as two stay home
+		/// </summary>
+		/// <param name="kind">The quest, as its number</param>
+		/// <param name="available">How many are fit to go</param>
+		/// <param name="village">How many the village has, but for those away</param>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="away">How many are out on other quests</param>
+		/// <param name="expected">How many go</param>
+		[Theory]
+		[InlineData((int)QuestKind.HuntGolems, 10, 5, false, 0, 3)]
+		[InlineData((int)QuestKind.HuntGolems, 10, 7, false, 0, 3)]
+		[InlineData((int)QuestKind.HuntGolems, 10, 8, false, 0, 4)]
+		[InlineData((int)QuestKind.HuntGolems, 3, 8, false, 0, 3)]
+		[InlineData((int)QuestKind.HuntGolems, 10, 4, false, 0, 0)]
+		[InlineData((int)QuestKind.HuntGolems, 12, 60, true, 0, 4)]
+		[InlineData((int)QuestKind.HuntGolems, 10, 10, true, 3, 3)]
+		[InlineData((int)QuestKind.HuntGoblins, 10, 8, false, 0, 4)]
+		[InlineData((int)QuestKind.HuntGoblins, 10, 10, false, 0, 5)]
+		[InlineData((int)QuestKind.KillYagluth, 10, 9, false, 0, 4)]
+		[InlineData((int)QuestKind.KillYagluth, 10, 10, false, 0, 5)]
+		public void ExtraFightersLeaveHalfTheVillageHome(int kind, int available, int village, bool city, int away, int expected)
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Equal(expected, QuestRules.GroupSize(book.RuleOf((QuestKind)kind), ResourceBook.Plains, 0, available, village, city, int.MaxValue, away));
+		}
+
+		/// <summary>
+		/// Checks that every quest whose rule lets more vikings go than it needs has a way for them to - with more tools,
+		/// as hunters who join, or while half the village stays home
+		/// </summary>
+		[Fact]
+		public void EveryQuestTakingExtrasCanReachItsMost()
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			List<QuestKind> tooled = new List<QuestKind> { QuestKind.ChopTrees, QuestKind.MineStone, QuestKind.MineCopper, QuestKind.MineTin, QuestKind.MineSilver, QuestKind.MineSoftTissue, QuestKind.RaidCrypts };
+			foreach (QuestRule rule in book.Quests.Values)
+			{
+				bool extras = (rule.MostFor(ResourceBook.DeepNorth) > rule.VikingsFor(ResourceBook.DeepNorth));
+				Assert.Equal(extras, rule.ExtrasJoin || rule.HalfStayHome || tooled.Contains(rule.Kind));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the time until night is the world's own - 21 minutes from 6:00 to 18:00 on a 30 minute day, and
 		/// the clock's hours before 6:00 passing faster than those by day
 		/// </summary>

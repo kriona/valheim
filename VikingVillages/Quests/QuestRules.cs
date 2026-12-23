@@ -510,26 +510,30 @@ namespace VikingVillages
 		/// than it has of the professions that go on it, more for one that takes a tool while the village has more of them,
 		/// or for one whose extras join whenever they can be spared, up to the quest's most, or with no most at all for a
 		/// city's quest that takes extra vikings, since only those of the professions it goes with are fit to go (see
-		/// CityQuests.Goes) - as long as MinHome stay home
+		/// CityQuests.Goes) - as long as MinHome stay home. The extras of a quest with HalfStayHome set go while at least
+		/// half the village stays home, up to the quest's most in a city too
 		/// </summary>
 		/// <param name="rule">The quest's rule</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <param name="tools">How many good enough tools the village has for a quest that takes one, or 0</param>
 		/// <param name="available">How many of the village's vikings are fit to go</param>
-		/// <param name="village">How many vikings the village has, all told</param>
+		/// <param name="village">How many vikings the village has, but for those out on other quests</param>
 		/// <param name="everyExtra">Whether every viking fit to go can go along on a quest that takes extra vikings</param>
 		/// <param name="staffed">The most it needs, for a city with fewer of the professions that go on it than the
 		/// quest's own number (see CityQuests.Staffed), or for its forages (see CityQuests.ForageParty)</param>
+		/// <param name="away">How many of the village's vikings are out on other quests</param>
 		/// <returns>How many go, or 0 when the village can't spare enough</returns>
-		public static int GroupSize(QuestRule rule, int biome, int tools, int available, int village, bool everyExtra = false, int staffed = int.MaxValue)
+		public static int GroupSize(QuestRule rule, int biome, int tools, int available, int village, bool everyExtra = false, int staffed = int.MaxValue, int away = 0)
 		{
 			int wanted = System.Math.Max(1, System.Math.Min(rule.VikingsFor(biome), staffed));
 			int most = rule.MostFor(biome);
-			if (everyExtra && most > wanted)
+			if (everyExtra && most > wanted && !rule.HalfStayHome)
 			{
 				most = System.Math.Max(most, available);
 			}
-			int size = (rule.ExtrasJoin ? most : System.Math.Min(most, System.Math.Max(wanted, tools)));
+			// Half of an odd number of vikings is rounded up, so never fewer than half stay home
+			int spared = (rule.HalfStayHome ? village - (village + away + 1) / 2 : tools);
+			int size = (rule.ExtrasJoin ? most : System.Math.Min(most, System.Math.Max(wanted, spared)));
 			size = System.Math.Min(size, System.Math.Min(available, village - MinHome));
 			return((size >= wanted) ? size : 0);
 		}
