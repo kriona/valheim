@@ -184,10 +184,13 @@ A hunt for food takes the biome's prey with meat at random, each kind as often a
   - Needles - 2
   - Lox trophy - 0.3
   - Deathsquito trophy - 0.1
-- Mistlands village - the Mistlands hunt: 10 hares
-  - Scale hide - 20
-  - Hare meat - 10
-  - Hare trophy - 0.5
+- Mistlands village - about 6 seekers and 4 hares
+  - Bug meat - 9
+  - Carapace - 9
+  - Scale hide - 8
+  - Hare meat - 4
+  - Seeker trophy - 0.3
+  - Hare trophy - 0.2
 - Ashlands village - about 5.9 asksvin and 4.1 voltures
   - Asksvin tails - 14.7
   - Asksvin hide - 14.7
@@ -258,7 +261,10 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
   - Leech trophy - 1
 - Wolf fangs, from the Mountains on - the Mountains hunt, as for food above
 - Lox trophies, from the Plains on - the Plains hunt, as for food above
-- Scale hide, from the Mistlands on - the Mistlands hunt, as for food above, whose prey is all hares already
+- Scale hide, from the Mistlands on - 10 hares in the Mistlands
+  - Scale hide - 20
+  - Hare meat - 10
+  - Hare trophy - 0.5
 - Moose trophies, from the Deep North on - 5 moose in the Deep North
   - Moose meat - 25
   - Moose hide - 12.5
