@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The arrows a city's Smith crafts for the barracks (see CITIES.md's Smith) - any its barracks' arrow chests keep,
-	/// the good arrows and the practice arrows
+	/// the good arrows and the practice arrows - and which chest its vikings fetch arrows from
 	/// </summary>
 	internal static class CityArrows
 	{
@@ -131,6 +132,89 @@ namespace VikingVillages
 		internal static bool WantsBatch(int room, int waiting, int batch)
 		{
 			return(room != int.MaxValue && room - waiting >= batch);
+		}
+
+		/// <summary>
+		/// How near the way to a chest an enemy inside the walls has to be to cut it off, in meters
+		/// </summary>
+		internal const float CutReach = 10f;
+
+		/// <summary>
+		/// A chest holding arrows a city's viking could fetch (see PickChest)
+		/// </summary>
+		internal struct Source
+		{
+			/// <summary>
+			/// The chest's role's name, or "" for none
+			/// </summary>
+			public string Role;
+
+			/// <summary>
+			/// How far off it is, in meters
+			/// </summary>
+			public float Distance;
+
+			/// <summary>
+			/// Whether an enemy inside the walls cuts off the way to it (see WayCut)
+			/// </summary>
+			public bool Cut;
+		}
+
+		/// <summary>
+		/// Picks the chest a city's viking fetches arrows from - the barracks' good arrows, then its practice arrows, then
+		/// the nearest other chest, leaving those an enemy cuts off for last, the nearest of them first
+		/// </summary>
+		/// <param name="sources">The chests holding arrows it needs</param>
+		/// <returns>The chest's index in the list, or -1 when the list is empty</returns>
+		internal static int PickChest(List<Source> sources)
+		{
+			int best = -1;
+			int bestRank = int.MaxValue;
+			for (int i = 0; i < sources.Count; i++)
+			{
+				int inBarracks = System.Array.IndexOf(Chests, sources[i].Role);
+				int rank = (sources[i].Cut ? Chests.Length + 1 : ((inBarracks >= 0) ? inBarracks : Chests.Length));
+				if (rank < bestRank || (rank == bestRank && sources[i].Distance < sources[best].Distance))
+				{
+					best = i;
+					bestRank = rank;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy cuts off the way to a chest - one stands within CutReach of the line to it
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="to">Where the chest stands</param>
+		/// <param name="enemies">Where the enemies inside the walls stand</param>
+		/// <returns>True when one does</returns>
+		internal static bool WayCut(Vector2 from, Vector2 to, List<Vector2> enemies)
+		{
+			return(enemies.Exists((Vector2 enemy) => VillageStakeWall.DistanceToSegment(enemy, from, to) <= CutReach));
+		}
+
+		/// <summary>
+		/// Checks whether a chest still has arrows worth fetching once those already on their way to it have taken theirs,
+		/// the best first
+		/// </summary>
+		/// <param name="arrows">The chest's arrows the viking would take, sorted in place, best first</param>
+		/// <param name="spokenFor">How many the others on their way take</param>
+		/// <param name="betterThan">The damage an arrow has to beat to be worth fetching</param>
+		/// <returns>True when it has</returns>
+		internal static bool LeavesArrows(List<VillageLife.ArrowStack> arrows, int spokenFor, float betterThan)
+		{
+			arrows.Sort((VillageLife.ArrowStack a, VillageLife.ArrowStack b) => b.Damage.CompareTo(a.Damage));
+			foreach (VillageLife.ArrowStack stack in arrows)
+			{
+				if (stack.Stack > spokenFor)
+				{
+					return(stack.Damage > betterThan);
+				}
+				spokenFor -= stack.Stack;
+			}
+			return(false);
 		}
 	}
 }

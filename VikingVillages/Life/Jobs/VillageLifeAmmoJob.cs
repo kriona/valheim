@@ -16,6 +16,8 @@ namespace VikingVillages
 		{
 			private readonly Container chest;
 			private readonly bool silver;
+			private readonly string ammoType;
+			private readonly int taking;
 			private float actAt = -1f;
 
 			/// <summary>
@@ -28,11 +30,25 @@ namespace VikingVillages
 			{
 				chest = store;
 				silver = silverArrows;
+				ammoType = owner.BowAmmo();
+				taking = owner.ArrowsToTake(store, silverArrows);
 			}
 
 			/// <summary>
-			/// Walks to the chest and fills its quiver from it - leaving a chest it can't get to, or that has nothing for
-			/// it after all, alone for a while
+			/// Works out how many of a chest's arrows the job is on its way to take
+			/// </summary>
+			/// <param name="store">The chest</param>
+			/// <param name="type">The arrows' ammo type</param>
+			/// <param name="silverArrows">True for silver arrows, false for the rest</param>
+			/// <returns>How many, or 0 when it's after others</returns>
+			public int TakingFrom(Container store, string type, bool silverArrows)
+			{
+				return((chest == store && ammoType == type && silver == silverArrows) ? taking : 0);
+			}
+
+			/// <summary>
+			/// Walks to the chest, running there through a raid, and fills its quiver from it - leaving a chest it can't
+			/// get to, or that has nothing for it after all, alone for a while
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done, or it can't get to the chest</returns>
@@ -44,7 +60,7 @@ namespace VikingVillages
 				}
 				if (!life.AtChest(chest))
 				{
-					life.GoToChest(dt, chest);
+					life.GoToChest(dt, chest, life.RaidReady());
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;

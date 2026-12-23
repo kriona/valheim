@@ -261,9 +261,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of the village's chests with arrows for an archer - any of its bow's ammo type while it's
-		/// missing at least a batch from its quiver, or ones better than its best otherwise. Wooden arrows are left for
-		/// training (see TrainJob) to an archer with better arrows
+		/// Finds the chest an archer fills its quiver from (see ArrowChest) - with any arrows of its bow's ammo type while
+		/// it's missing at least a batch from its quiver, or ones better than its best otherwise. Wooden arrows are left
+		/// for training (see TrainJob) to an archer with better arrows
 		/// </summary>
 		/// <returns>The chest, or null when there's none, or the viking isn't an archer</returns>
 		private Container FindArrowChest()
@@ -277,7 +277,136 @@ namespace VikingVillages
 			int count = OwnArrows(ammoType, out float best);
 			bool missing = (count <= QuiverFull - batch);
 			bool wooden = PrefersTrainingArrows();
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsAmmoOf(item, ammoType) && (wooden || !IsStoredTrainingArrow(item)) && (missing || AmmoDamage(item) > best)))));
+			return(ArrowChest(ammoType, false, (ItemDrop.ItemData item) => IsAmmoOf(item, ammoType) && (wooden || !IsStoredTrainingArrow(item)), (missing ? float.MinValue : best)));
+		}
+
+		/// <summary>
+		/// Finds the chest the viking fetches arrows from - the nearest in a village, and in a city the barracks' first
+		/// (see NearestArrowChest), leaving out one whose arrows others are already on their way to take
+		/// </summary>
+		/// <param name="ammoType">The arrows' ammo type</param>
+		/// <param name="silver">True for silver arrows, false for its quiver's</param>
+		/// <param name="takes">Which arrows it takes</param>
+		/// <param name="betterThan">The damage an arrow has to beat to be worth fetching</param>
+		/// <returns>The chest, or null when there's none</returns>
+		private Container ArrowChest(string ammoType, bool silver, System.Predicate<ItemDrop.ItemData> takes, float betterThan)
+		{
+			List<Container> stocked = UsableChests().FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => takes(item) && AmmoDamage(item) > betterThan));
+			if (village != null && village.IsCity())
+			{
+				stocked.RemoveAll((Container chest) => !CityArrows.LeavesArrows(StacksIn(chest, takes), ArrowsSpokenFor(chest, ammoType, silver), betterThan));
+			}
+			return(NearestArrowChest(stocked));
+		}
+
+		/// <summary>
+		/// Picks the chest to fetch arrows from among those holding some - the nearest in a village, and in a city the
+		/// barracks' first (see CityArrows.PickChest), but through a raid not one an enemy inside the walls cuts the
+		/// viking off from while there's another
+		/// </summary>
+		/// <param name="stocked">The chests</param>
+		/// <returns>The chest, or null when there are none</returns>
+		private Container NearestArrowChest(List<Container> stocked)
+		{
+			if (stocked.Count < 2 || village == null || !village.IsCity())
+			{
+				return(Nearest(stocked));
+			}
+			CityPlan plan = (VillageRaids.On(village) ? CityBuilder.PlanOf(village.Zdo) : null);
+			List<Vector2> enemies = ((plan != null) ? EnemiesInsideWalls(plan, village.Zdo.GetPosition()) : new List<Vector2>());
+			Vector2 here = new Vector2(transform.position.x, transform.position.z);
+			List<CityArrows.Source> sources = new List<CityArrows.Source>();
+			foreach (Container chest in stocked)
+			{
+				Vector3 at = chest.transform.position;
+				sources.Add(new CityArrows.Source { Role = CityChests.RoleNameOf(chest), Distance = Vector3.Distance(at, transform.position), Cut = CityArrows.WayCut(here, new Vector2(at.x, at.z), enemies) });
+			}
+			return(stocked[CityArrows.PickChest(sources)]);
+		}
+
+		/// <summary>
+		/// Lists the arrows in a chest the viking takes
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="takes">Which arrows it takes</param>
+		/// <returns>The arrows</returns>
+		private static List<ArrowStack> StacksIn(Container chest, System.Predicate<ItemDrop.ItemData> takes)
+		{
+			List<ArrowStack> stacks = new List<ArrowStack>();
+			foreach (ItemDrop.ItemData item in chest.GetInventory().m_inventory)
+			{
+				if (takes(item))
+				{
+					stacks.Add(new ArrowStack(item, AmmoDamage(item), false, item.m_stack));
+				}
+			}
+			return(stacks);
+		}
+
+		/// <summary>
+		/// Counts the arrows in a chest the other vikings this client runs are on their way to take (see AmmoJob)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="ammoType">The arrows' ammo type</param>
+		/// <param name="silver">True for silver arrows, false for the rest</param>
+		/// <returns>How many</returns>
+		private int ArrowsSpokenFor(Container chest, string ammoType, bool silver)
+		{
+			int count = 0;
+			foreach (VillageLife other in All)
+			{
+				if (other != this && other.job is AmmoJob fetch)
+				{
+					count += fetch.TakingFrom(chest, ammoType, silver);
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Works out how many arrows the viking would take from a chest to fill its quiver (see TakeArrows), or to restock
+		/// its silver arrows (see TakeSilverArrows)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="silver">True for its silver arrows, false for its quiver</param>
+		/// <returns>How many</returns>
+		private int ArrowsToTake(Container chest, bool silver)
+		{
+			string ammoType = BowAmmo();
+			if (ammoType == null)
+			{
+				return(0);
+			}
+			if (silver)
+			{
+				return(Mathf.Max(0, VikingSilver.ArrowStack - OwnSilverArrows(ammoType)));
+			}
+			int count = 0;
+			foreach (ArrowStack arrows in QuiverChoice(chest, ammoType))
+			{
+				count += (arrows.Own ? 0 : arrows.Keep);
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Works out which of an archer's own arrows and a chest's go in its quiver, up to QuiverFull (see FillQuiver) -
+		/// leaving out the chest's wooden arrows when it has better
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="ammoType">The ammo its bow takes</param>
+		/// <returns>The arrows, best first, each with how many it keeps</returns>
+		private List<ArrowStack> QuiverChoice(Container chest, string ammoType)
+		{
+			List<ArrowStack> pool = new List<ArrowStack>();
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().m_inventory.FindAll((ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType)))
+			{
+				pool.Add(new ArrowStack(item, AmmoDamage(item), true, item.m_stack));
+			}
+			bool wooden = PrefersTrainingArrows();
+			pool.AddRange(StacksIn(chest, (ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType) && (wooden || !IsStoredTrainingArrow(stored))));
+			FillQuiver(pool, QuiverFull);
+			return(pool);
 		}
 
 		/// <summary>
@@ -296,19 +425,8 @@ namespace VikingVillages
 			}
 			Inventory own = humanoid.GetInventory();
 			Inventory store = chest.GetInventory();
-			List<ArrowStack> pool = new List<ArrowStack>();
-			foreach (ItemDrop.ItemData item in own.m_inventory.FindAll((ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType)))
-			{
-				pool.Add(new ArrowStack(item, AmmoDamage(item), true, item.m_stack));
-			}
-			bool wooden = PrefersTrainingArrows();
-			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType) && (wooden || !IsStoredTrainingArrow(stored))))
-			{
-				pool.Add(new ArrowStack(item, AmmoDamage(item), false, item.m_stack));
-			}
-			FillQuiver(pool, QuiverFull);
 			bool changed = false;
-			foreach (ArrowStack arrows in pool)
+			foreach (ArrowStack arrows in QuiverChoice(chest, ammoType))
 			{
 				ItemDrop.ItemData item = arrows.Item;
 				int keep = arrows.Keep;

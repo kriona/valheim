@@ -108,7 +108,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds silver arrows for an archer to restock, every SilverArrowCheckInterval seconds, once it has fewer than
-		/// SilverArrowsLow of the ones it wants (see WantedSilverArrows) - from a chest holding some, or else crafted
+		/// SilverArrowsLow of the ones it wants (see WantedSilverArrows) - from a chest (see ArrowChest), or else crafted
 		/// when the village has what they take and there's wood it can get
 		/// </summary>
 		/// <returns>The job, or null when it wants none, has enough or can't get any</returns>
@@ -124,7 +124,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Container chest = Nearest(UsableChests().FindAll((Container store) => !Avoided(store.m_nview.GetZDO().m_uid) && store.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsSilverArrowsOf(item, ammoType))));
+			Container chest = ArrowChest(ammoType, true, (ItemDrop.ItemData item) => IsSilverArrowsOf(item, ammoType), float.MinValue);
 			if (chest != null)
 			{
 				return(new AmmoJob(this, chest, true));

@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which barracks chest keeps the arrows a city's Smith crafts, and when they take them there (see CityArrows)
+	/// Tests which barracks chest keeps the arrows a city's Smith crafts, when they take them there, and which chest its
+	/// vikings fetch arrows from (see CityArrows)
 	/// </summary>
 	public class CityArrowsTests
 	{
@@ -71,6 +73,81 @@ namespace VikingVillages.Tests
 			Assert.True(CityArrows.WantsBatch(100, 80, 20));
 			Assert.False(CityArrows.WantsBatch(100, 81, 20));
 			Assert.False(CityArrows.WantsBatch(int.MaxValue, 0, 20));
+		}
+
+		/// <summary>
+		/// Makes a chest holding arrows to fetch
+		/// </summary>
+		/// <param name="role">The chest's role's name, or "" for none</param>
+		/// <param name="distance">How far off it is</param>
+		/// <param name="cut">Whether an enemy cuts off the way to it</param>
+		/// <returns>The chest</returns>
+		private static CityArrows.Source Chest(string role, float distance, bool cut = false)
+		{
+			return(new CityArrows.Source { Role = role, Distance = distance, Cut = cut });
+		}
+
+		/// <summary>
+		/// Checks that arrows come from the barracks however near another chest is, its good arrows before its practice
+		/// arrows, then from the nearest other chest
+		/// </summary>
+		[Fact]
+		public void FetchesFromTheBarracksFirst()
+		{
+			string good = CityDesigns.BarracksName + ":1";
+			string practice = CityDesigns.BarracksName + ":2";
+			Assert.Equal(2, CityArrows.PickChest(new List<CityArrows.Source> { Chest("", 2f), Chest(practice, 80f), Chest(good, 90f) }));
+			Assert.Equal(1, CityArrows.PickChest(new List<CityArrows.Source> { Chest("", 2f), Chest(practice, 80f) }));
+			Assert.Equal(1, CityArrows.PickChest(new List<CityArrows.Source> { Chest("", 20f), Chest(CityDesigns.BarracksName + ":3", 10f) }));
+			Assert.Equal(-1, CityArrows.PickChest(new List<CityArrows.Source>()));
+		}
+
+		/// <summary>
+		/// Checks that a barracks an enemy cuts off is passed over for another chest, but used when every way is cut off
+		/// and it's the nearest
+		/// </summary>
+		[Fact]
+		public void PassesOverChestsCutOff()
+		{
+			string good = CityDesigns.BarracksName + ":1";
+			Assert.Equal(1, CityArrows.PickChest(new List<CityArrows.Source> { Chest(good, 30f, true), Chest("", 60f) }));
+			Assert.Equal(0, CityArrows.PickChest(new List<CityArrows.Source> { Chest(good, 30f, true), Chest("", 60f, true) }));
+			Assert.Equal(0, CityArrows.PickChest(new List<CityArrows.Source> { Chest(good, 30f, true) }));
+		}
+
+		/// <summary>
+		/// Checks that only an enemy near the way to a chest cuts it off, not one behind the viking or past the chest
+		/// </summary>
+		[Fact]
+		public void CutsOffOnlyTheWay()
+		{
+			Vector2 chest = new Vector2(100f, 0f);
+			Assert.True(CityArrows.WayCut(Vector2.zero, chest, new List<Vector2> { new Vector2(50f, CityArrows.CutReach - 1f) }));
+			Assert.False(CityArrows.WayCut(Vector2.zero, chest, new List<Vector2> { new Vector2(50f, CityArrows.CutReach + 1f), new Vector2(-CityArrows.CutReach - 1f, 0f), new Vector2(101f + CityArrows.CutReach, 0f) }));
+			Assert.False(CityArrows.WayCut(Vector2.zero, chest, new List<Vector2>()));
+		}
+
+		/// <summary>
+		/// Checks that a stack others are on their way to take isn't fetched twice, that what they leave is, and that
+		/// what's left still has to be better than the archer's own when it only wants better
+		/// </summary>
+		[Fact]
+		public void LeavesArrowsSpokenFor()
+		{
+			Assert.True(CityArrows.LeavesArrows(Stacks(), 0, float.MinValue));
+			Assert.True(CityArrows.LeavesArrows(Stacks(), 149, float.MinValue));
+			Assert.False(CityArrows.LeavesArrows(Stacks(), 150, float.MinValue));
+			Assert.True(CityArrows.LeavesArrows(Stacks(), 99, 30f));
+			Assert.False(CityArrows.LeavesArrows(Stacks(), 100, 30f));
+		}
+
+		/// <summary>
+		/// Makes a chest's arrows, 50 weak ones and 100 strong ones
+		/// </summary>
+		/// <returns>The arrows</returns>
+		private static List<VillageLife.ArrowStack> Stacks()
+		{
+			return(new List<VillageLife.ArrowStack> { new VillageLife.ArrowStack(null, 22f, false, 50), new VillageLife.ArrowStack(null, 62f, false, 100) });
 		}
 	}
 }

@@ -243,6 +243,18 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		private bool EnemyInsideWalls(CityPlan plan, Vector3 anchor)
 		{
+			return(EnemiesInsideWalls(plan, anchor).Count > 0);
+		}
+
+		/// <summary>
+		/// Lists where the viking's enemies inside its city's walls stand
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>Where each stands seen from above, in the world</returns>
+		private List<Vector2> EnemiesInsideWalls(CityPlan plan, Vector3 anchor)
+		{
+			List<Vector2> inside = new List<Vector2>();
 			foreach (Character other in Character.GetAllCharacters())
 			{
 				if (other == null || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
@@ -252,10 +264,10 @@ namespace VikingVillages
 				Vector3 at = other.transform.position;
 				if (plan.Walls.Line.Contains(new Vector2(at.x - anchor.x, at.z - anchor.z)))
 				{
-					return(true);
+					inside.Add(new Vector2(at.x, at.z));
 				}
 			}
-			return(false);
+			return(inside);
 		}
 
 		/// <summary>
@@ -370,9 +382,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds arrows for a city's viking that has run out of them in a raid - the best it can take from a chest, the
-		/// barracks' included, then practice arrows (see FindArrowChest), or else a batch to craft (see FindArrowWork) -
-		/// noting on its ZDO that it carries a bow, and whether it found none, for its city's gates (see CityRaid)
+		/// Finds arrows for a city's viking that has run out of them in a raid - from a chest, the barracks' first (see
+		/// FindArrowChest), or else a batch to craft (see FindArrowWork) - giving up its spot on the walls to another while
+		/// it's away, and noting on its ZDO that it carries a bow, and whether it found none, for its city's gates (see
+		/// CityRaid)
 		/// </summary>
 		/// <returns>The job, or null when it isn't out of arrows or there are none to take or craft</returns>
 		private Job CityRaidArrows()
@@ -392,6 +405,7 @@ namespace VikingVillages
 				{
 					TestLog.Count("City", "Raid archer out of arrows with none to take or craft");
 				}
+				CityWallSpots.LetGo(nview);
 			}
 			NoteRaidArrows(ammoType != null, empty && fill == null);
 			return(fill);

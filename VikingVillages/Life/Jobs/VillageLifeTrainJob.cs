@@ -199,12 +199,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of the village's chests with wooden arrows in it that the viking hasn't given up on
+		/// Finds the chest the viking takes wooden arrows from next (see NearestArrowChest), among those it hasn't given up
+		/// on
 		/// </summary>
 		/// <returns>The chest, or null when there's none</returns>
 		private Container FindTrainingArrowChest()
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists(IsStoredTrainingArrow))));
+			return(NearestArrowChest(UsableChests().FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists(IsStoredTrainingArrow))));
 		}
 
 		/// <summary>
