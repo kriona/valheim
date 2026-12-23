@@ -127,8 +127,9 @@ namespace VikingVillages
 		/// Finds the nearest food to forage within ForageReach of the village - one no other viking is after, with no
 		/// enemy within ForageSafety of it, that the viking has room to carry and one of the village's chests has room
 		/// for along with what it already carries of it - only in the village while the viking may not leave it (see
-		/// MayLeave), and always in a city, whose Foragers go on quests for the rest (see CityNeeds.Forage). Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes,
-		/// like thistle, only by a village with a cauldron. A city forages only what one of its chests keeps by name
+		/// MayLeave). Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes,
+		/// like thistle, only by a village with a cauldron. A city's viking finds only the one thing it's after, on the
+		/// city's own ground and with a chest keeping it by name (see CityChores.PicksWild)
 		/// </summary>
 		/// <param name="only">The prefab name of the one thing the viking is after, or null for any food or flint</param>
 		/// <param name="stand">Given where the viking can stand to reach the pickable - its own spot for one in a pen</param>
@@ -136,14 +137,18 @@ namespace VikingVillages
 		private Pickable FindForage(string only, out Vector3 stand)
 		{
 			stand = Vector3.zero;
+			bool city = village.IsCity();
+			if (!CityChores.PicksWild(city, only))
+			{
+				return(null);
+			}
 			List<Container> chests = UsableChests();
 			if (chests.Count == 0)
 			{
 				return(null);
 			}
 			bool cauldron = (FindStation(VillageCooking.CauldronHash) != null);
-			bool city = village.IsCity();
-			// A city's Foragers go on quests for what grows out in the wilds, so its vikings only pick what grows on its ground
+			// A city's vikings never go out past its ground for what crafting is short of
 			float reach = ((MayLeave() && !city) ? ForageReach : 0f);
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
 			foreach (Pickable pickable in LoadedPickables())

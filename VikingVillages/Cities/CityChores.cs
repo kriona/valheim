@@ -114,6 +114,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking foraging at home picks wild plants - any it finds in a village, and in a city, whose
+		/// Foragers go on quests for its plants (see CityNeeds.Forage), only the one thing crafting is short of
+		/// </summary>
+		/// <param name="city">Whether its village is a city</param>
+		/// <param name="only">The prefab name of the one thing it's after, or null for any food or flint</param>
+		/// <returns>True when it does</returns>
+		internal static bool PicksWild(bool city, string only)
+		{
+			return(!city || only != null);
+		}
+
+		/// <summary>
 		/// Checks whether a profession works a city's Plains station - the Farmers and the Baker grinding barley at the
 		/// windmills, the Weaver spinning flax at the spinning wheels, and none of them the other's
 		/// </summary>

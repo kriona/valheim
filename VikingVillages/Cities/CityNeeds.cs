@@ -55,8 +55,8 @@ namespace VikingVillages
 		/// city already has of them lying about or carried and what its quests are bringing home, each with how many more
 		/// they take - only when that's at least what one forager brings home from the fewest plants a forage picks (see
 		/// ForageRoom). The cloudberries the Baker has delivered are left out of both, since the Foragers bring theirs to
-		/// the Bakery (see KeptLimit). A city's vikings pick nothing past its ground, so these quests are all its
-		/// Foragers' work
+		/// the Bakery (see KeptLimit). A city's Foragers pick nothing wild at home (see CityChores.PicksWild), so past
+		/// the beehives these quests are all their work
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>

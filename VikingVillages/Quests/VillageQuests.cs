@@ -1271,9 +1271,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox meat past what its quests are
 		/// bringing home (see CityNeeds.Hunt), then a forage for the first plant its chests have room for (see
-		/// CityNeeds.Forage). These quests are the only
-		/// way they get either, since a city's vikings hunt and pick nothing past its ground. Each goes only with its
-		/// profession (see CityQuests), so neither takes anyone from the city's other quests
+		/// CityNeeds.Forage). These quests are the only way they get either, since a city's Hunters hunt nothing past its
+		/// ground and its Foragers pick nothing wild at home. Each goes only with its profession (see CityQuests), so
+		/// neither takes anyone from the city's other quests
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="book">Every way to get each item</param>

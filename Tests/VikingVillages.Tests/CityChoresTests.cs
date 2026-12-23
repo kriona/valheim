@@ -56,6 +56,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's vikings leave its wild plants growing but for one thing crafting is short of, and a
+		/// village's pick them all
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="only">The one thing the viking is after, or null</param>
+		/// <param name="picks">Whether it picks wild plants</param>
+		[Theory]
+		[InlineData(true, null, false)]
+		[InlineData(true, "Flint", true)]
+		[InlineData(false, null, true)]
+		[InlineData(false, "Flint", true)]
+		public void LeavesACitysWildPlants(bool city, string only, bool picks)
+		{
+			Assert.Equal(picks, CityChores.PicksWild(city, only));
+		}
+
+		/// <summary>
 		/// Checks that the Farmers and the Baker grind at the windmills but don't spin, the Weaver spins but doesn't
 		/// grind, and no other profession works either
 		/// </summary>

@@ -1098,6 +1098,8 @@ They only pick what they can carry and the chests have room for, jumping into pe
 
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
 
+A [city's](CITIES.md#forager) Foragers only take the honey, leaving the wild plants on its ground. They go on quests for the city's plants (see [Foraging](QUESTS.md#foraging) in QUESTS.md).
+
 A village's Vikings, and a [city's](CITIES.md#forager) Foragers, forage as work, rather than when it's rolled, as soon as one of its beehives is ripe, holding 3 of the 4 honey it holds, since a full hive makes no more honey until it's taken. They take the ripe hive's honey first. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
 
 ### Hunt

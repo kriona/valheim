@@ -232,8 +232,12 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 ## Foragers
 
 - Forage quests bring cloudberries, raspberries and dandelions when the chests keeping them have room for 4 picks or more (`CityNeeds.cs:62-88`)
-- A city's Foragers pick nothing wild on its ground
-- At home they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`, `Life\Jobs\VillageLifeForageJob.cs:332-339`)
+- A trip takes 2 Foragers, who pick as many plants as the chests have room for, up to 12 each - about 400 cloudberries between them. Between trips for the same plant they rest a quarter of a day
+- With 3 Foragers, one trip goes at a time, so the cloudberry trips take turns with the raspberries and dandelions. A second goes at once only when a PC viking took up Forager for the day
+- In Plains-27 and Plains-28, a cloudberry trip about every other day took the city from 270 cloudberries to over 1,100 within a week and then held it between 850 and 1,400, with about 160 used a day
+- Every viking eating their whole diet would use about 230 a day (95 lox meat pies at 2 each and 40 eaten), more than the 200 or so a trip every other day brings
+- A city's Foragers pick nothing wild on its ground (`CityChores.PicksWild`)
+- At home they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`, `Life\Jobs\VillageLifeForageJob.cs`). With no hive ripe, the PC Forager takes up another profession for the day and still goes on the forage quests, unless they took up Hunter or Farmer while food is very low. The NPC Foragers have free time
 - NPC Vikings go first on every forage quest (`NPCQuests.Pick`)
 
 ## Buying Food

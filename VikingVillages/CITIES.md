@@ -408,7 +408,7 @@ PC. Sleeps in the barracks.
 - When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
 - They take the honey from the beehives first, as soon as a hive holds 3 honey, one short of full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive holds 3 (see [Forage](JOBS.md#forage) in JOBS.md)
-- They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
+- ✅They pick nothing wild at home, in the city or on its farms - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
 ### Baker
 
