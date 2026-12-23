@@ -996,7 +996,7 @@ From the Plains on, every 20 seconds by day, one Viking at each station. In a [c
 
 A [city's](CITIES.md#maintenance-worker) Maintenance Worker brings the windmills' flour in for the Baker, so it reaches the Bakery whatever the Baker is busy with. Every 20 seconds by day, in their work time, once the repairs, the fire and the lights are seen to, they look at the windmills. They go to the one with the most flour, counting what it holds ground and the stacks it dropped at its output, once that's at least half a windmill. They count no more than the Bakery's flour chest has room for. While the Bakery's flour chest holds less than a day's baking or a stack, any flour at all is worth the trip, and they go on to the next windmill holding flour as soon as they're done, each windmill once a round. They empty it with its switch, pick up the flour and put it in the Bakery's flour chest. Like their repairs, they leave a windmill alone while an enemy is within 20 meters of it, and one another Viking is at.
 
-The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
+The dough the food preparation table makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 
 ### Stock Tools
 
