@@ -334,6 +334,34 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// The prey someone called for help against while the viking was after it, or null
+			/// </summary>
+			private Character calledAgainst;
+
+			/// <summary>
+			/// Notes a call for help against an enemy, so when it's the viking's prey, the hunt is everyone's fight
+			/// </summary>
+			/// <param name="enemy">The enemy</param>
+			public void NoteCall(Character enemy)
+			{
+				if (IsPreyOf(enemy))
+				{
+					calledAgainst = enemy;
+				}
+			}
+
+			/// <summary>
+			/// Checks whether a creature is the viking's prey for it and its party alone to fight - its prey, with no call
+			/// for help against it
+			/// </summary>
+			/// <param name="creature">The creature</param>
+			/// <returns>True when it is</returns>
+			public bool KeepsPrey(Character creature)
+			{
+				return(IsPreyOf(creature) && creature != calledAgainst);
+			}
+
+			/// <summary>
 			/// Gives up on the prey, leaving it alone for a while (see LetGo) - when a fence keeps the viking from it, say
 			/// </summary>
 			public void GiveUp()

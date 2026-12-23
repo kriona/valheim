@@ -541,9 +541,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes an enemy that hurt the viking, so it stops what it's doing and chases them past its leash, no longer
-		/// leaving it alone when it's a tough monster it let go (see LetGo), and turns on it when it's nearer than the
-		/// enemy the viking is after (see TurnOnAttacker)
+		/// Notes an enemy that hurt the viking, so it stops what it's doing - all but hunting it, when it's the viking's
+		/// own prey (see UpdateFlee for when it gives that up) - and chases them past its leash, no longer leaving it alone
+		/// when it's a tough monster it let go (see LetGo), and turns on it when it's nearer than the enemy the viking is
+		/// after (see TurnOnAttacker)
 		/// </summary>
 		/// <param name="attacker">Who hurt it, or null</param>
 		public void OnHurt(Character attacker)
@@ -552,7 +553,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Interrupt("being hurt");
+			if (!(job is HuntJob hunt && hunt.IsPreyOf(attacker)))
+			{
+				Interrupt("being hurt");
+			}
 			if (attacker != null && attacker == letGo)
 			{
 				letGo = null;
@@ -645,10 +649,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking leaves an enemy to the fellows this client runs that are already after it - once
 		/// there are as many as HelpWanted gives for the most that the viking or any of them counts on to fight it (see
-		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village - in a city, one
-		/// outside the walls enough of its gate guards can take on (see LeavesToGateGuards), and a tough monster it let go
-		/// while that's after no one (see LetsGoOf). Never an enemy that's after the viking itself or one it's already
-		/// after
+		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village - a fellow's prey
+		/// (see LeftToHunter), in a city, one outside the walls enough of its gate guards can take on (see
+		/// LeavesToGateGuards), and a tough monster it let go while that's after no one (see LetsGoOf). Never an enemy
+		/// that's after the viking itself or one it's already after
 		/// </summary>
 		/// <remarks>
 		/// Only the vikings this client runs are known to be after an enemy, by the enemy their AI is after - those near
@@ -667,7 +671,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (LetsGoOf(enemy) || LeavesToGateGuards(enemy))
+			if (LetsGoOf(enemy) || LeftToHunter(enemy) || LeavesToGateGuards(enemy))
 			{
 				return(true);
 			}

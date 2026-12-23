@@ -246,13 +246,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a badly hurt viking can strike an enemy from behind - it's alive, an enemy, in the village's core,
-		/// can be hurt and reached, and is after someone other than the viking
+		/// can be hurt and reached, is after someone other than the viking, and isn't left to a fellow hunting it (see
+		/// LeftToHunter)
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it can</returns>
 		private bool Flankable(Character enemy)
 		{
-			if (enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy) || ZombieState.IsRising(enemy) || OutOfReach(enemy) || !AtHome(enemy.transform.position))
+			if (enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy) || ZombieState.IsRising(enemy) || OutOfReach(enemy) || !AtHome(enemy.transform.position) || LeftToHunter(enemy))
 			{
 				return(false);
 			}

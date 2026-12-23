@@ -22,6 +22,83 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes a call for help against an enemy for the vikings this client runs that are hunting it, so the others
+		/// don't leave it to them (see LeftToHunter)
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		public static void NoteCallAgainst(Character enemy)
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other.job is HuntJob hunt)
+				{
+					hunt.NoteCall(enemy);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking takes a hit from a creature as part of hunting it, rather than calling for help - its
+		/// own prey, with no call for help against it yet, while the viking is well enough to go on with the hunt
+		/// </summary>
+		/// <param name="attacker">Who hurt it</param>
+		/// <returns>True when it does</returns>
+		public bool HuntsOn(Character attacker)
+		{
+			return(job is HuntJob hunt && hunt.KeepsPrey(attacker) && !humanoid.IsDead() && humanoid.GetHealthPercentage() >= HuntRetreatShare);
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves an enemy to the fellow hunting it, and that fellow's hunting party - not its
+		/// own prey, nor prey someone has called for help against (see NoteCallAgainst) or that's after someone who isn't
+		/// hunting it, or after a piece (see LeavesPrey)
+		/// </summary>
+		/// <remarks>
+		/// Only the hunts of the vikings this client runs are known, and who the prey is after only while this client runs
+		/// it - prey that hurts someone who isn't hunting it is known from their call for help either way
+		/// </remarks>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it does</returns>
+		private bool LeftToHunter(Character enemy)
+		{
+			if (job is HuntJob own && own.IsPreyOf(enemy))
+			{
+				return(false);
+			}
+			bool hunted = false;
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other.job is HuntJob hunt && hunt.KeepsPrey(enemy) && other.humanoid != null && !other.humanoid.IsDead())
+				{
+					hunted = true;
+					break;
+				}
+			}
+			if (!hunted)
+			{
+				return(false);
+			}
+			BaseAI theirs = enemy.GetBaseAI();
+			Character after = ((theirs != null) ? theirs.GetTargetCreature() : null);
+			bool afterPiece = (theirs is MonsterAI monster && monster.m_targetStatic != null);
+			return(LeavesPrey(FightsBack(enemy), after != null && !Hunts(after, enemy), afterPiece));
+		}
+
+		/// <summary>
+		/// Works out whether the vikings leave prey to those hunting it, by what it's doing - always while it only runs,
+		/// since what its AI is after then is what it's running from, and otherwise unless it's after someone who isn't
+		/// hunting it, or after a piece
+		/// </summary>
+		/// <param name="fightsBack">Whether it fights back (see FightsBack)</param>
+		/// <param name="afterOther">Whether its AI is after someone who isn't hunting it</param>
+		/// <param name="afterPiece">Whether it's after a piece</param>
+		/// <returns>True when they do</returns>
+		internal static bool LeavesPrey(bool fightsBack, bool afterOther, bool afterPiece)
+		{
+			return(!fightsBack || (!afterOther && !afterPiece));
+		}
+
+		/// <summary>
 		/// Checks whether a viking is an archer, fighting with a bow or crossbow (see VikingCore.IsArcher)
 		/// </summary>
 		/// <param name="viking">The viking</param>

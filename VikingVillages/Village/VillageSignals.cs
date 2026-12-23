@@ -141,7 +141,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Calls for help when a player or PC viking is hurt by a zombie or monster, on the client that owns the
 		/// victim - but not for a viking out past where its fellows would come (see VillageLife.BeyondCall), which runs
-		/// home to them instead
+		/// home to them instead, nor for a hunter hurt by its own prey (see VillageLife.HuntsOn)
 		/// </summary>
 		/// <param name="victim">Who was hurt</param>
 		/// <param name="attacker">Who hurt them, or null</param>
@@ -157,7 +157,7 @@ namespace VikingVillages
 				return;
 			}
 			VillageLife life = (victim.IsPlayer() ? null : victim.GetComponent<VillageLife>());
-			if (life != null && life.BeyondCall())
+			if (life != null && (life.BeyondCall() || life.HuntsOn(attacker)))
 			{
 				return;
 			}
@@ -408,6 +408,7 @@ namespace VikingVillages
 				return;
 			}
 			QuietMonsters.Provoked(attacker);
+			VillageLife.NoteCallAgainst(attacker);
 			foreach (VillageLife life in VillageLife.All)
 			{
 				life.OnDistress(where, attacker, piece);

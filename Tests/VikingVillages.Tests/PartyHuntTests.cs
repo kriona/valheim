@@ -2,10 +2,29 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests when a hunting party lets its prey go, and when only one of them leaves it to the rest (see
-	/// VillageLife.NextPartyStep)
+	/// VillageLife.NextPartyStep), and when the other vikings leave prey to its hunters (see VillageLife.LeavesPrey)
 	/// </summary>
 	public class PartyHuntTests
 	{
+		/// <summary>
+		/// Checks that the others leave prey to those hunting it while it's after no one else, that prey after someone
+		/// else or a piece is everyone's fight, and that prey that only runs is always left to them, whoever it runs from
+		/// </summary>
+		/// <param name="fightsBack">Whether the prey fights back</param>
+		/// <param name="afterOther">Whether its AI is after someone who isn't hunting it</param>
+		/// <param name="afterPiece">Whether it's after a piece</param>
+		/// <param name="expected">True when they leave it</param>
+		[Theory]
+		[InlineData(true, false, false, true)]
+		[InlineData(true, true, false, false)]
+		[InlineData(true, false, true, false)]
+		[InlineData(false, false, false, true)]
+		[InlineData(false, true, false, true)]
+		public void OthersLeavePreyToItsHunters(bool fightsBack, bool afterOther, bool afterPiece, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.LeavesPrey(fightsBack, afterOther, afterPiece));
+		}
+
 		/// <summary>
 		/// Checks that the party hunts on while the prey is within its reach, in the fight or before it
 		/// </summary>
