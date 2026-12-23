@@ -154,7 +154,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it's in danger, so the trader doesn't trade - a raid on the village, it's alerted, which every
-		/// client sees, or a creature that's its enemy is within VillageLife.DangerReach of it
+		/// client sees, or a creature that's its enemy and fights back (see VillageLife.FightsBack) is within
+		/// VillageLife.DangerReach of it
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool InDanger()
@@ -165,7 +166,7 @@ namespace VikingVillages
 			}
 			foreach (Character other in Character.GetAllCharacters())
 			{
-				if (!(other is Player) && !other.IsDead() && BaseAI.IsEnemy(character, other) && Utils.DistanceXZ(other.transform.position, transform.position) < VillageLife.DangerReach)
+				if (!(other is Player) && !other.IsDead() && BaseAI.IsEnemy(character, other) && Utils.DistanceXZ(other.transform.position, transform.position) < VillageLife.DangerReach && VillageLife.FightsBack(other))
 				{
 					return(true);
 				}
@@ -519,6 +520,18 @@ namespace VikingVillages
 			{
 				body.UnequipAllItems();
 				body.GetInventory().RemoveAll();
+			}
+		}
+
+		/// <summary>
+		/// Has its AI let go of prey it has picked as an enemy, which doesn't fight back (see VillageLife.FightsBack), like
+		/// a deer - the game sets the Dvergr against most animals
+		/// </summary>
+		private void LetGoOfPrey()
+		{
+			if (ai.m_targetCreature != null && !VillageLife.FightsBack(ai.m_targetCreature))
+			{
+				ai.m_targetCreature = null;
 			}
 		}
 

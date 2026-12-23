@@ -2338,16 +2338,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a hostile creature within a range of a point (see IsHostile)
+		/// Finds a hostile creature within a range of a point (see IsHostile) - one that fights back (see
+		/// VillageLife.FightsBack), or any when prey counts too, like a deer or a boar that isn't alerted
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="range">The range, in meters</param>
+		/// <param name="preyToo">Whether one that doesn't fight back counts too</param>
 		/// <returns>The creature, or null when there's none</returns>
-		public static Character FindEnemyNear(Vector3 point, float range)
+		public static Character FindEnemyNear(Vector3 point, float range, bool preyToo = false)
 		{
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (IsHostile(character) && Vector3.Distance(character.transform.position, point) <= range)
+				if (IsHostile(character) && Vector3.Distance(character.transform.position, point) <= range && (preyToo || VillageLife.FightsBack(character)))
 				{
 					return(character);
 				}

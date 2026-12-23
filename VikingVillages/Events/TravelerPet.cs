@@ -960,7 +960,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a wolf at a city is up to fight - hurt within HurtWake seconds, or with an enemy within WakeReach,
-		/// which it takes up
+		/// prey like a deer included, which it takes up
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool Roused()
@@ -969,7 +969,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			Character enemy = Village.FindEnemyNear(transform.position, WakeReach);
+			Character enemy = Village.FindEnemyNear(transform.position, WakeReach, true);
 			if (enemy == null || !BaseAI.IsEnemy(animal, enemy))
 			{
 				return(false);

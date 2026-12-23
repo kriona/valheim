@@ -201,7 +201,7 @@ namespace VikingVillages
 		private static readonly List<Character> dangerSearch = new List<Character>();
 
 		/// <summary>
-		/// Checks whether an enemy of the viking's is within a range of a point
+		/// Checks whether an enemy of the viking's that fights back (see FightsBack) is within a range of a point
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="range">The range, in meters</param>
@@ -213,7 +213,7 @@ namespace VikingVillages
 			Character.GetCharactersInRange(point, range, near);
 			foreach (Character other in near)
 			{
-				if (other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other))
+				if (other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other) && FightsBack(other))
 				{
 					return(true);
 				}
@@ -223,7 +223,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether there's danger within ForageSafety of a point for a viking out of the village - any enemy of
-		/// its, except a single greyling with no other enemy near, which it can take on alone
+		/// its that fights back (see FightsBack), so never a deer, or a boar that isn't alerted, except a single greyling
+		/// with no other such enemy near, which it can take on alone
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>True when there is</returns>
@@ -236,7 +237,7 @@ namespace VikingVillages
 			bool greyling = false;
 			foreach (Character other in near)
 			{
-				if (other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
+				if (other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other) || !FightsBack(other))
 				{
 					continue;
 				}
@@ -247,8 +248,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an enemy is a single greyling with no other enemy near the viking, which it stays and fights
-		/// rather than running home from
+		/// Checks whether an enemy is a single greyling with no other danger near the viking (see DangerNear), which it
+		/// stays and fights rather than running home from
 		/// </summary>
 		/// <param name="enemy">The enemy, or null</param>
 		/// <returns>True when it is</returns>
@@ -1084,7 +1085,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="creature">The creature</param>
 		/// <returns>True when it does</returns>
-		private static bool FightsBack(Character creature)
+		internal static bool FightsBack(Character creature)
 		{
 			BaseAI ai = creature.GetBaseAI();
 			MonsterAI monster = ai as MonsterAI;

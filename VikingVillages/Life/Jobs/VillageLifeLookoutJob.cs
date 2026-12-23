@@ -71,8 +71,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what the viking sees out past the village from a tower - the nearest enemy within LookoutSight, or
-		/// else the nearest wild animal
+		/// Works out what the viking sees out past the village from a tower - the nearest enemy within LookoutSight that
+		/// fights back, or else the nearest wild animal that doesn't, like a deer or a boar that isn't alerted (see
+		/// FightsBack)
 		/// </summary>
 		/// <param name="from">Where it looks from</param>
 		/// <param name="name">The name of what it sees, as the game shows it</param>
@@ -95,18 +96,18 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (BaseAI.IsEnemy(humanoid, character))
+				if (!FightsBack(character))
 				{
-					if (distance < enemyNear)
+					if (distance < animalNear)
 					{
-						enemy = character;
-						enemyNear = distance;
+						animal = character;
+						animalNear = distance;
 					}
 				}
-				else if (character.GetComponent<AnimalAI>() != null && distance < animalNear)
+				else if (BaseAI.IsEnemy(humanoid, character) && distance < enemyNear)
 				{
-					animal = character;
-					animalNear = distance;
+					enemy = character;
+					enemyNear = distance;
 				}
 			}
 			if (enemy != null)

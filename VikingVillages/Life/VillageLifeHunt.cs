@@ -254,20 +254,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature is prey that isn't dangerous (see HuntPrey.IsHarmless), which a hunter doesn't
-		/// mind near the prey it's after or near itself - while a dangerous one, like a lox, means a fight with one
-		/// could become a fight with all of them
+		/// Checks whether a creature is prey that isn't dangerous (see HuntPrey.IsHarmless) or doesn't fight back, like a
+		/// hen or a piglet (see FightsBack), which a hunter doesn't mind near the prey it's after or near itself - while a
+		/// dangerous one, like a lox, means a fight with one could become a fight with all of them
 		/// </summary>
 		/// <param name="creature">The creature</param>
 		/// <returns>True when it is</returns>
 		private static bool IsHarmlessPrey(Character creature)
 		{
-			return(creature != null && HuntPrey.IsHarmless(Utils.GetPrefabName(creature.gameObject)));
+			return(creature != null && (!FightsBack(creature) || HuntPrey.IsHarmless(Utils.GetPrefabName(creature.gameObject))));
 		}
 
 		/// <summary>
-		/// Checks whether a hunter doesn't mind a creature near the prey it's after or near itself (see
-		/// HuntPrey.Ignores) - prey that isn't dangerous, or another of its prey's kind when that kind doesn't herd
+		/// Checks whether a hunter doesn't mind a creature near the prey it's after or near itself - one that doesn't
+		/// fight back (see FightsBack), prey that isn't dangerous, or another of its prey's kind when that kind doesn't
+		/// herd (see HuntPrey.Ignores)
 		/// </summary>
 		/// <param name="prey">The prey, or null with none picked yet</param>
 		/// <param name="creature">The other creature</param>
@@ -279,7 +280,7 @@ namespace VikingVillages
 				return(false);
 			}
 			string preyName = ((prey != null) ? Utils.GetPrefabName(prey.gameObject) : null);
-			return(HuntPrey.Ignores(preyName, Utils.GetPrefabName(creature.gameObject)));
+			return(!FightsBack(creature) || HuntPrey.Ignores(preyName, Utils.GetPrefabName(creature.gameObject)));
 		}
 
 		/// <summary>

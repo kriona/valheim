@@ -288,8 +288,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a hostile creature within WokenReach of the village that keeps an NPC viking woken by danger up (see
-		/// KeepsUp) - in a city one inside its walls, and elsewhere one that's a threat the way it is for a PC viking (see
-		/// IsThreat)
+		/// KeepsUp) - in a city one inside its walls that fights back (see FightsBack), and elsewhere one that's a threat
+		/// the way it is for a PC viking (see IsThreat)
 		/// </summary>
 		/// <returns>The creature, or null when there's none</returns>
 		private Character FindWokenThreat()
@@ -297,7 +297,7 @@ namespace VikingVillages
 			bool city = village.IsCity();
 			foreach (Character enemy in village.FindEnemies(WokenReach))
 			{
-				bool insideWalls = (city && CityBounds.Inside(village, enemy.transform.position));
+				bool insideWalls = (city && CityBounds.Inside(village, enemy.transform.position) && FightsBack(enemy));
 				bool threat = (!city && IsThreat(enemy));
 				if (KeepsUp(city, insideWalls, threat))
 				{

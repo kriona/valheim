@@ -744,8 +744,8 @@ namespace VikingVillages
 		/// Runs its ride on its saddled animal, on its owner, before the rest of its day - getting on it as it arrives
 		/// outside the village, then sitting in the saddle (see DvergrSitPose.SetMount) while the animal carries it (see
 		/// TravelerPet), getting off once the animal is in the village as it arrives, or a valkyrie has landed with it, or
-		/// to fight when it has an enemy, or one comes within VillageLife.DismountThreat - once she's landed, for a
-		/// valkyrie. As it leaves, it's gone once no player is within VillageDeparted.GoneReach, or
+		/// to fight when it has an enemy that fights back, or one comes within VillageLife.DismountThreat - once she's
+		/// landed, for a valkyrie. As it leaves, it's gone once no player is within VillageDeparted.GoneReach, or
 		/// TravelerPets.FlownGoneReach flying
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
@@ -794,6 +794,7 @@ namespace VikingVillages
 			bool aloft = (riddenFlies && ValkyrieLink.IsFlying(ridden));
 			riddenFlew = (riddenFlew || aloft);
 			bool arrived = (!leaving && (riddenFlies ? (riddenFlew && !aloft) : village.Contains(ridden.transform.position)));
+			LetGoOfPrey();
 			bool threat = (ai.m_targetCreature != null || Village.FindEnemyNear(transform.position, VillageLife.DismountThreat) != null);
 			if (arrived || (!aloft && threat))
 			{

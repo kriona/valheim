@@ -183,7 +183,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest enemy within RangedHangBackDistance coming after the viking
+		/// Finds the nearest enemy within RangedHangBackDistance coming after the viking - not a boar that isn't alerted,
+		/// whose AI is after the viking only to run from it (see FightsBack)
 		/// </summary>
 		/// <returns>The enemy, or null when there's none</returns>
 		private Character Pursuer()
@@ -194,7 +195,7 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (Character other in enemiesNear)
 			{
-				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
+				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other) || !FightsBack(other))
 				{
 					continue;
 				}
@@ -382,9 +383,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Decides whether the viking runs home, stops running, or hangs back, from who's around it - and works out how
-		/// low its health has to be for it to be badly hurt (see BadlyHurtLine), from the hardest hit of the enemies near
-		/// it that are fighting
+		/// Decides whether the viking runs home, stops running, or hangs back, from who's around it, counting only the
+		/// enemies that fight back (see FightsBack) - and works out how low its health has to be for it to be badly hurt
+		/// (see BadlyHurtLine), from the hardest hit of the enemies near it that are fighting
 		/// </summary>
 		/// <param name="home">Whether it's in its village's core</param>
 		private void WeighFight(bool home)
@@ -414,7 +415,7 @@ namespace VikingVillages
 						woundedAlly = true;
 					}
 				}
-				else if (distance <= EnemyRange && BaseAI.IsEnemy(humanoid, character))
+				else if (distance <= EnemyRange && BaseAI.IsEnemy(humanoid, character) && FightsBack(character))
 				{
 					enemies++;
 					BaseAI enemyAI = character.GetBaseAI();
@@ -654,8 +655,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a badly hurt viking out of the fight at home - at HangBackDistance from each enemy, or
-		/// RangedHangBackDistance from one that shoots or throws, staying in the village's core, facing the fight
+		/// Keeps a badly hurt viking out of the fight at home - at HangBackDistance from each enemy that fights back (see
+		/// FightsBack), or RangedHangBackDistance from one that shoots or throws, staying in the village's core, facing
+		/// the fight
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		private void HangBack(float dt)
@@ -669,7 +671,7 @@ namespace VikingVillages
 			Character.GetCharactersInRange(transform.position, RangedHangBackDistance + HangBackStep, avoidNear);
 			foreach (Character other in avoidNear)
 			{
-				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
+				if (other == null || other == humanoid || other.IsDead() || !BaseAI.IsEnemy(humanoid, other) || !FightsBack(other))
 				{
 					continue;
 				}

@@ -169,7 +169,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the merchant is in danger, so it doesn't trade - a raid on the village, it's alerted, which
-		/// every client sees, or a creature or viking that's its enemy is within DangerReach of it
+		/// every client sees, or a creature or viking that's its enemy and fights back (see FightsBack) is within
+		/// DangerReach of it
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool InDanger()
@@ -180,7 +181,7 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (!(character is Player) && !character.IsDead() && BaseAI.IsEnemy(humanoid, character) && Utils.DistanceXZ(character.transform.position, transform.position) < DangerReach)
+				if (!(character is Player) && !character.IsDead() && BaseAI.IsEnemy(humanoid, character) && Utils.DistanceXZ(character.transform.position, transform.position) < DangerReach && FightsBack(character))
 				{
 					return(true);
 				}

@@ -610,6 +610,7 @@ namespace VikingVillages
 			{
 				Disarm();
 				ai.m_targetStatic = null;
+				LetGoOfPrey();
 				if (FleeAsTrader(dt))
 				{
 					return;

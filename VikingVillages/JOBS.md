@@ -182,7 +182,7 @@ In a village of more than 2 Vikings, a Viking only goes out of the village for w
 
 A city's Viking whose profession keeps them in the city, or the city and its farms, never goes out of the village for any of these, and gives up a walk at any job to a spot past where their profession goes - all but leaving on or coming home from a quest, coming to a player, keeping guard, mourning, picking up loot after a fight, taking a farm tool to a Farmhouse, guarding a Farmer working late and bringing food to a player who respawned in the Player House (see [The People](LOGIC.md#the-people) in LOGIC.md). They only eat from and put things in chests where their profession goes. Inside the city every Viking at a job walks along the roads to anywhere over 12 meters away, rather than between the buildings - but for a spot up on the walls they're up on already, which they walk to along the walkway.
 
-Out of the village, a Viking after wood, loot or forage who finds an enemy within 50 meters drops it and [runs home](#run-home). A single greyling with nothing else near doesn't count - they fight it.
+Out of the village, a Viking after wood, loot or forage who finds an enemy within 50 meters drops it and [runs home](#run-home). A single greyling with nothing else near doesn't count - they fight it. Harmless prey doesn't count either - an animal that only runs, like a deer, or a boar, neck or hen that isn't alerted.
 
 ### Chests
 
@@ -259,7 +259,7 @@ Home is the village's core, not its edge. A Viking away from it runs home:
 - Fighting, checked twice a second, the first of these:
   - Badly hurt (see [Hanging Back](#hanging-back)) - and a hunter below half their health too
   - A PC Viking within 15 meters is badly hurt and away from home too - they run home with them
-  - 4 or more enemies within 15 meters
+  - 4 or more enemies that fight back within 15 meters
   - No PC Viking within 15 meters, and hurt in the last 5 seconds - unless they're hunting or it's a lone greyling
 - Past the village's edge, fighting a [tough monster](#fight) they aren't charging with enough fellows
 - Outside a city's walls at night, outside a raid, with an enemy to fight or hurt in the last 5 seconds - they run in through the nearest gate with guards, which the guards open as they come and close once they're in, until they're 3 meters inside the walls, clear of the gateway, and a Farmer or Farm Guard working late stops for the night (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md). A Farm Guard working late beside a Farmer still outside stays to fight, running in only when wounded or from a monster too tough for them. A Farm Guard who runs in keeps working late while a Farmer of their farm still does
@@ -367,7 +367,7 @@ A Viking in their free time who isn't in a seat and knows you well - an old frie
 
 ### Mourn the Dead
 
-Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load or during a raid, and only once for each body.
+Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature but harmless prey within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load or during a raid, and only once for each body.
 
 Up to 5 mourn each body. Each walks to 1.8 meters from it, 72° around from the last - or mourns from where they are when they can't get there but are within 6 meters - and stands by it. When that spot is by a fire, lit or not, within 1.75 meters past its flames - a body lying on a hearth, say - they turn around the body 30° at a time, one way and then the other, for a spot clear of it, then try 3.6 and 5.4 meters out, and with none clear, mourn from 6 meters out on the side they come from. They stand there for 15-25 seconds, kneeling first, then kneeling, crying, despairing or bowing their head every 5-9 seconds. The first says goodbye with the dead Viking's name, and each after them does half the time.
 
@@ -637,7 +637,7 @@ Loot they carry goes to the chest that takes it best - one whose part-stacks tak
 - Wood or food is put down where they stand
 - Something a destroyed piece of the village takes to build back besides its plain wood - a barrel's hoop, say, or a pyre's stone - they keep, and build the piece back with it themselves (see [Rebuild the Village](#rebuild-the-village))
 - Arrows or bolts go to the village's Vikings whose bow or crossbow shoots them, as spares - the Viking carrying them first, then those with the least ammo for their bow - each carrying up to 3 full stacks of their bow's ammo in all, as far as their pack and the weight they can carry go, and readying their best. Only what's left over once every one of them has 3 stacks is carried out of the village, as below
-- Anything else is carried out of the village and dropped there to despawn, marked so no Viking puts it away again - on the village's pile, beside what its Vikings dropped outside before while any of it is still there, or else 3-50 meters past its edge. Either way it's at least 3 meters from any of your bases, with no enemy within 50 meters. In a village they can't leave yet, or with nowhere to drop it - an enemy by the pile, say - they hold on to it, put away the rest of what they carry, and try again 15 seconds later. After 3 minutes with nowhere to drop it, they put it down where they stand. A city Viking whose profession keeps them in the city puts it down where they stand right away, for a Viking who may leave to carry out
+- Anything else is carried out of the village and dropped there to despawn, marked so no Viking puts it away again - on the village's pile, beside what its Vikings dropped outside before while any of it is still there, or else 3-50 meters past its edge. Either way it's at least 3 meters from any of your bases, with no enemy but harmless prey within 50 meters. In a village they can't leave yet, or with nowhere to drop it - an enemy by the pile, say - they hold on to it, put away the rest of what they carry, and try again 15 seconds later. After 3 minutes with nowhere to drop it, they put it down where they stand. A city Viking whose profession keeps them in the city puts it down where they stand right away, for a Viking who may leave to carry out
 
 Better gear among it is put on at once.
 
@@ -713,7 +713,7 @@ A [city's](CITIES.md#gear) Jarl with no Midsummer Crown, like a Viking who took 
 
 ### Trade With the Trader
 
-While a wandering trader is trading in the village (see [EVENTS.md](EVENTS.md#wandering-trader)), one Viking at a time - once they've put away the loot they carry - fetches what to trade from the village's chests, walks up to the trader and trades with them, at the trader's prices (see [TRADER.md](TRADER.md)) - but not while the trader's in danger, with a raid on, alerted or an enemy within 20 meters of them. They look for a trip every 20 seconds, and each trip is one of these, the first there's anything for:
+While a wandering trader is trading in the village (see [EVENTS.md](EVENTS.md#wandering-trader)), one Viking at a time - once they've put away the loot they carry - fetches what to trade from the village's chests, walks up to the trader and trades with them, at the trader's prices (see [TRADER.md](TRADER.md)) - but not while the trader's in danger, with a raid on, alerted or an enemy that fights back within 20 meters of them. They look for a trip every 20 seconds, and each trip is one of these, the first there's anything for:
 
 1. **Selling treasure** - all the amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems in the chests
 2. **Selling what there's too much of** - whatever the trader buys past what the village keeps: 2 full stacks of anything, and of trophies only 2 deer trophies, for summoning Eikthyr. Food they sell only while the chests are left with 6 foods for each Viking. Only in whole sets, and as much as they can carry without being slowed
@@ -868,7 +868,7 @@ Every village from the Black Forest on keeps a cart, which you can open but not 
 3. Fetches the village's cart back when it stands outside the village - walking to its handle, hooking it up the way you do and pulling it home to a spot beside a house, nearest where it stood, or else on the nearest open ground in the village when no house has room (see [The Cart](LOGIC.md#the-cart)). When it snags on something, its handle left more than 1.6 meters behind, or comes loose, for 3 seconds, it's set down on their way behind them and hooked up again
 4. Builds a cart when the village has none - from nothing, like their boats, putting it up with one swing beside a house, or else on open ground in the village when no house has room
 
-They go out to an old cart only while another Viking is home, in a village of more than 2, with no enemy within 50 meters of it but a lone greyling, and never to one in a ward. A city's Farm Guards go no farther than its farms.
+They go out to an old cart only while another Viking is home, in a village of more than 2, with no enemy within 50 meters of it but harmless prey or a lone greyling, and never to one in a ward. A city's Farm Guards go no farther than its farms.
 
 Building, fetching, taking one down and emptying one outside the village end at dusk, and a fight unhooks the cart where it stands. A Viking who came home from a quest pulling the cart brings it into the village before anything else, even at night, as part of [putting away what a quest brought home](#put-away-what-a-quest-brought-home).
 
@@ -1169,7 +1169,7 @@ Zombie prey counts too, young ones never, and archers also hunt birds. They take
 4. A bird they shoot at from 20 meters, every 2.5 seconds, for up to 6 arrows, and pick up its feathers
 5. Once it's dead, they pick up what it dropped within 8 meters, for 20 seconds and as long as they keep finding more, fighting it if it rises. They claim everything it dropped as they gather it, so the village's other Vikings leave it to them, and they leave alone what another Viking was already on the way to pick up
 
-Prey out in deep water is only for archers. Prey that gets more than 80 meters past the village's edge, or onto harder ground, they leave for a minute, and look for more - and so they do prey out in deep water when they have no bow, or once they're swimming after it themselves. They fight any greyling on the way, run from any other enemy within 50 meters, and run home below half their health. They give up after 3 minutes - but not while picking up the kill's drops - and at dusk. With Eikthyr's power, they use it as they leave the village.
+Prey out in deep water is only for archers. Prey that gets more than 80 meters past the village's edge, or onto harder ground, they leave for a minute, and look for more - and so they do prey out in deep water when they have no bow, or once they're swimming after it themselves. They fight any greyling on the way, run from any other enemy within 50 meters but harmless prey, and run home below half their health. They give up after 3 minutes - but not while picking up the kill's drops - and at dusk. With Eikthyr's power, they use it as they leave the village.
 
 #### Hunting Parties
 
@@ -1241,7 +1241,7 @@ In a city (see [Combat](CITIES.md#combat) in CITIES.md), an NPC Viking inside th
 
 They're caught when they've been hit while trying to get away for 3 seconds without getting 1 meter farther from the enemy, or when they can't get away with the enemy within 4 meters. Caught, they cry out and fight back with their knife - or their fists, without one - until 3 seconds after they were last hit, then run again.
 
-They never come to help in a fight, join one or stand ready by a corpse about to rise. The night watch's alarm, or a city's call to get up, gets them up from their bed or seat or off what they're doing, and they stay up, standing inside their house clear of its doors, until 20 seconds after the raid is over and no hostile creature within 10 meters of the village is a threat the way it is for a PC Viking (see [Fight](#fight)) - in a city, until none is inside its walls - then they go back to what they'd do, at night to bed. Staying up, they aren't free to talk or take on a chore. One carrying the village's butcher knife back from a slaughter puts it in a chest first.
+They never come to help in a fight, join one or stand ready by a corpse about to rise. The night watch's alarm, or a city's call to get up, gets them up from their bed or seat or off what they're doing, and they stay up, standing inside their house clear of its doors, until 20 seconds after the raid is over and no hostile creature within 10 meters of the village is a threat the way it is for a PC Viking (see [Fight](#fight)) - in a city, until none but harmless prey is inside its walls - then they go back to what they'd do, at night to bed. Staying up, they aren't free to talk or take on a chore. One carrying the village's butcher knife back from a slaughter puts it in a chest first.
 
 ### Shelter From a Raid
 
@@ -1261,7 +1261,7 @@ A traveling Viking visiting the village (see [EVENTS.md](EVENTS.md#traveling-vik
 
 The first time a traveler and one of the village's Vikings talk, whoever starts it steps in and shakes the other's hand as the talk starts, unless the Viking sits by the fire through it (see [Shake Hands](#shake-hands)).
 
-A traveler who came on a lox, asksvin or moose arrives riding it, sitting in its saddle while it carries them in, and gets off once it's inside the village - or to fight, with an enemy within 15 meters. One who came with a valkyrie arrives on her back as she flies them in from farther out, and gets off once she's landed with them just outside the village's edge - or, with an enemy within 15 meters, once she's landed where she is, to fight. While they ride, they do nothing else.
+A traveler who came on a lox, asksvin or moose arrives riding it, sitting in its saddle while it carries them in, and gets off once it's inside the village - or to fight, with an enemy that fights back within 15 meters. One who came with a valkyrie arrives on her back as she flies them in from farther out, and gets off once she's landed with them just outside the village's edge - or, with an enemy that fights back within 15 meters, once she's landed where she is, to fight. While they ride, they do nothing else.
 
 Whatever their job, with nothing to fight they take up whatever their animal is fighting, however far off. They leave it to their animal when it's farther past the village's edge than they'd follow an enemy, or at night outside the walls of a city they're inside.
 

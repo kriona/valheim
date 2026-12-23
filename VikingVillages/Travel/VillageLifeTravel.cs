@@ -1282,7 +1282,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a monster the viking can't take on is near a spot
+		/// Checks whether a monster the viking can't take on is near a spot - never one that doesn't fight back, like a
+		/// starred deer (see FightsBack)
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="range">How near, in meters</param>
@@ -1291,7 +1292,7 @@ namespace VikingVillages
 		{
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character != humanoid && !character.IsDead() && !character.IsPlayer() && BaseAI.IsEnemy(humanoid, character) && Utils.DistanceXZ(character.transform.position, spot) <= range && Difficult(character))
+				if (character != humanoid && !character.IsDead() && !character.IsPlayer() && BaseAI.IsEnemy(humanoid, character) && Utils.DistanceXZ(character.transform.position, spot) <= range && Difficult(character) && FightsBack(character))
 				{
 					return(true);
 				}
