@@ -79,7 +79,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 
 - When a cook works late: while food is low and it has a Make order open
 - What a cook makes, and how much: only a food with its Make order open, a batch no bigger than the order
-- Which professions a Viking takes up for the day: those with orders open come first
+- Which professions a Viking takes up for the day: those with orders open come first, after a Hunter or Forager the city's quests need (see [Quests](#quests))
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out, and it's the only claim the run needs
 - Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery

@@ -29,8 +29,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds work for a city's PC viking whose own work has run out, in its work time - the work of the profession it
-		/// took up for the day, or, until it has one, of the first in its list (see CityDayWork.Candidates), those the
-		/// city has work orders open for first, and while its food is low those its hunts and forages need (see
+		/// took up for the day, or, until it has one, of the first in its list (see CityDayWork.Candidates), while the
+		/// city's food is low those its hunts and forages need first, then those it has work orders open for (see
 		/// CityDayWork.OrdersFirst and CityNeeds.QuestWork), with one of its
 		/// chores for it now, which it then keeps until the day ends. Its own work found none a moment before, so only the
 		/// profession's chores are looked for while it tries one (see FindOwnWork). An Adventurer takes up Hunter with no
@@ -70,7 +70,7 @@ namespace VikingVillages
 			// One putting food first goes by what the city is shortest of instead
 			if (!CityDayWork.PutsFoodFirst(own, veryLow))
 			{
-				candidates = CityDayWork.OrdersFirst(candidates, (CityProfessions.Profession profession) => CityWorkOrders.Open(orders, profession, null) || CityNeeds.QuestWork(ledger, profession));
+				candidates = CityDayWork.OrdersFirst(candidates, (CityProfessions.Profession profession) => CityNeeds.QuestWork(ledger, profession), (CityProfessions.Profession profession) => CityWorkOrders.Open(orders, profession, null));
 			}
 			foreach (CityProfessions.Profession profession in candidates)
 			{

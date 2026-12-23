@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's PC vikings taking up a needed profession for the day (see CITIES.md's Free Time) - one whose own work
-	/// has run out tries the professions the city may need, those it has work orders open for first (see
-	/// CityWorkOrders), in an order of its own each day, and keeps the first with
+	/// has run out tries the professions the city may need, those its hunts and forages need first and then those it has
+	/// work orders open for (see OrdersFirst), in an order of its own each day, and keeps the first with
 	/// work for it until the day ends, beside its own. When food is very low, an Adventurer takes up only Hunter or
 	/// Farmer - Hunter to go on the city's hunt quests, helping with other chores until one sets out
 	/// </summary>
@@ -140,20 +140,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the professions the city has work orders open for first (see CityWorkOrders), keeping the order of each
-		/// group, so a viking takes up the work the city needs done before the rest
+		/// Puts the professions the city's hunts and forages need first (see CityNeeds.QuestWork), then those it has work
+		/// orders open for (see CityWorkOrders), then the rest, keeping the order of each group, so a viking takes up the
+		/// work the city needs done before the rest
 		/// </summary>
 		/// <param name="order">The professions in the order the viking tries them (see Candidates)</param>
+		/// <param name="quested">Checks whether the city's hunts or forages need a profession</param>
 		/// <param name="ordered">Checks whether the city has an order open for a profession</param>
 		/// <returns>The professions, in their new order</returns>
-		internal static CityProfessions.Profession[] OrdersFirst(CityProfessions.Profession[] order, System.Predicate<CityProfessions.Profession> ordered)
+		internal static CityProfessions.Profession[] OrdersFirst(CityProfessions.Profession[] order, System.Predicate<CityProfessions.Profession> quested, System.Predicate<CityProfessions.Profession> ordered)
 		{
 			List<CityProfessions.Profession> first = new List<CityProfessions.Profession>();
+			List<CityProfessions.Profession> next = new List<CityProfessions.Profession>();
 			List<CityProfessions.Profession> rest = new List<CityProfessions.Profession>();
 			foreach (CityProfessions.Profession profession in order)
 			{
-				(ordered(profession) ? first : rest).Add(profession);
+				(quested(profession) ? first : (ordered(profession) ? next : rest)).Add(profession);
 			}
+			first.AddRange(next);
 			first.AddRange(rest);
 			return(first.ToArray());
 		}

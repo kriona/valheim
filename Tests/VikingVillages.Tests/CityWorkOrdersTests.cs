@@ -377,14 +377,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the professions with orders open are tried first, each group keeping its order
+		/// Checks that the professions the city's hunts and forages need are tried first, then those with orders open, then
+		/// the rest, each group keeping its order
 		/// </summary>
 		[Fact]
 		public void TakesUpOrderedProfessionsFirst()
 		{
 			CityProfessions.Profession[] order = { CityProfessions.Profession.Hunter, CityProfessions.Profession.Farmer, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.MaintenanceWorker };
-			CityProfessions.Profession[] first = CityDayWork.OrdersFirst(order, (CityProfessions.Profession profession) => profession == CityProfessions.Profession.MaintenanceWorker || profession == CityProfessions.Profession.Farmer);
+			System.Predicate<CityProfessions.Profession> ordered = (CityProfessions.Profession profession) => profession == CityProfessions.Profession.MaintenanceWorker || profession == CityProfessions.Profession.Farmer;
+			CityProfessions.Profession[] first = CityDayWork.OrdersFirst(order, (CityProfessions.Profession profession) => false, ordered);
 			Assert.Equal(new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter }, first);
+			CityProfessions.Profession[] shuffled = { CityProfessions.Profession.Woodcutter, CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.Forager, CityProfessions.Profession.Farmer, CityProfessions.Profession.Hunter };
+			CityProfessions.Profession[] quested = CityDayWork.OrdersFirst(shuffled, (CityProfessions.Profession profession) => profession == CityProfessions.Profession.Hunter || profession == CityProfessions.Profession.Forager, ordered);
+			Assert.Equal(new[] { CityProfessions.Profession.Forager, CityProfessions.Profession.Hunter, CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.Farmer, CityProfessions.Profession.Woodcutter }, quested);
 		}
 
 		/// <summary>

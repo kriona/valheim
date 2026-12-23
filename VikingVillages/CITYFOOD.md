@@ -256,7 +256,7 @@ The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jo
 
 PC Adventurers, Hunters, Woodcutters and the Forager can take up another profession when their own has nothing to do (`Cities\CityDayWork.cs`, `VillageLife.FindDayWork`):
 - It's tried once their own work finds nothing, every 60s
-- The candidates are Hunter, Forager, Farmer, Woodcutter and Maintenance Worker, in a shuffled order
+- The candidates are Hunter, Forager, Farmer, Woodcutter and Maintenance Worker, in a shuffled order. While food is low, Hunter comes first when the city needs a hunt and Forager when it needs a forage (`CityNeeds.QuestWork`), then the others with work orders open, then the rest (`CityDayWork.OrdersFirst`)
 - When food is very low, an Adventurer tries only Hunter and Farmer. Farmer comes first when the city has a smaller share of the onions or barley it wants than of the lox meat (`CityNeeds.FarmFirst`). It wants the Cookhouse's chests of lox meat and onions full, and the barley its fields hold back
 - The first that finds any chore at that moment is kept for the day
 - An Adventurer takes up Hunter with no chore for it when food is very low and the city needs a hunt (`CityDayWork.TakesUpHunt`), and goes on its hunt quests. Until one sets out, they do a Farmer's chores, then a Maintenance Worker's (`FindWaitingWork`)
