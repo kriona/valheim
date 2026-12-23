@@ -106,7 +106,21 @@ namespace VikingVillages
 			"Deep in the swamp, where the water's thickest, something big lives.",
 			"Have you seen a Himminafl? An atgeir from the Mistlands.",
 			"Cut the line? I'd have cut the serpent.",
-			"Then we'd better get to it."
+			"Then we'd better get to it.",
+			"If you see me staring at nothing, {0}, that's the job. Nothing is how we like it.",
+			"Twelve hours to a watch, {0}. By the end, I know every cloud by name.",
+			"The posts change every day, {0}. I always hope for a tower. Nobody asks a tower to open the gates.",
+			"Let something try these walls, {0}. I could use the exercise.",
+			"The trick with a lox, {0}, is to be somewhere else when it turns around.",
+			"The Chef never asks how the hunt went, {0}. Only how much it weighed.",
+			"The lox at the farms have nothing to fear from me, {0}. The ones out in the wild do.",
+			"When the Brewer runs short of bloodbags, {0}, we're sent to the Swamp for leeches. I've never liked mead less.",
+			"Crypts for iron, {0}, burial chambers for mushrooms. Someone has to keep the city stocked.",
+			"I've seen more of sunken crypts than of taverns, {0}. The taverns smell better. Slightly.",
+			"The Merchant never sets out without one of us along, {0}. I do the fighting, the Merchant does the haggling.",
+			"The Weaver lends us lox capes for the frost caves, {0}, and wants them back clean. We do our best.",
+			"Nothing gets near the Farmers while I'm out there, {0}. That's my whole job, and the onions are extra.",
+			"Half my work is watching for deathsquitos, {0}. The other half is planting barley while I do it."
 		};
 
 		/// <summary>
