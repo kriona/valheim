@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -40,6 +41,105 @@ namespace VikingVillages
 			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			return(plan != null && StandsOutsideWalls(plan));
+		}
+
+		/// <summary>
+		/// The enemy that keeps the viking from coming in as last looked for, and when it next looks, every
+		/// GateLookInterval seconds (see KeptOutBy)
+		/// </summary>
+		private Character keptOutBy;
+		private float nextKeptOutLook;
+
+		/// <summary>
+		/// Finds the enemy that keeps the viking, outside its city's walls at night, from coming in - while an enemy keeps
+		/// the gates shut for it (see CityGates.KeepsGatesShut), the nearest of those near the gates standing on its way to
+		/// where it calls from at the nearest gate (see BlocksWayIn). It keeps off such an enemy or fights it rather than
+		/// run to a shut gate past it, and with those keeping the gates shut off its way, it comes on to the gate
+		/// </summary>
+		/// <returns>The enemy, or null when none does, or the viking isn't outside the walls at night</returns>
+		private Character KeptOutBy()
+		{
+			if (!ShutOutAtNight())
+			{
+				keptOutBy = null;
+				nextKeptOutLook = 0f;
+				return(null);
+			}
+			if (Time.time < nextKeptOutLook && (keptOutBy == null || !keptOutBy.IsDead()))
+			{
+				return(keptOutBy);
+			}
+			nextKeptOutLook = Time.time + GateLookInterval;
+			keptOutBy = null;
+			if (CityGates.KeepsGatesShut(village, transform.position) == null)
+			{
+				return(null);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
+			if (gate < 0)
+			{
+				return(null);
+			}
+			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
+			keptOutBy = NearestOf(CityGates.EnemiesByGates(village), (Vector3 at) => BlocksWayIn(here, call, new Vector2(at.x - anchor.x, at.z - anchor.z)));
+			return(keptOutBy);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy stands on a viking's way to where it calls from at a gate - within CityGates.WayClear of
+		/// the way there
+		/// </summary>
+		/// <param name="here">Where the viking stands</param>
+		/// <param name="call">Where it calls from</param>
+		/// <param name="enemy">Where the enemy stands</param>
+		/// <returns>True when it does</returns>
+		internal static bool BlocksWayIn(Vector2 here, Vector2 call, Vector2 enemy)
+		{
+			return(CityGates.OnWayIn(here, call, enemy, CityGates.WayClear, CityGates.WayClear));
+		}
+
+		/// <summary>
+		/// Finds the nearest to the viking of some enemies standing where a check says
+		/// </summary>
+		/// <param name="enemies">The enemies, of which any may have died or unloaded</param>
+		/// <param name="where">Checks where one stands</param>
+		/// <returns>The enemy, or null when there's none</returns>
+		private Character NearestOf(List<Character> enemies, System.Predicate<Vector3> where)
+		{
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character enemy in enemies)
+			{
+				if (enemy == null || enemy.IsDead() || !where(enemy.transform.position))
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(enemy.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = enemy;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Checks whether the viking keeps inside its city's walls at night whatever takes it out, while an enemy outside
+		/// them is near one of the gates (see CityGates.EnemiesByGates) - all but a gate guard or Farm Guard whose Farmer
+		/// is still outside, who goes out to them once the gates open
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool HeldInside()
+		{
+			if (CityGates.EnemyNearestGate(village, out float? _) == null)
+			{
+				return(false);
+			}
+			return(!((job is EscortJob escort && escort.FarmerOutside) || GuardedPoints().Count > 0));
 		}
 
 		/// <summary>
@@ -133,17 +233,19 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether a city's viking outside the walls at night runs in rather than fight - with an enemy it's
 		/// after, or hurt in the last AttackedTime seconds - unless it's a Farm Guard working late guarding a Farmer still
-		/// outside, which stays to fight, running only when it's wounded or the enemy is too tough for it (see UpdateFlee)
+		/// outside, which stays to fight, running only when it's wounded or the enemy is too tough for it (see UpdateFlee),
+		/// or an enemy on its way in keeps the gates shut for it, when it fights as it does by day
 		/// </summary>
 		/// <param name="shutOut">Whether it's outside the walls at night (see ShutOutAtNight)</param>
 		/// <param name="hasTarget">Whether it's after an enemy</param>
 		/// <param name="sinceHurt">Seconds since it was last hurt</param>
 		/// <param name="guarding">Whether it's a Farm Guard working late guarding a Farmer outside the walls (see
 		/// GuardedFarmers)</param>
+		/// <param name="keptOut">Whether an enemy keeps it from coming in (see KeptOutBy)</param>
 		/// <returns>True when it runs in</returns>
-		internal static bool RunsInAtNight(bool shutOut, bool hasTarget, float sinceHurt, bool guarding)
+		internal static bool RunsInAtNight(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool keptOut)
 		{
-			return(shutOut && !guarding && (hasTarget || sinceHurt < AttackedTime));
+			return(shutOut && !guarding && !keptOut && (hasTarget || sinceHurt < AttackedTime));
 		}
 
 		/// <summary>
@@ -160,13 +262,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Ends the viking's run in from outside its city's walls at night once it's RunInDepth inside them (see
-		/// RanInFarEnough), or once it's day or a raid is on - and a viking working late that got inside stops, going back
+		/// RanInFarEnough), or once it's day or a raid is on, with its note that it's passing through the gates cleared so
+		/// they close behind it - and a viking working late that got inside stops, going back
 		/// to its schedule for the rest of the night rather than back out to the fields (see CityLateWork.StopEnds), all but
 		/// a Farm Guard while a Farmer of its farm still works late (see CityLateWork.StopsOnRunIn)
 		/// </summary>
 		private void RanInAtNight()
 		{
 			StopFleeing();
+			nview.GetZDO().Set(CityGates.PassingKey, 0L);
 			if (!CityNight())
 			{
 				return;

@@ -223,6 +223,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Whether the Farmer is outside the city's walls
+			/// </summary>
+			public bool FarmerOutside
+			{
+				get
+				{
+					return(farmer != null && !farmer.IsDead() && !CityBounds.Inside(life.village, farmer.transform.position));
+				}
+			}
+
+			/// <summary>
 			/// Checks whether the viking is a gate guard whose watch is over, waiting by the Farmer for its relief
 			/// </summary>
 			/// <returns>True while it is</returns>

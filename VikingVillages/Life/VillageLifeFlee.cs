@@ -28,7 +28,9 @@ namespace VikingVillages
 		/// with someone else to strike it there. A viking running home, hanging back badly hurt or fighting a monster too
 		/// tough for it shouts for help, and one with no enemy of its own joins a fight it sees its fellows in (see
 		/// TryJoinFight). Outside its city's walls at night, outside a raid, it runs in through the gates from any fight
-		/// there rather than taking it on, until it's a few steps inside, clear of the gateway (see VillageLifeNightWalls)
+		/// there rather than taking it on, until it's a few steps inside, clear of the gateway (see VillageLifeNightWalls) -
+		/// unless an enemy on its way in keeps the gates shut for it (see KeptOutBy), when it fights as it does by day, and
+		/// one running for another reason, like being badly hurt, backs away from that enemy
 		/// </remarks>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy its AI is after, or null</param>
@@ -72,11 +74,22 @@ namespace VikingVillages
 			// Outside its city's walls at night it runs in rather than fight there, and stops once it's clear of the gateway -
 			// all but a Farm Guard working late guarding a Farmer still outside
 			bool shutOut = ShutOutAtNight();
+			Character keptOut = (shutOut ? KeptOutBy() : null);
 			if (fleeing && fleeReason == FleeReason.Night && !shutOut && RanInFarEnough())
 			{
 				RanInAtNight();
 			}
-			else if (!fleeing && RunsInAtNight(shutOut, target != null, ai.m_timeSinceHurt, (shutOut && GuardedFarmers().Count > 0)))
+			else if (fleeing && fleeReason == FleeReason.Night && keptOut != null)
+			{
+				// With an enemy between it and a gate shut over it, it turns to face the fight rather than run to the gate
+				StopFleeing();
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("City: " + LogName() + " stops running in at night, with " + TestLog.Name(keptOut) + " on its way to a shut gate");
+				}
+				TestLog.Count("City", "Vikings running in at night stopped by an enemy on their way to a shut gate");
+			}
+			else if (!fleeing && RunsInAtNight(shutOut, target != null, ai.m_timeSinceHurt, (shutOut && GuardedFarmers().Count > 0), keptOut != null))
 			{
 				Flee(FleeReason.Night);
 			}
@@ -122,7 +135,7 @@ namespace VikingVillages
 				// Running from a fight it won't take on alone, it shouts for the others, whatever it's running for
 				ShoutForHelp(target);
 				// Outside its city's walls at night, it runs in through the gates, which the guards open as it comes, and
-				// calls at a gate still closed when it gets there
+				// calls at a gate still closed when it gets there, or keeps off an enemy on its way there
 				if (shutOut)
 				{
 					NotePassingIn();

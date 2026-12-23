@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -168,6 +169,26 @@ namespace VikingVillages
 		internal static bool NearFarm(CityFarms.Farm farm, Vector2 gate, Vector2 point, float reach)
 		{
 			return(Vector2.Distance(point, gate) <= reach || farm.Path.DistanceTo(point) <= reach || farm.DistanceFrom(point, 0f) <= reach);
+		}
+
+		/// <summary>
+		/// Checks whether a point is within a reach of any of a city's gates or the farms outside them (see NearFarm)
+		/// </summary>
+		/// <param name="farms">The farms, in the order of the gates they're outside</param>
+		/// <param name="gates">Where the gates stand, in the city's coordinates</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="reach">How far counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearAnyFarm(List<CityFarms.Farm> farms, Vector2[] gates, Vector2 point, float reach)
+		{
+			for (int i = 0; i < gates.Length; i++)
+			{
+				if ((i < farms.Count) ? NearFarm(farms[i], gates[i], point, reach) : (Vector2.Distance(point, gates[i]) <= reach))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 	}
 }

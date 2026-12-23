@@ -116,7 +116,7 @@ namespace VikingVillages
 		/// Finds a city Farmer's wait inside a gate while an enemy is near its farm - inside the walls, with work left in
 		/// the fields, and an enemy within CityAttackReach of its own farm, the one outside the gate it waits at in the
 		/// morning (see CityGateWait.FarmerGate), or of that gate (see NearestFarmEnemy), so it goes back out only once
-		/// it's safe - at that gate
+		/// it's safe - at that gate. Working late at night, an enemy near any of the city's farms or gates keeps it in
 		/// </summary>
 		/// <returns>The job, or null for any other viking, outside the walls, with no work left in the fields or no
 		/// enemy near</returns>
@@ -158,7 +158,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest enemy the viking would fight (see WouldFight) within CityAttackReach of the farm outside one
-		/// of its city's gates - of its ground, the path out to it or the gate itself (see CityGateWait.NearFarm)
+		/// of its city's gates - of its ground, the path out to it or the gate itself (see CityGateWait.NearFarm). At
+		/// night, outside a raid, when the viking leaves enemies outside the walls alone and the gates all open together,
+		/// it's the nearest that would hold the city back (see Village.FindHoldingEnemies) that near any gate or farm
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="gate">The gate's index, one with a farm outside</param>
@@ -170,6 +172,11 @@ namespace VikingVillages
 				return(null);
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
+			if (CityNight())
+			{
+				List<Character> enemies = village.FindHoldingEnemies((Vector3 spot) => CityGateWait.NearAnyFarm(plan.Farms, plan.Walls.Gates, new Vector2(spot.x - anchor.x, spot.z - anchor.z), CityAttackReach));
+				return(NearestOf(enemies.FindAll((Character enemy) => !RunByNobody(enemy)), (Vector3 spot) => true));
+			}
 			CityFarms.Farm farm = plan.Farms[gate];
 			Vector2 at = plan.Walls.Gates[gate];
 			Character nearest = null;
@@ -340,7 +347,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to its spot, then waits there facing the gate, or the guard it chats with, until its work starts - or
-			/// until no enemy is near the farm outside its gate (see NearestFarmEnemy), or its work time is over, when it
+			/// until no enemy keeps it in (see NearestFarmEnemy), or its work time is over, when it
 			/// waits for it to be safe outside
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>

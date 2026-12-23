@@ -14,8 +14,9 @@ namespace VikingVillages
 	/// closes them (see VillageLife.FindGateWork and Work) - the gates never move on their own. Every piece of every gate moves together, each gate's two Darkwood Gates swinging
 	/// inward side by side, and at night the guards open the gates for a player or one of the city's vikings who waves
 	/// from outside, a Farmer working late or their guard waiting inside to go out, or a player who asks one of them,
-	/// closing them again once HoldOpen has passed and no viking near is on its way through. They're held as they are
-	/// while a player or viking
+	/// closing them again once HoldOpen has passed and no viking near is on its way through. While an enemy outside the
+	/// walls is near one of the gates at night, they open only for players and a viking coming in who is nearer a gate
+	/// than the enemy is (see CountsPassing). They're held as they are while a player or viking
 	/// stands on a lowered drawbridge, and shut while one stands where a raised one would come down. Players can't move
 	/// a gate's piece (see CityGateUsePatch), and the vikings only move them all through a guard working the gates (see
 	/// KeptFromVikings)
@@ -87,7 +88,7 @@ namespace VikingVillages
 		/// On a city's viking, when it last found itself at night within PassReach of a gate on its way through the gates
 		/// - outside the walls heading in, or a Farmer working late or the gate guard going out with them inside heading
 		/// out - in ZNet time ticks (see VillageLife.CallAtGate). The gates stay open, or open, for it while that's within
-		/// PassFresh
+		/// PassFresh, unless an enemy near a gate keeps it from counting (see CountsPassing)
 		/// </summary>
 		internal static readonly int PassingKey = "kriona.VikingVillages.cityGatePassing".GetStableHashCode();
 
@@ -191,6 +192,19 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, ZDOID> keptOpenFor = new Dictionary<ZDOID, ZDOID>();
 
 		/// <summary>
+		/// The viking and the enemy near a gate that each city's gates last weren't kept open at night over, by its anchor,
+		/// so it's written to the log once
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<ZDOID, ZDOID>> keptShutOver = new Dictionary<ZDOID, KeyValuePair<ZDOID, ZDOID>>();
+
+		/// <summary>
+		/// The enemies outside each city's walls near one of its gates as last looked for, by its anchor, with when they're
+		/// looked for again, in Time.time seconds, and how long that is after a look, in seconds (see EnemiesByGates)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<Character>>> enemiesByGates = new Dictionary<ZDOID, KeyValuePair<float, List<Character>>>();
+		private const float EnemyLookInterval = 1f;
+
+		/// <summary>
 		/// Each city's gate pieces as last found, by its anchor, kept while every one is still loaded (see DoorsOf)
 		/// </summary>
 		private static readonly Dictionary<ZDOID, List<Door>> doorsKept = new Dictionary<ZDOID, List<Door>>();
@@ -239,6 +253,8 @@ namespace VikingVillages
 			remarks.Clear();
 			heldBack.Clear();
 			keptOpenFor.Clear();
+			keptShutOver.Clear();
+			enemiesByGates.Clear();
 			doorsKept.Clear();
 			openSince.Clear();
 			CityGateNavmesh.Forget();
@@ -254,6 +270,115 @@ namespace VikingVillages
 		internal static bool StillPassing(long at, long now)
 		{
 			return(at != 0L && now - at < System.TimeSpan.FromSeconds(PassFresh).Ticks);
+		}
+
+		/// <summary>
+		/// Works out whether one of a city's vikings passing through the gates at night has them open for it - any with no
+		/// enemy outside the walls near a gate, and otherwise only one coming in that's nearer its gate than the enemy is
+		/// to the gate it's by, so it's in before the enemy is. The gates all open together, so an enemy by any of them
+		/// counts
+		/// </summary>
+		/// <param name="outside">Whether the viking is outside the walls, coming in, rather than heading out</param>
+		/// <param name="fromGate">How far the viking is from the gate nearest it, in meters</param>
+		/// <param name="enemyFromGate">How far the enemy nearest a gate is from it, in meters, or null with none near one</param>
+		/// <returns>True when it has</returns>
+		internal static bool CountsPassing(bool outside, float fromGate, float? enemyFromGate)
+		{
+			return(!enemyFromGate.HasValue || (outside && fromGate < enemyFromGate.Value));
+		}
+
+		/// <summary>
+		/// Works out how far a point is from the nearest of a city's gates
+		/// </summary>
+		/// <param name="gates">Where the gates stand, in the city's coordinates</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float FromNearestGate(Vector2[] gates, Vector2 point)
+		{
+			float nearest = float.MaxValue;
+			foreach (Vector2 gate in gates)
+			{
+				nearest = Mathf.Min(nearest, Vector2.Distance(gate, point));
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Finds the enemies outside a city's walls within WayGateReach of any of its gates that would hold the city back
+		/// (see Village.FindHoldingEnemies), looking for them every EnemyLookInterval seconds
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>The enemies, none when the city's plan can't be made - not to be changed, and one may have died or
+		/// unloaded since the look</returns>
+		internal static List<Character> EnemiesByGates(Village city)
+		{
+			ZDOID id = city.Zdo.m_uid;
+			if (enemiesByGates.TryGetValue(id, out KeyValuePair<float, List<Character>> kept) && Time.time < kept.Key)
+			{
+				return(kept.Value);
+			}
+			List<Character> enemies = new List<Character>();
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan != null)
+			{
+				Vector3 anchor = city.Zdo.GetPosition();
+				enemies = city.FindHoldingEnemies((Vector3 at) => WithinGate(plan.Walls.Gates, new Vector2(at.x - anchor.x, at.z - anchor.z), WayGateReach) && !CityBounds.Inside(city, at));
+				enemies.RemoveAll((Character enemy) => VillageLife.RunByNobody(enemy));
+			}
+			enemiesByGates[id] = new KeyValuePair<float, List<Character>>(Time.time + EnemyLookInterval, enemies);
+			return(enemies);
+		}
+
+		/// <summary>
+		/// Finds which of the enemies near a city's gates (see EnemiesByGates) is nearest one
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="fromGate">Set to how far it is from that gate, in meters, or null with no enemy</param>
+		/// <returns>The enemy, or null when there's none</returns>
+		internal static Character EnemyNearestGate(Village city, out float? fromGate)
+		{
+			fromGate = null;
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null)
+			{
+				return(null);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			Character nearest = null;
+			foreach (Character enemy in EnemiesByGates(city))
+			{
+				if (enemy == null || enemy.IsDead())
+				{
+					continue;
+				}
+				Vector3 at = enemy.transform.position;
+				float distance = FromNearestGate(plan.Walls.Gates, new Vector2(at.x - anchor.x, at.z - anchor.z));
+				if (!fromGate.HasValue || distance < fromGate.Value)
+				{
+					nearest = enemy;
+					fromGate = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Finds the enemy that keeps a city's gates from opening at night for one of its vikings outside the walls coming
+		/// in (see CountsPassing)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>The enemy, or null when the gates open for the viking</returns>
+		internal static Character KeepsGatesShut(Village city, Vector3 position)
+		{
+			Character enemy = EnemyNearestGate(city, out float? enemyFromGate);
+			if (enemy == null)
+			{
+				return(null);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			float fromGate = FromNearestGate(CityBuilder.PlanOf(city.Zdo).Walls.Gates, new Vector2(position.x - anchor.x, position.z - anchor.z));
+			return((CountsPassing(true, fromGate, enemyFromGate) ? null : enemy));
 		}
 
 		/// <summary>
@@ -447,9 +572,22 @@ namespace VikingVillages
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 				long now = ZNet.instance.GetTime().Ticks;
-				// At night they stay open only for one near a gate on its way through, and any farther off waves to be let
-				// in once it gets there, while through a raid they stay open until everyone is in
-				outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && (raid ? ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level) : StillPassing(other.GetLong(PassingKey), now)));
+				System.Predicate<ZDO> pastWalls = (ZDO other) => ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level);
+				if (!raid)
+				{
+					// At night they stay open only for one near a gate on its way through, and any farther off waves to be let
+					// in once it gets there - and with an enemy near a gate, only for one coming in ahead of it
+					Character enemy = EnemyNearestGate(village, out float? enemyFromGate);
+					System.Predicate<ZDO> counts = (ZDO other) => CountsPassing(pastWalls(other), FromNearestGate(plan.Walls.Gates, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z)), enemyFromGate);
+					List<ZDO> passing = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && StillPassing(other.GetLong(PassingKey), now));
+					outside = passing.Find(counts);
+					NoteKeptShut(zdo.m_uid, anchor, passing.Find((ZDO other) => !counts(other)), enemy, enemyFromGate);
+				}
+				else
+				{
+					// Through a raid they stay open until everyone is in
+					outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && pastWalls(other));
+				}
 				anyoneOut = (outside != null);
 				if (raid)
 				{
@@ -756,6 +894,35 @@ namespace VikingVillages
 			keptOpenFor[city] = outside.m_uid;
 			string why = (raid ? "outside the walls" : "on their way through" + (outside.GetBool(CityLateWork.WorkingLateKey) ? ", working late" : ""));
 			Plugin.Log.LogInfo("City: keeps the gates of the city at " + Coords.Of(anchor) + " open " + (raid ? "through a raid" : "at night") + " for " + TestLog.Name(outside) + " at " + Coords.Of(outside.GetPosition(), "F1") + ", " + why);
+		}
+
+		/// <summary>
+		/// Writes in the log which of a city's vikings passing through its gates at night they aren't kept open for, and
+		/// the enemy near a gate they're kept shut over (see CountsPassing), once each time either changes
+		/// </summary>
+		/// <param name="city">The city's anchor</param>
+		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="passing">The viking, or null when there's none</param>
+		/// <param name="enemy">The enemy nearest a gate, or null when there's none</param>
+		/// <param name="enemyFromGate">How far the enemy is from that gate, in meters, or null with none</param>
+		private static void NoteKeptShut(ZDOID city, Vector3 anchor, ZDO passing, Character enemy, float? enemyFromGate)
+		{
+			if (passing == null || enemy == null)
+			{
+				keptShutOver.Remove(city);
+				return;
+			}
+			KeyValuePair<ZDOID, ZDOID> over = new KeyValuePair<ZDOID, ZDOID>(passing.m_uid, enemy.GetZDOID());
+			if (keptShutOver.TryGetValue(city, out KeyValuePair<ZDOID, ZDOID> kept) && kept.Equals(over))
+			{
+				return;
+			}
+			keptShutOver[city] = over;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: doesn't keep the gates of the city at " + Coords.Of(anchor) + " open at night for " + TestLog.Name(passing) + " at " + Coords.Of(passing.GetPosition(), "F1") + ", with " + TestLog.Name(enemy) + ", " + enemyFromGate.GetValueOrDefault().ToString("F0") + "m from a gate");
+			}
+			TestLog.Count("City", "Vikings passing at night the gates weren't kept open for, an enemy near one");
 		}
 
 		/// <summary>
@@ -1333,7 +1500,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the guards let in one of a city's vikings shut out at night, waving outside a closed gate the way a player
-		/// does (see Waved)
+		/// does (see Waved), unless an enemy near a gate keeps them shut for it (see KeepsGatesShut)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>Why the guards didn't open the gates, or null when they did</returns>
@@ -1342,6 +1509,11 @@ namespace VikingVillages
 			if (viking == null || !NearestCityGate(viking.transform.position, out Village city, out Vector3 gate))
 			{
 				return("no city is loaded");
+			}
+			Character enemy = KeepsGatesShut(city, viking.transform.position);
+			if (enemy != null)
+			{
+				return(TestLog.Label(enemy) + " is nearer a gate than they are");
 			}
 			return(LetIn(city, gate, viking.transform.position, TestLog.Name(viking)));
 		}

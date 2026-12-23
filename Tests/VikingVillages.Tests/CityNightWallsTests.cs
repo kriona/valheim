@@ -29,22 +29,41 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking outside the walls at night runs in once it's after an enemy or was just hurt, and not
-		/// otherwise, nor once it's inside or it's day, nor while it's a Farm Guard guarding a Farmer outside
+		/// otherwise, nor once it's inside or it's day, nor while it's a Farm Guard guarding a Farmer outside or an enemy
+		/// keeps it from coming in
 		/// </summary>
 		/// <param name="shutOut">Whether it's outside the walls at night</param>
 		/// <param name="hasTarget">Whether it's after an enemy</param>
 		/// <param name="sinceHurt">Seconds since it was last hurt</param>
 		/// <param name="guarding">Whether it's a Farm Guard guarding a Farmer outside</param>
+		/// <param name="keptOut">Whether an enemy keeps it from coming in</param>
 		/// <param name="expected">True when it runs in</param>
 		[Theory]
-		[InlineData(true, true, 100f, false, true)]
-		[InlineData(true, false, 1f, false, true)]
-		[InlineData(true, false, 100f, false, false)]
-		[InlineData(false, true, 1f, false, false)]
-		[InlineData(true, true, 1f, true, false)]
-		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool expected)
+		[InlineData(true, true, 100f, false, false, true)]
+		[InlineData(true, false, 1f, false, false, true)]
+		[InlineData(true, false, 100f, false, false, false)]
+		[InlineData(false, true, 1f, false, false, false)]
+		[InlineData(true, true, 1f, true, false, false)]
+		[InlineData(true, true, 1f, false, true, false)]
+		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool keptOut, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt, guarding));
+			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt, guarding, keptOut));
+		}
+
+		/// <summary>
+		/// Checks that an enemy blocks a viking's way in while it's near the way to where the viking calls from, and not
+		/// off to the side of it, behind the viking or by another gate
+		/// </summary>
+		[Fact]
+		public void EnemiesOnTheWayInBlockIt()
+		{
+			Vector2 here = new Vector2(0f, 100f);
+			Vector2 call = new Vector2(0f, 51f);
+			Assert.True(VillageLife.BlocksWayIn(here, call, new Vector2(0f, 45f)));
+			Assert.True(VillageLife.BlocksWayIn(here, call, new Vector2(15f, 75f)));
+			Assert.False(VillageLife.BlocksWayIn(here, call, new Vector2(25f, 51f)));
+			Assert.False(VillageLife.BlocksWayIn(here, call, new Vector2(0f, 125f)));
+			Assert.False(VillageLife.BlocksWayIn(here, call, new Vector2(60f, 0f)));
 		}
 
 		/// <summary>

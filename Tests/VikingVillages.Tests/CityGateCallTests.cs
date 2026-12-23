@@ -31,6 +31,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the gates open at night for any Viking passing through with no enemy near one, and with an enemy
+		/// near one, only for a Viking coming in who is nearer their gate than the enemy is to its own
+		/// </summary>
+		/// <param name="outside">Whether the Viking is outside the walls, coming in</param>
+		/// <param name="fromGate">How far the Viking is from their gate, in meters</param>
+		/// <param name="enemyFromGate">How far the enemy is from its gate, in meters, or null with none</param>
+		/// <param name="expected">True when the gates open for the Viking</param>
+		[Theory]
+		[InlineData(true, 40f, null, true)]
+		[InlineData(false, 40f, null, true)]
+		[InlineData(false, 5f, 25f, false)]
+		[InlineData(true, 12f, 25f, true)]
+		[InlineData(true, 28f, 25f, false)]
+		[InlineData(true, 25f, 25f, false)]
+		public void CountsOnlyAheadOfAnEnemy(bool outside, float fromGate, float? enemyFromGate, bool expected)
+		{
+			Assert.Equal(expected, CityGates.CountsPassing(outside, fromGate, enemyFromGate));
+		}
+
+		/// <summary>
+		/// Checks that the distance from the gates is to the nearest of them
+		/// </summary>
+		[Fact]
+		public void MeasuresFromTheNearestGate()
+		{
+			Assert.Equal(10f, CityGates.FromNearestGate(Gates, new Vector2(0f, 50f)), 3);
+			Assert.Equal(5f, CityGates.FromNearestGate(Gates, new Vector2(53f, 4f)), 3);
+		}
+
+		/// <summary>
 		/// Checks that only a Viking within PassReach of a gate counts as near one, inside the walls or out, whichever
 		/// gate it is
 		/// </summary>

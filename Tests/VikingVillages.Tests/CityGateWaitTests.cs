@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Xunit;
 
@@ -122,6 +123,24 @@ namespace VikingVillages.Tests
 			Assert.True(CityGateWait.NearFarm(farm, gate, new Vector2(29f, 40f), 30f));
 			// Across the city, past the south wall
 			Assert.False(CityGateWait.NearFarm(farm, gate, new Vector2(0f, -60f), 30f));
+		}
+
+		/// <summary>
+		/// Checks that an enemy near any farm or gate counts at night, a gate with no farm outside among them, and one
+		/// away from them all doesn't
+		/// </summary>
+		[Fact]
+		public void AnyFarmOrGateCountsAtNight()
+		{
+			Vector2[] gates = { new Vector2(0f, 40f), new Vector2(0f, -40f) };
+			CityFarms.Farm farm = new CityFarms.Farm { Gate = gates[0], Out = new Vector2(0f, 1f) };
+			farm.Path = CityLayout.Box.Of(new Vector2(-3f, 40f), new Vector2(3f, 50f));
+			farm.Ground.Add(CityLayout.Box.Of(new Vector2(-30f, 50f), new Vector2(30f, 90f)));
+			List<CityFarms.Farm> farms = new List<CityFarms.Farm> { farm };
+			Assert.True(CityGateWait.NearAnyFarm(farms, gates, new Vector2(0f, 115f), 30f));
+			Assert.True(CityGateWait.NearAnyFarm(farms, gates, new Vector2(0f, -65f), 30f));
+			Assert.False(CityGateWait.NearAnyFarm(farms, gates, new Vector2(0f, -75f), 30f));
+			Assert.False(CityGateWait.NearAnyFarm(farms, gates, new Vector2(80f, 0f), 30f));
 		}
 	}
 }
