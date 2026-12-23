@@ -28,11 +28,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the time of day now, rescaled for the sun as EnvMan.GetDayFraction is, but without its easing, so it
 		/// starts each day at 0 as EnvMan.GetDay ticks over - or the game's own while there's no world's time to go by.
-		/// Needs EnvMan.instance
+		/// While the game's tod command holds the time of day, it's that time, so a city's schedule keeps to the sky
+		/// shown. Needs EnvMan.instance
 		/// </summary>
 		/// <returns>The time of day, from 0 at midnight to 1</returns>
 		public static float Now()
 		{
+			if (EnvMan.instance.m_debugTimeOfDay)
+			{
+				return(EnvMan.instance.m_debugTime);
+			}
 			if (ZNet.instance == null)
 			{
 				return(EnvMan.instance.GetDayFraction());

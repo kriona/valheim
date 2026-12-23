@@ -112,6 +112,24 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Notes each item stand as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes
+	/// what loads
+	/// </summary>
+	[HarmonyPatch(typeof(ItemStand), nameof(ItemStand.Awake))]
+	[KeepPatched]
+	public static class ItemStandLoadPatch
+	{
+		/// <summary>
+		/// Notes the item stand that woke
+		/// </summary>
+		/// <param name="__instance">The item stand</param>
+		private static void Postfix(ItemStand __instance)
+		{
+			LoadedObjects.ItemStands.Add(__instance);
+		}
+	}
+
+	/// <summary>
 	/// Notes the seat of each piece to sit on as it wakes (see LoadedObjects.Chairs) - also while the mod is turned off,
 	/// since it only notes what loads
 	/// </summary>

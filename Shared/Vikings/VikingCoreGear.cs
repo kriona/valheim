@@ -83,8 +83,8 @@ namespace Kriona.Vikings
 		/// Has a PC or NPC viking sheath its weapon and shield on its back while there's no danger, and draw them again
 		/// as soon as there is - a torch or a hammer it holds stays in its hands. While it celebrates, its Tankard hangs
 		/// at its belt in place of the weapon. A dvergr viking sheathes them only where its kind lets it (see
-		/// DvergrSheathes), and draws them again anywhere else. One shaking hands sheathes them whatever's about (see
-		/// HandshakeSheathes)
+		/// DvergrSheathes), and draws them again anywhere else. One shaking hands or sitting down sheathes them whatever's
+		/// about (see HandshakeSheathes and SeatSheathes)
 		/// </summary>
 		/// <remarks>
 		/// The weapon and shield shown on its back are the ones it would draw, noted as the hands' hidden items the way
@@ -108,6 +108,10 @@ namespace Kriona.Vikings
 			if (!sheathes)
 			{
 				HandshakeSheathes(ref sheathes);
+			}
+			if (!sheathes)
+			{
+				SeatSheathes(ref sheathes);
 			}
 			if (!sheathes)
 			{
@@ -168,6 +172,12 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="sheathes">Whether it sheathes them, false until set</param>
 		partial void HandshakeSheathes(ref bool sheathes);
+
+		/// <summary>
+		/// Lets a viking sitting down sheathe its weapon and shield, wherever it is
+		/// </summary>
+		/// <param name="sheathes">Whether it sheathes them, false until set</param>
+		partial void SeatSheathes(ref bool sheathes);
 
 		/// <summary>
 		/// Finds the viking's own Tankard or Horn of Celebration - not one it carries for a chest

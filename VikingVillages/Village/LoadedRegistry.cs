@@ -176,6 +176,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Chair> Chairs = new LoadedRegistry<Chair>(true);
 
 		/// <summary>
+		/// The item stands, which seated vikings look through for a tankard within reach (see TankardStands)
+		/// </summary>
+		public static readonly LoadedRegistry<ItemStand> ItemStands = new LoadedRegistry<ItemStand>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -186,6 +191,7 @@ namespace VikingVillages
 			Pickables.AddLoaded();
 			Fires.AddLoaded();
 			Smelters.AddLoaded();
+			ItemStands.AddLoaded();
 			List<Chair> seats = new List<Chair>();
 			foreach (Piece piece in Object.FindObjectsByType<Piece>(FindObjectsSortMode.None))
 			{

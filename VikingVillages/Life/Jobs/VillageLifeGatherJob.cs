@@ -932,16 +932,29 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the free chair on the tavern's ground floor nearest the viking and claims it - one no other viking
-			/// holds and no player sits on - looked for among the loaded seats (see LoadedObjects.Chairs)
+			/// Finds a free chair on the tavern's ground floor and claims it - one no other viking holds and no player sits
+			/// on - looked for among the loaded seats (see LoadedObjects.Chairs). It takes one across a table from a viking
+			/// already seated there first, then one beside one, and the nearest of those (see SeatTalk.Score)
 			/// </summary>
 			/// <returns>False when there's none</returns>
 			private bool FindTavernSeat()
 			{
 				float floor = Village.FloorHeight(tavern, Village.Doors(tavern));
+				List<Vector3> taken = new List<Vector3>();
+				List<Vector3> takenForward = new List<Vector3>();
+				foreach (VillageLife other in All)
+				{
+					if (other == life || other == null || !(other.job is GatherJob gather) || gather.seat == null || gather.seat.m_attachPoint == null || !gather.InTavern(tavern))
+					{
+						continue;
+					}
+					taken.Add(gather.seat.m_attachPoint.position);
+					takenForward.Add(gather.seat.m_attachPoint.forward);
+				}
 				Chair best = null;
 				ZNetView bestView = null;
 				float bestDistance = float.MaxValue;
+				int bestScore = -1;
 				List<Chair> seats = LoadedObjects.Chairs.Loaded();
 				List<ZNetView> views = LoadedObjects.Chairs.Views();
 				for (int i = 0; i < seats.Count; i++)
@@ -958,11 +971,13 @@ namespace VikingVillages
 						continue;
 					}
 					float distance = Utils.DistanceXZ(candidate.m_attachPoint.position, life.transform.position);
-					if (distance < bestDistance)
+					int score = SeatTalk.Score(candidate.m_attachPoint.position, candidate.m_attachPoint.forward, taken, takenForward);
+					if (score > bestScore || (score == bestScore && distance < bestDistance))
 					{
 						best = candidate;
 						bestView = view;
 						bestDistance = distance;
+						bestScore = score;
 					}
 				}
 				if (best == null || !life.ClaimObject(bestView))
@@ -1338,8 +1353,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds another viking gathered in the same tavern within TavernTalkReach to talk with - settled there, not
-			/// talking, fighting or talking with a traveler or the Jarl - its spouse or betrothed CoupleSpeech.PickChance of
-			/// the time when they're one of them, or else one at random
+			/// talking, fighting or talking with a traveler or the Jarl, and in front of or beside whichever of them is
+			/// seated (see FacesToTalk) - its spouse or betrothed CoupleSpeech.PickChance of the time when they're one of
+			/// them, or else one at random
 			/// </summary>
 			/// <returns>The other's gathering, or null when there's none</returns>
 			private GatherJob TavernPartner()
@@ -1356,7 +1372,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (Vector3.Distance(other.transform.position, life.transform.position) > TavernTalkReach)
+					if (Vector3.Distance(other.transform.position, life.transform.position) > TavernTalkReach || !FacesToTalk(other, gather))
 					{
 						continue;
 					}
@@ -1374,6 +1390,25 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking and another gathered in the tavern sit where they can talk - each one seated has
+			/// the other in front of it or right beside it (see SeatTalk.CanTalkTo), while one standing turns to face the
+			/// other
+			/// </summary>
+			/// <param name="other">The other viking</param>
+			/// <param name="gather">Its gathering</param>
+			/// <returns>True when they can talk</returns>
+			private bool FacesToTalk(VillageLife other, GatherJob gather)
+			{
+				Vector3 at = life.transform.position;
+				Vector3 otherAt = other.transform.position;
+				if (seated && seat != null && seat.m_attachPoint != null && !SeatTalk.CanTalkTo(at, seat.m_attachPoint.forward, otherAt))
+				{
+					return(false);
+				}
+				return(!gather.seated || gather.seat == null || gather.seat.m_attachPoint == null || SeatTalk.CanTalkTo(otherAt, gather.seat.m_attachPoint.forward, at));
+			}
+
+			/// <summary>
 			/// Ends the viking's talk in the tavern for both of them, when it has one
 			/// </summary>
 			private void EndTavernTalk()
@@ -1387,7 +1422,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Sets how the viking's head moves as it talks in the tavern, when it has changed
+			/// Sets how the viking's head moves as it talks in the tavern, when it has changed, and where the one it talks
+			/// with is, for a seated viking to turn toward them
 			/// </summary>
 			/// <param name="next">Speaking, listening or neither</param>
 			private void SetTalkMode(VikingPoses.TalkMode next)
@@ -1395,7 +1431,8 @@ namespace VikingVillages
 				if (next != talkMode)
 				{
 					talkMode = next;
-					VikingPoses.SetTalk(life.humanoid, talkMode);
+					VillageLife other = ((talk != null && next != VikingPoses.TalkMode.None) ? talk.Other(life) : null);
+					VikingPoses.SetTalk(life.humanoid, talkMode, ((other != null) ? other.transform.position : Vector3.zero));
 				}
 			}
 

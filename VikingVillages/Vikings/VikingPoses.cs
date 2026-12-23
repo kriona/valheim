@@ -6,16 +6,18 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A PC viking's everyday body language - a morning stretch, a yawn, a kiss, the head moving as it speaks or listens, the
-	/// player's conversational emotes and emotes of grief, any of the player's emotes in answer to theirs, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
-	/// hammer swing and the player's short reach to use something
+	/// A PC viking's everyday body language - a morning stretch, a yawn, a kiss, the head and hands moving as it speaks or
+	/// listens, the player's conversational emotes and emotes of grief, any of the player's emotes in answer to theirs, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
+	/// hammer swing and the player's short reach to use something - and on any seat, a sip from a tankard within reach,
+	/// a stretch, a hand to its hair, a reach out in front of it and a glance around now and then (see SeatIdles)
 	/// </summary>
 	/// <remarks>
 	/// The viking's owner, which runs its AI, starts each of them through the static calls, which keep the state in the
 	/// viking's ZDO so every client plays it, including one that loads the viking later. The emotes are driven the way
 	/// the player's are - each client watches an emote counter in the ZDO and sets the emote's trigger or bool on its own
 	/// animator - while the bed and chair poses are the animator bools the player's ZSyncAnimation already syncs. The
-	/// stretch (see StretchPose), the yawn (see YawnPose), the kiss (see KissPose) and the talking head are bent onto the bones (see PoseBones) on
+	/// stretch (see StretchPose), the yawn (see YawnPose), the kiss (see KissPose), the sip (see DrinkPose), the talking head and hands (see
+	/// TalkHands) and the seated glances (see SeatGlance) are bent onto the bones (see PoseBones) on
 	/// every client once the animator has run, and put back at the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts
 	/// it standing, since its AI starts afresh
 	/// </remarks>
@@ -36,6 +38,17 @@ namespace VikingVillages
 		/// On a PC viking, when its stretch started in ZNet time ticks, or 0
 		/// </summary>
 		private static readonly int StretchKey = "kriona.VikingVillages.vikingStretch".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, whether its stretch is one it does seated, which plays without standing up
+		/// </summary>
+		private static readonly int StretchSeatedKey = "kriona.VikingVillages.vikingStretchSeated".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, when its sip from a tankard started in ZNet time ticks, or 0, and where the tankard's stand is
+		/// </summary>
+		private static readonly int DrinkKey = "kriona.VikingVillages.vikingDrink".GetStableHashCode();
+		private static readonly int DrinkAtKey = "kriona.VikingVillages.vikingDrinkAt".GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, when its yawn started in ZNet time ticks, or 0
@@ -59,6 +72,12 @@ namespace VikingVillages
 		/// On a PC viking, its TalkMode
 		/// </summary>
 		private static readonly int TalkKey = "kriona.VikingVillages.vikingTalk".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, where the one it talks with was when its talk mode last changed, for it to turn toward them on
+		/// a seat (see SeatTalk), or zero when it doesn't know
+		/// </summary>
+		private static readonly int TalkAtKey = "kriona.VikingVillages.vikingTalkAt".GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, its emote - its name without "emote_", or "" for none - whether it plays once, when it
@@ -155,6 +174,23 @@ namespace VikingVillages
 		private const string InteractTrigger = "interact";
 
 		/// <summary>
+		/// The player's trigger for putting on a helmet, a hand up to the head, which a seated viking touches its hair
+		/// with - it plays on the animator's upper body layer, over a seat's pose, as the reach does
+		/// </summary>
+		private const string TouchHairTrigger = "equip_head";
+
+		/// <summary>
+		/// The upper body layer's state while it plays nothing, so the talking hands wait for a reach or the like to end
+		/// </summary>
+		private const int UpperLayer = 1;
+		private static readonly int UpperIdleState = Animator.StringToHash("None");
+
+		/// <summary>
+		/// Seconds the talking hands keep off after one of the player's one-shot emotes starts, while it plays
+		/// </summary>
+		private const float EmoteHandsWait = 3f;
+
+		/// <summary>
 		/// The animator float for how fast the viking walks forward, which ZSyncAnimation syncs
 		/// </summary>
 		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
@@ -199,6 +235,11 @@ namespace VikingVillages
 		/// Seconds the talking head takes to fade in and out
 		/// </summary>
 		private const float TalkFadeTime = 0.4f;
+
+		/// <summary>
+		/// How fast a seated viking turns toward the one it talks with and back, in degrees a second
+		/// </summary>
+		private const float TalkTurnSpeed = 90f;
 
 		/// <summary>
 		/// The speaker's small, steady head motion - degrees of nod, turn and tilt, and how fast it wanders
@@ -290,9 +331,34 @@ namespace VikingVillages
 		private string emoteState = "";
 
 		/// <summary>
-		/// The stretch this client is playing
+		/// The stretch this client is playing, and whether it's one done seated
 		/// </summary>
 		private readonly StretchPose stretch = new StretchPose();
+		private bool stretchSeated;
+
+		/// <summary>
+		/// The sip from a tankard, the talking hands and the seated glances this client is playing
+		/// </summary>
+		private readonly DrinkPose drink = new DrinkPose();
+		private readonly TalkHands hands = new TalkHands();
+		private readonly SeatGlance glance = new SeatGlance();
+
+		/// <summary>
+		/// Until when, by the game's time, a one-shot emote this client started keeps the talking hands off
+		/// </summary>
+		private float emoteBusyUntil;
+
+		/// <summary>
+		/// On the owner, when the seated viking next does something on its seat (see SeatIdles), or a negative number
+		/// while it isn't seated
+		/// </summary>
+		private float nextSeatIdle = -1f;
+
+		/// <summary>
+		/// The PC vikings' poses loaded on this client, which the owner looks through for a tankard another viking is
+		/// drinking from
+		/// </summary>
+		private static readonly List<VikingPoses> loaded = new List<VikingPoses>();
 
 		/// <summary>
 		/// The talk mode in the ZDO, the last one other than None, which the head keeps moving with as it fades out,
@@ -301,6 +367,13 @@ namespace VikingVillages
 		private TalkMode talkMode;
 		private TalkMode talkShape;
 		private float talkWeight;
+
+		/// <summary>
+		/// Where the one it talks with is, from the ZDO, and how far a seated viking has turned toward them, in degrees to
+		/// the right
+		/// </summary>
+		private Vector3 talkAt;
+		private float talkTurn;
 
 		/// <summary>
 		/// The nod or tilt the head is making - when it started, how long it takes, its degrees of nod and tilt, whether
@@ -374,7 +447,20 @@ namespace VikingVillages
 			{
 				return;
 			}
-			poses.nview.GetZDO().Set(StretchKey, NetTime.Now());
+			ZDO zdo = poses.nview.GetZDO();
+			zdo.Set(StretchSeatedKey, false);
+			zdo.Set(StretchKey, NetTime.Now());
+		}
+
+		/// <summary>
+		/// Starts a stretch where the viking sits, without getting up - on a chair, a ship's stool or the floor
+		/// </summary>
+		private void StretchSeated()
+		{
+			EndDrink();
+			ZDO zdo = nview.GetZDO();
+			zdo.Set(StretchSeatedKey, true);
+			zdo.Set(StretchKey, NetTime.Now());
 		}
 
 		/// <summary>
@@ -395,6 +481,7 @@ namespace VikingVillages
 				return;
 			}
 			poses.EndStretch();
+			poses.EndDrink();
 			zdo.Set(YawnKey, NetTime.Now());
 		}
 
@@ -413,6 +500,7 @@ namespace VikingVillages
 			}
 			poses.EndStretch();
 			poses.EndYawn();
+			poses.EndDrink();
 			ZDO zdo = poses.nview.GetZDO();
 			zdo.Set(KissPartnerKey, partner.m_nview.GetZDO().m_uid);
 			zdo.Set(KissKey, NetTime.Now());
@@ -434,11 +522,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets how the viking's head moves in a conversation, until it's set back to None
+		/// Sets how the viking's head moves in a conversation, until it's set back to None, and where the one it talks
+		/// with is, which it turns toward while seated
 		/// </summary>
 		/// <param name="viking">The PC viking, owned by this client</param>
 		/// <param name="mode">Speaking, listening or neither</param>
-		public static void SetTalk(Character viking, TalkMode mode)
+		/// <param name="toward">Where the one it talks with is, or zero to leave it facing the way it does</param>
+		public static void SetTalk(Character viking, TalkMode mode, Vector3 toward = default(Vector3))
 		{
 			VikingPoses poses = Owned(viking);
 			if (poses == null)
@@ -449,6 +539,14 @@ namespace VikingVillages
 			if (zdo.GetInt(TalkKey) != (int)mode)
 			{
 				zdo.Set(TalkKey, (int)mode);
+			}
+			if (mode == TalkMode.None)
+			{
+				toward = Vector3.zero;
+			}
+			if (zdo.GetVec3(TalkAtKey, Vector3.zero) != toward)
+			{
+				zdo.Set(TalkAtKey, toward);
 			}
 		}
 
@@ -880,9 +978,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the viking among those loaded on this client
+		/// </summary>
+		private void OnEnable()
+		{
+			loaded.Add(this);
+		}
+
+		/// <summary>
+		/// Takes the viking off the list of those loaded, putting back a tankard it holds
+		/// </summary>
+		private void OnDisable()
+		{
+			loaded.Remove(this);
+			drink.Release();
+		}
+
+		/// <summary>
 		/// On the owner, clears what an earlier owner left and stands the viking up when it moves, attacks or is
 		/// staggered, and on every client, plays the emotes, stands the viking up from a lie-down cut short and starts
-		/// the stretches, yawns and kisses in the ZDO
+		/// the stretches, yawns, kisses and sips in the ZDO
 		/// </summary>
 		private void Update()
 		{
@@ -902,13 +1017,19 @@ namespace VikingVillages
 			}
 			UpdateEmote(zdo);
 			UpdateCutLyingDown();
+			stretchSeated = zdo.GetBool(StretchSeatedKey);
 			stretch.Notice(zdo.GetLong(StretchKey));
 			yawn.Notice(zdo.GetLong(YawnKey));
+			if (bones != null)
+			{
+				drink.Notice(zdo.GetLong(DrinkKey), zdo.GetVec3(DrinkAtKey, Vector3.zero), humanoid);
+			}
 			if (kiss.Notice(zdo.GetLong(KissKey)))
 			{
 				FindKissPartner(zdo.GetZDOID(KissPartnerKey));
 			}
 			talkMode = (TalkMode)zdo.GetInt(TalkKey);
+			talkAt = zdo.GetVec3(TalkAtKey, Vector3.zero);
 		}
 
 		/// <summary>
@@ -1080,10 +1201,103 @@ namespace VikingVillages
 				EndSitting();
 				ClearAttachPoses();
 			}
+			UpdateSeatIdles(zdo);
 		}
 
 		/// <summary>
-		/// Ends every pose, emote, talk, stretch, yawn, kiss and handshake, writing only what isn't already cleared
+		/// Has the viking do something on its seat now and then while it sits (see SeatIdles), ending a sip once it's
+		/// up from its seat
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO, owned by this client</param>
+		private void UpdateSeatIdles(ZDO zdo)
+		{
+			if (!SeatedNow(zdo) || humanoid.InAttack() || humanoid.IsStaggering() || humanoid.IsSwimming())
+			{
+				nextSeatIdle = -1f;
+				EndDrink();
+				return;
+			}
+			float now = Time.time;
+			if (nextSeatIdle < 0f)
+			{
+				nextSeatIdle = now + Random.Range(SeatIdles.FirstMin, SeatIdles.FirstMax);
+				return;
+			}
+			if (now < nextSeatIdle)
+			{
+				return;
+			}
+			nextSeatIdle = now + Random.Range(SeatIdles.GapMin, SeatIdles.GapMax);
+			TalkMode mode = (TalkMode)zdo.GetInt(TalkKey);
+			long ticks = NetTime.Now();
+			if (mode == TalkMode.Speaking || DrinkPose.Going(zdo.GetLong(DrinkKey), ticks) || YawnPose.Going(zdo.GetLong(YawnKey), ticks) || StretchPose.Going(zdo.GetLong(StretchKey), ticks))
+			{
+				return;
+			}
+			ItemStand tankard = ((humanoid.RightItem == null) ? TankardStands.Find(humanoid, TankardTaken) : null);
+			SeatIdles.Idle idle = SeatIdles.Pick(Random.value, tankard != null, mode == TalkMode.Listening);
+			switch (idle)
+			{
+				case SeatIdles.Idle.Drink:
+					zdo.Set(DrinkAtKey, tankard.transform.position);
+					zdo.Set(DrinkKey, ticks);
+					break;
+				case SeatIdles.Idle.Yawn:
+					Yawn(humanoid);
+					break;
+				case SeatIdles.Idle.Stretch:
+					StretchSeated();
+					break;
+				case SeatIdles.Idle.TouchHair:
+				case SeatIdles.Idle.Reach:
+					if (humanoid.m_zanim != null)
+					{
+						humanoid.m_zanim.SetTrigger(((idle == SeatIdles.Idle.Reach) ? InteractTrigger : TouchHairTrigger));
+					}
+					break;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking sits on a seat, as its ZDO has it - a chair, a bench, a ship's stool or the floor,
+		/// but not a bed or a ship's mast
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it does</returns>
+		private static bool SeatedNow(ZDO zdo)
+		{
+			if (zdo.GetInt(AnimationSalt + BedHash) != 0 || zdo.GetInt(AnimationSalt + MastHash) != 0)
+			{
+				return(false);
+			}
+			return(zdo.GetInt(AnimationSalt + ChairHash) != 0 || zdo.GetInt(AnimationSalt + SitShipHash) != 0 || zdo.GetString(EmoteKey) == SitEmote);
+		}
+
+		/// <summary>
+		/// Checks whether another viking loaded on this client is drinking from the tankard on the stand at a spot
+		/// </summary>
+		/// <param name="spot">Where the stand is</param>
+		/// <returns>True when one is</returns>
+		private bool TankardTaken(Vector3 spot)
+		{
+			long now = NetTime.Now();
+			foreach (VikingPoses other in loaded)
+			{
+				if (other == this || other.nview == null || !other.nview.IsValid())
+				{
+					continue;
+				}
+				ZDO zdo = other.nview.GetZDO();
+				if (DrinkPose.Going(zdo.GetLong(DrinkKey), now) && TankardStands.SameStand(zdo.GetVec3(DrinkAtKey, Vector3.zero), spot))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Ends every pose, emote, talk, stretch, yawn, kiss, sip and handshake, writing only what isn't already cleared
 		/// </summary>
 		private void ClearAll()
 		{
@@ -1097,9 +1311,14 @@ namespace VikingVillages
 			{
 				zdo.Set(TalkKey, 0);
 			}
+			if (zdo.GetVec3(TalkAtKey, Vector3.zero) != Vector3.zero)
+			{
+				zdo.Set(TalkAtKey, Vector3.zero);
+			}
 			EndYawn();
 			EndStretch();
 			EndKiss();
+			EndDrink();
 			ClearAttachPoses();
 		}
 
@@ -1154,6 +1373,18 @@ namespace VikingVillages
 			if (zdo.GetLong(KissKey) != 0L)
 			{
 				zdo.Set(KissKey, 0L);
+			}
+		}
+
+		/// <summary>
+		/// Ends the viking's sip from a tankard when it has one, putting the tankard back on every client
+		/// </summary>
+		private void EndDrink()
+		{
+			ZDO zdo = nview.GetZDO();
+			if (zdo.GetLong(DrinkKey) != 0L)
+			{
+				zdo.Set(DrinkKey, 0L);
 			}
 		}
 
@@ -1246,6 +1477,7 @@ namespace VikingVillages
 				return;
 			}
 			animator.SetTrigger(EmotePrefix + emote);
+			emoteBusyUntil = Time.time + EmoteHandsWait;
 			if (emote == RoarEmote)
 			{
 				Shout();
@@ -1271,6 +1503,60 @@ namespace VikingVillages
 				return(false);
 			}
 			return(bones.IsStanding());
+		}
+
+		/// <summary>
+		/// Checks whether the viking's animator has it on a seat - a chair, a bench, a ship's stool or the floor, but
+		/// not a bed or a ship's mast
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool SeatedInAnimator()
+		{
+			if (animator.GetBool(BedHash) || animator.GetBool(MastHash))
+			{
+				return(false);
+			}
+			return(animator.GetBool(ChairHash) || animator.GetBool(SitShipHash) || emoteState == SitEmote);
+		}
+
+		/// <summary>
+		/// Checks whether the viking's arms are free for the talking hands - not walking, swimming, in bed, at a mast,
+		/// in a dance or one of the player's other emotes, or in a reach, a bite of food or the like on the animator's
+		/// upper body layer
+		/// </summary>
+		/// <param name="free">Whether it's alive and neither attacking nor staggering</param>
+		/// <param name="swimming">Whether it's swimming</param>
+		/// <returns>True when they are</returns>
+		private bool HandsFree(bool free, bool swimming)
+		{
+			if (!free || swimming || Time.time < emoteBusyUntil || (emoteState != "" && emoteState != SitEmote))
+			{
+				return(false);
+			}
+			if (animator.GetBool(BedHash) || animator.GetBool(MastHash) || animator.GetFloat(ForwardSpeedHash) > StretchPose.MaxSpeed)
+			{
+				return(false);
+			}
+			if (animator.layerCount > UpperLayer && (animator.IsInTransition(UpperLayer) || animator.GetCurrentAnimatorStateInfo(UpperLayer).shortNameHash != UpperIdleState))
+			{
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether one of the viking's hands holds nothing, as this client shows it
+		/// </summary>
+		/// <param name="hand">0 for the left hand, 1 for the right</param>
+		/// <returns>True when it holds nothing</returns>
+		private bool HandEmpty(int hand)
+		{
+			VisEquipment equipment = humanoid.m_visEquipment;
+			if (equipment == null)
+			{
+				return(true);
+			}
+			return(((hand == 0) ? equipment.m_leftItemInstance : equipment.m_rightItemInstance) == null);
 		}
 
 		/// <summary>
@@ -1324,9 +1610,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Bends the stretch, the talking head, the kiss and the yawn onto the bones, on top of the pose the animator gave
-		/// them this frame - the yawn last, so its hand finds the mouth wherever the head has turned - with the kiss's
-		/// heart rising as the faces meet
+		/// Bends the turn toward the one a seated viking talks with, the stretch, the talking head and hands, the seated
+		/// glances, the sip, the kiss and the yawn onto the bones, on top of the pose the animator gave them this frame -
+		/// the turn first, so the rest face the way the chest does, and the yawn last, so its hand finds the mouth
+		/// wherever the head has turned - with the kiss's heart rising as the faces meet
 		/// </summary>
 		private void LateUpdate()
 		{
@@ -1336,25 +1623,58 @@ namespace VikingVillages
 			}
 			float dt = Time.deltaTime;
 			bool free = IsFree();
-			bool canStart = (stretch.Waiting && CanStretch());
-			bool canGoOn = (stretch.Playing && free && !humanoid.IsSwimming() && animator.GetFloat(ForwardSpeedHash) <= StretchPose.MaxSpeed && bones.IsStanding());
+			bool swimming = humanoid.IsSwimming();
+			bool seated = SeatedInAnimator();
+			bool canStart = (stretch.Waiting && (stretchSeated ? (free && !swimming && seated && !animator.IsInTransition(0)) : CanStretch()));
+			bool canGoOn = (stretch.Playing && free && !swimming && (stretchSeated ? seated : (animator.GetFloat(ForwardSpeedHash) <= StretchPose.MaxSpeed && bones.IsStanding())));
 			bool stretching = stretch.Advance(canStart, canGoOn, dt);
 			UpdateTalkShape();
 			talkWeight = Mathf.MoveTowards(talkWeight, ((free && talkMode != TalkMode.None) ? 1f : 0f), dt / TalkFadeTime);
-			bool yawning = yawn.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash), dt);
-			bool kissing = kiss.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash) && animator.GetFloat(ForwardSpeedHash) <= KissPose.MaxSpeed && bones.IsStanding(), dt);
-			if (!stretching && talkWeight <= 0f && !yawning && !kissing)
+			bool yawning = yawn.Advance(free && !swimming && !animator.GetBool(BedHash), dt);
+			bool kissing = kiss.Advance(free && !swimming && !animator.GetBool(BedHash) && animator.GetFloat(ForwardSpeedHash) <= KissPose.MaxSpeed && bones.IsStanding(), dt);
+			bool drinking = drink.Advance(free && !swimming && seated, dt);
+			bool armsTaken = (stretching || yawning || kissing || drinking);
+			bool talking = (talkMode != TalkMode.None);
+			bool facesTalker = (talking && seated && free && !swimming && talkAt != Vector3.zero && !stretching && !yawning && !kissing);
+			talkTurn = Mathf.MoveTowards(talkTurn, (facesTalker ? SeatTalk.TurnTo(transform.position, transform.forward, talkAt) : 0f), TalkTurnSpeed * dt);
+			bool turning = (Mathf.Abs(talkTurn) > 0.01f);
+			bool gesturing = hands.Advance(talkMode, talking && !armsTaken && HandsFree(free, swimming), !talking || HandEmpty(0), !talking || HandEmpty(1), dt);
+			bool glancing = glance.Advance(seated && free && talkMode == TalkMode.None && talkWeight <= 0f && !armsTaken && !gesturing, dt);
+			if (!stretching && talkWeight <= 0f && !turning && !yawning && !kissing && !drinking && !gesturing && !glancing)
 			{
 				return;
 			}
 			bones.Save();
+			// The chest turns first, so every other bend faces the way it does
+			float headTurn = 0f;
+			if (turning)
+			{
+				SeatTalk.SplitTurn(talkTurn, out float chestTurn, out headTurn);
+				bones.TwistChest(chestTurn);
+			}
 			if (stretching)
 			{
 				stretch.Bend(bones);
 			}
 			if (talkWeight > 0f)
 			{
-				TurnTalkingHead(talkWeight);
+				TurnTalkingHead(talkWeight, headTurn);
+			}
+			else if (turning)
+			{
+				bones.TurnHead(0f, headTurn, 0f);
+			}
+			if (glancing)
+			{
+				glance.Bend(bones);
+			}
+			if (gesturing)
+			{
+				hands.Bend(bones);
+			}
+			if (drinking)
+			{
+				drink.Bend(bones);
 			}
 			if (kissing)
 			{
@@ -1388,10 +1708,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves the head as the viking speaks - small wandering turns with a nod or tilt every second or two - or as it
-		/// listens - a held tilt with a slow nod now and then
+		/// listens - a held tilt with a slow nod now and then - on top of a turn toward the one it talks with
 		/// </summary>
 		/// <param name="weight">How much of the motion is shown, from 0 to 1</param>
-		private void TurnTalkingHead(float weight)
+		/// <param name="look">Degrees to the right the head turns toward the one it talks with</param>
+		private void TurnTalkingHead(float weight, float look)
 		{
 			float now = Time.time;
 			if (now >= nextBeat)
@@ -1418,7 +1739,7 @@ namespace VikingVillages
 			float beat = PoseCurves.BeatShape(now, beatStart, beatTime, beatDouble);
 			pitch += beatPitch * beat;
 			roll += beatRoll * beat;
-			bones.TurnHead(pitch * weight, yaw * weight, roll * weight);
+			bones.TurnHead(pitch * weight, yaw * weight + look, roll * weight);
 		}
 
 		/// <summary>

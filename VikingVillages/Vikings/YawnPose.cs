@@ -169,8 +169,7 @@ namespace VikingVillages
 			float lift = HandCurve(time) * fade;
 			Transform root = bones.Root;
 			Vector3 up = root.up;
-			Vector3 right = root.right;
-			Vector3 forward = root.forward;
+			Vector3 right = bones.Right;
 			float side = ((hand == 0) ? -1f : 1f);
 			bones.ArchBack(ArchAngle * body);
 			Vector3 bodyUp = Quaternion.AngleAxis(-ArchAngle * body, right) * up;
@@ -188,7 +187,7 @@ namespace VikingVillages
 			{
 				float tremble = 1f + JawTremble * jaw * Mathf.Sin(2f * Mathf.PI * JawTrembleSpeed * time);
 				// Turning about the right axis by a positive angle tips a forward-pointing bone's end down
-				bones.Jaw.rotation = Quaternion.AngleAxis(JawAngle * jaw * tremble, right) * bones.Jaw.rotation;
+				bones.Jaw.rotation = Quaternion.AngleAxis(JawAngle * jaw * tremble, bones.FaceRight) * bones.Jaw.rotation;
 			}
 			if (lift > 0f)
 			{
@@ -212,10 +211,11 @@ namespace VikingVillages
 			{
 				return;
 			}
+			// The mouth is wherever the face looks, which may be turned from the chest toward the one it talks with
 			Transform root = bones.Root;
 			Vector3 up = root.up;
-			Vector3 right = root.right;
-			Vector3 forward = root.forward;
+			Vector3 right = bones.FaceRight;
+			Vector3 forward = bones.FaceForward;
 			float scale = root.lossyScale.y;
 			Quaternion tipped = Quaternion.AngleAxis(-tip, right);
 			Vector3 mouth = bones.Head.position + (tipped * forward) * (MouthForward * scale) + (tipped * up) * (MouthUp * scale);
