@@ -518,6 +518,32 @@ namespace VikingVillages
 		private float nextHoneyNoHiveLog;
 
 		/// <summary>
+		/// When the viking next looks at whether its city has a Brewer for the beehives, by Time.time, and what it last
+		/// found (see LeavesHoneyToBrewer)
+		/// </summary>
+		private float nextBrewerCheck;
+		private bool brewerTakesHoney;
+
+		/// <summary>
+		/// Checks whether the viking leaves the beehives to its city's Brewer (see CityChores.LeavesHoney), looking again
+		/// every HoneyCheckInterval - never in a village, which has no Brewer
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool LeavesHoneyToBrewer()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(false);
+			}
+			if (Time.time >= nextBrewerCheck)
+			{
+				nextBrewerCheck = Time.time + HoneyCheckInterval;
+				brewerTakesHoney = CityChores.LeavesHoney(VillageAcquaintances.Residents(village).ConvertAll((ZDO zdo) => CityProfessions.Of(zdo)));
+			}
+			return(brewerTakesHoney);
+		}
+
+		/// <summary>
 		/// Looks at the city's beehives every HoneyCheckInterval, by day, for whether a round of them is due (see
 		/// HoneyRoundDue), noting why and, while the log is written, each hive's honey and how long the fullest has stood
 		/// full

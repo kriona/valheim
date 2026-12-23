@@ -127,6 +127,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's Foragers leave its beehives to its Brewer - while someone in it works as one. With the
+		/// Brewer dead, or standing in for another profession (see CityStandIns), the Foragers take the honey, so no hive
+		/// fills up and stops making it
+		/// </summary>
+		/// <param name="working">The professions the city's living vikings work at (see CityProfessions.Of)</param>
+		/// <returns>True when they do</returns>
+		internal static bool LeavesHoney(List<CityProfessions.Profession> working)
+		{
+			return(working.Contains(CityProfessions.Profession.Brewer));
+		}
+
+		/// <summary>
 		/// Checks whether a profession works a city's Plains station - the Farmers and the Baker grinding barley at the
 		/// windmills, the Weaver spinning flax at the spinning wheels, and none of them the other's
 		/// </summary>

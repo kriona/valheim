@@ -338,7 +338,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: an animal to pet", start);
 			Container store = ((Time.time >= noWoodUntil && CityLets(CityChores.Chore.Stock) && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: a chest to stock", start);
-			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
+			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && !LeavesHoneyToBrewer() && (FindHive() != null || FindForage(null, out Vector3 _) != null));
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: something to forage", start);
 			// A PC viking leaves stocking the chests with wood and foraging to an NPC viking with nothing better to do
 			if (store != null && LeavesToNPC("Stock"))
@@ -1167,8 +1167,9 @@ namespace VikingVillages
 			{
 				return(food);
 			}
-			// A village's vikings and a city's Foragers take a ripe beehive's honey ahead of the upkeep and of the chores of a
-			// profession taken up for the day, since a full hive makes no more until it's taken
+			// A village's vikings, and a city's Foragers while no Brewer sees to its beehives, take a ripe one's honey ahead
+			// of the upkeep and of the chores of a profession taken up for the day, since a full hive makes no more until
+			// it's taken
 			Job honey = (CityLets(CityChores.Chore.Forage) ? FindRipeHoneyWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "ripe honey", start);
 			if (honey != null)

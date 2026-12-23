@@ -266,7 +266,7 @@ A city picks its quests at any hour, and they set out until 14:24 (`VillageQuest
 - In Plains-27 and Plains-28, a cloudberry trip about every other day took the city from 270 cloudberries to over 1,100 within a week and then held it between 850 and 1,400, with about 160 used a day
 - Every viking eating their whole diet would use about 230 a day (95 lox meat pies at 2 each and 40 eaten), more than the 200 or so a trip every other day brings
 - A city's Foragers pick nothing wild on its ground (`CityChores.PicksWild`)
-- At home they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`). With no hive ripe, the PC Forager takes up another profession for the day and still goes on the forage quests, unless they took up Hunter or Farmer while food is very low. The NPC Foragers have free time
+- At home they leave the honey to the Brewer. Only with no one working as Brewer do they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`). Otherwise the PC Forager takes up another profession for the day and still goes on the forage quests, unless they took up Hunter or Farmer while food is very low. The NPC Foragers have free time
 - The PC Forager goes first for cloudberries, and the NPC Foragers for raspberries and dandelions. PC vikings who took up Forager for the day come next, then whoever is left (`CityQuests.ForageOrder`)
 
 ## Buying Food

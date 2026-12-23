@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -72,6 +73,17 @@ namespace VikingVillages.Tests
 		public void LeavesACitysWildPlants(bool city, string only, bool picks)
 		{
 			Assert.Equal(picks, CityChores.PicksWild(city, only));
+		}
+
+		/// <summary>
+		/// Checks that a city's Foragers leave the honey to a living Brewer, and take it themselves with none about
+		/// </summary>
+		[Fact]
+		public void ForagersTakeTheHoneyOnlyWithoutABrewer()
+		{
+			Assert.True(CityChores.LeavesHoney(new List<CityProfessions.Profession> { CityProfessions.Profession.Forager, CityProfessions.Profession.Brewer }));
+			Assert.False(CityChores.LeavesHoney(new List<CityProfessions.Profession> { CityProfessions.Profession.Forager, CityProfessions.Profession.Chef }));
+			Assert.False(CityChores.LeavesHoney(new List<CityProfessions.Profession>()));
 		}
 
 		/// <summary>

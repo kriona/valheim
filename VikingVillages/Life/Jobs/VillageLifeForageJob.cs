@@ -326,18 +326,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work taking the honey from the village's beehives - for a city's viking whose profession forages - as soon
-		/// as a hive is ripe (see RipeAt), since a full hive makes no more until its honey is taken. The forage goes to the
-		/// ripe hive first (see FindHive), and a hive with less in it is left to the rolled forage. It's the viking's own
-		/// work, ahead of the upkeep and of the chores of a profession taken up for the day, so a Forager takes up another
-		/// profession for the day only while no hive is ripe (see FindDayWork)
+		/// Finds work taking the honey from the village's beehives - in a city, for one whose profession forages while no
+		/// Brewer sees to them (see LeavesHoneyToBrewer) - as soon as a hive is ripe (see RipeAt), since a full hive makes
+		/// no more until its honey is taken. The forage goes to the ripe hive first (see FindHive), and a hive with less in
+		/// it is left to the rolled forage. It's the viking's own work, ahead of the upkeep and of the chores of a
+		/// profession taken up for the day
 		/// </summary>
-		/// <returns>The job, or null when no hive is ripe, enough of the village are foraging, or it's left to an NPC
-		/// viking</returns>
+		/// <returns>The job, or null when no hive is ripe, enough of the village are foraging, or it's left to the Brewer or
+		/// an NPC viking</returns>
 		private Job FindRipeHoneyWork()
 		{
 			// Left to an NPC viking before the job is made, since a forage ended before it began would count as a food run
-			if (OtherDoing(ForagingKey) || FindHive(true) == null || LeavesToNPC("Forage"))
+			if (OtherDoing(ForagingKey) || LeavesHoneyToBrewer() || FindHive(true) == null || LeavesToNPC("Forage"))
 			{
 				return(null);
 			}

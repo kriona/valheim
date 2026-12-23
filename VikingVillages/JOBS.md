@@ -80,7 +80,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, [hunt](#hunt) prey that drops it, or with none about, slaughter livestock | First, slaughtering only |
 | [Slaughter](#slaughter) | Day 12, as part of getting food, and weight 60 with no work - in a city, day work while it's short of lox meat | Kill one of the village's livestock for its meat | First, with the village's butcher knife or their own knife - in a city, only its Farmers and Farm Guards |
-| [Take the honey](#forage) | Day 12, after getting food | Take the honey once a beehive holds 3, that hive first - in a city, only its Foragers | First |
+| [Take the honey](#forage) | Day 12, after getting food | Take the honey once a beehive holds 3, that hive first - in a city, only its Foragers, while no Brewer does | First |
 | [Provide food](#provide-food) | Day 12, after taking the honey | A village's Providers, until the chests hold 6 foods for each Viking: tend the fields, feed the hens, hunt prey that drops food and forage | Yes, but for hunting |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
@@ -1130,9 +1130,9 @@ They only pick what they can carry and the chests have room for, jumping into pe
 
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
 
-A [city's](CITIES.md#forager) Foragers only take the honey, leaving the wild plants on its ground. They go on quests for the city's plants (see [Foraging](QUESTS.md#foraging) in QUESTS.md).
+A [city's](CITIES.md#forager) Foragers leave the wild plants on its ground, and the honey to the Brewer (see [Brew](#brew)). They take the honey only while the Brewer is dead or standing in for another profession. They go on quests for the city's plants (see [Foraging](QUESTS.md#foraging) in QUESTS.md).
 
-A village's Vikings, and a [city's](CITIES.md#forager) Foragers, forage as work, rather than when it's rolled, as soon as one of its beehives is ripe, holding 3 of the 4 honey it holds, since a full hive makes no more honey until it's taken. They take the ripe hive's honey first. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
+A village's Vikings, and a city's Foragers with no Brewer to do it, forage as work, rather than when it's rolled, as soon as one of its beehives is ripe, holding 3 of the 4 honey it holds, since a full hive makes no more honey until it's taken. They take the ripe hive's honey first. They do it after [getting food](#get-food) and ahead of the chores of a profession they took up for the day.
 
 ### Hunt
 

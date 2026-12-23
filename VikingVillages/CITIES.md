@@ -407,7 +407,7 @@ PC. Sleeps in the barracks.
 - ✅The PC Forager goes to the Plains for cloudberries first, and the NPC Foragers to the Meadows for dandelions and raspberries (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
 - ✅Each fills in on the other's trips when they're short of someone. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
-- They take the honey from the beehives first, as soon as a hive holds 3 honey, one short of full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive holds 3 (see [Forage](JOBS.md#forage) in JOBS.md)
+- They leave the beehives to the Brewer. While the Brewer is dead or standing in for another profession, they take the honey ahead of their other work, as soon as a hive holds 3, one short of full (see [Forage](JOBS.md#forage) in JOBS.md)
 - ✅They go on a quest to find bees when a beehive was destroyed and needs building back
 - ✅They pick nothing wild at home, in the city or on its farms - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
@@ -933,7 +933,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Linen thread | Weaver Shop | Weaver (spinning) |
 | Cloudberries | Bakery | PC Forager |
 | Dandelions, raspberries | Brewery | NPC Foragers |
-| Honey | Brewery | Foragers, from the Brewery's hives |
+| Honey | Brewery | Brewer, from the Brewery's and the farms' hives |
 | Bloodbags | Brewery | Hunters (hunt leeches) |
 | Yellow mushrooms | Brewery | Adventurers (raid burial chambers) |
 | Lox meat | Cookhouse | Hunters, Farm Guards (slaughter) |
