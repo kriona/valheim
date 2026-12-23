@@ -49,7 +49,7 @@ None for now.
 
 What the design takes for granted unless you say otherwise:
 
-- ✅Cities are PC and NPC Vikings like the villages', with everything about them that isn't changed here - names, talking, renaming, inventories, hurting a Viking, weather, rest, forsaken powers, Zombie Apocalypse and the rest
+- ✅Cities are PC and NPC Vikings like the villages', with everything about them that isn't changed here - names, talking, inventories, hurting a Viking, weather, rest, forsaken powers, Zombie Apocalypse and the rest - but players can't rename them
 - ✅The city counts as a village everywhere else in the mod - its name pin, news, neighbor talk, the village debug panel and console commands
 - ✅A city is a Plains city for every biome rule (`PROGRESSION.md`): its Vikings are Plains Vikings, its stations are upgraded for the Plains, and so on
 - ✅Every PC Viking spawns with a Dverger circlet, so circlets are only bought to replace one that's lost
@@ -1004,7 +1004,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 [The Player House](LOGIC.md#the-player-house) in LOGIC.md has the details of what's built so far, and [DIALOG.md](DIALOG.md) the Jarl's lines.
 
 - A player buys it from the Jarl for 4,000 coins, pressing H at them, paid into the treasury. Its doors and chests become theirs
-- ✅Owning it is what makes the city welcome a player (see [Being Welcome](LOGIC.md#being-welcome) in LOGIC.md). Until then the city's own chests and its Vikings' inventories open to look at only, the player can't build, take down or damage anything in the city but repair it and build back what's waiting to be built back, can't rename the city or its Vikings, and its Vikings don't come when waved over or go to their help
+- ✅Owning it is what makes the city welcome a player (see [Being Welcome](LOGIC.md#being-welcome) in LOGIC.md). Until then the city's own chests and its Vikings' inventories open to look at only, the player can't build, take down or damage anything in the city but repair it and build back what's waiting to be built back, can't rename the city, and its Vikings don't come when waved over or go to their help
 - Only a player who has introduced themselves to at least half the Vikings living in the city can buy it. One who hasn't is told by the Jarl that they should meet more of them first, naming 1 or 2 Vikings they haven't met yet
 - Its chests aren't the city's, before it's sold or after: the Vikings never store anything in them or take anything out, and with Torch Chores they're never used for fuel
 - ✅The Vikings never use a portal inside it for quests
