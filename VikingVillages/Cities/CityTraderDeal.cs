@@ -2,8 +2,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
-	/// what its treasury keeps (see CityTreasury.ToSell), its excess (see CityExcess.Excess) and the food past half its
-	/// chests while it has food enough (see FoodSale), in whole sets
+	/// what its treasury keeps (see CityTreasury.ToSell), its excess (see CityExcess.Excess), its fine wood and core wood
+	/// past half their chests (see WoodSale) and the food past half its chests while it has food enough (see FoodSale),
+	/// in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{
@@ -61,6 +62,31 @@ namespace VikingVillages
 				return(0);
 			}
 			return(WholeSets(held - System.Math.Max(reserve, (int)(capacity * CityBuying.FillShare)), set));
+		}
+
+		/// <summary>
+		/// Checks whether an item is the fine wood or core wood the city sells (see TraderStock.CityWoodBought)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool WoodStock(string prefab)
+		{
+			return(System.Array.IndexOf(TraderStock.CityWoodBought, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Works out how much of its fine wood or core wood the city sells (see WoodStock) - what it has in excess for the
+		/// Dvergr envoy (see CityEnvoyTrade.Excess), past half of what the chests that keep it by name keep, in whole sets
+		/// </summary>
+		/// <param name="prefab">The wood's prefab name</param>
+		/// <param name="held">How many the city's chests hold</param>
+		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
+		/// <param name="maxStack">How many make a stack</param>
+		/// <param name="set">How many make a set</param>
+		/// <returns>How many</returns>
+		internal static int WoodSale(string prefab, int held, int capacity, int maxStack, int set)
+		{
+			return(WholeSets(CityEnvoyTrade.Excess(prefab, held, capacity, maxStack, false, 0), set));
 		}
 
 		/// <summary>

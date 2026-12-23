@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -335,7 +336,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
 		/// city's portal hub, what its own biome's merchants trade, and otherwise a Plains merchant's lines, with twice the
-		/// CityFood - and either way buying the city's foods it doesn't trade (see AddCityFoodBought)
+		/// CityFood - and either way buying the city's foods and wood it doesn't trade (see AddCityBought)
 		/// </summary>
 		/// <param name="biome">The wares' biome - the merchant's own for one easier than the Plains, and otherwise the
 		/// city's</param>
@@ -364,7 +365,7 @@ namespace VikingVillages
 					line.BuyOnly = false;
 				}
 			}
-			AddCityFoodBought(lines);
+			AddCityBought(lines);
 			return(lines);
 		}
 
@@ -398,20 +399,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds to a city merchant's lines each of CityFoodBought it doesn't trade, for it only to buy (see CityFoodLine)
+		/// The city's fine wood and core wood, which every merchant coming to a city buys, so the city can sell what it
+		/// has spare to any of them (see CityTraderDeal.WoodSale) - plain wood every merchant trades anyway
+		/// </summary>
+		internal static readonly string[] CityWoodBought = { "FineWood", "RoundLog" };
+
+		/// <summary>
+		/// Adds to a city merchant's lines each of CityFoodBought and CityWoodBought it doesn't trade, for it only to buy
+		/// - food by its CityFoodLine, and wood by the line of the easiest biome's merchant that sells it
 		/// </summary>
 		/// <param name="lines">The merchant's lines, added to</param>
-		private static void AddCityFoodBought(List<Line> lines)
+		private static void AddCityBought(List<Line> lines)
 		{
 			HashSet<string> traded = new HashSet<string>();
 			foreach (Line line in lines)
 			{
 				traded.Add(line.Prefab);
 			}
-			foreach (string food in CityFoodBought)
+			foreach (string item in CityFoodBought.Concat(CityWoodBought))
 			{
-				Line sold = CityFoodLine(food);
-				if (sold == null || !traded.Add(food))
+				Line sold = (CityFoodLine(item) ?? SoldLine(item));
+				if (sold == null || !traded.Add(item))
 				{
 					continue;
 				}

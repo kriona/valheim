@@ -46,9 +46,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its excess, and its meals,
-		/// barley and onions past half their chests while it has food enough, in whole sets (see CityTraderDeal) - never
-		/// gear, a circlet or belt, or coins (see KeepsAlways)
+		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its excess, its fine wood and
+		/// core wood past half their chests, and its meals, barley and onions past half their chests while it has food
+		/// enough, in whole sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -60,14 +60,21 @@ namespace VikingVillages
 			earned = 0;
 			Dictionary<string, int> held = HeldWares(chests, wares);
 			HashSet<string> foods = new HashSet<string>();
+			// What's sold past half of what its chests keep
+			HashSet<string> halved = new HashSet<string>();
 			foreach (string prefab in held.Keys)
 			{
 				if (CityTraderDeal.FoodStock(prefab))
 				{
 					foods.Add(prefab);
+					halved.Add(prefab);
+				}
+				else if (CityTraderDeal.WoodStock(prefab))
+				{
+					halved.Add(prefab);
 				}
 			}
-			Dictionary<string, int> capacity = ((foods.Count > 0) ? KeptCapacity(chests, foods) : null);
+			Dictionary<string, int> capacity = ((halved.Count > 0) ? KeptCapacity(chests, halved) : null);
 			bool foodLow = (foods.Count > 0 && CityFood.Of(village) != CityFood.Level.Enough);
 			foreach (KeyValuePair<string, int> pair in held)
 			{
@@ -84,6 +91,10 @@ namespace VikingVillages
 				else if (foods.Contains(pair.Key))
 				{
 					count = CityTraderDeal.FoodSale(pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), FieldHeld(village, pair.Key), foodLow, ware.Set);
+				}
+				else if (halved.Contains(pair.Key))
+				{
+					count = CityTraderDeal.WoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), ware.Item.m_shared.m_maxStackSize, ware.Set);
 				}
 				else
 				{

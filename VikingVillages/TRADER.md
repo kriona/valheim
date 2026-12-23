@@ -425,6 +425,8 @@ A trader who comes to a city through its portal hub from an easier biome trades 
 
 Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).
 
+Every trader in a city also buys its spare fine wood and core wood, a stack of 50 at a time for 2 coins each - a Meadows trader too, who doesn't trade them in a village.
+
 ## The City's Merchant
 
 A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:

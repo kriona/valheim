@@ -383,7 +383,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a merchant from a biome easier than the Plains coming to a city trades what its own biome's
-		/// merchants do, with none of the city's extra Plains food, only buying the city's foods it doesn't trade
+		/// merchants do, with none of the city's extra Plains food, only buying the city's foods and wood it doesn't trade
 		/// </summary>
 		[Fact]
 		public void EasierCityMerchantsTradeTheirOwnBiome()
@@ -393,7 +393,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(village.ConvertAll((TraderStock.Line line) => line.Prefab), city.GetRange(0, village.Count).ConvertAll((TraderStock.Line line) => line.Prefab));
 			foreach (TraderStock.Line added in city.GetRange(village.Count, city.Count - village.Count))
 			{
-				Assert.Contains(added.Prefab, TraderStock.CityFoodBought);
+				Assert.Contains(added.Prefab, TraderStock.CityFoodBought.Concat(TraderStock.CityWoodBought));
 				Assert.True(added.BuyOnly);
 			}
 			TraderStock.Line raspberries = city.Find((TraderStock.Line line) => line.Prefab == "Raspberry");
@@ -422,6 +422,30 @@ namespace VikingVillages.Tests
 			Assert.Equal(Find(TraderStock.Plains, "Barley").Count, barley.Count);
 			Assert.Equal(Find(TraderStock.Plains, "Barley").Price, barley.Price);
 			Assert.Equal(30f, TraderStock.CityLinesFor(TraderStock.Plains, false).Find((TraderStock.Line line) => line.Prefab == "LoxPie").Price);
+		}
+
+		/// <summary>
+		/// Checks that a merchant of every biome coming to a city trades fine wood, core wood and plain wood once each, a
+		/// stack at a time at the envoy's price, and that a Meadows merchant only buys the first two, and only at a city
+		/// </summary>
+		[Fact]
+		public void EveryCityMerchantBuysTheCitysWood()
+		{
+			foreach (string wood in TraderStock.CityWoodBought.Concat(new[] { "Wood" }))
+			{
+				int price = System.Array.Find(CityEnvoyTrade.Bought, (CityEnvoyTrade.Ware ware) => ware.Prefab == wood).Price;
+				for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+				{
+					TraderStock.Line line = Assert.Single(TraderStock.CityLinesFor(biome, false).FindAll((TraderStock.Line found) => found.Prefab == wood));
+					Assert.Equal((float)price, line.Price);
+					Assert.Equal(50, TraderStock.SetSize(line, 50, false, false));
+				}
+			}
+			foreach (string wood in TraderStock.CityWoodBought)
+			{
+				Assert.True(TraderStock.CityLinesFor(TraderStock.Meadows, false).Find((TraderStock.Line line) => line.Prefab == wood).BuyOnly);
+				Assert.Null(TraderStock.LinesFor(TraderStock.Meadows, false).Find((TraderStock.Line line) => line.Prefab == wood));
+			}
 		}
 
 		/// <summary>

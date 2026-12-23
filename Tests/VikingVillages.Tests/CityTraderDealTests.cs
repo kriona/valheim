@@ -42,6 +42,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that fine wood and core wood past half of what their chests keep are sold in whole sets, as much as the
+		/// Dvergr envoy would find in excess, and that plain wood goes by its own rule
+		/// </summary>
+		[Fact]
+		public void SellsWoodPastHalfItsChests()
+		{
+			Assert.True(CityTraderDeal.WoodStock("FineWood"));
+			Assert.True(CityTraderDeal.WoodStock("RoundLog"));
+			Assert.False(CityTraderDeal.WoodStock("Wood"));
+			foreach (string wood in TraderStock.CityWoodBought)
+			{
+				Assert.Equal(0, CityTraderDeal.WoodSale(wood, 650, 1300, 50, 50));
+				Assert.Equal(0, CityTraderDeal.WoodSale(wood, 699, 1300, 50, 50));
+				Assert.Equal(100, CityTraderDeal.WoodSale(wood, 780, 1300, 50, 50));
+				Assert.Equal(CityEnvoyTrade.Excess(wood, 780, 1300, 50, true, 0), CityTraderDeal.WoodSale(wood, 780, 1300, 50, 1));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the meals the city makes, barley and onions count as food the city sells, and nothing else
 		/// </summary>
 		[Fact]
