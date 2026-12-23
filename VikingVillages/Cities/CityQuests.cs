@@ -138,6 +138,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's quest through a portal inside its walls can set out at a time of day - from
+		/// QuestRules.PortalEarliest, while it's still night and the gates are shut, up to QuestRules.StartCutoff, once
+		/// everyone going has got up by their own schedule
+		/// </summary>
+		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		/// <param name="going">What the schedule of each Viking going has them doing (see CitySchedule.At)</param>
+		/// <returns>True when it can</returns>
+		internal static bool SetsOutByPortal(float dayFraction, List<CitySchedule.Activity> going)
+		{
+			return(dayFraction >= QuestRules.PortalEarliest && dayFraction < QuestRules.StartCutoff && !going.Contains(CitySchedule.Activity.Sleep));
+		}
+
+		/// <summary>
 		/// Finds the Adventurer married to a city's Merchant among those fit to go on a quest
 		/// </summary>
 		/// <typeparam name="T">The Vikings</typeparam>

@@ -24,6 +24,65 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Lists what some Vikings' schedules have them doing at an hour
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="vikings">Each Viking's profession and how late they got up, in hours</param>
+		/// <returns>What each does</returns>
+		private static List<CitySchedule.Activity> At(float hour, params (CityProfessions.Profession Profession, float Late)[] vikings)
+		{
+			return(new List<(CityProfessions.Profession Profession, float Late)>(vikings).ConvertAll(((CityProfessions.Profession Profession, float Late) viking) => CitySchedule.At(viking.Profession, CityProfessions.Shift.Morning, hour, viking.Late)));
+		}
+
+		/// <summary>
+		/// Checks that a quest through a portal of those up at 5:00 sets out from then until StartCutoff, never earlier
+		/// </summary>
+		/// <param name="hour">The hour of the day</param>
+		/// <param name="expected">Whether it sets out</param>
+		[Theory]
+		[InlineData(4.95f, false)]
+		[InlineData(5f, true)]
+		[InlineData(5.9f, true)]
+		[InlineData(12f, true)]
+		[InlineData(14.3f, true)]
+		[InlineData(14.5f, false)]
+		[InlineData(23f, false)]
+		public void PortalQuestsSetOutFromFive(float hour, bool expected)
+		{
+			Assert.Equal(expected, CityQuests.SetsOutByPortal(hour / 24f, new List<CitySchedule.Activity> { CitySchedule.Activity.WakeUp }));
+		}
+
+		/// <summary>
+		/// Checks that a quest through a portal waits for the last of those going to get up by their own schedule, and
+		/// isn't held back by early risers going along
+		/// </summary>
+		/// <param name="hour">The hour of the day</param>
+		/// <param name="expected">Whether it sets out</param>
+		[Theory]
+		[InlineData(5.1f, false)]
+		[InlineData(6.1f, false)]
+		[InlineData(6.3f, false)]
+		[InlineData(6.45f, true)]
+		[InlineData(8f, true)]
+		public void PortalQuestsWaitForTheLastToGetUp(float hour, bool expected)
+		{
+			Assert.Equal(expected, CityQuests.SetsOutByPortal(hour / 24f, At(hour, (CityProfessions.Profession.Farmer, 0f), (CityProfessions.Profession.Hunter, 0f), (CityProfessions.Profession.Forager, 0.4f))));
+			Assert.True(CityQuests.SetsOutByPortal(hour / 24f, At(hour, (CityProfessions.Profession.Farmer, 0f))));
+		}
+
+		/// <summary>
+		/// Checks that the daylight a quest setting out at 5:00 counts on is no more than there is until night falls,
+		/// though the clock runs faster before 6:00 than by day
+		/// </summary>
+		[Fact]
+		public void PortalQuestsCountNoMoreDaylightThanThereIs()
+		{
+			float counted = QuestRules.SecondsToNight(QuestRules.PortalEarliest, 1800f);
+			Assert.True(counted > QuestRules.SecondsToNight(QuestRules.StartEarliest, 1800f));
+			Assert.True(counted <= DayClock.SecondsUntil(5f, 13f, 1800f));
+		}
+
+		/// <summary>
 		/// Checks that the Merchant trades with an Adventurer along, and that the Jarl goes only for wider pockets
 		/// </summary>
 		[Fact]

@@ -893,6 +893,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a city viking's part in a quest setting out through a portal inside the walls (see
+		/// VillageQuests.LeavesCityByPortal), which it leaves on once its wake-up is done rather than when its work starts
+		/// </summary>
+		/// <returns>The job, or null when it isn't on one setting out</returns>
+		private Job FindPortalQuestWork()
+		{
+			QuestRecord record = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
+			return((record != null && VillageQuests.LeavesCityByPortal(village, record)) ? FindQuestWork() : null);
+		}
+
+		/// <summary>
 		/// Finds the nearest of the village's chests holding a tool
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>

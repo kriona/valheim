@@ -27,6 +27,12 @@ namespace VikingVillages
 		public const float StartEarliest = 0.24f;
 
 		/// <summary>
+		/// How early in the day a city's quest through a portal inside its walls can set out, 5:00, as a share of the day
+		/// - before the gates open, once those going are up (see CityQuests.SetsOutByPortal)
+		/// </summary>
+		public const float PortalEarliest = 5f / 24f;
+
+		/// <summary>
 		/// How much a quest's time is randomized either way, as a share of it
 		/// </summary>
 		public const float Jitter = 0.02f;

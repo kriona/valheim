@@ -256,7 +256,7 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 - A hunt has no limit on its haul. Plains-22's brought home about 65 lox meat each, 1,037 in all
 - Meat goes into Cookhouse:3, or Farmhouse:9 when that's full
 
-A city picks its quests at any hour, and they set out from 6:00, when night ends and the gates open, to 14:24 (`VillageQuests.CanSetOutNow`). Quests going by road wait until the gates are fully open (`VillageQuests.WaitsForGates`). Quests going through a portal don't, so they leave right at 6:00. Hunts and forages also need enough daylight left to be home before night.
+A city picks its quests at any hour, and they set out until 14:24 (`VillageQuests.CanSetOutNow`). Quests going by road set out from 6:00, once the gates are fully open (`VillageQuests.WaitsForGates`), and their Vikings start getting ready to leave when their work time starts at 7:00. Quests going through a portal can set out from 5:00, once everyone going is up (`CityQuests.SetsOutByPortal`), and their Vikings start getting ready as soon as their wake-up is done (`FindPortalQuestWork`). Hunters and Foragers get up between 6:00 and 6:30, so theirs start after that. Hunts and forages also need enough daylight left to be home before night.
 
 ## Foragers
 

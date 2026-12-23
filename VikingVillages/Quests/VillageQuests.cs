@@ -699,10 +699,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest can set out now - by day, after the vikings wake and before StartCutoff, and for one
-		/// that's home by night, like a hunt, with daylight enough for the least work it's worth going for (see
-		/// QuestRules.LeastWork), unless its road is too long for that on any day, when it's gone overnight (see
-		/// QuestRules.BoundByNight)
+		/// Checks whether a quest can set out now - by day, after the vikings wake and before StartCutoff, or for a city's
+		/// through a portal, from 5:00 once those going are up (see CityQuests.SetsOutByPortal) - and for one that's home
+		/// by night, like a hunt, with daylight enough for the least work it's worth going for (see QuestRules.LeastWork),
+		/// unless its road is too long for that on any day, when it's gone overnight (see QuestRules.BoundByNight). One of
+		/// the Watch or a Farm Guard goes by day even through a portal, as the Adventurer taking over from them sleeps
+		/// until then
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -710,7 +712,8 @@ namespace VikingVillages
 		private static bool CanSetOutNow(Village village, QuestRecord record)
 		{
 			float dayFraction = EnvMan.instance.GetDayFraction();
-			if (EnvMan.IsNight() || !QuestRules.CanSetOut(dayFraction))
+			bool byPortal = (record.Guard.Length == 0 && LeavesCityByPortal(village, record));
+			if (byPortal ? !CityQuests.SetsOutByPortal(dayFraction, ActivitiesOf(village, record)) : (EnvMan.IsNight() || !QuestRules.CanSetOut(dayFraction)))
 			{
 				return(false);
 			}
@@ -732,6 +735,48 @@ namespace VikingVillages
 				return(true);
 			}
 			return(QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(dayFraction, dayLength), there, back) >= QuestRules.LeastWork(record.Kind));
+		}
+
+		/// <summary>
+		/// Checks whether a city's quest leaves through a portal inside its walls, so it needs no open gates - by the road
+		/// the server last worked out for it (see PortalKey)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest</param>
+		/// <returns>True when it does, false for a village that isn't a city</returns>
+		internal static bool LeavesCityByPortal(Village village, QuestRecord record)
+		{
+			if (village == null || village.Zdo == null || !village.IsCity())
+			{
+				return(false);
+			}
+			Vector3 portal = village.Zdo.GetVec3(PortalKey(record.Kind, record.Item), Vector3.zero);
+			return(portal != Vector3.zero && CityBounds.Inside(village, portal));
+		}
+
+		/// <summary>
+		/// Lists what the schedules of a city's vikings on a quest have them doing now, leaving out any that aren't loaded
+		/// here
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="record">The quest</param>
+		/// <returns>What each does</returns>
+		private static List<CitySchedule.Activity> ActivitiesOf(Village village, QuestRecord record)
+		{
+			List<CitySchedule.Activity> activities = new List<CitySchedule.Activity>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking == null || viking.m_nview == null || !viking.m_nview.IsValid())
+				{
+					continue;
+				}
+				ZDO zdo = viking.m_nview.GetZDO();
+				if (record.Members.Contains(VikingIdentity.Get(zdo)) && CitySchedule.Now(zdo, out CitySchedule.Activity activity))
+				{
+					activities.Add(activity);
+				}
+			}
+			return(activities);
 		}
 
 		/// <summary>
