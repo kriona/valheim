@@ -30,7 +30,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			TestLog.Count("City trees and bushes spared from Vikings' and valkyries' hits",Utils.GetPrefabName(target.gameObject));
+			TestLog.Count("City trees and bushes spared from Vikings' and valkyries' hits", Utils.GetPrefabName(target.gameObject));
 			return(true);
 		}
 

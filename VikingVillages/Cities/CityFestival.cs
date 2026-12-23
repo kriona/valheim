@@ -4,9 +4,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's day of the Harvest Festival (see CITIES.md's Harvest Festival) - a day off from chores but the Farmers'
-	/// morning in the onion and barley fields, with 2 Adventurers helping each, the tavern's
-	/// evening as on any day, and everyone in the plaza from 21:00 for the Jarl's speech and the fireworks until bed,
-	/// with the patrols and one of each gate's two leaving their posts from 20:00 to join in
+	/// morning in the onion and barley fields, with an Adventurer helping each, the tavern's evening as on any day, and
+	/// everyone in the plaza from 21:00 for the Jarl's speech and the fireworks until bed, with the patrols and one of
+	/// each gate's two leaving their posts from 20:00 to join in
 	/// </summary>
 	internal static class CityFestival
 	{

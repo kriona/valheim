@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Farmers in the fields on the Harvest Festival's morning (see CityFestival), harvesting and planting the
-	/// onions and barley with 2 of the city's Adventurers helping each, who take up Farmer for the day (see CityDayWork)
+	/// onions and barley with one of the city's Adventurers helping each, who takes up Farmer for the day (see
+	/// CityDayWork)
 	/// </summary>
 	internal partial class VillageLife
 	{
