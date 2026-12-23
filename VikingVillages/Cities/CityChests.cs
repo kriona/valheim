@@ -349,7 +349,8 @@ namespace VikingVillages
 			{
 				"Jarl", new[]
 				{
-					Misc(N("HelmetMidsummerCrown", 2), N("TankardAnniversary", 1))
+					// With room for the crown the Weaver crafts for a Jarl with none
+					Misc(N(CityCrafts.Crown, CityCrafts.CrownsWanted(true)), N("TankardAnniversary", 1))
 				}
 			},
 			{

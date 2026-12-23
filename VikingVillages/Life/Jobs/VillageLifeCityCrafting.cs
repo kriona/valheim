@@ -287,7 +287,8 @@ namespace VikingVillages
 		/// Checks whether the city wants another of an item a Weaver or Tavernkeeper crafts - its chests of it (see
 		/// CityCrafts.Chests), what the viking carries of it and what the vikings of the taverns and barracks hold of it
 		/// for a celebration (see CityFestiveGear.Lent) hold fewer than it keeps - and those chests have room for another
-		/// past what the viking carries, so it never crafts one no chest takes
+		/// past what the viking carries, so it never crafts one no chest takes. A Jarl with no crown has the city want one
+		/// more (see CityCrafts.CrownsWanted)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>True when it does</returns>
@@ -317,7 +318,8 @@ namespace VikingVillages
 				}
 			}
 			held += carriedCount + CityFestiveGear.Lent(village, item);
-			return(held < CityCrafts.Target(item) && room - carriedCount >= 1);
+			int target = ((item == CityCrafts.Crown) ? CityCrafts.CrownsWanted(CityJarlLacksCrown()) : CityCrafts.Target(item));
+			return(held < target && room - carriedCount >= 1);
 		}
 	}
 }

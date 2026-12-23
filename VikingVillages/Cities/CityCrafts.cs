@@ -92,5 +92,26 @@ namespace VikingVillages
 					return(0);
 			}
 		}
+
+		/// <summary>
+		/// Works out how many Midsummer Crowns the city wants in the Jarl's wardrobe - those kept for a wedding, and one more
+		/// for a Jarl with none, like one who took a dead Jarl's place
+		/// </summary>
+		/// <param name="jarlLacks">Whether the city's Jarl has no crown</param>
+		/// <returns>How many</returns>
+		internal static int CrownsWanted(bool jarlLacks)
+		{
+			return(Target(Crown) + (jarlLacks ? 1 : 0));
+		}
+
+		/// <summary>
+		/// Checks whether the Jarl's wardrobe holds a Midsummer Crown for the Jarl past those kept for a wedding
+		/// </summary>
+		/// <param name="held">How many it holds</param>
+		/// <returns>True when it does</returns>
+		internal static bool CrownToSpare(int held)
+		{
+			return(held > Target(Crown));
+		}
 	}
 }

@@ -186,13 +186,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city viking fetching a piece of its celebration gear from a chest, or taking one back to one
+		/// A city viking fetching a piece of its celebration gear from a chest, or taking one back to one - or its Jarl
+		/// fetching a Midsummer Crown to keep (see FindJarlCrownWork)
 		/// </summary>
 		private class CelebrationGearJob : Job
 		{
 			private readonly Container chest;
 			private readonly string item;
 			private readonly bool fetch;
+			private readonly bool keeps;
 			private float actAt = -1f;
 
 			/// <summary>
@@ -202,11 +204,13 @@ namespace VikingVillages
 			/// <param name="store">The chest</param>
 			/// <param name="prefab">The item's prefab name</param>
 			/// <param name="fetching">True to take one from the chest, false to put back every one it holds</param>
-			public CelebrationGearJob(VillageLife owner, Container store, string prefab, bool fetching) : base(owner)
+			/// <param name="toKeep">True for the Jarl fetching a crown to keep, rather than for the celebration</param>
+			public CelebrationGearJob(VillageLife owner, Container store, string prefab, bool fetching, bool toKeep = false) : base(owner)
 			{
 				chest = store;
 				item = prefab;
 				fetch = fetching;
+				keeps = toKeep;
 			}
 
 			/// <summary>
@@ -215,7 +219,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return((fetch ? "Fetching " : "Taking back ") + CityFestiveGear.NameOf(item) + " for the celebration");
+				return((fetch ? "Fetching " : "Taking back ") + CityFestiveGear.NameOf(item) + (keeps ? " to wear as Jarl" : " for the celebration"));
 			}
 
 			/// <summary>
@@ -276,6 +280,12 @@ namespace VikingVillages
 						return;
 					}
 					store.RemoveItem(taken, 1);
+					if (keeps)
+					{
+						Plugin.Log.LogInfo("City: " + life.LogName() + " had no crown and takes " + CityFestiveGear.NameOf(item) + " to wear as Jarl");
+						TestLog.Count("City crowns", "taken by a Jarl with none");
+						return;
+					}
 					Plugin.Log.LogInfo("City: " + life.LogName() + " fetches " + CityFestiveGear.NameOf(item) + " for the celebration");
 					TestLog.Count("City celebrations", item + " fetched");
 					return;

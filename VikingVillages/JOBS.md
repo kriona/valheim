@@ -63,6 +63,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a lox cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home - or get a linen cape there when they have none | Yes |
+| [Get the Jarl's crown](#get-the-jarls-crown) | In a city, after swapping capes | Take a Midsummer Crown from the wardrobe when they have none | Only a city's Jarl |
 | [Trade with the trader](#trade-with-the-trader) | Day 7 | While a wandering trader is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills - for the Maintenance Worker, after stocking the Bakery's lox meat | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer, and the Maintenance Worker for the Chef and Baker |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, make mead bases and take the beehives' honey | Only a city's Brewer |
@@ -508,7 +509,7 @@ The Weaver and Tavernkeepers craft what the city keeps, in their work time ahead
 | Who | Crafts, in order | Kept in | How many |
 | --- | --- | --- | --- |
 | Weaver | Lox capes | The Weaver Shop's chest of spare clothes, which a new city starts with 3 in | One for each Adventurer, 7 |
-| Weaver | Midsummer Crowns - 10 dandelions at a workbench, though the game has turned their recipe off | The Jarl's wardrobe | 2 |
+| Weaver | Midsummer Crowns - 10 dandelions at a workbench, though the game has turned their recipe off | The Jarl's wardrobe | 2, and 1 more while the Jarl has none |
 | Weaver | Celebratory Caps | The Weaver Shop's 2 chests of caps | One for every Viking sleeping in the taverns and barracks |
 | Weaver | Linen capes, in the city's colors, only from what the [city's goal](#work-toward-the-goal) leaves | The Weaver Shop's chest of spare clothes | 2 |
 | Tavernkeeper | The Horn of Celebration, from its recipe though the game has turned it off | The Jarl's wardrobe | 1 |
@@ -676,6 +677,10 @@ The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of 
 In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a lox cape, leaving their own in the chest - unless they already have a lox cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
 
 A city's Viking with no cape at all, like one you took it from, gets a linen cape from the same chest, looking as often. That's the only way they get a new one: the Smith makes them no capes, only upgrading the one they wear, and they take no other cape from the chests.
+
+### Get the Jarl's Crown
+
+A [city's](CITIES.md#gear) Jarl with no Midsummer Crown, like a Viking who took a dead Jarl's place, takes one from their wardrobe to keep, looking every 30 seconds. They leave the 2 kept for a [wedding](EVENTS.md#wedding), so they wait until the Weaver has crafted another (see [Mind the Shop](#mind-the-shop)).
 
 ### Trade With the Trader
 

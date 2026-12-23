@@ -215,7 +215,7 @@ The city has 68 Vikings, as many as its professions take.
 | Tavernkeeper | NPC | 2 | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
-That's 52 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl always has a surname (a leader's byname).
+That's 52 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl a city starts with always has a surname (a leader's byname).
 
 ## Homes and Beds
 
@@ -292,7 +292,7 @@ Unless the profession says otherwise:
 
 [The People](LOGIC.md#the-people) in LOGIC.md has the details of what's built so far.
 
-- The Jarl has a Midsummer Crown, worn by day, a Dverger circlet at night, and (a PC Jarl) a helmet once a fight starts
+- ✅The Jarl has a Midsummer Crown, worn by day, a Dverger circlet at night, and (a PC Jarl) a helmet once a fight starts. A Viking who becomes Jarl gets a crown the Weaver crafts for them (see [Get the Jarl's Crown](JOBS.md#get-the-jarls-crown) in JOBS.md)
 - Every PC Viking has a Dverger circlet: a helmet by day, the circlet at night, and a helmet once a fight starts
 - NPC Vikings other than the Jarl have no circlet, and no NPC Viking has a torch
 - Foragers want a strength belt and wider pockets
@@ -609,7 +609,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 - ✅Takes a scythe and a cultivator from the Farmhouse each time they tend the flax, and puts them back after (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 - **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - ✅**Craft linen capes** - when the Weaver Shop has fewer than 2, after everything else they craft and only from what the city's goal leaves. Every Viking arrives in one, so the spares are for one who has lost theirs (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
-- **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
+- ✅**Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or fewer than 3 while the Jarl has no crown, so the 2 for a wedding stay there. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
   - 1 chest of linen thread - starts with 1 stack
   - 1 chest of spare clothes, 2 linen capes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with no linen capes and with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start

@@ -75,6 +75,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Jarl with no crown has the city want one more, which the wardrobe has room for beside those kept
+		/// for a wedding, and which is the only one the Jarl may take
+		/// </summary>
+		[Fact]
+		public void WantsCrownForJarl()
+		{
+			int kept = CityCrafts.Target(CityCrafts.Crown);
+			Assert.Equal(kept, CityCrafts.CrownsWanted(false));
+			Assert.Equal(kept + 1, CityCrafts.CrownsWanted(true));
+			Assert.False(CityCrafts.CrownToSpare(0));
+			Assert.False(CityCrafts.CrownToSpare(kept));
+			Assert.True(CityCrafts.CrownToSpare(CityCrafts.CrownsWanted(true)));
+			CityChests.Kept[] keeps = CityChests.RoleFrom(CityCrafts.Chests(CityCrafts.Crown)[0]);
+			CityChests.Facts facts = new CityChests.Facts { Prefab = CityCrafts.Crown, MaxStack = 1 };
+			Assert.Equal(CityCrafts.CrownsWanted(true), CityChests.Limit(keeps, CityChests.KeptBy(keeps, facts), 24, facts.MaxStack));
+		}
+
+		/// <summary>
 		/// Checks that only the Weaver and Tavernkeepers craft, the most needed first
 		/// </summary>
 		[Fact]

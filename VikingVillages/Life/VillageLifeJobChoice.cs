@@ -1053,6 +1053,13 @@ namespace VikingVillages
 			{
 				return(capeBack);
 			}
+			// A city's Jarl with no Midsummer Crown, like one who took a dead Jarl's place, gets one from the wardrobe
+			Job jarlCrown = (own ? FindJarlCrownWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Jarl's crown", start);
+			if (jarlCrown != null)
+			{
+				return(jarlCrown);
+			}
 			// A merchant is only in the village until the afternoon, so trading with them comes before the other chores
 			Job trade = (CityLets(CityChores.Chore.Trade) ? NPCFirst(FindMerchantTradeWork(), "Trade") : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "trade", start);
