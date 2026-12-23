@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Muffles a city's music (see CityMusic) when building pieces stand between it and the player's ears - a wall, floor
 	/// or roof, or a closed door - cutting its highs and lowering it, more for two than one, and easing in and out.
-	/// Furniture doesn't count, so a table in the room doesn't muffle it
+	/// Furniture, poles, beams and pillars don't count, so a table in the room or a pole in the way doesn't muffle it
 	/// </summary>
 	internal class CityMusicMuffle : MonoBehaviour
 	{
@@ -37,6 +37,13 @@ namespace VikingVillages
 		/// The building pieces that block the music, by their category in the build menu
 		/// </summary>
 		private static readonly HashSet<Piece.PieceCategory> Blocking = new HashSet<Piece.PieceCategory> { Piece.PieceCategory.BuildingWorkbench, Piece.PieceCategory.BuildingStonecutter };
+
+		/// <summary>
+		/// Words in the prefab names of the building pieces that hold others up without closing off a room - poles,
+		/// beams and pillars - which don't block the music. Their names find them where their shapes can't, since log
+		/// walls and slanted roof walls are made of colliders as thin as a pole's
+		/// </summary>
+		internal static readonly string[] Supports = { "pole", "beam", "pillar", "column" };
 
 		/// <summary>
 		/// The layers a piece's colliders sit on, once worked out
@@ -119,12 +126,29 @@ namespace VikingVillages
 			for (int i = 0; i < count; i++)
 			{
 				Piece piece = hits[i].collider.GetComponentInParent<Piece>();
-				if (piece != null && Blocking.Contains(piece.m_category))
+				if (piece != null && Blocking.Contains(piece.m_category) && !blockers.Contains(piece) && !IsSupport(Utils.GetPrefabName(piece.gameObject)))
 				{
 					blockers.Add(piece);
 				}
 			}
 			return(blockers.Count);
+		}
+
+		/// <summary>
+		/// Checks whether a building piece is a pole, beam or pillar by its prefab name
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <returns>Whether it's one of Supports</returns>
+		internal static bool IsSupport(string prefab)
+		{
+			foreach (string word in Supports)
+			{
+				if (prefab.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

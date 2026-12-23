@@ -428,7 +428,7 @@ Large walled towns in the Plains, each home to 68 Vikings. [CITIES.md](CITIES.md
 ### Tavern Music
 
 - A tavern plays music while at least 4 Vikings are on its ground floor. It starts as the fourth arrives, and fades out once fewer than 4 have been there for 5 seconds
-- You hear it at full volume within 15 meters, fading out by 30, and from the direction it plays from. Walls, floors, roofs and closed doors between you and it muffle it
+- You hear it at full volume within 15 meters, fading out by 30, and from the direction it plays from. Walls, floors, roofs and closed doors between you and it muffle it, but poles, beams and pillars don't
 - It follows the game's music volume and goes quiet under a raid's music, like Haldor's camp music
 
 ## PC Vikings

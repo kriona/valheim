@@ -33,6 +33,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that poles, beams and pillars are told apart from walls, floors, roofs and doors by their prefab names
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <param name="support">Whether it's a pole, beam or pillar</param>
+		[Theory]
+		[InlineData("wood_pole2", true)]
+		[InlineData("wood_pole_log_4", true)]
+		[InlineData("darkwood_beam_26", true)]
+		[InlineData("ashwood_wall_beam_45", true)]
+		[InlineData("stone_pillar", true)]
+		[InlineData("Piece_grausten_pillarbeam_small", true)]
+		[InlineData("blackmarble_column_1", true)]
+		[InlineData("woodwall", false)]
+		[InlineData("wood_wall_log", false)]
+		[InlineData("wood_wall_roof_45", false)]
+		[InlineData("wood_floor", false)]
+		[InlineData("darkwood_roof", false)]
+		[InlineData("wood_door", false)]
+		public void FindsSupports(string prefab, bool support)
+		{
+			Assert.Equal(support, CityMusicMuffle.IsSupport(prefab));
+		}
+
+		/// <summary>
 		/// Checks that more muffling never brings back highs or volume
 		/// </summary>
 		[Fact]
