@@ -270,6 +270,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long the player a rescue ship came for has to be out of the water before it gives up on them, in seconds
+		/// </summary>
+		internal const float OutOfWaterFor = 5f;
+
+		/// <summary>
+		/// Checks whether the player a rescue ship came for has been out of the water OutOfWaterFor seconds without a
+		/// break, so a moment above the waves doesn't count
+		/// </summary>
+		/// <param name="inWater">Whether they're in the water</param>
+		/// <param name="now">The time, in seconds</param>
+		/// <param name="since">Since when they've been out of it, or -1, kept up to date</param>
+		/// <returns>True when they have</returns>
+		internal static bool OutOfWater(bool inWater, float now, ref float since)
+		{
+			if (inWater)
+			{
+				since = -1f;
+				return(false);
+			}
+			since = ((since < 0f) ? now : since);
+			return(now - since >= OutOfWaterFor);
+		}
+
+		/// <summary>
 		/// How far a rescue ship's ladder is from the player it came for when it counts as stopped beside them, in meters,
 		/// and how slow it has to be going by then, in meters a second
 		/// </summary>

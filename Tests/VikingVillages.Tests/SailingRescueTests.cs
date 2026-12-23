@@ -4,7 +4,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules a Sailing rescue goes by - how much stamina a player uses swimming, how far they can swim on what
-	/// they have, when they're stranded, where the rescuers come from and how their ship comes to a stop beside them
+	/// they have, when they're stranded, where the rescuers come from, when they give up on a player out of the water and
+	/// how their ship comes to a stop beside them
 	/// </summary>
 	public class SailingRescueTests
 	{
@@ -64,6 +65,23 @@ namespace VikingVillages.Tests
 			{
 				Assert.InRange(SailingRules.RescueBiome(0, i / 10f), SailingRules.FirstBiome, SailingRules.LastBiome);
 			}
+		}
+
+		/// <summary>
+		/// Checks that a rescue ship gives up on a player only once they've been out of the water long enough without a
+		/// break, counting afresh each time they're back in it
+		/// </summary>
+		[Fact]
+		public void OutOfWaterOnlyAfterAWhile()
+		{
+			float since = -1f;
+			Assert.False(SailingRules.OutOfWater(true, 100f, ref since));
+			Assert.False(SailingRules.OutOfWater(false, 101f, ref since));
+			Assert.False(SailingRules.OutOfWater(false, 100.9f + SailingRules.OutOfWaterFor, ref since));
+			Assert.False(SailingRules.OutOfWater(true, 106f, ref since));
+			Assert.False(SailingRules.OutOfWater(false, 107f, ref since));
+			Assert.False(SailingRules.OutOfWater(false, 106.9f + SailingRules.OutOfWaterFor, ref since));
+			Assert.True(SailingRules.OutOfWater(false, 107f + SailingRules.OutOfWaterFor, ref since));
 		}
 
 		/// <summary>

@@ -119,7 +119,8 @@ namespace VikingVillages
 		private readonly HashSet<ZDOID> welcomed = new HashSet<ZDOID>();
 
 		/// <summary>
-		/// Since when the ship has held for each player swimming up to it, in Time.time seconds
+		/// Since when the ship has held for each player swimming up to it, in Time.time seconds, or NegativeInfinity for
+		/// one it came to rescue and gave up waiting for, so it doesn't hold for them
 		/// </summary>
 		private readonly Dictionary<ZDOID, float> heldFor = new Dictionary<ZDOID, float>();
 

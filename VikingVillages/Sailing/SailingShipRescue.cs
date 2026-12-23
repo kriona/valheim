@@ -66,6 +66,13 @@ namespace VikingVillages
 		private float nextAsk;
 
 		/// <summary>
+		/// Whether the player has been in the water since the ship set out for them - one who calls a ship from the shore
+		/// with vv_event hasn't - and since when they've been out of it, in Time.time seconds, or -1
+		/// </summary>
+		private bool rescueSwam;
+		private float outSince = -1f;
+
+		/// <summary>
 		/// The search for the nearest land the rescued player is safe in, or null
 		/// </summary>
 		private SailingRoute carryWay;
@@ -92,6 +99,8 @@ namespace VikingVillages
 			zdo.Set(RescueKey, (int)Rescue.Coming);
 			zdo.Set(RescueWaitKey, 0L);
 			zdo.Set(RescueCalledKey, false);
+			rescueSwam = false;
+			outSince = -1f;
 		}
 
 		/// <summary>
@@ -156,7 +165,9 @@ namespace VikingVillages
 		/// Steers the ship through its rescue, in place of its way - bringing its ladder nearest the player up beside them,
 		/// taking in sail as it closes in and braking to a stop there (see SailingRules.ArriveSail), holding still as it
 		/// waits for them to climb aboard and coming again for them if they drift off, then holding still while it finds
-		/// its way to the nearest land they're safe in. The wait counts from when it first stopped beside them
+		/// its way to the nearest land they're safe in. The wait counts from when it first stopped beside them. It gives up
+		/// on them once they're out of the water, ashore or on another boat (see SailingRules.OutOfWater) - or, when they
+		/// weren't in it to begin with, once it has stopped beside them
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void SteerRescue(float dt)
@@ -182,16 +193,20 @@ namespace VikingVillages
 				TestLog.Count("Events", "Sailing players rescued");
 				return;
 			}
-			// Once it has stopped beside them, the wait counts on while it comes back for them after they drift off
-			if (waitFrom != 0L && RescueNow != Rescue.Carrying)
+			if (RescueNow != Rescue.Carrying)
 			{
-				if (!player.InWater())
+				bool inWater = player.InWater();
+				rescueSwam = (rescueSwam || inWater);
+				if ((rescueSwam || waitFrom != 0L) && SailingRules.OutOfWater(inWater, Time.time, ref outSince))
 				{
 					EndRescue("found " + name + " out of the water");
 					return;
 				}
-				if (NetTime.Now() >= waitFrom + NetTime.Ticks(StopWait))
+				// Once it has stopped beside them, the wait counts on while it comes back for them after they drift off
+				if (waitFrom != 0L && NetTime.Now() >= waitFrom + NetTime.Ticks(StopWait))
 				{
+					// They've had their wait, so it doesn't hold for them again as they swim beside it
+					heldFor[player.GetZDOID()] = float.NegativeInfinity;
 					SayTo(player, SailingSpeech.GiveUp);
 					EndRescue("waited for " + name + " long enough");
 					return;
