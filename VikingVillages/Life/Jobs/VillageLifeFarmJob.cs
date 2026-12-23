@@ -952,7 +952,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a scythe's swing clears away a plant so its spot can be planted again - one in the village's
-		/// fields that isn't healthy, in a city in any quarter unless it keeps to today's (see PlantsAnyQuarter). A plant with no
+		/// fields that isn't healthy, in a city only in today's quarter (see CityFields.WorkedToday). A plant with no
 		/// room to grow is left, since a crop grown beside it crowds it until that crop is picked, and the game's status
 		/// is only looked at again once the game's slow-update loop next reaches the plant (see Plant.SUpdate)
 		/// </summary>
@@ -966,7 +966,7 @@ namespace VikingVillages
 			global::Plant.Status status = plant.GetStatus();
 			Vector3 point = plant.transform.position;
 			bool city = village.IsCity();
-			if (status == global::Plant.Status.Healthy || !InFields(look, point, city) || (city && CityFields.LeftToday(village, point, false, false, PlantsAnyQuarter())))
+			if (status == global::Plant.Status.Healthy || !InFields(look, point, city) || (city && CityFields.LeftToday(village, point, false, false, false)))
 			{
 				return(false);
 			}
