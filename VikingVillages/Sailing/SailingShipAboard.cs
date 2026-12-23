@@ -99,7 +99,8 @@ namespace VikingVillages
 		private static readonly string[] Cheers = { "cheer", "headbang", "toast" };
 
 		/// <summary>
-		/// The bosses' world keys, with what the Vikings call each
+		/// The bosses' world keys, with what the Vikings call each - Kall Fimbulbringer's being his last phase's, since
+		/// defeated_frozenking is set when his first ends and the fight goes on
 		/// </summary>
 		private static readonly KeyValuePair<string, string>[] Bosses =
 		{
@@ -109,7 +110,8 @@ namespace VikingVillages
 			new KeyValuePair<string, string>("defeated_dragon", "Moder"),
 			new KeyValuePair<string, string>("defeated_goblinking", "Yagluth"),
 			new KeyValuePair<string, string>("defeated_queen", "the Queen"),
-			new KeyValuePair<string, string>("defeated_fader", "Fader")
+			new KeyValuePair<string, string>("defeated_fader", "Fader"),
+			new KeyValuePair<string, string>("defeated_frozenking_p3", "Kall Fimbulbringer")
 		};
 
 		/// <summary>
