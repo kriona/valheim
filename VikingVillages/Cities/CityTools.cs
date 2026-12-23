@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 4 scythes, 5
 	/// cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of one than its
 	/// Farmhouses keep between them - one lost, or never made - its goal is making another (see
-	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it
+	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it. The Smithy keeps 2
+	/// hammers and 2 hoes the same way (see SmithyCraft)
 	/// </summary>
 	internal static class CityTools
 	{
@@ -24,6 +25,73 @@ namespace VikingVillages
 		/// which the harvest goes slowest without
 		/// </summary>
 		internal static readonly string[] Tools = { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab };
+
+		/// <summary>
+		/// How many hammers and hoes the Smithy keeps, which a new city's starts with, and the role of its chest for them
+		/// (see CityChests.Roles)
+		/// </summary>
+		internal const int HammersKept = 2;
+		internal const int HoesKept = 2;
+		internal const string SmithyChest = CityHomes.SmithName + ":4";
+
+		/// <summary>
+		/// The hammer and hoe in the order the Smith makes them when the Smithy is short of both - the hammer first, which
+		/// every viking builds and repairs with
+		/// </summary>
+		internal static readonly string[] SmithyTools = { VikingHammers.Prefab, VillageLife.HoePrefab };
+
+		/// <summary>
+		/// Gets how many of a tool the Smithy keeps for the city
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>How many, or 0 for anything but a hammer or hoe</returns>
+		internal static int SmithyKeeps(string prefab)
+		{
+			switch (prefab)
+			{
+				case VikingHammers.Prefab:
+					return(HammersKept);
+				case VillageLife.HoePrefab:
+					return(HoesKept);
+			}
+			return(0);
+		}
+
+		/// <summary>
+		/// Checks whether a hammer or hoe a viking has goes back in a chest - one it carries for a chest, and any hoe, which
+		/// is put away once its path is made. A viking keeps the hammer it works with
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <param name="carried">Whether the viking carries it for a chest rather than as its own</param>
+		/// <returns>True when it does</returns>
+		internal static bool ComesBack(string prefab, bool carried)
+		{
+			return(carried || prefab == VillageLife.HoePrefab);
+		}
+
+		/// <summary>
+		/// Picks the hammer or hoe the Smith makes for the Smithy - the first of SmithyTools the city has fewer of than the
+		/// Smithy keeps, counting those on their way back to a chest, that the Smithy's chest has room for past those and
+		/// that the city can make
+		/// </summary>
+		/// <param name="stored">How many of each the city's chests hold, by prefab name, one left out counting as none</param>
+		/// <param name="comingBack">How many of each the city's vikings bring back to a chest (see ComesBack), the same way</param>
+		/// <param name="room">Gets how many more of a tool the Smithy's chest takes</param>
+		/// <param name="canMake">Checks whether the city can make a tool, only asked about one it's short of</param>
+		/// <returns>The tool's prefab name, or null when there's none to make</returns>
+		internal static string SmithyCraft(Dictionary<string, int> stored, Dictionary<string, int> comingBack, System.Func<string, int> room, System.Predicate<string> canMake)
+		{
+			foreach (string tool in SmithyTools)
+			{
+				int inChests = (stored.TryGetValue(tool, out int held) ? held : 0);
+				int returning = (comingBack.TryGetValue(tool, out int carried) ? carried : 0);
+				if (inChests + returning < SmithyKeeps(tool) && room(tool) > returning && canMake(tool))
+				{
+					return(tool);
+				}
+			}
+			return(null);
+		}
 
 		/// <summary>
 		/// Gets how many of a farm tool a Farmhouse keeps

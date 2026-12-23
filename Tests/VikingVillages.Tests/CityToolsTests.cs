@@ -162,5 +162,89 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, CityTools.LeftToKeepers(inChests, reserved));
 		}
+
+		/// <summary>
+		/// Counts hammers and hoes the way CityTools.SmithyCraft takes them
+		/// </summary>
+		/// <param name="hammers">How many hammers</param>
+		/// <param name="hoes">How many hoes</param>
+		/// <returns>The count, by prefab name</returns>
+		private static Dictionary<string, int> SmithyCount(int hammers, int hoes)
+		{
+			return(new Dictionary<string, int> { { VikingHammers.Prefab, hammers }, { VillageLife.HoePrefab, hoes } });
+		}
+
+		/// <summary>
+		/// Checks that the Smith makes a hammer, then a hoe, while the city has fewer than the Smithy keeps, counting those
+		/// on their way back to a chest
+		/// </summary>
+		/// <param name="hammers">The hammers in the chests</param>
+		/// <param name="hoes">The hoes in the chests</param>
+		/// <param name="hammersBack">The hammers vikings bring back</param>
+		/// <param name="hoesBack">The hoes vikings bring back</param>
+		/// <param name="expected">What the Smith makes, or null</param>
+		[Theory]
+		[InlineData(2, 2, 0, 0, null)]
+		[InlineData(1, 1, 0, 0, VikingHammers.Prefab)]
+		[InlineData(2, 1, 0, 0, VillageLife.HoePrefab)]
+		[InlineData(2, 1, 0, 1, null)]
+		[InlineData(1, 2, 1, 0, null)]
+		[InlineData(0, 2, 1, 0, VikingHammers.Prefab)]
+		[InlineData(3, 0, 0, 2, null)]
+		public void MakesWhatTheSmithyIsShortOf(int hammers, int hoes, int hammersBack, int hoesBack, string expected)
+		{
+			Assert.Equal(expected, CityTools.SmithyCraft(SmithyCount(hammers, hoes), SmithyCount(hammersBack, hoesBack), (string tool) => 2, (string tool) => true));
+		}
+
+		/// <summary>
+		/// Checks that a tool the city can't make is passed over for the next, one it isn't short of is never asked about,
+		/// and none is made without room in the chest past those coming back
+		/// </summary>
+		[Fact]
+		public void MakesOnlyWhatItCanAndHasRoomFor()
+		{
+			Dictionary<string, int> none = new Dictionary<string, int>();
+			Assert.Equal(VillageLife.HoePrefab, CityTools.SmithyCraft(none, none, (string tool) => 2, (string tool) => tool != VikingHammers.Prefab));
+			Assert.Null(CityTools.SmithyCraft(none, none, (string tool) => 2, (string tool) => false));
+			Assert.Null(CityTools.SmithyCraft(none, none, (string tool) => 0, (string tool) => true));
+			Assert.Null(CityTools.SmithyCraft(none, SmithyCount(1, 1), (string tool) => 1, (string tool) => true));
+			List<string> asked = new List<string>();
+			CityTools.SmithyCraft(SmithyCount(2, 0), none, (string tool) => 2, (string tool) =>
+			{
+				asked.Add(tool);
+				return(false);
+			});
+			Assert.Equal(new List<string> { VillageLife.HoePrefab }, asked);
+		}
+
+		/// <summary>
+		/// Checks that a hoe always comes back to a chest, and a hammer only when it's carried for one, since a viking keeps
+		/// the hammer it works with
+		/// </summary>
+		[Fact]
+		public void CountsToolsComingBack()
+		{
+			Assert.True(CityTools.ComesBack(VillageLife.HoePrefab, false));
+			Assert.True(CityTools.ComesBack(VillageLife.HoePrefab, true));
+			Assert.False(CityTools.ComesBack(VikingHammers.Prefab, false));
+			Assert.True(CityTools.ComesBack(VikingHammers.Prefab, true));
+		}
+
+		/// <summary>
+		/// Checks that the Smithy's chest takes each hammer and hoe it keeps and no more
+		/// </summary>
+		[Fact]
+		public void SmithyChestTakesItsTools()
+		{
+			CityChests.Kept[] smithy = CityChests.RoleFrom(CityTools.SmithyChest);
+			foreach (string tool in CityTools.SmithyTools)
+			{
+				CityChests.Facts facts = new CityChests.Facts { Prefab = tool, MaxStack = 1 };
+				Assert.Equal(2, CityTools.SmithyKeeps(tool));
+				Assert.Equal(CityTools.SmithyKeeps(tool), CityChests.Room(smithy, facts, 24, 0, 0, 0));
+				Assert.Equal(0, CityChests.Room(smithy, facts, 24, 2, CityTools.SmithyKeeps(tool), 0));
+			}
+			Assert.Equal(0, CityTools.SmithyKeeps(VillageLife.ScythePrefab));
+		}
 	}
 }

@@ -175,7 +175,7 @@ namespace VikingVillages
 		/// The hoe a viking makes paths with, and how often a village's path for a new house is looked for, in seconds -
 		/// planning one reads the ground between the houses
 		/// </summary>
-		private const string HoePrefab = "Hoe";
+		internal const string HoePrefab = "Hoe";
 		private const float PathPlanInterval = 30f;
 
 		/// <summary>

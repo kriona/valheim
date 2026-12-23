@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// The tools a village keeps for its vikings to chop trees, mine and plant with, and for its quests - AxesWanted axes,
 	/// the ones its vikings carry counted, from the Black Forest on PickaxesWanted pickaxes and an axe good enough for
 	/// fine wood, and a cultivator for a village with fields - crafted one at a time, the best the village has what it
-	/// takes for, and put away in its chests
+	/// takes for, and put away in its chests - and the hammers and hoes a city's Smithy keeps (see CityTools.SmithyCraft)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -149,9 +149,10 @@ namespace VikingVillages
 		/// Finds a tool for the viking to craft for the village's chests, one viking arming itself or the village at a
 		/// time - an axe while the village has fewer than AxesWanted, the best it has what it takes for, or else a stone
 		/// axe, gathering the stone for it; from the Black Forest on, an axe good enough for fine wood when it has none,
-		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; and a
-		/// cultivator for a village with fields that has none, gathering what it's short of for one - not while the
-		/// village is still loading, when its chests may not all be there yet (see VillageRespawn.Settled)
+		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; a
+		/// cultivator for a village with fields that has none, gathering what it's short of for one; and in a city, the
+		/// hammers and hoes its Smithy keeps (see FindSmithyToolWork) - not while the village is still loading, when its
+		/// chests may not all be there yet (see VillageRespawn.Settled)
 		/// </summary>
 		/// <returns>The job, or null when the village has the tools it keeps, can't make the ones it's short of, or is
 		/// still loading</returns>
@@ -190,9 +191,127 @@ namespace VikingVillages
 			// A village with fields, or a city with its own (see CityFields), keeps a cultivator to plant them with
 			if ((FarmPlots.Of(village.Zdo).Count > 0 || CityFields.Fields(village).Count > 0) && !HasTool(CultivatorPrefab))
 			{
-				return(CraftWeaponWork(CultivatorPrefab, "Crafting a cultivator for the chests", true));
+				Job cultivator = CraftWeaponWork(CultivatorPrefab, "Crafting a cultivator for the chests", true);
+				if (cultivator != null)
+				{
+					return(cultivator);
+				}
 			}
-			return(null);
+			return(FindSmithyToolWork());
+		}
+
+		/// <summary>
+		/// Finds a hammer or hoe for a city's Smith to craft for the Smithy's chest, while the city has fewer than it keeps
+		/// (see CityTools.SmithyCraft) - made only from what the city's chests hold past what its goal needs, and only once
+		/// no gear order or arrows for the barracks wait (see SmithBusy)
+		/// </summary>
+		/// <returns>The job, or null outside a city, with the Smithy's chest not free to use, or with nothing to craft
+		/// now</returns>
+		private Job FindSmithyToolWork()
+		{
+			if (!village.IsCity())
+			{
+				return(null);
+			}
+			List<Container> chests = UsableChests();
+			Container smithy = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == CityTools.SmithyChest);
+			if (smithy == null)
+			{
+				return(null);
+			}
+			Dictionary<string, int> stored = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
+				CountSmithyTools(chest.GetInventory(), stored, (string prefab, bool carried) => !carried);
+			}
+			Dictionary<string, int> comingBack = new Dictionary<string, int>();
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				if (other != null)
+				{
+					CountSmithyTools(other.GetInventory(), comingBack, CityTools.ComesBack);
+				}
+			}
+			CityChests.Kept[] keeps = CityChests.KeepsOf(smithy);
+			string tool = CityTools.SmithyCraft(stored, comingBack, (string prefab) => SmithyRoom(keeps, smithy, prefab), (string prefab) => CanSpareCraft(prefab, chests));
+			if (tool == null || SmithBusy())
+			{
+				return(null);
+			}
+			return(CraftWeaponWork(tool, "Crafting a " + Localization.instance.Localize(ItemOf(tool).m_shared.m_name) + " for the Smithy", true));
+		}
+
+		/// <summary>
+		/// Adds the hammers and hoes in an inventory to a count of them (see CityTools.SmithyTools), leaving out those held
+		/// for show
+		/// </summary>
+		/// <param name="inventory">The inventory</param>
+		/// <param name="counts">The count, by prefab name</param>
+		/// <param name="counted">Checks whether a tool counts, from its prefab name and whether it's carried for a
+		/// purpose</param>
+		private static void CountSmithyTools(Inventory inventory, Dictionary<string, int> counts, System.Func<string, bool, bool> counted)
+		{
+			foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+			{
+				string prefab = ((item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : null);
+				if (prefab == null || System.Array.IndexOf(CityTools.SmithyTools, prefab) < 0 || VikingItems.IsProp(item) || !counted(prefab, VikingItems.IsCarried(item)))
+				{
+					continue;
+				}
+				counts[prefab] = CountOf(counts, prefab) + item.m_stack;
+			}
+		}
+
+		/// <summary>
+		/// Works out how many more of a tool the Smithy's chest takes
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="smithy">The chest</param>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>How many, or 0 when the game has no such item</returns>
+		private static int SmithyRoom(CityChests.Kept[] keeps, Container smithy, string prefab)
+		{
+			ItemDrop.ItemData sample = RoomSample(prefab);
+			return((sample != null) ? CityChests.RoomIn(keeps, smithy, sample) : 0);
+		}
+
+		/// <summary>
+		/// Checks whether the village can craft an item without going out for anything or taking what its goal needs (see
+		/// HasSpare)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>True when it can</returns>
+		private bool CanSpareCraft(string prefab, List<Container> chests)
+		{
+			ArrowPlan plan = PlanCraft(prefab, out string _);
+			if (plan == null || (plan.Wood > 0 && !HasSpare(RecipeWood, plan.Wood, chests, prefab, 1)))
+			{
+				return(false);
+			}
+			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => HasSpare(other.Key, other.Value, chests, prefab, 1)));
+		}
+
+		/// <summary>
+		/// Checks whether a city's Smith has work ahead of the Smithy's tools, whose materials they'd take - an order open or
+		/// a Viking to craft a missing weapon for (see FindSmithOrderWork), or arrows due at the barracks or wanted there
+		/// (see FindCityArrowWork)
+		/// </summary>
+		/// <returns>True when they have</returns>
+		private bool SmithBusy()
+		{
+			Character smith = CitySmith(village);
+			if (smith != null && (CityOrders.State)smith.m_nview.GetZDO().GetInt(CityOrders.StateKey) != CityOrders.State.None)
+			{
+				return(true);
+			}
+			if (SidearmAskerFor(out string _) != null || CityArrowsDue(true))
+			{
+				return(true);
+			}
+			ArrowPlan arrows = PlanCityArrows();
+			return(arrows != null && CityArrowsWanted(arrows.Prefab, arrows.Batch));
 		}
 
 		/// <summary>

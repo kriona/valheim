@@ -569,7 +569,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
 - With enough arrows, or without what it takes (metal, stone, wood), they mind the Smithy (Mind the Shop) until their shift ends - their work time is never free time
 - Work:
   - Craft arrows
-  - Stock tools
+  - ✅Stock tools - axes and pickaxes as a village does, and hammers and hoes while the city's chests hold fewer than 2 of either, after the orders and the arrows (see [Stock Tools](JOBS.md#stock-tools) in JOBS.md)
   - ✅Make the farm tools the Farmhouses are short of - 4 scythes, 5 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal

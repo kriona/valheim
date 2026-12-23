@@ -99,7 +99,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
 | [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, craft materials and forage flint, stone or embers for the village's goal | First |
 | [Grind and spin](#grind-and-spin) | Day 32 | From the Plains on, fuel the oven, grind barley and spin flax | First |
-| [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests | First |
+| [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests, and in a city hammers and hoes | First |
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
 | [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
 | [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
@@ -977,6 +977,7 @@ Every 20 seconds, while no other Viking is arming themselves and once the whole 
 2. From the Black Forest on, with no axe that cuts fine wood, the best that does
 3. From the Black Forest on, with fewer than 4 pickaxes, the best pickaxe the village can make
 4. With fields and no cultivator, in the chests or on a Viking, a cultivator, going out for what it's short of
+5. In a [city](CITIES.md#smith), with fewer than 2 hammers or 2 hoes in the chests, a hammer first, then a hoe, for the Smithy's chest of tools. Those a Viking is bringing back to a chest count, but not the hammer each Viking keeps to work with. The Smith makes them only from what the chests hold past what the goal needs, and only with no [order](#orders-for-the-smith) open and no [arrows](#craft-arrows) wanted at the barracks
 
 While the village has no axe at all, they make one ahead of the work that burns wood - rebuilding, stacking the fire, arrows and the rest - so the wood for it isn't spent first.
 
