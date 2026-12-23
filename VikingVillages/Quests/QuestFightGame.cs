@@ -48,6 +48,12 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The monster a viking is most likely to run into in each biome, by prefab name in VikingGear's order, which
+		/// stands in for a fight on a quest that kills nothing (see ToughnessOf)
+		/// </summary>
+		internal static readonly string[] Prowlers = { "Greyling", "Greydwarf", "Draugr", "Wolf", "Goblin", "Seeker", "Charred_Melee", "JotunWarrior" };
+
+		/// <summary>
 		/// What a creature's prefab gives it - its health, the least time between its attacks and its attacks (see
 		/// Enemy), its resistances, and each attack's damage and how much the attack multiplies it by
 		/// </summary>
@@ -101,19 +107,7 @@ namespace VikingVillages
 		/// <returns>How it goes, or null when the quest kills nothing or a creature's prefab can't be read</returns>
 		public static FightResult Fight(QuestKind kind, int questBiome, List<Humanoid> members, Village village, Dictionary<int, float> powers)
 		{
-			List<Foe> foes = new List<Foe>();
-			List<int> counts = new List<int>();
-			foreach (KeyValuePair<string, int> fought in Fought(kind, members.Count))
-			{
-				Foe foe = FoeOf(fought.Key);
-				if (foe == null)
-				{
-					return(null);
-				}
-				foes.Add(foe);
-				counts.Add(fought.Value);
-			}
-			if (foes.Count == 0 || members.Count == 0)
+			if (members.Count == 0 || !ReadFoes(Fought(kind, members.Count), out List<Foe> foes, out List<int> counts))
 			{
 				return(null);
 			}
@@ -128,6 +122,56 @@ namespace VikingVillages
 			}
 			List<Enemy> kinds = foes.ConvertAll((Foe foe) => foe.Enemy);
 			return(QuestFight.Fight(kinds, QuestFight.Order(counts), PackOf(kind), fighters));
+		}
+
+		/// <summary>
+		/// Reads the creatures of a fight from their prefabs (see FoeOf)
+		/// </summary>
+		/// <param name="fought">Each creature's prefab name and how many</param>
+		/// <param name="foes">Set to the creatures</param>
+		/// <param name="counts">Set to how many there are of each, in the same order</param>
+		/// <returns>False when there are none or a creature's prefab can't be read</returns>
+		private static bool ReadFoes(List<KeyValuePair<string, int>> fought, out List<Foe> foes, out List<int> counts)
+		{
+			foes = new List<Foe>();
+			counts = new List<int>();
+			foreach (KeyValuePair<string, int> creature in fought)
+			{
+				Foe foe = FoeOf(creature.Key);
+				if (foe == null)
+				{
+					return(false);
+				}
+				foes.Add(foe);
+				counts.Add(creature.Value);
+			}
+			return(foes.Count > 0);
+		}
+
+		/// <summary>
+		/// Weighs up how tough a viking is for a quest (see QuestToughness), with the health it has now - in the quest's
+		/// own fight, or on a quest that kills nothing, against the usual monster of the quest's biome (see Prowlers)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="wanted">How many the quest takes</param>
+		/// <returns>How tough it is, the same for every viking when a creature's prefab can't be read</returns>
+		public static Toughness ToughnessOf(QuestKind kind, int questBiome, Humanoid humanoid, int wanted)
+		{
+			List<KeyValuePair<string, int>> fought = Fought(kind, Mathf.Max(1, wanted));
+			if (fought.Count == 0)
+			{
+				fought.Add(new KeyValuePair<string, int>(Prowlers[Mathf.Clamp(questBiome, 0, Prowlers.Length - 1)], 1));
+			}
+			if (!ReadFoes(fought, out List<Foe> foes, out List<int> counts))
+			{
+				return(new Toughness());
+			}
+			Fighter fighter = FighterOf(humanoid, foes);
+			fighter.Health -= Mathf.Max(0f, humanoid.GetMaxHealth() - humanoid.GetHealth());
+			List<Enemy> kinds = foes.ConvertAll((Foe foe) => foe.Enemy);
+			return(QuestToughness.Of(kinds, QuestFight.Order(counts), PackOf(kind), fighter, wanted));
 		}
 
 		/// <summary>

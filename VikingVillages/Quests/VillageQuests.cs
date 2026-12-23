@@ -2305,18 +2305,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the biome a viking's gear comes from (see VikingCore.BiomeIndex)
-		/// </summary>
-		/// <param name="humanoid">The viking</param>
-		/// <param name="fallback">The biome for one with no VikingCore</param>
-		/// <returns>The biome's index in VikingGear's tables</returns>
-		private static int BiomeOf(Humanoid humanoid, int fallback)
-		{
-			VikingCore core = humanoid.GetComponent<VikingCore>();
-			return((core != null) ? core.BiomeIndex() : fallback);
-		}
-
-		/// <summary>
 		/// Checks whether a village can go on a quest - its biome isn't easier than the quest's or the item's, it has the
 		/// stations the quest takes, and the coins it costs, unless that's left out (see ResourceBook.AddQuests)
 		/// </summary>
@@ -2349,10 +2337,10 @@ namespace VikingVillages
 		/// Picks the vikings for a quest - those fit to go, leaving home any whose gear is so far behind the quest's biome
 		/// that it would be expected to lose all its health there (see QuestSim.ExpectedToDie), or on a quest that
 		/// kills creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
-		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
-		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
-		/// can spare (see QuestRules.GroupSize), as few as one on a city's forage to the Meadows (see
-		/// CityQuests.ForageParty), and on a trip for pockets, every viking it buys them for (see
+		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then the toughest by their
+		/// health, armor and weapon (see QuestToughness), or on a foraging or trading trip the healthiest - and the tool
+		/// each takes, as many as the village can spare (see QuestRules.GroupSize), as few as one
+		/// on a city's forage to the Meadows (see CityQuests.ForageParty), and on a trip for pockets, every viking it buys them for (see
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
@@ -2488,8 +2476,12 @@ namespace VikingVillages
 				}
 				chestTools.Sort((string a, string b) => ToolTier(b).CompareTo(ToolTier(a)));
 			}
-			// A quest that fights takes the strongest first - those of the hardest biome - so the weaker stay home
-			bool fights = QuestLoot.Fights(kind);
+			// The toughest go first, so the weaker stay home, but on foraging and trading trips (see QuestToughness)
+			Dictionary<Humanoid, Toughness> toughness = new Dictionary<Humanoid, Toughness>();
+			foreach (Humanoid viking in fit)
+			{
+				toughness[viking] = (QuestToughness.TakesToughest(kind) ? QuestFightGame.ToughnessOf(kind, questBiome, viking, rule.VikingsFor(biome)) : new Toughness());
+			}
 			fit.Sort((Humanoid a, Humanoid b) =>
 			{
 				int lacking = Lacks(kind, b).CompareTo(Lacks(kind, a));
@@ -2502,8 +2494,8 @@ namespace VikingVillages
 				{
 					return(tools);
 				}
-				int strength = (fights ? BiomeOf(b, biome).CompareTo(BiomeOf(a, biome)) : 0);
-				return((strength != 0) ? strength : b.GetHealthPercentage().CompareTo(a.GetHealthPercentage()));
+				int tougher = QuestToughness.Compare(toughness[a], toughness[b]);
+				return((tougher != 0) ? tougher : b.GetHealthPercentage().CompareTo(a.GetHealthPercentage()));
 			});
 			if (village.IsCity())
 			{
