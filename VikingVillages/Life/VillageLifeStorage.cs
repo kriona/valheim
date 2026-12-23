@@ -19,12 +19,14 @@ namespace VikingVillages
 		/// <returns>The chests</returns>
 		private List<Container> UsableChests()
 		{
-			List<Container> chests = new List<Container>();
 			if (village == null)
 			{
-				return(chests);
+				return(new List<Container>());
 			}
-			foreach (Container chest in FrameVillageChests(village))
+			// Made with room for all of them, since a city has a hundred chests or more and its vikings list them often
+			List<Container> all = FrameVillageChests(village);
+			List<Container> chests = new List<Container>(all.Count);
+			foreach (Container chest in all)
 			{
 				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid) && !OpenByOther(chest))
 				{

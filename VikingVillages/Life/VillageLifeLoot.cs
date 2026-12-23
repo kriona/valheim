@@ -150,7 +150,7 @@ namespace VikingVillages
 			}
 			List<Container> chests = null;
 			bool mayLeave = false;
-			foreach (Lying lying in LoadedLying())
+			foreach (Lying lying in LoadedLyingNear(transform.position, GrabRange))
 			{
 				ZNetView view = lying.View;
 				if (Vector3.Distance(view.transform.position, transform.position) > GrabRange || !village.Within(view.transform.position, LootReach) || !IsLoot(view))

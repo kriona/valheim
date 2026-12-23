@@ -71,6 +71,102 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How much farther than a reach something may have been noted to lie and still be looked at (see MayLieWithin),
+		/// in meters - more than a viking pulls an item in one update (see PullItem)
+		/// </summary>
+		internal const float SpotSlack = 1f;
+
+		/// <summary>
+		/// Where each of loadedDrops and loadedGraves lies, in the same order, and when that was noted, in Time.time
+		/// seconds, or -1 before it has been (see NoteSpots)
+		/// </summary>
+		private static readonly List<Vector3> dropSpots = new List<Vector3>();
+		private static readonly List<Vector3> graveSpots = new List<Vector3>();
+		private static float spotsNotedAt = -1f;
+
+		/// <summary>
+		/// Notes where the loaded items on the ground and vikings' tombstones lie, once for all the vikings updated at the
+		/// same time, so each viking looking for what lies near it doesn't ask every object where it is
+		/// </summary>
+		private static void NoteSpots()
+		{
+			if (spotsNotedAt == Time.time)
+			{
+				return;
+			}
+			List<ItemDrop> drops = LoadedDrops();
+			List<Container> graves = LoadedGraves();
+			spotsNotedAt = Time.time;
+			dropSpots.Clear();
+			graveSpots.Clear();
+			// One destroyed since it was listed keeps its place in the order, and is left out as it's looked at
+			foreach (ItemDrop drop in drops)
+			{
+				dropSpots.Add((drop != null) ? drop.transform.position : Vector3.zero);
+			}
+			foreach (Container grave in graves)
+			{
+				graveSpots.Add((grave != null) ? grave.transform.position : Vector3.zero);
+			}
+		}
+
+		/// <summary>
+		/// Goes through what lies near a point, like LoadedLying, passing over what was noted to lie farther off (see
+		/// NoteSpots) - some of it may lie up to SpotSlack past the reach, so the caller checks how far off each is
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the point, in meters</param>
+		/// <returns>Each item, leaving out those destroyed since they were listed (see ListLoaded)</returns>
+		private static IEnumerable<Lying> LoadedLyingNear(Vector3 point, float reach)
+		{
+			NoteSpots();
+			for (int i = 0; i < dropSpots.Count; i++)
+			{
+				if (!MayLieWithin(dropSpots[i], point, reach))
+				{
+					continue;
+				}
+				ItemDrop drop = loadedDrops[i];
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				if (view != null && view.IsValid())
+				{
+					yield return(new Lying { View = view, Drop = drop, Item = drop.m_itemData });
+				}
+			}
+			for (int i = 0; i < graveSpots.Count; i++)
+			{
+				if (!MayLieWithin(graveSpots[i], point, reach))
+				{
+					continue;
+				}
+				Container grave = loadedGraves[i];
+				ZNetView view = ((grave != null) ? grave.m_nview : null);
+				if (view == null || !view.IsValid())
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in GraveThings(grave))
+				{
+					yield return(new Lying { View = view, Item = item });
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether something may lie within reach of a point, going by where it was noted to lie, give or take
+		/// SpotSlack
+		/// </summary>
+		/// <param name="spot">Where it was noted to lie</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">The reach, in meters</param>
+		/// <returns>False when it lies too far off</returns>
+		internal static bool MayLieWithin(Vector3 spot, Vector3 point, float reach)
+		{
+			float farthest = reach + SpotSlack;
+			return((spot - point).sqrMagnitude <= farthest * farthest);
+		}
+
+		/// <summary>
 		/// Gets the data of something lying, giving an item on the ground its prefab the way ItemOf does
 		/// </summary>
 		/// <param name="lying">The item</param>
