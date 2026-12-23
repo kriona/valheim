@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Pushes back the fog around a village's burning bonfire or campfire - the nearer the camera is to it, the thinner
 	/// the weather's fog, down to ClearShare of it within ClearReach and back to all of it by FadeReach - fading in and
-	/// out as a fire lights or goes out. A fire in the Mistlands leaves the mist as it is
+	/// out as a fire lights or goes out. A fire in the Mistlands leaves the mist as it is, and one in a city the fog
 	/// </summary>
 	/// <remarks>
 	/// The game's fog is one density for everything in view, set from the weather every update (see EnvMan.SetEnv), so
@@ -78,7 +78,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes where the loaded villages' fires are that are burning, while villages are on - but for those in the
-		/// Mistlands, whose mist a fire doesn't push back, which their wisp lights do (see VillageWisps)
+		/// Mistlands, whose mist a fire doesn't push back, which their wisp lights do (see VillageWisps), and those inside
+		/// a city's walls, where the fog stays as the weather has it (see CityBounds)
 		/// </summary>
 		private static void FindFires()
 		{
@@ -90,7 +91,7 @@ namespace VikingVillages
 			foreach (Village village in Village.Loaded())
 			{
 				Fireplace fire = village.Fire();
-				if (fire != null && fire.m_nview != null && fire.m_nview.IsValid() && fire.IsBurning() && !InMistlands(fire.transform.position))
+				if (fire != null && fire.m_nview != null && fire.m_nview.IsValid() && fire.IsBurning() && !InMistlands(fire.transform.position) && CityBounds.CityAround(fire.transform.position) == null)
 				{
 					fires.Add(fire.transform.position);
 				}
