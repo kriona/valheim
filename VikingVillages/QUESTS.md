@@ -366,7 +366,7 @@ Iron scrap from the muddy scrap piles, as much as they can carry - about 24 each
 - Bronze protection idol - 0.2
 - Bronze battle idol - 1 in 13
 - Iron protection idol - 1 in 31
-- Iron battle idol - 1 in 58
+- Iron battle idol - 1 in 62
 
 ### Burial Chambers
 
@@ -383,12 +383,12 @@ What 2 chests, 4 skeletons, a rancid remains and half a ghost for each of them d
 - Surtling cores - 2
 - Silver necklaces - 0.9
 - Skeleton trophy - 0.8
-- Wooden protection idol - 0.5
+- Wooden protection idol - 0.4
 - Wooden battle idol - 0.2
 - Rancid remains trophy - 0.2
 - Ghost trophy - 1 in 10
 - Bronze protection idol - 1 in 11
-- Bronze battle idol - 1 in 20
+- Bronze battle idol - 1 in 22
 
 ### Ghosts
 
