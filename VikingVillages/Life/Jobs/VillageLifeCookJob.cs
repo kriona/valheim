@@ -728,13 +728,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Checks whether the viking reaches a station to cook at it from where it stands, the way a player does (see
-			/// Reaches)
+			/// Reaches) - looking past its other stations, since two stations side by side on a hearth share one spot to
+			/// cook from, where the nearer stands between it and the farther
 			/// </summary>
 			/// <param name="cooker">The station</param>
 			/// <returns>True when it does</returns>
 			private bool InReach(CookingStation cooker)
 			{
-				return(life.Reaches(cooker.gameObject));
+				return(life.Reaches(cooker.gameObject, stations));
 			}
 
 			/// <summary>

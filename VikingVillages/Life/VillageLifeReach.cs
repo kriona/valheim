@@ -81,11 +81,18 @@ namespace VikingVillages
 		/// once
 		/// </summary>
 		private GameObject reachThing;
+		private List<CookingStation> reachThingPast;
 		private int reachFrame = -1;
 		private bool reachResult;
 		private float reachThingEye;
 		private Collider reachThingBlocker;
 		private LaterBlockers reachThingLaterBlockers;
+
+		/// <summary>
+		/// The cooking stations the reach check under way looks past, or null - a cook's other stations, which can stand
+		/// between it and the station it cooks at on a hearth they share (see Reaches)
+		/// </summary>
+		private List<CookingStation> reachPast;
 
 		/// <summary>
 		/// The last point the viking's reach was checked to, the thing it lies on, in which frame, whether it reached it,
@@ -127,14 +134,16 @@ namespace VikingVillages
 		/// game's interact layers but the characters'. Kept for the frame
 		/// </summary>
 		/// <param name="thing">The thing</param>
+		/// <param name="past">Cooking stations the rays look past as if they weren't there, like a cook's other stations
+		/// beside the one it reaches for, or null</param>
 		/// <returns>True when it reaches it</returns>
-		internal bool Reaches(GameObject thing)
+		internal bool Reaches(GameObject thing, List<CookingStation> past = null)
 		{
 			if (thing == null || humanoid == null)
 			{
 				return(false);
 			}
-			if (reachFrame == Time.frameCount && reachThing == thing)
+			if (reachFrame == Time.frameCount && reachThing == thing && reachThingPast == past)
 			{
 				reachEyeDistance = reachThingEye;
 				reachBlocker = reachThingBlocker;
@@ -143,7 +152,10 @@ namespace VikingVillages
 			}
 			reachFrame = Time.frameCount;
 			reachThing = thing;
+			reachThingPast = past;
+			reachPast = past;
 			reachResult = FindReach(thing);
+			reachPast = null;
 			reachThingEye = reachEyeDistance;
 			reachThingBlocker = reachBlocker;
 			reachThingLaterBlockers = reachLaterBlockers;
@@ -617,8 +629,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, a trigger that
-		/// isn't the thing's, or another crop, plant or item lying about, which a viking reaches past into a field or a
-		/// heap of loot), or something in the way
+		/// isn't the thing's, another crop, plant or item lying about, which a viking reaches past into a field or a
+		/// heap of loot, or one of the cooking stations the check looks past), or something in the way
 		/// </summary>
 		/// <param name="collider">The collider it met</param>
 		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point</param>
@@ -640,6 +652,14 @@ namespace VikingVillages
 			if (collider.GetComponentInParent<Pickable>() != null || collider.GetComponentInParent<ItemDrop>() != null)
 			{
 				return(ReachHit.Skip);
+			}
+			if (reachPast != null)
+			{
+				CookingStation station = collider.GetComponentInParent<CookingStation>();
+				if (station != null && reachPast.Contains(station))
+				{
+					return(ReachHit.Skip);
+				}
 			}
 			return(ReachHit.Blocker);
 		}
