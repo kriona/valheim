@@ -549,7 +549,7 @@ PC and NPC Vikings answer your emotes - what they say is in [DIALOG.md](DIALOG.m
   - **A Viking** comes over and shakes your hand, the way they shake hands with anyone, when they're free. A Viking who knows you well - an old friend, met 30 game days ago or talked with more than 10 times - comes over and kisses you as a couple kisses, and you lean in to them once they're within 0.9 meters. One who doesn't know you that well laughs it off as they do a blown kiss. A Viking at work says so and works on. One in a seat stays seated and answers from there.
   - **A Dvergr Viking** stands facing you at their post for you to step up and shake their hand, but won't kiss you.
   - **The game's Dvergr** stand still facing you while you step up and shake hands, but stop for a fight, being hurt or you going more than 10 meters off.
-- **Dvergr Vikings** answer every emote with words of their own and the same emote back for some. They greet you for a wave as the others do, never leave their post and never dance.
+- **Dvergr Vikings** answer every emote but yawn, stretch, rest, relax and cower in their own words, and give the same emote back for some. They greet you for a wave as the others do, never leave their post and never dance.
 - **Tamed valkyries**, with Flight of the Valkyrie, answer a wave, a call to come here and a point out of an enemy of their own (see [Talking](../FlightOfTheValkyrie/README.md#talking) in its README). A wave aimed at one doesn't have a Viking beside her answer it.
 
 ### Sitting

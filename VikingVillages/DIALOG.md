@@ -1006,7 +1006,7 @@ What Vikings say back to your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md)
 
 ### Dvergr Vikings and Emotes
 
-Dvergr Vikings answer each emote with a line of their own, the same back for a wave, thumbs up, laugh, shrug, cheer, flex or bow - and greet you, as on seeing you arrive, when you wave before they know you or after 3 minutes away. They name a Viking you point at past them with the lines above, and say hello the same way when they're the one pointed at. Where a row has lines under "Mistlands:" and "Ashlands:", they say the lines before those wherever the Dvergr hired them, and only those of the biome they were hired in.
+Dvergr Vikings answer every emote but yawn, stretch, rest, relax and cower with their own line, the same back for a wave, thumbs up, laugh, shrug, cheer, flex or bow - and greet you, as on seeing you arrive, when you wave before they know you or after 3 minutes away. They name a Viking you point at past them with the lines above, and say hello the same way when they're the one pointed at. Where a row has lines under "Mistlands:" and "Ashlands:", they say the lines before those wherever the Dvergr hired them, and only those of the biome they were hired in.
 
 | You | Seen within | Lines | Who |
 |---|---|---|---|
