@@ -190,7 +190,7 @@ namespace VikingVillages
 				int stack = Mathf.Min(left, maxStack);
 				if (!inventory.CanAddItem(found, stack) || !inventory.AddItem(found, stack))
 				{
-					ItemDrop.DropItem(found.GetComponent<ItemDrop>().m_itemData.Clone(), stack, dropAt, Quaternion.identity);
+					ItemDrop.DropItem(QuestGame.ItemData(prefab), stack, dropAt, Quaternion.identity);
 				}
 				left -= stack;
 			}
