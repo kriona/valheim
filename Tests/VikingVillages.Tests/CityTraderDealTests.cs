@@ -61,6 +61,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that trophies are sold past the most any one thing takes, or past Eikthyr's 2 deer trophies when that's
+		/// more
+		/// </summary>
+		[Fact]
+		public void SellsSpareTrophies()
+		{
+			Assert.Equal(6, CityTraderDeal.TrophySale("TrophyGoblin", 6, 0, 1));
+			Assert.Equal(4, CityTraderDeal.TrophySale("TrophyLox", 5, 1, 1));
+			Assert.Equal(0, CityTraderDeal.TrophySale("TrophyLox", 1, 1, 1));
+			Assert.Equal(3, CityTraderDeal.TrophySale("TrophyDeer", 5, 0, 1));
+			Assert.Equal(0, CityTraderDeal.TrophySale("TrophyDeer", 5, 8, 1));
+			Assert.Equal(2, CityTraderDeal.TrophySale("TrophyDeer", 10, 8, 1));
+		}
+
+		/// <summary>
+		/// Checks that no boss's trophy is ever sold, and that no trader coming to a city buys one
+		/// </summary>
+		[Fact]
+		public void NeverSellsABossTrophy()
+		{
+			foreach (string trophy in QuestLoot.BossTrophies)
+			{
+				Assert.Equal(0, CityTraderDeal.TrophySale(trophy, 20, 0, 1));
+				for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+				{
+					Assert.DoesNotContain(TraderStock.CityLinesFor(biome, false), (TraderStock.Line line) => line.Prefab == trophy);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that only the goods past half a chest are sold, in whole sets, and nothing else
 		/// </summary>
 		[Fact]

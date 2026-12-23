@@ -3,8 +3,9 @@ namespace VikingVillages
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
 	/// what its treasury keeps (see CityTreasury.ToSell), the idols, surtling cores and fuling totems kept with it (see
-	/// LootSale), its excess (see CityExcess.Excess), its fine wood and core wood past half their chests (see WoodSale)
-	/// and the food past half its chests while it has food enough (see FoodSale), in whole sets
+	/// LootSale), its excess (see CityExcess.Excess), its fine wood and core wood past half their chests (see WoodSale),
+	/// the trophies it has no use for (see TrophySale) and the food past half its chests while it has food enough (see
+	/// FoodSale), in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{
@@ -123,6 +124,25 @@ namespace VikingVillages
 		internal static int WoodSale(string prefab, int held, int capacity, int maxStack, int set)
 		{
 			return(WholeSets(CityEnvoyTrade.Excess(prefab, held, capacity, maxStack, false, 0), set));
+		}
+
+		/// <summary>
+		/// Works out how many of a trophy the city sells - all past the most any one thing it makes takes, or past what it
+		/// summons Eikthyr with when that's more (see TraderVillage.KeptTrophies), in whole sets, and never a boss's (see
+		/// QuestLoot.BossTrophies)
+		/// </summary>
+		/// <param name="prefab">The trophy's prefab name</param>
+		/// <param name="held">How many the city's chests hold</param>
+		/// <param name="needed">The most of it any one thing the city makes takes (see VillageLife.TrophyNeeds)</param>
+		/// <param name="set">How many make a set</param>
+		/// <returns>How many</returns>
+		internal static int TrophySale(string prefab, int held, int needed, int set)
+		{
+			if (System.Array.IndexOf(QuestLoot.BossTrophies, prefab) >= 0)
+			{
+				return(0);
+			}
+			return(WholeSets(held - System.Math.Max(needed, TraderVillage.Kept(prefab, true, 1)), set));
 		}
 
 		/// <summary>

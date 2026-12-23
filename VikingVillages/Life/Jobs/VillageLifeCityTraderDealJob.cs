@@ -47,9 +47,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols, surtling cores and
-		/// fuling totems, its excess, its fine wood and core wood past half their chests, and its meals, barley and onions
-		/// past half their chests while it has food enough, in whole sets (see CityTraderDeal) - never gear, a circlet or
-		/// belt, or coins (see KeepsAlways)
+		/// fuling totems, its excess, its fine wood and core wood past half their chests, the trophies it has no use for,
+		/// and its meals, barley and onions past half their chests while it has food enough, in whole sets (see
+		/// CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -77,6 +77,8 @@ namespace VikingVillages
 			}
 			Dictionary<string, int> capacity = ((halved.Count > 0) ? KeptCapacity(chests, halved) : null);
 			bool foodLow = (foods.Count > 0 && CityFood.Of(village) != CityFood.Level.Enough);
+			// Worked out once the chests turn out to hold a trophy the trader buys
+			Dictionary<string, int> trophyNeeds = null;
 			foreach (KeyValuePair<string, int> pair in held)
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
@@ -101,6 +103,11 @@ namespace VikingVillages
 				{
 					count = CityTraderDeal.WoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), ware.Item.m_shared.m_maxStackSize, ware.Set);
 				}
+				else if (IsTrophy(ware.Item))
+				{
+					trophyNeeds = (trophyNeeds ?? TrophyNeeds(village));
+					count = CityTraderDeal.TrophySale(pair.Key, pair.Value, (trophyNeeds.TryGetValue(pair.Key, out int needed) ? needed : 0), ware.Set);
+				}
 				else
 				{
 					count = CityTraderDeal.ExcessSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, ware.Set);
@@ -112,6 +119,86 @@ namespace VikingVillages
 				}
 			}
 			return(sales);
+		}
+
+		/// <summary>
+		/// Works out the most of each trophy any one thing the city makes takes - a piece of gear its Vikings craft or
+		/// upgrade to any quality (see CraftedGearKind), leaving out what they never fight with, like staffs that need eitr
+		/// and thrown bombs, or a building piece they build back
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>How many of each, by prefab, leaving out those nothing takes</returns>
+		private static Dictionary<string, int> TrophyNeeds(Village village)
+		{
+			Dictionary<string, int> needs = new Dictionary<string, int>();
+			if (ObjectDB.instance == null)
+			{
+				return(needs);
+			}
+			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
+			{
+				if (!Crafts(recipe))
+				{
+					continue;
+				}
+				foreach (Piece.Requirement requirement in recipe.m_resources)
+				{
+					if (requirement == null || requirement.m_resItem == null || !IsTrophy(requirement.m_resItem.m_itemData))
+					{
+						continue;
+					}
+					ItemDrop.ItemData item = ItemOf(recipe.m_item);
+					if (item == null || CraftedGearKind(item) == null || item.m_shared.m_maxStackSize > 1 || (item.m_shared.m_attack != null && item.m_shared.m_attack.m_attackEitr > 0f))
+					{
+						break;
+					}
+					for (int quality = 1; quality <= Mathf.Max(1, item.m_shared.m_maxQuality); quality++)
+					{
+						RaiseNeed(needs, requirement.m_resItem.gameObject.name, CraftAmount(requirement, quality));
+					}
+				}
+			}
+			HashSet<int> pieces = new HashSet<int>();
+			foreach (PieceRecord record in VillageRecords.All(village))
+			{
+				if (!pieces.Add(record.Prefab))
+				{
+					continue;
+				}
+				foreach (KeyValuePair<string, int> cost in PieceCosts.OthersOf(record.Prefab))
+				{
+					ItemDrop.ItemData item = ItemOf(cost.Key);
+					if (item != null && IsTrophy(item))
+					{
+						RaiseNeed(needs, cost.Key, cost.Value);
+					}
+				}
+			}
+			return(needs);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a trophy
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsTrophy(ItemDrop.ItemData item)
+		{
+			return(item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
+		}
+
+		/// <summary>
+		/// Raises how many of an item are needed at once to a number, when it's more than what's noted
+		/// </summary>
+		/// <param name="needs">How many of each item are needed, by prefab</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many one thing takes</param>
+		private static void RaiseNeed(Dictionary<string, int> needs, string prefab, int count)
+		{
+			if (count > (needs.TryGetValue(prefab, out int most) ? most : 0))
+			{
+				needs[prefab] = count;
+			}
 		}
 
 		/// <summary>
