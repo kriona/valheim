@@ -502,8 +502,10 @@ namespace VikingVillages
 		/// and its farms' terraces, or null to take the world as flat</param>
 		/// <param name="gateWays">Whether each side has a way out for a gate with no farm (see CityGateSides.RateWays), or
 		/// null to give one to the sides rated open</param>
+		/// <param name="water">The water's height - the farms' terraces take ground less than CitySites.AboveWater over it
+		/// as standing that high, so a farm by the water or in it is raised out of it</param>
 		/// <returns>The plan</returns>
-		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null, bool[] gateWays = null)
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null, bool[] gateWays = null, float water = float.NegativeInfinity)
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
@@ -539,11 +541,14 @@ namespace VikingVillages
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
 			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
 			System.Func<Vector2, float> fromLevel = null;
+			System.Func<Vector2, float> dryFromLevel = null;
 			if (worldHeight != null)
 			{
 				plan.Level = MiddleHeight(plan.Flat, worldHeight);
 				float level = plan.Level;
+				float driest = water + CitySites.AboveWater - level;
 				fromLevel = (Vector2 point) => worldHeight(point) - level;
+				dryFromLevel = (Vector2 point) => Mathf.Max(fromLevel(point), driest);
 			}
 			plan.Areas.Add(plan.Walls.Line.Grow(plan.MoatTo + Blend));
 			plan.Areas.AddRange(BankStrips(plan.Walls.Line, plan.MoatTo));
@@ -552,7 +557,7 @@ namespace VikingVillages
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
 			Vector2 apiaryHalf = ((designs.Apiary != null) ? designs.Apiary.Half : Vector2.zero);
-			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), fromLevel);
+			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), dryFromLevel);
 			// Inside the ground the walls' Areas already take in, so they add none of their own
 			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
 			plan.Trails = CityFarms.Trails(plan.Walls, plan.MoatTo);

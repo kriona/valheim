@@ -465,7 +465,8 @@ namespace VikingVillages
 			{
 				worldHeight = (Vector2 point) => world.GetHeight(anchor.x + point.x, anchor.z + point.y);
 			}
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways);
+			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways, water);
 			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
 			// The seed and what the ground gave its gate sides are what lay the city out, so it can be laid out again

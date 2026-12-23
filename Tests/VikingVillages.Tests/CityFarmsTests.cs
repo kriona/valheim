@@ -299,6 +299,65 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that farms on ground dropping away under the water are raised out of it, past the 8 meters the game lets
+		/// players raise ground - whether it drops gently enough for terraces to follow it or not - with everything still
+		/// placed, all the ground each farm levels at least CitySites.AboveWater over the water, no way out from its gate
+		/// steeper than 1 in 2, and its banks meeting the world's ground at the edge of the city's
+		/// </summary>
+		/// <param name="level">The city's height, the water's being 30</param>
+		/// <param name="slope">How far the ground drops for each meter out past the walls, in meters</param>
+		[Theory]
+		[InlineData(32f, 0.15f)]
+		[InlineData(34f, 0.15f)]
+		[InlineData(32f, 1f)]
+		[InlineData(45f, 1f)]
+		public void RaisesFarmsOutOfTheWater(float level, float slope)
+		{
+			const float water = 30f;
+			const float seabed = 12f;
+			System.Func<Vector2, float> shore = (Vector2 point) => Mathf.Max(seabed, level - slope * Mathf.Max(0f, Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y)) - 70f));
+			CityPlan flat = CityPlanTests.Make(42);
+			CityPlan plan = CityPlan.Make(CityPlanTests.Designs(), 42, CityPlanTests.IsDoor, (string crop) => CityPlanTests.Spacing, null, shore, null, water);
+			Assert.Equal(level, plan.Level);
+			Assert.Equal(2, plan.Farms.Count);
+			float mostRaised = 0f;
+			for (int i = 0; i < plan.Farms.Count; i++)
+			{
+				CityFarms.Farm farm = plan.Farms[i];
+				Assert.Equal(flat.Farms[i].Things.Count, farm.Things.Count);
+				CityLayout.Box moat = plan.Walls.Line.Grow(plan.MoatTo);
+				foreach (CityLayout.Box piece in farm.Ground)
+				{
+					for (float x = piece.Min.x; x <= piece.Max.x; x += 2f)
+					{
+						for (float z = piece.Min.y; z <= piece.Max.y; z += 2f)
+						{
+							Vector2 point = new Vector2(x, z);
+							if (moat.Contains(point))
+							{
+								continue;
+							}
+							float height = CityGround.HeightAt(plan, point, shore(point), plan.Level);
+							Assert.True(height >= water + CitySites.AboveWater - 0.01f, "the farm's ground at " + point + " stands at " + height);
+							mostRaised = Mathf.Max(mostRaised, height - shore(point));
+						}
+					}
+				}
+				float pathFrom = Mathf.Min(Vector2.Dot(farm.Path.Min, farm.Out), Vector2.Dot(farm.Path.Max, farm.Out)) + plan.MoatTo + 0.1f;
+				float pathTo = Mathf.Max(Vector2.Dot(farm.Path.Min, farm.Out), Vector2.Dot(farm.Path.Max, farm.Out));
+				for (float distance = pathFrom; distance + 0.5f <= pathTo; distance += 0.5f)
+				{
+					float climb = farm.LevelAt(farm.Out * (distance + 0.5f)) - farm.LevelAt(farm.Out * distance);
+					Assert.True(Mathf.Abs(climb) <= 0.5f / CityFarms.RampRun + 0.01f, "the path climbs " + climb + " at " + distance);
+				}
+				CityLayout.Box edge = farm.Box.Grow(CityPlan.FarmMargin + CityPlan.FarmBankMax);
+				Vector2 outermost = farm.Out * CityLayout.Reach(edge, farm.Side);
+				Assert.Equal(shore(outermost), CityGround.HeightAt(plan, outermost, shore(outermost), plan.Level), 0.01f);
+			}
+			Assert.True(mostRaised > CityPlan.MoatDepth, "the ground was raised no more than " + mostRaised);
+		}
+
+		/// <summary>
 		/// Checks that a farm's thing keeps the city's ground within the reach its site is picked for, on either axis and
 		/// either side, counting the ground leveled and banked past it
 		/// </summary>
