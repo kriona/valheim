@@ -95,6 +95,7 @@ namespace VikingVillages
 		public static void Begin(Village village, ZDO fire)
 		{
 			TravelParty party = null;
+			List<ZDO> here = new List<ZDO>();
 			foreach (Character character in village.Vikings())
 			{
 				Humanoid viking = (character as Humanoid);
@@ -103,11 +104,20 @@ namespace VikingVillages
 					bool first = (party == null);
 					party = (party ?? new TravelParty());
 					TravelPlanner.AddTo(party, viking, first);
+					here.Add(viking.m_nview.GetZDO());
 				}
 			}
 			if (party == null)
 			{
 				party = TravelParty.Of(VillageCooking.VillageBiome(village));
+			}
+			else
+			{
+				// Those out on its quests go on to the same village (see VillageTravel.QuestsDisbanded)
+				foreach ((CityProfessions.Profession _, bool npc) in VillageQuests.AwayProfessions(village, here))
+				{
+					party.Count(npc);
+				}
 			}
 			VillageChestUse.NoteDisbandChests(village, fire);
 			fire.Set(DisbandAtKey, NetTime.Now());

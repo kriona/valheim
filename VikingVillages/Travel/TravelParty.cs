@@ -1,10 +1,13 @@
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
 	/// What a group of vikings setting out together can do on the road - the easiest biome among them, which the road
 	/// keeps to and the village they go to is no harder than, the hardest, whose best boat they all sail in, whether
-	/// any of them carries something a portal won't take, like ore, how far the weakest swimmer among them swims, and
-	/// whether any of them pulls a cart
+	/// any of them carries something a portal won't take, like ore, how far the weakest swimmer among them swims,
+	/// whether any of them pulls a cart, and how many of them are PC and NPC vikings, which a city needs places for (see
+	/// CityJoining)
 	/// </summary>
 	internal class TravelParty
 	{
@@ -30,6 +33,28 @@ namespace VikingVillages
 		/// Whether any of them pulls a cart, so the road keeps off rough ground where it can (see CartRules.Rough)
 		/// </summary>
 		public bool Cart;
+
+		/// <summary>
+		/// How many of them are PC vikings and how many NPC vikings, or 0 of each when it isn't known, which keeps them
+		/// from setting out for a city
+		/// </summary>
+		public int PCs;
+		public int NPCs;
+
+		/// <summary>
+		/// Where the village they're already on their way to stands, or zero when they aren't on the road
+		/// </summary>
+		public Vector3 GoingTo;
+
+		/// <summary>
+		/// Counts a viking of the party by its kind
+		/// </summary>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		public void Count(bool npc)
+		{
+			PCs += (npc ? 0 : 1);
+			NPCs += (npc ? 1 : 0);
+		}
 
 		/// <summary>
 		/// Notes how far a viking of the party swims - the first one noted setting it, and each after only shortening it
@@ -85,6 +110,9 @@ namespace VikingVillages
 			pkg.Write(Unteleportable);
 			pkg.Write(SwimMeters);
 			pkg.Write(Cart);
+			pkg.Write(PCs);
+			pkg.Write(NPCs);
+			pkg.Write(GoingTo);
 		}
 
 		/// <summary>
@@ -100,6 +128,9 @@ namespace VikingVillages
 			party.Unteleportable = pkg.ReadBool();
 			party.SwimMeters = pkg.ReadSingle();
 			party.Cart = pkg.ReadBool();
+			party.PCs = pkg.ReadInt();
+			party.NPCs = pkg.ReadInt();
+			party.GoingTo = pkg.ReadVector3();
 			return(party);
 		}
 	}

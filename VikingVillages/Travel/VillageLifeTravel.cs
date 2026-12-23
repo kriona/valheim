@@ -575,6 +575,7 @@ namespace VikingVillages
 				TravelParty group = VillageTravel.PartyOf(zdo);
 				party.Add(group.Easiest, group.Unteleportable, false);
 				party.Hardest = Mathf.Max(party.Hardest, group.Hardest);
+				party.GoingTo = zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero);
 			}
 			return(party);
 		}
@@ -789,7 +790,7 @@ namespace VikingVillages
 				PlanRoadAgain(zdo);
 				return(true);
 			}
-			if (toVillage <= RoadArriveReach || roadLeg >= travelRoad.Count)
+			if (toVillage <= RoadArriveReach || roadLeg >= travelRoad.Count || AtFullCity(zdo, destination))
 			{
 				return(Reached(dt, zdo, destination));
 			}
@@ -886,12 +887,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking has come up to the city it's going to with no place open to it there (see
+		/// CityJoining), so it's turned away at the edge
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <param name="destination">Where the city stands</param>
+		/// <returns>True when it has</returns>
+		private bool AtFullCity(ZDO zdo, Vector3 destination)
+		{
+			Village ahead = Village.ForFarm(destination);
+			return(ahead != null && ahead.IsCity() && VillageTravel.Takes(ahead) && ahead.DistanceOutside(transform.position) <= Village.FindReach && !CityJoining.MayJoin(ahead, zdo));
+		}
+
+		/// <summary>
 		/// Has a viking that reached its village join it, once the village takes it in - or go on to the next when it was
 		/// a farm that stayed abandoned or a village that's gone, picked at random for a viking that left a disbanded
-		/// village, or when it should take it in but has had no house for it for WaitGiveUp seconds. A viking that left a
-		/// disbanded village turns around for home instead, once it's here, when its village was started again at its
-		/// bonfire, and coming home to a village with no house for it, comes to its beds. Until then it waits by the
-		/// village, as a farm no one has come near is set up
+		/// village, a city with no place open to it, or when it should take it in but has had no house for it for
+		/// WaitGiveUp seconds. A viking that left a disbanded village turns around for home instead, once it's here, when
+		/// its village was started again at its bonfire, and coming home to a village with no house for it, comes to its
+		/// beds. Until then it waits by the village, as a farm no one has come near is set up
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -904,20 +918,24 @@ namespace VikingVillages
 			if (abandoned || (generator == null && VillageRespawn.ZoneSettled(destination)))
 			{
 				TripStory.Note(zdo, (TripStory story) => story.VillageGone = true);
-				DeadEnd(destination, DisbandedViking(zdo));
+				DeadEnd(destination, DisbandedViking(zdo), false);
 				return(true);
 			}
 			if (CheckHome(zdo, destination))
 			{
 				return(true);
 			}
+			if (AtFullCity(zdo, destination))
+			{
+				DeadEnd(destination, DisbandedViking(zdo), true);
+				return(true);
+			}
 			Village here = Village.ForFarm(destination);
 			bool takes = VillageTravel.Takes(here);
-			if (takes && here.NearestCoreHouse(transform.position, out VillagePaths.House house))
+			if (takes && here.NearestCoreHouse(transform.position, out VillagePaths.House house) && JoinVillage(here, house))
 			{
 				leaving = false;
 				TripStory.Arrive(zdo);
-				here.Adopt(zdo, house);
 				zdo.Set(ArrivingKey, !here.Contains(transform.position));
 				// A cart it brought becomes the village's, which it pulls in, and what came with it may need more chests
 				ReleaseRoadCart();
@@ -947,7 +965,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				DeadEnd(destination, false);
+				DeadEnd(destination, false, false);
 				return(true);
 			}
 			mover = "waiting at the village it came to";
@@ -1026,18 +1044,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking move on from a village it found no one in, saying so, and look for the next
+		/// Has the viking move on from a village it found no one in, or a city with no place for it, saying so, and look for
+		/// the next
 		/// </summary>
 		/// <param name="destination">Where the village stands</param>
 		/// <param name="random">Whether to go to a village picked at random rather than the one it gets to soonest</param>
-		private void DeadEnd(Vector3 destination, bool random)
+		/// <param name="full">Whether it's a city with no place for it, which it can come back to once one opens</param>
+		private void DeadEnd(Vector3 destination, bool random, bool full)
 		{
-			VikingSpeech.Say(humanoid, VikingRoadSpeech.DeadEnd(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-			deadEnds.Add(destination);
+			VikingSpeech.Say(humanoid, (full ? VikingRoadSpeech.NoPlace() : VikingRoadSpeech.DeadEnd()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			if (!full)
+			{
+				deadEnds.Add(destination);
+			}
 			road = Road.Travelling;
 			roadGoal = (random ? TravelPlanner.Goal.Random : TravelPlanner.Goal.Soonest);
-			Plugin.Log.LogInfo(LogName() + " found no one at the village at " + Coords.Of(destination) + ", and looks for " + (random ? "another at random" : "another"));
-			TestLog.Count("Travel", "vikings that found their village gone");
+			Plugin.Log.LogInfo(LogName() + " found no " + (full ? "place in the city" : "one at the village") + " at " + Coords.Of(destination) + ", and looks for " + (random ? "another at random" : "another"));
+			TestLog.Count("Travel", (full ? "vikings turned away by a full city" : "vikings that found their village gone"));
 			AskRoad(true);
 		}
 

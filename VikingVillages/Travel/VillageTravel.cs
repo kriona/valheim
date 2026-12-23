@@ -450,7 +450,12 @@ namespace VikingVillages
 					continue;
 				}
 				string why = "";
-				if (entry.OnQuest)
+				if (village.IsCity() && !TurnAway(village, vikings, entry))
+				{
+					NoteWait(village, entry, "the places of the city's dead aren't settled yet");
+					continue;
+				}
+				if (entry.OnQuest && entry.Vikings.Count > 0)
 				{
 					ArriveTogether(village, vikings, entry, out why);
 				}
@@ -474,6 +479,43 @@ namespace VikingVillages
 					NoteWait(village, entry, why);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Takes the vikings a city has no place for (see CityJoining) out of a group handed to this client for it, handing
+		/// them back to the server to go on to another village
+		/// </summary>
+		/// <param name="village">The city, whose anchor this client owns</param>
+		/// <param name="vikings">Its vikings' ZDOs</param>
+		/// <param name="entry">The group, left with those that have a place and the city's own</param>
+		/// <returns>False while it isn't known which places are open</returns>
+		private static bool TurnAway(Village village, List<ZDO> vikings, TravelEntry entry)
+		{
+			List<byte[]> newcomers = entry.Vikings.FindAll((byte[] snapshot) => !VillageQuests.DiedOnQuest(snapshot) && !VillageQuests.ComingHome(snapshot, village));
+			if (newcomers.Count == 0)
+			{
+				return(true);
+			}
+			if (!CityJoining.FindOpen(village, vikings, out CityPlaces open))
+			{
+				return(false);
+			}
+			List<byte[]> turned = CityPlaces.TurnedAway(open, newcomers.ConvertAll(IsNPC)).ConvertAll((int index) => newcomers[index]);
+			if (turned.Count == 0)
+			{
+				return(true);
+			}
+			TravelEntry onward = TravelEntry.Decode(entry.Encode());
+			onward.Vikings = turned;
+			// Its quest is over, and the server finds a group another village when the one it's at is left out
+			onward.QuestId = "";
+			onward.QuestMembers = 0;
+			onward.Excluded.Add(entry.Destination);
+			entry.Vikings.RemoveAll((byte[] snapshot) => turned.Contains(snapshot));
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, new ZPackage(onward.Encode()));
+			Plugin.Log.LogInfo("Travel: the city at " + Coords.Of(village.Farm) + " has no place for " + turned.Count + " of " + newcomers.Count + " vikings from the road, who look for another village");
+			TestLog.Count("Travel", "vikings turned away by a full city", turned.Count);
+			return(true);
 		}
 
 		/// <summary>
@@ -712,6 +754,7 @@ namespace VikingVillages
 					onRoad.AddRange(travelling.ConvertAll((ZDO zdo) => zdo.m_uid));
 					TakeOffRoad(travelling);
 					Deliver();
+					CityJoining.TellOwners(Destinations());
 					if (Time.time >= nextRoadCheck)
 					{
 						nextRoadCheck = Time.time + RoadCheckInterval;
@@ -1197,10 +1240,10 @@ namespace VikingVillages
 		/// with - or finds it another village when it turned out to be a farm that stayed abandoned or a village since
 		/// disbanded, one picked at random for the vikings of a disbanded village. The vikings of a disbanded village
 		/// whose village was started again at its bonfire meanwhile turn around for home once they've got where they were
-		/// going. A group due at a farm not generated or loaded yet waits for it, and a group out on a quest waits for
-		/// the rest of its vikings to leave the village and join it, so they all come home together (see
-		/// TravelEntry.QuestWaiting). Each group is given what it picked along its road as it's due (see TripForage), and
-		/// fed for the road (see TripFood)
+		/// going. One a city handed back with no place for it (see TurnAway) goes on to another village. A group due at a
+		/// farm not generated or loaded yet waits for it, and a group out on a quest waits for the rest of its vikings to
+		/// leave the village and join it, so they all come home together (see TravelEntry.QuestWaiting). Each group is
+		/// given what it picked along its road as it's due (see TripForage), and fed for the road (see TripFood)
 		/// </summary>
 		private static void Deliver()
 		{
@@ -1217,12 +1260,17 @@ namespace VikingVillages
 				bool abandoned = (village != null && village.GetPrefab() == VillagePaths.GeneratorHash && village.GetBool(VillagePaths.AbandonedKey));
 				if (abandoned || (village == null && !IsPlannedFarm(entry.Destination)))
 				{
-					Reroute(entry);
+					Reroute(entry, false);
 					continue;
 				}
 				if (!entry.Returning && TravelPlanner.HomeAnchor(entry.OriginFire, out ZDO home) && Utils.DistanceXZ(home.GetPosition(), entry.Destination) > FarmMatch)
 				{
 					TurnHome(entry, home.GetPosition());
+					continue;
+				}
+				if (entry.Excluded.Contains(entry.Destination))
+				{
+					Reroute(entry, true);
 					continue;
 				}
 				if (village == null)
@@ -1242,6 +1290,11 @@ namespace VikingVillages
 				}
 				queue.RemoveAt(i);
 				changed = true;
+				if (CityAnchor.IsAnchor(village.GetPrefab()) && GoingToJoin(entry))
+				{
+					// Its places are kept until the city has brought it in
+					CityJoining.Sent(village, PartyOf(entry));
+				}
 				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "out on a quest " + (QuestKind)entry.QuestKind + " " : "") + "are due at the village at " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + ((now - entry.Due) / (float)NetTime.Ticks(1f)).ToString("F0") + "s late, after " + (entry.Spent + entry.Remaining).ToString("F0") + "s on the road");
 				TestLog.Count("Travel", (entry.OnQuest ? "quest groups due home" : (entry.Returning ? "groups due back at a village started again" : "groups due at a village")));
 				ZRoutedRpc.instance.InvokeRoutedRPC(village.GetOwner(), DeliverRpc, new ZPackage(entry.Encode()));
@@ -1263,19 +1316,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a group on the road another village, from the one it found no one in - one picked at random for the
-		/// vikings of a disbanded village, or else the one they get to soonest - due there once it has run the road from
-		/// there, or trying again after LostRetry when there's none
+		/// Finds a group on the road another village, from the one it found no one in, or a city with no place for it - one
+		/// picked at random for the vikings of a disbanded village, or else the one they get to soonest - due there once it
+		/// has run the road from there, or trying again after LostRetry when there's none
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
-		private static void Reroute(TravelEntry entry)
+		/// <param name="full">Whether it's at a city with no place for it</param>
+		private static void Reroute(TravelEntry entry, bool full)
 		{
-			entry.Excluded.Add(entry.Destination);
+			if (!entry.Excluded.Contains(entry.Destination))
+			{
+				entry.Excluded.Add(entry.Destination);
+			}
 			entry.Due = long.MaxValue;
 			Vector3 from = entry.Destination;
+			string found = (full ? "no place in the city" : "no one at the village");
 			bool disbanded = (entry.OriginFire != Vector3.zero || entry.FromName.Length > 0);
 			TravelPlanner.Goal goal = (disbanded ? TravelPlanner.Goal.Random : TravelPlanner.Goal.Soonest);
-			TravelPlanner.PlanHere(from, PartyOf(entry), entry.Excluded, entry.Vikings.Count + " vikings on the road that found no one at their village", (TravelPlanner.Answer answer) =>
+			TravelPlanner.PlanHere(from, PartyOf(entry), entry.Excluded, entry.Vikings.Count + " vikings on the road that found " + found, (TravelPlanner.Answer answer) =>
 			{
 				long now = NetTime.Now();
 				if (!answer.Found)
@@ -1285,12 +1343,15 @@ namespace VikingVillages
 				}
 				else
 				{
-					entry.Events |= TravelEntry.VillageGoneEvent;
+					if (!full)
+					{
+						entry.Events |= TravelEntry.VillageGoneEvent;
+					}
 					NoteTrip(entry, null, 0L);
 					entry.Destination = answer.Destination;
 					entry.Name = answer.Name;
 					entry.Restart(TravelJourney.Along(answer.Road, TravelTime.BoatSpeed(entry.BoatBiome), entry.Unteleportable), now, NetTime.Ticks(1f), false);
-					Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings that found no one at the village at " + Coords.Of(from) + " go on to " + (disbanded ? "a village picked at random" : "the nearest village") + " at " + Coords.Of(answer.Destination) + ", " + answer.Seconds.ToString("F0") + "s away");
+					Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings that found " + found + " at " + Coords.Of(from) + " go on to " + (disbanded ? "a village picked at random" : "the nearest village") + " at " + Coords.Of(answer.Destination) + ", " + answer.Seconds.ToString("F0") + "s away");
 					TestLog.Count("Travel", "groups rerouted on the road");
 				}
 				Save();
@@ -1399,7 +1460,83 @@ namespace VikingVillages
 		/// <returns>The party</returns>
 		private static TravelParty PartyOf(TravelEntry entry)
 		{
-			return(new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable });
+			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable };
+			entry.Vikings.ForEach((byte[] snapshot) => party.Count(IsNPC(snapshot)));
+			return(party);
+		}
+
+		/// <summary>
+		/// Checks whether a viking kept on the road is an NPC viking
+		/// </summary>
+		/// <param name="snapshot">Its values (see VillageDeparted.SnapshotOf)</param>
+		/// <returns>True when it is</returns>
+		private static bool IsNPC(byte[] snapshot)
+		{
+			return(VillageDeparted.PrefabOf(snapshot) == VikingCore.NPCPrefabHash);
+		}
+
+		/// <summary>
+		/// Checks whether a group the server keeps is on its way to join the village it's going to, rather than coming home
+		/// to it
+		/// </summary>
+		/// <param name="entry">The group</param>
+		/// <returns>True when it is</returns>
+		private static bool GoingToJoin(TravelEntry entry)
+		{
+			// A quest group sent on to another village as its own was disbanded notes the bonfire it left
+			return(!entry.Returning && (!entry.OnQuest || entry.OriginFire != Vector3.zero));
+		}
+
+		/// <summary>
+		/// Counts on the server the vikings on the road to a village, in the world and out of it, for a city to keep them
+		/// places (see CityJoining)
+		/// </summary>
+		/// <param name="spot">Where the village stands</param>
+		/// <returns>The places they take</returns>
+		public static CityPlaces OnTheWay(Vector3 spot)
+		{
+			CityPlaces coming = new CityPlaces();
+			foreach (ZDOID id in onRoad)
+			{
+				ZDO zdo = ZDOMan.instance.GetZDO(id);
+				if (zdo != null && OnRoad(zdo) && Utils.DistanceXZ(zdo.GetVec3(DestinationKey, Vector3.zero), spot) <= FarmMatch)
+				{
+					coming = coming.Plus(CityPlaces.ForOne(zdo.GetPrefab() == VikingCore.NPCPrefabHash));
+				}
+			}
+			foreach (TravelEntry entry in queue)
+			{
+				if (GoingToJoin(entry) && Utils.DistanceXZ(entry.Destination, spot) <= FarmMatch)
+				{
+					entry.Vikings.ForEach((byte[] snapshot) => coming = coming.Plus(CityPlaces.ForOne(IsNPC(snapshot))));
+				}
+			}
+			return(coming);
+		}
+
+		/// <summary>
+		/// Lists on the server where the villages stand that vikings on the road are on their way to join
+		/// </summary>
+		/// <returns>The spots</returns>
+		private static List<Vector3> Destinations()
+		{
+			HashSet<Vector3> spots = new HashSet<Vector3>();
+			foreach (ZDOID id in onRoad)
+			{
+				ZDO zdo = ZDOMan.instance.GetZDO(id);
+				if (zdo != null && OnRoad(zdo))
+				{
+					spots.Add(zdo.GetVec3(DestinationKey, Vector3.zero));
+				}
+			}
+			foreach (TravelEntry entry in queue)
+			{
+				if (GoingToJoin(entry))
+				{
+					spots.Add(entry.Destination);
+				}
+			}
+			return(new List<Vector3>(spots));
 		}
 
 		/// <summary>

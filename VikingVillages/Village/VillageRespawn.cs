@@ -321,6 +321,7 @@ namespace VikingVillages
 				CityDeaths.Settle(village, vikings);
 				CheckCount(village, vikings);
 				TryRespawn(village, vikings);
+				CityJoining.Update(village, vikings);
 				CityStandIns.Update(village, vikings);
 			}
 			nextCheck = (soon ? Time.time : Time.time + (settingUp ? SetupInterval : CheckInterval));
@@ -1169,12 +1170,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the PC and NPC vikings this client has that belong to a village - those that note it as their village,
-		/// and those inside it that note none, which are taken in when this client owns them - never a traveler, which
-		/// only visits (see Traveler)
+		/// and those inside it that note none, which are taken in when this client owns them - but not by a city, which
+		/// only takes one in to a dead viking's place (see CityJoining) - and never a traveler, which only visits (see
+		/// Traveler)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The vikings' ZDOs</returns>
-		private static List<ZDO> Census(Village village)
+		internal static List<ZDO> Census(Village village)
 		{
 			List<ZDO> zdos = censusNear;
 			zdos.Clear();
@@ -1203,7 +1205,7 @@ namespace VikingVillages
 			zdos.Clear();
 			// One on its way to another village passes through, and one that comes before the village has every viking it
 			// starts with waits outside, so it doesn't take a new viking's place
-			homeless.RemoveAll((ZDO zdo) => !VillageTravel.Bound(zdo, village) || !VillageTravel.Takes(village));
+			homeless.RemoveAll((ZDO zdo) => village.IsCity() || !VillageTravel.Bound(zdo, village) || !VillageTravel.Takes(village));
 			foreach (ZDO zdo in homeless)
 			{
 				// A village a player started has no house to give one until its beds bring them
@@ -1244,7 +1246,7 @@ namespace VikingVillages
 		/// <param name="village">The village, with at least one house</param>
 		/// <param name="vikings">Its vikings' ZDOs</param>
 		/// <returns>The house</returns>
-		private static VillagePaths.House RoomiestHome(Village village, List<ZDO> vikings)
+		internal static VillagePaths.House RoomiestHome(Village village, List<ZDO> vikings)
 		{
 			List<VillagePaths.House> standing = VillageRecords.StandingCore(village);
 			List<VillagePaths.House> homes = ((standing.Count > 0) ? standing : ((village.CoreHouses.Count > 0) ? village.CoreHouses : village.Houses));
@@ -1263,6 +1265,33 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Counts a village's dead whose places no one has taken yet, those out on its quests keeping theirs (see
+		/// VillageQuests.AwayCount)
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
+		/// <param name="vacancies">Set to how many there are</param>
+		/// <returns>False while a viking is missing from it that isn't noted as dead (see CheckCount)</returns>
+		internal static bool FindVacancies(Village village, List<ZDO> vikings, out int vacancies)
+		{
+			int deaths = ReadDeaths(village.Zdo).Count;
+			int room = village.Zdo.GetInt(HeadCountKey) - vikings.Count - VillageQuests.AwayCount(village, vikings);
+			vacancies = Mathf.Clamp(room, 0, deaths);
+			return(room <= deaths);
+		}
+
+		/// <summary>
+		/// Forgets the latest of a village's waiting deaths, as a viking from outside took the dead viking's place
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		internal static void FillVacancy(Village village)
+		{
+			List<Death> deaths = ReadDeaths(village.Zdo);
+			Reconcile(deaths, -1, NetTime.Now());
+			WriteDeaths(village.Zdo, deaths);
 		}
 
 		/// <summary>
@@ -1360,10 +1389,17 @@ namespace VikingVillages
 				return;
 			}
 			long now = NetTime.Now();
-			int waiting = Mathf.Min(deaths.Count, room);
+			// A city's new vikings leave the places kept for those on their way to it (see CityJoining)
+			bool city = village.IsCity();
+			int unfilled = Mathf.Min(deaths.Count, room);
+			int waiting = (city ? CityJoining.UnkeptCount(village, vikings, unfilled) : unfilled);
+			if (waiting <= 0)
+			{
+				dueWaits[id] = "their places kept for vikings on the road to it";
+				return;
+			}
 			// A city's new vikings come the morning or afternoon after the deaths, by day and a few a day (see
 			// CityRespawns), each spouse arriving with them (see BringSpouse)
-			bool city = village.IsCity();
 			int today = EnvMan.instance.GetDay();
 			int due = (city ? CityRespawns.DueCount(deaths.ConvertAll((Death death) => CityRespawns.Seconds(death.Time)), EnvMan.instance.m_dayLengthSec, CityRespawns.Seconds(now), waiting, CityRespawns.ArrivedOn(village.Zdo, today)) : DueCount(village.Zdo.GetLong(LastRespawnKey, 0L), deaths, EnvMan.instance.m_dayLengthSec, now, waiting));
 			if (due == 0)
@@ -1395,7 +1431,7 @@ namespace VikingVillages
 			int came = 0;
 			for (int i = 0; i < coming && came < waiting; i++)
 			{
-				ZDO spawned = SpawnVillager(village, vikings, ((came == 0) ? spot : GroupSpot(village, spot)), null, city);
+				ZDO spawned = SpawnVillager(village, vikings, ((came == 0) ? spot : GroupSpot(village, spot)), null, city, (city ? CityJoining.Unkept(village, vikings, unfilled - came) : null));
 				if (spawned == null)
 				{
 					break;
@@ -1403,7 +1439,7 @@ namespace VikingVillages
 				spawned.Set(VillageLife.ArrivingKey, outside);
 				vikings.Add(spawned);
 				came++;
-				if (city && BringSpouse(village, vikings, spawned, spot, outside, waiting - came))
+				if (city && BringSpouse(village, vikings, spawned, spot, outside, waiting - came, CityJoining.Unkept(village, vikings, unfilled - came)))
 				{
 					came++;
 				}
@@ -1460,17 +1496,19 @@ namespace VikingVillages
 		/// <param name="spot">Where the new viking came</param>
 		/// <param name="outside">Whether it came from outside the walls</param>
 		/// <param name="waiting">How many more of the city's dead are waiting to be replaced</param>
+		/// <param name="unkept">Which professions the spouse may take, given each one's kind (see CityJoining.Unkept)</param>
 		/// <returns>True when a spouse came</returns>
-		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting)
+		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting, System.Func<CityProfessions.Profession, bool, bool> unkept)
 		{
 			ZDO spouse = null;
 			System.Func<CityProfessions.Profession, bool, bool> side = null;
 			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
 				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash);
-				if (side != null && CityProfessions.MostNeeded(CityProfessions.FilledIn(village, vikings), side, out CityProfessions.Slot _))
+				System.Func<CityProfessions.Profession, bool, bool> open = (CityProfessions.Profession profession, bool npc) => side(profession, npc) && unkept(profession, npc);
+				if (side != null && CityProfessions.MostNeeded(CityProfessions.FilledIn(village, vikings), open, out CityProfessions.Slot _))
 				{
-					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, side);
+					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, open);
 				}
 			}
 			if (spouse == null)
@@ -2106,12 +2144,15 @@ namespace VikingVillages
 		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
 		/// <param name="spot">Where it comes in</param>
 		/// <param name="outside">Whether that's outside the fence, so it walks in</param>
-		/// <returns>Its ZDO, or null when it couldn't be spawned</returns>
+		/// <returns>Its ZDO, or null when it couldn't be spawned or a city has no place for it (see CityJoining)</returns>
 		public static ZDO SpawnArrivalAt(Village village, List<ZDO> vikings, byte[] snapshot, Vector3 spot, bool outside)
 		{
 			bool questHome = VillageQuests.ComingHome(snapshot, village);
-			GameObject prefab = ZNetScene.instance.GetPrefab(VillageDeparted.PrefabOf(snapshot));
-			if (prefab == null)
+			int kind = VillageDeparted.PrefabOf(snapshot);
+			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
+			// Any but a city's own takes a dead viking's place there
+			bool newToCity = (village.IsCity() && !questHome);
+			if (prefab == null || (newToCity && CityJoining.FindPlace(village, vikings, kind == VikingCore.NPCPrefabHash) == CityProfessions.Profession.None))
 			{
 				return(null);
 			}
@@ -2140,7 +2181,10 @@ namespace VikingVillages
 					}
 				}
 			}
-			village.Adopt(zdo, home);
+			if (!newToCity || !CityJoining.TakePlace(village, zdo, vikings))
+			{
+				village.Adopt(zdo, home);
+			}
 			ForgetEnemyWait(village.Zdo.m_uid);
 			zdo.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(zdo);
@@ -2149,7 +2193,7 @@ namespace VikingVillages
 			{
 				NeighborNews.Report(NeighborEvent.Newcomer, village.Farm, VillageNames.Get(village), VikingNames.Get(zdo));
 			}
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + Coords.Of(village.Farm) + ", calling the house at " + Coords.Of(home.Center) + " home");
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + Coords.Of(village.Farm) + ", calling the house at " + Coords.Of(zdo.GetVec3(Village.HomeKey, home.Center)) + " home");
 			return(zdo);
 		}
 

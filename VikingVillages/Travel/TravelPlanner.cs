@@ -145,8 +145,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A village a viking could go to - where it stands, its name, or "", who gave it, and its biome by VikingGear's
-		/// order
+		/// A village a viking could go to - where it stands, its name, or "", who gave it, its biome by VikingGear's
+		/// order, and for a city, its anchor's ZDO
 		/// </summary>
 		private struct Candidate
 		{
@@ -154,6 +154,7 @@ namespace VikingVillages
 			public string Name;
 			public string Author;
 			public int Biome;
+			public ZDO City;
 		}
 
 		/// <summary>
@@ -283,9 +284,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a viking brings to its party - its biome, whether it carries something a portal won't take, and
-		/// how far it swims before it would start to drown, by its food and Swim skill as it is now, the same as when it's
-		/// wrecked at sea (see VillageLife.StartSwim)
+		/// Works out what a viking brings to its party - its biome, its kind, whether it carries something a portal won't
+		/// take, and how far it swims before it would start to drown, by its food and Swim skill as it is now, the same as
+		/// when it's wrecked at sea (see VillageLife.StartSwim)
 		/// </summary>
 		/// <param name="party">The party, added to</param>
 		/// <param name="viking">The viking</param>
@@ -297,6 +298,7 @@ namespace VikingVillages
 			bool cart = (zdo != null && RoadCarts.Has(zdo));
 			party.Add(((core != null) ? core.BiomeIndex() : 0), Unteleportable(viking.GetInventory()) || (cart && RoadCarts.CarriesUnteleportable(viking)), first);
 			party.Cart |= cart;
+			party.Count(VikingCore.IsNPCViking(viking));
 			PlayerLikeVikingBody body = viking as PlayerLikeVikingBody;
 			float food = ((body != null && body.Food != null) ? body.Food.FoodStamina() : 0f);
 			party.AddSwimmer(BoatRules.SwimMeters(food, viking.GetSkillFactor(Skills.SkillType.Swim), Game.m_moveStaminaRate, viking.m_swimSpeed), first);
@@ -531,6 +533,10 @@ namespace VikingVillages
 				answer.Road = done.Route.Road;
 				answer.Length = done.Route.Length;
 				answer.Seconds = done.Route.Seconds;
+				if (found.City != null)
+				{
+					CityJoining.Sent(found.City, done.Party);
+				}
 			}
 			Plugin.Log.LogInfo("Travel: " + done.Label + " at " + Coords.Of(done.From) + " (" + done.Party.Describe() + ")" + (answer.Found ? " is going to " + ((done.Targets != null) ? "" : "the village at ") + Coords.Of(answer.Destination) + ((answer.Name.Length > 0) ? " (" + answer.Name + ")" : "") + ", " + answer.Length.ToString("F0") + "m away, " + answer.Seconds.ToString("F0") + "s by " + DescribeRoad(answer.Road) + ", the soonest of " + done.Candidates.Count : " found nowhere it can reach, of " + done.Candidates.Count));
 			TestLog.Count("Travel", (answer.Found ? "roads planned" : "roads not found"));
@@ -581,8 +587,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a search - the road search out from the party to every village in the world that's no harder than its
-		/// easiest biome and isn't left out, or to the spots a quest could go to, crossing the sea in the best boat of its
-		/// hardest biome and through the portals it can use
+		/// easiest biome and isn't left out, a city only when it has a place open for each of the party (see
+		/// CityJoining.MayGo), or to the spots a quest could go to, crossing the sea in the best boat of its hardest biome
+		/// and through the portals it can use
 		/// </summary>
 		/// <param name="search">The search</param>
 		private static void Begin(Search search)
@@ -602,12 +609,12 @@ namespace VikingVillages
 			}
 			else if (search.Goal == Goal.Named)
 			{
-				search.Candidates = Candidates().FindAll((Candidate candidate) => candidate.Name.IndexOf(search.Named, System.StringComparison.OrdinalIgnoreCase) >= 0 && !search.Excluded.Exists((Vector3 excluded) => Utils.DistanceXZ(excluded, candidate.Position) <= FarmMatch));
+				search.Candidates = Candidates().FindAll((Candidate candidate) => candidate.Name.IndexOf(search.Named, System.StringComparison.OrdinalIgnoreCase) >= 0 && Welcomes(candidate, search));
 			}
 			else
 			{
 				List<Candidate> all = Candidates();
-				search.Candidates = all.FindAll((Candidate candidate) => candidate.Biome <= search.Party.Easiest && !search.Excluded.Exists((Vector3 excluded) => Utils.DistanceXZ(excluded, candidate.Position) <= FarmMatch));
+				search.Candidates = all.FindAll((Candidate candidate) => candidate.Biome <= search.Party.Easiest && Welcomes(candidate, search));
 				if (search.Goal == Goal.Random && search.Candidates.Count > 0)
 				{
 					search.Candidates = new List<Candidate> { search.Candidates[Random.Range(0, search.Candidates.Count)] };
@@ -617,6 +624,22 @@ namespace VikingVillages
 			int boat = search.Party.Hardest;
 			search.Route = new TravelRoute(search.From, search.Party.Easiest, TravelTime.BoatSpeed(boat), BoatFireproof(boat), search.Party.SwimMeters, targets, Sample, UsablePortals(search.Party, search.Quest));
 			search.Route.Cart = search.Party.Cart;
+		}
+
+		/// <summary>
+		/// Checks whether a search's party can go to a village - one it doesn't leave out, and for a city, with places open
+		/// for them all
+		/// </summary>
+		/// <param name="candidate">The village</param>
+		/// <param name="search">The search</param>
+		/// <returns>True when it can</returns>
+		private static bool Welcomes(Candidate candidate, Search search)
+		{
+			if (search.Excluded.Exists((Vector3 excluded) => Utils.DistanceXZ(excluded, candidate.Position) <= FarmMatch))
+			{
+				return(false);
+			}
+			return(candidate.City == null || CityJoining.MayGo(candidate.City, search.Party));
 		}
 
 		/// <summary>
@@ -813,7 +836,7 @@ namespace VikingVillages
 			foreach (ZDO anchor in anchors)
 			{
 				VillageNames.At(anchor, out string name, out string author);
-				found.Add(new Candidate { Position = anchor.GetPosition(), Name = (name ?? ""), Author = (author ?? ""), Biome = BiomeAt(anchor.GetPosition()) });
+				found.Add(new Candidate { Position = anchor.GetPosition(), Name = (name ?? ""), Author = (author ?? ""), Biome = BiomeAt(anchor.GetPosition()), City = (CityAnchor.IsAnchor(anchor.GetPrefab()) ? anchor : null) });
 			}
 			candidates = found;
 			candidatesAt = Time.time;

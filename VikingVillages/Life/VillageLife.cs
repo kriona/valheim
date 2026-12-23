@@ -3499,8 +3499,8 @@ namespace VikingVillages
 		/// brought in from outside any village - noting it as the village's, at home in the house nearest it. One a
 		/// console command just spawned joins the village it's in or within SpawnSightReach of, walking in from outside
 		/// it, even one still being set up, rather than getting lost and setting out on the road. A viking
-		/// away from its own village for SwitchAwayTime joins the village it's in the same way. A traveler's is the
-		/// village it visits (see Traveler)
+		/// away from its own village for SwitchAwayTime joins the village it's in the same way. A city takes one in only
+		/// with a place open to it (see JoinVillage). A traveler's is the village it visits (see Traveler)
 		/// </summary>
 		/// <remarks>
 		/// It's away whenever it's farther than Village.FindReach outside its own village, or its village isn't loaded,
@@ -3541,20 +3541,22 @@ namespace VikingVillages
 				{
 					return(own);
 				}
-				here.Adopt(zdo, newHome);
+				if (!JoinVillage(here, newHome))
+				{
+					return(own);
+				}
 				zdo.Set(AwaySinceKey, 0L);
 				Plugin.Log.LogInfo(LogName() + " was away from its village long enough, and joined the village at " + Coords.Of(here.Farm));
 				return(here);
 			}
-			// One a console command just spawned in a village or within sight of one goes straight to it, whatever state
-			// the village is in, rather than getting lost and setting out on the road
+			// One a console command just spawned in a village or within sight of one goes right to it, whatever state the
+			// village is in, rather than getting lost and setting out on the road - unless it's a city with no place for it
 			if (zdo.GetBool(VillageTravel.ConfusedKey) && VikingBoat.BoardOf(zdo) != Crossing.Aboard)
 			{
 				Village seen = VillageInSight();
-				if (seen != null && seen.NearestCoreHouse(transform.position, out VillagePaths.House seenHome))
+				if (seen != null && seen.NearestCoreHouse(transform.position, out VillagePaths.House seenHome) && JoinVillage(seen, seenHome))
 				{
 					bool outside = !seen.Contains(transform.position);
-					seen.Adopt(zdo, seenHome);
 					zdo.Set(ArrivingKey, outside);
 					Plugin.Log.LogInfo(LogName() + " was spawned " + (outside ? Utils.DistanceXZ(transform.position, seen.Middle).ToString("F0") + "m from" : "in") + " the village at " + Coords.Of(seen.Farm) + " and joined it" + (outside ? ", walking in" : ""));
 					return(seen);
@@ -3562,12 +3564,29 @@ namespace VikingVillages
 			}
 			// One on the road joins only the village it's going to, none joins one while sitting on a boat, and none joins
 			// a village before it has every viking it starts with, so it doesn't take a new viking's place
-			if (here != null && VikingBoat.BoardOf(zdo) != Crossing.Aboard && VillageTravel.Bound(zdo, here) && VillageTravel.Takes(here) && here.NearestCoreHouse(transform.position, out VillagePaths.House house))
+			if (here != null && VikingBoat.BoardOf(zdo) != Crossing.Aboard && VillageTravel.Bound(zdo, here) && VillageTravel.Takes(here) && here.NearestCoreHouse(transform.position, out VillagePaths.House house) && JoinVillage(here, house))
 			{
-				here.Adopt(zdo, house);
 				return(here);
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Has the viking join a village - calling one of its houses home, or in a city only when a dead viking's place is
+		/// open to it, calling home the one that goes with it (see CityJoining)
+		/// </summary>
+		/// <param name="joined">The village</param>
+		/// <param name="house">The house it calls home in any village but a city</param>
+		/// <returns>False when it didn't join, a city having no place for it</returns>
+		private bool JoinVillage(Village joined, VillagePaths.House house)
+		{
+			ZDO zdo = nview.GetZDO();
+			if (joined.IsCity())
+			{
+				return(CityJoining.Join(joined, zdo));
+			}
+			joined.Adopt(zdo, house);
+			return(true);
 		}
 
 		/// <summary>

@@ -369,6 +369,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a viking says as it reaches a city with no place for it, and moves on
+		/// </summary>
+		internal static readonly string[] NoPlaceLines =
+		{
+			"No place for me here. On to the next one.",
+			"Every bed in the city is taken. I'll keep going.",
+			"All these houses, and not one has room for me.",
+			"They've no need of me here. Where now?"
+		};
+
+		/// <summary>
 		/// What a viking that left a disbanded village says as it reaches where it was going and hears its village was
 		/// started again, turning around for home - with "{0}" the village's name, or a line without it when it has none
 		/// </summary>
@@ -708,6 +719,15 @@ namespace VikingVillages
 		public static string DeadEnd()
 		{
 			return(string.Format(VikingSpeech.Pick(DeadEndLines, "")));
+		}
+
+		/// <summary>
+		/// Picks what a viking says as it reaches a city with no place for it
+		/// </summary>
+		/// <returns>The line</returns>
+		public static string NoPlace()
+		{
+			return(VikingSpeech.Pick(NoPlaceLines, ""));
 		}
 
 		/// <summary>

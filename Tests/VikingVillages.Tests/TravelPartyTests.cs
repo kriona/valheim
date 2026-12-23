@@ -54,7 +54,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PartySurvivesBeingWrittenAndRead()
 		{
-			TravelParty party = new TravelParty { Easiest = 1, Hardest = 5, Unteleportable = true, SwimMeters = 62.5f, Cart = true };
+			TravelParty party = new TravelParty { Easiest = 1, Hardest = 5, Unteleportable = true, SwimMeters = 62.5f, Cart = true, PCs = 3, NPCs = 2, GoingTo = new Vector3(100f, 30f, -200f) };
 			ZPackage pkg = new ZPackage();
 			party.Write(pkg);
 			TravelParty read = TravelParty.Read(new ZPackage(pkg.GetArray()));
@@ -63,6 +63,9 @@ namespace VikingVillages.Tests
 			Assert.True(read.Unteleportable);
 			Assert.Equal(62.5f, read.SwimMeters);
 			Assert.True(read.Cart);
+			Assert.Equal(3, read.PCs);
+			Assert.Equal(2, read.NPCs);
+			Assert.Equal(new Vector3(100f, 30f, -200f), read.GoingTo);
 		}
 
 		[Fact]
