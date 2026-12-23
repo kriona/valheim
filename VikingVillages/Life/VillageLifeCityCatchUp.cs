@@ -99,7 +99,7 @@ namespace VikingVillages
 			double days = System.Math.Floor((ZNet.instance.GetTimeSeconds() - fromSeconds) / dayLength);
 			float hours = (float)days * 24f + Mathf.Repeat(DayClock.Now() * 24f - fromHour, 24f);
 			ZDO zdo = nview.GetZDO();
-			return(CitySchedule.WakesWithin(CityProfessions.Of(zdo), CityProfessions.ShiftOf(zdo), fromHour, hours));
+			return(CitySchedule.WakesWithin(CitySchedule.KeptBy(zdo), CityProfessions.ShiftOf(zdo), fromHour, hours));
 		}
 
 		/// <summary>

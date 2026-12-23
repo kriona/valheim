@@ -272,6 +272,7 @@ Unless the profession says otherwise:
 
 - Dawn is 6:00 and night falls at 18:00, the game's own times - every rule here that says "night" means after 18:00
 - A Viking whose wake-up time isn't fixed wakes up a random 0-30 minutes late, which pushes their morning back - but they still finish work at 17:00. The Watch wake up 0-10 minutes late, leaving them 20-30 minutes to get to their shift
+- ✅([How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) Vikings leaving on a quest through a portal inside the walls get up at 5:00 that day, as the Farmers do. They still go to bed at 22:00
 - ✅Waking up, a Viking may yawn or stretch ([Wake Up](JOBS.md#wake-up) in JOBS.md)
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) A Farmer, Chef or Baker runs everywhere in the last hour of their work time and while working late

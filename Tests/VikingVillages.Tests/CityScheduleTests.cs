@@ -112,6 +112,66 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that everyone who goes on quests but the Watch keeps the Farmers' day when getting up early for one - up
+		/// at 5:00 on the dot, working from 6:00 and in bed as late as ever - and their own day otherwise
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		[Theory]
+		[InlineData(Profession.Adventurer)]
+		[InlineData(Profession.Hunter)]
+		[InlineData(Profession.Forager)]
+		[InlineData(Profession.Woodcutter)]
+		[InlineData(Profession.Merchant)]
+		[InlineData(Profession.Jarl)]
+		public void GetsUpEarlyForAQuest(object profession)
+		{
+			Profession own = (Profession)profession;
+			Assert.True(CitySchedule.CanRiseEarly(own));
+			Assert.Equal(own, CitySchedule.DayKept(own, false));
+			Profession kept = CitySchedule.DayKept(own, true);
+			Assert.Equal(0f, CitySchedule.LateMostOf(kept));
+			Assert.Equal(Activity.Sleep, CitySchedule.OnTime(kept, Shift.Morning, 4.95f));
+			Assert.Equal(Activity.WakeUp, CitySchedule.OnTime(kept, Shift.Morning, 5f));
+			Assert.Equal(Activity.Work, CitySchedule.OnTime(kept, Shift.Morning, 6f));
+			Assert.Equal(Activity.Tavern, CitySchedule.OnTime(kept, Shift.Morning, 21.9f));
+			Assert.Equal(Activity.Sleep, CitySchedule.OnTime(kept, Shift.Morning, 22f));
+		}
+
+		/// <summary>
+		/// Checks that the Watch and the Tavernkeepers never get up early for a quest, those up at 5:00 every day keep
+		/// their own day, and a viking with no profession is given none
+		/// </summary>
+		[Fact]
+		public void SomeKeepTheirOwnMornings()
+		{
+			Assert.False(CitySchedule.CanRiseEarly(Profession.Watch));
+			Assert.False(CitySchedule.CanRiseEarly(Profession.Tavernkeeper));
+			Assert.True(CitySchedule.CanRiseEarly(Profession.Weaver));
+			Assert.Equal(Profession.Watch, CitySchedule.DayKept(Profession.Watch, true));
+			Assert.Equal(Profession.Tavernkeeper, CitySchedule.DayKept(Profession.Tavernkeeper, true));
+			Assert.Equal(Profession.None, CitySchedule.DayKept(Profession.None, true));
+		}
+
+		/// <summary>
+		/// Checks which morning a waiting quest has its vikings up early in - today's until 5:00, none while a quest can
+		/// set out, and tomorrow's after that
+		/// </summary>
+		/// <param name="hour">The hour of day 7</param>
+		/// <param name="expected">The day, or -1 for none</param>
+		[Theory]
+		[InlineData(0f, 7)]
+		[InlineData(4.95f, 7)]
+		[InlineData(5.05f, -1)]
+		[InlineData(6.2f, -1)]
+		[InlineData(14.3f, -1)]
+		[InlineData(14.5f, 8)]
+		[InlineData(23.9f, 8)]
+		public void PicksTheMorningToRiseEarly(float hour, int expected)
+		{
+			Assert.Equal(expected, CityEarlyRise.Morning(7, hour / 24f));
+		}
+
+		/// <summary>
 		/// Checks that 12 Watch vikings are on watch at every hour of the day
 		/// </summary>
 		[Fact]

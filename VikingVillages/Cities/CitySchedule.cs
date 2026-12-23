@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// What a city viking does at each hour of the game's day, by its profession and, for the Watch, its shift (see
 	/// CITIES.md's Schedules) - with a viking whose wake-up time isn't fixed getting up a little late each day, which
-	/// pushes its morning back but not its evening
+	/// pushes its morning back but not its evening, unless it gets up early for a quest (see CityEarlyRise)
 	/// </summary>
 	internal static class CitySchedule
 	{
@@ -119,6 +119,41 @@ namespace VikingVillages
 				default:
 					return(LateMost);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a profession is up by 5:00 on a day its vikings get up early (see CityEarlyRise) - those of the
+		/// usual day, and those who wake at 5:00 every day, but not the Watch or the Tavernkeepers, who sleep by their
+		/// own clocks
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it is</returns>
+		internal static bool CanRiseEarly(CityProfessions.Profession profession)
+		{
+			Part[] day = DayOf(profession, CityProfessions.Shift.Morning);
+			return(day == Usual || day == Early);
+		}
+
+		/// <summary>
+		/// Works out the profession whose day a viking keeps - the Farmer's, up at 5:00 on the dot, working from 6:00 and
+		/// in bed at 22:00, for one of the usual day getting up early, and otherwise its own
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="early">Whether it gets up early that day (see CityEarlyRise)</param>
+		/// <returns>The profession</returns>
+		internal static CityProfessions.Profession DayKept(CityProfessions.Profession profession, bool early)
+		{
+			return((early && profession != CityProfessions.Profession.None && CanRiseEarly(profession)) ? CityProfessions.Profession.Farmer : profession);
+		}
+
+		/// <summary>
+		/// Works out the profession whose day a city viking keeps today (see DayKept)
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The profession, or None for a viking with none</returns>
+		internal static CityProfessions.Profession KeptBy(ZDO zdo)
+		{
+			return(DayKept(CityProfessions.Of(zdo), EnvMan.instance != null && CityEarlyRise.On(zdo, EnvMan.instance.GetDay())));
 		}
 
 		/// <summary>
@@ -249,7 +284,7 @@ namespace VikingVillages
 		/// game's clock is there</returns>
 		internal static float WakeHourOf(ZDO zdo, float before)
 		{
-			CityProfessions.Profession profession = ((zdo != null) ? CityProfessions.Of(zdo) : CityProfessions.Profession.None);
+			CityProfessions.Profession profession = ((zdo != null) ? KeptBy(zdo) : CityProfessions.Profession.None);
 			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
 			{
 				return(-1f);
@@ -455,7 +490,7 @@ namespace VikingVillages
 		internal static bool Now(ZDO zdo, out Activity activity)
 		{
 			activity = Activity.Free;
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = KeptBy(zdo);
 			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
 			{
 				return(false);
@@ -473,7 +508,7 @@ namespace VikingVillages
 		/// <returns>How long, in hours, or 24 for a viking with no profession or before the game's clock is there</returns>
 		internal static float UntilPartEndNow(ZDO zdo)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = KeptBy(zdo);
 			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
 			{
 				return(24f);
@@ -488,7 +523,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool RunsLateNow(ZDO zdo)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = KeptBy(zdo);
 			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
 			{
 				return(false);

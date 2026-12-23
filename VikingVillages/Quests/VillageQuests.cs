@@ -491,7 +491,7 @@ namespace VikingVillages
 		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort) and moves each of
 		/// its quests along (see LookAt) - then picks another while it has fewer out than it can (see
 		/// QuestRules.MostAtOnce) - with the enemies near it that hold its quests back looked for first (see
-		/// QuestHold.Look)
+		/// QuestHold.Look), and those going on one in the morning noted to get up for it after (see NoteEarlyRise)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
@@ -506,6 +506,52 @@ namespace VikingVillages
 			if (ReadAll(village).Count < QuestRules.MostAtOnce(village.IsCity()))
 			{
 				Pick(village, enemies);
+			}
+			NoteEarlyRise(village);
+		}
+
+		/// <summary>
+		/// Notes which of a city's vikings get up at 5:00 in the coming morning (see CityEarlyRise) - everyone going on a
+		/// quest waiting to leave then through a portal inside the walls, when all of them can be up by then, so none
+		/// gets up only to wait for another (see CitySchedule.CanRiseEarly). One of the Watch or a Farm Guard goes from
+		/// 6:00, as the Adventurer taking over from them is only found as they set out, so nobody gets up early for
+		/// theirs. A viking whose quest is given up on or finds another way before 5:00 sleeps on
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		private static void NoteEarlyRise(Village village)
+		{
+			int morning = (village.IsCity() ? CityEarlyRise.Morning(EnvMan.instance.GetDay(), DayClock.Now()) : -1);
+			if (morning < 0)
+			{
+				return;
+			}
+			HashSet<string> early = new HashSet<string>();
+			foreach (QuestRecord record in ReadAll(village))
+			{
+				if (record.Phase == QuestPhase.Waiting && record.Guard.Length == 0 && LeavesCityByPortal(village, record.Kind, record.Item) && !HeldForCelebration(village, record.Kind, record.Item) && MembersOf(village, record).TrueForAll((ZDO zdo) => CitySchedule.CanRiseEarly(CityProfessions.Of(zdo))))
+				{
+					early.UnionWith(record.Members);
+				}
+			}
+			int up = 0;
+			int asleep = 0;
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking == null || viking.m_nview == null || !viking.m_nview.IsValid())
+				{
+					continue;
+				}
+				ZDO zdo = viking.m_nview.GetZDO();
+				bool rises = early.Contains(VikingIdentity.Get(zdo));
+				if (CityEarlyRise.Set(zdo, morning, rises))
+				{
+					up += (rises ? 1 : 0);
+					asleep += (rises ? 0 : 1);
+				}
+			}
+			if (up > 0 || asleep > 0)
+			{
+				Plugin.Log.LogInfo("Quest: in the city at " + Coords.Of(village.Farm) + ", " + up + " more get up at 5:00 on day " + morning + " for a quest through a portal, and " + asleep + " no longer do");
 			}
 		}
 
@@ -786,19 +832,33 @@ namespace VikingVillages
 		private static List<CitySchedule.Activity> ActivitiesOf(Village village, QuestRecord record)
 		{
 			List<CitySchedule.Activity> activities = new List<CitySchedule.Activity>();
-			foreach (Character viking in village.Vikings())
+			foreach (ZDO zdo in MembersOf(village, record))
 			{
-				if (viking == null || viking.m_nview == null || !viking.m_nview.IsValid())
-				{
-					continue;
-				}
-				ZDO zdo = viking.m_nview.GetZDO();
-				if (record.Members.Contains(VikingIdentity.Get(zdo)) && CitySchedule.Now(zdo, out CitySchedule.Activity activity))
+				if (CitySchedule.Now(zdo, out CitySchedule.Activity activity))
 				{
 					activities.Add(activity);
 				}
 			}
 			return(activities);
+		}
+
+		/// <summary>
+		/// Lists a village's vikings on a quest, leaving out any that aren't loaded here
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest</param>
+		/// <returns>Their ZDOs</returns>
+		private static List<ZDO> MembersOf(Village village, QuestRecord record)
+		{
+			List<ZDO> members = new List<ZDO>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking != null && viking.m_nview != null && viking.m_nview.IsValid() && record.Members.Contains(VikingIdentity.Get(viking.m_nview.GetZDO())))
+				{
+					members.Add(viking.m_nview.GetZDO());
+				}
+			}
+			return(members);
 		}
 
 		/// <summary>
