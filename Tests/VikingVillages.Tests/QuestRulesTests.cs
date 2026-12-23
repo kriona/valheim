@@ -209,14 +209,81 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, QuestRules.GroupSize(Hunting(), biome, 0, available, village));
 		}
 
+		/// <summary>
+		/// Checks that the time until night is the world's own - 21 minutes from 6:00 to 18:00 on a 30 minute day, and
+		/// the clock's hours before 6:00 passing faster than those by day
+		/// </summary>
+		/// <param name="hour">The hour on the clock</param>
+		/// <param name="expected">How long it is until night, in seconds</param>
 		[Theory]
-		[InlineData(0.24f, 918f)]
-		[InlineData(0.5f, 450f)]
-		[InlineData(0.75f, 0f)]
-		[InlineData(0.9f, 0f)]
-		public void NightFallsAtSixInTheEvening(float dayFraction, float expected)
+		[InlineData(5f, 1305f)]
+		[InlineData(5.76f, 1270.8f)]
+		[InlineData(6f, 1260f)]
+		[InlineData(12f, 630f)]
+		[InlineData(14.4f, 378f)]
+		[InlineData(18f, 0f)]
+		[InlineData(21.6f, 0f)]
+		public void NightFallsAtSixInTheEvening(float hour, float expected)
 		{
-			Assert.Equal(expected, QuestRules.SecondsToNight(dayFraction, 1800f), 2);
+			Assert.Equal(expected, QuestRules.SecondsToNight(hour / 24f, 1800f), 1);
+			Assert.Equal(DayClock.SecondsUntil(hour, System.Math.Max(0f, 18f - hour), 1800f), QuestRules.SecondsToNight(hour / 24f, 1800f), 1);
+		}
+
+		/// <summary>
+		/// Checks that a quest's daylight leaves its vikings time to get out of the village, and to sail off when it
+		/// sails, and is never less than none
+		/// </summary>
+		[Fact]
+		public void DaylightLeavesTimeToSetOut()
+		{
+			Assert.Equal(1170f, QuestRules.Daylight(0.25f, 1800f, false), 1);
+			Assert.Equal(1080f, QuestRules.Daylight(0.25f, 1800f, true), 1);
+			Assert.Equal(0f, QuestRules.Daylight(0.74f, 1800f, false));
+			Assert.Equal(0f, QuestRules.Daylight(0.9f, 1800f, true));
+		}
+
+		/// <summary>
+		/// Checks how much hunters and foragers setting out at 6:00 on a 30 minute day get done by the road each way, and
+		/// that with it done, the road home and the slowest way out of the village they're still back before night
+		/// </summary>
+		/// <param name="road">How long the road takes each way, in seconds</param>
+		/// <param name="kills">How many prey each hunter takes</param>
+		/// <param name="picks">How many plants each forager picks</param>
+		[Theory]
+		[InlineData(30f, 10, 12)]
+		[InlineData(100f, 10, 12)]
+		[InlineData(200f, 8, 10)]
+		[InlineData(300f, 6, 7)]
+		[InlineData(400f, 4, 4)]
+		public void AMorningsWorkByTheRoad(float road, int kills, int picks)
+		{
+			float daylight = QuestRules.Daylight(0.25f, 1800f, false);
+			Assert.Equal(kills, QuestRules.HuntKillsBeforeNight(daylight, road, road));
+			Assert.Equal(picks, QuestRules.ForagePicksBeforeNight(daylight, road, road));
+			float busiest = System.Math.Max(kills * QuestRules.HuntKillSeconds, picks * QuestRules.ForagePickSeconds);
+			Assert.True(QuestRules.LeaveTimeout + QuestRules.Duration(road, road, busiest, 0f) <= QuestRules.SecondsToNight(0.25f, 1800f));
+		}
+
+		/// <summary>
+		/// Checks that any quest that has to be home by night still has daylight for the least it's worth when it sets out
+		/// at 6:00, so none waits for a morning that never leaves it enough
+		/// </summary>
+		[Fact]
+		public void AQuestBoundByNightCanGoInTheMorning()
+		{
+			foreach (QuestKind kind in new[] { QuestKind.Hunt, QuestKind.Forage, QuestKind.ChopTrees })
+			{
+				for (float road = 0f; road <= 700f; road += 1f)
+				{
+					foreach (bool sails in new[] { false, true })
+					{
+						if (QuestRules.BoundByNight(kind, road, road, 1800f, sails))
+						{
+							Assert.True(QuestRules.WorkBeforeNight(QuestRules.Daylight(6.4f / 24f, 1800f, sails), road, road) >= QuestRules.LeastWork(kind));
+						}
+					}
+				}
+			}
 		}
 
 		[Theory]
@@ -288,26 +355,29 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that an everyday quest has to be home by night only while its road leaves daylight enough for the
-		/// least it's worth when it sets out as the vikings wake - 918 seconds until night on a 30 minute day - and is
-		/// gone overnight when its road is longer, and that no other quest is ever bound by night
+		/// least it's worth when it sets out in the morning - 1117 seconds of it on a 30 minute day, or 1027 when it
+		/// sails - and is gone overnight when its road is longer, and that no other quest is ever bound by night
 		/// </summary>
 		/// <param name="kind">The quest, as its QuestKind's number</param>
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
+		/// <param name="sails">Whether it sails from the village</param>
 		/// <param name="expected">Whether it has to be home by night</param>
 		[Theory]
-		[InlineData((int)QuestKind.Hunt, 300f, 300f, true)]
-		[InlineData((int)QuestKind.Hunt, 400f, 400f, false)]
-		[InlineData((int)QuestKind.Hunt, 600f, 0f, true)]
-		[InlineData((int)QuestKind.Forage, 250f, 250f, true)]
-		[InlineData((int)QuestKind.Forage, 400f, 400f, false)]
-		[InlineData((int)QuestKind.ChopTrees, 350f, 350f, true)]
-		[InlineData((int)QuestKind.ChopTrees, 400f, 400f, false)]
-		[InlineData((int)QuestKind.MineCopper, 100f, 100f, false)]
-		[InlineData((int)QuestKind.RaidCrypts, 1000f, 1000f, false)]
-		public void LongRoadsAreGoneOvernight(int kind, float there, float back, bool expected)
+		[InlineData((int)QuestKind.Hunt, 420f, 420f, false, true)]
+		[InlineData((int)QuestKind.Hunt, 430f, 430f, false, false)]
+		[InlineData((int)QuestKind.Hunt, 800f, 0f, false, true)]
+		[InlineData((int)QuestKind.Hunt, 420f, 420f, true, false)]
+		[InlineData((int)QuestKind.Hunt, 370f, 370f, true, true)]
+		[InlineData((int)QuestKind.Forage, 400f, 400f, false, true)]
+		[InlineData((int)QuestKind.Forage, 420f, 420f, false, false)]
+		[InlineData((int)QuestKind.ChopTrees, 460f, 460f, false, true)]
+		[InlineData((int)QuestKind.ChopTrees, 480f, 480f, false, false)]
+		[InlineData((int)QuestKind.MineCopper, 100f, 100f, false, false)]
+		[InlineData((int)QuestKind.RaidCrypts, 1000f, 1000f, false, false)]
+		public void LongRoadsAreGoneOvernight(int kind, float there, float back, bool sails, bool expected)
 		{
-			Assert.Equal(expected, QuestRules.BoundByNight((QuestKind)kind, there, back, 1800f));
+			Assert.Equal(expected, QuestRules.BoundByNight((QuestKind)kind, there, back, 1800f, sails));
 		}
 
 		[Fact]

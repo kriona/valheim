@@ -101,7 +101,7 @@ namespace VikingVillages
 		/// How much longer a quest's first viking has to get out of the village when it pulls the village's cart along, in
 		/// seconds
 		/// </summary>
-		private const float CartLeaveExtra = 60f;
+		internal const float CartLeaveExtra = 60f;
 
 		/// <summary>
 		/// Finds the job pulling the village's cart into the village, for a viking that came home from a quest or the road

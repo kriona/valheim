@@ -156,112 +156,112 @@ They leave behind what the village wouldn't keep: of anything they don't use the
 
 ### Hunting
 
-A hunt goes after what the village wants, in a biome no harder than the village's whose prey drops it, and takes only the prey that drops it - a Plains village short of leather scraps goes to the Meadows for boar, and never brings home anything of the Mountains. When more than one biome has it, like feathers, which every biome with birds has, they go to whichever they get to soonest. Hunting for food, it goes to the hardest biome no harder than the village's whose prey has meat, and takes only those - the Black Forest and the Swamp have none, so their villages hunt in the Meadows. Each hunter takes 3-10 prey - as many as they can carry, as long as they're home before night, or on a hunt gone overnight, as many as they can carry up to 10. Some prey take more or less time to hunt than others: the Meadows' boar, necks and deer two thirds of a prey's time, a lox 8/3 and the Deep North's moose and seals 2 - so a hunter with daylight for 8 prey takes 12 in the Meadows, 3 lox or 4 moose and seals - and those that take longer are taken that much less often on the road. In the Plains, whatever the hunt is for, 2 deathsquitos come at each hunter and are killed for their needles, on top of the prey. Each hunter brings home more by their own bow skill, up to half as much again at 100, and since it rises evenly with the skill, the whole hunt brings home more by the hunters' average bow skill - a hunter at 100 and one at 0 together bring home a quarter more than the lists show for two. Each hunter's kills raise the skill of their bow, or with none, of the weapon they carry, the same as for every quest that fights. The numbers are for each hunter with no skill, with daylight for 8 prey, the most a hunt setting out in the morning has - fewer late in the day, or when their packs fill first - so the whole hunt brings home that many times the hunters who went: 1-3 of them, or 3-5 from the Plains on, like 45-75 lox meat for a Plains village.
+A hunt goes after what the village wants, in a biome no harder than the village's whose prey drops it, and takes only the prey that drops it - a Plains village short of leather scraps goes to the Meadows for boar, and never brings home anything of the Mountains. When more than one biome has it, like feathers, which every biome with birds has, they go to whichever they get to soonest. Hunting for food, it goes to the hardest biome no harder than the village's whose prey has meat, and takes only those - the Black Forest and the Swamp have none, so their villages hunt in the Meadows. Each hunter takes 3-10 prey - as many as they can carry, as long as they're home before night, or on a hunt gone overnight, as many as they can carry up to 10. Some prey take more or less time to hunt than others: the Meadows' boar, necks and deer two thirds of a prey's time, a lox 8/3 and the Deep North's moose and seals 2 - so a hunter with daylight for 10 prey takes 15 in the Meadows, 3 lox or 5 moose and seals - and those that take longer are taken that much less often on the road. In the Plains, whatever the hunt is for, 2 deathsquitos come at each hunter and are killed for their needles, on top of the prey. Each hunter brings home more by their own bow skill, up to half as much again at 100, and since it rises evenly with the skill, the whole hunt brings home more by the hunters' average bow skill - a hunter at 100 and one at 0 together bring home a quarter more than the lists show for two. Each hunter's kills raise the skill of their bow, or with none, of the weapon they carry, the same as for every quest that fights. The numbers are for each hunter with no skill, with daylight for 10 prey, the most a hunt takes - fewer later in the day, when the road is long (see [How Long They're Gone](#how-long-theyre-gone)), or when their packs fill first - so the whole hunt brings home that many times the hunters who went: 1-3 of them, or 3-5 from the Plains on, like 45-75 lox meat for a Plains village.
 
 For food:
 
-A hunt for food takes the biome's prey with meat at random, each kind as often as the food it drops - a deer, with 2 meat, twice as often as a boar, with 1, so where there's more than one kind, the meatier ones make up most of the kill. Each biome below says how many of each kind make up the 8 prey.
+A hunt for food takes the biome's prey with meat at random, each kind as often as the food it drops - a deer, with 2 meat, twice as often as a boar, with 1, so where there's more than one kind, the meatier ones make up most of the kill. Each biome below says how many of each kind make up the 10 prey.
 
-- Meadows, Black Forest or Swamp village - in the Meadows, about 6.5 deer, 3.2 boar and 2.3 necks
-  - Deer meat - 13
-  - Deer hide - 13
-  - Boar meat - 3.2
-  - Leather scraps - 3.2
-  - Deer trophy - 3.2
-  - Neck tail - 1.6
-  - Boar trophy - 0.5
+- Meadows, Black Forest or Swamp village - in the Meadows, about 8.1 deer, 4.1 boar and 2.8 necks
+  - Deer meat - 16.2
+  - Deer hide - 16.2
+  - Boar meat - 4.1
+  - Leather scraps - 4.1
+  - Deer trophy - 4.1
+  - Neck tail - 2
+  - Boar trophy - 0.6
   - Neck trophy - 0.1
-- Mountains village - the Mountains hunt: 8 wolves
-  - Wolf pelts - 12
-  - Wolf meat - 8
-  - Wolf fangs - 3.2
-  - Wolf trophy - 0.8
+- Mountains village - the Mountains hunt: 10 wolves
+  - Wolf pelts - 15
+  - Wolf meat - 10
+  - Wolf fangs - 4
+  - Wolf trophy - 1
 - Plains village - the Plains hunt: 3 lox, and the 2 deathsquitos that come at them
   - Lox meat - 15
   - Lox pelts - 7.5
   - Needles - 2
   - Lox trophy - 0.3
   - Deathsquito trophy - 0.1
-- Mistlands village - the Mistlands hunt: 8 hares
-  - Scale hide - 16
-  - Hare meat - 8
-  - Hare trophy - 0.4
-- Ashlands village - about 4.7 asksvin and 3.3 voltures
-  - Asksvin tails - 11.8
-  - Asksvin hide - 11.8
-  - Asksvin bladders - 4.7
-  - Feathers - 4.1
-  - Volture meat - 3.3
-  - Volture eggs - 2.5
-  - Asksvin trophy - 0.5
-  - Volture trophy - 0.3
-- Deep North village - about 2.7 moose and 1.3 seals
-  - Moose meat - 13.3
-  - Moose hide - 6.7
-  - Moose sinew - 6.7
-  - Seal blubber - 3.3
-  - Seal pelts - 3.3
+- Mistlands village - the Mistlands hunt: 10 hares
+  - Scale hide - 20
+  - Hare meat - 10
+  - Hare trophy - 0.5
+- Ashlands village - about 5.9 asksvin and 4.1 voltures
+  - Asksvin tails - 14.7
+  - Asksvin hide - 14.7
+  - Asksvin bladders - 5.9
+  - Feathers - 5.1
+  - Volture meat - 4.1
+  - Volture eggs - 3.1
+  - Asksvin trophy - 0.6
+  - Volture trophy - 0.4
+- Deep North village - about 3.3 moose and 1.7 seals
+  - Moose meat - 16.7
+  - Moose hide - 8.3
+  - Moose sinew - 8.3
+  - Seal blubber - 4.2
+  - Seal pelts - 4.2
   - Moose trophy - 0.3
-  - Seal trophy - 0.1
+  - Seal trophy - 0.2
 
 For what the village wants:
 
-A hunt for an item the village's next gear needs, like deer hide, takes only the prey that drops it, so every one of the prey is that kind - and the hunters bring home all it drops, not only what they went for. A hunt for deer hide brings home 24 deer meat besides, where a food hunt in the Meadows brings home about 18 meat in all - 13 deer meat, 3.2 boar meat and 1.6 neck tails.
+A hunt for an item the village's next gear needs, like deer hide, takes only the prey that drops it, so every one of the prey is that kind - and the hunters bring home all it drops, not only what they went for. A hunt for deer hide brings home 30 deer meat besides, where a food hunt in the Meadows brings home about 22 meat in all - 16.2 deer meat, 4.1 boar meat and 2 neck tails.
 
-- Boar meat or leather scraps - 12 boar in the Meadows
-  - Boar meat - 12
-  - Leather scraps - 12
-  - Boar trophy - 1.8
-- Deer hide, deer meat or a deer trophy - 12 deer in the Meadows
-  - Deer hide - 24
-  - Deer meat - 24
-  - Deer trophy - 6
-- Feathers - 8 birds in whichever biome with them they get to soonest, each kind as often as the others:
-  - Meadows or Black Forest - 4 crows and 4 seagulls
-    - Feathers - 24
-  - Plains - 8 seagulls, and the 2 deathsquitos that come at them
-    - Feathers - 24
+- Boar meat or leather scraps - 15 boar in the Meadows
+  - Boar meat - 15
+  - Leather scraps - 15
+  - Boar trophy - 2.3
+- Deer hide, deer meat or a deer trophy - 15 deer in the Meadows
+  - Deer hide - 30
+  - Deer meat - 30
+  - Deer trophy - 7.5
+- Feathers - 10 birds in whichever biome with them they get to soonest, each kind as often as the others:
+  - Meadows or Black Forest - 5 crows and 5 seagulls
+    - Feathers - 30
+  - Plains - 10 seagulls, and the 2 deathsquitos that come at them
+    - Feathers - 30
     - Needles - 2
     - Deathsquito trophy - 0.1
-  - Ashlands, from the Ashlands on - 4 ash crows and 4 voltures
-    - Feathers - 17
-    - Volture meat - 4
-    - Volture eggs - 3
-    - Volture trophy - 0.4
+  - Ashlands, from the Ashlands on - 5 ash crows and 5 voltures
+    - Feathers - 21
+    - Volture meat - 5
+    - Volture eggs - 3.8
+    - Volture trophy - 0.5
 - Wolf pelts, from the Mountains on - the Mountains hunt, as for food above, whose prey is all wolves already
 - Lox pelts, from the Plains on - the Plains hunt, as for food above, whose prey is all lox already
 - Bloodbags, for a [city](CITIES.md#hunter)'s medium healing mead bases - the leech hunt, as for leech trophies below
 - Wolf trophies, from the Mountains on - the Mountains hunt, as for food above, so a village after one may hunt again and again
-- Freeze glands, from the Mountains on - 8 drake hatchlings in the Mountains, shot down by hunters with bows
-  - Freeze glands - 12
-  - Drake trophy - 0.8
-- Needles, from the Plains on - 8 deathsquitos in the Plains, shot down by hunters with bows, and the 2 more that come at each hunter
-  - Needles - 10
-  - Deathsquito trophy - 0.5
-- Asksvin hide, from the Ashlands on - 8 asksvin in the Ashlands
-  - Asksvin hide - 20
-  - Asksvin tails - 20
-  - Asksvin bladders - 8
-  - Asksvin trophy - 0.8
-- Moose hide or moose sinew, from the Deep North on - 4 moose in the Deep North, as for moose trophies below
-- Seal pelts, from the Deep North on - 4 seals in the Deep North
-  - Seal pelts - 10
-  - Seal blubber - 10
-  - Seal trophy - 0.4
+- Freeze glands, from the Mountains on - 10 drake hatchlings in the Mountains, shot down by hunters with bows
+  - Freeze glands - 15
+  - Drake trophy - 1
+- Needles, from the Plains on - 10 deathsquitos in the Plains, shot down by hunters with bows, and the 2 more that come at each hunter
+  - Needles - 12
+  - Deathsquito trophy - 0.6
+- Asksvin hide, from the Ashlands on - 10 asksvin in the Ashlands
+  - Asksvin hide - 25
+  - Asksvin tails - 25
+  - Asksvin bladders - 10
+  - Asksvin trophy - 1
+- Moose hide or moose sinew, from the Deep North on - 5 moose in the Deep North, as for moose trophies below
+- Seal pelts, from the Deep North on - 5 seals in the Deep North
+  - Seal pelts - 12.5
+  - Seal blubber - 12.5
+  - Seal trophy - 0.5
 
 What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
 
-- Leech trophies, from the Swamp on - 8 leeches in the Swamp, shot from the bank
-  - Bloodbags - 8
-  - Leech trophy - 0.8
+- Leech trophies, from the Swamp on - 10 leeches in the Swamp, shot from the bank
+  - Bloodbags - 10
+  - Leech trophy - 1
 - Wolf fangs, from the Mountains on - the Mountains hunt, as for food above
 - Lox trophies, from the Plains on - the Plains hunt, as for food above
 - Scale hide, from the Mistlands on - the Mistlands hunt, as for food above, whose prey is all hares already
-- Moose trophies, from the Deep North on - 4 moose in the Deep North
-  - Moose meat - 20
-  - Moose hide - 10
-  - Moose sinew - 10
-  - Moose trophy - 0.4
+- Moose trophies, from the Deep North on - 5 moose in the Deep North
+  - Moose meat - 25
+  - Moose hide - 12.5
+  - Moose sinew - 12.5
+  - Moose trophy - 0.5
 
 ### Foraging
 
@@ -778,7 +778,7 @@ Coming home:
 
 ## How Hurt They Come Home
 
-The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 8 prey's time - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
+The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 10 prey's time, or the 8 that 3 lox take in the Plains - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
 
 A Viking can die on a quest, though it's rare: 7.5% for the square of the share of their health the quest harms them by, less what the healing meads they drink there heal, and never when that's under 1% - shown as "-" - so only a quest that takes more than a third of their health can kill them, like a sunken crypt raid in the Swamp's root armor, at 2%. One who dies doesn't come home: the others mourn them by name as they get back, the village remembers them, the neighbors hear of it, and in time another Viking comes in their place - what they carried, and any tool they took, is lost with them. A city also hands on their place, as for a death at home (see [The People](LOGIC.md#the-people) in LOGIC.md). A Viking whose gear is so far behind the quest that they'd be expected to lose all their health never goes on it - like one in the Meadows' gear mining silver, or one who'd lose it all in a quest's fight beside others as strong as them, like one with only a bronze mace against trolls, who shrug off blunt damage, after the healing meads they'd take along - and the quest waits for enough Vikings who can.
 
@@ -876,16 +876,16 @@ The Meadows' greylings, 8 for each of them, and the Black Forest's greydwarfs - 
 
 | Viking's gear | 1: harm | 1: hurt after | 1: died | 3: harm | 3: hurt after | 3: died |
 | --- | --- | --- | --- | --- | --- | --- |
-| Meadows | 8% | 2.4% | - | 4% | 1.2% | - |
-| Black Forest | 4% | 1.2% | - | 2% | 0.6% | - |
+| Meadows | 10% | 3% | - | 5% | 1.5% | - |
+| Black Forest | 5% | 1.5% | - | 2% | 0.6% | - |
 | Swamp | 2% | 0.6% | - | 1% | 0.3% | - |
 
 ### Hunt in the Mountains
 
 | Viking's gear | 1: harm | 1: hurt after | 1: died | 3: harm | 3: hurt after | 3: died |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mountains | 8% | 2.4% | - | 4% | 1.2% | - |
-| Plains | 4% | 1.2% | - | 2% | 0.6% | - |
+| Mountains | 10% | 3% | - | 5% | 1.5% | - |
+| Plains | 5% | 1.5% | - | 2% | 0.6% | - |
 | Mistlands | 2% | 0.6% | - | 1% | 0.3% | - |
 
 ### Hunt in the Plains
@@ -900,22 +900,22 @@ The Meadows' greylings, 8 for each of them, and the Black Forest's greydwarfs - 
 
 | Viking's gear | 3: harm | 3: hurt after | 3: died | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mistlands | 8% | 2.4% | - | 6% | 1.8% | - |
-| Ashlands | 4% | 1.2% | - | 3% | 0.9% | - |
+| Mistlands | 10% | 3% | - | 7% | 2.1% | - |
+| Ashlands | 5% | 1.5% | - | 3% | 0.9% | - |
 | Deep North | 2% | 0.6% | - | 1% | 0.3% | - |
 
 ### Hunt in the Ashlands
 
 | Viking's gear | 3: harm | 3: hurt after | 3: died | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- |
-| Ashlands | 8% | 2.4% | - | 6% | 1.8% | - |
-| Deep North | 4% | 1.2% | - | 3% | 0.9% | - |
+| Ashlands | 10% | 3% | - | 7% | 2.1% | - |
+| Deep North | 5% | 1.5% | - | 3% | 0.9% | - |
 
 ### Hunt in the Deep North
 
 | Viking's gear | 3: harm | 3: hurt after | 3: died | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- |
-| Deep North | 8% | 2.4% | - | 6% | 1.8% | - |
+| Deep North | 10% | 3% | - | 7% | 2.1% | - |
 
 ## Where They Go and How Long They're Gone
 
@@ -939,8 +939,12 @@ A quest is gone for the road there, the work and the road back, one after the ot
 
 - As the village sends them, it works out when they're due from the road it already knows, and makes that up to 2% longer or shorter at random
 - As the first of them leaves the village, the server plans the whole trip again from where they left - the road there, the work and the road back - and they're due back that long after they left. So time spent getting out of the village, crafting torches or hooking up the cart, puts off when they're back. What the village says of when they're back follows it
-- Hunting, foraging and chopping trees are home before night falls at 6 in the evening, so the road comes out of their work instead: they work only as long as the time left until night once the road there and back is taken off, and when the 2% would bring them home after nightfall, they're due at nightfall. Hunters setting out at 6 in the morning, at the default day of 30 real minutes, have 15 minutes until night - for ground 1 km away on foot, 200 seconds each way, which leaves 500 seconds of hunting, 5 prey each at 90 seconds a prey. With ground 1.5 km away, 600 seconds of road leave 300 seconds, so setting out at 6 in the morning, they hunt 3 prey each, the least a hunt is worth - and setting out later in the day, they wait for the next morning
-- One whose road is too long for even the least it's worth when it sets out as the Vikings wake - for hunters, ground about 1.6 km away or more on foot - could never go by day, so it goes anyway, like any other quest, and is gone overnight: hunting as long as 10 prey take each, as many as they can carry, foraging the most plants, 12 each, or chopping as much as they can carry - and coming home after dark, or the next day
+- Hunting, foraging and chopping trees are home before night falls at 6 in the evening, so the road comes out of their work instead: they work only as long as the time left until night once the road there and back is taken off, and 90 seconds for getting out of the village
+  - Sailing takes 90 seconds more off. The village's cart takes off a minute more and the time a full load would slow them, and stays home when that leaves too little
+  - A day hour is longer than a night hour, so at the default day of 30 real minutes, 6 in the morning is 21 minutes before night
+  - Setting out then for ground 1 km away on foot, 200 seconds each way, hunters have 770 seconds to hunt, 8 prey each at 90 seconds a prey. With ground 500 m away or nearer they have time for all 10, and with ground 2 km away, for 4
+  - With too little time left for the least it's worth, they wait for the next morning
+- One whose road is too long for even the least it's worth when it sets out by half past 6 in the morning - for hunters, ground about 2.1 km away or more on foot - goes anyway, like any other quest, and is gone overnight: hunting as long as 10 prey take each, as many as they can carry, foraging the most plants, 12 each, or chopping as much as they can carry - and coming home after dark, or the next day
 - The other quests work as long as they take, however long the road, so a quest far from the village is gone that much longer, through the night and on into the next day when it has to be
 - Mining and chopping trees take as long as their tools take to break off as much as they can all carry home without being slowed - each tool by its damage and their skill, against the health of the rock, or of the tree and every log it falls into, for what it drops, more tools getting it done sooner - on top of the Work, which is for finding the ore or trees. Each tool is worn by every hit, and comes back worn or broken
 

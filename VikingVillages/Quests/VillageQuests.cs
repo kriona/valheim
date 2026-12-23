@@ -227,6 +227,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a quest's road sets out across the sea from a village, so its vikings sail (see SeaOf)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>True when it does</returns>
+		private static bool Sails(Village village, QuestKind kind, string item)
+		{
+			return(SeaOf(village, kind, item).Count >= 2);
+		}
+
+		/// <summary>
 		/// Gets what the vikings call the place a quest of a village's trades at - the village it trades for food with or
 		/// buys barley from (see FoodTrade.PartnerName), or for any other the trader it sells its treasure to
 		/// </summary>
@@ -784,11 +796,12 @@ namespace VikingVillages
 			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : there);
 			float dayLength = EnvMan.instance.m_dayLengthSec;
-			if (!QuestRules.BoundByNight(record.Kind, there, back, dayLength))
+			bool sails = Sails(village, record.Kind, record.Item);
+			if (!QuestRules.BoundByNight(record.Kind, there, back, dayLength, sails))
 			{
 				return(true);
 			}
-			return(QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(dayFraction, dayLength), there, back) >= QuestRules.LeastWork(record.Kind));
+			return(QuestRules.WorkBeforeNight(QuestRules.Daylight(dayFraction, dayLength, sails), there, back) >= QuestRules.LeastWork(record.Kind));
 		}
 
 		/// <summary>
@@ -862,7 +875,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is home before night on any day it sets out as the vikings wake - one of the everyday
+		/// Checks whether a quest is home before night on any day it sets out in the morning - one of the everyday
 		/// quests (see QuestRules.HomeByNight) whose road leaves daylight enough for it (see QuestRules.BoundByNight)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -878,7 +891,7 @@ namespace VikingVillages
 			float there = RouteSeconds(village, kind, item, out float back);
 			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : there);
-			return(QuestRules.BoundByNight(kind, there, back, EnvMan.instance.m_dayLengthSec));
+			return(QuestRules.BoundByNight(kind, there, back, EnvMan.instance.m_dayLengthSec, Sails(village, kind, item)));
 		}
 
 		/// <summary>
@@ -1171,7 +1184,7 @@ namespace VikingVillages
 					continue;
 				}
 				RoadNoted(village, choice.Kind, choice.Item, out float there, out float back);
-				yields.Add(new KeyValuePair<Choice, float>(choice, QuestGame.Expected(village, planned, choice.Source, there, back)));
+				yields.Add(new KeyValuePair<Choice, float>(choice, QuestGame.Expected(village, planned, choice.Source, there, back, Sails(village, choice.Kind, choice.Item))));
 			}
 			Choice best = QuestYield.Most(yields);
 			if (best != null)
@@ -2678,8 +2691,9 @@ namespace VikingVillages
 			ResourceSource source = QuestGame.SourceFor(ResourceBookGame.Get(), record.Kind, record.Item);
 			// A quest that sails from the village leaves the cart at home, as does one setting out while another has it
 			bool cartTaken = ReadAll(village).Exists((QuestRecord other) => other.Id != record.Id && other.Members.Exists((string member) => other.PlanOf(member).CartLoot.Count > 0));
-			bool cart = (!byPortal && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
-			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), cart, out string why))
+			bool sails = Sails(village, record.Kind, record.Item);
+			bool cart = (!byPortal && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || !sails));
+			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), sails, cart, out string why))
 			{
 				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as " + why);
 				TestLog.Count("Quests", record.Kind + " given up on");

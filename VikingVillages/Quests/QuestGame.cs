@@ -199,10 +199,11 @@ namespace VikingVillages
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
 		/// <param name="roadBiome">The biome the road goes to, by VikingGear's order, or -1 when it isn't known</param>
+		/// <param name="sails">Whether it sails from the village</param>
 		/// <param name="cartAllowed">Whether the village's cart may go along</param>
 		/// <param name="why">Set to why it doesn't go, or "" when it does</param>
 		/// <returns>False when one of its vikings isn't loaded here, or nothing it would bring home is wanted</returns>
-		public static bool Prepare(Village village, QuestRecord record, ResourceSource source, float there, float back, int roadBiome, bool cartAllowed, out string why)
+		public static bool Prepare(Village village, QuestRecord record, ResourceSource source, float there, float back, int roadBiome, bool sails, bool cartAllowed, out string why)
 		{
 			why = "";
 			List<Humanoid> members = Members(village, record);
@@ -236,12 +237,29 @@ namespace VikingVillages
 			bool keepPowers = QuestPowers.CanUse(wanted, powers.Users);
 			float thereTaken = (keepPowers ? there : powers.Stretch(VikingPowers.Moder, 0f, there, ModerTravel.TripBoost));
 			int cartSlots = (cartAllowed ? VillageCarts.Slots() : 0);
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 0f);
+			float daylight = ((EnvMan.instance != null) ? QuestRules.Daylight(EnvMan.instance.GetDayFraction(), dayLength, sails) : float.MaxValue);
+			bool byNight = (EnvMan.instance != null && QuestRules.BoundByNight(record.Kind, there, back, dayLength, sails));
+			float backMost = back;
+			if (byNight && cartSlots > 0)
+			{
+				// Pulling the cart, the daylight has to last for hooking it up and a road home slowed by a full load - and
+				// when that leaves too little for the work, the cart stays home
+				float cartDaylight = daylight - VillageLife.CartLeaveExtra;
+				float cartBack = back * CartRules.Slowdown(CartRules.FullWeight);
+				if (QuestRules.WorkBeforeNight(cartDaylight, there, cartBack) >= QuestRules.LeastWork(record.Kind))
+				{
+					daylight = cartDaylight;
+					backMost = cartBack;
+				}
+				else
+				{
+					cartSlots = 0;
+				}
+			}
 			List<CarrySpace> roomy = ((cartSlots > 0 && members.Count > 0) ? CartRules.Pooled(spaces, cartSlots) : spaces);
 			Dictionary<string, int> found = new Dictionary<string, int>();
-			float toNight = ((EnvMan.instance != null) ? QuestRules.SecondsToNight(EnvMan.instance.GetDayFraction(), EnvMan.instance.m_dayLengthSec) : float.MaxValue);
-			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 0f);
-			bool byNight = (QuestRules.BoundByNight(record.Kind, there, back, dayLength) && toNight < float.MaxValue);
-			float work = (byNight ? QuestRules.WorkBeforeNight(toNight, there, back) : float.MaxValue);
+			float work = (byNight ? QuestRules.WorkBeforeNight(daylight, there, backMost) : float.MaxValue);
 			float active = QuestRules.ActiveSeconds(record.Kind);
 			if (source.Tool != ToolKind.None && record.Item.Length > 0)
 			{
@@ -256,11 +274,11 @@ namespace VikingVillages
 			int most = 0;
 			if (record.Kind == QuestKind.Hunt)
 			{
-				most = Mathf.Max(QuestRules.HuntKillsLeast, (byNight ? QuestRules.HuntKillsBeforeNight(toNight, there, back) : QuestRules.HuntKillsMost));
+				most = Mathf.Max(QuestRules.HuntKillsLeast, (byNight ? QuestRules.HuntKillsBeforeNight(daylight, there, backMost) : QuestRules.HuntKillsMost));
 			}
 			else if (record.Kind == QuestKind.Forage)
 			{
-				most = Mathf.Max(QuestRules.ForagePicksLeast, (byNight ? QuestRules.ForagePicksBeforeNight(toNight, there, back) : QuestRules.ForagePicksMost));
+				most = Mathf.Max(QuestRules.ForagePicksLeast, (byNight ? QuestRules.ForagePicksBeforeNight(daylight, there, backMost) : QuestRules.ForagePicksMost));
 				if (CapsForage(record))
 				{
 					most = QuestRules.ForagePicksFor(record.Amount, members.Count, QuestLoot.FruitPerPick(record.Item)[0], most);
@@ -363,10 +381,6 @@ namespace VikingVillages
 			float backTaken = powers.Stretch(VikingPowers.Moder, thereTaken + active, back, ModerTravel.TripBoost);
 			NotePowers(record, members, powers, there, thereTaken, active, back, backTaken);
 			float seconds = QuestRules.Duration(thereTaken, backTaken, active, Random.Range(-1f, 1f));
-			if (byNight && seconds > toNight)
-			{
-				seconds = Mathf.Max(thereTaken + backTaken + active, toNight);
-			}
 			record.Due = record.SetOutAt + NetTime.Ticks(seconds);
 			return(true);
 		}
@@ -582,8 +596,9 @@ namespace VikingVillages
 		/// <param name="source">The way the quest gets its item</param>
 		/// <param name="there">How long the road there takes, in seconds</param>
 		/// <param name="back">How long the road back takes, in seconds</param>
+		/// <param name="sails">Whether it sails from the village</param>
 		/// <returns>How many, 0 when one of its vikings isn't loaded here</returns>
-		public static float Expected(Village village, QuestRecord record, ResourceSource source, float there, float back)
+		public static float Expected(Village village, QuestRecord record, ResourceSource source, float there, float back, bool sails)
 		{
 			List<Humanoid> members = Members(village, record);
 			if (members == null || EnvMan.instance == null)
@@ -609,9 +624,9 @@ namespace VikingVillages
 			}
 			float dayLength = EnvMan.instance.m_dayLengthSec;
 			float most = float.MaxValue;
-			if (QuestRules.BoundByNight(record.Kind, there, back, dayLength))
+			if (QuestRules.BoundByNight(record.Kind, there, back, dayLength, sails))
 			{
-				float work = QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(QuestRules.StartEarliest, dayLength), there, back);
+				float work = QuestRules.WorkBeforeNight(QuestRules.Daylight(QuestRules.MorningStart, dayLength, sails), there, back);
 				most = Mathf.Max(QuestRules.TreesLeastSeconds, work - QuestRules.ActiveSeconds(record.Kind));
 			}
 			float unitHealth = HealthPerUnit(TargetIn(record.Kind, record.Item, biome, source), record.Item);

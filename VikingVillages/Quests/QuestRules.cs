@@ -117,14 +117,36 @@ namespace VikingVillages
 		public const float NightFalls = 0.75f;
 
 		/// <summary>
-		/// Works out how long it is until night falls
+		/// The time of day a quest waiting for the morning has set out by, 6:30, as a share of the day - night ends and a
+		/// city's gates open at 6:00, and the village sees to its quests within moments of it. Whether a quest can be home
+		/// before night at all goes by the daylight from then on (see BoundByNight)
 		/// </summary>
-		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		public const float MorningStart = 6.5f / 24f;
+
+		/// <summary>
+		/// Works out how long it is until night falls. A time of day is on the game's clock, whose hours take longer by
+		/// day than by night, so it's put back on the world's time first (see DayClock.Unscaled)
+		/// </summary>
+		/// <param name="dayFraction">How far through the day it is on the clock, from 0 at midnight</param>
 		/// <param name="dayLength">How long a game day is, in seconds</param>
 		/// <returns>How long, in seconds, or 0 once it's night</returns>
 		public static float SecondsToNight(float dayFraction, float dayLength)
 		{
-			return(System.Math.Max(0f, (NightFalls - dayFraction) * dayLength));
+			return(System.Math.Max(0f, (DayClock.Unscaled(NightFalls) - DayClock.Unscaled(dayFraction)) * dayLength));
+		}
+
+		/// <summary>
+		/// Works out how much daylight a quest setting out has for its road and its work - the time until night, less the
+		/// LeaveTimeout its vikings can take to get out of the village, and SailOffSeconds more when it sails, as they're
+		/// due back that much later (see VillageTravel.PlanQuest)
+		/// </summary>
+		/// <param name="dayFraction">How far through the day it is on the clock, from 0 at midnight</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <param name="sails">Whether it sails from the village</param>
+		/// <returns>How long, in seconds, or 0 when there's none</returns>
+		public static float Daylight(float dayFraction, float dayLength, bool sails)
+		{
+			return(System.Math.Max(0f, SecondsToNight(dayFraction, dayLength) - LeaveTimeout - (sails ? SailOffSeconds : 0f)));
 		}
 
 		/// <summary>
@@ -253,13 +275,13 @@ namespace VikingVillages
 		/// Works out how long a quest can work and still be home before night - the time until night with the trip there
 		/// and back taken off
 		/// </summary>
-		/// <param name="toNight">How long it is until night falls, in seconds</param>
+		/// <param name="daylight">How much daylight it has, in seconds (see Daylight)</param>
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
 		/// <returns>How long, in seconds, or 0 when there's no time at all</returns>
-		public static float WorkBeforeNight(float toNight, float there, float back)
+		public static float WorkBeforeNight(float daylight, float there, float back)
 		{
-			return(System.Math.Max(0f, toNight - System.Math.Max(0f, there) - System.Math.Max(0f, back)));
+			return(System.Math.Max(0f, daylight - System.Math.Max(0f, there) - System.Math.Max(0f, back)));
 		}
 
 		/// <summary>
@@ -285,22 +307,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a quest has to be home before night falls - one of the everyday quests (see HomeByNight) whose
-		/// road there and back leaves daylight enough for the least it's worth (see LeastWork) when it sets out as the
-		/// vikings wake. One whose road is longer than that could never go by day, so it's gone overnight instead,
-		/// working as long as a quest with no night to be home for
+		/// road there and back leaves daylight enough for the least it's worth (see LeastWork) when it sets out by
+		/// MorningStart. One whose road is longer than that is gone overnight instead, working as long as a quest with no
+		/// night to be home for
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
 		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <param name="sails">Whether it sails from the village</param>
 		/// <returns>True when it has to be home before night</returns>
-		public static bool BoundByNight(QuestKind kind, float there, float back, float dayLength)
+		public static bool BoundByNight(QuestKind kind, float there, float back, float dayLength, bool sails)
 		{
 			if (!HomeByNight(kind))
 			{
 				return(false);
 			}
-			return(WorkBeforeNight(SecondsToNight(StartEarliest, dayLength), there, back) >= LeastWork(kind));
+			return(WorkBeforeNight(Daylight(MorningStart, dayLength, sails), there, back) >= LeastWork(kind));
 		}
 
 		/// <summary>
@@ -320,26 +343,26 @@ namespace VikingVillages
 		/// Works out how many prey each hunter can take and still be home before night, at HuntKillSeconds a prey, no
 		/// more than HuntKillsMost
 		/// </summary>
-		/// <param name="toNight">How long it is until night falls, in seconds</param>
+		/// <param name="daylight">How much daylight it has, in seconds (see Daylight)</param>
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
 		/// <returns>How many, fewer than HuntKillsLeast when there isn't time for a hunt today</returns>
-		public static int HuntKillsBeforeNight(float toNight, float there, float back)
+		public static int HuntKillsBeforeNight(float daylight, float there, float back)
 		{
-			return(CountIn(WorkBeforeNight(toNight, there, back), HuntKillSeconds, HuntKillsMost));
+			return(CountIn(WorkBeforeNight(daylight, there, back), HuntKillSeconds, HuntKillsMost));
 		}
 
 		/// <summary>
 		/// Works out how many plants each forager can pick and still be home before night, at ForagePickSeconds a plant,
 		/// no more than ForagePicksMost
 		/// </summary>
-		/// <param name="toNight">How long it is until night falls, in seconds</param>
+		/// <param name="daylight">How much daylight it has, in seconds (see Daylight)</param>
 		/// <param name="there">How long the trip there takes, in seconds</param>
 		/// <param name="back">How long the trip back takes, in seconds</param>
 		/// <returns>How many, fewer than ForagePicksLeast when there isn't time to forage today</returns>
-		public static int ForagePicksBeforeNight(float toNight, float there, float back)
+		public static int ForagePicksBeforeNight(float daylight, float there, float back)
 		{
-			return(CountIn(WorkBeforeNight(toNight, there, back), ForagePickSeconds, ForagePicksMost));
+			return(CountIn(WorkBeforeNight(daylight, there, back), ForagePickSeconds, ForagePicksMost));
 		}
 
 		/// <summary>
