@@ -468,7 +468,9 @@ namespace VikingVillages
 			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways);
 			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
-			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
+			// The seed and what the ground gave its gate sides are what lay the city out, so it can be laid out again
+			string ground = ((ratings != null) ? ", gate ratings " + string.Join(" ", ratings) : "") + ((ways != null) ? ", ways out " + string.Join(" ", System.Array.ConvertAll(ways, (bool way) => (way ? "yes" : "no"))) : "");
+			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " (seed " + seed + ground + ") took " + timer.Describe() + ", with " + plan.Items.Count + " items");
 			return(plan);
 		}
 
