@@ -20,6 +20,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that Sell quests go out past one full coin chest and stop once both are full
+		/// </summary>
+		[Fact]
+		public void SellQuestsStopAtTwoFullChests()
+		{
+			Assert.True(CityTreasury.GoesToSell(0));
+			Assert.True(CityTreasury.GoesToSell(CityTreasury.CoinChestHolds));
+			Assert.True(CityTreasury.GoesToSell(63935));
+			Assert.False(CityTreasury.GoesToSell(63936));
+		}
+
+		/// <summary>
 		/// Checks that the Merchant sells once the treasure chests are full, until both coin chests are
 		/// </summary>
 		[Fact]

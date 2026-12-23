@@ -4,9 +4,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's treasury, the Shop's two treasure chests and two coin chests (see CITIES.md's Merchant) - its quests go
-	/// for coins only until one coin chest is full, about 32,000 coins, and the Merchant goes to sell treasure once the
-	/// treasure chests are full, until both coin chests are, keeping 10 each of rubies, amber, amber pearls and silver
-	/// necklaces
+	/// for coins only until one coin chest is full, about 32,000 coins, and to sell its excess and treasure only until
+	/// both are - its treasure once the treasure chests are full, keeping 10 each of rubies, amber, amber pearls and
+	/// silver necklaces
 	/// </summary>
 	internal static class CityTreasury
 	{
@@ -44,15 +44,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city still sends out Sell quests, for its excess or its treasure - until both coin chests are
+		/// full
+		/// </summary>
+		/// <param name="coins">The coins in the city's chests</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesToSell(int coins)
+		{
+			return(coins < CoinChestHolds * CoinChests.Length);
+		}
+
+		/// <summary>
 		/// Checks whether the Merchant goes to sell a city's treasure - once the treasure chests are full, until both
-		/// coin chests are
+		/// coin chests are (see GoesToSell)
 		/// </summary>
 		/// <param name="treasureFull">Whether the treasure chests are full</param>
 		/// <param name="coins">The coins in the city's chests</param>
 		/// <returns>True when they do</returns>
 		internal static bool Sells(bool treasureFull, int coins)
 		{
-			return(treasureFull && coins < CoinChestHolds * CoinChests.Length);
+			return(treasureFull && GoesToSell(coins));
 		}
 
 		/// <summary>
