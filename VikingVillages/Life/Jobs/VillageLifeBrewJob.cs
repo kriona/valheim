@@ -168,7 +168,7 @@ namespace VikingVillages
 				}
 				if (plan.Station != null && plan.Wood <= 0 && ClaimObject(plan.Station.GetComponent<ZNetView>()))
 				{
-					return(new MealJob(this, plan));
+					return(new MealJob(this, plan, 1, null, CityBrewing.Meads[i]));
 				}
 			}
 			return(null);
@@ -224,6 +224,11 @@ namespace VikingVillages
 			private readonly Fermenter fermenter;
 			private readonly Container store;
 			private readonly string mead;
+
+			/// <summary>
+			/// Which of CityBrewing.Meads it taps or sets the fermenter for, or -1 for none of them
+			/// </summary>
+			private readonly int brewing;
 			private bool taken;
 			private bool tapped;
 			private bool collected;
@@ -243,6 +248,19 @@ namespace VikingVillages
 				fermenter = barrel;
 				store = baseChest;
 				mead = meadBase;
+				brewing = ((meadBase != null) ? System.Array.IndexOf(CityBrewing.Bases, meadBase) : CityBrewing.Making(barrel));
+			}
+
+			/// <summary>
+			/// Lists the city's Make order for the mead it taps or sets the fermenter for
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				if (brewing >= 0)
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Make, Item = CityBrewing.Meads[brewing] });
+				}
 			}
 
 			/// <summary>

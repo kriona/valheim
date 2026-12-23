@@ -130,6 +130,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ledger counted last is picked, the first when both were counted at once, and the only one when
+		/// the other is missing
+		/// </summary>
+		[Fact]
+		public void PicksTheLaterCount()
+		{
+			CityLedger early = new CityLedger { At = 100L };
+			CityLedger late = new CityLedger { At = 200L };
+			Assert.Same(late, CityLedger.Later(early, late));
+			Assert.Same(late, CityLedger.Later(late, early));
+			Assert.Same(late, CityLedger.Later(late, new CityLedger { At = 200L }));
+			Assert.Same(early, CityLedger.Later(null, early));
+			Assert.Same(early, CityLedger.Later(early, null));
+			Assert.Null(CityLedger.Later(null, null));
+		}
+
+		/// <summary>
 		/// Checks that two ledgers differ only by what the city's rules go by - its food level, whether it needs lox meat
 		/// and whether its Foragers would go for a plant
 		/// </summary>

@@ -161,6 +161,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Lists the city's work orders the job works on (see CityWorkOrders), for the debug hover text (see
+			/// DescribeOrders)
+			/// </summary>
+			/// <param name="orders">The orders, added to, each with only its kind and item</param>
+			public virtual void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+			}
+
+			/// <summary>
 			/// Describes the job for the debug hover text. It's also called once Tick has ended the job, when what the
 			/// job was about may already be destroyed or unloaded, so an override checks each Unity object it reads from
 			/// </summary>

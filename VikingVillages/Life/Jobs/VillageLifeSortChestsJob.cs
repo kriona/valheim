@@ -413,6 +413,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Lists the city's order a fetch or stocking run is for
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				if (run == ChestRun.Fetch || run == ChestRun.Stock)
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = ((run == ChestRun.Fetch) ? CityWorkOrders.Kind.Fetch : CityWorkOrders.Kind.Stock), Item = prefab });
+				}
+			}
+
+			/// <summary>
 			/// Takes the items from the first chest, then puts them in the other - for a fetch or stocking run renewing its
 			/// claim on the city's order every OrderRenewInterval seconds, since a run can last longer than a claim (see
 			/// CityOrderClaims.ClaimSeconds)

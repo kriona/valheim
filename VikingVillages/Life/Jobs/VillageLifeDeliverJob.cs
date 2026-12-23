@@ -1034,6 +1034,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Lists the city's Deliver orders it holds
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				foreach (string item in held)
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Deliver, Item = item });
+				}
+			}
+
+			/// <summary>
 			/// Takes the items from the chests they're kept in, then puts them in the chests it delivers to, the nearest
 			/// first - renewing its claims on the city's Deliver orders every OrderRenewInterval seconds, since a trip can
 			/// last longer than a claim (see CityOrderClaims.ClaimSeconds), and giving each back once the last chest of

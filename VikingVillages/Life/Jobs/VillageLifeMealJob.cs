@@ -242,7 +242,7 @@ namespace VikingVillages
 				return(null);
 			}
 			NoteMealMiss(noteMiss, null);
-			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near));
+			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near, bestMade));
 		}
 
 		/// <summary>
@@ -659,6 +659,12 @@ namespace VikingVillages
 			private Container chest;
 
 			/// <summary>
+			/// What the meal ends up as, which the city's Make order is for - the baked food for dough or an uncooked pie, and
+			/// the mead for a mead base
+			/// </summary>
+			private readonly string orderItem;
+
+			/// <summary>
 			/// The only chests it fetches what the meal takes from, for a meal a cook makes by its stations while its food
 			/// cooks (see CookJob), or null for all the village's chests it may use
 			/// </summary>
@@ -705,9 +711,12 @@ namespace VikingVillages
 			/// <param name="meal">One craft of the meal it makes</param>
 			/// <param name="count">How many crafts of it to make</param>
 			/// <param name="fetchFrom">The only chests it fetches what the meal takes from, or null for all of them</param>
-			public MealJob(VillageLife owner, ArrowPlan meal, int count = 1, List<Container> fetchFrom = null) : base(owner)
+			/// <param name="endsAs">The prefab name of what the meal ends up as once it's baked or fermented, or null for
+			/// the meal itself</param>
+			public MealJob(VillageLife owner, ArrowPlan meal, int count = 1, List<Container> fetchFrom = null, string endsAs = null) : base(owner)
 			{
 				plan = meal;
+				orderItem = (endsAs ?? meal.Prefab);
 				from = fetchFrom;
 				crafts = Mathf.Max(1, count);
 				fetchPlan = Scaled(meal, crafts);
@@ -863,6 +872,15 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				return("Cook a meal (" + plan.Prefab + ((crafts > 1) ? ", " + made + " of " + crafts + " made" : "") + ")");
+			}
+
+			/// <summary>
+			/// Lists the city's Make order for what the meal ends up as
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Make, Item = orderItem });
 			}
 
 			/// <summary>

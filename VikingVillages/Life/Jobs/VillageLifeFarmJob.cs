@@ -1239,6 +1239,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Lists the city's Farm order while it's planting a spot
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				if (harvest == null && planting != null)
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Farm });
+				}
+			}
+
+			/// <summary>
 			/// Notes that the viking is tending the fields, so only a few vikings of the village do at once
 			/// </summary>
 			public override void Begin()

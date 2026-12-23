@@ -137,9 +137,10 @@ Each stage runs in game and can be tested before the next.
 - ✅ The runs found with no order open, the claims not held and the claims refused, by order, in the totals
 - ✅ The delivery trips sent out by a household out of something (`Delivery trips, by why`)
 - ✅ Each order's amount wanted against the amount done by the end of the day, in the daily summary (`Orders day`, from `Debug\CityOrderLog.cs`), with its profession, how many times it opened and closed, the longest it stayed open, whether it was open as its profession's work ended and how long it has been open if it still is
+- ✅ The order a Viking is working on, in their debug hover text (`DescribeOrders`)
 
 ## Open Questions
 
 - How often the ledger is counted - every 5 seconds, until a test run shows its cost
-- Whether an order shows in a Viking's debug hover text, and a command lists a city's orders
+- Whether a command lists a city's orders
 - Whether a Viking run by another game may start an order before its claim is answered, and give it back if the claim is refused - for now it waits

@@ -727,6 +727,36 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Lists the city's Make orders for what's on its stations, cooking or done, and for the meal it makes while its
+			/// food cooks
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				if (sideMeal != null && !sidePaused)
+				{
+					sideMeal.AddOrders(orders);
+				}
+				foreach (CookingStation station in stations)
+				{
+					if (station == null || station.m_nview == null || !station.m_nview.IsValid())
+					{
+						continue;
+					}
+					for (int i = 0; i < station.m_slots.Length; i++)
+					{
+						station.GetSlot(i, out string item, out float _, out CookingStation.Status _, out bool _);
+						if (string.IsNullOrEmpty(item))
+						{
+							continue;
+						}
+						CookingStation.ItemConversion conversion = station.m_conversion.Find((CookingStation.ItemConversion found) => found.m_from != null && found.m_to != null && found.m_from.gameObject.name == item);
+						orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Make, Item = ((conversion != null) ? conversion.m_to.gameObject.name : item) });
+					}
+				}
+			}
+
+			/// <summary>
 			/// Checks whether the viking reaches a station to cook at it from where it stands, the way a player does (see
 			/// Reaches) - looking past its other stations, since two stations side by side on a hearth share one spot to
 			/// cook from, where the nearer stands between it and the farther

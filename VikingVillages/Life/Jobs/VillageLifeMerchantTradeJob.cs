@@ -1003,6 +1003,18 @@ namespace VikingVillages
 			{
 				return("Trade with the trader" + ((buys != null) ? ", buying" : ", selling") + ((next < fetches.Count) ? ", fetching " + (next + 1) + " of " + fetches.Count : ", taking it over"));
 			}
+
+			/// <summary>
+			/// Lists the city's Buy order when it buys any of the city's meals
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				if (buys != null && buys.Exists((KeyValuePair<string, int> buy) => CityFood.CityMeal(buy.Key)))
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Buy, Item = CityWorkOrders.Meals });
+				}
+			}
 		}
 	}
 }

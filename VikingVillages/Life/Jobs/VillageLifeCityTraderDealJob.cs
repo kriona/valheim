@@ -381,6 +381,19 @@ namespace VikingVillages
 				}
 				return("Trade with the trader, " + ((actAt < 0f) ? "waiting for them to come over" : "striking the deal"));
 			}
+
+			/// <summary>
+			/// Lists the city's Buy order while it's open, since the deal buys the meals it asks for
+			/// </summary>
+			/// <param name="orders">The orders, added to</param>
+			public override void AddOrders(List<CityWorkOrders.Order> orders)
+			{
+				CityLedger ledger = CityLedger.LastCounted(life.village);
+				if (ledger != null && CityWorkOrders.Find(ledger.Orders(), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals) != null)
+				{
+					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Buy, Item = CityWorkOrders.Meals });
+				}
+			}
 		}
 	}
 }

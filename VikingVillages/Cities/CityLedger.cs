@@ -355,6 +355,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the last count of a city this game knows, however old, without ever counting it - the ledger on its anchor,
+		/// or a later one this game counted itself (see Of)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The ledger, or null outside a city or when it hasn't been counted</returns>
+		internal static CityLedger LastCounted(Village village)
+		{
+			if (village == null || !village.IsCity() || village.Zdo == null)
+			{
+				return(null);
+			}
+			return(Later(OnAnchor(village), (local.TryGetValue(village.Zdo.m_uid, out KeyValuePair<float, CityLedger> counted) ? counted.Value : null)));
+		}
+
+		/// <summary>
+		/// Picks the ledger counted last
+		/// </summary>
+		/// <param name="a">One ledger, or null, picked when both were counted at once</param>
+		/// <param name="b">The other, or null</param>
+		/// <returns>The later one, or null when both are</returns>
+		internal static CityLedger Later(CityLedger a, CityLedger b)
+		{
+			if (a == null || b == null)
+			{
+				return(a ?? b);
+			}
+			return((b.At > a.At) ? b : a);
+		}
+
+		/// <summary>
 		/// Reads the ledger on a city's anchor, read again only once the anchor's ZDO has changed
 		/// </summary>
 		/// <param name="village">The city</param>

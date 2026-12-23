@@ -11,8 +11,9 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Describes the viking's village life for the debug hover text - its village and home, what it's doing, its
-		/// bedtime at night once it's picked, its personality, what has it on edge, and the loot lying around the village
+		/// Describes the viking's village life for the debug hover text - its village and home, what it's doing and
+		/// the city's orders that's for, its bedtime at night once it's picked, its personality, what has it on edge, and
+		/// the loot lying around the village
 		/// </summary>
 		/// <remarks>
 		/// Its job is only known on the client that owns it, which runs its life. Its beds and loot are each timed for
@@ -33,6 +34,7 @@ namespace VikingVillages
 			if (job != null)
 			{
 				text.Append("Job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s\n");
+				text.Append(DescribeOrders());
 			}
 			else
 			{
@@ -116,6 +118,37 @@ namespace VikingVillages
 			text.Append(DebugLoot());
 			SnapshotClock.Switch(was);
 			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Describes the city's work orders the viking's job works on, for the debug hover text, by the city's last count
+		/// (see CityLedger.LastCounted) - or for its Smith at work on a piece or bringing it back, the order for it (see
+		/// CityOrders)
+		/// </summary>
+		/// <returns>Like "Order: Make 12 Onion Soup", ending in a line break, or "" when it works on none</returns>
+		private string DescribeOrders()
+		{
+			if (job == null || village == null || !village.IsCity())
+			{
+				return("");
+			}
+			ZDO zdo = nview.GetZDO();
+			bool crafting = ((job is WeaponJob || job is GearUpgradeJob) && (CityOrders.State)zdo.GetInt(CityOrders.StateKey) == CityOrders.State.Working);
+			if ((crafting || job is OrderDeliverJob) && CityProfessions.Of(zdo) == CityProfessions.Profession.Smith)
+			{
+				string order = CityOrderText.SmithOrder(zdo);
+				return((order.Length > 0) ? "Order: " + order + "\n" : "");
+			}
+			List<CityWorkOrders.Order> working = new List<CityWorkOrders.Order>();
+			job.AddOrders(working);
+			// A cook's stations can hold food no order is for
+			working.RemoveAll((CityWorkOrders.Order each) => each.Kind == CityWorkOrders.Kind.Make && !CityWorkOrders.Made(each.Item));
+			if (working.Count == 0)
+			{
+				return("");
+			}
+			CityLedger ledger = CityLedger.LastCounted(village);
+			return(CityOrderText.Working(working, ((ledger != null) ? ledger.Orders() : new List<CityWorkOrders.Order>()), CityOrderText.NameOf) + "\n");
 		}
 
 		/// <summary>
