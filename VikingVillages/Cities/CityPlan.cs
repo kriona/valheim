@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// DummySign). A sign reading Idle on a pole marks a spot where a viking stands minding its shop or keeping watch,
 	/// and one reading Bed marks the nearest bed as the bed of the viking who works in the building (see IdleSign and
 	/// BedSign) - neither is built. One reading Music and a kind of music, like "Music: Tavern", marks where that music
-	/// plays from (see MusicSign), and isn't built either. Every other sign is built with its text. Pieces the wall
+	/// plays from (see MusicSign), and isn't built either. One reading Chest and a job, like "Chest: Pantry", gives the
+	/// nearest chest that job, and isn't built (see ChestSigns). Every other sign is built with its text. Pieces the wall
 	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
 	/// </remarks>
 	internal class CityPlan
@@ -845,6 +846,7 @@ namespace VikingVillages
 		{
 			Quaternion turn = Yaw(yaw);
 			HashSet<VillageBlueprints.Part> markers = GrowthMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> grown);
+			ChestSigns.TakeMarkers(design.Parts, markers);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			Dictionary<VillageBlueprints.Part, int> fermenters = CityBrewing.FermentersOf(design);
 			int added = 0;
@@ -1257,13 +1259,24 @@ namespace VikingVillages
 		/// <returns>The kind, or null when the text doesn't name one</returns>
 		internal static string MusicKind(string text)
 		{
+			return(AfterColon(text, MusicSign));
+		}
+
+		/// <summary>
+		/// Reads what a sign's text says after its start and a colon, ignoring the start's case and the spaces around each
+		/// </summary>
+		/// <param name="text">The sign's text</param>
+		/// <param name="start">What it starts with, like Music</param>
+		/// <returns>What follows the colon, or null when the text doesn't start that way or nothing follows</returns>
+		internal static string AfterColon(string text, string start)
+		{
 			int colon = ((text != null) ? text.IndexOf(':') : -1);
-			if (colon < 0 || !string.Equals(text.Substring(0, colon).Trim(), MusicSign, System.StringComparison.OrdinalIgnoreCase))
+			if (colon < 0 || !string.Equals(text.Substring(0, colon).Trim(), start, System.StringComparison.OrdinalIgnoreCase))
 			{
 				return(null);
 			}
-			string kind = text.Substring(colon + 1).Trim();
-			return((kind.Length > 0) ? kind : null);
+			string rest = text.Substring(colon + 1).Trim();
+			return((rest.Length > 0) ? rest : null);
 		}
 
 		/// <summary>

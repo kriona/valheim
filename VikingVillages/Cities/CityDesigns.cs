@@ -118,7 +118,7 @@ namespace VikingVillages
 		public string Missing;
 
 		/// <summary>
-		/// What's wrong in the designs, a line for each mistake found (see PavingErrors)
+		/// What's wrong in the designs, a line for each mistake found (see PavingErrors and ChestSigns.Errors)
 		/// </summary>
 		public List<string> Errors = new List<string>();
 
@@ -170,6 +170,7 @@ namespace VikingVillages
 					continue;
 				}
 				designs.Errors.AddRange(PavingErrors(design));
+				designs.Errors.AddRange(ChestSigns.Errors(design));
 				TakeGroundMarkers(design);
 				StandLanterns(design);
 				string name = Path.GetFileNameWithoutExtension(design.File);

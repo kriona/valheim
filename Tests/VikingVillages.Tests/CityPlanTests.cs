@@ -1238,7 +1238,9 @@ namespace VikingVillages.Tests
 			}
 			List<VillageBlueprints.Part> parts = design.Parts.FindAll(CityStock.IsChest);
 			parts.Sort(CityStock.Compare);
-			Assert.Equal(first, chests[parts.Find((VillageBlueprints.Part part) => chests[part].Entries.Count > 0)].Entries[0].Item);
+			CityStock.Entry[] firstStocked = System.Array.Find(CityStock.Buildings[name], (CityStock.Entry[] role) => role.Length > 0);
+			Assert.Equal(first, firstStocked[0].Item);
+			Assert.Contains(chests.Values, (CityStock.Chest chest) => chest.Entries.Count > 0 && chest.Entries[0] == firstStocked[0]);
 			for (int i = 1; i < parts.Count; i++)
 			{
 				Assert.True(parts[i - 1].Position.y <= parts[i].Position.y + 0.1f);
@@ -1246,17 +1248,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Cookhouse's design gives each of its chests a role, the pantry going to the chest standing on
-		/// its own rather than one in the stack of the other six
+		/// Checks that the Cookhouse's design gives each of its chests a role, and without chest signs to say which is the
+		/// pantry (see ChestSigns), that it's the chest standing on its own rather than one in the stack of the other six
 		/// </summary>
 		[Fact]
 		public void GivesCookhousePantryItsOwnChest()
 		{
-			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(CityLayoutTests.Design("Cookhouse"));
+			VillageBlueprints.Design design = CityLayoutTests.Design("Cookhouse");
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			Assert.Equal(CityChests.Roles["Cookhouse"].Length, chests.Count);
 			Assert.All(chests.Values, (CityStock.Chest chest) => Assert.NotNull(chest.Role));
 			VillageBlueprints.Part pantry = new List<VillageBlueprints.Part>(chests.Keys).Find((VillageBlueprints.Part part) => CityChests.StoresBackupFood(CityChests.RoleFrom(chests[part].Role)));
 			Assert.NotNull(pantry);
+			if (design.Parts.Exists((VillageBlueprints.Part part) => ChestSigns.JobOf(part) != null))
+			{
+				return;
+			}
 			foreach (VillageBlueprints.Part other in chests.Keys)
 			{
 				if (other != pantry)

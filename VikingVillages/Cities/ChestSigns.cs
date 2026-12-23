@@ -1,0 +1,196 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The signs a city building's design names its chests' jobs with - each reads Chest, a colon and the job, like
+	/// "Chest: Pantry", and goes with the chest nearest it. None is built. A building with no chest signs, or with a
+	/// mistake in them, gives its chests their jobs in the order they stand (see CityStock.ChestsOf)
+	/// </summary>
+	internal static class ChestSigns
+	{
+		/// <summary>
+		/// The start of a chest sign's text, before its colon
+		/// </summary>
+		internal const string Start = "Chest";
+
+		/// <summary>
+		/// How far a sign can be from the middle of its chest, in meters - far enough for the front of a black metal chest,
+		/// the biggest
+		/// </summary>
+		internal const float Reach = 1.5f;
+
+		/// <summary>
+		/// How far a chest's middle is above its position, which is at its foot, in meters
+		/// </summary>
+		private const float MiddleUp = 0.5f;
+
+		/// <summary>
+		/// What the signs call each building's chests, in the order of their roles in CityChests.Roles. Chests that share a
+		/// job have the same name, and take its roles in the order they stand
+		/// </summary>
+		internal static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "Bakery", new[] { "Cloudberries", "Barley Flour", "Feasts", "Bread", "Wood", "Misc" } },
+			{ "Cookhouse", new[] { "Onions", "Onion Soup", "Pantry", "Raw Lox Meat", "Cooked Lox Meat", "Wood", "Misc" } },
+			{ CityDesigns.FarmhouseName, new[] { "Onions", "Onions", "Onion Seeds", "Onion Seeds", "Barley", "Barley", "Flax", "Flax", "Tools", "Meat and Pelts" } },
+			{ "Storage_Hall", new[] { "Wood", "Stone", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else" } },
+			{ "Jarl", new[] { "Misc" } },
+			{ "Brewery", new[] { "Honey", "Mead Ingredients", "Mead Bases", "Meads", "Wood", "Misc" } },
+			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc" } },
+			{ "Shop", new[] { "Treasure", "Coins", "Treasure", "Coins", "Misc" } },
+			{ CityHomes.WeaverName, new[] { "Linen Thread", "Clothes", "Caps", "Caps", "Caps", "Misc" } },
+			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Soup and Lox Meat", "Cooked Deer Meat", "Meads", "Mixed Food" } },
+			{ CityDesigns.TavernName, new[] { "Food", "Tankards", "Tankards", "Tankards" } }
+		};
+
+		/// <summary>
+		/// Reads the job a piece names as a chest sign, its words separated by any run of spaces
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>The job as written, or null when it's no chest sign</returns>
+		internal static string JobOf(VillageBlueprints.Part part)
+		{
+			if (!string.Equals(part.Prefab, CityPlan.SignPrefab, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(null);
+			}
+			string job = CityPlan.AfterColon(part.Text, Start);
+			return((job != null) ? string.Join(" ", job.Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries)) : null);
+		}
+
+		/// <summary>
+		/// Takes a design's chest signs as markers, which aren't built, leaving any pole behind one to be built
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="markers">The pieces taken as markers, added to</param>
+		internal static void TakeMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
+		{
+			foreach (VillageBlueprints.Part part in parts)
+			{
+				if (JobOf(part) != null)
+				{
+					markers.Add(part);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out which role each of a building's chests has from its design's chest signs
+		/// </summary>
+		/// <param name="building">The building, as Names has it</param>
+		/// <param name="chests">Its chests, in the order they stand</param>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="errors">What's wrong with the signs, added to</param>
+		/// <returns>Each chest's place in the building's roles, or -1 for one with no sign - or null when there are no
+		/// chest signs or something is wrong with them</returns>
+		internal static int[] Roles(string building, List<VillageBlueprints.Part> chests, List<VillageBlueprints.Part> parts, List<string> errors)
+		{
+			List<VillageBlueprints.Part> signs = parts.FindAll((VillageBlueprints.Part part) => JobOf(part) != null);
+			if (signs.Count == 0)
+			{
+				return(null);
+			}
+			int before = errors.Count;
+			string[] names = Names[building];
+			string[] jobs = new string[chests.Count];
+			foreach (VillageBlueprints.Part sign in signs)
+			{
+				string job = JobOf(sign);
+				string label = "the sign \"" + Start + ": " + job + "\"";
+				string name = System.Array.Find(names, (string known) => string.Equals(known, job, System.StringComparison.OrdinalIgnoreCase));
+				int nearest = Nearest(chests, sign);
+				if (name == null)
+				{
+					errors.Add(label + " names none of its jobs, which are " + string.Join(", ", new HashSet<string>(names)));
+				}
+				else if (nearest < 0)
+				{
+					errors.Add(label + " has no chest within " + Reach.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "m");
+				}
+				else if (jobs[nearest] != null)
+				{
+					errors.Add(label + " is nearest the same chest as \"" + Start + ": " + jobs[nearest] + "\"");
+				}
+				else
+				{
+					jobs[nearest] = name;
+				}
+			}
+			if (errors.Count > before)
+			{
+				return(null);
+			}
+			int[] roles = new int[chests.Count];
+			bool[] taken = new bool[names.Length];
+			for (int i = 0; i < roles.Length; i++)
+			{
+				roles[i] = ((jobs[i] != null) ? System.Array.FindIndex(names, (string name) => name == jobs[i]) : -1);
+				while (roles[i] >= 0 && taken[roles[i]])
+				{
+					roles[i] = System.Array.FindIndex(names, roles[i] + 1, (string name) => name == jobs[i]);
+				}
+				if (roles[i] >= 0)
+				{
+					taken[roles[i]] = true;
+				}
+			}
+			foreach (string name in new HashSet<string>(names))
+			{
+				int wanted = System.Array.FindAll(names, (string other) => other == name).Length;
+				int found = System.Array.FindAll(jobs, (string job) => job == name).Length;
+				if (found != wanted)
+				{
+					errors.Add("it has " + found + " \"" + Start + ": " + name + "\" signs and needs " + wanted);
+				}
+			}
+			return((errors.Count > before) ? null : roles);
+		}
+
+		/// <summary>
+		/// Finds the chest a sign goes with - the one whose middle is nearest it, as both stand in the blueprint as drawn
+		/// (see BlueprintMirror.DrawnOf)
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="sign">The sign</param>
+		/// <returns>The chest's index, or -1 when none is within Reach</returns>
+		private static int Nearest(List<VillageBlueprints.Part> chests, VillageBlueprints.Part sign)
+		{
+			Vector3 at = BlueprintMirror.DrawnOf(sign).Position;
+			int nearest = -1;
+			float closest = Reach;
+			for (int i = 0; i < chests.Count; i++)
+			{
+				float distance = Vector3.Distance(BlueprintMirror.DrawnOf(chests[i]).Position + Vector3.up * MiddleUp, at);
+				if (distance <= closest)
+				{
+					closest = distance;
+					nearest = i;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Lists what's wrong with a design's chest signs - one naming no job, with no chest near it or sharing a chest with
+		/// another, a job with too many or too few, or signs in a building whose chests have no jobs
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>Each mistake, starting with the blueprint's name</returns>
+		internal static List<string> Errors(VillageBlueprints.Design design)
+		{
+			List<string> errors = new List<string>();
+			string building = CityStock.BuildingOf(design);
+			if (building != null)
+			{
+				Roles(building, CityStock.StandingChests(design), design.Parts, errors);
+			}
+			else if (design.Parts.Exists((VillageBlueprints.Part part) => JobOf(part) != null))
+			{
+				errors.Add("it has chest signs, but its chests have no jobs");
+			}
+			return(errors.ConvertAll((string error) => (design.File ?? design.Name) + ": " + error));
+		}
+	}
+}

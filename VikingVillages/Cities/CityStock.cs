@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a new city's chests start with, by building - each building's chests taken in the order they stand in its
-	/// design, from the bottom up and then along its x and z, and given the roles CITIES.md lists for that building's
-	/// chests in that order. A building with more chests than roles leaves the rest empty
+	/// What a new city's chests start with, by building - each building's chests given the roles CITIES.md lists for them
+	/// by the signs in its design (see ChestSigns), or with no signs, in the order they stand in it, from the bottom up
+	/// and then along its x and z. A building with more chests than roles leaves the rest empty
 	/// </summary>
 	/// <remarks>
 	/// Only reinforced chests (24 slots) and the Farmhouse's wood chests (10 slots) take a role - the houses' private
@@ -372,38 +372,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what each of a design's chests starts with, in the order they stand - from the bottom up, then along
-		/// x and z
+		/// Finds which of the buildings with roles a design is, by its file name
 		/// </summary>
 		/// <param name="design">The design</param>
-		/// <returns>Each chest of a building with roles, by its piece - those past its roles starting empty</returns>
+		/// <returns>The building, as Buildings has it, or null when its chests have no roles</returns>
+		internal static string BuildingOf(VillageBlueprints.Design design)
+		{
+			string name = ((design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(design.File) : design.Name);
+			foreach (string building in Buildings.Keys)
+			{
+				if (name != null && CityDesigns.Is(name, building))
+				{
+					return(building);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Lists a design's chests that take a role, in the order they stand (see Compare)
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>The chests</returns>
+		internal static List<VillageBlueprints.Part> StandingChests(VillageBlueprints.Design design)
+		{
+			List<VillageBlueprints.Part> chests = design.Parts.FindAll(IsChest);
+			chests.Sort(Compare);
+			return(chests);
+		}
+
+		/// <summary>
+		/// Works out what each of a design's chests starts with - by the signs naming their jobs (see ChestSigns), or with
+		/// none, in the order they stand, from the bottom up, then along x and z
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>Each chest of a building with roles, by its piece - those with no role starting empty</returns>
 		internal static Dictionary<VillageBlueprints.Part, Chest> ChestsOf(VillageBlueprints.Design design)
 		{
 			Dictionary<VillageBlueprints.Part, Chest> chests = new Dictionary<VillageBlueprints.Part, Chest>();
-			string name = ((design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(design.File) : design.Name);
-			Entry[][] roles = null;
-			string kind = "";
-			foreach (KeyValuePair<string, Entry[][]> building in Buildings)
-			{
-				if (name != null && CityDesigns.Is(name, building.Key))
-				{
-					roles = building.Value;
-					kind = building.Key;
-					break;
-				}
-			}
-			if (roles == null)
+			string kind = BuildingOf(design);
+			if (kind == null)
 			{
 				return(chests);
 			}
-			List<VillageBlueprints.Part> parts = design.Parts.FindAll(IsChest);
-			parts.Sort(Compare);
+			Entry[][] roles = Buildings[kind];
+			List<VillageBlueprints.Part> parts = StandingChests(design);
+			int[] signed = ChestSigns.Roles(kind, parts, design.Parts, new List<string>());
+			int spare = CityChests.Roles[kind].Length;
 			for (int i = 0; i < parts.Count; i++)
 			{
-				Entry[] role = ((i < roles.Length) ? roles[i] : new Entry[0]);
-				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, i) >= 0);
-				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, i)) != null) ? CityChests.RoleName(kind, i) : null);
-				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) + (treasury ? " (treasury)" : ""), Treasury = treasury, Role = keeps };
+				int place = ((signed == null) ? i : ((signed[i] >= 0) ? signed[i] : spare++));
+				Entry[] role = ((place < roles.Length) ? roles[place] : new Entry[0]);
+				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, place) >= 0);
+				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, place)) != null) ? CityChests.RoleName(kind, place) : null);
+				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, place, role) + (treasury ? " (treasury)" : ""), Treasury = treasury, Role = keeps };
 			}
 			return(chests);
 		}
