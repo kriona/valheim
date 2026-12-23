@@ -644,7 +644,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Keep watch** - by day too
 - **Mind the Shop** - stand in the shop, idling in a spot of their own
 - **Mind the Tavern** - the Tavernkeepers' work, through the evening and the tavern gathering
-- ✅**Gather at the tavern** - the evening's gathering, always in a tavern and never at the plaza's fire (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md). A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guard go to the same tavern, and so do married couples. They sit on its free chairs, talk with those near them and hear the evening's story there. With no chair free, or no way in, they go to the other tavern, and with no way into either, they spend the evening at home
+- ✅**Gather at the tavern** - the evening's gathering, always in a tavern and never at the plaza's fire, even with a player resting there (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md). A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guard go to the same tavern, and so do married couples. They sit on its free chairs, talk with those near them and hear the evening's story there. With no chair free, or no way in, they go to the other tavern, and with no way into either, they spend the evening at home
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make

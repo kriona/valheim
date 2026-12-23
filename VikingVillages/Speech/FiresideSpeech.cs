@@ -278,7 +278,9 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = village.Zdo.m_uid;
-				bool resting = (restUntil.TryGetValue(id, out float until) && Time.time < until);
+				// While a city gathers in its taverns, a player resting at its fire has no one talk there
+				bool inTaverns = InTaverns(village);
+				bool resting = (!inTaverns && restUntil.TryGetValue(id, out float until) && Time.time < until);
 				if (!evening && !resting)
 				{
 					storyHad.Remove(id);
@@ -289,8 +291,7 @@ namespace VikingVillages
 					EndTurns(village, true);
 					continue;
 				}
-				// A player resting at a city's fire has it talk there, even while the city gathers in its taverns
-				List<VillagePaths.House> taverns = ((!resting && InTaverns(village)) ? Taverns(village) : null);
+				List<VillagePaths.House> taverns = (inTaverns ? Taverns(village) : null);
 				List<Character> gathered = ((taverns != null) ? GatheredIn(village, taverns) : Gathered(village));
 				// Danger at the fire ends a story, so those there can call it out
 				if (telling.Contains(id) && gathered.Exists(Alerted))
@@ -807,7 +808,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it is</returns>
-		private static bool InTaverns(Village village)
+		internal static bool InTaverns(Village village)
 		{
 			return(village.IsCity() && CitySchedule.GathersInTaverns(CityCelebration.Of(village), EnvMan.instance.GetDayFraction() * 24f));
 		}

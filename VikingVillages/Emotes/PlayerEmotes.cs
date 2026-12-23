@@ -279,7 +279,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sends a rest at one of a village's gathering fires to the vikings nearest, who come and sit by the fire with the
-		/// player, and has the village talk by the fire for a while though it's day (see FiresideSpeech.Rest)
+		/// player, and has the village talk by the fire for a while though it's day (see FiresideSpeech.SendRest) - but
+		/// does neither in a city gathering in its taverns, whose vikings keep to them (see FiresideSpeech.InTaverns)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="vikings">The vikings that could see it</param>
@@ -293,6 +294,10 @@ namespace VikingVillages
 				if (fire == null || village.Zdo == null)
 				{
 					continue;
+				}
+				if (FiresideSpeech.InTaverns(village))
+				{
+					return;
 				}
 				context.Point = fire.transform.position;
 				FiresideSpeech.SendRest(village);

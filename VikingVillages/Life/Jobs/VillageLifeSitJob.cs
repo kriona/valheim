@@ -67,13 +67,18 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to its spot - or sits where it got to when it can't get there but is within SitNearEnough of it - then
 			/// sits facing the way it should, saying something as it does, until the player stops sitting or resting or
-			/// leaves, after SitLeast seconds at least and SitMost at most
+			/// leaves, after SitLeast seconds at least and SitMost at most - or by a city's fire, at once when the city
+			/// starts gathering in its taverns (see FiresideSpeech.InTaverns)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done</returns>
 			public override bool Tick(float dt)
 			{
 				if (player == null || player.IsDead() || Utils.DistanceXZ(player.transform.position, life.transform.position) > SitLeave + (sat ? 0f : ComeGiveUp))
+				{
+					return(true);
+				}
+				if (emote != "sit" && FiresideSpeech.InTaverns(life.village))
 				{
 					return(true);
 				}
