@@ -510,13 +510,13 @@ namespace VikingVillages
 		/// Works out how long the night watch's shift has left at a time of day - from noon, the first shift's time
 		/// until midnight, and from midnight, the second's until dawn, with none left between dawn and noon
 		/// </summary>
-		/// <param name="fraction">How far through the day it is, from 0 at midnight to 1 at the next</param>
+		/// <param name="fraction">The time of day on the clock, from 0 at midnight to 1 at the next</param>
 		/// <param name="dayLength">How long a day is, in seconds</param>
 		/// <returns>The seconds left</returns>
 		internal static float ShiftLeft(float fraction, float dayLength)
 		{
 			float end = ((fraction < 0.5f) ? 0.25f : 1f);
-			return(Mathf.Max(0f, end - fraction) * dayLength);
+			return(Mathf.Max(0f, DayClock.Unscaled(end) - DayClock.Unscaled(fraction)) * dayLength);
 		}
 	}
 }

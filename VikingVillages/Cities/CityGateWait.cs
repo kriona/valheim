@@ -57,7 +57,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the hour a viking sets out for the gate, to reach it at ReachHour walking a distance through the
-		/// roads (see RoadDetour)
+		/// roads (see RoadDetour), by the clock's shorter hours before dawn (see DayClock.Unscaled)
 		/// </summary>
 		/// <param name="distance">How far the gate is, in a straight line, in meters</param>
 		/// <param name="speed">How fast the viking walks, in meters a second</param>
@@ -70,7 +70,7 @@ namespace VikingVillages
 				return(ReachHour);
 			}
 			float seconds = distance * RoadDetour / speed;
-			return(ReachHour - seconds / (dayLength / 24f));
+			return(DayClock.Scaled(Mathf.Max(0f, DayClock.Unscaled(ReachHour / 24f) - seconds / dayLength)) * 24f);
 		}
 
 		/// <summary>

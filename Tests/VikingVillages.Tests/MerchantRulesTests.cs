@@ -73,23 +73,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a party arriving in the morning leaves in the afternoon of the same day
+		/// Checks that a party arriving in the morning leaves the same day at 15:36 on the clock, 71% of the way through
+		/// the world's day
 		/// </summary>
 		[Fact]
 		public void LeavesTheSameAfternoon()
 		{
 			double morning = 10 * Day + 0.3 * Day;
-			Assert.Equal(10 * Day + 0.65 * Day, Merchant.LeaveAt(morning, Day), 3);
+			Assert.Equal(10 * Day + 0.71 * Day, Merchant.LeaveAt(morning, Day), 2);
 		}
 
 		/// <summary>
-		/// Checks that a party sent late in the day stays a few game hours anyway
+		/// Checks that a party sent late in the day, at 17:00, stays 3 of the clock's hours anyway, until 20:00
 		/// </summary>
 		[Fact]
 		public void StaysAWhileWhenSentLate()
 		{
-			double evening = 10 * Day + 0.7 * Day;
-			Assert.Equal(evening + 3.0 / 24.0 * Day, Merchant.LeaveAt(evening, Day), 3);
+			double evening = 10 * Day + DayClock.Unscaled(17f / 24f) * Day;
+			Assert.Equal(10 * Day + 0.9 * Day, Merchant.LeaveAt(evening, Day), 2);
 		}
 
 		/// <summary>

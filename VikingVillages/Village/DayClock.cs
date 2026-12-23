@@ -66,6 +66,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the time of day on the clock from how far through its day the world's time is, as
+		/// EnvMan.RescaleDayFraction does - the other way around from Unscaled
+		/// </summary>
+		/// <param name="world">How far through the day the world's time is, from 0 at midnight to 1</param>
+		/// <returns>The time of day on the clock, from 0 at midnight to 1</returns>
+		internal static float Scaled(float world)
+		{
+			if (world >= 0.15f && world <= 0.85f)
+			{
+				return(0.25f + (world - 0.15f) / 0.7f * 0.5f);
+			}
+			if (world < 0.15f)
+			{
+				return(world / 0.15f * 0.25f);
+			}
+			return(0.75f + (world - 0.85f) / 0.15f * 0.25f);
+		}
+
+		/// <summary>
+		/// Works out the world's time a number of the clock's hours after a moment (see SecondsUntil)
+		/// </summary>
+		/// <param name="seconds">The moment, in the world's time in seconds</param>
+		/// <param name="hours">How many of the clock's hours later</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>The world's time then, in seconds</returns>
+		internal static double Later(double seconds, float hours, long dayLength)
+		{
+			return(seconds + SecondsUntil(Scaled(Fraction(seconds, dayLength)) * 24f, hours, dayLength));
+		}
+
+		/// <summary>
 		/// Works out how many seconds pass from an hour on the clock until a number of the clock's hours later - longer
 		/// for an hour by day than one by night (see Unscaled)
 		/// </summary>

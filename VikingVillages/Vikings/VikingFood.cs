@@ -283,12 +283,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how long it is until the next dawn
 		/// </summary>
-		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		/// <param name="dayFraction">The time of day on the clock, from 0 at midnight</param>
 		/// <param name="dayLength">How long a game day is, in seconds</param>
 		/// <returns>How long, in seconds, from 0 as dawn breaks</returns>
 		internal static float SecondsToDawn(float dayFraction, float dayLength)
 		{
-			float left = DawnFraction - dayFraction;
+			float left = DayClock.Unscaled(DawnFraction) - DayClock.Unscaled(dayFraction);
 			return((left - Mathf.Floor(left)) * dayLength);
 		}
 

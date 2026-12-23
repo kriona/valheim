@@ -78,6 +78,25 @@ namespace VikingVillages.Tests
 		public void UnscalesTheClock(float clock, float expected)
 		{
 			Assert.Equal(expected, DayClock.Unscaled(clock), 4);
+			Assert.Equal(clock, DayClock.Scaled(expected), 4);
+		}
+
+		/// <summary>
+		/// Checks the world's time some of the clock's hours after a moment, by day, by night, from one into the other and
+		/// past midnight, late in a long played world
+		/// </summary>
+		/// <param name="hour">The hour on the clock at the moment</param>
+		/// <param name="hours">How many of the clock's hours later</param>
+		/// <param name="expected">How many seconds later that is</param>
+		[Theory]
+		[InlineData(9f, 1f, 105.0)]
+		[InlineData(3f, 1f, 45.0)]
+		[InlineData(17f, 3f, 195.0)]
+		[InlineData(23f, 2f, 90.0)]
+		public void FindsTheWorldsTimeHoursLater(float hour, float hours, double expected)
+		{
+			double seconds = (1000.0 + DayClock.Unscaled(hour / 24f)) * DayLength;
+			Assert.Equal(seconds + expected, DayClock.Later(seconds, hours, DayLength), 1);
 		}
 
 		/// <summary>

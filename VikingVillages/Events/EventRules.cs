@@ -85,7 +85,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="now">When they arrive, in world seconds</param>
 		/// <param name="dayLength">How long a game day is, in seconds</param>
-		/// <param name="leaveFraction">The time of day they leave, from 0 at midnight to 1</param>
+		/// <param name="leaveFraction">The time of day on the clock they leave, from 0 at midnight to 1</param>
 		/// <param name="stayAtLeastHours">How many game hours they stay at least</param>
 		/// <returns>When they leave, in world seconds</returns>
 		internal static double LeaveAt(double now, long dayLength, float leaveFraction, float stayAtLeastHours)
@@ -94,8 +94,8 @@ namespace VikingVillages
 			{
 				return(now);
 			}
-			double leave = (System.Math.Floor(now / dayLength) + leaveFraction) * dayLength;
-			return(System.Math.Max(leave, now + stayAtLeastHours / 24.0 * dayLength));
+			double leave = (System.Math.Floor(now / dayLength) + DayClock.Unscaled(leaveFraction)) * dayLength;
+			return(System.Math.Max(leave, DayClock.Later(now, stayAtLeastHours, dayLength)));
 		}
 
 		/// <summary>

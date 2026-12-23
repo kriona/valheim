@@ -190,7 +190,9 @@ namespace VikingVillages
 			{
 				return(leaveAt);
 			}
-			return(EventRules.StaggerLeave(leaveAt, GuestLeaveTimes(village), NetTime.Ticks(EventRules.ArrivalGap * EnvMan.instance.m_dayLengthSec)));
+			double leaveSeconds = leaveAt / (double)System.TimeSpan.TicksPerSecond;
+			float gap = (float)(DayClock.Later(leaveSeconds, EventRules.ArrivalGap * 24f, EnvMan.instance.m_dayLengthSec) - leaveSeconds);
+			return(EventRules.StaggerLeave(leaveAt, GuestLeaveTimes(village), NetTime.Ticks(gap)));
 		}
 
 		/// <summary>
@@ -376,12 +378,12 @@ namespace VikingVillages
 			{
 				return(now);
 			}
-			double dawn = (System.Math.Floor(now / dayLength) + DawnFraction) * dayLength;
+			double dawn = (System.Math.Floor(now / dayLength) + DayClock.Unscaled(DawnFraction)) * dayLength;
 			if (now >= dawn)
 			{
 				dawn += dayLength;
 			}
-			return(dawn + stayHours / 24.0 * dayLength);
+			return(DayClock.Later(dawn, stayHours, dayLength));
 		}
 
 		/// <summary>

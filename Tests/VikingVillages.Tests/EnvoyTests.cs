@@ -209,14 +209,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that an envoy arriving in the morning leaves in the afternoon, and one sent late stays a few game hours
+		/// Checks that an envoy arriving in the morning leaves at 15:36 on the clock, 71% of the way through the world's
+		/// day, and one sent at 17:00 stays 3 of the clock's hours, until 20:00
 		/// </summary>
 		[Fact]
 		public void LeavesInTheAfternoon()
 		{
-			Assert.Equal(10 * Day + 0.65 * Day, Envoy.LeaveAt(10 * Day + 0.3 * Day, Day), 3);
-			double evening = 10 * Day + 0.7 * Day;
-			Assert.Equal(evening + 3.0 / 24.0 * Day, Envoy.LeaveAt(evening, Day), 3);
+			Assert.Equal(10 * Day + 0.71 * Day, Envoy.LeaveAt(10 * Day + 0.3 * Day, Day), 2);
+			Assert.Equal(10 * Day + 0.9 * Day, Envoy.LeaveAt(10 * Day + DayClock.Unscaled(17f / 24f) * Day, Day), 2);
 		}
 
 		/// <summary>

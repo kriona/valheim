@@ -14,10 +14,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SetsOutToReachTheGateBy555()
 		{
-			// 1800 seconds a day makes a game hour 75 seconds - 50 m at 2 m/s, through roads 1.4 times as long, is 35
-			// seconds, or 28 game minutes
+			// 1800 seconds a day makes an hour before dawn 45 seconds - 50 m at 2 m/s, through roads 1.4 times as long, is
+			// 35 seconds, or 47 minutes on the clock
 			float leave = CityGateWait.LeaveHour(50f, 2f, 1800f);
-			Assert.Equal(CityGateWait.ReachHour - 35f / 75f, leave, 4);
+			Assert.Equal(CityGateWait.ReachHour - 35f / 45f, leave, 3);
+			Assert.Equal(35f, DayClock.SecondsUntil(leave, CityGateWait.ReachHour - leave, 1800f), 2);
 			Assert.False(CityGateWait.Due(leave - 0.01f, leave));
 			Assert.True(CityGateWait.Due(leave, leave));
 			Assert.True(CityGateWait.Due(5.99f, leave));

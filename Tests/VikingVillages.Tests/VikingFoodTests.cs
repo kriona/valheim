@@ -403,19 +403,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how long it is until the next dawn, at a quarter through the day - through the night after midnight, at
-		/// dusk and in the evening, and by day
+		/// Checks how long it is until the next dawn, at 6:00 on the clock - through the night after midnight, at dusk and
+		/// in the evening, and by day - counting the night's hours shorter than the day's
 		/// </summary>
-		/// <param name="dayFraction">How far through the day it is</param>
+		/// <param name="dayFraction">The time of day on the clock</param>
 		/// <param name="expected">How long until dawn, in seconds, in a 1200 second day</param>
 		[Theory]
-		[InlineData(0f, 300f)]
-		[InlineData(0.2f, 60f)]
+		[InlineData(0f, 180f)]
+		[InlineData(0.2f, 36f)]
 		[InlineData(0.25f, 0f)]
-		[InlineData(0.5f, 900f)]
-		[InlineData(0.71f, 648f)]
-		[InlineData(0.75f, 600f)]
-		[InlineData(0.9f, 420f)]
+		[InlineData(0.5f, 780f)]
+		[InlineData(0.71f, 427.2f)]
+		[InlineData(0.75f, 360f)]
+		[InlineData(0.9f, 252f)]
 		public void SecondsToDawnCountToTheNextDawn(float dayFraction, float expected)
 		{
 			Assert.Equal(expected, VikingFood.SecondsToDawn(dayFraction, 1200f), 2);

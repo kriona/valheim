@@ -422,14 +422,14 @@ namespace VikingVillages.Tests
 		/// Checks how long the night watch's shift has left - the first's until midnight from noon, the second's until
 		/// dawn from midnight, and none between dawn and noon
 		/// </summary>
-		/// <param name="fraction">How far through the day it is</param>
+		/// <param name="fraction">The time of day on the clock</param>
 		/// <param name="expected">The seconds left</param>
 		[Theory]
 		[InlineData(0.5f, 600f)]
-		[InlineData(0.75f, 300f)]
-		[InlineData(0.9f, 120f)]
-		[InlineData(0f, 300f)]
-		[InlineData(0.1f, 180f)]
+		[InlineData(0.75f, 180f)]
+		[InlineData(0.9f, 72f)]
+		[InlineData(0f, 180f)]
+		[InlineData(0.1f, 108f)]
 		[InlineData(0.25f, 0f)]
 		[InlineData(0.3f, 0f)]
 		[InlineData(0.49f, 0f)]
@@ -453,7 +453,7 @@ namespace VikingVillages.Tests
 				{
 					continue;
 				}
-				float end = fraction + left / Day;
+				float end = DayClock.Scaled(DayClock.Unscaled(fraction) + left / Day);
 				Assert.Equal(((VillageWatch.Shift(fraction) == 0) ? 1f : 0.25f), end, 3);
 			}
 		}

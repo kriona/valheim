@@ -47,21 +47,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a traveler leaves the next morning after it arrives - the dawn after, and the hours it stays
+		/// Checks that a traveler leaves the next morning after it arrives - at the hours it stays past 6:00 on the clock,
+		/// which is 15% of the way through the world's day
 		/// </summary>
-		/// <param name="arrived">When it arrived, as a share of the day it arrived on</param>
-		/// <param name="hours">How many game hours it stays after dawn</param>
-		/// <param name="expected">When it leaves, in days from the start of the day it arrived on</param>
+		/// <param name="arrived">When it arrived, as a share of the world's day it arrived on</param>
+		/// <param name="days">How many days after the start of that day it leaves</param>
+		/// <param name="hour">The hour on the clock it leaves at</param>
 		[Theory]
-		[InlineData(0.55, 1f, 1.25 + 1.0 / 24.0)]
-		[InlineData(0.55, 2f, 1.25 + 2.0 / 24.0)]
-		[InlineData(0.9, 1.5f, 1.25 + 1.5 / 24.0)]
-		[InlineData(0.25, 1f, 1.25 + 1.0 / 24.0)]
-		[InlineData(0.1, 1f, 0.25 + 1.0 / 24.0)]
-		public void LeaveAtIsTheNextMorning(double arrived, float hours, double expected)
+		[InlineData(0.55, 1, 7f)]
+		[InlineData(0.55, 1, 8f)]
+		[InlineData(0.9, 1, 7.5f)]
+		[InlineData(0.16, 1, 7f)]
+		[InlineData(0.14, 0, 7f)]
+		public void LeaveAtIsTheNextMorning(double arrived, int days, float hour)
 		{
 			double start = 40.0 * Day;
-			Assert.Equal(start + expected * Day, Traveler.LeaveAt(start + arrived * Day, Day, hours), 3);
+			Assert.Equal(start + (days + DayClock.Unscaled(hour / 24f)) * Day, Traveler.LeaveAt(start + arrived * Day, Day, hour - 6f), 2);
 		}
 
 		/// <summary>
