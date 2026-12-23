@@ -238,7 +238,7 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 - Every viking eating their whole diet would use about 230 a day (95 lox meat pies at 2 each and 40 eaten), more than the 200 or so a trip every other day brings
 - A city's Foragers pick nothing wild on its ground (`CityChores.PicksWild`)
 - At home they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`, `Life\Jobs\VillageLifeForageJob.cs`). With no hive ripe, the PC Forager takes up another profession for the day and still goes on the forage quests, unless they took up Hunter or Farmer while food is very low. The NPC Foragers have free time
-- NPC Vikings go first on every forage quest (`NPCQuests.Pick`)
+- The PC Forager goes first for cloudberries, and the NPC Foragers for raspberries and dandelions. PC vikings who took up Forager for the day come next, then whoever is left (`CityQuests.ForageOrder`)
 
 ## Buying Food
 

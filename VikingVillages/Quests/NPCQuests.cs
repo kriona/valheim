@@ -49,7 +49,8 @@ namespace VikingVillages
 		/// - On any trip to a trader one PC viking - in place of the last of those who lack pockets when none of them is
 		///   one and there's no room left - with NPC vikings in every other place while there are any, and never without a
 		///   PC viking
-		/// - NPC vikings first on a forage or bee quest, and the order as it is on any other
+		/// - NPC vikings first on a forage or bee quest, unless a city has its Foragers in order already, and the order as
+		///   it is on any other
 		/// </summary>
 		/// <typeparam name="T">The vikings</typeparam>
 		/// <param name="kind">The quest</param>
@@ -57,9 +58,10 @@ namespace VikingVillages
 		/// <param name="npc">Whether a viking is an NPC viking</param>
 		/// <param name="lacks">Whether a viking lacks what the quest buys</param>
 		/// <param name="size">How many go</param>
+		/// <param name="ordered">Whether a forage's vikings go in the order they're in (see CityQuests.ForageOrder)</param>
 		/// <returns>Those who go, the first of them the one who carries the purse on a trip to a trader, or none for a
 		/// trip to a trader when no PC viking is fit to go</returns>
-		internal static List<T> Pick<T>(QuestKind kind, List<T> fit, System.Predicate<T> npc, System.Predicate<T> lacks, int size) where T : class
+		internal static List<T> Pick<T>(QuestKind kind, List<T> fit, System.Predicate<T> npc, System.Predicate<T> lacks, int size, bool ordered = false) where T : class
 		{
 			List<T> left = new List<T>(fit);
 			List<T> going = new List<T>();
@@ -101,7 +103,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			bool npcFirst = (TradesWith(kind) || kind == QuestKind.Forage || kind == QuestKind.FindBees);
+			bool npcFirst = (TradesWith(kind) || (kind == QuestKind.Forage && !ordered) || kind == QuestKind.FindBees);
 			if (npcFirst)
 			{
 				foreach (T viking in left.FindAll(npc))

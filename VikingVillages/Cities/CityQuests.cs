@@ -185,6 +185,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Orders those fit to go on a city's forage by who it's for first - cloudberries, out in the Plains, for the PC
+		/// Forager, then PC Vikings who took up Forager for the day, then NPC Vikings, and any other plant for NPC Vikings,
+		/// then PC Vikings who took up Forager, then the PC Forager, who is left free for the cloudberries. It leaves no
+		/// one out, so whoever is fit to go fills in for those who aren't
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="fit">Those fit to go, each group kept in the order it's in</param>
+		/// <param name="item">The prefab name of what the forage is for</param>
+		/// <param name="professionOf">Gets a Viking's own profession</param>
+		/// <param name="npc">Whether a Viking is an NPC Viking</param>
+		/// <returns>Them in the order they go</returns>
+		internal static List<T> ForageOrder<T>(List<T> fit, string item, System.Func<T, CityProfessions.Profession> professionOf, System.Predicate<T> npc)
+		{
+			List<T> foragers = fit.FindAll((T viking) => !npc(viking) && professionOf(viking) == CityProfessions.Profession.Forager);
+			List<T> helpers = fit.FindAll((T viking) => !npc(viking) && professionOf(viking) != CityProfessions.Profession.Forager);
+			List<T> townsfolk = fit.FindAll(npc);
+			bool cloudberries = (item == CityFood.Cloudberry);
+			List<T> order = new List<T>(cloudberries ? foragers : townsfolk);
+			order.AddRange(helpers);
+			order.AddRange(cloudberries ? townsfolk : foragers);
+			return(order);
+		}
+
+		/// <summary>
 		/// Counts how many of a city's Vikings have a profession that goes on a quest, so it needs no more of them than
 		/// that (see QuestRules.GroupSize) - its one Woodcutter chopping trees alone
 		/// </summary>

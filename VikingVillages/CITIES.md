@@ -404,8 +404,8 @@ PC. Sleeps in the barracks.
 
 2 NPC Foragers, who can be married and sleep in a tavern or their spouse's house, and 1 PC Forager, who sleeps in the barracks.
 
-- The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
-- When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
+- ✅The PC Forager goes to the Plains for cloudberries first, and the NPC Foragers to the Meadows for dandelions and raspberries (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
+- ✅Each fills in on the other's trips when they're short of someone. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
 - They take the honey from the beehives first, as soon as a hive holds 3 honey, one short of full, while the Brewery's honey chest has room for it - the PC Forager takes up another profession for the day only while no hive holds 3 (see [Forage](JOBS.md#forage) in JOBS.md)
 - ✅They pick nothing wild at home, in the city or on its farms - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))

@@ -246,6 +246,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Lists who goes on a city's forage of two, by name, those whose names start with "NPC" being the NPC Vikings
+		/// </summary>
+		/// <param name="item">What it's for</param>
+		/// <param name="fit">Those fit to go, in the order they'd go</param>
+		/// <returns>The names of those who go, in order</returns>
+		private static List<string> Foraging(string item, params Candidate[] fit)
+		{
+			System.Predicate<Candidate> npc = (Candidate c) => c.Name.StartsWith("NPC");
+			List<Candidate> order = CityQuests.ForageOrder(new List<Candidate>(fit), item, (Candidate c) => c.Profession, npc);
+			Assert.Equal(fit.Length, order.Count);
+			return(NPCQuests.Pick(QuestKind.Forage, order, npc, (Candidate c) => false, System.Math.Min(2, fit.Length), true).ConvertAll((Candidate c) => c.Name));
+		}
+
+		/// <summary>
+		/// Checks that the PC Forager goes for a city's cloudberries first and the NPC Foragers for its other plants, with
+		/// a PC Viking who took up Forager for the day ahead of whoever the plant isn't for, and that anyone fit to go
+		/// fills in for those who aren't
+		/// </summary>
+		[Fact]
+		public void ForagersGoForTheirOwnPlantsFirst()
+		{
+			Candidate npc1 = Fit("NPC1", CityProfessions.Profession.Forager);
+			Candidate npc2 = Fit("NPC2", CityProfessions.Profession.Forager);
+			Candidate alice = Fit("Alice", CityProfessions.Profession.Forager);
+			Candidate jane = Fit("Jane", CityProfessions.Profession.Adventurer);
+			Assert.Equal(new List<string> { "Alice", "NPC1" }, Foraging("Cloudberry", npc1, npc2, alice));
+			Assert.Equal(new List<string> { "Alice", "Jane" }, Foraging("Cloudberry", npc1, jane, npc2, alice));
+			Assert.Equal(new List<string> { "NPC1", "NPC2" }, Foraging("Cloudberry", npc1, npc2));
+			foreach (string plant in new[] { "Raspberry", "Dandelion" })
+			{
+				Assert.Equal(new List<string> { "NPC1", "NPC2" }, Foraging(plant, alice, jane, npc1, npc2));
+				Assert.Equal(new List<string> { "NPC1", "Jane" }, Foraging(plant, alice, jane, npc1));
+				Assert.Equal(new List<string> { "NPC1", "Alice" }, Foraging(plant, alice, npc1));
+				Assert.Equal(new List<string> { "Alice" }, Foraging(plant, alice));
+			}
+		}
+
+		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

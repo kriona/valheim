@@ -2069,9 +2069,15 @@ namespace VikingVillages
 			record.Kind = kind;
 			record.Item = (item ?? "");
 			record.Amount = amount;
+			// A city's PC Forager goes for cloudberries first and its NPC Foragers for the other plants
+			bool cityForage = (village.IsCity() && kind == QuestKind.Forage);
+			if (cityForage)
+			{
+				fit = CityQuests.ForageOrder(fit, record.Item, (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()), (Humanoid viking) => VikingCore.IsNPCViking(viking));
+			}
 			// NPC vikings forage and find bees first, and a trip to a trader takes one PC viking with NPC vikings - waiting
 			// for a PC viking fit to go
-			List<Humanoid> going = NPCQuests.Pick(kind, fit, (Humanoid viking) => VikingCore.IsNPCViking(viking), (Humanoid viking) => Lacks(kind, viking), size);
+			List<Humanoid> going = NPCQuests.Pick(kind, fit, (Humanoid viking) => VikingCore.IsNPCViking(viking), (Humanoid viking) => Lacks(kind, viking), size, cityForage);
 			if (going.Count == 0)
 			{
 				why = "none of the " + fit.Count + " vikings fit to go can go on it - a trip to a trader waits for a PC viking";
