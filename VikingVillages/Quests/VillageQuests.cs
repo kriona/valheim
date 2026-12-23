@@ -1698,7 +1698,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking lacks what a quest to Haldor buys - a Dverger circlet of its own, which only PC vikings
 		/// and a city's Jarl ever have (see CityGear.WantsCirclet), a strength belt of its own, or the wider or deeper
-		/// pockets it could be sewn (see VikingUpgrades.CanTakePockets)
+		/// pockets it could be sewn (see VikingUpgrades.CanTakePockets), in a city only for those of the professions that
+		/// go to Haldor for their own (see CityQuests.Goes)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="humanoid">The viking</param>
@@ -1708,17 +1709,43 @@ namespace VikingVillages
 			switch (kind)
 			{
 				case QuestKind.BuyCirclet:
-					ZDO zdo = ((humanoid.m_nview != null) ? humanoid.m_nview.GetZDO() : null);
-					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), CityProfessions.OwnOf(zdo)) && !HasOwn(humanoid, ResourceBook.Circlet));
+					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), OwnProfession(humanoid)) && !HasOwn(humanoid, ResourceBook.Circlet));
 				case QuestKind.BuyBelt:
 					return(!HasOwn(humanoid, ResourceBook.Bought(kind)));
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
+					CityProfessions.Profession profession = OwnProfession(humanoid);
+					if (profession != CityProfessions.Profession.None && !CityQuests.Goes(kind, profession))
+					{
+						return(false);
+					}
 					VikingCore core = humanoid.GetComponent<VikingCore>();
 					return(core != null && VikingUpgrades.CanTakePockets(kind, core.InventoryRows()));
 				default:
 					return(false);
 			}
+		}
+
+		/// <summary>
+		/// Reads a viking's own city profession, which its gear goes by (see CityProfessions.OwnOf)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The profession, or None for a viking that isn't a city's</returns>
+		private static CityProfessions.Profession OwnProfession(Character viking)
+		{
+			return(CityProfessions.OwnOf((viking.m_nview != null) ? viking.m_nview.GetZDO() : null));
+		}
+
+		/// <summary>
+		/// Works out a viking's place in the order its village's vikings get what a quest to Haldor buys (see
+		/// CityGearOrder.For)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="viking">The viking</param>
+		/// <returns>Its place, lowest first</returns>
+		internal static int PlaceFor(QuestKind kind, Character viking)
+		{
+			return(CityGearOrder.For(kind, VikingCore.IsNPCViking(viking), OwnProfession(viking)));
 		}
 
 		/// <summary>
@@ -1780,9 +1807,9 @@ namespace VikingVillages
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
 		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
 		/// can spare (see QuestRules.GroupSize), and on a trip for pockets, every viking it buys them for (see
-		/// QuestRules.PocketsGroup). A city's Merchant takes their spouse along ahead of the other Adventurers (see
-		/// CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by NPCQuests.Pick. A quest that takes a tool
-		/// needs at least one
+		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder). A city's Merchant takes their spouse
+		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
+		/// NPCQuests.Pick. A quest that takes a tool needs at least one
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="kind">The quest</param>
@@ -1938,6 +1965,11 @@ namespace VikingVillages
 					fit.Remove(CityQuests.KeptForBarley(merchant, fit, professionOf, married));
 				}
 				CityQuests.SpouseFirst(fit, professionOf, married);
+				// Pockets go by the city's order, those with the same place in it staying in the order above
+				if (ResourceBook.BuysPockets(kind))
+				{
+					fit = CityGearOrder.Sorted(fit, (Humanoid viking) => PlaceFor(kind, viking));
+				}
 			}
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
 			if (source.Tool != ToolKind.None && carried + chestTools.Count == 0)

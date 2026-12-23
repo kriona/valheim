@@ -19,11 +19,13 @@ namespace Kriona.Vikings
 	internal struct TrinketHolder
 	{
 		/// <summary>
-		/// Whether it's an NPC viking, whether it has the trinket, and whether it can hand it on or take it
+		/// Whether it's an NPC viking, whether it has the trinket, whether it can hand it on or take it, and its place in
+		/// the order they're handed out in, lowest first (see CityGearOrder)
 		/// </summary>
 		public bool NPC;
 		public bool Has;
 		public bool Movable;
+		public int Place;
 	}
 
 	/// <summary>
@@ -62,8 +64,9 @@ namespace Kriona.Vikings
 		/// Shares out a village's strength belts as a PC or NPC viking is rolled up, so its PC vikings have them before its
 		/// NPC vikings - a PC viking rolled without one takes an NPC viking's, and an NPC viking rolled with one hands it
 		/// to a PC viking without. Pockets, which are sewn in, only change hands between the vikings a village starts
-		/// with, as they're rolled up together, while the rows they'd take are empty. Dverger circlets aren't shared, since
-		/// no NPC viking but a city's Jarl has one (see CityGear.WantsCirclet)
+		/// with, as they're rolled up together, while the rows they'd take are empty. A city's Merchant and Smith keep what
+		/// their profession comes with. Dverger circlets aren't shared, since no NPC viking but a city's Jarl has one (see
+		/// CityGear.WantsCirclet)
 		/// </summary>
 		/// <remarks>
 		/// Only the village's vikings this client has loaded and owns take part, which as a village is first populated is
@@ -105,21 +108,27 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Describes the viking as a holder of a trinket - whether it's an NPC viking, whether it has the trinket, and
-		/// whether it can hand it over or take one: pockets only while the rows they add are empty
+		/// whether it can hand it over or take one: pockets only while the rows they add are empty, and nothing its city
+		/// profession comes with (see CityGear)
 		/// </summary>
 		/// <param name="trinket">The trinket</param>
 		/// <returns>The holder</returns>
 		private TrinketHolder Holder(Trinket trinket)
 		{
-			TrinketHolder holder = new TrinketHolder { NPC = IsNPCViking(humanoid), Movable = true };
+			bool npc = IsNPCViking(humanoid);
+			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
+			TrinketHolder holder = new TrinketHolder { NPC = npc };
 			if (trinket == Trinket.Belt)
 			{
 				holder.Has = (OwnBelt() != null);
+				holder.Movable = (!holder.Has || !CityGear.BeltFor(profession, false));
+				holder.Place = CityGearOrder.ForBelt(npc, profession);
 			}
 			else
 			{
 				holder.Has = (GetData() != null && data.Height > VikingUpgrades.PlainRows);
-				holder.Movable = (!holder.Has || PocketsEmpty());
+				holder.Movable = (!holder.Has || (PocketsEmpty() && CityGear.RowsFor(profession, VikingUpgrades.PlainRows) == VikingUpgrades.PlainRows));
+				holder.Place = CityGearOrder.ForPockets(npc, profession);
 			}
 			return(holder);
 		}
@@ -253,8 +262,8 @@ namespace Kriona.Vikings
 	{
 		/// <summary>
 		/// Finds the viking a viking just rolled up shares a trinket with - for a PC viking without it, an NPC viking with
-		/// it, who hands it over, and for an NPC viking with it, a PC viking without it, who takes it. Each has to be
-		/// able to hand it over or take it
+		/// it, who hands it over, and for an NPC viking with it, the PC viking without it who comes first in the order (see
+		/// CityGearOrder), who takes it. Each has to be able to hand it over or take it
 		/// </summary>
 		/// <param name="self">The viking just rolled up</param>
 		/// <param name="others">The rest of its village</param>
@@ -271,6 +280,7 @@ namespace Kriona.Vikings
 			{
 				return(-1);
 			}
+			int partner = -1;
 			for (int i = 0; i < others.Count; i++)
 			{
 				TrinketHolder other = others[i];
@@ -278,12 +288,16 @@ namespace Kriona.Vikings
 				{
 					continue;
 				}
-				if ((takes && other.NPC && other.Has) || (gives && !other.NPC && !other.Has))
+				if (takes && other.NPC && other.Has)
 				{
 					return(i);
 				}
+				if (gives && !other.NPC && !other.Has && (partner < 0 || other.Place < others[partner].Place))
+				{
+					partner = i;
+				}
 			}
-			return(-1);
+			return(partner);
 		}
 	}
 }

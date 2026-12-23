@@ -41,6 +41,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an NPC viking rolled with the trinket hands it to the PC viking first in the order, the first listed
+		/// between two with the same place
+		/// </summary>
+		[Fact]
+		public void NPCHandsToTheFirstInOrder()
+		{
+			TrinketHolder watch = new TrinketHolder { Movable = true, Place = 2 };
+			TrinketHolder adventurer = new TrinketHolder { Movable = true, Place = 1 };
+			Assert.Equal(1, TrinketShare.Partner(Holder(true, true), new List<TrinketHolder> { watch, adventurer, adventurer }));
+		}
+
+		/// <summary>
 		/// Checks that a PC viking with the trinket, an NPC viking without it and a village with no one to share with
 		/// share nothing
 		/// </summary>

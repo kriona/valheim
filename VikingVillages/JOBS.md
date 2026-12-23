@@ -71,7 +71,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Fetch flour](#grind-and-spin) | In a city, after cooking and before a meal, while the chests hold too little flour for a bread dough | Fill the windmills and take out the flour they've ground | Only a city's Baker |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
-| [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a strength belt no PC Viking wants, and a circlet for a city's Jarl |
+| [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a strength belt no PC Viking wants, or any in a city, and a circlet for a city's Jarl |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
 | [Take the honey](#forage) | Day 12, after getting food | Take the honey once a beehive holds 3, that hive first - in a city, only its Foragers | First |
@@ -693,7 +693,7 @@ While a wandering trader is trading in the village (see [EVENTS.md](EVENTS.md#wa
 1. **Selling treasure** - all the amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems in the chests
 2. **Selling what there's too much of** - whatever the trader buys past what the village keeps: 2 full stacks of anything, and of trophies only 2 deer trophies, for summoning Eikthyr. Only in whole sets, and as much as they can carry without being slowed
 3. **Selling the dump pile** - what lies on the village's pile, within 60 meters past its edge, that the trader buys, a whole set at least of each, as much as they can carry
-4. **Buying what the village needs** - with the coins in the chests, as many sets as the coins pay for, the trader has and they can carry, in this order: what the next step toward the village's goal is after (see [Work Toward the Goal](#work-toward-the-goal)), what the preferred trinket of each PC Viking without one takes, past what the village has - its recipe's items, and for one the village smelts or crafts, like refined eitr, what that takes, so they buy the sap and soft tissue when the trader has no refined eitr - a set of arrows while the chests hold fewer than 100 and a Viking has a bow, 2 sets of the cheapest food while the village is short of food, then a Dverger circlet and a strength belt for each Viking who lacks one, which they hand out once they're back, PC Vikings first, the way a trip to Haldor's does
+4. **Buying what the village needs** - with the coins in the chests, as many sets as the coins pay for, the trader has and they can carry, in this order: what the next step toward the village's goal is after (see [Work Toward the Goal](#work-toward-the-goal)), what the preferred trinket of each PC Viking without one takes, past what the village has - its recipe's items, and for one the village smelts or crafts, like refined eitr, what that takes, so they buy the sap and soft tissue when the trader has no refined eitr - a set of arrows while the chests hold fewer than 100 and a Viking has a bow, 2 sets of the cheapest food while the village is short of food, then a Dverger circlet and a strength belt for each Viking who lacks one, which they hand out once they're back, the way a trip to Haldor's does
 
 They never sell gear or anything else that doesn't stack, a circlet or belt, or upgraded items. What they bought, the coins left and anything the trader wouldn't take they put away like loot. While a trader has a circlet or belt in stock, the village buys it from them rather than going to Haldor for it (see [QUESTS.md](QUESTS.md)). They only trade with a trader whose game runs the village too.
 
@@ -767,7 +767,7 @@ A chest holding gear better than their own - never broken - they put on, carryin
 - Armor with more armor, or for an empty slot - and in freezing weather, a piece that resists frost when nothing they wear does. A city's Vikings get their capes another way (see [Swap Capes](#swap-capes))
 - A shield that blocks more - or any shield when they have none - unless their best melee weapon takes both hands
 - A weapon that does more damage than their best of its kind, melee or ranged
-- A utility item with a worn effect, for an empty utility slot
+- A utility item with a worn effect, for an empty utility slot. In a city, a Viking who takes a strength belt from a chest or finds one as loot hands it to the first in the city's order who is home and lacks one (see [Traders](QUESTS.md#traders) in QUESTS.md), and keeps it only when no one is ahead of them
 - A Dverger circlet, when a PC Viking or a city's Jarl has none
 - The trinket they prefer, by their gear and skills as they are now, when they don't wear it already (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)) - their old one going in a chest for whoever prefers it
 

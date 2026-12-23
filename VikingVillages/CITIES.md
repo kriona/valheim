@@ -302,8 +302,8 @@ Unless the profession says otherwise:
 - ✅Woodcutters keep a black metal axe of their own on them, which they start with. One without an axe keeps the next one they take from a chest for a chop trees quest
 - Other NPC Vikings want neither a circlet nor wider pockets
 - Farmers always wear harvester clothes, and no other Viking does
-- Who gets a strength belt first: the NPC professions that start with one, then Adventurers, then the other PC Vikings, then the other NPC Vikings
-- Who gets wider pockets first: Adventurers, then the other PC Vikings, then NPC Vikings
+- ✅Who gets a strength belt first: the NPC professions that start with one, then Adventurers, then the other PC Vikings, then the other NPC Vikings (see [Traders](QUESTS.md#traders) in QUESTS.md)
+- ✅Who gets wider pockets first: Adventurers, then the other PC Vikings, then NPC Vikings (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
 - New Vikings - the city's first and every replacement - arrive with their profession's gear. Buying quests only replace what's lost, or get what a profession wants but doesn't start with (the Foragers' belts and pockets, the Jarl's pockets)
 - A Viking who comes in to replace one who died picks their profession before their starting gear is decided
 
@@ -754,7 +754,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Sell treasure, buy circlets and belts - go with the Merchant
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
 - ✅Trade for food - goes with the Merchant
-- ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets)
+- ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets), and of the PC Vikings, everyone but the Watch and the Farm Guards, who never go on quests
 - ✅Quests for coins stop once 1 coin chest is full, about 32,000 coins, and Sell quests once both are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
 
 ### Keeping Warm

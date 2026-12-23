@@ -1125,9 +1125,11 @@ namespace VikingVillages
 				// bought for one without is theirs to put on (see VillageLife.UpdatePutOn), or to carry in the Mistlands,
 				// where its wisp light takes the belt's slot
 				// An NPC viking who carried the purse hands what it bought out - circlets to the PC vikings and a city's
-				// Jarl, belts to the PC vikings first (see HandOutBought)
+				// Jarl, belts to the PC vikings first (see HandOutBought) - and whoever carried it hands a city's belts out
+				// in the city's order (see CityGearOrder)
 				int count = found.Value;
-				bool own = ((found.Key == ResourceBook.Circlet || found.Key == ResourceBook.Belt) && !Peaceful());
+				bool cityBelt = (found.Key == ResourceBook.Belt && village != null && village.IsCity());
+				bool own = ((found.Key == ResourceBook.Circlet || found.Key == ResourceBook.Belt) && !cityBelt && !Peaceful());
 				if (own && OwnTool(found.Key) == null && inventory.AddItem(found.Key, 1, 1, 0, 0L, "", false) != null)
 				{
 					count--;
@@ -1159,10 +1161,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the village's vikings this client runs who lack something bought from Haldor (see VillageQuests.Lacks),
+		/// the viking itself among them when it lacks it too - PC vikings first, and for a city's strength belts in the
+		/// city's order (see CityGearOrder)
+		/// </summary>
+		/// <param name="kind">The quest that buys it</param>
+		/// <returns>The vikings, the first to get one first</returns>
+		private List<Character> NeedingBought(QuestKind kind)
+		{
+			List<Character> needing = village.Vikings().FindAll((Character other) => other is Humanoid fellow && other.m_nview != null && other.m_nview.IsOwner() && VillageQuests.Lacks(kind, fellow));
+			if (!needing.Contains(humanoid) && VillageQuests.Lacks(kind, humanoid))
+			{
+				needing.Add(humanoid);
+			}
+			return(CityGearOrder.Sorted(needing, (Character other) => VillageQuests.PlaceFor(kind, other)));
+		}
+
+		/// <summary>
+		/// Hands a strength belt the viking found or took from a chest to the first of its city's vikings at home who
+		/// lacks one and comes ahead of it in the city's order (see CityGearOrder.Ahead), passing over one with no room
+		/// </summary>
+		/// <param name="item">What it carries, still in its inventory</param>
+		/// <returns>True when it handed it over, and false when it isn't a belt, it's not in a city, or no one is ahead
+		/// of it</returns>
+		private bool HandBeltOn(ItemDrop.ItemData item)
+		{
+			if (village == null || !village.IsCity() || !IsBelt(item))
+			{
+				return(false);
+			}
+			foreach (Character taker in CityGearOrder.Ahead(NeedingBought(QuestKind.BuyBelt), humanoid, (Character other) => VillageQuests.PlaceFor(QuestKind.BuyBelt, other)))
+			{
+				if (taker.TryGetComponent(out VikingCore core) && core.Receive(VikingUpgrades.BeltPrefab))
+				{
+					humanoid.GetInventory().RemoveItem(item);
+					TestLog.Count("Vikings", "belt handed on in the city's order");
+					Plugin.Log.LogInfo("City: " + LogName() + " handed a strength belt to " + TestLog.Name(taker) + ", first in line for one");
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a strength belt
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsBelt(ItemDrop.ItemData item)
+		{
+			return(item.m_dropPrefab != null && item.m_dropPrefab.name == VikingUpgrades.BeltPrefab);
+		}
+
+		/// <summary>
 		/// Hands out the Dverger circlets and strength belts the viking bought from Haldor and brought home - one each to
-		/// the village's vikings this client runs who lack them, PC vikings first (see VillageQuests.Lacks), the viking
-		/// itself among them when it lacks one too. A circlet goes only to a PC viking or a city's Jarl. What's left over
-		/// it puts away in a chest, where a viking who lacks it takes it up
+		/// the village's vikings this client runs who lack them, in order (see NeedingBought), the viking itself among
+		/// them when it lacks one too. A circlet goes only to a PC viking or a city's Jarl. What's left over it puts away
+		/// in a chest, where a viking who lacks it takes it up
 		/// </summary>
 		private void HandOutBought()
 		{
@@ -1174,12 +1229,7 @@ namespace VikingVillages
 			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt })
 			{
 				string prefab = ResourceBook.Bought(kind);
-				List<Character> needing = village.Vikings().FindAll((Character other) => other is Humanoid fellow && other.m_nview != null && other.m_nview.IsOwner() && VillageQuests.Lacks(kind, fellow));
-				if (!needing.Contains(humanoid) && VillageQuests.Lacks(kind, humanoid))
-				{
-					needing.Add(humanoid);
-				}
-				needing.Sort((Character a, Character b) => VikingCore.IsNPCViking(a).CompareTo(VikingCore.IsNPCViking(b)));
+				List<Character> needing = NeedingBought(kind);
 				foreach (ItemDrop.ItemData item in inventory.GetAllItems().FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == prefab))
 				{
 					while (item.m_stack > 0 && needing.Count > 0)

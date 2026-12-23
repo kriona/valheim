@@ -40,6 +40,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the PC Vikings whose professions go on quests buy their own pockets, and those kept at home don't
+		/// </summary>
+		[Fact]
+		public void QuestersBuyTheirOwnPockets()
+		{
+			foreach (QuestKind kind in new[] { QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
+			{
+				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Adventurer));
+				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Hunter));
+				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Woodcutter));
+				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Watch));
+				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.FarmGuard));
+				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Baker));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the Merchant and an Adventurer buy barley, taking no Hunter or Forager from the lox meat hunts and
 		/// forages, and that it goes while food is low
 		/// </summary>

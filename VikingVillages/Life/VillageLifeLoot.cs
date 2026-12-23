@@ -681,7 +681,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking take up gear among the loot it carries that's better than its own - armor, a shield, the
 		/// trinket it prefers or a weapon - so it wears or wields it rather than putting it in a chest, putting it on in the piece's equip time
-		/// the way a player does (see FoundGearDone)
+		/// the way a player does (see FoundGearDone). In a city, a strength belt goes to whoever is first in line for one
+		/// instead (see HandBeltOn)
 		/// </summary>
 		private void TakeUpGear()
 		{
@@ -693,6 +694,11 @@ namespace VikingVillages
 			bool changed = false;
 			foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryLoot) && IsGear(carried) && !body.GearQueued(carried)))
 			{
+				if (HandBeltOn(item))
+				{
+					changed = true;
+					continue;
+				}
 				// It's its own while it's weighed up, since a viking never wields what it carries for a chest
 				item.m_customData.Remove(VikingItems.CarryKey);
 				if (!viking.WouldTakeUp(item))
@@ -751,14 +757,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds gear in a chest the viking would take up over its own - for an NPC viking, only what none of the
 		/// village's PC vikings would take up, so a spare dverger circlet or strength belt goes to a PC viking first, and
-		/// for a city viking, no cape (see CityGear.FromWeaver)
+		/// for a city viking, no cape (see CityGear.FromWeaver). Any city viking without a strength belt goes for one in a
+		/// chest, since it hands it to whoever is first in line (see HandBeltOn)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The gear, or null when there's none</returns>
 		private ItemDrop.ItemData UpgradeIn(Container chest)
 		{
 			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsGear(item) && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && viking.WouldTakeUp(item) && !(Peaceful() && PCWants(item))));
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsGear(item) && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && viking.WouldTakeUp(item) && !(Peaceful() && !(village.IsCity() && IsBelt(item)) && PCWants(item))));
 		}
 
 		/// <summary>
