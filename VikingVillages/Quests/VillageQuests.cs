@@ -511,9 +511,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
-		/// back, noting it gone once its vikings have all left, or giving up on it when it's long overdue (see
-		/// QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to leave on it has to stay home (see
-		/// GuardMayGo), or the city can't buy the gear it's for now (see GearWaits)
+		/// back by the way it leaves (see QuestHold.HoldingBack), noting it gone once its vikings have all left, or giving
+		/// up on it when it's long overdue (see QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to
+		/// leave on it has to stay home (see GuardMayGo), or the city can't buy the gear it's for now (see GearWaits)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -531,14 +531,18 @@ namespace VikingVillages
 						{
 							GiveUpForGuard(village, record);
 						}
-						else if (enemies.Count == 0)
-						{
-							SetOut(village, record);
-						}
 						else
 						{
-							QuestHold.Held(village);
-							NoteHeldWaiting(village, record, enemies[0]);
+							List<Character> holding = QuestHold.HoldingBack(village, enemies, LeavesCityByPortal(village, record.Kind, record.Item));
+							if (holding.Count == 0)
+							{
+								SetOut(village, record);
+							}
+							else
+							{
+								QuestHold.Held(village);
+								NoteHeldWaiting(village, record, holding[0]);
+							}
 						}
 					}
 					break;
@@ -704,7 +708,7 @@ namespace VikingVillages
 		/// by night, like a hunt, with daylight enough for the least work it's worth going for (see QuestRules.LeastWork),
 		/// unless its road is too long for that on any day, when it's gone overnight (see QuestRules.BoundByNight). One of
 		/// the Watch or a Farm Guard goes by day even through a portal, as the Adventurer taking over from them sleeps
-		/// until then
+		/// until then. One through a portal waits for a raid to be over (see WaitsForRaid)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -712,8 +716,12 @@ namespace VikingVillages
 		private static bool CanSetOutNow(Village village, QuestRecord record)
 		{
 			float dayFraction = EnvMan.instance.GetDayFraction();
-			bool byPortal = (record.Guard.Length == 0 && LeavesCityByPortal(village, record));
+			bool byPortal = (record.Guard.Length == 0 && LeavesCityByPortal(village, record.Kind, record.Item));
 			if (byPortal ? !CityQuests.SetsOutByPortal(dayFraction, ActivitiesOf(village, record)) : (EnvMan.IsNight() || !QuestRules.CanSetOut(dayFraction)))
+			{
+				return(false);
+			}
+			if (WaitsForRaid(village, record))
 			{
 				return(false);
 			}
@@ -738,19 +746,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's quest through a portal inside its walls waits for a raid on the city to be over. One
+		/// going by the road waits for the gates, shut for the raid (see WaitsForGates), and one with one of the Watch or
+		/// a Farm Guard is given up on instead (see GuardMayGo)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <returns>True when it waits</returns>
+		private static bool WaitsForRaid(Village village, QuestRecord record)
+		{
+			return(record.Guard.Length == 0 && VillageRaids.On(village) && LeavesCityByPortal(village, record.Kind, record.Item));
+		}
+
+		/// <summary>
 		/// Checks whether a city's quest leaves through a portal inside its walls, so it needs no open gates - by the road
 		/// the server last worked out for it (see PortalKey)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="record">The quest</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
 		/// <returns>True when it does, false for a village that isn't a city</returns>
-		internal static bool LeavesCityByPortal(Village village, QuestRecord record)
+		internal static bool LeavesCityByPortal(Village village, QuestKind kind, string item)
 		{
 			if (village == null || village.Zdo == null || !village.IsCity())
 			{
 				return(false);
 			}
-			Vector3 portal = village.Zdo.GetVec3(PortalKey(record.Kind, record.Item), Vector3.zero);
+			Vector3 portal = village.Zdo.GetVec3(PortalKey(kind, item), Vector3.zero);
 			return(portal != Vector3.zero && CityBounds.Inside(village, portal));
 		}
 
@@ -921,7 +943,9 @@ namespace VikingVillages
 		/// strength belt for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for
 		/// coins when it can't pay for one of those (see ShortOfCoins) - setting out at once by day, or waiting for the
 		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
-		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick)
+		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick).
+		/// While enemies hold every gate of a city, but none is inside its walls, it picks only a quest leaving through a
+		/// portal inside them (see WaitsForGate)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
@@ -935,9 +959,14 @@ namespace VikingVillages
 			}
 			if (enemies.Count > 0)
 			{
+				// The city's PC vikings go after those at its gates whatever it picks, so its quests by the road can go again
 				QuestHold.Held(village);
-				NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, enemies[0]), "held back by an enemy near");
-				return;
+				List<Character> holding = QuestHold.HoldingBack(village, enemies, village.IsCity());
+				if (holding.Count > 0)
+				{
+					NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, holding[0]), "held back by an enemy near");
+					return;
+				}
 			}
 			if (ResourceBookGame.Get() == null)
 			{
@@ -945,6 +974,11 @@ namespace VikingVillages
 				return;
 			}
 			Choice choice = Choose(village);
+			if (choice == null && enemies.Count > 0)
+			{
+				NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, enemies[0]) + ", with every gate held and no quest through a portal it could go on", "held back by an enemy near");
+				return;
+			}
 			if (choice == null)
 			{
 				NoteNoPick(village, "none", 1f, "it found none it could go on", "none it could go on");
@@ -987,7 +1021,7 @@ namespace VikingVillages
 				}
 			}
 			bool ready = CanSetOutNow(village, record);
-			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + (ResourceBook.BuysAtVillage(record.Kind) ? " for " + string.Join(", ", record.Buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " " + buy.Key)) : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + (ResourceBook.BuysAtVillage(record.Kind) ? " for " + string.Join(", ", record.Buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " " + buy.Key)) : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : (WaitsForRaid(village, record) ? ", waiting for the raid to be over" : ", waiting for the morning")) + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
 			// One that can't set out yet, by night or while the village's way out isn't known, is noted to set out on a
 			// later look (see LookAt), so it's picked only once
 			if (!ready || !SetOut(village, record))
@@ -1066,7 +1100,7 @@ namespace VikingVillages
 			foreach (ResourceSource source in book.SourcesOf(ResinItem))
 			{
 				Choice choice = ((source.Kind == SourceKind.Quest) ? Possible(book, holdings, source.Quest, ResinItem, ResinWanted) : null);
-				if (choice == null || GoesNowhere(village, choice.Kind, choice.Item))
+				if (choice == null || GoesNowhere(village, choice.Kind, choice.Item) || WaitsForGate(village, choice))
 				{
 					continue;
 				}
@@ -1133,7 +1167,7 @@ namespace VikingVillages
 			}
 			if (Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why) != null)
 			{
-				return(choice);
+				return(WaitsForGate(village, choice) ? null : choice);
 			}
 			NotePassedOver(village, choice, why);
 			return(null);
@@ -1153,6 +1187,24 @@ namespace VikingVillages
 				return(false);
 			}
 			NotePassedOver(village, choice, "the city is low on food, so it keeps its coins for food");
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a city passes over a quest going by the road, while enemies hold every one of its gates (see
+		/// QuestHold.GatesHeld), for one leaving through a portal inside its walls, writing to the log that it does (see
+		/// NotePassedOver). One whose road isn't known yet isn't passed over, so the server is asked for it (see Pick)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest</param>
+		/// <returns>True when it does</returns>
+		private static bool WaitsForGate(Village village, Choice choice)
+		{
+			if (!QuestHold.GatesHeld(village) || LeavesCityByPortal(village, choice.Kind, choice.Item) || RouteSeconds(village, choice.Kind, choice.Item) < 0f)
+			{
+				return(false);
+			}
+			NotePassedOver(village, choice, "every gate has an enemy near it");
 			return(true);
 		}
 
@@ -1342,9 +1394,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// The quest the village can't spare the vikings for, or whose vikings would all be expected to die, is
-				// passed over for the next
-				if (Plan(village, kind, ResourceBook.Coins, 0, choice.Source) != null)
+				// The quest the village can't spare the vikings for, whose vikings would all be expected to die, or that
+				// waits for a gate, is passed over for the next
+				if (Plan(village, kind, ResourceBook.Coins, 0, choice.Source) != null && !WaitsForGate(village, choice))
 				{
 					return(choice);
 				}

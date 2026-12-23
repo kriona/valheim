@@ -168,5 +168,22 @@ namespace VikingVillages.Tests
 			Assert.False(QuestHold.EveryGateHeld(oneClear, holds));
 			Assert.False(QuestHold.EveryGateHeld(new List<List<int>>(), holds));
 		}
+
+		/// <summary>
+		/// Checks that every enemy holding back a city's quests holds one going by the road, while only those inside the
+		/// walls hold one leaving through a portal there
+		/// </summary>
+		[Fact]
+		public void PortalQuestsHeldOnlyFromInside()
+		{
+			System.Predicate<int> inside = (int enemy) => enemy >= 10;
+			List<int> atGates = new List<int> { 1, 2 };
+			List<int> both = new List<int> { 1, 12, 2 };
+			Assert.Equal(atGates, QuestHold.HoldingBack(atGates, inside, false));
+			Assert.Empty(QuestHold.HoldingBack(atGates, inside, true));
+			Assert.Equal(both, QuestHold.HoldingBack(both, inside, false));
+			Assert.Equal(new List<int> { 12 }, QuestHold.HoldingBack(both, inside, true));
+			Assert.Empty(QuestHold.HoldingBack(new List<int>(), inside, false));
+		}
 	}
 }

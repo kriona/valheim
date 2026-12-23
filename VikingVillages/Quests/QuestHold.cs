@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// The enemies near a village that hold back its quests, picking one or setting one out (see VillageQuests.Pick and
 	/// LookAt) - every enemy within Reach of its edge the PC vikings would fight (see Village.FindHoldingEnemies), or for a
 	/// city every one inside its walls, and those by its gates while every gate has one (see CityGates.GateHolders), as
-	/// its quests leave by a gate no enemy holds (see VillageQuests.ExitOf) - but for one that has been after no one
+	/// its quests leave by a gate no enemy holds (see VillageQuests.ExitOf), while one leaving through a portal inside
+	/// the walls is held back only by those inside them (see HoldingBack) - but for one that has been after no one
 	/// outside the village's walls - or its ground, for a village without walls - for VillageRespawn.EnemyPatience,
 	/// which no longer does - noted for a city's PC vikings to go after while they hold a quest back (see
 	/// VillageLife.UpdateClearWay)
@@ -27,13 +28,15 @@ namespace VikingVillages
 		internal const float Keep = 20f;
 
 		/// <summary>
-		/// What was last seen of the enemies near a village - those holding its quests back, when they were last looked
-		/// for and when a quest was last held back by them, by Time.time, since when each enemy near has been after no
-		/// one, by its ZDO, and those that waited out EnemyPatience, already written to the log
+		/// What was last seen of the enemies near a village - those holding its quests back, whether they hold every gate
+		/// of a city, when they were last looked for and when a quest was last held back by them, by Time.time, since when
+		/// each enemy near has been after no one, by its ZDO, and those that waited out EnemyPatience, already written to
+		/// the log
 		/// </summary>
 		private class Hold
 		{
 			public List<Character> Enemies = new List<Character>();
+			public bool GatesHeld;
 			public float LookedAt = float.MinValue;
 			public float HeldAt = float.MinValue;
 			public Dictionary<ZDOID, float> IdleSince = new Dictionary<ZDOID, float>();
@@ -95,15 +98,56 @@ namespace VikingVillages
 					TestLog.Count("Quests", "enemy after no one outside the walls waited out");
 				}
 			}
-			if (byGate != null && !EveryGateHeld(byGate, (Character enemy) => holding.Contains(enemy)))
+			bool gatesHeld = (byGate != null && EveryGateHeld(byGate, (Character enemy) => holding.Contains(enemy)));
+			if (byGate != null && !gatesHeld)
 			{
 				holding.RemoveAll((Character enemy) => !Inside(village, enemy.transform.position));
 			}
 			hold.Enemies = holding;
+			hold.GatesHeld = gatesHeld;
 			hold.IdleSince = idleSince;
 			hold.WaitedOut = waitedOut;
 			hold.LookedAt = now;
 			return(holding);
+		}
+
+		/// <summary>
+		/// Finds which of the enemies holding back a village's quests hold one back by the way it leaves (see the other
+		/// HoldingBack)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="enemies">The enemies holding its quests back (see Look)</param>
+		/// <param name="byPortal">Whether the quest leaves through a portal inside a city's walls</param>
+		/// <returns>The enemies holding it back</returns>
+		public static List<Character> HoldingBack(Village village, List<Character> enemies, bool byPortal)
+		{
+			return(HoldingBack(enemies, (Character enemy) => Inside(village, enemy.transform.position), byPortal));
+		}
+
+		/// <summary>
+		/// Picks which of the enemies holding back a village's quests hold one back by the way it leaves - all of them one
+		/// going by the road, and only those inside the walls one leaving through a portal there, which needs no gate and
+		/// whose way to the portal is all inside
+		/// </summary>
+		/// <typeparam name="T">What an enemy is told by</typeparam>
+		/// <param name="enemies">The enemies holding the village's quests back</param>
+		/// <param name="inside">Checks whether an enemy is inside the walls</param>
+		/// <param name="byPortal">Whether the quest leaves through a portal inside the walls</param>
+		/// <returns>The enemies holding it back</returns>
+		internal static List<T> HoldingBack<T>(List<T> enemies, System.Predicate<T> inside, bool byPortal)
+		{
+			return(byPortal ? enemies.FindAll(inside) : enemies);
+		}
+
+		/// <summary>
+		/// Checks whether enemies held every gate of a city at its last look, so no quest can set out by the road (see
+		/// EveryGateHeld). Only a village this client runs is known
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when they did, false for a village that isn't a city</returns>
+		public static bool GatesHeld(Village village)
+		{
+			return(holds.TryGetValue(village.Zdo.m_uid, out Hold hold) && hold.GatesHeld && Fresh(hold.LookedAt, Time.time));
 		}
 
 		/// <summary>

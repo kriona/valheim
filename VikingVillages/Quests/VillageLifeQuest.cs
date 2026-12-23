@@ -900,7 +900,7 @@ namespace VikingVillages
 		private Job FindPortalQuestWork()
 		{
 			QuestRecord record = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
-			return((record != null && VillageQuests.LeavesCityByPortal(village, record)) ? FindQuestWork() : null);
+			return((record != null && VillageQuests.LeavesCityByPortal(village, record.Kind, record.Item)) ? FindQuestWork() : null);
 		}
 
 		/// <summary>
