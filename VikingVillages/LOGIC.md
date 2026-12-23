@@ -196,7 +196,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Livestock
 
-- A farm's village keeps a pen for each animal it keeps, in place of the game's own pens - every animal of its biome, and an easier biome's only when what it drops goes into food that does its Vikings good, the way its crops are picked (see [Fields](#fields)), with the meat it cooks on its cooking stations counted. A village from the Mistlands on always keeps hens, for their eggs and chicken meat, and a village that would keep none keeps the hardest easier biome's. A Black Forest village keeps boars and deer. Deer, hares and seals, which you can't tame, are only kept while the `UntameableLivestock` setting is on, as it is at first (see [Configuration](README.md#configuration)), and seals only where there's water within 9 meters of their pen's fence:
+- A farm's village keeps a pen for each animal it keeps, in place of the game's own pens - every animal of its biome, and an easier biome's only when what it drops goes into food that does its Vikings good, the way its crops are picked (see [Fields](#fields)), with the meat it cooks on its cooking stations counted. A village from the Mistlands on always keeps hens, for their eggs and chicken meat, and a village that would keep none keeps the hardest easier biome's. A Black Forest village keeps boars and deer. Deer, hares and seals, which you can't tame, are only kept while the `UntameableLivestock` setting is on, as it is at first (see [Configuration](README.md#configuration)), and seals only where there's water within 10.5 meters of their pen's fence:
 
   | Biome | Its own animals |
   |---|---|
