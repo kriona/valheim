@@ -112,6 +112,12 @@ namespace VikingVillages
 		private const float ClimbSearchMove = 1f;
 
 		/// <summary>
+		/// The least time between two searches the game's AI makes for a path, in seconds, as BaseAI.FindPath has it (see
+		/// PathFromBeforeClimb)
+		/// </summary>
+		private const float AIPathWait = 1f;
+
+		/// <summary>
 		/// The viking's climbing path, searched for itself rather than through its AI's own path, which its AI keeps for
 		/// whatever it walked to last, with the corners it has passed dropped - when that search was made, in Time.time
 		/// seconds, the spot it was for, and whether it found a way, whole or not
@@ -122,7 +128,7 @@ namespace VikingVillages
 		private bool climbFound;
 
 		/// <summary>
-		/// For the log (see ClimbText) - when the viking last climbed rather than walked, in Time.time seconds, whether
+		/// When the viking last climbed rather than walked, in Time.time seconds - and for the log (see ClimbText), whether
 		/// the climbing path's last search found a whole way, looked at only in test or debug mode, whether it stood on or
 		/// over a ladder's rungs then, which keeps the path it has, and the run's end the path's last search started from,
 		/// or infinity when it started where the viking stood
@@ -649,9 +655,29 @@ namespace VikingVillages
 				return(CheckStuck(spot, corner, true));
 			}
 			upEnd = UpEnd.WalkGivenUp;
+			// The game's AI keeps a path to the same spot for up to 5 seconds, which after a climb would lead the viking back
+			// to where it climbed from, so the walk finds one from here
+			if (PathFromBeforeClimb(ai.m_lastFindPathTime, climbedAt, Time.time))
+			{
+				ai.m_lastFindPathTime = float.NegativeInfinity;
+			}
 			bool done = Go(dt, spot, reach, run);
 			NoteRouteFlip(spot, false, reach, level);
 			return(done);
+		}
+
+		/// <summary>
+		/// Checks whether the path a viking's AI holds was found before the viking last climbed (see GoUp), so a walk
+		/// taking over from the climb finds a new one - no sooner than AIPathWait after the last search, so a viking
+		/// going in and out of climbing searches no more often than the game's AI does for a spot that moves
+		/// </summary>
+		/// <param name="foundAt">When the AI last searched for its path, in Time.time seconds</param>
+		/// <param name="climbedAt">When the viking last climbed, in Time.time seconds, or -1 before it has</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <returns>True when it was</returns>
+		internal static bool PathFromBeforeClimb(float foundAt, float climbedAt, float now)
+		{
+			return(climbedAt >= 0f && foundAt <= climbedAt && now - foundAt >= AIPathWait);
 		}
 
 		/// <summary>

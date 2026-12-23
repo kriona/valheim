@@ -58,6 +58,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a walk after a climb finds a new path when its AI's was found before the climb ended and at least a
+		/// second ago - and not once it has searched since, within a second of the last search, or for a viking that
+		/// hasn't climbed
+		/// </summary>
+		/// <param name="foundAt">When the AI last searched for its path</param>
+		/// <param name="climbedAt">When the viking last climbed</param>
+		/// <param name="expected">Whether a new path is found</param>
+		[Theory]
+		[InlineData(7f, 9.9f, true)]
+		[InlineData(9f, 9.9f, true)]
+		[InlineData(9.5f, 9.9f, false)]
+		[InlineData(8f, 7f, false)]
+		[InlineData(0f, -1f, false)]
+		public void FindsANewPathOnceAfterAClimb(float foundAt, float climbedAt, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.PathFromBeforeClimb(foundAt, climbedAt, 10f));
+		}
+
+		/// <summary>
 		/// Checks that the first corner a viking isn't within reach of yet is found, seen from above, and none when it's
 		/// within reach of them all
 		/// </summary>
