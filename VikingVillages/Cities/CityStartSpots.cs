@@ -7,11 +7,11 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Where a new city's vikings start as they move in, a few at a time - where their schedule has them at that hour (see
-	/// CitySchedule): the Watch on watch at their posts or on their rounds, a shopkeeper at work or minding its shop in
-	/// its shop, a Tavernkeeper at work in its tavern, anyone with an evening at the tavern in a tavern, and anyone
-	/// asleep or getting up in their home. The rest stay where they came, beside the city's buildings. A city's vikings
-	/// start the same way when it runs again after no one was near it for a while (see CityCatchUp), but the rest start
-	/// at home or at the plaza in their free time, and at the plaza otherwise
+	/// CitySchedule): the Watch on watch at their posts or on their rounds, a shopkeeper at work in its shop, a
+	/// Tavernkeeper at work in its tavern, anyone with an evening at the tavern in a tavern, and anyone asleep or getting
+	/// up in their home. The rest stay where they came, beside the city's buildings. A city's vikings start the same way
+	/// when it runs again after no one was near it for a while (see CityCatchUp), but the rest start at home or at the
+	/// plaza in their free time, and at the plaza otherwise
 	/// </summary>
 	internal static class CityStartSpots
 	{
@@ -74,9 +74,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="profession">Its profession</param>
 		/// <param name="activity">What its schedule has it doing</param>
-		/// <param name="mindsShop">Whether it minds its shop in its free time now (see CitySchedule.MindsShopNow)</param>
 		/// <returns>Where it starts</returns>
-		internal static Place PlaceFor(CityProfessions.Profession profession, CitySchedule.Activity activity, bool mindsShop)
+		internal static Place PlaceFor(CityProfessions.Profession profession, CitySchedule.Activity activity)
 		{
 			switch (activity)
 			{
@@ -91,8 +90,6 @@ namespace VikingVillages
 						return(Place.Post);
 					}
 					return((profession == CityProfessions.Profession.Tavernkeeper || CityProfessions.KeepsShop(profession)) ? Place.Shop : Place.Arrival);
-				case CitySchedule.Activity.Free:
-					return(mindsShop ? Place.Shop : Place.Arrival);
 				default:
 					return(Place.Arrival);
 			}
@@ -105,12 +102,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="profession">Its profession</param>
 		/// <param name="activity">What its schedule has it doing</param>
-		/// <param name="mindsShop">Whether it minds its shop in its free time now (see CitySchedule.MindsShopNow)</param>
 		/// <param name="seed">A number of the viking's own</param>
 		/// <returns>Where it starts</returns>
-		internal static Place CatchUpPlaceFor(CityProfessions.Profession profession, CitySchedule.Activity activity, bool mindsShop, int seed)
+		internal static Place CatchUpPlaceFor(CityProfessions.Profession profession, CitySchedule.Activity activity, int seed)
 		{
-			Place place = PlaceFor(profession, activity, mindsShop);
+			Place place = PlaceFor(profession, activity);
 			if (place != Place.Arrival)
 			{
 				return(place);
@@ -141,7 +137,7 @@ namespace VikingVillages
 			caughtUp.RemoveAll((KeyValuePair<Vector3, float> kept) => Time.time - kept.Value > CaughtUpKeep);
 			List<Vector3> taken = caughtUp.ConvertAll((KeyValuePair<Vector3, float> kept) => kept.Key);
 			CityProfessions.Profession profession = CityProfessions.Of(zdo);
-			place = CatchUpPlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, CityCelebration.Preparing(village)), zdo.m_uid.GetHashCode());
+			place = CatchUpPlaceFor(profession, activity, zdo.m_uid.GetHashCode());
 			Vector3 open = village.RallyPoint();
 			if (place != Place.Plaza)
 			{
@@ -248,7 +244,6 @@ namespace VikingVillages
 				arrivals[village.Zdo.m_uid] = so;
 			}
 			int[] tavernCounts = so.TavernCounts;
-			bool preparing = CityCelebration.Preparing(village);
 			List<Vector3> taken = so.Taken;
 			Vector3 open = village.RallyPoint();
 			Dictionary<Place, int> counts = so.Counts;
@@ -260,7 +255,7 @@ namespace VikingVillages
 					continue;
 				}
 				CityProfessions.Profession profession = CityProfessions.Of(zdo);
-				Place place = PlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, preparing));
+				Place place = PlaceFor(profession, activity);
 				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, open, out Vector3 spot, out string from))
 				{
 					if (place != Place.Arrival)

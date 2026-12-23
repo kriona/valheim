@@ -165,7 +165,7 @@ namespace VikingVillages
 		/// Works out whether the viking, one of a city's this client runs, may bring a player food and how it's ranked
 		/// (see CityRespawnAid.RankOf) - not in a fight, leaving on a quest, a traveler, or already bringing someone's.
 		/// The Jarl leaves whatever else it's doing, and the others only standing about, strolling, petting, looking out,
-		/// talking, training, minding a shop, gathering or walking their patrol
+		/// talking, training, gathering or walking their patrol
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <param name="distance">How far it is from the player, in meters</param>
@@ -181,7 +181,7 @@ namespace VikingVillages
 			bool jarl = IsCityJarl();
 			bool jarlBusy = (jarl && !asleep && (job is HostEnvoyJob || job is AwaitEnvoyJob || job is SeeOffEnvoyJob || job is WeddingCrownsJob || job is HandCrownJob || job is CelebrateJob || FindEnvoyHostWork(true) != null));
 			bool streetPatrol = (!jarl && activity == CitySchedule.Activity.Work && CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) && role.Kind == CityWatch.Kind.Streets);
-			bool leavable = (job == null || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is TrainJob || job is MindShopJob || job is GatherJob || (streetPatrol && job is WatchPostJob));
+			bool leavable = (job == null || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is TrainJob || job is GatherJob || (streetPatrol && job is WatchPostJob));
 			return(CityRespawnAid.RankOf(jarl, jarlBusy, asleep, Peaceful(), activity, streetPatrol, leavable, distance));
 		}
 

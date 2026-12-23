@@ -162,17 +162,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how long ago the part of a day began, across midnight too, and what came before it
+		/// Checks how long ago the part of a day began, across midnight too
 		/// </summary>
 		[Fact]
 		public void FindsPartStarts()
 		{
 			Assert.Equal(1.5f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 18.5f), 3);
-			Assert.Equal(Activity.Work, CitySchedule.PartBefore(Profession.Hunter, Shift.Morning, 18.5f));
 			Assert.Equal(3f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 1f), 3);
-			Assert.Equal(Activity.Tavern, CitySchedule.PartBefore(Profession.Hunter, Shift.Morning, 1f));
 			Assert.Equal(8f, CitySchedule.SincePartStart(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
-			Assert.Equal(Activity.Free, CitySchedule.PartBefore(Profession.Tavernkeeper, Shift.Morning, 1f));
 		}
 
 		/// <summary>
@@ -200,25 +197,6 @@ namespace VikingVillages.Tests
 			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 16.9f));
 			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 17.5f));
 			Assert.True(CitySchedule.WorkHalfOver(Profession.Farmer, Shift.Morning, 5.5f));
-		}
-
-		/// <summary>
-		/// Checks that a shopkeeper goes to the tavern after work rather than minding its shop, and that no one minds a
-		/// shop in its free time
-		/// </summary>
-		[Fact]
-		public void MindsShopAfterWork()
-		{
-			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 17.5f, 0f, 1f));
-			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 18.5f, 0f, 1f));
-			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 12f, 0f, 1f));
-			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Hunter, Shift.Morning, 17.5f, 0f, 1f));
-			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Tavernkeeper, Shift.Morning, 12f, 0f, 2f));
-			for (int day = 0; day < 50; day++)
-			{
-				float time = CitySchedule.MindShopTime(12345, day);
-				Assert.InRange(time, 0f, CitySchedule.MindShopMost);
-			}
 		}
 
 		/// <summary>

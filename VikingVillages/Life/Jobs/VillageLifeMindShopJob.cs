@@ -68,39 +68,33 @@ namespace VikingVillages
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
 		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop
 		/// in its work time when there's no work for it (see FindWork) - the Baker, Brewer and Chef only while their city
-		/// prepares for a celebration, their work time otherwise being free time (see CitySchedule.MindsShopAtWork) - and
-		/// for a while in its free time after work (see CitySchedule.MindsShopNow) - only ever in the building of its own
-		/// profession
+		/// prepares for a celebration, their work time otherwise being free time (see CitySchedule.MindsShopAtWork) -
+		/// only ever in the building of its own profession
 		/// </summary>
 		/// <returns>The job - work found in a shopkeeper's work time, or minding the shop - or null when it doesn't mind
 		/// one now</returns>
 		private Job FindShopWork()
 		{
 			CitySchedule.Activity? city = CityActivity();
-			if (!city.HasValue || city.Value == CitySchedule.Activity.Sleep || !Home(out VillagePaths.House house))
+			if (city != CitySchedule.Activity.Work || !Home(out VillagePaths.House house))
 			{
 				return(null);
 			}
-			ZDO zdo = nview.GetZDO();
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			bool tavernkeeper = (profession == CityProfessions.Profession.Tavernkeeper);
 			if ((!tavernkeeper && !CityProfessions.KeepsShop(profession)) || !CityHomes.IsOwnBuilding(village, house, profession))
 			{
 				return(null);
 			}
-			if (city.Value == CitySchedule.Activity.Work)
+			if (tavernkeeper)
 			{
-				if (tavernkeeper)
-				{
-					return(FindCityCraftWork() ?? new MindShopJob(this, house, true));
-				}
-				if (IsNight() || !CitySchedule.MindsShopAtWork(profession, CityCelebration.Preparing(village)))
-				{
-					return(null);
-				}
-				return(FindWork() ?? new MindShopJob(this, house, false));
+				return(FindCityCraftWork() ?? new MindShopJob(this, house, true));
 			}
-			return(CitySchedule.MindsShopNow(zdo, CityCelebration.Preparing(village)) ? new MindShopJob(this, house, false) : null);
+			if (IsNight() || !CitySchedule.MindsShopAtWork(profession, CityCelebration.Preparing(village)))
+			{
+				return(null);
+			}
+			return(FindWork() ?? new MindShopJob(this, house, false));
 		}
 
 		/// <summary>

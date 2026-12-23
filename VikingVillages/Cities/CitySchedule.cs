@@ -261,23 +261,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The most a shopkeeper minds its shop once its work is done, in hours
-		/// </summary>
-		internal const float MindShopMost = 2f;
-
-		/// <summary>
-		/// Works out how long a viking minds its shop in its free time after work on a day, up to MindShopMost - the same
-		/// all day, and different each day
-		/// </summary>
-		/// <param name="seed">A number of the viking's own</param>
-		/// <param name="day">The game's day</param>
-		/// <returns>How long, in hours</returns>
-		internal static float MindShopTime(int seed, int day)
-		{
-			return(Late(seed ^ 0x5A17, day, MindShopMost));
-		}
-
-		/// <summary>
 		/// Works out how long ago the part of a profession's day it's in at an hour started, on time
 		/// </summary>
 		/// <param name="profession">The profession</param>
@@ -346,38 +329,6 @@ namespace VikingVillages
 				return(true);
 			}
 			return(SincePartStart(profession, shift, hour) >= UntilPartEnd(profession, shift, hour));
-		}
-
-		/// <summary>
-		/// Works out what a profession did just before the part of its day it's in at an hour started, on time
-		/// </summary>
-		/// <param name="profession">The profession</param>
-		/// <param name="shift">The Watch's shift</param>
-		/// <param name="hour">The hour of the day, 0 to 24</param>
-		/// <returns>What it did</returns>
-		internal static Activity PartBefore(CityProfessions.Profession profession, CityProfessions.Shift shift, float hour)
-		{
-			return(OnTime(profession, shift, hour - SincePartStart(profession, shift, hour) - 0.01f));
-		}
-
-		/// <summary>
-		/// Checks whether a shopkeeper minds its shop in its free time - for the first stretch of the free time after
-		/// its work (see MindShopTime)
-		/// </summary>
-		/// <param name="profession">Its profession</param>
-		/// <param name="shift">The Watch's shift</param>
-		/// <param name="hour">The hour of the day, 0 to 24</param>
-		/// <param name="late">How late it got up today, in hours</param>
-		/// <param name="mindFor">How long it minds its shop today, in hours</param>
-		/// <returns>True when it does</returns>
-		internal static bool MindsShopInFreeTime(CityProfessions.Profession profession, CityProfessions.Shift shift, float hour, float late, float mindFor)
-		{
-			if (!CityProfessions.KeepsShop(profession) || At(profession, shift, hour, late) != Activity.Free)
-			{
-				return(false);
-			}
-			// Only the free time that follows work, not a morning's
-			return(SincePartStart(profession, shift, hour) < mindFor && PartBefore(profession, shift, hour) == Activity.Work);
 		}
 
 		/// <summary>
@@ -488,8 +439,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a shopkeeper stays in its shop all its free time after work while its city prepares for a
-		/// celebration - the Brewer, the Baker and the Chef, who make what it eats and drinks
+		/// Checks whether a shopkeeper stays in its shop through its work time with no work for it only while its city
+		/// prepares for a celebration - the Brewer, the Baker and the Chef, who make what it eats and drinks
 		/// </summary>
 		/// <param name="profession">Its profession</param>
 		/// <returns>True when it does</returns>
@@ -513,26 +464,6 @@ namespace VikingVillages
 				return(false);
 			}
 			return(preparing || !StaysToPrepare(profession));
-		}
-
-		/// <summary>
-		/// Checks whether a city's shopkeeper minds its shop now in its free time (see MindsShopInFreeTime) - all of it
-		/// after work, for one that stays to prepare (see StaysToPrepare)
-		/// </summary>
-		/// <param name="zdo">The viking's ZDO</param>
-		/// <param name="preparing">Whether its city prepares for a celebration today</param>
-		/// <returns>True when it does</returns>
-		internal static bool MindsShopNow(ZDO zdo, bool preparing)
-		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
-			if (!CityProfessions.KeepsShop(profession) || EnvMan.instance == null)
-			{
-				return(false);
-			}
-			int seed = zdo.m_uid.GetHashCode();
-			int day = EnvMan.instance.GetDay();
-			float mindFor = ((preparing && StaysToPrepare(profession)) ? 24f : MindShopTime(seed, day));
-			return(MindsShopInFreeTime(profession, CityProfessions.ShiftOf(zdo), DayClock.Now() * 24f, Late(seed, day, LateMostOf(profession)), mindFor));
 		}
 	}
 }

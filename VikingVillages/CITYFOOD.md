@@ -406,7 +406,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 35. **A full pack means no restock.** A farmer whose pack is full of seeds takes no food on waking (`VillageLifeRestockJob.cs:105`). Hildigunn left on a quest that way and died with nothing eaten (`Plains-22.log:60160, 60248`) **(guess that the full pack was why)**
 
-36. **Long jobs don't stop for food.** Farm, Cook and Meal jobs, the Tavernkeepers' evening shift and minding a shop in free time never reach eating
+36. **Long jobs don't stop for food.** Farm, Cook and Meal jobs and the Tavernkeepers' evening shift never reach eating
 
 37. **Deliveries move little.** There were 32 delivery trips in 18 days, 29 of them at the end of work. The Baker delivered on 3 days. Most vikings ate from the Cookhouse and Bakery chests once home had nothing **(guess at why so few)**
 

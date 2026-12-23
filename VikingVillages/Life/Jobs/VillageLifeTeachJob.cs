@@ -9,9 +9,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Checks whether a city viking has the time to teach a forsaken power - with nothing to do in its free time, or
-		/// in work time it has free, standing about, strolling, petting an animal, keeping a lookout or minding its shop
-		/// in its free time. A city has no gathering at dusk and its vikings' shifts differ, so they teach whatever the
-		/// hour
+		/// in work time it has free, standing about, strolling, petting an animal or keeping a lookout. A city has no
+		/// gathering at dusk and its vikings' shifts differ, so they teach whatever the hour
 		/// </summary>
 		/// <returns>True when it does, false outside a city</returns>
 		private bool CityTeachTime()
@@ -20,10 +19,6 @@ namespace VikingVillages
 			if (!city.HasValue || (city.Value != CitySchedule.Activity.Free && city.Value != CitySchedule.Activity.Work))
 			{
 				return(false);
-			}
-			if (job is MindShopJob minding)
-			{
-				return(!minding.Tavern && city.Value == CitySchedule.Activity.Free);
 			}
 			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob);
 		}

@@ -13,7 +13,7 @@ namespace VikingVillages.Tests
 	public class CityStartSpotsTests
 	{
 		/// <summary>
-		/// Works out where a profession starts at an hour, on time and not minding its shop
+		/// Works out where a profession starts at an hour, on time
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="shift">The Watch's shift</param>
@@ -21,7 +21,7 @@ namespace VikingVillages.Tests
 		/// <returns>Where it starts</returns>
 		private static Place At(Profession profession, Shift shift, float hour)
 		{
-			return(CityStartSpots.PlaceFor(profession, CitySchedule.OnTime(profession, shift, hour), false));
+			return(CityStartSpots.PlaceFor(profession, CitySchedule.OnTime(profession, shift, hour)));
 		}
 
 		/// <summary>
@@ -39,8 +39,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that shopkeepers and Tavernkeepers start in their buildings at work, a shopkeeper in a tavern after work,
-		/// and a shopkeeper minding its shop in its free time in its shop
+		/// Checks that shopkeepers and Tavernkeepers start in their buildings at work, and a shopkeeper in a tavern after
+		/// work
 		/// </summary>
 		[Fact]
 		public void KeepersStartInTheirBuildings()
@@ -50,7 +50,6 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Shop, At(Profession.Tavernkeeper, Shift.Morning, 21f));
 			Assert.Equal(Place.Arrival, At(Profession.Tavernkeeper, Shift.Morning, 12f));
 			Assert.Equal(Place.Tavern, At(Profession.Merchant, Shift.Morning, 18f));
-			Assert.Equal(Place.Shop, CityStartSpots.PlaceFor(Profession.Merchant, Activity.Free, true));
 		}
 
 		/// <summary>
@@ -66,7 +65,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Arrival, At(Profession.Hunter, Shift.Morning, 10f));
 			Assert.Equal(Place.Tavern, At(Profession.Adventurer, Shift.Morning, 18f));
 			Assert.Equal(Place.Arrival, At(Profession.Watch, Shift.Day, 19f));
-			Assert.Equal(Place.Arrival, CityStartSpots.PlaceFor(Profession.Hunter, Activity.Celebrate, false));
+			Assert.Equal(Place.Arrival, CityStartSpots.PlaceFor(Profession.Hunter, Activity.Celebrate));
 		}
 
 		/// <summary>
@@ -90,14 +89,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CatchesUpWhereScheduled()
 		{
-			Assert.Equal(Place.Post, CityStartSpots.CatchUpPlaceFor(Profession.Watch, Activity.Work, false, 1));
-			Assert.Equal(Place.Shop, CityStartSpots.CatchUpPlaceFor(Profession.Smith, Activity.Free, true, 1));
-			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Sleep, false, 1));
-			Assert.Equal(Place.Tavern, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Tavern, false, 1));
-			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, false, 2));
-			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, false, 3));
-			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Work, false, 2));
-			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Celebrate, false, 2));
+			Assert.Equal(Place.Post, CityStartSpots.CatchUpPlaceFor(Profession.Watch, Activity.Work, 1));
+			Assert.Equal(Place.Shop, CityStartSpots.CatchUpPlaceFor(Profession.Smith, Activity.Work, 1));
+			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Sleep, 1));
+			Assert.Equal(Place.Tavern, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Tavern, 1));
+			Assert.Equal(Place.Home, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, 2));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Free, 3));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Farmer, Activity.Work, 2));
+			Assert.Equal(Place.Plaza, CityStartSpots.CatchUpPlaceFor(Profession.Hunter, Activity.Celebrate, 2));
 		}
 
 		/// <summary>
