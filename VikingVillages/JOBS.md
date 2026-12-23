@@ -814,7 +814,7 @@ Cooking and meals at the cauldron already come ahead of getting food, and short 
 
 ### Make Paths
 
-A building of yours that grew the village with no path to the rest of it - while the village has a workbench, no other Viking is making paths and it isn't a thunderstorm - gets a path from its door to the nearest other house's. It comes ahead of the village's upkeep, since only one Viking makes paths at a time and the rest see to the upkeep.
+A building of yours that grew a village no player started, with no path to the rest of it - while the village has a workbench, no other Viking is making paths and it isn't a thunderstorm - gets a path from its door to the nearest other house's. It comes ahead of the village's upkeep, since only one Viking makes paths at a time and the rest see to the upkeep.
 
 1. They get a hoe from a chest, or craft one at the workbench, going out for its stone when the village has too little
 2. They hoe the path every 1.5 meters, swinging every 1.2 seconds, clearing branches, stones and bushes as they go, the hoe wearing down as yours does
