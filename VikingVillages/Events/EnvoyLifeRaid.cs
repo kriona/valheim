@@ -112,6 +112,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Sends it back to its spot through a raid while it has no raider to go after, to stand there only a short while
+		/// at a time, so it's soon off once the raid is over when it's time to leave
+		/// </summary>
+		private void KeepSpotInRaid()
+		{
+			until = -1f;
+			spotFor = Random.Range(IdleTimeMin, IdleTimeMax);
+			SetDoing(Doing.Spot);
+		}
+
+		/// <summary>
 		/// Finds the envoy a character is one of, on this client
 		/// </summary>
 		/// <param name="character">The character</param>

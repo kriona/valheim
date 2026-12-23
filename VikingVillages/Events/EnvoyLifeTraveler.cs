@@ -285,8 +285,7 @@ namespace VikingVillages
 					SetDoing(Doing.Raid);
 					return;
 				}
-				until = Time.time + Random.Range(IdleTimeMin, IdleTimeMax);
-				SetDoing(Doing.Spot);
+				KeepSpotInRaid();
 				return;
 			}
 			if (village.IsCity())
