@@ -798,7 +798,7 @@ Coming home:
 
 The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 10 prey's time, or the 8 that 3 lox take in the Plains - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
 
-A Viking can die on a quest, though it's rare: 7.5% for the square of the share of their health the quest harms them by, less what the healing meads they drink there heal, and never when that's under 1% - shown as "-" - so only a quest that takes more than a third of their health can kill them, like a sunken crypt raid in the Swamp's root armor, at 2%. One who dies doesn't come home: the others mourn them by name as they get back, the village remembers them, the neighbors hear of it, and in time another Viking comes in their place - what they carried, and any tool they took, is lost with them. A city also hands on their place, as for a death at home (see [The People](LOGIC.md#the-people) in LOGIC.md). A Viking whose gear is so far behind the quest that they'd be expected to lose all their health never goes on it - like one in the Meadows' gear mining silver, or one who'd lose it all in a quest's fight beside others as strong as them, like one with only a bronze mace against trolls, who shrug off blunt damage, after the healing meads they'd take along - and the quest waits for enough Vikings who can.
+A Viking can die on a quest, though it's rare: 7.5% for the square of the share of their health the quest harms them by, less what the healing meads they drink there heal, and never when that's under 1% - shown as "-" - so only a quest that takes more than a third of their health can kill them, like a sunken crypt raid in the Swamp's iron armor, at 2%. One who dies doesn't come home: the others mourn them by name as they get back, the village remembers them, the neighbors hear of it, and in time another Viking comes in their place - what they carried, and any tool they took, is lost with them. A city also hands on their place, as for a death at home (see [The People](LOGIC.md#the-people) in LOGIC.md). A Viking whose gear is so far behind the quest that they'd be expected to lose all their health never goes on it - like one in the Meadows' gear mining silver, or one who'd lose it all in a quest's fight beside others as strong as them, like one with only a bronze mace against trolls, who shrug off blunt damage, after the healing meads they'd take along - and the quest waits for enough Vikings who can.
 
 ### Fights
 
@@ -814,17 +814,17 @@ A quest that kills creatures - raiding sunken crypts, burial chambers, frost cav
 - The forsaken powers they use in the fight count for the share of it they're on them (see [Forsaken Powers](#forsaken-powers))
 - The work there takes as long as the fight when that's longer than the quest's own, and a fight that would never end stops at half an hour. What it harms them by comes home the same as any quest's harm, the meads they really took along healing them through it, and their chance of dying out there goes by it the same way - as a share of their max health on the quest, from the food they eat out there, less what those meads heal
 
-The numbers below are for Vikings alike, at the middle of their biome's skills - 10 in the Meadows, 19 in the Black Forest, 31 in the Swamp, 44 in the Mountains and 56 in the Plains - blocking at the same skill, using the forsaken powers Vikings of their gear's biome know (see [Forsaken Powers](#forsaken-powers)): Bonemass's in a frost cave and against goblins, as 3 come at once, and Yagluth's there too for Plains Vikings. The Elder's, which they also use in every fight here that harms them by a tenth of their health or more, heals them faster rather than taking any harm off, so it changes none of these numbers - and a quest that harms them less, or fights a single enemy like Eikthyr, uses no power in its fight. Fight is how long it takes in all.
+The numbers below are for Vikings alike, at the middle of their biome's skills - 6.5 in the Meadows, 19 in the Black Forest, 31 in the Swamp, 44 in the Mountains and 56 in the Plains - blocking at the same skill, using the forsaken powers Vikings of their gear's biome know (see [Forsaken Powers](#forsaken-powers)): Bonemass's in a frost cave and against goblins, as 3 come at once, and Yagluth's there too for Plains Vikings. The Elder's, which they also use in every fight here that harms them by a tenth of their health or more, heals them faster rather than taking any harm off, so it changes none of these numbers - and a quest that harms them less, or fights a single enemy like Eikthyr, uses no power in its fight. Fight is how long it takes in all.
 
 ### Kill Eikthyr
 
-The Meadows, always 2 of them. Eikthyr has 500 health and no resistances, gores for 20 pierce every 5 seconds, charges for 15 lightning every 25 and stomps all around for 15 lightning every 40.
+The Meadows, always 2 of them. Eikthyr has 500 health and no resistances, gores for 20 pierce every 5 seconds, charges for 15 lightning every 25 and stomps all around for 15 lightning every 40. A Viking in rags goes only with a healing mead to take along.
 
 | Viking's gear | Fight | 2: harm | 2: hurt after | 2: died |
 | --- | --- | --- | --- | --- |
-| Meadows rags, flint spear and wood shield, 50 health | 41 s | 95% | 28.5% | 6.8% |
-| Meadows leather, flint spear and wood shield, 70 health | 41 s | 43% | 12.9% | 1.4% |
-| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 17 s | 3% | 0.9% | - |
+| Meadows rags, flint spear and wood shield, 50 health | Stays home - 141% | | | |
+| Meadows leather, flint spear and wood shield, 70 health | 61 s | 64% | 19.2% | 3.1% |
+| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 30 s | 5% | 1.5% | - |
 
 ### Raid Burial Chambers
 
@@ -832,9 +832,9 @@ The Black Forest - 4 skeletons and a rancid remains each, and a ghost for every 
 
 | Viking's gear | 2: fight | 2: harm | 2: hurt after | 2: died |
 | --- | --- | --- | --- | --- |
-| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 16 s | 19% | 5.7% | - |
-| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 40 s | 49% | 14.7% | 1.8% |
-| Swamp root armor, iron mace and banded shield, 155 health | 9 s | 4% | 1.2% | - |
+| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 28 s | 32% | 9.6% | - |
+| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 69 s | 73% | 21.9% | 4% |
+| Swamp root armor, iron mace and banded shield, 155 health | 15 s | 6% | 1.8% | - |
 
 ### Hunt Ghosts
 
@@ -842,9 +842,9 @@ The Black Forest - 2 ghosts, 3 skeletons and a rancid remains each, in the same 
 
 | Viking's gear | 2: fight | 2: harm | 2: hurt after | 2: died |
 | --- | --- | --- | --- | --- |
-| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 27 s | 29% | 8.7% | - |
-| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 47 s | 58% | 17.4% | 2.5% |
-| Swamp root armor, iron mace and banded shield, 155 health | 14 s | 7% | 2.1% | - |
+| Black Forest troll leather, bronze mace and bronze buckler, 115 health | 46 s | 49% | 14.7% | 1.8% |
+| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 81 s | 89% | 26.7% | 5.9% |
+| Swamp root armor, iron mace and banded shield, 155 health | 26 s | 11% | 3.3% | - |
 
 ### Hunt Trolls
 
@@ -852,20 +852,20 @@ The Black Forest, always 3 of them - 2 trolls, at 600 health, resistant to blunt
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died |
 | --- | --- | --- | --- | --- |
-| Black Forest troll leather, bronze mace and bronze buckler, 115 health | Stays home - 120% | | | |
-| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 19 s | 40% | 12% | 1.2% |
-| Swamp root armor, iron mace and banded shield, 155 health | 29 s | 29% | 8.7% | - |
-| Swamp iron armor, iron mace and banded shield, 155 health | 29 s | 17% | 5.1% | - |
+| Black Forest troll leather, bronze mace and bronze buckler, 115 health | Stays home - 204% | | | |
+| Black Forest troll leather, bronze spear and bronze buckler, 115 health | 32 s | 68% | 20.4% | 3.5% |
+| Swamp root armor, iron mace and banded shield, 155 health | 53 s | 52% | 15.6% | 2% |
+| Swamp iron armor, iron mace and banded shield, 155 health | 53 s | 31% | 9.3% | - |
 
 ### Raid Sunken Crypts
 
-The Swamp - 3 draugr, half a draugr elite and a blob each, at least 1 draugr elite. Draugr have 100 health and swing axes for 48 slash or shoot bows for 48 pierce, draugr elites have 200 and swing swords for 58 slash, and blobs have 50 and splash everyone near for 90 poison.
+The Swamp - 3 draugr, half a draugr elite and a blob each, at least 1 draugr elite. Draugr have 100 health and swing axes for 48 slash or shoot bows for 48 pierce, draugr elites have 200 and swing swords for 58 slash, and blobs have 50 and splash everyone near for 90 poison, which the root armor's helmet resists.
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died | 5: fight | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Swamp root armor, iron mace and banded shield, 155 health | 17 s | 51% | 15.3% | 2% | 15 s | 45% | 13.5% | 1.5% |
-| Swamp iron armor, iron mace and banded shield, 155 health | 17 s | 34% | 10.2% | - | 15 s | 31% | 9.3% | - |
-| Plains lox armor, black metal sword and black metal shield, 195 health | 13 s | 19% | 5.7% | - | 12 s | 17% | 5.1% | - |
+| Swamp root armor, iron mace and banded shield, 155 health | 31 s | 33% | 9.9% | - | 27 s | 28% | 8.4% | - |
+| Swamp iron armor, iron mace and banded shield, 155 health | 31 s | 51% | 15.3% | 2% | 27 s | 55% | 16.5% | 2.3% |
+| Plains lox armor, black metal sword and black metal shield, 195 health | 16 s | 24% | 7.2% | - | 15 s | 22% | 6.6% | - |
 
 ### Raid Frost Caves
 
@@ -873,9 +873,9 @@ The Mountains, always 3 of them - 3 ulvs, a cultist and 2 bats each. Ulvs have 5
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died |
 | --- | --- | --- | --- | --- |
-| Mountains fenris armor, wolf fang spear and silver shield, 175 health | 10 s | 9% | 2.7% | - |
-| Mountains fenris armor and draugr fang bow, 175 health | 23 s | 43% | 12.9% | 1.4% |
-| Plains lox armor, black metal sword and black metal shield, 195 health | 9 s | 4% | 1.2% | - |
+| Mountains fenris armor, wolf fang spear and silver shield, 175 health | 17 s | 15% | 4.5% | - |
+| Mountains fenris armor and draugr fang bow with obsidian arrows, 175 health | 20 s | 35% | 10.5% | - |
+| Plains lox armor, black metal sword and black metal shield, 195 health | 11 s | 5% | 1.5% | - |
 
 ### Hunt Goblins
 
@@ -883,8 +883,8 @@ The Plains - 2 fulings, a fuling archer and a third of a berserker each. Fulings
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died | 5: fight | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Plains lox armor, black metal sword and black metal shield, 195 health | 18 s | 20% | 6% | - | 19 s | 13% | 3.9% | - |
-| Plains padded armor, black metal sword and black metal shield, 195 health | 18 s | 13% | 3.9% | - | 19 s | 8% | 2.4% | - |
+| Plains lox armor, black metal sword and black metal shield, 195 health | 22 s | 25% | 7.5% | - | 23 s | 17% | 5.1% | - |
+| Plains padded armor, black metal sword and black metal shield, 195 health | 22 s | 16% | 4.8% | - | 23 s | 10% | 3% | - |
 
 ### Hunt Greylings and Greydwarfs
 
