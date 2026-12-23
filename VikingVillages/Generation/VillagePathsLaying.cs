@@ -357,12 +357,11 @@ namespace VikingVillages
 				return(Kind.Ignore);
 			}
 			string name = Utils.GetPrefabName(target);
-			string lower = name.ToLowerInvariant();
 			if (target.GetComponent<WearNTear>() != null)
 			{
 				return(Kind.Avoid);
 			}
-			if (Contains(lower, BushNames))
+			if (IsBush(name))
 			{
 				return(Kind.Avoid);
 			}
@@ -384,6 +383,16 @@ namespace VikingVillages
 				return((size <= SmallSize) ? Kind.Clear : Kind.Avoid);
 			}
 			return(Kind.Avoid);
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is a bush, by its name (see BushNames)
+		/// </summary>
+		/// <param name="name">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsBush(string name)
+		{
+			return(Contains(name.ToLowerInvariant(), BushNames));
 		}
 
 		/// <summary>
