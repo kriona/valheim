@@ -115,10 +115,11 @@ namespace VikingVillages
 		private static readonly int UpgradingKey = "kriona.VikingVillages.vikingUpgrading".GetStableHashCode();
 
 		/// <summary>
-		/// On a PC viking, until when in ZNet time ticks it's training on the village's dummy, so only one viking trains
-		/// at a time (see TrainJob)
+		/// On a PC viking, until when in ZNet time ticks it's training on one of the village's dummies, and the spot that
+		/// dummy was put up at, so only one viking trains on each at a time (see TrainJob)
 		/// </summary>
 		private static readonly int TrainingKey = "kriona.VikingVillages.vikingTraining".GetStableHashCode();
+		private static readonly int TrainingSpotKey = "kriona.VikingVillages.vikingTrainingSpot".GetStableHashCode();
 
 		/// <summary>
 		/// For each job only a few vikings do at once, how many of the village's vikings it takes for one more to do it,
@@ -151,8 +152,6 @@ namespace VikingVillages
 					{ FeedingKey, int.MaxValue },
 					{ ArmingKey, int.MaxValue },
 					{ UpgradingKey, int.MaxValue },
-					// One trains on the village's dummy at a time
-					{ TrainingKey, int.MaxValue },
 					// One fuels the village's lights, one adds a torch, one fills the fires from the chests and one keeps a
 					// lookout from a tower at a time
 					{ LightFuelKey, int.MaxValue },

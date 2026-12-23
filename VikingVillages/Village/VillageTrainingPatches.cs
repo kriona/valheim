@@ -1,17 +1,20 @@
 using HarmonyLib;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// Makes a village's training dummy an enemy only to those it spars with - it swings back at whoever hit it lately
 	/// (see VillageTraining.Spars), and only a player, or a viking training on it while its swing lands, can hit it (see
-	/// VillageTraining.Hittable) - so no viking or monster takes it for an enemy
+	/// VillageTraining.Hittable) - so no viking or monster takes it for an enemy. The vikings leave a dummy a player built
+	/// alone too
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IsEnemy), typeof(Character), typeof(Character))]
 	public static class TrainingDummyEnemyPatch
 	{
 		/// <summary>
-		/// Decides whether a village's dummy and someone are enemies, leaving everyone else as the game has them
+		/// Decides whether a village's dummy and someone are enemies, and keeps a viking from taking a player's dummy for
+		/// one, leaving everyone else as the game has them
 		/// </summary>
 		/// <param name="a">The one whose enemy is asked about</param>
 		/// <param name="b">The one who might be its enemy</param>
@@ -25,6 +28,11 @@ namespace VikingVillages
 			else if (VillageTraining.IsDummy(b))
 			{
 				__result = VillageTraining.Hittable(b, a);
+			}
+			// The vikings are of the Dverger faction, which the game sets against the training dummy's
+			else if (__result && b.GetFaction() == Character.Faction.TrainingDummy && VikingCore.IsLivingViking(a))
+			{
+				__result = false;
 			}
 		}
 	}

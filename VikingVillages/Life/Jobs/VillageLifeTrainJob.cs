@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Training on the village's training dummy (see TrainJob and VillageTraining)
+	/// Training on one of the village's training dummies (see TrainJob and VillageTraining)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -24,7 +25,7 @@ namespace VikingVillages
 		/// how much farther than where it got to it can be knocked before it walks back, in meters, and the least and
 		/// most it waits between one swing ending and the next, in seconds
 		/// </summary>
-		private const float TrainStand = 1.5f;
+		internal const float TrainStand = 1.5f;
 		private const float TrainFront = 0.6f;
 		private const float TrainReach = 2.5f;
 		private const float TrainStepIn = 2.5f;
@@ -38,7 +39,7 @@ namespace VikingVillages
 		/// knocked before it walks back, in meters, how often it shoots, in seconds, and how many wooden arrows it gets
 		/// to train with first, from the chests or crafting them - enough for a whole session
 		/// </summary>
-		private const float TrainBowStand = 8f;
+		internal const float TrainBowStand = 8f;
 		private const float TrainBowSlack = 3f;
 		private const float TrainShotInterval = 2.5f;
 		internal static readonly int TrainArrows = Mathf.CeilToInt(TrainSeconds / TrainShotInterval);
@@ -147,19 +148,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's training dummy for a PC viking to train on in its free time - when it isn't a peaceful
-		/// NPC viking or a visitor, isn't wounded, has a melee weapon or a bow to train with (see
+		/// Finds one of the village's training dummies for a PC viking to train on in its free time - when it isn't a
+		/// peaceful NPC viking or a visitor, isn't wounded, has a melee weapon or a bow to train with (see
 		/// VikingCore.HasSparringWeapon), hasn't trained in the last TrainRest seconds and no other viking of the village
-		/// is training
+		/// is training on the dummy (see FreeDummy)
 		/// </summary>
 		/// <returns>The dummy, or null when it doesn't train now</returns>
-		private Character FindTrainingDummy()
+		private VillageTraining.Stand? FindTrainingDummy()
 		{
-			if (Peaceful() || IsTraveler() || Wounded() || Time.time < trainAgainAt || OtherDoing(TrainingKey) || viking == null || !viking.HasSparringWeapon())
+			if (Peaceful() || IsTraveler() || Wounded() || Time.time < trainAgainAt || viking == null || !viking.HasSparringWeapon())
 			{
 				return(null);
 			}
-			return(VillageTraining.DummyOf(village));
+			return(FreeDummy(VillageTraining.Standing(village)));
+		}
+
+		/// <summary>
+		/// Picks the training dummy the viking trains on among those no other viking of the village trains on, on any
+		/// client (see TrainingSpots.Pick)
+		/// </summary>
+		/// <param name="standing">The village's dummies standing</param>
+		/// <returns>The dummy, or null when none is free</returns>
+		private VillageTraining.Stand? FreeDummy(List<VillageTraining.Stand> standing)
+		{
+			if (standing.Count == 0)
+			{
+				return(null);
+			}
+			List<Vector3> taken = new List<Vector3>();
+			long now = NetTime.Now();
+			foreach (Character other in village.Vikings())
+			{
+				if (other != humanoid && other.m_nview != null && other.m_nview.IsValid() && other.m_nview.GetZDO().GetLong(TrainingKey) > now)
+				{
+					taken.Add(other.m_nview.GetZDO().GetVec3(TrainingSpotKey, Vector3.zero));
+				}
+			}
+			int free = TrainingSpots.Pick(standing.ConvertAll((VillageTraining.Stand stand) => stand.Spot.Position), taken, transform.position);
+			return((free >= 0) ? standing[free] : (VillageTraining.Stand?)null);
+		}
+
+		/// <summary>
+		/// Checks whether a player or viking stands in the way of the viking's shot at its training dummy in a city, where
+		/// others walk by to the dummies beside it (see TrainingSpots.InTheWay)
+		/// </summary>
+		/// <param name="dummy">The dummy</param>
+		/// <returns>True when one does</returns>
+		private bool TrainingShotBlocked(Character dummy)
+		{
+			return(village.IsCity() && Character.GetAllCharacters().Exists((Character other) => other != humanoid && !other.IsDead() && (other.IsPlayer() || VikingCore.IsLivingViking(other)) && TrainingSpots.InTheWay(transform.position, dummy.transform.position, other.transform.position)));
 		}
 
 		/// <summary>
@@ -327,24 +364,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Training on the village's training dummy, in turns between hand to hand and archery for a viking with both a
-		/// melee weapon and a bow:
+		/// Training on one of the village's training dummies, in turns between hand to hand and archery for a viking with
+		/// both a melee weapon and a bow:
 		/// - Hand to hand, it walks to the spot TrainStand in front of the dummy and spars with it for TrainSeconds with
 		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
 		///   and raising its shield against the dummy's blows
 		/// - Training its archery, it first gets TrainArrows wooden arrows, enough for the whole session - those in the
 		///   village's chests, then crafting the rest at the workbench the way it crafts any arrows - then stands
-		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, until the
-		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows
+		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, holding its
+		///   fire in a city while someone is in the way, until the time's up or they run out. Those left over it puts away
+		///   for the next archer, unless it has no better arrows
 		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
-		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains at a time, by day, stopping at dusk - except in a city, which is lit through the night (see DayOver) - once it's wounded or when
-		/// the dummy is gone
+		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains on each
+		/// dummy at a time, keeping it until it's done, by day, stopping at dusk - except in a city, which is lit through
+		/// the night (see DayOver) - once it's wounded or when the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
 		{
 			private readonly Character dummy;
-			private readonly bool bow;
+			private readonly Vector3 spot;
 			private readonly bool both;
+			private bool bow;
 			private ArrowJob craft;
 			private bool crafted;
 			private Container arrowChest;
@@ -369,10 +409,11 @@ namespace VikingVillages
 			/// Makes the job, training archery when the viking has only a bow, or its turn has come round with both
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
-			/// <param name="target">The village's dummy</param>
-			public TrainJob(VillageLife owner, Character target) : base(owner)
+			/// <param name="target">The dummy it trains on</param>
+			public TrainJob(VillageLife owner, VillageTraining.Stand target) : base(owner)
 			{
-				dummy = target;
+				dummy = target.Dummy;
+				spot = target.Spot.Position;
 				bool hasBow = (owner.viking != null && owner.viking.TrainingBow() != null);
 				bool hasMelee = (owner.viking != null && owner.viking.HasMeleeWeapon());
 				both = (hasBow && hasMelee);
@@ -380,10 +421,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is training, so no other viking of the village starts to
+			/// Notes that the viking is training and on which dummy, so no other viking of the village takes it
 			/// </summary>
 			public override void Begin()
 			{
+				if (life.nview != null && life.nview.IsValid() && life.nview.IsOwner())
+				{
+					life.nview.GetZDO().Set(TrainingSpotKey, spot);
+				}
 				life.SetDoing(TrainingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 			}
@@ -511,6 +556,11 @@ namespace VikingVillages
 					}
 					if (!life.ClaimObject(plan.Station.GetComponent<ZNetView>()))
 					{
+						if (life.village.IsCity() && TrainsWithoutBench())
+						{
+							crafted = true;
+							return(true);
+						}
 						gaveUp = Stop("another viking is at the workbench");
 						return(false);
 					}
@@ -534,6 +584,23 @@ namespace VikingVillages
 					return(false);
 				}
 				return(true);
+			}
+
+			/// <summary>
+			/// Works out whether an archer who can't craft arrows, with another viking at the workbench, trains all the same -
+			/// hand to hand when it has a melee weapon too, putting its wooden arrows away and keeping its turn with the bow
+			/// for next time, or else with the wooden arrows it has
+			/// </summary>
+			/// <returns>False when it has neither</returns>
+			private bool TrainsWithoutBench()
+			{
+				if (both)
+				{
+					bow = false;
+					life.StoreTrainingArrows();
+					return(true);
+				}
+				return(life.TrainingArrows() > 0);
 			}
 
 			/// <summary>
@@ -636,7 +703,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Shoots a wooden arrow at the dummy every TrainShotInterval, aiming over it for the arrow's drop, noting each
-			/// shot as the job's work (see Job.WorkedAt)
+			/// shot as the job's work (see Job.WorkedAt) - and waiting for one while someone is in the way too
 			/// </summary>
 			/// <returns>True once its wooden arrows have run out</returns>
 			private bool Shoot()
@@ -650,6 +717,11 @@ namespace VikingVillages
 				life.ai.LookAt(aim);
 				if (Time.time >= nextSwing && !life.humanoid.InAttack())
 				{
+					if (life.TrainingShotBlocked(dummy))
+					{
+						Worked();
+						return(false);
+					}
 					tried++;
 					if (life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
 					{
@@ -770,7 +842,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, putting
 			/// away its wooden ones left over when it has better (see StoreTrainingArrows), has the dummy stop sparring
-			/// with it (see VillageTraining.StopSparring), lets go of its mark as the one training, takes the other turn
+			/// with it (see VillageTraining.StopSparring), lets go of the dummy for the next viking, takes the other turn
 			/// next time when it has both a bow and a melee weapon, and waits TrainRest before it trains again
 			/// </summary>
 			public override void End()

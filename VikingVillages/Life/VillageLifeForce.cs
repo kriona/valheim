@@ -200,14 +200,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking train on the village's training dummy, however lately it last trained, when it has a melee weapon
-		/// to train with
+		/// Has the viking train on one of the village's training dummies, however lately it last trained, when it has a
+		/// melee weapon or a bow to train with - a free one (see FreeDummy), or the first when others train on them all
 		/// </summary>
-		/// <returns>The job, or null when the village has no dummy standing or the viking has no melee weapon</returns>
+		/// <returns>The job, or null when the village has no dummy standing or the viking has nothing to train with</returns>
 		private Job ForcedTrain()
 		{
-			Character dummy = ((viking != null && viking.HasSparringWeapon()) ? VillageTraining.DummyOf(village) : null);
-			return((dummy != null) ? new TrainJob(this, dummy) : null);
+			if (viking == null || !viking.HasSparringWeapon())
+			{
+				return(null);
+			}
+			List<VillageTraining.Stand> standing = VillageTraining.Standing(village);
+			if (standing.Count == 0)
+			{
+				return(null);
+			}
+			return(new TrainJob(this, FreeDummy(standing) ?? standing[0]));
 		}
 
 		/// <summary>

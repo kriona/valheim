@@ -13,7 +13,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds work that takes wood - with a hammer that works (see HasHammer), the lowest missing piece whose other
-		/// needs are at hand (see HasRebuildNeeds) and the village's training dummy when it's destroyed, then the
+		/// needs are at hand (see HasRebuildNeeds) and the village's training dummies when destroyed, then the
 		/// village's fire or one of its gathering fires to stack, then one of its other fires that burn wood that's burnt
 		/// down to half (see Village.OtherFires) to restock, but for a fire filled from the chests (see FilledFromChests) -
 		/// each part timed for the test log's PerfLog
@@ -35,10 +35,10 @@ namespace VikingVillages
 			// Building a piece back takes a hammer, while stacking a fire doesn't
 			bool hammer = HasHammer();
 			Job job = (hammer ? FirstRebuild(missing, moreWood, carried) : null);
-			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (job == null && hammer && VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && CityReaches(dummy.Position) && !RebuildGivenUp(dummy) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			// The village's training dummies, destroyed, are built back like its pieces (see VillageTraining)
+			if (job == null && hammer)
 			{
-				job = new RebuildJob(this, dummy, false);
+				job = FirstRebuild(VillageTraining.Missing(village), moreWood, carried);
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "wood: pieces to build back", start);
 			if (job != null)
@@ -370,10 +370,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the village's missing pieces that aren't noted among the rest, as they're built back on their own - its
-		/// fire (see Village.FireRecord) and its training dummy (see VillageTraining)
+		/// fire (see Village.FireRecord) and its training dummies (see VillageTraining)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The pieces, empty when neither is missing</returns>
+		/// <returns>The pieces, empty when none is missing</returns>
 		private static List<PieceRecord> MissingSpecial(Village village)
 		{
 			List<PieceRecord> missing = new List<PieceRecord>();
@@ -381,10 +381,7 @@ namespace VikingVillages
 			{
 				missing.Add(fire);
 			}
-			if (VillageTraining.Missing(village, out PieceRecord dummy))
-			{
-				missing.Add(dummy);
-			}
+			missing.AddRange(VillageTraining.Missing(village));
 			return(missing);
 		}
 

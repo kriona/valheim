@@ -563,7 +563,10 @@ namespace VikingVillages.Tests
 			plan.AddDesign(design, new Vector2(10f, 20f), 90f, 1f, -1, null);
 			List<CityPlan.Item> built = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == VillageTraining.DummyPrefab);
 			Assert.Equal(2, built.Count);
+			// Each is noted for the vikings to train on and build back
+			Assert.Equal(built.ConvertAll((CityPlan.Item item) => item.Position), plan.DummySpots.ConvertAll((CityPlan.Mark mark) => mark.Position));
 			// Turned 90 degrees, the design's west faces north
+			Assert.Equal(0f, Mathf.DeltaAngle(plan.DummySpots[0].Yaw, 0f), 3);
 			Vector3 front = built[0].Rotation * Vector3.forward;
 			Assert.Equal(0f, front.x, 3);
 			Assert.Equal(1f, front.z, 3);

@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// The training circle of a village from the Black Forest on - half of them get one as their paths are laid, a small
 	/// circle of flattened ground painted as path, joined to the village's paths, with the game's training dummy,
 	/// T.W.I.G., on its far side facing in. PC vikings train their fighting on it (see VillageLife.TrainJob), and build
-	/// it back when it's destroyed
+	/// it back when it's destroyed. A city has a dummy wherever its designs mark one instead, like the barracks' four,
+	/// each trained on by one viking at a time
 	/// </summary>
 	/// <remarks>
 	/// T.W.I.G. is a piece players build that stands still, swings back with feeble blows and heals itself fully in 30
@@ -448,49 +449,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a village's training dummy, standing - the loaded one with the village noted on it nearest where it was
-		/// put up, within DummyReach
+		/// A village's training dummy standing, or null when it's gone, and the spot it was put up at
 		/// </summary>
-		/// <param name="village">The village</param>
-		/// <returns>The dummy, or null when the village has none standing</returns>
-		public static Character DummyOf(Village village)
+		internal struct Stand
 		{
-			if (village == null || village.Zdo == null)
-			{
-				return(null);
-			}
-			Vector3 spot = village.Zdo.GetVec3(SpotKey, Vector3.zero);
-			if (spot == Vector3.zero)
-			{
-				return(null);
-			}
-			foreach (Character character in Character.GetAllCharacters())
-			{
-				if (IsDummy(character) && !character.IsDead() && Utils.DistanceXZ(character.transform.position, spot) <= DummyReach && Utils.DistanceXZ(character.m_nview.GetZDO().GetVec3(VillageKey, Vector3.zero), village.Farm) < 1f)
-				{
-					return(character);
-				}
-			}
-			return(null);
+			public Character Dummy;
+			public CityMarks.Spot Spot;
 		}
 
 		/// <summary>
-		/// Checks whether a village's training dummy is gone and needs building back - it has a circle, the ground
-		/// there has finished loading and no dummy of its own stands there
+		/// Lists where a village's training dummies were put up and which way they face - the one of its training circle,
+		/// or in a city every one its designs mark, like the barracks' four
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="record">Set to the dummy as a piece to build back, taking the plain wood its recipe does</param>
-		/// <returns>True when it does</returns>
-		public static bool Missing(Village village, out PieceRecord record)
+		/// <returns>The spots, none for a village without a dummy</returns>
+		private static List<CityMarks.Spot> SpotsOf(Village village)
 		{
-			record = default(PieceRecord);
-			Vector3 spot = ((village != null && village.Zdo != null) ? village.Zdo.GetVec3(SpotKey, Vector3.zero) : Vector3.zero);
-			if (spot == Vector3.zero || !VillageRespawn.ZoneSettled(spot) || DummyOf(village) != null)
+			if (village == null || village.Zdo == null)
 			{
-				return(false);
+				return(new List<CityMarks.Spot>());
 			}
-			record = new PieceRecord { Prefab = DummyHash, Position = spot, Rotation = Quaternion.Euler(0f, village.Zdo.GetFloat(YawKey), 0f), Wood = Mathf.Max(0, VillageRecords.WoodCost(DummyHash)) };
-			return(true);
+			if (village.IsCity())
+			{
+				return(CityMarks.Dummies(village));
+			}
+			List<CityMarks.Spot> spots = new List<CityMarks.Spot>();
+			Vector3 spot = village.Zdo.GetVec3(SpotKey, Vector3.zero);
+			if (spot != Vector3.zero)
+			{
+				spots.Add(new CityMarks.Spot { Position = spot, Yaw = village.Zdo.GetFloat(YawKey) });
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Finds the training dummy standing at each of a village's spots for one - among the loaded ones with the village
+		/// noted on them, within DummyReach of the spot (see TrainingSpots.Match)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>A stand for each spot, its dummy null when none stands there</returns>
+		private static List<Stand> StandsOf(Village village)
+		{
+			List<CityMarks.Spot> spots = SpotsOf(village);
+			if (spots.Count == 0)
+			{
+				return(new List<Stand>());
+			}
+			List<Character> dummies = Character.GetAllCharacters().FindAll((Character character) => IsDummy(character) && !character.IsDead() && Utils.DistanceXZ(character.m_nview.GetZDO().GetVec3(VillageKey, Vector3.zero), village.Farm) < 1f);
+			int[] matched = TrainingSpots.Match(spots.ConvertAll((CityMarks.Spot spot) => spot.Position), dummies.ConvertAll((Character dummy) => dummy.transform.position), DummyReach);
+			List<Stand> stands = new List<Stand>();
+			for (int i = 0; i < spots.Count; i++)
+			{
+				stands.Add(new Stand { Dummy = ((matched[i] >= 0) ? dummies[matched[i]] : null), Spot = spots[i] });
+			}
+			return(stands);
+		}
+
+		/// <summary>
+		/// Lists a village's training dummies that stand
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The dummies with their spots, empty when none stands</returns>
+		public static List<Stand> Standing(Village village)
+		{
+			return(StandsOf(village).FindAll((Stand stand) => stand.Dummy != null));
+		}
+
+		/// <summary>
+		/// Lists a village's training dummies that are gone and need building back - those whose spot's ground has
+		/// finished loading with no dummy of the village's own standing there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The dummies as pieces to build back, taking the plain wood their recipe does</returns>
+		public static List<PieceRecord> Missing(Village village)
+		{
+			return(StandsOf(village).FindAll((Stand stand) => stand.Dummy == null && VillageRespawn.ZoneSettled(stand.Spot.Position)).ConvertAll((Stand stand) => new PieceRecord { Prefab = DummyHash, Position = stand.Spot.Position, Rotation = Quaternion.Euler(0f, stand.Spot.Yaw, 0f), Wood = Mathf.Max(0, VillageRecords.WoodCost(DummyHash)) }));
 		}
 
 		/// <summary>
@@ -513,11 +546,13 @@ namespace VikingVillages
 		/// covers it</returns>
 		public static bool Rebuild(Village village, PieceRecord record)
 		{
-			if (village == null || DummyOf(village) != null || !VillageRespawn.ZoneSettled(record.Position) || VillageLife.Warded(record.Position))
+			List<Stand> stands = StandsOf(village);
+			int index = stands.FindIndex((Stand stand) => stand.Dummy == null && Vector3.Distance(stand.Spot.Position, record.Position) <= CityMarks.SameSpot);
+			if (index < 0 || !VillageRespawn.ZoneSettled(record.Position) || VillageLife.Warded(record.Position))
 			{
 				return(false);
 			}
-			Character dummy = SpawnDummy(village.Farm, record.Position, village.Zdo.GetFloat(YawKey));
+			Character dummy = SpawnDummy(village.Farm, record.Position, stands[index].Spot.Yaw);
 			if (dummy == null)
 			{
 				return(false);
@@ -527,7 +562,7 @@ namespace VikingVillages
 			{
 				piece.m_placeEffect.Create(dummy.transform.position, dummy.transform.rotation, dummy.transform);
 			}
-			Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + Coords.Of(village.Farm));
+			Plugin.Log.LogInfo("A viking built back the training dummy at " + Coords.Of(record.Position, "F1") + " of the village at " + Coords.Of(village.Farm));
 			return(true);
 		}
 

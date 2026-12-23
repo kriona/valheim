@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The spots a city's designs mark with signs on poles, found in the world (see CityPlan.IdleSpots and BedMarks) -
-	/// where its shopkeepers and Tavernkeepers stand minding their buildings and its lookouts keep watch, and the bed of
-	/// the viking who works in each building
+	/// where its shopkeepers and Tavernkeepers stand minding their buildings and its lookouts keep watch, the bed of the
+	/// viking who works in each building, and where its training dummies stand (see CityPlan.DummySpots)
 	/// </summary>
 	internal static class CityMarks
 	{
@@ -16,8 +16,8 @@ namespace VikingVillages
 		internal const float SameSpot = 0.1f;
 
 		/// <summary>
-		/// A spot to stand idle at - where it is in the world, and which way a viking standing there faces, in degrees
-		/// about the vertical, the way Unity measures it
+		/// A spot to stand idle at, or a training dummy's - where it is in the world, and which way a viking or dummy
+		/// standing there faces, in degrees about the vertical, the way Unity measures it
 		/// </summary>
 		internal struct Spot
 		{
@@ -58,7 +58,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Turns a spot a design marks into a spot to stand idle at in the world
+		/// Turns a spot a design marks into a spot to stand at in the world
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="mark">The spot</param>
@@ -66,6 +66,17 @@ namespace VikingVillages
 		private static Spot ToSpot(Village village, CityPlan.Mark mark)
 		{
 			return(new Spot { Position = World(village, mark.Position), Yaw = mark.Yaw });
+		}
+
+		/// <summary>
+		/// Lists the spots a city's designs mark for its training dummies, like the barracks' four
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The spots, each facing the way its dummy does, none for a village that isn't a city</returns>
+		internal static List<Spot> Dummies(Village village)
+		{
+			CityPlan plan = PlanOf(village);
+			return((plan != null) ? plan.DummySpots.ConvertAll((CityPlan.Mark mark) => ToSpot(village, mark)) : new List<Spot>());
 		}
 
 		/// <summary>

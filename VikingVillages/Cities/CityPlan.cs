@@ -257,9 +257,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A spot a design marks with a sign on a pole (see IdleSign and BedSign) - where the pole's foot stands, which way
-		/// the sign's text faces, in degrees about the vertical, the way Unity measures it, and the building it's in (an
-		/// index into Buildings) or the piece of the walls it's in (an index into Walls.Pieces), each -1 when it's in none
+		/// A spot a design marks with a sign on a pole (see IdleSign, BedSign and DummySign) - where the pole's
+		/// foot stands, which way the sign's text faces, in degrees about the vertical, the way Unity measures it, and the
+		/// building it's in (an index into Buildings) or the piece of the walls it's in (an index into Walls.Pieces), each
+		/// -1 when it's in none
 		/// </summary>
 		public struct Mark
 		{
@@ -270,11 +271,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The spots the designs mark for vikings to stand idle at (see IdleSign), and those marking a bed as the bed of
-		/// the viking who works in its building (see BedSign)
+		/// The spots the designs mark for vikings to stand idle at (see IdleSign), those marking a bed as the bed of the
+		/// viking who works in its building (see BedSign), and those the training dummies stand at (see DummySign)
 		/// </summary>
 		public List<Mark> IdleSpots = new List<Mark>();
 		public List<Mark> BedMarks = new List<Mark>();
+		public List<Mark> DummySpots = new List<Mark>();
 
 		public CityLayout.Plan Layout;
 		public CityWalls.Plan Walls;
@@ -830,7 +832,8 @@ namespace VikingVillages
 		/// Adds a design's pieces to the items, turning a tree's, wild plant's or training dummy's marker into it, leaving
 		/// out a piece another design already put in the same spot when they share their pieces, and setting a fire on no
 		/// floor on the ground, adds the squares of ground it marks to be painted dirt and paved, and notes the spots it
-		/// marks to stand idle at and the beds it marks (see IdleSpots and BedMarks)
+		/// marks to stand idle at, the beds it marks and where its training dummies stand (see IdleSpots, BedMarks and
+		/// DummySpots)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -852,7 +855,9 @@ namespace VikingVillages
 			int added = 0;
 			foreach (KeyValuePair<Vector3, Quaternion> dummy in DummyMarkers(design.Parts, markers))
 			{
-				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = VillageTraining.DummyPrefab, Position = Place(dummy.Key, at, yaw, up), Rotation = Yaw(SignYaw(dummy.Value, yaw)), Building = building });
+				Mark spot = new Mark { Position = Place(dummy.Key, at, yaw, up), Yaw = SignYaw(dummy.Value, yaw), Building = building, Wall = wall };
+				DummySpots.Add(spot);
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = VillageTraining.DummyPrefab, Position = spot.Position, Rotation = Yaw(spot.Yaw), Building = building });
 				added++;
 			}
 			foreach (KeyValuePair<Vector3, Quaternion> idle in SignMarkers(design.Parts, markers, IdleSign))
