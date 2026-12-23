@@ -174,24 +174,25 @@ namespace VikingVillages
 		internal static readonly int StartingCapes = Mathf.Max(0, CityCrafts.Target(CityCrafts.LoxCape) - CapesShort);
 
 		/// <summary>
-		/// The food a house's misc chest starts with - 3 days of each of the city's meals and the cloudberries for its 2
-		/// vikings, as much as the Chef and Baker deliver to it (see CityDeliveries.Target)
+		/// The food and mead a house's misc chest starts with - 3 days of each of the city's meals, the cloudberries and
+		/// the medium stamina and healing meads for its 2 vikings, as much as the Chef, Baker and Brewer deliver to it (see
+		/// CityDeliveries.Target)
 		/// </summary>
 		/// <param name="entries">The chest's other entries</param>
-		/// <returns>The chest's entries, with the food after them</returns>
+		/// <returns>The chest's entries, with the food and mead after them</returns>
 		private static Entry[] WithHouseFood(params Entry[] entries)
 		{
 			List<Entry> all = new List<Entry>(entries);
-			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread", CityFood.Cloudberry })
+			foreach (string item in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread", CityFood.Cloudberry, "MeadStaminaMedium", "MeadHealthMedium" })
 			{
-				all.Add(F(food, HousePCs, HouseNPCs));
+				all.Add(F(item, HousePCs, HouseNPCs));
 			}
 			return(all.ToArray());
 		}
 
 		/// <summary>
-		/// The misc chest of a building with a house - 2 Celebratory Caps, 2 Tankards and its house's food (see
-		/// WithHouseFood)
+		/// The misc chest of a building with a house - 2 Celebratory Caps, 2 Tankards and its house's food and
+		/// mead (see WithHouseFood)
 		/// </summary>
 		/// <returns>The chest's entries</returns>
 		private static Entry[] Misc()

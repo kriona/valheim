@@ -5,7 +5,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the food a new city's chests start with (see CityStock)
+	/// Tests what a new city's chests start with (see CityStock)
 	/// </summary>
 	public class CityStockTests
 	{
@@ -15,32 +15,39 @@ namespace VikingVillages.Tests
 		private const float DayLength = 1800f;
 
 		/// <summary>
-		/// How many of each of the city's meals make a stack, and how long each lasts, in seconds, as the game has them
+		/// How many of each food and mead delivered in a city make a stack, and how long each lasts as food, in seconds,
+		/// or 0 for a mead, as the game has them
 		/// </summary>
 		private static readonly Dictionary<string, int> StackSizes = new Dictionary<string, int>
 		{
 			{ "Bread", 20 },
+			{ CityFood.Cloudberry, 50 },
 			{ "CookedLoxMeat", 20 },
 			{ "LoxPie", 10 },
+			{ "MeadHealthMedium", 10 },
+			{ "MeadStaminaMedium", 10 },
 			{ "OnionSoup", 10 }
 		};
 		private static readonly Dictionary<string, float> BurnTimes = new Dictionary<string, float>
 		{
 			{ "Bread", 1500f },
+			{ CityFood.Cloudberry, 900f },
 			{ "CookedLoxMeat", 1200f },
 			{ "LoxPie", 1800f },
+			{ "MeadHealthMedium", 0f },
+			{ "MeadStaminaMedium", 0f },
 			{ "OnionSoup", 1200f }
 		};
 
 		/// <summary>
-		/// The houses whose misc chests start with their vikings' food - the Jarl's and the six shopkeepers'
+		/// The houses whose misc chests start with their vikings' food and mead - the Jarl's and the six shopkeepers'
 		/// </summary>
 		private static readonly string[] Houses = { "Jarl", "Bakery", "Cookhouse", "Brewery", CityHomes.SmithName, "Shop", CityHomes.WeaverName };
 
 		/// <summary>
-		/// Works out how many of a meal an entry puts in a chest
+		/// Works out how many of a food or mead an entry puts in a chest
 		/// </summary>
-		/// <param name="entry">The entry, of one of the city's meals</param>
+		/// <param name="entry">The entry, of a food or mead delivered in a city</param>
 		/// <returns>How many</returns>
 		private static int Meals(CityStock.Entry entry)
 		{
@@ -83,7 +90,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that no chest starts with more of a meal than it keeps, so each of its meals and meads has room
+		/// Checks that no chest starts with more of a delivered food or mead than it keeps, so each of them has room
 		/// </summary>
 		[Fact]
 		public void StocksFitChestLimits()
@@ -95,7 +102,7 @@ namespace VikingVillages.Tests
 					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building.Key, i));
 					foreach (CityStock.Entry entry in building.Value[i])
 					{
-						if (!CityFood.CityMeal(entry.Item))
+						if (!entry.Household)
 						{
 							continue;
 						}
@@ -161,28 +168,57 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each house's misc chest starts with 3 days of each of the city's meals for its 2 vikings - as much
-		/// as the Chef and Baker deliver to it
+		/// Checks that each house's misc chest starts with 3 days of everything the Chef, Baker and Brewer deliver for its
+		/// 2 vikings, as much as they deliver to it, and that it all fits in the chest beside what else it starts with
 		/// </summary>
 		[Fact]
-		public void StocksHousesThreeDays()
+		public void HousesStartAsDeliveriesLeaveThem()
 		{
+			List<string> delivered = new List<string>();
+			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer })
+			{
+				delivered.AddRange(CityDeliveries.Delivers(profession));
+			}
 			foreach (string house in Houses)
 			{
-				List<CityStock.Entry> entries = new List<CityStock.Entry>();
-				foreach (CityStock.Entry[] chest in CityStock.Buildings[house])
+				List<KeyValuePair<VillageBlueprints.Part, CityStock.Chest>> misc = new List<KeyValuePair<VillageBlueprints.Part, CityStock.Chest>>();
+				foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in CityStock.ChestsOf(CityLayoutTests.Design(house)))
 				{
-					entries.AddRange(chest);
+					if (CityDeliveries.IsDestination(chest.Value.Role))
+					{
+						misc.Add(chest);
+					}
 				}
-				foreach (string food in StackSizes.Keys)
+				KeyValuePair<VillageBlueprints.Part, CityStock.Chest> only = Assert.Single(misc);
+				// A reinforced chest, with 24 slots
+				Assert.Equal("piece_chest", only.Key.Prefab);
+				int slots = 0;
+				foreach (CityStock.Entry entry in only.Value.Entries)
 				{
-					CityStock.Entry entry = entries.Find((CityStock.Entry found) => found.Item == food && found.Household && found.PCs == CityStock.HousePCs && found.NPCs == CityStock.HouseNPCs);
-					Assert.True(entry != null, house + " starts with no " + food);
-					Assert.Equal(CityDeliveries.Target(food, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, BurnTimes[food]), Meals(entry));
+					// The caps, Tankards and tools beside the food don't stack
+					int stack = (StackSizes.TryGetValue(entry.Item, out int size) ? size : ((entry.Item == CityFood.LoxMeat) ? 20 : 1));
+					int count = CityStock.CountOf(entry, stack, DayLength, (BurnTimes.TryGetValue(entry.Item, out float burnTime) ? burnTime : 0f));
+					slots += (count + stack - 1) / stack;
+				}
+				Assert.True(slots <= 24, house + "'s misc chest starts with " + slots + " slots of items, past its 24");
+				foreach (string item in delivered)
+				{
+					CityStock.Entry entry = Assert.Single(only.Value.Entries, (CityStock.Entry found) => found.Item == item);
+					Assert.Equal(CityDeliveries.Target(item, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, BurnTimes[item]), Meals(entry));
 				}
 			}
-			// 3 days of onion soup for both, eaten every 720 seconds of an 1800-second day
+		}
+
+		/// <summary>
+		/// Checks that an entry's days, stacks and counts come to the right number of items
+		/// </summary>
+		[Fact]
+		public void CountsDaysStacksAndItems()
+		{
+			// 3 days of onion soup for both of a house's vikings, eaten every 720 seconds of an 1800-second day
 			Assert.Equal(15, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Household = true, PCs = CityStock.HousePCs, NPCs = CityStock.HouseNPCs }, 10, DayLength, 1200f));
+			// 3 days of a mead for both, one each a day
+			Assert.Equal(6, CityStock.CountOf(new CityStock.Entry { Item = "MeadHealthMedium", Household = true, PCs = CityStock.HousePCs, NPCs = CityStock.HouseNPCs }, 10, DayLength, 0f));
 			Assert.Equal(40, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Count = 4, Stacks = true }, 10, DayLength, 1200f));
 			Assert.Equal(4, CityStock.CountOf(new CityStock.Entry { Item = "Tankard", Count = 4 }, 10, DayLength, 0f));
 		}
