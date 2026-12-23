@@ -292,8 +292,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that fueling the lights, adding a torch, filling the fires from the chests and keeping a lookout are
-		/// done by one viking at a time, in a village of a dozen and in a city of 62
+		/// Checks that fueling the lights, adding a torch, filling the fires from the chests, keeping a lookout and picking
+		/// wisps are done by one viking at a time, in a village of a dozen and in a city of 62
 		/// </summary>
 		/// <param name="vikings">How many vikings the village has</param>
 		[Theory]
@@ -306,6 +306,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.LightBuildKey, vikings));
 			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.AutoFillKey, vikings));
 			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.LookoutKey, vikings));
+			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.WispKey, vikings));
 		}
 
 		/// <summary>

@@ -24,7 +24,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the Meadows to the Plains get the wood torch, the Ashlands and the Deep North the iron torch, and the
-		/// Mistlands none, having its wisp torches
+		/// Mistlands the wisp torch
 		/// </summary>
 		[Fact]
 		public void EachBiomeGetsItsTorch()
@@ -34,7 +34,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(VillageLighting.WoodTorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.Swamp));
 			Assert.Equal(VillageLighting.WoodTorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.Mountain));
 			Assert.Equal(VillageLighting.WoodTorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.Plains));
-			Assert.Null(VillageLighting.TorchPrefab(Heightmap.Biome.Mistlands));
+			Assert.Equal(VillageWisps.TorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.Mistlands));
 			Assert.Equal(VillageLighting.IronTorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.AshLands));
 			Assert.Equal(VillageLighting.IronTorchPrefab, VillageLighting.TorchPrefab(Heightmap.Biome.DeepNorth));
 		}

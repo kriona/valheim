@@ -271,9 +271,10 @@ namespace VikingVillages
 				{
 					return(torch);
 				}
+				// The watch picks the wisps at a Mistlands village's fountain between its rounds
 				if (IsWatch())
 				{
-					return(new WatchJob(this));
+					return(FindWispWork() ?? new WatchJob(this));
 				}
 				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime, in
 				// the tavern, and in its free time before that, out and about - and one working late goes on to its work

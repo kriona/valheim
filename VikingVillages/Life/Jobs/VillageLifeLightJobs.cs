@@ -134,7 +134,7 @@ namespace VikingVillages
 				return(null);
 			}
 			string prefab = VillageLighting.TorchPrefab(VillageCooking.GameBiomeAt(village.Farm));
-			if (prefab == null || !VillageLighting.Cost(prefab, out int wood, out List<KeyValuePair<string, int>> others))
+			if (!VillageLighting.Cost(prefab, out int wood, out List<KeyValuePair<string, int>> others))
 			{
 				return(null);
 			}

@@ -24,6 +24,12 @@ namespace VikingVillages
 		public const string FountainPrefab = "piece_wisplure";
 
 		/// <summary>
+		/// The wisp a viking picks at the fountain, which a wisp torch takes to build, and the wood it takes with it
+		/// </summary>
+		public const string WispItem = "Wisp";
+		public const string WoodItem = "YggdrasilWood";
+
+		/// <summary>
 		/// The torches around the fire - how many, and how far from its middle, past where the vikings gather, in meters
 		/// </summary>
 		private const int FireTorches = 4;
@@ -83,6 +89,66 @@ namespace VikingVillages
 		public static bool GetsWisps(Heightmap.Biome biome)
 		{
 			return(biome == Heightmap.Biome.Mistlands);
+		}
+
+		/// <summary>
+		/// Lists the wisp fountains standing in a village, whether they're its own or a player built them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The fountains</returns>
+		public static List<WispSpawner> Fountains(Village village)
+		{
+			List<WispSpawner> fountains = new List<WispSpawner>();
+			foreach (WispSpawner spawner in WispSpawner.s_spawners)
+			{
+				ZNetView view = ((spawner != null) ? spawner.GetComponent<ZNetView>() : null);
+				if (view != null && view.IsValid() && spawner.m_spawnPoint != null && Utils.GetPrefabName(spawner.gameObject) == FountainPrefab && village.Contains(spawner.transform.position))
+				{
+					fountains.Add(spawner);
+				}
+			}
+			return(fountains);
+		}
+
+		/// <summary>
+		/// Works out how many more wisps a village's vikings may pick - up to as many stacks as its chests keep, less what
+		/// the chests hold, no more than the chests have room for, and less what the vikings already carry
+		/// </summary>
+		/// <param name="stacks">How many stacks of wisps the chests keep in all (see VillageLife.KeptStacks)</param>
+		/// <param name="stackSize">How many wisps make a full stack</param>
+		/// <param name="held">How many wisps the chests hold</param>
+		/// <param name="room">How many more the chests have room for</param>
+		/// <param name="carried">How many wisps the village's vikings carry</param>
+		/// <returns>How many more, never less than none</returns>
+		internal static int LeftToPick(int stacks, int stackSize, int held, int room, int carried)
+		{
+			return(Mathf.Max(0, Mathf.Min(stacks * stackSize - held, room) - carried));
+		}
+
+		/// <summary>
+		/// Works out how much Yggdrasil wood a village goes for to build a wisp torch - what it's short of, once it has the
+		/// rest of what the torch takes. A torch waiting on a wisp too waits for that first, since no quest brings one home
+		/// </summary>
+		/// <param name="cost">What a torch takes, each item's prefab name and how many (see VillageLighting.Cost)</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>How much, or 0 when it has the wood or lacks something else</returns>
+		internal static int WoodShort(List<KeyValuePair<string, int>> cost, VillageHoldings holdings)
+		{
+			int wood = 0;
+			foreach (KeyValuePair<string, int> need in cost)
+			{
+				int lacks = need.Value - holdings.Count(need.Key);
+				if (lacks <= 0)
+				{
+					continue;
+				}
+				if (need.Key != WoodItem)
+				{
+					return(0);
+				}
+				wood += lacks;
+			}
+			return(wood);
 		}
 
 		/// <summary>

@@ -1873,6 +1873,16 @@ namespace VikingVillages
 					return(resin);
 				}
 			}
+			// A Mistlands village with a wisp for its next torch but no Yggdrasil wood goes chopping for the wood
+			int torchWood = VillageLighting.WispTorchWoodShort(village, holdings);
+			if (torchWood > 0)
+			{
+				Choice yggdrasil = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, VillageWisps.WoodItem, torchWood));
+				if (yggdrasil != null)
+				{
+					return(yggdrasil);
+				}
+			}
 			if (village.IsCity())
 			{
 				Choice crafts = CraftsChoice(village, book, holdings);

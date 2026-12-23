@@ -66,6 +66,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "gather", What = "gather at the fire", Find = (VillageLife life) => new GatherJob(life, false) },
 			new ForcedJob { Name = "sleep", What = "sleep", Find = (VillageLife life) => new RestJob(life) },
 			new ForcedJob { Name = "watch", What = "keep watch", PCOnly = true, Find = (VillageLife life) => new WatchJob(life) },
+			new ForcedJob { Name = "wisps", What = "pick wisps on watch", PCOnly = true, Find = (VillageLife life) => life.FindWispWork() },
 			new ForcedJob { Name = "stroll", What = "stroll", Find = (VillageLife life) => new StrollJob(life) },
 			new ForcedJob { Name = "idle", What = "stand about", Find = (VillageLife life) => new IdleJob(life, IdleTimeMax) }
 		};

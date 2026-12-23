@@ -6,14 +6,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The standing torches along a village's paths, from the Meadows to the Plains and in the Ashlands and the Deep
-	/// North, which its vikings keep fueled - a village of the Mistlands has its wisp torches instead (see VillageWisps).
-	/// They stand only within the village's core, never along a path running out of it or at an outpost
+	/// The standing torches by a village's doors and along its paths - wood or iron torches its vikings keep fueled, and
+	/// in the Mistlands wisp torches, which burn nothing. They stand only within the village's core, never along a path
+	/// running out of it or at an outpost
 	/// </summary>
 	/// <remarks>
 	/// The torches a village is generated with are worked out with its paths, on its ground with the paths marked, and
-	/// put up once the ground has been reshaped, each one of the village's own pieces, which its vikings build back.
-	/// Along a path made later, like one to a house added for a player's bed, a viking adds them (see FindUnlitSpot)
+	/// put up once the ground has been reshaped, each one of the village's own pieces, which its vikings build back. A
+	/// village of the Mistlands has those planned by VillageWisps. By a door or along a path with no light, like one to a
+	/// house added for a player's bed, a viking adds them in every biome (see FindUnlitSpot)
 	/// </remarks>
 	internal static class VillageLighting
 	{
@@ -193,16 +194,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the torch a village of a biome lights its paths with - the standing iron torch in the Ashlands and the
-		/// Deep North, none in the Mistlands, which has its wisp torches, and the standing wood torch everywhere else
+		/// Gets the torch a village of a biome lights its doors and paths with - the standing iron torch in the Ashlands
+		/// and the Deep North, the wisp torch in the Mistlands, and the standing wood torch everywhere else
 		/// </summary>
 		/// <param name="biome">The village's biome (see VillageCooking.GameBiomeAt)</param>
-		/// <returns>The torch's prefab, or null for none</returns>
+		/// <returns>The torch's prefab</returns>
 		public static string TorchPrefab(Heightmap.Biome biome)
 		{
-			if (biome == Heightmap.Biome.Mistlands)
+			if (VillageWisps.GetsWisps(biome))
 			{
-				return(null);
+				return(VillageWisps.TorchPrefab);
 			}
 			return((biome == Heightmap.Biome.AshLands || biome == Heightmap.Biome.DeepNorth) ? IronTorchPrefab : WoodTorchPrefab);
 		}
@@ -654,6 +655,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much Yggdrasil wood a village of the Mistlands goes for to add its next wisp torch - when it has a
+		/// spot for one (see FindUnlitSpot) and everything the torch takes but the wood (see VillageWisps.WoodShort)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="holdings">What it has</param>
+		/// <returns>How much, or 0 when it goes for none</returns>
+		public static int WispTorchWoodShort(Village village, VillageHoldings holdings)
+		{
+			if (village == null || !VillageWisps.GetsWisps(VillageCooking.GameBiomeAt(village.Farm)) || !Cost(VillageWisps.TorchPrefab, out int _, out List<KeyValuePair<string, int>> others))
+			{
+				return(0);
+			}
+			int wood = VillageWisps.WoodShort(others, holdings);
+			return((wood > 0 && FindUnlitSpot(village, out Vector3 _)) ? wood : 0);
+		}
+
+		/// <summary>
 		/// Works out what a torch takes to build - its wood, and the rest of what it takes by prefab
 		/// </summary>
 		/// <param name="prefab">The torch</param>
@@ -699,7 +717,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Set to where the torch would stand, on the ground</param>
-		/// <returns>False when no path needs one, or a village of its biome has none</returns>
+		/// <returns>False when no door or path needs one</returns>
 		public static bool FindUnlitSpot(Village village, out Vector3 spot)
 		{
 			spot = Vector3.zero;
@@ -722,7 +740,7 @@ namespace VikingVillages
 		/// <returns>The spot, or null when there's none</returns>
 		private static Vector3? LookForUnlitSpot(Village village)
 		{
-			if (TorchPrefab(VillageCooking.GameBiomeAt(village.Farm)) == null || !VillagePaths.Laid(village.Zdo))
+			if (!VillagePaths.Laid(village.Zdo))
 			{
 				return(null);
 			}
@@ -741,6 +759,17 @@ namespace VikingVillages
 			foreach (PieceRecord record in VillageRecords.Find(village, (PieceRecord piece) => LightHashes.Contains(piece.Prefab)))
 			{
 				lit.Add(record.Position);
+			}
+			// A Mistlands village's fountain lights the paths near it, as it does when its torches are planned (see
+			// VillageWisps.Find)
+			if (VillageWisps.GetsWisps(VillageCooking.GameBiomeAt(village.Farm)))
+			{
+				lit.AddRange(VillageWisps.Fountains(village).ConvertAll((WispSpawner fountain) => fountain.transform.position));
+				int fountainHash = VillageWisps.FountainPrefab.GetStableHashCode();
+				foreach (PieceRecord record in VillageRecords.Find(village, (PieceRecord piece) => piece.Prefab == fountainHash))
+				{
+					lit.Add(record.Position);
+				}
 			}
 			List<KeyValuePair<Vector3, Vector3>> lines = VillagePaths.PathLines(village);
 			Vector3? atDoor = UnlitDoorSpot(village, lit, lines);

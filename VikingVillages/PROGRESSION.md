@@ -575,8 +575,9 @@ What a village of each biome is built and stocked with. Every village has a work
 - A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and a cart
 - Wooden cooking stations in its houses
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
-- Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
+- Chops Yggdrasil shoots for the Yggdrasil wood its goal and its wisp torches need, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
+- Picks the wisps at its fountain at night, storing up to 2 stacks, and builds more wisp torches with them by its doors and along its paths
 - No beehives, as bees don't live in the Mistlands
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the Plains' tar pits
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Mistlands
@@ -759,6 +760,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | A training circle with a training dummy, half the time | Black Forest on |
 | Beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees | Meadows, Black Forest, Plains |
 | Wisp torches and a wisp fountain, built back with Yagluth's torn spirit | Mistlands |
+| Wisps picked at the fountain at night, for more wisp torches by the doors and along the paths | Mistlands |
 | An Eternal Pyre, drawing embers for ember charges, built back with Fader's kindled ribs | Deep North |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |

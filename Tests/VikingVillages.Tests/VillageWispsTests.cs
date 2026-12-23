@@ -6,7 +6,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests where a Mistlands village's wisp torches are wanted - around rings, along paths, and wherever a path runs
-	/// on with no light
+	/// on with no light - how many wisps its vikings may pick, and when it goes for a torch's wood
 	/// </summary>
 	public class VillageWispsTests
 	{
@@ -96,6 +96,52 @@ namespace VikingVillages.Tests
 			Assert.False(VillageWisps.NeedsLight(new Vector3(25f, 0f, 0f), lights, 10f));
 			Assert.True(VillageWisps.NeedsLight(new Vector3(15f, 0f, 0f), lights, 10f));
 			Assert.True(VillageWisps.NeedsLight(Vector3.zero, new List<Vector3>(), 10f));
+		}
+
+		/// <summary>
+		/// Checks that vikings pick wisps only up to two stacks, counting those in the chests and those carried, and only
+		/// as many as the chests have room for
+		/// </summary>
+		/// <param name="stackSize">How many wisps make a full stack</param>
+		/// <param name="held">How many the chests hold</param>
+		/// <param name="room">How many more the chests have room for</param>
+		/// <param name="carried">How many the vikings carry</param>
+		/// <param name="expected">How many more they may pick</param>
+		[Theory]
+		[InlineData(50, 0, 100, 0, 100)]
+		[InlineData(50, 99, 100, 0, 1)]
+		[InlineData(50, 99, 100, 1, 0)]
+		[InlineData(50, 100, 100, 0, 0)]
+		[InlineData(50, 130, 100, 0, 0)]
+		[InlineData(50, 40, 10, 3, 7)]
+		[InlineData(50, 40, 0, 0, 0)]
+		[InlineData(50, 0, 5, 8, 0)]
+		[InlineData(20, 30, 40, 4, 6)]
+		public void WispsArePickedUpToTwoStacks(int stackSize, int held, int room, int carried, int expected)
+		{
+			Assert.Equal(expected, VillageWisps.LeftToPick(2, stackSize, held, room, carried));
+		}
+
+		/// <summary>
+		/// Checks that a village goes for a wisp torch's Yggdrasil wood only once it has the wisp, and only for what it's
+		/// short of
+		/// </summary>
+		/// <param name="wisps">How many wisps it has</param>
+		/// <param name="wood">How much Yggdrasil wood it has</param>
+		/// <param name="expected">How much Yggdrasil wood it goes for</param>
+		[Theory]
+		[InlineData(0, 0, 0)]
+		[InlineData(0, 5, 0)]
+		[InlineData(1, 0, 2)]
+		[InlineData(1, 1, 1)]
+		[InlineData(1, 2, 0)]
+		public void TorchWoodWaitsForAWisp(int wisps, int wood, int expected)
+		{
+			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.Mistlands };
+			holdings.Put(VillageWisps.WispItem, wisps);
+			holdings.Put(VillageWisps.WoodItem, wood);
+			List<KeyValuePair<string, int>> cost = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(VillageWisps.WoodItem, 2), new KeyValuePair<string, int>(VillageWisps.WispItem, 1) };
+			Assert.Equal(expected, VillageWisps.WoodShort(cost, holdings));
 		}
 	}
 }

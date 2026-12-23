@@ -51,6 +51,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Wait at the gate](#wait-at-the-gate) | A city's Farmers once their wake-up is done, and its Weaver on a day the flax is ready, next - and a Farmer inside the walls just before tending the fields, while an enemy is near | Be at the nearest gate with a farm outside by 5:55, and wait inside it for their work to start, chatting with a gate guard - or wait inside it until no enemy is near, then go back out to the fields | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
+| [Pick wisps](#pick-wisps) | Night, on watch in the Mistlands | Pick the wisps at the village's fountain and put them in a chest | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
 | [Torches](#torches) | Dusk and night | Hold a torch, and craft one when short | Yes |
 | [Teach a forsaken power](#teach-a-forsaken-power) | Dusk - in a city, free time, or at work with nothing to do | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
@@ -134,7 +135,7 @@ A Viking does one job at a time, and picks the next once it's done. A Viking who
 4. [Put away what a quest brought home](#put-away-what-a-quest-brought-home)
 5. By day, [take out a wild beehive](#take-out-a-wild-beehive) they see near home
 6. [Take out a spawner](#take-out-a-spawner) of monsters they see near home
-7. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
+7. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [pick wisps](#pick-wisps) or [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
 8. At dusk: [take food off the cooking stations](#cook), [put away](#put-away-loot) what they carry when food for a chest is among it, so the village can eat it that night, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
 9. By day: the first of the [day's work](#day-work) they can do, in order
 10. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
@@ -167,7 +168,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Tend the fields | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet animals | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, feed the hens, train | 1 |
+| Build a beehive, make paths, feed the hens, train, pick wisps | 1 |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
@@ -484,6 +485,15 @@ The watch gathers at the fire like everyone else and starts their round as they'
 The watch ends at dawn.
 
 A [city](CITIES.md#watch) keeps none of this night watch - its Watch keep watch by their shifts instead (see [Keep the City's Watch](#keep-the-citys-watch)).
+
+### Pick Wisps
+
+In a Mistlands village, the night watch picks the wisps drawn to the village's wisp fountain, or to one a player built there, and puts them in the village's chests. The village builds its [wisp torches](LOGIC.md#lights-against-the-mist) with them.
+
+- **When:** every 5 seconds on their round, the watch looks for a wisp circling a fountain. After a trip there, they leave the wisps alone for 2 minutes
+- **How long:** they pick each wisp that comes within reach, and give up after 10 seconds with none
+- **How many:** until the chests hold 2 full stacks, 100 wisps, counting those the village's Vikings carry - or have no room for more
+- **What comes first:** they don't start while wounded, freezing, in a raid or due to wake the next watch, and leave the fountain when any of those comes up
 
 ### Keep the City's Watch
 
@@ -882,11 +892,13 @@ The village's own fire gone or burnt out comes ahead of everything but a fight. 
 
 ### Fuel the Lights
 
-The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, a resin candle, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, or all that fits at once with Quick Fill installed, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing. A resin candle takes resin from them too, so it never goes dark for good - the game doesn't let you refill one without Torch Chores' Refill Candles setting. A candle that was put out - by a player, or by rain on one outdoors - they switch back on as they fill it, the way your E does, but one that's still wet they leave out, since the rain would only put it out again. With Torch Chores installed, a light whose fuel is in the chests is filled from them instead (see [Fill From the Chests](#fill-from-the-chests)), so they only carry fuel to one when the chests have none and they carry some - but for the resin candles, which Torch Chores fills only with its Refill Candles setting on, so otherwise they always carry resin to those.
+The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, a resin candle, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, or all that fits at once with Quick Fill installed, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing, so they're never fueled. A resin candle takes resin from them too, so it never goes dark for good - the game doesn't let you refill one without Torch Chores' Refill Candles setting. A candle that was put out - by a player, or by rain on one outdoors - they switch back on as they fill it, the way your E does, but one that's still wet they leave out, since the rain would only put it out again. With Torch Chores installed, a light whose fuel is in the chests is filled from them instead (see [Fill From the Chests](#fill-from-the-chests)), so they only carry fuel to one when the chests have none and they carry some - but for the resin candles, which Torch Chores fills only with its Refill Candles setting on, so otherwise they always carry resin to those.
 
 ### Add Lighting
 
-Every 30 seconds the village looks first for a door of a house in its core, not built from a blueprint, with no light within 3 meters - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed - and then along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light. That's a new house or path, like one added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) with one swing - by a door, 1 meter out from the wall and 1.8 meters to the side of the doorway, on whichever side has room, off the lines its paths run along, the way the torches by its doors go up as it's laid out, or along a path, on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+Every 30 seconds the village looks first for a door of a house in its core, not built from a blueprint, with no light within 3 meters - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed - and then along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light. That's a new house or path, like one added for a player's bed. In the Mistlands, the paths near a wisp fountain count as lit too. One Viking at a time takes what the torch is made of from the village's chests - resin, and iron for an iron torch, or a wisp and Yggdrasil wood for a wisp torch - and gets any plain wood it takes, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) with one swing - by a door, 1 meter out from the wall and 1.8 meters to the side of the doorway, on whichever side has room, off the lines its paths run along, the way the torches by its doors go up as it's laid out, or along a path, on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+
+A wisp torch waits until the night watch has [picked a wisp](#pick-wisps) for it. With a wisp but no Yggdrasil wood, the village goes on a quest for the wood (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
 ### Deliver Food and Mead
 

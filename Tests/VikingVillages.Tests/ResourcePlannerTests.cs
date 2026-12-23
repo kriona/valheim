@@ -619,5 +619,59 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, index);
 			Assert.Equal(StepKind.Craft, step.Kind);
 		}
+
+		/// <summary>
+		/// Works out what a Mistlands village with an axe for Yggdrasil shoots works toward to build back a lost wisp torch
+		/// </summary>
+		/// <param name="wisps">How many wisps it has</param>
+		/// <param name="wood">How much Yggdrasil wood it has</param>
+		/// <param name="step">Set to the step it works toward, or null</param>
+		/// <returns>0 for the torch, or -1 for nothing to work toward</returns>
+		private static int PlanWispTorch(int wisps, int wood, out PlanStep step)
+		{
+			VillageHoldings holdings = MakeHoldings();
+			holdings.Biome = ResourceBook.Mistlands;
+			holdings.Put("AxeJotunBane", 1);
+			holdings.Put(VillageWisps.WispItem, wisps);
+			holdings.Put(VillageWisps.WoodItem, wood);
+			List<KeyValuePair<string, int>> needs = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(VillageWisps.WoodItem, 1), new KeyValuePair<string, int>(VillageWisps.WispItem, 1) };
+			return(VillageLife.PlanRebuild(MakeYggdrasilBook(), holdings, new List<KeyValuePair<int, List<KeyValuePair<string, int>>>> { new KeyValuePair<int, List<KeyValuePair<string, int>>>(1, needs) }, out step));
+		}
+
+		/// <summary>
+		/// Checks that a lost wisp torch with no wisp to build it back is passed over, with Yggdrasil wood or without, so
+		/// the village never works toward what no quest brings home
+		/// </summary>
+		/// <param name="wood">How much Yggdrasil wood the village has</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(5)]
+		public void LostWispTorchWithNoWispIsPassedOver(int wood)
+		{
+			Assert.Equal(-1, PlanWispTorch(0, wood, out PlanStep step));
+			Assert.Null(step);
+		}
+
+		/// <summary>
+		/// Checks that a lost wisp torch with a wisp stored but no Yggdrasil wood sends the village chopping for the wood
+		/// </summary>
+		[Fact]
+		public void LostWispTorchWithAWispGoesForItsWood()
+		{
+			Assert.Equal(0, PlanWispTorch(1, 0, out PlanStep step));
+			Assert.Equal(StepKind.Quest, step.Kind);
+			Assert.Equal(QuestKind.ChopTrees, step.Quest);
+			Assert.Equal(VillageWisps.WoodItem, step.Item);
+		}
+
+		/// <summary>
+		/// Checks that a lost wisp torch with its wisp and wood at hand leaves nothing to work toward
+		/// </summary>
+		[Fact]
+		public void LostWispTorchAtHandNeedsNothing()
+		{
+			Assert.Equal(-1, PlanWispTorch(1, 1, out PlanStep step));
+			Assert.Null(step);
+		}
 	}
 }

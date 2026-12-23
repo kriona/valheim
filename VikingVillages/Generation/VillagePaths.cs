@@ -1000,7 +1000,7 @@ namespace VikingVillages
 			// the outposts and the paths that run out of it
 			string torchPrefab = VillageLighting.TorchPrefab(biome);
 			List<Vector3> torches = null;
-			if (torchPrefab != null)
+			if (!VillageWisps.GetsWisps(biome))
 			{
 				List<House> core = Village.Core(farmhouses, houses);
 				Village.Reach(core, farm, out Vector3 coreMiddle, out float coreRadius);

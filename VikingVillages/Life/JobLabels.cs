@@ -107,7 +107,8 @@ namespace VikingVillages
 			{ "UnburdenJob", "lighten load" },
 			{ "UpgradeJob", "gear up" },
 			{ "WatchJob", "keep watch" },
-			{ "WeaponJob", "make weapon" }
+			{ "WeaponJob", "make weapon" },
+			{ "WispJob", "pick wisps" }
 		};
 
 		/// <summary>

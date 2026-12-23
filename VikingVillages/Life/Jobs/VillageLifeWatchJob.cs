@@ -50,6 +50,11 @@ namespace VikingVillages
 			private float nextTorchCheck;
 
 			/// <summary>
+			/// When the watch next looks for wisps to pick at the village's fountain
+			/// </summary>
+			private float nextWispCheck;
+
+			/// <summary>
 			/// In freezing weather, where the watch keeps watch from instead of patrolling - in a burning fire's warmth, or
 			/// else inside its house - the fire, or null inside, whether it has picked the spot and whether it's there
 			/// </summary>
@@ -204,8 +209,8 @@ namespace VikingVillages
 			/// warm spot instead (see KeepWarm)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once the night is over, it's no longer the watch, or its torches won't last its shift, so it
-			/// can try to craft another (see TorchShort)</returns>
+			/// <returns>True once the night is over, it's no longer the watch, its torches won't last its shift, so it can
+			/// try to craft another (see TorchShort), or there are wisps for it to pick (see WispsToPick)</returns>
 			public override bool Tick(float dt)
 			{
 				if (!IsNight() || !life.IsWatch() || stops.Count == 0)
@@ -222,6 +227,15 @@ namespace VikingVillages
 				{
 					nextTorchCheck = Time.time + WatchTorchCheck;
 					if (Time.time >= life.nightTorchAgainAt && life.TorchShort())
+					{
+						return(true);
+					}
+				}
+				// With wisps at the village's fountain, it stops to pick them (see FindWispWork) and keeps watch again after
+				if (Time.time >= nextWispCheck)
+				{
+					nextWispCheck = Time.time + WispCheck;
+					if (life.WispsToPick(out WispSpawner _))
 					{
 						return(true);
 					}

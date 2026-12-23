@@ -158,6 +158,8 @@ namespace VikingVillages
 					{ LightBuildKey, int.MaxValue },
 					{ AutoFillKey, int.MaxValue },
 					{ LookoutKey, int.MaxValue },
+					// One picks wisps at the village's fountain at a time, however many keep watch
+					{ WispKey, int.MaxValue },
 					// One slaughters the livestock at a time, whoever else hunts
 					{ SlaughteringKey, int.MaxValue }
 				};
