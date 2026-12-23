@@ -17,6 +17,7 @@ Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when 
 - [Harvest Festival](#harvest-festival)
 - [Weddings](#weddings)
 - [Couples](#couples)
+- [The Jarl](#the-jarl)
 - [Farmers at the Gate](#farmers-at-the-gate)
 - [The City's Merchant's Shop](#the-citys-merchants-shop)
 - [Haldor, Hildir and the Dvergr](#haldor-hildir-and-the-dvergr)
@@ -1643,6 +1644,16 @@ A [city's](CITIES.md#marriage) married or engaged couple have a couple's chat wh
 | | "Soon we'll share a roof, {name}."<br>"And a hearth. I can hardly wait." | PC, NPC |
 | An engaged couple, before going to bed, just before they kiss | "Goodnight, {name}. One night closer to the wedding."<br>"Goodnight. Dream of the maypole." | PC, NPC |
 | | "I wish you didn't have to go, {name}."<br>"Not long now, and I won't have to." | PC, NPC |
+
+## The Jarl
+
+What a [city's](CITIES.md#dialog) Vikings say of their Jarl, a woman or a man, PC or NPC. The Jarl never says these. {jarl} is the Jarl's first name.
+
+They speak well of the Jarl while the Jarl is in the city - when you talk to one who knows you, 15% of the time when they don't talk about something newer or a spouse who died, over their head, within 20 m, for 6 s, and in 10% of the talks two of them have that aren't about something newer:
+
+| About | To you | Talks, in turn | Who |
+|---|---|---|---|
+| Speaking well of the Jarl | "Have you met {jarl}, {player}? You won't find a better Jarl anywhere."<br>"The city's in good hands with {jarl}, {player}."<br>"If something's troubling you, {player}, go and see {jarl}. Our Jarl always listens."<br>"{jarl} is fair with everyone, {player}. That's rarer than silver."<br>"I've heard of other Jarls, {player}. I wouldn't trade {jarl} for any of them."<br>"We sleep well behind these walls, {player}. We have {jarl} to thank for that." | "The Jarl asked after my family this morning, {name}."<br>"{jarl} asks everyone. And remembers the answers."<br><br>"Say what you like about {jarl}, {name}, but this city's never been better run."<br>"I wasn't going to say anything."<br>"Good. Because it's true."<br><br>"We could have done worse for a Jarl, {name}."<br>"Worse? We couldn't have done better than {jarl}."<br><br>"Would you want to be Jarl, {name}?"<br>"And settle everyone's quarrels? No. {jarl} is welcome to it."<br>"And better at it than either of us."<br><br>"Some Jarls never leave their throne."<br>"Not {jarl}. Ours knows every street in the city."<br>"And everyone who lives on them."<br><br>"I'd follow {jarl} anywhere, {name}."<br>"Even to the Ashlands?"<br>"Well. Most places." | PC, NPC |
 
 ## Farmers at the Gate
 

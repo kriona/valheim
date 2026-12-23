@@ -891,7 +891,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 - ✅Engaged Vikings too, and are excited about the wedding to come ([Weddings](DIALOG.md#weddings) and [Couples](DIALOG.md#couples) in DIALOG.md)
 - The Jarl:
   - Lines of their own, and for anyone they talk to
-  - Lines for Vikings talking well of the Jarl
+  - ✅Lines for Vikings talking well of the Jarl ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
   - Lines for the Jarl's spouse
   - While the Jarl is away (on the trip for their pockets), the city remarks on it: "We'll hold down the fort until X gets back", "I'm acting jarl while X is gone" / "No you're not"
 - Dvergr envoys:

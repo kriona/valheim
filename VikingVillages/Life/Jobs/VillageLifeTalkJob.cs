@@ -176,8 +176,8 @@ namespace VikingVillages
 			/// dead they both knew (see VillageFallen.Remember), a newcomer, or a quest the one who started
 			/// it just came back from, that's out or that's waiting for the morning (see QuestTalk), the fight the one who
 			/// started it had in the night (see NightFightSpeech), the village going by the name of either of them (see
-			/// VillageNamesakeSpeech), or one of the puns of the village's joker, when it's the one who started it (see
-			/// VillageJoker). A city's married or engaged couple have a couple's chat instead (see CoupleSpeech). In the rain,
+			/// VillageNamesakeSpeech), how well their city's Jarl does (see JarlSpeech), or one of the puns of the village's
+			/// joker, when it's the one who started it (see VillageJoker). A city's married or engaged couple have a couple's chat instead (see CoupleSpeech). In the rain,
 			/// when the partner isn't under a roof and isn't staying in its seat, they talk inside the leader's house, clear
 			/// of its doors (see FloorSpot), with TalkWalkTime more to get there
 			/// </summary>
@@ -253,8 +253,9 @@ namespace VikingVillages
 					// The day after a fight in the night, the viking that fought talks about it now and then
 					string[] nightTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && !IsNight() && !IsDusk()) ? NightFightSpeech.Talk(leader.NightFight(), leader.NightWoken(), Random.value, Random.value) : null);
 					string[] namesakeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null) ? VillageNamesakeSpeech.Talk(VikingNames.Get(leader.humanoid), VikingNames.Get(partner.humanoid), VillageName) : null);
-					string[] jokeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null && namesakeTalk == null) ? VillageJoker.Talk(leader.humanoid) : null);
-					Lines = (firstTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ?? jokeTalk ?? VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks, ((leader.village != null) ? VillageCooking.VillageBiome(leader.village) : -1), Mathf.Max(leader.OwnBiome(), partner.OwnBiome())));
+					string[] praiseTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null && namesakeTalk == null) ? JarlPraiseTalk(leader, partner) : null);
+					string[] jokeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null && namesakeTalk == null && praiseTalk == null) ? VillageJoker.Talk(leader.humanoid) : null);
+					Lines = (firstTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ?? praiseTalk ?? jokeTalk ?? VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks, ((leader.village != null) ? VillageCooking.VillageBiome(leader.village) : -1), Mathf.Max(leader.OwnBiome(), partner.OwnBiome())));
 				}
 				finally
 				{
