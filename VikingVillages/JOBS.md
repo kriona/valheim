@@ -740,7 +740,7 @@ In a [city](CITIES.md#chef), the Chef makes only onion soup, and the Baker only 
 
 ### Pick Up Kill Loot
 
-For 45 seconds after an enemy they fought dies, a Viking who isn't below three quarters of their health or carrying more than they can picks up what it dropped within 8 meters of where it died - however far from the village, but not in a fire's flames or half a meter past them, or down in a city's moat - when no enemy is within 50 meters, and only as much as the village's chests have room for, then whatever else they can carry within 15 meters. This comes first, before any job, the night watch included, and goes on through dusk and night.
+For 45 seconds after an enemy they fought dies, a Viking who isn't below three quarters of their health or carrying more than they can picks up what it dropped within 8 meters of where it died - however far from the village, but not in a fire's flames or half a meter past them, or down in a city's moat - when no enemy is within 50 meters, and only as much as the village's chests have room for, except gear they'd put on themselves, then whatever else they can carry within 15 meters. This comes first, before any job, the night watch included, and goes on through dusk and night.
 
 For the first 10 seconds after a kill, they also pick up loot the way your autopickup does - anything within 2 meters of them that drops from a kill and picks itself up for you, that they'd pick up and have room for and no other Viking is after, pulled in toward them and taken once it reaches them, still fighting or not, anywhere. Not while they're seated, in bed or carrying more than they can.
 

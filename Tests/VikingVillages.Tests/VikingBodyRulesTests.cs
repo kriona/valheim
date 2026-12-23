@@ -201,6 +201,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which pieces of gear a viking has the use of only one of, whichever comes first
+		/// </summary>
+		/// <param name="first">One piece's item type</param>
+		/// <param name="second">The other's</param>
+		/// <param name="expected">Whether it has the use of only one of them</param>
+		[Theory]
+		[InlineData(ItemDrop.ItemData.ItemType.Helmet, ItemDrop.ItemData.ItemType.Helmet, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.Bow, ItemDrop.ItemData.ItemType.Bow, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, ItemDrop.ItemData.ItemType.TwoHandedWeapon, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft, ItemDrop.ItemData.ItemType.Shield, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, ItemDrop.ItemData.ItemType.Shield, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.Bow, ItemDrop.ItemData.ItemType.TwoHandedWeapon, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.Helmet, ItemDrop.ItemData.ItemType.Chest, false)]
+		public void KnowsWhichGearTakesTheSamePlace(ItemDrop.ItemData.ItemType first, ItemDrop.ItemData.ItemType second, bool expected)
+		{
+			Assert.Equal(expected, VikingBodyRules.SamePlace(first, second));
+			Assert.Equal(expected, VikingBodyRules.SamePlace(second, first));
+		}
+
+		/// <summary>
 		/// Checks that an equip time below 0 counts as none, for a change of its own and for a piece joining one
 		/// </summary>
 		[Fact]

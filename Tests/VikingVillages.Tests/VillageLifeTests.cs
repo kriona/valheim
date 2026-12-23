@@ -78,6 +78,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking takes a piece of gear from a kill that it would put on whether or not the chests have room
+		/// for it, and leaves one it wouldn't when they have none
+		/// </summary>
+		/// <param name="chestRoom">How many the chests take</param>
+		/// <param name="carried">How many the viking carries for a chest</param>
+		/// <param name="putsOn">Whether it would put it on</param>
+		/// <param name="expected">How many it takes of the one lying there</param>
+		[Theory]
+		[InlineData(0, 0, true, 1)]
+		[InlineData(0, 1, true, 1)]
+		[InlineData(5, 0, true, 1)]
+		[InlineData(0, 0, false, 0)]
+		[InlineData(1, 0, false, 1)]
+		public void TakesKillGearItWouldPutOnWithNoChestRoom(int chestRoom, int carried, bool putsOn, int expected)
+		{
+			Assert.Equal(expected, VillageLife.LootTake(VillageLife.StoreKind.Other, 1, chestRoom, carried, true, putsOn));
+		}
+
+		/// <summary>
 		/// Checks that loot leaves a chest's last free slots for wood and food until it holds some of each
 		/// </summary>
 		[Fact]

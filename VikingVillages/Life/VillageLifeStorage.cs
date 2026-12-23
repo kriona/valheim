@@ -771,18 +771,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the chests have room for more of an item than the viking carries of it, whatever kind of thing
-		/// it is - the loot from a kill it wants (see FindKillLoot)
+		/// Checks whether the viking wants an item among the loot from a kill (see FindKillLoot) - when the chests have
+		/// room for more of it than the viking carries, whatever kind of thing it is, or it's gear the viking would put on
+		/// (see WouldPutOn), whether or not they have
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
 		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
 		/// them</param>
-		/// <returns>True when they have</returns>
-		private static bool WantsKillLoot(ItemDrop.ItemData item, List<Container> chests, int carried, System.Predicate<Container> mayPutIn = null)
+		/// <returns>True when it wants it</returns>
+		private bool WantsKillLoot(ItemDrop.ItemData item, List<Container> chests, int carried, System.Predicate<Container> mayPutIn = null)
 		{
-			return(LootRoom(item, chests, carried + 1, mayPutIn) > carried);
+			return(LootRoom(item, chests, carried + 1, mayPutIn) > carried || WouldPutOn(item));
 		}
 
 		/// <summary>
@@ -819,21 +820,23 @@ namespace VikingVillages
 		/// Works out how many of a pile of loot a viking takes to put away - of wood or food, which it puts down where it
 		/// stands when no chest takes it, only what the chests have room for past what it already carries of it, so the
 		/// rest is left lying for when they have room, and of anything else the whole pile, since what no chest takes it
-		/// carries out of the village - but from a kill only what the chests have room for, whatever it is
+		/// carries out of the village - but from a kill only what the chests have room for, whatever it is, and at least
+		/// one of what it would put on
 		/// </summary>
 		/// <param name="kind">What kind of thing the loot is</param>
 		/// <param name="stack">How many lie in the pile</param>
 		/// <param name="chestRoom">How many of it the chests take</param>
 		/// <param name="carried">How many of it the viking carries as loot</param>
 		/// <param name="fromKill">True for loot from a kill (see WantsKillLoot)</param>
+		/// <param name="putsOn">True for gear from a kill the viking would put on (see WouldPutOn)</param>
 		/// <returns>How many it takes, from none to the whole pile</returns>
-		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried, bool fromKill = false)
+		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried, bool fromKill = false, bool putsOn = false)
 		{
 			if (kind == StoreKind.Other && !fromKill)
 			{
 				return(stack);
 			}
-			return(Mathf.Clamp(chestRoom - carried, 0, stack));
+			return(Mathf.Clamp(chestRoom - carried, (putsOn ? 1 : 0), stack));
 		}
 
 		/// <summary>
@@ -854,7 +857,7 @@ namespace VikingVillages
 				return(stack);
 			}
 			int carried = CarriedLootOf(item);
-			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried, PutInCheck(item, anywhere)), carried, fromKill));
+			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried, PutInCheck(item, anywhere)), carried, fromKill, fromKill && WouldPutOn(item)));
 		}
 
 		/// <summary>

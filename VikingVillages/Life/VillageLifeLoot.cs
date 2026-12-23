@@ -292,15 +292,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds what an enemy the viking fought dropped - the nearest loot within KillLootRadius of where it died that a
-		/// chest has room for (see WantsKillLoot), however far from the village, once there's no danger there, and not lying
-		/// in a fire's flames or FlameStep past them, lit or not, or down in a city's moat - to pick up and put away with
-		/// the loot near it
+		/// chest has room for or the viking would put on (see WantsKillLoot), however far from the village, once there's no
+		/// danger there, and not lying in a fire's flames or FlameStep past them, lit or not, or down in a city's moat - to
+		/// pick up and put away with the loot near it
 		/// </summary>
 		/// <returns>The job, or null when there's none, or danger near</returns>
 		private Job FindKillLoot()
 		{
 			List<Container> chests = UsableChests();
-			if (chests.Count == 0 || DangerNear(killSpot))
+			if (DangerNear(killSpot))
 			{
 				return(null);
 			}
@@ -718,6 +718,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking would put on a piece of gear lying about once it picked it up (see TakeUpGear) - not
+		/// while a player has its inventory open, or while it's still putting on another piece the new one would be weighed
+		/// against (see PlayerLikeVikingBody.PuttingOnInPlaceOf)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it would</returns>
+		private bool WouldPutOn(ItemDrop.ItemData item)
+		{
+			return(viking != null && !GearHeld() && IsGear(item) && !body.PuttingOnInPlaceOf(item.m_shared.m_itemType) && viking.WouldTakeUp(item));
+		}
+
+		/// <summary>
 		/// Finishes taking up a piece of gear the viking found as loot or in a chest - carrying what it replaced to a
 		/// chest, or the piece itself when it turned out not to be better by the time it was put on
 		/// </summary>
@@ -1073,8 +1085,8 @@ namespace VikingVillages
 		/// counts (see MayPutIn)</param>
 		/// <param name="graveThing">For a viking's tombstone, the thing in it the viking picked, or null for the first it
 		/// has room to carry</param>
-		/// <param name="fromKill">True to take no more than the chests have room for, whatever the item is (see
-		/// WantsKillLoot)</param>
+		/// <param name="fromKill">True to take no more than the chests have room for, whatever the item is, but for gear
+		/// the viking would put on (see WantsKillLoot)</param>
 		/// <returns>False when it was gone or there was no room</returns>
 		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills", bool forChests = false, bool anywhere = false, ItemDrop.ItemData graveThing = null, bool fromKill = false)
 		{

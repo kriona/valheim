@@ -80,6 +80,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking has the use of only one of two pieces of gear - two of the same type, two melee weapons,
+		/// or a two-handed weapon and a shield. A bow goes beside any melee weapon, since a viking carries one of each
+		/// </summary>
+		/// <param name="first">One piece's item type</param>
+		/// <param name="second">The other's</param>
+		/// <returns>True when it has</returns>
+		internal static bool SamePlace(ItemDrop.ItemData.ItemType first, ItemDrop.ItemData.ItemType second)
+		{
+			return(first == second || (InMeleeHands(first) && InMeleeHands(second) && !HandPair(first, second)));
+		}
+
+		/// <summary>
+		/// Checks whether a type of gear is held to fight hand to hand - a melee weapon or a shield
+		/// </summary>
+		/// <param name="type">The item type</param>
+		/// <returns>True when it is</returns>
+		private static bool InMeleeHands(ItemDrop.ItemData.ItemType type)
+		{
+			return(type == ItemDrop.ItemData.ItemType.OneHandedWeapon || type == ItemDrop.ItemData.ItemType.TwoHandedWeapon || type == ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft || type == ItemDrop.ItemData.ItemType.Shield);
+		}
+
+		/// <summary>
 		/// Works out how much more or less the viking heals than the game healed it, by its rest's regen multiplier -
 		/// more while resting or rested, less while wet or cold
 		/// </summary>

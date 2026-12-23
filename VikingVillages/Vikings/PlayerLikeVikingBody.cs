@@ -329,6 +329,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is about to put on a piece of gear that takes the place of one of a type (see
+		/// VikingBodyRules.SamePlace)
+		/// </summary>
+		/// <param name="type">The item type</param>
+		/// <returns>True when it is</returns>
+		public bool PuttingOnInPlaceOf(ItemDrop.ItemData.ItemType type)
+		{
+			return(gearChanges.Exists((GearChange change) => change.PutOn && (VikingBodyRules.SamePlace(change.Type, type) || (change.Partner != null && VikingBodyRules.SamePlace(change.Partner.m_shared.m_itemType, type)))));
+		}
+
+		/// <summary>
 		/// Checks whether any piece a change is for is still in the viking's inventory
 		/// </summary>
 		/// <param name="change">The change</param>

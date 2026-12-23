@@ -105,7 +105,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether the loot the viking is going for is what an enemy dropped (see FindKillLoot), wanted only while a
-			/// chest has room for it
+			/// chest has room for it or the viking would put it on (see WantsKillLoot)
 			/// </summary>
 			private bool killLoot;
 
@@ -349,7 +349,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the loot and picks it up, while the chests still have room for it past what the viking carries of it
+			/// Walks to the loot and picks it up, while the viking still wants it and has room to carry it (see Wants)
 			/// and it isn't lying in a fire's flames or FlameStep past them - checked every RoomCheckInterval on the way, and
 			/// the room again once it's there, when it takes only what the chests take of wood, food or what an enemy dropped
 			/// (see LootAmount) - then goes for the next lying near it, as it does when the loot is
@@ -504,7 +504,7 @@ namespace VikingVillages
 				System.Predicate<Container> mayPutIn = life.PutInCheck(item, life.PutsAnywhere());
 				if (killLoot)
 				{
-					return(WantsKillLoot(item, chests, carried, mayPutIn));
+					return(life.WantsKillLoot(item, chests, carried, mayPutIn));
 				}
 				return(WantsLoot(item, chests, life.MayLeave(), carried, mayPutIn) || life.NeededToRebuild(item));
 			}
