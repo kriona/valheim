@@ -962,14 +962,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a talk with one of the village's vikings, picked by what it is - a Dvergr viking's by its background,
-		/// asking about another of the village's vikings now and then, or one of the Dvergr's, a Dvergr traveler's (see
-		/// TravelerTalkLines) or a wandering trader's Dvergr's (see PartyTalkLines)
+		/// asking about another of the village's vikings now and then, or one of the Dvergr's - about trade with a city's
+		/// Merchant - a Dvergr traveler's (see TravelerTalkLines) or a wandering trader's Dvergr's (see PartyTalkLines)
 		/// </summary>
 		/// <param name="partner">The village's viking</param>
 		private void StartTalk(VillageLife partner)
 		{
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "", FromAshlands());
-			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(EnvoySpeech.DvergrTalks, values));
+			string[][] dvergr = ((CityProfessions.Of(partner.Body().m_nview.GetZDO()) == CityProfessions.Profession.Merchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.DvergrTalks);
+			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(dvergr, values));
 			if (InMerchantParty())
 			{
 				lines = PartyTalkLines();

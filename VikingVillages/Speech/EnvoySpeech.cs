@@ -197,15 +197,22 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The talks a city's envoy's mages start with the Merchant in their shop, a line each in turn - those keeping with
-		/// the Jarl follow the Ambassador's talks instead (see EnvoyCouncilSpeech)
+		/// The talks a city's envoy's mages start with the Merchant in their shop, and its rogues with the Merchant out of
+		/// it, a line each in turn - the mages keeping with the Jarl follow the Ambassador's talks instead (see
+		/// EnvoyCouncilSpeech)
 		/// </summary>
 		internal static readonly string[][] MerchantTalks =
 		{
 			new[] { "Your prices are a bit steep, aren't they?", "For the Dvergr, a fair price. Always.", "Now that's more like it." },
 			new[] { "How much copper and tin could you sell us?", "As much as you can carry.", "Careful. We can carry a great deal." },
 			new[] { "Would you buy black metal, if we brought some?", "Gladly, at a good price.", "We'll see what the elders say." },
-			new[] { "Are those scales honest? Only asking.", "Weighed true, every one.", "We'll check anyway. No offense." }
+			new[] { "Are those scales honest? Only asking.", "Weighed true, every one.", "We'll check anyway. No offense." },
+			new[] { "What's the best thing on your shelves? Not the dearest. The best.", "That one. It's also the dearest.", "Of course it is." },
+			new[] { "This cost a coin less last time.", "Last time, I had twice as many.", "...I can't argue with that. I'd like to, though." },
+			new[] { "I've a pouch of gears here. What would you give me for them?", "What do they do?", "Turn. That's the whole point of a gear." },
+			new[] { "Ten coins for that? I'll give you five.", "Nine, and I'll wrap it for you.", "Seven, and I'll wrap it myself." },
+			new[] { "In the mines, a deal's not struck until both sides are grumbling.", "I've been grumbling since morning.", "Then we're nearly there." },
+			new[] { "Do old friends get a better price?", "They do. Are we old friends?", "Well, I'm old. That's half of it." }
 		};
 
 		/// <summary>

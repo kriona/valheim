@@ -142,12 +142,14 @@ namespace VikingVillages
 				spouse = null;
 			}
 			Character jarlBody = jarl.Body();
+			string dead = EnvoyCouncilSpeech.DeadNames(VillageFallen.Names(village));
 			EnvoyCouncilSpeech.Facts facts = new EnvoyCouncilSpeech.Facts
 			{
 				Ashlands = FromAshlands(),
 				// The Jarl is an Elsa whatever their byname
 				Elsa = VikingNames.IsElsa(VikingNames.Get(jarlBody)),
 				MageMark = EnvoyCouncilSpeech.MageMarkOf(Utils.GetPrefabName(gameObject)),
+				HasDead = (dead.Length > 0),
 				HasMage = (mage != null),
 				HasSpouse = (spouse != null)
 			};
@@ -155,7 +157,8 @@ namespace VikingVillages
 			{
 				{ EnvoyCouncilSpeech.JarlToken, VikingNames.CallName(jarlBody) },
 				{ EnvoyCouncilSpeech.AmbassadorToken, zdo.GetString(DvergrNames.NameKey) },
-				{ EnvoyCouncilSpeech.VillageToken, VillageNames.Get(village) }
+				{ EnvoyCouncilSpeech.VillageToken, VillageNames.Get(village) },
+				{ EnvoyCouncilSpeech.DeadToken, dead }
 			};
 			for (int i = 0; i < EnvoyCouncilSpeech.Shopkeepers.Length; i++)
 			{

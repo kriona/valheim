@@ -15,17 +15,24 @@ namespace VikingVillages.Tests
 		private static readonly Dictionary<string, string> Names = NamesWith("Ragna");
 
 		/// <summary>
+		/// The same for a city that remembers no dead
+		/// </summary>
+		private static readonly Dictionary<string, string> NoDeadNames = NamesWith("Ragna", "");
+
+		/// <summary>
 		/// Makes the names the tokens are filled in with, every shopkeeper given the same name
 		/// </summary>
 		/// <param name="shopkeeper">The shopkeepers' name, or "" for a city with none loaded</param>
+		/// <param name="dead">The city's dead, or "" for none</param>
 		/// <returns>The names</returns>
-		private static Dictionary<string, string> NamesWith(string shopkeeper)
+		private static Dictionary<string, string> NamesWith(string shopkeeper, string dead = "Alice, Jane, Ulf and others")
 		{
 			Dictionary<string, string> names = new Dictionary<string, string>
 			{
 				{ EnvoyCouncilSpeech.JarlToken, "Astrid" },
 				{ EnvoyCouncilSpeech.AmbassadorToken, "Brokkr" },
-				{ EnvoyCouncilSpeech.VillageToken, "Ashby" }
+				{ EnvoyCouncilSpeech.VillageToken, "Ashby" },
+				{ EnvoyCouncilSpeech.DeadToken, dead }
 			};
 			foreach (string role in EnvoyCouncilSpeech.Shopkeepers)
 			{
@@ -87,7 +94,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Lists every visit a script can be had on with the other mage there - each biome, with a Jarl who is an Elsa
-		/// and one who isn't, each kind of Ambassador, and with and without the Jarl's spouse
+		/// and one who isn't, each kind of Ambassador, and with and without the Jarl's spouse and dead the city remembers
 		/// </summary>
 		/// <returns>The visits</returns>
 		private static List<EnvoyCouncilSpeech.Facts> Visits()
@@ -101,7 +108,10 @@ namespace VikingVillages.Tests
 					{
 						foreach (bool spouse in new[] { false, true })
 						{
-							visits.Add(new EnvoyCouncilSpeech.Facts { Ashlands = ashlands, Elsa = elsa, MageMark = EnvoyCouncilSpeech.MageMarkOf(prefab), HasMage = true, HasSpouse = spouse });
+							foreach (bool dead in new[] { false, true })
+							{
+								visits.Add(new EnvoyCouncilSpeech.Facts { Ashlands = ashlands, Elsa = elsa, HasDead = dead, MageMark = EnvoyCouncilSpeech.MageMarkOf(prefab), HasMage = true, HasSpouse = spouse });
+							}
 						}
 					}
 				}
@@ -121,7 +131,7 @@ namespace VikingVillages.Tests
 			int from = 0;
 			while (true)
 			{
-				int index = EnvoyCouncilSpeech.NextTalk(script, from, facts, Names, out List<EnvoyCouncilSpeech.Line> lines);
+				int index = EnvoyCouncilSpeech.NextTalk(script, from, facts, (facts.HasDead ? Names : NoDeadNames), out List<EnvoyCouncilSpeech.Line> lines);
 				if (index < 0)
 				{
 					return(talks);
@@ -298,6 +308,33 @@ namespace VikingVillages.Tests
 			Assert.Null(EnvoyCouncilSpeech.Talk(elsaIce, facts, Names));
 			facts.Ashlands = true;
 			Assert.Null(EnvoyCouncilSpeech.Talk(mist, facts, Names));
+		}
+
+		/// <summary>
+		/// Checks that the talk of the dead names those the city remembers, and that a city with none has the other one
+		/// instead
+		/// </summary>
+		[Fact]
+		public void DeadAreNamedWhenThereAreAny()
+		{
+			foreach (EnvoyCouncilSpeech.Facts facts in Visits())
+			{
+				List<string> firsts = Had(2, facts).ConvertAll((List<EnvoyCouncilSpeech.Line> talk) => talk[0].Text);
+				Assert.Equal(facts.HasDead, firsts.Contains("We lost Alice, Jane, Ulf and others not long ago, Brokkr."));
+				Assert.Equal(!facts.HasDead, firsts.Contains("Has Ashby lost anyone of late, Jarl Astrid?"));
+			}
+		}
+
+		/// <summary>
+		/// Checks that the latest dead are named and the rest are "others"
+		/// </summary>
+		[Fact]
+		public void DeadNamesTakesTheLatest()
+		{
+			Assert.Equal("", EnvoyCouncilSpeech.DeadNames(new List<string>()));
+			Assert.Equal("Alice", EnvoyCouncilSpeech.DeadNames(new List<string> { "Alice" }));
+			Assert.Equal("Alice, Jane and Ulf", EnvoyCouncilSpeech.DeadNames(new List<string> { "Alice", "Jane", "Ulf" }));
+			Assert.Equal("Jane, Ulf, Ragna and others", EnvoyCouncilSpeech.DeadNames(new List<string> { "Alice", "Jane", "Ulf", "Ragna" }));
 		}
 
 		/// <summary>

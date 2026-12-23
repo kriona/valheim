@@ -897,9 +897,10 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
   - ✅While the Jarl is away (on the trip for their pockets, or any other quest), the city remarks on it: "We'll hold down the fort until X gets back", "I'm acting Jarl while X is gone" / "No you're not" ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
 - Dvergr envoys:
   - Rogues and mages talking with the Vikings
-  - Rogues and mages talking with the Merchant: wares, prices, bartering, haggling, making deals
+  - ✅The mages talking with the Merchant in the shop, and a rogue who meets them out of it: wares, prices, bartering, haggling, making deals ([Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md)
   - Dvergr Vikings glad to be in the city, as in villages: "It's good to be back!", "Ah, I've missed a good mead", asking after another Viking (not the one they're talking to)
-  - Dvergr mages talking with the Jarl: news of the Mistlands (the Queen, seekers and gjalls), of the city (Yagluth, fulings and berserkers), of the Ashlands and the Deep North; the treaty between the city and the Dvergr; both making sure trade flows and each other's settlements do well; the Jarl naming those who died (or that none have), the Dvergr saying some of theirs have passed too (or none); the Jarl making sure the Dvergr Vikings do their jobs well and are treated well by the Dvergr
+  - ✅Dvergr mages talking with the Jarl ([In the Jarl's House](DIALOG.md#in-the-jarls-house) in DIALOG.md), over the three scripts their visits follow: news of the Mistlands (the Queen, seekers and gjalls), of the city (Yagluth, fulings and berserkers) and of the Deep North; the treaty between the city and the Dvergr; both making sure trade flows and each other's settlements do well; the Jarl naming those who died (or that none have), the Dvergr saying some of theirs have passed too (or none); the Jarl making sure the Dvergr Vikings do their jobs well and are treated well by the Dvergr
+  - Dvergr mages from the Mistlands giving the Jarl news of the Ashlands, which only an envoy from there does
 - ✅Prepare for Harvest Festival ([Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md):
   - Low on food, hoping for a good harvest soon
   - Stocked with food, grateful for the good harvest they had

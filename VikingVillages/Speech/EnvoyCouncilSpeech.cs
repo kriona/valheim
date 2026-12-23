@@ -15,8 +15,10 @@ namespace VikingVillages
 	/// spouse starts is left out while they aren't there, and their other lines are left out of a talk, so a talk reads
 	/// without them - the spouse's are asides no one answers. "{jarl}" is the Jarl's first name, "{ambassador}" the
 	/// Ambassador's and "{village}" the city's, and "{merchant}" and "{the merchant}" and the like one of the
-	/// city's shopkeepers the first time a talk names them and the times after (see AddShopkeeper). A mark - "{mistlands}" or "{ashlands}" for the biome the envoy comes from,
-	/// "{elsa}" or "{notelsa}" for whether the Jarl is an Elsa, and "{firemage}", "{icemage}" or "{supportmage}" for the
+	/// city's shopkeepers the first time a talk names them and the times after (see AddShopkeeper). "{dead}" is the
+	/// city's dead it still remembers (see DeadNames), and a line with it is left out when there are none. A mark -
+	/// "{mistlands}" or "{ashlands}" for the biome the envoy comes from, "{elsa}" or "{notelsa}" for whether the Jarl is
+	/// an Elsa, "{nodead}" for a city that remembers no dead, and "{firemage}", "{icemage}" or "{supportmage}" for the
 	/// Ambassador's kind of mage - keeps a line for those it's for, and on a talk's first line keeps the whole talk, so a
 	/// script's talks come in sets of which only one is said, and the mark is left out of what's said
 	/// </remarks>
@@ -41,15 +43,23 @@ namespace VikingVillages
 		internal const string JarlToken = "{jarl}";
 		internal const string AmbassadorToken = "{ambassador}";
 		internal const string VillageToken = "{village}";
+		internal const string DeadToken = "{dead}";
+
+		/// <summary>
+		/// The most of the city's dead a line names, the latest to die, and what it calls the rest
+		/// </summary>
+		internal const int MostDead = 3;
+		private const string OtherDead = "others";
 
 		/// <summary>
 		/// The marks of a line said only for an envoy from the Mistlands or the Ashlands, a Jarl who is an Elsa or isn't,
-		/// and an Ambassador who is a fire, an ice or a support mage
+		/// a city that remembers no dead, and an Ambassador who is a fire, an ice or a support mage
 		/// </summary>
 		internal const string MistlandsMark = "{mistlands}";
 		internal const string AshlandsMark = "{ashlands}";
 		internal const string ElsaMark = "{elsa}";
 		internal const string NotElsaMark = "{notelsa}";
+		internal const string NoDeadMark = "{nodead}";
 		internal const string FireMageMark = "{firemage}";
 		internal const string IceMageMark = "{icemage}";
 		internal const string SupportMageMark = "{supportmage}";
@@ -64,7 +74,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The tokens and marks a line can hold
 		/// </summary>
-		internal static readonly Regex Tokens = new Regex("\\{(?:jarl|ambassador|village|mistlands|ashlands|elsa|notelsa|firemage|icemage|supportmage|(?:the )?(?:merchant|brewer|smith|chef|weaver))\\}");
+		internal static readonly Regex Tokens = new Regex("\\{(?:jarl|ambassador|village|dead|mistlands|ashlands|elsa|notelsa|nodead|firemage|icemage|supportmage|(?:the )?(?:merchant|brewer|smith|chef|weaver))\\}");
 
 		/// <summary>
 		/// What's true of a visit that picks which of a talk's lines are said - and which talks
@@ -80,6 +90,11 @@ namespace VikingVillages
 			/// Whether the Jarl is an Elsa (see VikingNames.IsElsa)
 			/// </summary>
 			public bool Elsa;
+
+			/// <summary>
+			/// Whether the city still remembers any of its dead (see VillageFallen.Names)
+			/// </summary>
+			public bool HasDead;
 
 			/// <summary>
 			/// The mark of the Ambassador's kind of mage (see MageMarkOf), or "" for none
@@ -113,8 +128,8 @@ namespace VikingVillages
 				new[] { "J: {mistlands}How was the road from the mist?", "M: Long. Wet. Full of things with too many legs.", "A: It was uneventful, Jarl {jarl}. My companion exaggerates.", "M: I counted the legs. I don't exaggerate." },
 				new[] { "J: {ashlands}How was the road up from the Ashlands?", "M: Hot, then cold, then hot again. My beard doesn't know what to think.", "A: It was uneventful, Jarl {jarl}. My companion exaggerates.", "M: My beard doesn't exaggerate." },
 				new[] { "A: The treaty between our peoples holds, Jarl {jarl}.", "J: And it'll hold as long as I sit in this hall.", "A: Then I hope you sit here a long time. Treaties are tiresome to write.", "M: The elders argue a year over every word, is what that means." },
-				new[] { "A: My elders ask after your walls.", "J: Stone on stone, all the way around. Not a crack in them.", "A: Good stone, and well laid. Some of ours have stood a thousand years. Give yours time.", "S: A thousand years. I'll tell the masons to slow down." },
-				new[] { "M: Is there more of that mead, Jarl?", "J: There's always more mead in {village}.", "M: Strong stuff. My head's spinning already.", "A: You have had one cup.", "M: A big cup." },
+				new[] { "J: The Vikings who work for you, {ambassador}. Do they earn their keep?", "A: They do, Jarl {jarl}. They work hard, and they carry what we will not.", "J: And are they treated well?", "A: Warm beds, fair pay, and a place at our table. You have my word.", "M: They grumble about the food. So do we." },
+				new[] { "J: Is it true the seekers have a Queen?", "A: Our old maps mark her hall, Jarl {jarl}, and the door we sealed it with.", "J: And what's behind that door now?", "A: No Dvergr has gone to look.", "M: No Dvergr has offered." },
 				new[] { "A: To business. Our trade does well, Jarl {jarl}. More copper would do better.", "J: We'll send what we can spare.", "A: Then we will send more of ours. Black marble, and Yggdrasil wood.", "M: And arrows. Everyone always wants our arrows." },
 				new[] { "J: What do the Dvergr do with all that copper?", "A: We build, Jarl {jarl}. Lamps, gears, and things you have no words for.", "M: Things we have no words for either, half the time.", "A: That is not true.", "M: Name the long one with the wheels, then.", "A: ...We are still deciding." },
 				new[] { "A: {firemage}Your hearth burns low, Jarl {jarl}. May I?", "J: Be my guest.", "A: There. A little fire craft, among friends.", "S: I'll leave the kindling to you from now on." },
@@ -140,7 +155,9 @@ namespace VikingVillages
 				new[] { "A: {ashlands}The ground in the south is still warm from the old fires, Jarl {jarl}. We dig all the same.", "J: What are you digging for?", "A: Flametal, and whatever the old ones left behind.", "M: Hot work. My back remembers every shovelful." },
 				new[] { "J: If the Dvergr ever need a place to winter, {village} has room.", "A: That is generous, Jarl {jarl}. I will carry the offer home.", "M: We'd bring our own chairs.", "S: We'll build you shorter ones." },
 				new[] { "A: Forgive me, Jarl {jarl}. I am writing this down for my elders.", "J: Writing what?", "A: That Vikings keep their word, and their mead strong.", "M: The second part's for me." },
-				new[] { "J: What do you make of the Plains, {ambassador}?", "A: Flat, Jarl {jarl}. Very flat. And the sky is so very large.", "M: Too much sky. Makes me want to hold on to something.", "J: Hold on to your cup, then.", "S: And let someone fill it." }
+				new[] { "J: What do you make of the Plains, {ambassador}?", "A: Flat, Jarl {jarl}. Very flat. And the sky is so very large.", "M: Too much sky. Makes me want to hold on to something.", "J: Hold on to your cup, then.", "S: And let someone fill it." },
+				new[] { "A: My elders ask after your walls.", "J: Stone on stone, all the way around. Not a crack in them.", "A: Good stone, and well laid. Some of ours have stood a thousand years. Give yours time.", "S: A thousand years. I'll tell the masons to slow down." },
+				new[] { "M: Is there more of that mead, Jarl?", "J: There's always more mead in {village}.", "M: Strong stuff. My head's spinning already.", "A: You have had one cup.", "M: A big cup." }
 			},
 			new[]
 			{
@@ -148,8 +165,8 @@ namespace VikingVillages
 				new[] { "J: {mistlands}What news from the mist?", "A: Hard news, Jarl {jarl}. The seekers have taken one of our deep mines.", "J: Taken it? How?", "A: They came up through the lower tunnels. We sealed the doors behind us.", "M: Good tools in there, too. My good hammer." },
 				new[] { "J: {ashlands}What news from the south?", "A: Hard news, Jarl {jarl}. The Charred have come close to our tower.", "J: How close?", "A: Close enough to count their teeth. We have doubled the guard.", "M: My cousin's on that guard. Hasn't slept in a week." },
 				new[] { "J: Can {village} help?", "A: Not with spears, Jarl {jarl}. With grain. Nothing grows under stone.", "J: Barley we have, and flax.", "A: Then we will trade iron for bread, and both of us will be better for it." },
-				new[] { "M: Your {brewer}'s good, Jarl. Better than ours.", "J: What do the Dvergr brew?", "M: Mushrooms, mostly.", "A: It is an acquired taste.", "M: Nobody's acquired it. We've all tried." },
-				new[] { "A: Your roads are well kept, Jarl {jarl}. Stone the whole way to the gate.", "J: We like to see our friends coming.", "A: And your enemies.", "J: Them too. Earlier, mostly." },
+				new[] { "J: {mistlands}What do your people fear most in the mist, {ambassador}?", "A: The gjalls, Jarl {jarl}. They drift over our towers and spit fire at the lanterns.", "J: What do you do about them?", "A: We put out the lanterns, and wait.", "M: Very quietly. You've never heard so many Dvergr hold their breath." },
+				new[] { "A: We saw a fuling from the road, Jarl {jarl}. It was very nearly as tall as your gate.", "J: A berserker. Their camps are out on the open Plains, past our farms.", "M: It had a tree for a club. A whole tree!", "A: We will walk faster on the way home.", "S: Keep to the stone path. The guards watch it." },
 				new[] { "A: {firemage}Fire craft is not only for war, Jarl {jarl}. In the mines, it lights the deep places.", "J: Do you miss the mines?", "A: Every day. The quiet most of all.", "M: And the dark. Can't sleep with all this sun." },
 				new[] { "A: {icemage}Ice craft is not only for war, Jarl {jarl}. In the mines, it keeps the forges from melting the walls.", "J: Do you miss the mines?", "A: Every day. The quiet most of all.", "M: And the dark. Can't sleep with all this sun." },
 				new[] { "A: {supportmage}My craft is mending, Jarl {jarl}. In the mines, there is always something to mend.", "J: Do you miss the mines?", "A: Every day. The quiet most of all.", "M: And the dark. Can't sleep with all this sun." },
@@ -171,6 +188,8 @@ namespace VikingVillages
 				new[] { "J: You should see our Harvest Festival, {ambassador}.", "A: Fireworks, I am told. And speeches.", "J: And a toast at the end.", "A: Then I hope the elders send us on the right day.", "S: We'll keep you a seat by the fire." },
 				new[] { "M: Jarl, can I ask something? Why does your city have a moat?", "J: To keep out what crawls.", "M: Huh. We build underground. Nothing crawls through stone.", "A: Some things do.", "M: ...Some things do." },
 				new[] { "J: What's the hardest thing about your work, {ambassador}?", "A: Smiling, Jarl {jarl}. The Dvergr are not built for it.", "M: We practice in front of the forge.", "A: It does not help." },
+				new[] { "M: Your {brewer}'s good, Jarl. Better than ours.", "J: What do the Dvergr brew?", "M: Mushrooms, mostly.", "A: It is an acquired taste.", "M: Nobody's acquired it. We've all tried." },
+				new[] { "A: Your roads are well kept, Jarl {jarl}. Stone the whole way to the gate.", "J: We like to see our friends coming.", "A: And your enemies.", "J: Them too. Earlier, mostly." },
 				new[] { "A: We will be leaving in the afternoon, Jarl {jarl}.", "J: So soon?", "A: The road home is long, and the elders impatient.", "S: Then eat something before you go." }
 			},
 			new[]
@@ -178,14 +197,14 @@ namespace VikingVillages
 				new[] { "A: Jarl {jarl}. I bring the elders' greetings, and a list.", "J: Greetings first, then the list.", "A: As you wish. Greetings, then.", "M: The list is very long." },
 				new[] { "J: {mistlands}How do your people fare in the mist?", "A: Well enough, Jarl {jarl}. The mist is thick this year, but our lanterns are bright.", "M: Bright, and blue, and they hum all night.", "J: Hum?", "M: Hum. You get used to it. No, you don't." },
 				new[] { "J: {ashlands}How do your people fare in the south?", "A: Well enough, Jarl {jarl}. The ash is thick this year, but our walls are thicker.", "M: And hot. Everything's hot. My boots are hot.", "J: Your boots?", "M: Still hot. Right now. I can feel it." },
-				new[] { "A: Your hall is well built, Jarl {jarl}. Who drew the plans?", "J: Nobody, really. Every Viking here had a hand in it.", "A: In our halls, one builder draws the plans and a hundred argue with them.", "M: Two hundred." },
-				new[] { "J: Do you have family, {ambassador}?", "A: A great many cousins, Jarl {jarl}. Most of them miners.", "M: Half of them owe me money.", "A: Not my cousins.", "M: Your cousins especially." },
+				new[] { "A: Is it so that the fulings had a king, Jarl {jarl}? My elders ask.", "J: Yagluth, the old stories call him. We tell them by the fire.", "A: And does he trouble your city?", "J: We keep our farms well away from his altar, just in case.", "M: Just in case. That's how the Dvergr do everything." },
+				new[] { "J: Have the Dvergr ever been to the Deep North?", "A: Once, Jarl {jarl}. We went to dig. The ground there does not break.", "J: So what did you do?", "A: We came home. It is the only mine we ever gave up gladly.", "M: My uncle still can't feel his toes." },
 				new[] { "M: {firemage}Our Ambassador could light every torch in your city at once, Jarl.", "J: Is that so?", "A: Every torch. Not at once.", "S: Please don't try it in the hall." },
 				new[] { "M: {icemage}Our Ambassador could freeze your moat solid, Jarl.", "J: Is that so?", "A: Solid enough to walk on. Not to dance on.", "S: Please don't try it this winter." },
 				new[] { "M: {supportmage}Our Ambassador could mend every bruise in your city by supper, Jarl.", "J: Is that so?", "A: Every bruise. Not the pride that comes with them.", "S: The pride's the worst part." },
 				new[] { "A: We bring arrows, Jarl {jarl}, and black marble, and food for your stores.", "J: Our {merchant} will be glad of the marble.", "A: Marble lasts. That is why we like it.", "M: And it's heavy. That's why I don't." },
-				new[] { "J: What did the Dvergr think the first time they met Vikings?", "A: That you were loud, Jarl {jarl}, and tall, and in a great hurry.", "J: And now?", "A: Now we know you are loud, tall and in a great hurry, and we like you anyway." },
-				new[] { "M: Jarl, your guards keep staring at us.", "J: They've never seen the Dvergr up close.", "M: Tell them we don't bite.", "A: Most of us do not bite.", "M: Most of us." },
+				new[] { "J: We lost {dead} not long ago, {ambassador}.", "A: I am sorry, Jarl {jarl}. The Dvergr will remember them too.", "J: And your people? Have you lost any?", "A: Some have passed. We carve their names in the stone, deep, so they last.", "S: Then tonight we'll drink to yours and ours." },
+				new[] { "A: {nodead}Has {village} lost anyone of late, Jarl {jarl}?", "J: No one, I'm glad to say. And the Dvergr?", "A: None since the last snow. It was a quiet winter, for once.", "M: Quiet's good. Quiet's how we like it." },
 				new[] { "A: {notelsa}Your hall is quiet, Jarl {jarl}, for a Viking hall.", "J: Only while we have guests.", "A: Then we are honored. The elders' hall is never quiet.", "M: Not while they're awake. Then it's the snoring." },
 				new[] { "M: {elsa}Is that snow? Indoors?", "J: Sorry. It happens sometimes.", "M: Well, could it happen a bit less, please?", "A: Forgive my companion, Jarl {jarl}. We are not used to weather indoors." },
 				new[] { "A: {elsa}{mistlands}Our mist is damp, Jarl {jarl}. Your cold is something else again.", "J: It grows on you, I promise.", "A: The Dvergr do not get used to things. We endure them." },
@@ -204,6 +223,10 @@ namespace VikingVillages
 				new[] { "A: My elders ask whether {village} would take a Dvergr smith, for a season.", "J: Gladly. Our {smith} would learn a thing or two.", "M: Like how to cook on a forge. We all do.", "S: Not in our kitchen." },
 				new[] { "J: Tell me something no Viking knows about the Dvergr.", "A: We do not like the dark, Jarl {jarl}. We only got used to it.", "M: That's why the lanterns. All the lanterns.", "J: I'd never have guessed." },
 				new[] { "J: Is there anything the Dvergr envy us for, {ambassador}?", "A: Your sky, Jarl {jarl}. We pretend we do not care for it.", "M: We pretend very well.", "S: Your secret's safe here." },
+				new[] { "A: Your hall is well built, Jarl {jarl}. Who drew the plans?", "J: Nobody, really. Every Viking here had a hand in it.", "A: In our halls, one builder draws the plans and a hundred argue with them.", "M: Two hundred." },
+				new[] { "J: Do you have family, {ambassador}?", "A: A great many cousins, Jarl {jarl}. Most of them miners.", "M: Half of them owe me money.", "A: Not my cousins.", "M: Your cousins especially." },
+				new[] { "J: What did the Dvergr think the first time they met Vikings?", "A: That you were loud, Jarl {jarl}, and tall, and in a great hurry.", "J: And now?", "A: Now we know you are loud, tall and in a great hurry, and we like you anyway." },
+				new[] { "M: Jarl, your guards keep staring at us.", "J: They've never seen the Dvergr up close.", "M: Tell them we don't bite.", "A: Most of us do not bite.", "M: Most of us." },
 				new[] { "A: The day grows old, Jarl {jarl}. Let us finish the list.", "J: How much of it is left?", "M: All of it.", "A: Most of it. Next time, perhaps." }
 			}
 		};
@@ -355,7 +378,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool IsMark(string token)
 		{
-			return(token == MistlandsMark || token == AshlandsMark || token == ElsaMark || token == NotElsaMark || token == FireMageMark || token == IceMageMark || token == SupportMageMark);
+			return(token == MistlandsMark || token == AshlandsMark || token == ElsaMark || token == NotElsaMark || token == NoDeadMark || token == FireMageMark || token == IceMageMark || token == SupportMageMark);
 		}
 
 		/// <summary>
@@ -376,6 +399,8 @@ namespace VikingVillages
 					return(facts.Elsa);
 				case NotElsaMark:
 					return(!facts.Elsa);
+				case NoDeadMark:
+					return(!facts.HasDead);
 				default:
 					return(mark == facts.MageMark);
 			}
@@ -391,6 +416,23 @@ namespace VikingVillages
 		private static string Fill(string text, Dictionary<string, string> names)
 		{
 			return(Tokens.Replace(text, (Match token) => (IsMark(token.Value) ? "" : names[token.Value])));
+		}
+
+		/// <summary>
+		/// Joins the names of the city's dead the way they're said (see QuestSpeech.JoinNames) - the latest MostDead of
+		/// them, with the rest as "others"
+		/// </summary>
+		/// <param name="dead">The names, the latest to die last</param>
+		/// <returns>The names, like "Alice, Jane and others", or "" for none</returns>
+		internal static string DeadNames(List<string> dead)
+		{
+			int left = System.Math.Max(0, dead.Count - MostDead);
+			List<string> names = dead.GetRange(left, dead.Count - left);
+			if (left > 0)
+			{
+				names.Add(OtherDead);
+			}
+			return(QuestSpeech.JoinNames(names));
 		}
 
 		/// <summary>
