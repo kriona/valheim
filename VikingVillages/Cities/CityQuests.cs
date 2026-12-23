@@ -4,7 +4,8 @@ namespace VikingVillages
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
 	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, the Foragers and the
 	/// Jarl buy their own pockets, and the Adventurers go on the rest, every one of them on a quest that takes extra
-	/// Vikings. A Viking who took up another profession for the day goes on its quests too
+	/// Vikings. A Viking who took up another profession for the day goes on its quests too, and while food is very low the
+	/// Adventurers hunt with the Hunters
 	/// </summary>
 	internal static class CityQuests
 	{
@@ -100,7 +101,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a Viking goes on a city's quest (see Goes) - while its food is very low, one who took up Hunter
-		/// or Farmer for the day goes only on that profession's quests, so the food work keeps them
+		/// or Farmer for the day goes only on that profession's quests, so the food work keeps them - and one who took up
+		/// Hunter also on their own profession's trip for barley, which the fields can't be replanted without
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="own">Their own profession</param>
@@ -111,9 +113,25 @@ namespace VikingVillages
 		{
 			if (veryLow && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
 			{
-				return(Goes(kind, day));
+				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && kind == QuestKind.BuyBarley && Goes(kind, own)));
 			}
 			return(Goes(kind, own, day));
+		}
+
+		/// <summary>
+		/// Checks whether a Viking joins a city's hunt for lox meat before taking up Hunter for the day - an Adventurer
+		/// who has taken up nothing that day, while the city's food is very low and it isn't shorter of what the fields
+		/// grow. Hunts are picked overnight and set out before the Adventurers' work time starts
+		/// </summary>
+		/// <param name="own">Their own profession</param>
+		/// <param name="day">The profession they took up for the day, or None</param>
+		/// <param name="veryLow">True when the city's food is very low</param>
+		/// <param name="farmFirst">True when the city is shorter of onions or barley than of lox meat (see
+		/// CityNeeds.FarmFirst)</param>
+		/// <returns>True when they do</returns>
+		internal static bool JoinsFoodHunt(CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow, bool farmFirst)
+		{
+			return(veryLow && !farmFirst && own == CityProfessions.Profession.Adventurer && day == CityProfessions.Profession.None);
 		}
 
 		/// <summary>

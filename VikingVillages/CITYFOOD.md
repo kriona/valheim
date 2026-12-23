@@ -254,11 +254,12 @@ The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jo
 
 ## Taking Up a Profession for the Day
 
-PC Adventurers, Hunters, Woodcutters and the Forager can take up another profession when their own has nothing to do (`Cities\CityDayWork.cs`, `Life\VillageLifeCityDayWork.cs:29-75`):
+PC Adventurers, Hunters, Woodcutters and the Forager can take up another profession when their own has nothing to do (`Cities\CityDayWork.cs`, `VillageLife.FindDayWork`):
 - It's tried once their own work finds nothing, every 60s
 - The candidates are Hunter, Forager, Farmer, Woodcutter and Maintenance Worker, in a shuffled order
-- When food is very low, an Adventurer tries only Hunter, then Farmer
+- When food is very low, an Adventurer tries only Hunter and Farmer. Farmer comes first when the city has a smaller share of the onions or barley it wants than of the lox meat (`CityNeeds.FarmFirst`). It wants the Cookhouse's chests of lox meat and onions full, and the barley its fields hold back
 - The first that finds any chore at that moment is kept for the day
+- An Adventurer takes up Hunter with no chore for it when food is very low and the city needs a hunt (`CityDayWork.TakesUpHunt`), and goes on its hunt quests. Until one sets out, they do a Farmer's chores, then a Maintenance Worker's (`FindWaitingWork`)
 
 A Hunter's own chores never find work in a city, so a Hunter always takes up something. In Plains-22, Hunters took up Farmer 89 times and Maintenance Worker 35 times.
 
@@ -377,7 +378,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 21. **A Hunter never hunts at home, so it always takes up something else**, whether lox meat is needed or not. Nobody took up Hunter in Plains-22
 
-22. **Adventurers keep going on quests while food is very low.** The rule: rather than go on a quest that isn't needed, take up Hunter when the city is shortest of lox meat, or Farmer. The code only reorders their day profession to Hunter, then Farmer, and Hunter never finds a chore. Nothing keeps them off quests
+22. **Fixed: Adventurers kept going on quests while food was very low.** They tried Hunter, then Farmer, but Hunter never finds a chore. They now take up Hunter for the city's hunt quests when it's shortest of lox meat, or Farmer when it's shortest of onions or barley, and go only on that profession's quests, or along to buy barley. One picked for another quest before taking up either still goes on it
 
 23. **Farmers work whatever the food level.** CITIES.md's "with enough food, their work time is free time" isn't built, and nothing gates taking up Farmer on the food level
 

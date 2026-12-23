@@ -42,6 +42,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an Adventurer tries Farmer first when food is very low and the city is shortest of what the fields
+		/// grow, and that it makes no difference to anyone else or while food isn't very low
+		/// </summary>
+		[Fact]
+		public void TriesFarmerFirstWhenShortestOfCrops()
+		{
+			Assert.Equal(new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.Hunter }, CityDayWork.Candidates(CityProfessions.Profession.Adventurer, false, true, 1, 1, true));
+			Assert.Equal(new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.Farmer }, CityDayWork.Candidates(CityProfessions.Profession.Adventurer, false, true, 1, 1));
+			Assert.Equal(CityDayWork.Candidates(CityProfessions.Profession.Adventurer, false, false, 7, 3), CityDayWork.Candidates(CityProfessions.Profession.Adventurer, false, false, 7, 3, true));
+			Assert.Equal(CityDayWork.Candidates(CityProfessions.Profession.Forager, false, true, 7, 3), CityDayWork.Candidates(CityProfessions.Profession.Forager, false, true, 7, 3, true));
+		}
+
+		/// <summary>
+		/// Checks that only an Adventurer takes up Hunter with no chore for it, and only when food is very low and the
+		/// city needs a hunt
+		/// </summary>
+		[Fact]
+		public void TakesUpHunterForAHunt()
+		{
+			Assert.True(CityDayWork.TakesUpHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true, 40));
+			Assert.False(CityDayWork.TakesUpHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true, 0));
+			Assert.False(CityDayWork.TakesUpHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, false, 40));
+			Assert.False(CityDayWork.TakesUpHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true, 40));
+			Assert.False(CityDayWork.TakesUpHunt(CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Hunter, true, 40));
+		}
+
+		/// <summary>
+		/// Checks that only an Adventurer who took up Hunter helps with other chores while it waits for a hunt
+		/// </summary>
+		[Fact]
+		public void HelpsWhileWaitingForAHunt()
+		{
+			Assert.Equal(new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker }, CityDayWork.HelpsWaiting(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter));
+			Assert.Empty(CityDayWork.HelpsWaiting(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer));
+			Assert.Empty(CityDayWork.HelpsWaiting(CityProfessions.Profession.Adventurer, CityProfessions.Profession.None));
+			Assert.Empty(CityDayWork.HelpsWaiting(CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Hunter));
+		}
+
+		/// <summary>
 		/// Checks that a viking tries every needed profession but its own, the same order all day, and a different
 		/// order on some other day or for some other viking
 		/// </summary>

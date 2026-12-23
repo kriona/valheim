@@ -1846,6 +1846,9 @@ namespace VikingVillages
 			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), Mathf.Max(rule.MinBiome, source.MinBiome));
 			List<Humanoid> fit = new List<Humanoid>();
 			bool cityVeryLow = (village.IsCity() && CityFood.Of(village) == CityFood.Level.VeryLow);
+			// While its food is very low, a city's Adventurers join its hunts for lox meat (see CityQuests.JoinsFoodHunt)
+			bool foodHunt = (cityVeryLow && kind == QuestKind.Hunt && string.IsNullOrEmpty(item));
+			bool farmFirst = (foodHunt && CityNeeds.FarmFirst(CityLedger.Of(village)));
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
@@ -1866,7 +1869,8 @@ namespace VikingVillages
 				// A city's quests go with its professions - a Viking's own, or the one they took up for the day, which alone
 				// keeps one doing food work while the city's food is very low
 				CityProfessions.Profession dayWork = ((village.IsCity() && EnvMan.instance != null) ? CityDayWork.Of(humanoid.m_nview.GetZDO(), EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
-				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO()), dayWork, cityVeryLow))
+				CityProfessions.Profession own = (village.IsCity() ? CityProfessions.Of(humanoid.m_nview.GetZDO()) : CityProfessions.Profession.None);
+				if (village.IsCity() && !CityQuests.Goes(kind, own, dayWork, cityVeryLow) && !(foodHunt && CityQuests.JoinsFoodHunt(own, dayWork, cityVeryLow, farmFirst)))
 				{
 					continue;
 				}
@@ -1921,6 +1925,16 @@ namespace VikingVillages
 				int strength = (fights ? BiomeOf(b, biome).CompareTo(BiomeOf(a, biome)) : 0);
 				return((strength != 0) ? strength : b.GetHealthPercentage().CompareTo(a.GetHealthPercentage()));
 			});
+			// A hunt leaves an Adventurer home for the trip for barley the city is about to go on, which takes one along
+			// with the Merchant - the last in line for the hunt
+			if (foodHunt && BarleyChoice(village, book, VillageLife.HoldingsOf(village)) != null)
+			{
+				int left = fit.FindLastIndex((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Adventurer);
+				if (left >= 0)
+				{
+					fit.RemoveAt(left);
+				}
+			}
 			// A city's Merchant takes their spouse along for its fireworks, when they're an Adventurer
 			if (kind == QuestKind.BuyFireworks && village.IsCity())
 			{

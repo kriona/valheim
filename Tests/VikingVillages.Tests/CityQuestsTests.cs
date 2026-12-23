@@ -114,6 +114,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an Adventurer who took up Hunter while a city's food is very low still goes along for barley, and
+		/// one who took up Farmer doesn't
+		/// </summary>
+		[Fact]
+		public void BuysBarleyAsAHunterWhileFoodIsVeryLow()
+		{
+			Assert.True(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true));
+			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true));
+			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Hunter, true));
+		}
+
+		/// <summary>
+		/// Checks that only an Adventurer with nothing taken up that day joins a hunt for lox meat, and only while the
+		/// city's food is very low and it isn't shorter of what the fields grow
+		/// </summary>
+		[Fact]
+		public void JoinsHuntsForFoodWhileFoodIsVeryLow()
+		{
+			Assert.True(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.None, true, false));
+			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.None, false, false));
+			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.None, true, true));
+			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true, false));
+			Assert.False(CityQuests.JoinsFoodHunt(CityProfessions.Profession.Watch, CityProfessions.Profession.None, true, false));
+		}
+
+		/// <summary>
 		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
 		/// took none up only on their own
 		/// </summary>

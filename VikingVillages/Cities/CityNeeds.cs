@@ -91,6 +91,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The onions the city's fields grow and its Chef cooks with
+		/// </summary>
+		private const string Onion = "Onion";
+
+		/// <summary>
+		/// Checks whether a city is shorter of onions or barley than of lox meat, so an Adventurer putting food first
+		/// tries Farmer ahead of Hunter - each going by the share of what the city wants of it that it has, what its quests
+		/// are bringing home included (see ShareHeld). It wants the Cookhouse's chests of lox meat and onions full, the
+		/// onions the farm can spare counting toward theirs, and barley enough to replant its fields with
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when it is, false when it's as short of lox meat</returns>
+		internal static bool FarmFirst(CityLedger ledger)
+		{
+			if (ledger == null)
+			{
+				return(false);
+			}
+			int loxMeat = ledger.Usable(CityFood.LoxMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat);
+			int onions = ledger.Usable(Onion) + CityLedger.Get(ledger.OnTheWay, Onion);
+			int onionsShort = CityLedger.Get(ledger.FetchRoom, Onion) - CityLedger.Get(ledger.FarmSpare, Onion) - CityLedger.Get(ledger.OnTheWay, Onion);
+			int barley = ledger.Usable(FoodTrade.Barley) + CityLedger.Get(ledger.OnTheWay, FoodTrade.Barley);
+			int barleyShort = CityLedger.Get(ledger.HeldBack, FoodTrade.Barley) - barley;
+			return(System.Math.Min(ShareHeld(onions, onionsShort), ShareHeld(barley, barleyShort)) < ShareHeld(loxMeat, Hunt(ledger)));
+		}
+
+		/// <summary>
+		/// Works out the share of what a city wants of an item that it has
+		/// </summary>
+		/// <param name="held">How many it has</param>
+		/// <param name="lacking">How many more it wants, 0 or less when it has enough</param>
+		/// <returns>The share, from 0 to 1</returns>
+		internal static float ShareHeld(int held, int lacking)
+		{
+			return((lacking <= 0) ? 1f : held / (float)(held + lacking));
+		}
+
+		/// <summary>
 		/// Checks whether a city's food needs come first - while its food is low, its hunts and forages go ahead of a
 		/// celebration's fireworks and its warmth, and Hunter and Forager ahead of the other professions a viking takes
 		/// up for the day

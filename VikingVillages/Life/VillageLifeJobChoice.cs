@@ -842,6 +842,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to do</returns>
 		private Job FindWork()
 		{
+			LookAgainWaiting();
 			Job own = FindOwnWork();
 			if (own != null)
 			{

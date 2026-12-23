@@ -37,7 +37,7 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 
 | Quest | Who goes |
 | --- | --- |
-| Hunting | Hunters |
+| Hunting | Hunters, and Adventurers while food is very low |
 | Chopping trees | Woodcutters |
 | Foraging, finding bees | Foragers |
 | Selling treasure, buying circlets, belts, barrel hoops or Ymir flesh, trading for food, buying barley, selling the excess | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes |
@@ -47,6 +47,8 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 | Every other quest | Adventurers |
 
 The Watch and the city's other professions never go on quests. A quest that takes extra Vikings - one whose most is more than it needs, like hunting, mining or hunting goblins - has no most in a city: every Viking fit to go goes along, as many as have tools for one that takes them, always leaving 2 at home. So a city's hunt takes all its Hunters fit to go.
+
+While a city's [food is very low](CITIES.md#food), its Adventurers go on its hunts for lox meat with the Hunters: those who took up Hunter for the day, and, unless the city is shorter of onions or barley than of lox meat, those who have taken up nothing yet that day, since a hunt often sets out before their work starts at 7:00. When the city is about to buy barley, one of them stays home to go along with the Merchant (see [Buying Barley](#buying-barley)).
 
 A city with several quests out has each out for something else - a hunt and a forage, say, but never two hunts for lox - and no Viking on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
 

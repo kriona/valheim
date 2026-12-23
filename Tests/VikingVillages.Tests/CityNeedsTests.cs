@@ -112,6 +112,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the fields come ahead of a hunt only when the city has a smaller share of the onions or barley it
+		/// wants than of the lox meat, counting the onions the farm can spare and what's on the way
+		/// </summary>
+		[Fact]
+		public void FarmsFirstWhenShortestOfCrops()
+		{
+			Assert.False(CityNeeds.FarmFirst(null));
+			Assert.False(CityNeeds.FarmFirst(new CityLedger()));
+			CityLedger ledger = new CityLedger { LoxMeatShort = 300 };
+			ledger.Stored[CityFood.LoxMeat] = 100;
+			Assert.False(CityNeeds.FarmFirst(ledger));
+			ledger.HeldBack["Barley"] = 1000;
+			ledger.Stored["Barley"] = 200;
+			Assert.True(CityNeeds.FarmFirst(ledger));
+			ledger.OnTheWay["Barley"] = 300;
+			Assert.False(CityNeeds.FarmFirst(ledger));
+			ledger.Stored["Onion"] = 100;
+			ledger.FetchRoom["Onion"] = 900;
+			Assert.True(CityNeeds.FarmFirst(ledger));
+			ledger.FarmSpare["Onion"] = 900;
+			Assert.False(CityNeeds.FarmFirst(ledger));
+		}
+
+		/// <summary>
+		/// Checks the share of what a city wants that it has, all of it when it lacks none
+		/// </summary>
+		/// <param name="held">How many it has</param>
+		/// <param name="lacking">How many more it wants</param>
+		/// <param name="expected">The share</param>
+		[Theory]
+		[InlineData(0, 0, 1f)]
+		[InlineData(50, -10, 1f)]
+		[InlineData(0, 40, 0f)]
+		[InlineData(100, 300, 0.25f)]
+		public void SharesWhatsHeld(int held, int lacking, float expected)
+		{
+			Assert.Equal(expected, CityNeeds.ShareHeld(held, lacking));
+		}
+
+		/// <summary>
 		/// Checks that the hunts and forages come first only while food is low, and only for the profession that has one
 		/// </summary>
 		[Fact]
