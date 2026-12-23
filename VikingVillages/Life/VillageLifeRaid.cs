@@ -99,6 +99,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When the viking next looks through a raid for a food it carries to eat, in Time.time seconds
+		/// </summary>
+		private float nextRaidEat;
+
+		/// <summary>
+		/// Has a city's viking eat a food of its own that it carries as soon as one of its foods runs low in a raid (see
+		/// CityRaid.EatsCarried and EatCarried) - where it is, whatever it's doing, looking every CityRaid.EatInterval. It
+		/// looks even while it leaves the chests alone for having no food in them (see eatAgainAt)
+		/// </summary>
+		private void UpdateRaidEating()
+		{
+			if (!raidNoticed || Time.time < nextRaidEat || village == null || !CityRaid.EatsCarried(village.IsCity(), IsTraveler(), raidNoticed, inBed, humanoid.InAttack()))
+			{
+				return;
+			}
+			nextRaidEat = Time.time + CityRaid.EatInterval;
+			EatCarried("Eaten from own food in a city", true, "eaten from own food");
+		}
+
+		/// <summary>
 		/// When a city's vikings on this client last called the rest up for too few fighting, by its anchor's ZDO, and when
 		/// the viking next counts who's fighting
 		/// </summary>

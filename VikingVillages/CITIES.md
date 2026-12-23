@@ -667,7 +667,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way. The Farmers eat the PC Vikings' diet, since they work out in the fields among the dangers there
 - ✅PC Vikings eat cloudberries only to fill a place none of their own foods can fill
 - ✅The city's food level counts its meals without the cloudberries
-- In a raid, a Viking low on a food eats it straight away
+- ✅In a raid, a Viking low on a food eats it right away if they carry it, even in a fight (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - ✅While the city is low on food, those on the PC Vikings' diet also eat its backup food - any food without a chest of its own, like cooked boar meat or a trader's sausages - the most health first. The Cookhouse's pantry keeps it, and the Chef's deliveries carry it to the households (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅When the city holds less barley than its fields need to replant every barley spot, every grain goes back into the fields and the windmills grind none. Then the Merchant and an Adventurer buy the rest at a Plains village, even while food is low (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md)
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings

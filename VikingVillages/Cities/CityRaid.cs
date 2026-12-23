@@ -80,6 +80,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How often a city's viking looks through a raid for a food it carries to eat, in seconds - long enough for it to
+		/// fight on between two foods, since the eating animation holds it still
+		/// </summary>
+		internal const float EatInterval = 5f;
+
+		/// <summary>
+		/// Checks whether a viking eats what it carries through a raid once one of its foods runs low (see
+		/// VikingFood.TopUpAt), hurt or not and in the middle of a fight too - any of a city's own vikings, PC or NPC, up
+		/// and aware of the raid. A guest eats what it carries at any time, raid or not
+		/// </summary>
+		/// <param name="city">Whether its village is a city</param>
+		/// <param name="guest">Whether it's a traveler staying there</param>
+		/// <param name="noticed">Whether a raid is on and it has noticed it</param>
+		/// <param name="inBed">Whether it's in bed</param>
+		/// <param name="attacking">Whether it's in the middle of an attack, which it finishes first</param>
+		/// <returns>True when it does</returns>
+		internal static bool EatsCarried(bool city, bool guest, bool noticed, bool inBed, bool attacking)
+		{
+			return(city && !guest && noticed && !inBed && !attacking);
+		}
+
+		/// <summary>
 		/// Works out where those going out to fight head - straight out of the gate, SallyPast beyond the moat
 		/// </summary>
 		/// <param name="line">The walls' line</param>

@@ -183,5 +183,27 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityRaid.EnvoyPlace.Plaza, CityRaid.PlaceOfEnvoy(true, true));
 			Assert.Equal(CityRaid.EnvoyPlace.Plaza, CityRaid.PlaceOfEnvoy(false, true));
 		}
+
+		/// <summary>
+		/// Checks that only a city's own Vikings eat what they carry through a raid, once they've noticed it and are up,
+		/// and never in the middle of an attack
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="guest">Whether it's a traveler staying there</param>
+		/// <param name="noticed">Whether it has noticed a raid</param>
+		/// <param name="inBed">Whether it's in bed</param>
+		/// <param name="attacking">Whether it's in the middle of an attack</param>
+		/// <param name="expected">Whether it eats</param>
+		[Theory]
+		[InlineData(true, false, true, false, false, true)]
+		[InlineData(false, false, true, false, false, false)]
+		[InlineData(true, true, true, false, false, false)]
+		[InlineData(true, false, false, false, false, false)]
+		[InlineData(true, false, true, true, false, false)]
+		[InlineData(true, false, true, false, true, false)]
+		public void EatsCarriedFoodThroughARaid(bool city, bool guest, bool noticed, bool inBed, bool attacking, bool expected)
+		{
+			Assert.Equal(expected, CityRaid.EatsCarried(city, guest, noticed, inBed, attacking));
+		}
 	}
 }

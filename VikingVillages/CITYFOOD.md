@@ -289,13 +289,13 @@ When no usable chest holds an ingredient, a cook, a meal maker, a viking filling
 
 ### When a Viking Eats
 
-A viking only eats when it picks a job, at one of these:
+A viking eats when it picks a job, or at any time in a raid:
 - **Waking up:** a carried food of its own, then one from a chest, then it restocks its pack (`WakeUpJob`, `Life\VillageLifeJobChoice.cs:455-477`)
 - **Free time and between jobs:** once a food is 60% worn off (`FindEatWork`, `:637-666`)
 - **Dusk and night:** topping up to last until dawn (`FindNightEatWork`, `:587-608`)
-- **In a raid**
+- **In a raid:** a carried food of its own once one is 60% worn off, even in a fight (`UpdateRaidEating`), and wounded, from a chest too (`RaidJob`)
 
-Nothing checks hunger partway through a job. The periodic look for work during a job (`Life\VillageLife.cs:3041-3150`) only reaches eating for Idle, Stroll, Pet, Lookout and shop jobs.
+Outside a raid, nothing checks hunger partway through a job. The periodic look for work during a job (`Life\VillageLife.cs:3041-3150`) only reaches eating for Idle, Stroll, Pet, Lookout and shop jobs.
 
 ### Where From
 

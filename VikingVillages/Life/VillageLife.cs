@@ -2432,7 +2432,7 @@ namespace VikingVillages
 		/// Runs before the viking's AI on its owner - keeps a rider of a Flight of the Valkyries in its valkyrie's saddle
 		/// (see UpdateValkyrieRider), has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), sends a city viking after an enemy keeping
-		/// its Farmers in or holding back its quests (see UpdateClearWay), stops what it's doing when a fight starts, keeps it from chasing far
+		/// its Farmers in or holding back its quests (see UpdateClearWay) and has it eat what it carries through a raid (see UpdateRaidEating), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
 		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
@@ -2501,6 +2501,7 @@ namespace VikingVillages
 			// Its parts are timed for the test log's PerfLog, each written in every snapshot whatever its cost
 			long partStart = PerfLog.Start();
 			UpdateRaid();
+			UpdateRaidEating();
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "raid", partStart);
 			UpdateTooFewFighting();
 			UpdateWokenShout();

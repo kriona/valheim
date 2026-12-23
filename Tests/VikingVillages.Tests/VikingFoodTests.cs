@@ -306,6 +306,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's viking, with three foods eaten, eats one again once it's 60% worn off
+		/// </summary>
+		/// <param name="until">Until when the food eaten lasts, in ticks</param>
+		/// <param name="expected">Whether it's eaten again</param>
+		[Theory]
+		[InlineData(1399L, true)]
+		[InlineData(1400L, false)]
+		[InlineData(1499L, false)]
+		public void CityTopsUpAt60PercentWornOff(long until, bool expected)
+		{
+			// A food lasting 1000 ticks, eaten again with less than 40% of it left
+			long again = (long)System.Math.Round(1000.0 * VikingFood.TopUpAt(true, 0f, 1000f));
+			Assert.Equal(expected, VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L), Meal(9, until) }, 9, 1000L, again));
+			Assert.Equal(VikingFood.TopUpShare, VikingFood.TopUpAt(false, 0f, 1000f));
+		}
+
+		/// <summary>
 		/// Checks that a viking unnoted as loaded for longer than the gap counts as away the whole while, one noted within
 		/// it or never noted not at all
 		/// </summary>
