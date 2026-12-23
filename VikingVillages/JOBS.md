@@ -99,7 +99,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Sort the chests](#sort-the-chests) | In a city, after delivering food - a shop's wood nearly out ahead of repairing, and the Bakery's lox meat nearly out ahead of picking up loot | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker, and its Woodcutters for the shops' wood |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Fill from the chests](#fill-from-the-chests) | With Torch Chores, on each of its rounds | Fill the village's fires and lights from its chests, without walking to them | Yes |
-| [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
+| [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | Only a city's Smith |
 | [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
 | [Craft a second weapon](#craft-a-second-weapon) | Day 28 | Make a crude bow, or an axe or club | No |
 | [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No |
@@ -1202,7 +1202,7 @@ For 4-12 seconds, looking a new way every 3-6 seconds. In the rain, inside their
 
 ## NPC Vikings
 
-One in every five of a village's Vikings is an NPC Viking, a peaceful villager who goes about the same life as the PC Vikings - eating, sleeping, gathering at the fire, mourning and talking - but never fights, keeps watch or guard, hunts, cuts trees, uses a forsaken power or takes up a weapon other than their knife, or a shield, and leaves every job that arms the village to the PC Vikings. They have no need of an axe, since trees are only felled on [quests](QUESTS.md), by PC Vikings, and stocking the chests with wood only takes what lies on the ground. The [jobs table](#every-job) says which they do.
+One in every five of a village's Vikings is an NPC Viking, a peaceful villager who goes about the same life as the PC Vikings - eating, sleeping, gathering at the fire, mourning and talking - but never fights, keeps watch or guard, hunts, cuts trees, uses a forsaken power or takes up a weapon other than their knife, or a shield, and, other than a [city](CITIES.md#smith)'s Smith, leaves every job that arms the village to the PC Vikings. They have no need of an axe, since trees are only felled on [quests](QUESTS.md), by PC Vikings, and stocking the chests with wood only takes what lies on the ground. The [jobs table](#every-job) says which they do.
 
 ### Leaving Chores to NPC Vikings
 
