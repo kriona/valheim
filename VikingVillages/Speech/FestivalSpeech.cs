@@ -121,13 +121,13 @@ namespace VikingVillages
 		};
 		internal static readonly string[] TraderLow =
 		{
-			"We left the city some bread and meat. It isn't much, but it's something.",
+			"We gave the city our food. It isn't much, but it's something.",
 			"A lean harvest here this year. We gave what food we could spare."
 		};
 
 		/// <summary>
-		/// What a wandering merchant says as it leaves its gift of food in a chest of a city low on food on the festival's
-		/// day
+		/// What a wandering merchant says as they put the first of the food they give a city low on food in a chest on the
+		/// festival's day
 		/// </summary>
 		internal static readonly string[] TraderGift =
 		{

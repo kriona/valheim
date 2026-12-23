@@ -40,7 +40,6 @@ namespace VikingVillages.Tests
 			Assert.Equal("Fetch 50 Onion", CityOrderText.Work(Order(CityWorkOrders.Kind.Fetch, "Onion", 50), ItemName));
 			Assert.Equal("Plant 30 spots", CityOrderText.Work(Order(CityWorkOrders.Kind.Farm, "", 30), ItemName));
 			Assert.Equal("Plant 1 spot", CityOrderText.Work(Order(CityWorkOrders.Kind.Farm, "", 1), ItemName));
-			Assert.Equal("Buy 80 meals", CityOrderText.Work(Order(CityWorkOrders.Kind.Buy, CityWorkOrders.Meals, 80), ItemName));
 		}
 
 		/// <summary>

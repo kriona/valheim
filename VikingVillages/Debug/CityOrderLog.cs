@@ -74,8 +74,7 @@ namespace VikingVillages
 		private static int day = -1;
 
 		/// <summary>
-		/// Notes work done toward a city's order, while the test log is on - only what Makes lists for a Make order, and
-		/// only the city's meals for a Buy order, counted under CityWorkOrders.Meals
+		/// Notes work done toward a city's order, while the test log is on - only what Makes lists for a Make order
 		/// </summary>
 		/// <param name="village">The viking's village</param>
 		/// <param name="kind">The order's kind</param>
@@ -86,14 +85,6 @@ namespace VikingVillages
 			if (!TestLog.On || village == null || !village.IsCity() || amount <= 0 || item == null)
 			{
 				return;
-			}
-			if (kind == CityWorkOrders.Kind.Buy)
-			{
-				if (!CityFood.CityMeal(item))
-				{
-					return;
-				}
-				item = CityWorkOrders.Meals;
 			}
 			if (kind == CityWorkOrders.Kind.Make && !CityWorkOrders.Made(item))
 			{

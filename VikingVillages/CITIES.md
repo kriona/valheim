@@ -78,7 +78,8 @@ What the design takes for granted unless you say otherwise:
 - ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next
 - ✅While food is low, the quests that bring food home (hunting and foraging) go first, and the Vikings who can't help with food go on the rest
 - ✅While the city is low on food, it buys no pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor, keeping its coins for food. It still buys a celebration's fireworks
-- ✅Running low and running very low cover food too: past the bread and cooked lox meat bought when the city is low on food, the Merchant buys any other food the city keeps a chest of and the trader sells (cloudberries, onions, barley) when its chest is running very low or low, in those steps
+- ✅While the city is low on food, every visitor who sells food gives the city all of it instead: a Wandering Trader, Viking or Dvergr, and a Dvergr envoy
+- ✅Running low and running very low cover food too: the Merchant buys the cloudberries, onions and barley a trader sells when their chest is running very low or low - only the onions and barley while the city is low on food
 - ✅The Merchant buys what's running very low or running low up to half its chest - where selling the excess starts - so the city never buys and sells the same thing
 - ✅Sort the Chests only sorts the city's own chests - those it was built with - never a chest you built, and never what's in a Viking's own inventory- What's not mentioned here is left out of cities:
 	- path torches and the Torches jobs - ✅Vikings currently don't settle new houses so won't need new paths or torches.
@@ -549,12 +550,11 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - Mind the Shop
   - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go, keeping 500 back for food - listed first, under "Looking to Purchase" - and selling maps of the world's other cities with no limit, and Yagluth's map. Until you close the shop, you can buy back what you sold and sell back what you bought (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
   - Trade with the Wandering Trader without leaving the shop: call the trader over and strike a deal settled through the city's chests, then shake on it ([Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md) - selling the treasure but the 10 each of rubies, amber, amber pearls and silver necklaces the treasury keeps, its protection and battle idols, fuling totems and all but 5 of its surtling cores, any of the wood, stone, feathers and resin past half its chest and the tar past 200, its fine wood and core wood past half their chests, its spare trophies, its meals, barley and onions past half their chests while it has food enough, and nothing else. Then buy, as far as the coins go and before anything goes toward the treasury:
-    1. Bread, cooked lox meat and onion soup, when the city is low on food - the cheapest a meal first, as many as bring it back to 3 days of food, less the meals its quests are bringing home
-    2. Whatever else the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
-    3. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
+    1. Whatever the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
+    2. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
   - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone
-  - While the city is low on food, steps 2 and 3 buy only food and what its cooks make food from - onions, lox meat, barley and barley flour - and the Merchant buys nothing from a Dvergr envoy, who gives the city their food instead (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md). A Wandering Trader leaves the city a gift of food once a visit then, before trading (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md)
-  - The city keeps 500 coins back for food, enough for a set of bread: only the food of step 1 is bought with them, and steps 2 and 3 - and the Dvergr envoy's arrows, marble and wood, and what the shop buys from players but food - only with the coins past them
+  - While the city is low on food, both steps buy only what its cooks make food from - onions, lox meat, barley and barley flour. A Wandering Trader gives the city the rest of their food then (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), and the Merchant buys nothing from a Dvergr envoy, who gives theirs too (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
+  - The city keeps 500 coins back for food: its trips to buy barley, the Dvergr envoy's food, and the bread, cooked lox meat and onion soup the shop buys from players while the city is low on food. Everything else is bought only with the coins past them
   - Go on Sell and Buy quests
 - Shop chests:
   - 1 treasure chest
@@ -905,7 +905,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
   - Farmers, Brewers, Bakers, Chefs, Hunters and Foragers on how hard they're working to prepare
   - Excited about the festival
 - ✅Harvest Festival:
-  - Low on food: hoping for a good harvest soon; traveling Vikings encouraging; a Wandering Trader bringing a gift of food, as on any visit while the city is low on food (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), owning that it isn't much; praying to the harvest gods
+  - Low on food: hoping for a good harvest soon; traveling Vikings encouraging; a Wandering Trader giving the city their food, as on any visit while the city is low on food (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), owning that it isn't much; praying to the harvest gods
   - Stocked with food: grateful for the good harvest; traveling Vikings and a Wandering Trader congratulating them; thanking the harvest gods
   - Hunters on their lox hunts
   - Farmers on how the farm work is going

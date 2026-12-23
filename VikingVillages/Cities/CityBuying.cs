@@ -3,10 +3,11 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's Merchant buys from a Wandering Trader in town, round by round as far as the coins go - bread, cooked
-	/// lox meat and onion soup while the city is low on food, the cheapest a meal first, as many as it lacks (see
-	/// FoodBuys), then whatever its chests keep that's running very low, then
-	/// whatever's running low, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's Merchant)
+	/// What a city's Merchant buys from a Wandering Trader in town and from players in their shop, round by round as far as
+	/// the coins go - from players, bread, cooked lox meat and onion soup while the city is low on food, the cheapest a
+	/// meal first, as many as it lacks (see FoodBuys), then from either whatever its chests keep that's running very low,
+	/// then whatever's running low, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's
+	/// Merchant). A trader gives a city low on food theirs (see Gifts)
 	/// </summary>
 	internal static class CityBuying
 	{
@@ -18,15 +19,14 @@ namespace VikingVillages
 		internal const int LowRound = 3;
 
 		/// <summary>
-		/// The food the Merchant buys while the city is low on food (see FoodBuys) - the city's own meals
-		/// that a trader sells (see CityFood), bread and cooked lox meat from one coming by the road and onion soup from
-		/// one coming through the portal from the Mountains
+		/// The food the Merchant buys from players while the city is low on food (see FoodBuys) - the city's own meals that
+		/// have a price among the traders' wares (see CityFood)
 		/// </summary>
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
 
 		/// <summary>
-		/// The coins a city keeps back for buying food when it runs low - enough for a set of bread, the dearest of its
-		/// foods a trader sells. Only food may be bought with them (see TraderVillage.Want.Essential)
+		/// The coins a city keeps back for food when it runs low - for its trips to buy barley, and for the food it buys
+		/// from players, enough for a set of bread, the dearest of it (see TraderVillage.Want.Essential)
 		/// </summary>
 		internal const int CoinReserve = 500;
 
@@ -51,13 +51,45 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an item feeds the city - a food its vikings eat (see CityFood.DietFood) or what its cooks make
-		/// one from (see CookedFrom). While the city is low on food, it's all the Merchant buys
+		/// one from (see CookedFrom)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <returns>True when it does</returns>
 		internal static bool FeedsCity(string prefab)
 		{
 			return(CityFood.DietFood(prefab) || System.Array.IndexOf(CookedFrom, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether the Merchant buys an item while the city is low on food - from a player anything that feeds the
+		/// city (see FeedsCity), and from a trader, who gives the rest (see Gifts), only what its cooks make its meals from
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="trader">Whether it's bought from a trader rather than a player</param>
+		/// <returns>True when they do</returns>
+		internal static bool BuysWhileLow(string prefab, bool trader)
+		{
+			return(trader ? System.Array.IndexOf(CookedFrom, prefab) >= 0 : FeedsCity(prefab));
+		}
+
+		/// <summary>
+		/// Lists what a trader gives a city low on food - all the food they have, but what the city's cooks make its meals
+		/// from (see CookedFrom), which the Merchant buys
+		/// </summary>
+		/// <param name="stock">How many of each item the trader has, by prefab</param>
+		/// <param name="isFood">Checks whether an item is food, by its prefab</param>
+		/// <returns>The foods' prefab names</returns>
+		internal static List<string> Gifts(Dictionary<string, int> stock, System.Predicate<string> isFood)
+		{
+			List<string> gifts = new List<string>();
+			foreach (KeyValuePair<string, int> held in stock)
+			{
+				if (held.Value > 0 && System.Array.IndexOf(CookedFrom, held.Key) < 0 && isFood(held.Key))
+				{
+					gifts.Add(held.Key);
+				}
+			}
+			return(gifts);
 		}
 
 		/// <summary>

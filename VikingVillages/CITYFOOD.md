@@ -14,7 +14,7 @@ Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cit
 6. The Baker makes bread and lox meat pies
 7. The Chef and Baker deliver meals to the barracks, taverns and houses
 8. Vikings eat from the chests at home, or from any chest when home has nothing
-9. The Merchant buys meals from a Wandering Trader when food is low
+9. A Wandering Trader or Dvergr envoy gives the city their food when food is low
 
 | Diet | Foods |
 | --- | --- |
@@ -240,11 +240,10 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 
 ### The Merchant
 
-The Merchant buys when a Wandering Trader is in town (`CityTradeWants`, `Life\Jobs\VillageLifeMerchantTradeJob.cs:386-438`):
-1. **While food is low:** Bread, Cooked Lox Meat and Onion Soup, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (the Buy order, see [CITYPLANNER.md](CITYPLANNER.md#work-orders)), spending the 500 coins kept back for food
-2. **Any time, with coins past 500:** anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full
+When a Wandering Trader is in town, the Merchant buys anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full, with the coins past 500 (`CityTradeWants`).
 
-- While food is enough, the Merchant sells the trader its onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`FoodSale`, `Cities\CityTraderDeal.cs`)
+- While food is low, a trader gives the city all their food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader), and the Merchant buys only what the cooks make food from: onions, lox meat, barley and barley flour (`CityBuying.BuysWhileLow`)
+- While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food- While food is enough, the Merchant sells the trader its onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`FoodSale`, `Cities\CityTraderDeal.cs`)
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`Trade\TraderStock.cs`)
 - A city never goes on a trade-for-food quest. The step that picks one is for villages only (`VillageQuests.cs:1232`)
 

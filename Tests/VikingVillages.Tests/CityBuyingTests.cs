@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which round a city's Merchant buys what its chests keep in, and how much
+	/// Tests which round a city's Merchant buys what its chests keep in, and how much, and what a trader gives a city low
+	/// on food
 	/// </summary>
 	public class CityBuyingTests
 	{
@@ -64,6 +66,42 @@ namespace VikingVillages.Tests
 			Assert.False(CityBuying.FeedsCity("Wood"));
 			Assert.False(CityBuying.FeedsCity("Tar"));
 			Assert.False(CityBuying.FeedsCity("ArrowCarapace"));
+		}
+
+		/// <summary>
+		/// Checks that while the city is low on food, the Merchant buys anything that feeds it from players, and from a
+		/// trader only what its cooks make its meals from
+		/// </summary>
+		[Fact]
+		public void BuysRawFoodFromTradersWhileLow()
+		{
+			Assert.True(CityBuying.BuysWhileLow("Cloudberry", false));
+			Assert.False(CityBuying.BuysWhileLow("Cloudberry", true));
+			Assert.True(CityBuying.BuysWhileLow("Barley", false));
+			Assert.True(CityBuying.BuysWhileLow("Barley", true));
+			Assert.False(CityBuying.BuysWhileLow("Wood", false));
+			Assert.False(CityBuying.BuysWhileLow("Wood", true));
+		}
+
+		/// <summary>
+		/// Checks that a trader gives all the food they have, but not what the city's cooks make its meals from, what isn't
+		/// food or what they've run out of
+		/// </summary>
+		[Fact]
+		public void TradersGiveAllTheirFood()
+		{
+			Dictionary<string, int> stock = new Dictionary<string, int>
+			{
+				{ "Bread", 40 },
+				{ "Barley", 20 },
+				{ "Onion", 50 },
+				{ "Cloudberry", 1 },
+				{ "CookedLoxMeat", 0 },
+				{ "Wood", 100 },
+				{ "Sausages", 20 }
+			};
+			Assert.Equal(new List<string> { "Bread", "Cloudberry", "Sausages" }, CityBuying.Gifts(stock, (string prefab) => prefab != "Wood" && prefab != "Barley"));
+			Assert.Empty(CityBuying.Gifts(new Dictionary<string, int>(), (string prefab) => true));
 		}
 	}
 }

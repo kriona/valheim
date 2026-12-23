@@ -70,7 +70,7 @@ namespace VikingVillages
 			{ "FireworksJob", "fetch or put back the fireworks" },
 			{ "WeddingCrownsJob", "bring the crowns for a wedding" },
 			{ "HandCrownJob", "hand over a wedding crown" },
-			{ "FoodGiftJob", "leave a gift of food for a city low on food" },
+			{ "FoodGiftJob", "give their food to a city low on food" },
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with trader" },

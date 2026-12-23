@@ -203,8 +203,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the city buys from the trader (see CityTradeWants) - as many sets as its coins and those its
-		/// sales bring in pay for and the trader has, whatever they weigh (see DealWeightRoom), spending the coins it keeps
-		/// back only on food (see CityBuying.CoinReserve)
+		/// sales bring in pay for and the trader has, whatever they weigh (see DealWeightRoom), leaving the coins it keeps
+		/// back for food (see CityBuying.CoinReserve)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -295,7 +295,6 @@ namespace VikingVillages
 				boughtParts.Add(count + " " + buy.Key + " for " + price);
 				TestLog.Count("Bought from traders", TestLog.ItemName(template), count);
 				FoodLedger.In(village, "bought from traders", template, count);
-				CityOrderLog.Done(village, CityWorkOrders.Kind.Buy, buy.Key, count);
 				GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), price);
 			}
 			if (bought > 0)
@@ -467,19 +466,6 @@ namespace VikingVillages
 					return("Trade with the trader, going back into the shop");
 				}
 				return("Trade with the trader, " + ((actAt < 0f) ? "waiting for them to come over" : "striking the deal"));
-			}
-
-			/// <summary>
-			/// Lists the city's Buy order while it's open, since the deal buys the meals it asks for
-			/// </summary>
-			/// <param name="orders">The orders, added to</param>
-			public override void AddOrders(List<CityWorkOrders.Order> orders)
-			{
-				CityLedger ledger = CityLedger.LastCounted(life.village);
-				if (ledger != null && CityWorkOrders.Find(ledger.Orders(), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals) != null)
-				{
-					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Buy, Item = CityWorkOrders.Meals });
-				}
 			}
 		}
 	}

@@ -44,6 +44,7 @@ namespace VikingVillages
 			Trade,
 			PartyArrive,
 			PartyStall,
+			PartyGift,
 			PartyKeepBy,
 			PartyShelter,
 			PartyMourn,
@@ -737,6 +738,9 @@ namespace VikingVillages
 					break;
 				case Doing.PartyStall:
 					RunPartyStall();
+					break;
+				case Doing.PartyGift:
+					RunPartyGift(dt);
 					break;
 				case Doing.PartyKeepBy:
 					RunPartyKeepBy(dt);

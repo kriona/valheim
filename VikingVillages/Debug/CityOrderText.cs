@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="order">The order</param>
 		/// <param name="itemName">Names an item by its prefab name (see NameOf)</param>
-		/// <returns>Like "Make 12 Onion Soup", "Plant 30 spots" or "Buy 80 meals"</returns>
+		/// <returns>Like "Make 12 Onion Soup" or "Plant 30 spots"</returns>
 		internal static string Work(CityWorkOrders.Order order, Func<string, string> itemName)
 		{
 			string amount = ((order.Amount > 0) ? order.Amount + " " : "");
@@ -23,7 +23,7 @@ namespace VikingVillages
 			{
 				return("Plant " + ((order.Amount > 0) ? amount + ((order.Amount == 1) ? "spot" : "spots") : "the fields"));
 			}
-			return(order.Kind + " " + amount + ((order.Item == CityWorkOrders.Meals) ? order.Item : itemName(order.Item)));
+			return(order.Kind + " " + amount + itemName(order.Item));
 		}
 
 		/// <summary>

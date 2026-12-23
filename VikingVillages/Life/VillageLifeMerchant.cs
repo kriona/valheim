@@ -398,7 +398,7 @@ namespace VikingVillages
 			}
 			if (merchant)
 			{
-				// At a city low on food, it leaves a gift of food first
+				// At a city low on food, it gives its food first
 				Job gift = FindFoodGiftWork();
 				if (gift != null)
 				{

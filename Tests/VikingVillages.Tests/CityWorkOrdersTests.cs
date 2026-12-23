@@ -299,8 +299,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Merchant is ordered to buy as many meals as bring the city back to 3 days, less those on the
-		/// way, only while food is low, and urgently while it's very low
+		/// Checks that the Merchant buys as many meals from players as bring the city back to 3 days, less those on the way,
+		/// only while food is low
 		/// </summary>
 		[Fact]
 		public void BuysMealsBackToThreeDays()
@@ -313,12 +313,8 @@ namespace VikingVillages.Tests
 			ledger.OnTheWay["Bread"] = 30;
 			ledger.OnTheWay["Raspberry"] = 500;
 			Assert.Equal(50, CityWorkOrders.MealsToBuy(ledger));
-			CityWorkOrders.Order buy = CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals);
-			Assert.Equal(50, buy.Amount);
-			Assert.Equal(CityProfessions.Profession.Merchant, buy.Profession);
-			Assert.False(buy.Urgent);
 			ledger.Food = CityFood.Level.VeryLow;
-			Assert.True(CityWorkOrders.Find(CityWorkOrders.Plan(ledger), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals).Urgent);
+			Assert.Equal(50, CityWorkOrders.MealsToBuy(ledger));
 			ledger.OnTheWay["Bread"] = 500;
 			Assert.Equal(0, CityWorkOrders.MealsToBuy(ledger));
 			ledger.FoodCounted = false;
@@ -327,7 +323,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Merchant buys the cheapest a meal first, in whole sets, no more than the trader has and only
+		/// Checks that the Merchant buys the cheapest a meal first, in whole sets, no more than are offered and only
 		/// until the meals come to what the city lacks
 		/// </summary>
 		[Fact]

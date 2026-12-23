@@ -13,7 +13,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// What an order asks for - making a food or mead, delivering an item to the households, fetching an item from the
-		/// farm, stocking a chest that keeps a set count of an item, planting the fields, and buying meals from a trader
+		/// farm, stocking a chest that keeps a set count of an item, and planting the fields
 		/// </summary>
 		internal enum Kind
 		{
@@ -21,8 +21,7 @@ namespace VikingVillages
 			Deliver,
 			Fetch,
 			Stock,
-			Farm,
-			Buy
+			Farm
 		}
 
 		/// <summary>
@@ -68,12 +67,6 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The item a Buy order for meals is for, which stands for any of the city's meals a trader sells (see
-		/// CityBuying.Foods)
-		/// </summary>
-		internal const string Meals = "meals";
-
-		/// <summary>
 		/// Lists what a profession makes for the households - the Chef's and Baker's foods (see CityFood.Makes) and the
 		/// Brewer's meads (see CityBrewing.Meads)
 		/// </summary>
@@ -102,8 +95,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many meals a city's Merchant buys from a trader - while its food is low, as many as bring it back
-		/// to CityFood.LowDays of them, less those on their way home
+		/// Works out how many meals a city's Merchant buys from players in their shop - while its food is low, as many as
+		/// bring it back to CityFood.LowDays of them, less those on their way home
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <returns>How many, or 0 while its food is enough or hasn't been counted</returns>
@@ -158,7 +151,6 @@ namespace VikingVillages
 		/// - Fetch: each item the Chef fetches from the farm that the Cookhouse has room for and the farm can spare
 		/// - Stock: each item a chest keeps a set count of that it's short of and the stores hold
 		/// - Farm: the fields' spots that need planting, urgent while food is low
-		/// - Buy: the meals the Merchant buys from a trader while food is low (see MealsToBuy), urgent while it's very low
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <returns>The orders</returns>
@@ -193,7 +185,6 @@ namespace VikingVillages
 				Add(orders, Kind.Stock, item.Key, System.Math.Min(item.Value, CityLedger.Get(ledger.StockSpare, item.Key)), CityProfessions.Profession.MaintenanceWorker, false);
 			}
 			Add(orders, Kind.Farm, "", ledger.FieldWork, CityProfessions.Profession.Farmer, low);
-			Add(orders, Kind.Buy, Meals, MealsToBuy(ledger), CityProfessions.Profession.Merchant, (ledger.Food == CityFood.Level.VeryLow));
 			// A stable sort, so orders alike keep their order
 			List<Order> sorted = orders.FindAll((Order order) => order.Urgent);
 			sorted.AddRange(orders.FindAll((Order order) => !order.Urgent));

@@ -373,24 +373,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a city's Merchant buys from the merchant, round by round (see CityBuying) - its foods while the city
-		/// is low on food, the cheapest a meal first, as many as the city's Buy order lacks (see CityBuying.FoodBuys and
-		/// CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back (see
-		/// CityBuying.CoinReserve), then what its chests keep by name that's running very low, then what's running low,
-		/// each up to half of what its chests keep - while the city is low on food, only what feeds it (see
-		/// CityBuying.FeedsCity). Never the food its Chef, Baker and Brewer deliver past the first round, nor treasure, the
-		/// loot kept with it to sell (see CityTraderDeal.LootStock) or coins
+		/// Lists what a city's Merchant buys from the merchant, or from players in their shop, round by round (see
+		/// CityBuying) - from players, its foods while the city is low on food, the cheapest a meal first, as many as it
+		/// lacks (see CityBuying.FoodBuys and CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back
+		/// (see CityBuying.CoinReserve), then from either what its chests keep by name that's running very low, then what's
+		/// running low, each up to half of what its chests keep - while the city is low on food, only what it buys then
+		/// (see CityBuying.BuysWhileLow). Never the food its Chef, Baker and Brewer deliver past the first round, nor
+		/// treasure, the loot kept with it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
-		/// <param name="stock">What the merchant has, by prefab, or null to want as much as the city needs</param>
+		/// <param name="stock">What the merchant has, by prefab, or null for the players' shop, to want as much as the city
+		/// needs</param>
 		/// <returns>The wants</returns>
 		private List<TraderVillage.Want> CityTradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
 			bool foodLow = FoodLow(village);
-			CityWorkOrders.Order buy = CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Buy, CityWorkOrders.Meals);
-			if (foodLow && buy != null)
+			CityLedger ledger = ((foodLow && stock == null) ? CityLedger.Of(village) : null);
+			if (ledger != null)
 			{
 				List<CityBuying.Offer> offers = new List<CityBuying.Offer>();
 				foreach (string food in CityBuying.Foods)
@@ -399,11 +400,9 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					// As much as the merchant has, or with no merchant's stock to go by, a village's sets of food
-					int has = ((stock != null) ? (stock.TryGetValue(food, out int held) ? held : 0) : TraderVillage.FoodSets * ware.Set);
-					offers.Add(new CityBuying.Offer { Prefab = food, Set = ware.Set, Price = ware.Price, Has = has });
+					offers.Add(new CityBuying.Offer { Prefab = food, Set = ware.Set, Price = ware.Price, Has = TraderVillage.FoodSets * ware.Set });
 				}
-				foreach (KeyValuePair<string, int> food in CityBuying.FoodBuys(buy.Amount, offers))
+				foreach (KeyValuePair<string, int> food in CityBuying.FoodBuys(CityWorkOrders.MealsToBuy(ledger), offers))
 				{
 					AddWant(wants, wares, stock, food.Key, food.Value, CityBuying.FoodRound, true);
 				}
@@ -421,7 +420,7 @@ namespace VikingVillages
 				bool destination = CityDeliveries.IsDestination(CityChests.RoleNameOf(chest));
 				foreach (CityChests.Kept kept in keeps)
 				{
-					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware) || (foodLow && !CityBuying.FeedsCity(kept.Item)))
+					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware) || (foodLow && !CityBuying.BuysWhileLow(kept.Item, stock != null)))
 					{
 						continue;
 					}
@@ -731,7 +730,6 @@ namespace VikingVillages
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
 					TestLog.Count("Bought from traders", TestLog.ItemName(template), carried);
 					FoodLedger.In(village, "bought from traders", template, carried);
-					CityOrderLog.Done(village, CityWorkOrders.Kind.Buy, buy.Key, carried);
 					GoldLedger.Out(village, "bought from traders", TestLog.ItemName(template), sets * ware.Price);
 				}
 			}
@@ -1002,18 +1000,6 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				return("Trade with the trader" + ((buys != null) ? ", buying" : ", selling") + ((next < fetches.Count) ? ", fetching " + (next + 1) + " of " + fetches.Count : ", taking it over"));
-			}
-
-			/// <summary>
-			/// Lists the city's Buy order when it buys any of the city's meals
-			/// </summary>
-			/// <param name="orders">The orders, added to</param>
-			public override void AddOrders(List<CityWorkOrders.Order> orders)
-			{
-				if (buys != null && buys.Exists((KeyValuePair<string, int> buy) => CityFood.CityMeal(buy.Key)))
-				{
-					orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Buy, Item = CityWorkOrders.Meals });
-				}
 			}
 		}
 	}

@@ -50,6 +50,15 @@ namespace VikingVillages
 		private int partyWalkTries;
 
 		/// <summary>
+		/// The food the trader gives a city low on food next, the chest it takes it to, when its reach into the chest ends,
+		/// or -1 on the way there, and when it next looks for food to give, in Time.time seconds
+		/// </summary>
+		private string giftFood;
+		private Container giftChest;
+		private float giftAt = -1f;
+		private float nextPartyGift;
+
+		/// <summary>
 		/// Until when the guard stands by the trader, in Time.time seconds, and how long it stands at its spot once it's
 		/// there when keeping by it, and until when, or -1 while it's walking there
 		/// </summary>
@@ -503,10 +512,10 @@ namespace VikingVillages
 		/// Picks what it does next - through a raid the trader hiding in a house and the guard keeping by it, or in a city
 		/// taking a place at its walls, gates or houses, mourning the other of the two once it has died, then leaving,
 		/// leaving too once the afternoon comes, arriving until it has come to the middle, at a city keeping the city's
-		/// evening in a tavern, and by day the trader standing at its stall to trade and the guard strolling about,
-		/// talking, petting the village's animals and going back to stand by the trader now and then. A party that came
-		/// to a city through its portal hub leaves through it as soon as a raid comes, and its guard keeps by the trader
-		/// all day
+		/// evening in a tavern, and by day the trader standing at its stall to trade - once it has given a city low on food
+		/// its food (see StartPartyGift) - and the guard strolling about, talking, petting the village's animals and going
+		/// back to stand by the trader now and then. A party that came to a city through its portal hub leaves through it
+		/// as soon as a raid comes, and its guard keeps by the trader all day
 		/// </summary>
 		private void ChooseParty()
 		{
@@ -574,6 +583,10 @@ namespace VikingVillages
 			}
 			if (trader)
 			{
+				if (StartPartyGift())
+				{
+					return;
+				}
 				if (OffPartyStall())
 				{
 					KeepBy(0f);
@@ -971,6 +984,101 @@ namespace VikingVillages
 			{
 				SetDoing(Doing.Choose);
 			}
+		}
+
+		/// <summary>
+		/// Starts the trader giving its food to a city low on food, while it has food a chest has room for, as a viking
+		/// trader does (see VillageLife.FoodGiftJob)
+		/// </summary>
+		/// <returns>True when it starts</returns>
+		private bool StartPartyGift()
+		{
+			if (!village.IsCity() || Time.time < nextPartyGift || CityFood.Of(village) == CityFood.Level.Enough || !NextPartyGift())
+			{
+				return(false);
+			}
+			SetDoing(Doing.PartyGift);
+			return(true);
+		}
+
+		/// <summary>
+		/// Picks the next food the trader gives and the chest it takes it to (see VillageLife.NextFoodGift), of those no
+		/// one has open and it hasn't failed to get to
+		/// </summary>
+		/// <returns>False when it has no food any of them has room for</returns>
+		private bool NextPartyGift()
+		{
+			giftAt = -1f;
+			partyWalkTries = 0;
+			List<Container> chests = VillageLife.VillageChests(village).FindAll((Container chest) => GiftChestFree(chest) && !avoidedChests.Contains(chest.m_nview.GetZDO().m_uid));
+			return(VillageLife.NextFoodGift(nview.GetZDO(), chests, transform.position, out giftFood, out giftChest));
+		}
+
+		/// <summary>
+		/// Checks whether a chest is free for the trader to put food in - open to no one in any game, since what another
+		/// game's player moves in it meanwhile would be lost
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		private static bool GiftChestFree(Container chest)
+		{
+			return(ChestFree(chest) && chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) == 0 && !VillageLife.HeldByPlayer(chest));
+		}
+
+		/// <summary>
+		/// Gives the trader's food to a city low on food - walking to the nearest chest with room for each food in turn and
+		/// putting all that fits there, until it has none left or no chest has room
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		private void RunPartyGift(float dt)
+		{
+			if (!GiftChestFree(giftChest))
+			{
+				if (!NextPartyGift())
+				{
+					nextPartyGift = Time.time + VillageLife.FoodGiftWait;
+					SetDoing(Doing.Choose);
+					return;
+				}
+				doingSince = Time.time;
+				walkFailed = false;
+			}
+			if (giftAt >= 0f)
+			{
+				ai.StopMoving();
+				if (Time.time >= giftAt)
+				{
+					TakeOverChest(giftChest);
+					if (VillageLife.GiveFood(village, nview.GetZDO(), giftChest, giftFood, LogName()) <= 0)
+					{
+						avoidedChests.Add(giftChest.m_nview.GetZDO().m_uid);
+					}
+					giftChest.m_closeEffects.Create(giftChest.transform.position, giftChest.transform.rotation);
+					giftChest = null;
+				}
+				return;
+			}
+			if (!Walk(dt, giftChest.transform.position, ChestReach))
+			{
+				return;
+			}
+			if (walkFailed)
+			{
+				walkFailed = false;
+				doingSince = Time.time;
+				if (partyWalkTries >= PartyWalkTries)
+				{
+					avoidedChests.Add(giftChest.m_nview.GetZDO().m_uid);
+					giftChest = null;
+					return;
+				}
+				partyWalkTries++;
+				return;
+			}
+			Face(giftChest.transform.position);
+			DvergrTraderLook.Gesture(character, DvergrTraderLook.SellGesture);
+			giftChest.m_openEffects.Create(giftChest.transform.position, giftChest.transform.rotation);
+			giftAt = Time.time + ChestReachTime;
 		}
 
 		/// <summary>

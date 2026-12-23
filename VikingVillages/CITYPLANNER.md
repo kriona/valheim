@@ -63,12 +63,11 @@ Who lives in each building is left for the orders that need it.
 | Fetch | Bring 50 onions from the Farmhouse to the Cookhouse | Chef or Maintenance Worker | Never |
 | Stock | Bring 40 lox meat from the Cookhouse to the Bakery | Maintenance Worker | Never |
 | Farm | Plant 30 spots of the fields | Farmers | While food is low |
-| Buy | Buy 80 meals from a trader | Merchant | While food is very low |
 
 Each order has:
 
 - The profession that takes it
-- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm's chests can spare past the planting, counting what the city's Vikings carry toward the planting, a Stock order is what the stores hold, and a Buy order is the meals that bring the city back to 3 days, less those on the way
+- An amount: a Make order fills its chest less what's on the way, a Deliver order is what the households lack up to what its chests hold, a Fetch order is what the farm's chests can spare past the planting, counting what the city's Vikings carry toward the planting, and a Stock order is what the stores hold
 - Whether it's urgent, which puts it first
 
 Orders come from the ledger. They're not a queue that builds up. Every game works them out from the same ledger, so every game sees the same orders. An order whose need is gone disappears, and its claim runs out. A lost message or a Viking who died can't leave the city stuck, since the next count puts things right.
@@ -83,11 +82,10 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out, and it's the only claim the run needs
 - Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery
-- How many meals the Merchant buys from a trader: the Buy order's amount, the cheapest a meal first
 
 A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking renews its claim every 10 seconds while its run goes on, even after the run has taken what the order counted. The claim is written again only once it's past half its time. A Viking gives its claim back as its run ends, the same way, and every claim it holds as it dies. A claim it never gives back, like one whose message was lost, lasts 2 minutes.
 
-An order counts what's on the way. A Make order for bread is smaller while bread is coming home from a trader.
+An order counts what's on the way. A Make order for bread is smaller while bread is on its way home.
 
 The cooks make their food only while its Make order is open, and make a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`). The order is sized by the room in the food's chest less what's on the way, so the cooks stockpile each food until its chest is full, however many days of meals the city has.
 
@@ -129,7 +127,7 @@ Each stage runs in game and can be tested before the next.
 1. ✅ **The ledger.** Count the city on the anchor's game, what's on the way included, and write it to the anchor's ZDO. The existing rules read from it, with no change in what the Vikings do. The test log compares the anchor's ledger with each other game's own count (`City ledger differences from this game's own count, by what`).
 2. ✅ **The food chain's orders.** Make, Deliver, Fetch, Stock and Farm orders for the Chef, Baker, Brewer, Maintenance Worker and Farmers, with claims across games. Working late and taking up a profession for the day go by the orders.
 3. ✅ **Quests.** The needs list and the shared priority list, read by the city's quest checks, and the planner's say in who can be spared.
-4. ✅ **Everything else.** Make orders for the Brewer's meads, and a Buy order for the meals the Merchant buys from a trader while food is low, the cheapest first. The Smith keeps the orders it already has on a ZDO (`CityOrders`), which the Vikings who need gear ask for and claim already.
+4. ✅ **Everything else.** Make orders for the Brewer's meads. The Smith keeps the orders it already has on a ZDO (`CityOrders`), which the Vikings who need gear ask for and claim already.
 
 ## Logging
 

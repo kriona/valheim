@@ -642,6 +642,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes a chest over from whoever owns it, so it can change what's in it, with what's in it brought up to date
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		private static void TakeOverChest(Container chest)
+		{
+			if (!chest.m_nview.IsOwner())
+			{
+				chest.m_nview.ClaimOwnership();
+			}
+			// The game doesn't load a chest marked in use, so the mark is lifted while it loads (see VillageLife.OpenChest)
+			bool inUse = chest.m_inUse;
+			chest.m_inUse = false;
+			chest.Load();
+			chest.m_inUse = inUse;
+		}
+
+		/// <summary>
 		/// Finds the chest nearest it
 		/// </summary>
 		/// <param name="chests">The chests</param>
@@ -678,15 +695,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (!chest.m_nview.IsOwner())
-			{
-				chest.m_nview.ClaimOwnership();
-			}
-			// The game doesn't load a chest marked in use, so the mark is lifted while it loads (see VillageLife.OpenChest)
-			bool inUse = chest.m_inUse;
-			chest.m_inUse = false;
-			chest.Load();
-			chest.m_inUse = inUse;
+			TakeOverChest(chest);
 			Inventory store = chest.GetInventory();
 			Inventory pack = new Inventory("traveler", null, 8, 4);
 			List<string> took = VillageLife.TakeFood(store, pack, Random.Range(Traveler.TradeMin, Traveler.TradeMax + 1), village);

@@ -484,7 +484,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when it does</returns>
-		private static bool HeldByPlayer(Container chest)
+		internal static bool HeldByPlayer(Container chest)
 		{
 			long owner = chest.m_nview.GetZDO().GetOwner();
 			if (owner == 0L || owner == ZDOMan.GetSessionID())
