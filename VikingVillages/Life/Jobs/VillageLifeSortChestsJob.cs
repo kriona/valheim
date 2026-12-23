@@ -6,8 +6,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The Maintenance Worker's Sort the Chests and stocking the shops' wood, and the Farmers taking in the livestock's
-	/// pelts and trophies (see SortChestsJob)
+	/// The Maintenance Worker's Sort the Chests, stocking the shops' wood with the Woodcutters, and the Farmers taking in
+	/// the livestock's pelts and trophies (see SortChestsJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -177,13 +177,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The least wood a shop's wood chest is short of that a Woodcutter carries it some for - a stack, so the bit of
+		/// wood a shop's fire burns doesn't have them walking back and forth all day
+		/// </summary>
+		private const int WoodcutterShopRun = 50;
+
+		/// <summary>
+		/// Finds wood for a city's Woodcutter to carry from the Storage Hall to a shop's wood chest short of
+		/// WoodcutterShopRun or more, beside the Maintenance Worker, who tops them up (see FindSortWork). It's their own
+		/// work, so they take up another profession for the day only while there's none (see FindDayWork)
+		/// </summary>
+		/// <returns>The job, or null when no shop is short enough or the Storage Hall has no wood</returns>
+		private Job FindWoodcutterShopWork()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			return(FindShopWoodWork(RoledChests(), false, WoodcutterShopRun));
+		}
+
+		/// <summary>
 		/// Finds wood for a shop's wood chest short of what it keeps, the emptiest first, from a chest the shops' wood is
 		/// fetched from that holds some
 		/// </summary>
 		/// <param name="roled">The city's chests with roles the viking may use</param>
 		/// <param name="urgentOnly">True to stock only a chest below CityChests.WoodUrgent</param>
+		/// <param name="least">The least a chest is short of to be stocked</param>
 		/// <returns>The job, or null</returns>
-		private Job FindShopWoodWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, bool urgentOnly)
+		private Job FindShopWoodWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, bool urgentOnly, int least = 1)
 		{
 			Container emptiest = null;
 			int emptiestHeld = int.MaxValue;
@@ -192,7 +214,7 @@ namespace VikingVillages
 			{
 				int held = CityChests.Held(shop.Key, "Wood");
 				int shortBy = CityChests.WoodShort(shop.Value, held, out bool urgent);
-				if (shortBy > 0 && (urgent || !urgentOnly) && held < emptiestHeld && !HeldByOther(shop.Key.m_nview.GetZDO().m_uid))
+				if (shortBy >= least && (urgent || !urgentOnly) && held < emptiestHeld && !HeldByOther(shop.Key.m_nview.GetZDO().m_uid))
 				{
 					emptiest = shop.Key;
 					emptiestHeld = held;

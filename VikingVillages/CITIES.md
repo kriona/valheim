@@ -394,6 +394,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 PC. Sleeps in the barracks.
 
+- They carry wood from the Storage Hall to the Cookhouse, Bakery, Brewery and Smithy when one is short of 50 or more (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
 - They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 - They go on chop trees quests until the city's wood chests are full, up to twice a day, and stock the chests when they're back (see [A City's Wood](QUESTS.md#a-citys-wood) in QUESTS.md)
 - With enough wood in the city, or once it's too late in the day for another trip, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
@@ -946,7 +947,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Coal | Smithy | Smith |
 | Tools (hammers, hoes, axes, pickaxes) | Smithy | Smith |
 | Farm tools (scythe, cultivators, butcher knife) | Farmhouse | Smith, through the city's goal |
-| Wood | Storage Hall, shops | Woodcutters; the Maintenance Worker stocks the shops |
+| Wood | Storage Hall, shops | Woodcutters; the Maintenance Worker stocks the shops too |
 | Fine wood, core wood | Storage Hall, Smithy (up to 100 each) | Woodcutters |
 | Deer hides, leather scraps, troll hides, wolf pelts, lox pelts | Smithy, up to 4 slots each | Hunters, Farmers (slaughter), Adventurers |
 | Stone | Storage Hall | Adventurers (mine stone) |

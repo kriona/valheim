@@ -96,7 +96,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First |
 | [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
 | [Bring in the flour](#bring-in-the-flour) | In a city, after adding lighting | Empty the windmills and carry their flour to the Bakery | Only a city's Maintenance Worker |
-| [Sort the chests](#sort-the-chests) | In a city, after delivering food - a shop's wood nearly out ahead of repairing, and the Bakery's lox meat nearly out ahead of picking up loot | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
+| [Sort the chests](#sort-the-chests) | In a city, after delivering food - a shop's wood nearly out ahead of repairing, and the Bakery's lox meat nearly out ahead of picking up loot | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker, and its Woodcutters for the shops' wood |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Fill from the chests](#fill-from-the-chests) | With Torch Chores, on each of its rounds | Fill the village's fires and lights from its chests, without walking to them | Yes |
 | [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
@@ -914,6 +914,8 @@ What they carry is carried like loot, so a trip cut short still ends with it put
 
 The Farmers do that part themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, ahead of the fields and their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - and anything else in a Farmhouse chest that doesn't keep it, leaving the lox meat for the Chef to fetch.
 
+The [Woodcutters](CITIES.md#woodcutter) stock the shops' wood too, whenever a shop is short of 50 or more, ahead of gathering the wood lying about and the chores of a profession they took up for the day.
+
 ### Get Resin for the Lights
 
 With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings or greydwarfs near the village, which drop it. The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
@@ -1103,7 +1105,7 @@ They gather up to 20 wood from the ground - branches and wood within 60 meters p
 
 In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging for wood instead, among the branches of its own biome when they lie there and otherwise of an easier biome, which brings home at least what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
-A [city's](CITIES.md#woodcutter) Woodcutters do this as work, rather than when it's rolled, while the Storage Hall's wood chest has room and there's wood lying about. They do it after [taking the honey](#forage) and ahead of the chores of a profession they took up for the day.
+A [city's](CITIES.md#woodcutter) Woodcutters do this as work, rather than when it's rolled, while the Storage Hall's wood chest has room and there's wood lying about. They do it after [taking the honey](#forage) and stocking the shops' wood (see [Sort the Chests](#sort-the-chests)), and ahead of the chores of a profession they took up for the day.
 
 ### Forage
 

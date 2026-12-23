@@ -106,6 +106,7 @@ A Viking run by the anchor's game claims an order directly (`Cities\CityOrderCla
 - The deliveries a household isn't out of, which go out in the last hour and a half of work or once the chest they come from fills (`CityDeliveries.Due`). They still claim their Deliver orders
 - The backup food, which goes along on the Chef's deliveries while food is low (`CityDeliveries.CarriesBackup`)
 - The Maintenance Worker's flour runs, the shops' wood and sorting the chests (`FindFlourWork` and `FindSortWork`)
+- The Woodcutters stocking the shops' wood (`FindWoodcutterShopWork`)
 - The Farmers' work in the fields, working late included, which goes by the fields themselves
 
 ## Quests

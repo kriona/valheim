@@ -1174,9 +1174,9 @@ namespace VikingVillages
 			{
 				return(honey);
 			}
-			// A city's Woodcutters stock the Storage Hall with the wood lying about while its wood chest has room, ahead of
-			// the chores of a profession taken up for the day
-			Job stockWood = ((village.IsCity() && CityLets(CityChores.Chore.Stock)) ? FindCityStockWork() : null);
+			// A city's Woodcutters carry wood to the shops running short of it, then stock the Storage Hall with the wood
+			// lying about while its wood chest has room, ahead of the chores of a profession taken up for the day
+			Job stockWood = ((village.IsCity() && CityLets(CityChores.Chore.Stock)) ? (FindWoodcutterShopWork() ?? FindCityStockWork()) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "city wood stocking", start);
 			if (stockWood != null)
 			{
