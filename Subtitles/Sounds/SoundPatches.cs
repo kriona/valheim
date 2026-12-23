@@ -128,4 +128,20 @@ namespace Subtitles
 			DoorSounds.Note(__instance, state != 0);
 		}
 	}
+
+	/// <summary>
+	/// Notes a creature going away, which happens before the sound of it dying plays
+	/// </summary>
+	[HarmonyPatch(typeof(Character), nameof(Character.OnDestroy))]
+	internal static class CharacterOnDestroyPatch
+	{
+		/// <summary>
+		/// Notes the creature
+		/// </summary>
+		/// <param name="__instance">The creature</param>
+		private static void Prefix(Character __instance)
+		{
+			Plugin.Listener.Remember(__instance);
+		}
+	}
 }

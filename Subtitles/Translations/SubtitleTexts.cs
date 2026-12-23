@@ -16,6 +16,11 @@ namespace Subtitles
 	{
 		public const string NamePlace = "{name}";
 
+		/// <summary>
+		/// What plain words start with where a token goes, for a mod that names its creature or sound without one
+		/// </summary>
+		public const string Plain = "=";
+
 		private readonly Dictionary<string, string> translated;
 		private readonly Dictionary<string, string> english;
 		private readonly Func<string, string> gameText;
@@ -46,6 +51,10 @@ namespace Subtitles
 		public string Compose(string name, string phrase)
 		{
 			string pattern = Find(phrase);
+			if (name != null && phrase.StartsWith(Plain))
+			{
+				pattern = NamePlace + " " + pattern;
+			}
 			string nameText = ((name == null) ? "" : Find(name));
 			if (nameText == null)
 			{
@@ -66,6 +75,10 @@ namespace Subtitles
 		/// <returns>The text, holding {name} where a phrase takes a name, or null when there's none</returns>
 		private string Find(string token)
 		{
+			if (token.StartsWith(Plain))
+			{
+				return(token.Substring(Plain.Length));
+			}
 			if (translated.TryGetValue(token, out string text))
 			{
 				return(text);

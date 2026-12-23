@@ -52,6 +52,26 @@ Send me a translation and I'll add it to the mod:
 	- If you know how to make a pull request, add your file to `Subtitles/Translations`
 	- If you don't, rename your file to `.txt`, then [open an issue](https://github.com/kriona/valheim/issues/new) and attach the file
 
+## For Mod Authors
+
+If your mod adds a sound, fill in its `ZSFX` captions the way the game does. `m_closedCaptionToken` is who makes the sound, like `$enemy_deer`, and `m_secondaryCaptionToken` is what it's doing, like `$caption_sighing`. Both also take plain words.
+
+If your mod adds a creature that uses another creature's sounds, Subtitles shows your creature's `m_name`.
+
+For anything else, add a folder named `Subtitles` to your mod, either embedded in your DLL (`<EmbeddedResource Include="Subtitles\*" />`) or beside it. All of its files are optional:
+
+- `Sounds.txt` says which subtitle a sound gets, and can name your creatures. [Subtitles' own](https://github.com/kriona/valheim/blob/main/Subtitles/Sounds/Sounds.txt) explains the format
+- `Subtitles.pot` holds your English texts, in the format of [Subtitles' own](https://github.com/kriona/valheim/blob/main/Subtitles/Translations/Subtitles.pot)
+```
+creature MyTroll = $mymod_troll
+sfx_mymod_roar = enemy $mymod_troll $caption_roaring
+sfx_mymod_portal = general $mymod_portal_humming
+```
+
+Start your tokens with your mod's name, so they don't clash with another mod's.
+
+To add subtitles for someone else's mod, send me the same files on [GitHub](https://github.com/kriona/valheim), in `Subtitles/Mods/<the mod's GUID>`. They're used when the mod has none.
+
 ## Installation
 
 With a mod manager, install Subtitles from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/Subtitles/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5235) using Vortex.

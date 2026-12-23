@@ -1,8 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<ItemGroup>
+		<Reference Include="UnityEngine.AnimationModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 		<Reference Include="UnityEngine.AudioModule">
 			<HintPath>$(ManagedPath)\UnityEngine.AudioModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.PhysicsModule">
+			<HintPath>$(ManagedPath)\UnityEngine.PhysicsModule.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
 		<Reference Include="UnityEngine.UIModule">
@@ -23,6 +31,11 @@
 	<ItemGroup>
 		<EmbeddedResource Include="Sounds\Sounds.txt" LogicalName="Sounds.txt" />
 		<EmbeddedResource Include="Translations\*.po;Translations\*.pot" LogicalName="Translations/%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- The subtitles of other mods that don't bring their own, in a folder named after the mod's GUID -->
+	<ItemGroup>
+		<EmbeddedResource Include="Mods\*\*.txt;Mods\*\*.po;Mods\*\*.pot" LogicalName="$([System.String]::Copy('%(RelativeDir)').Replace('\', '/'))%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>
