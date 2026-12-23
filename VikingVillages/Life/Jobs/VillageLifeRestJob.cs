@@ -243,6 +243,12 @@ namespace VikingVillages
 						// above the chair, is held up short of it - as is one whose walk ended where it can't reach its bed
 						if (bed != null)
 						{
+							// The walk stops up to its reach short of the floor beside the bed, where a pole or wall can still stand
+							// between, so it steps on the rest of the way first
+							if (life.StepOnAlongPath(bed.gameObject, walkTo))
+							{
+								return(false);
+							}
 							life.NoteReachMiss(bed.gameObject, walkTo);
 						}
 						life.moveFailed = true;

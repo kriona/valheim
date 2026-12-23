@@ -360,20 +360,59 @@ namespace VikingVillages
 		/// <returns>True while it steps on, false once it's on the spot or has stepped on long enough</returns>
 		private bool StepOnTo(GameObject thing, Vector3 spot)
 		{
+			if (!StepsOnFor(thing, spot, out Vector3 way))
+			{
+				return(false);
+			}
+			ai.MoveTowards(way, false);
+			return(true);
+		}
+
+		/// <summary>
+		/// Steps the viking on toward the spot it stands at to use something, like StepOnTo, but along its path there (see
+		/// ClimbToward) - around a pole or wall in between, and never across the open edge of a loft or its stairs - and
+		/// only directly over the last ClimbCornerReach, where its path ends by the spot
+		/// </summary>
+		/// <param name="thing">What it uses</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>True while it steps on, false once it's on the spot, has stepped on long enough or has no path on</returns>
+		private bool StepOnAlongPath(GameObject thing, Vector3 spot)
+		{
+			if (!StepsOnFor(thing, spot, out Vector3 way))
+			{
+				return(false);
+			}
+			if (ClimbToward(spot, false, out Vector3 _))
+			{
+				return(true);
+			}
+			if (!climbFound || climbPath.Count == 0 || Utils.DistanceXZ(climbPath[climbPath.Count - 1], spot) > ClimbCornerReach)
+			{
+				return(false);
+			}
+			ai.MoveTowards(way, false);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking steps on toward the spot it stands at to use something (see StepGoesOn), noting when
+		/// it started and last did
+		/// </summary>
+		/// <param name="thing">What it uses</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="way">Set to the way from the viking to the spot, flat on the ground</param>
+		/// <returns>True when it does</returns>
+		private bool StepsOnFor(GameObject thing, Vector3 spot, out Vector3 way)
+		{
 			if (steppingTo != thing || Time.time - steppedAt > StepOnLapse)
 			{
 				steppingTo = thing;
 				steppingSince = Time.time;
 			}
 			steppedAt = Time.time;
-			Vector3 way = spot - transform.position;
+			way = spot - transform.position;
 			way.y = 0f;
-			if (!StepGoesOn(way.magnitude, Time.time - steppingSince))
-			{
-				return(false);
-			}
-			ai.MoveTowards(way, false);
-			return(true);
+			return(StepGoesOn(way.magnitude, Time.time - steppingSince));
 		}
 
 		/// <summary>
