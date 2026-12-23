@@ -680,7 +680,7 @@ While a [city](CITIES.md#prepare-for-harvest-festival) prepares for a [Harvest F
 
 On the festival's day, the rest - the Vikings with houses of their own - take a cap and a Tankard from their own house's chests as soon as they're up, work or not, and the Jarl the Horn of Celebration from their wardrobe in place of a Tankard. A Viking of the taverns or barracks who still has none fetches them then too.
 
-A wedding goes the same way, with the Jarl taking a Tankard. The couple take no cap or Tankard: the Jarl hands each of them a Midsummer Crown as they get up on the day, or when the Jarl can't reach them leaves it in their own home's chests for them to take (see [Hand Over the Wedding Crowns](#hand-over-the-wedding-crowns)), and they wear it in place of their helmet by day.
+A wedding goes the same way, but the Jarl and the couple take no cap or Tankard. The Jarl hands each of the couple a Midsummer Crown as they get up on the day, or when the Jarl can't reach them leaves it in their own home's chests for them to take (see [Hand Over the Wedding Crowns](#hand-over-the-wedding-crowns)), and they wear it in place of their helmet by day.
 
 During the Clean Up Celebration, in their free time and spread out the same way, each takes back what they used: a Viking with a house to their own house's chests, and the rest caps to the Weaver Shop and Tankards to a tavern, to the nearest chest with room for them. The couple instead find the Jarl wherever they are, when the Jarl is up with room for it, walk up to them and give their crown back, following them for up to 90 seconds before trying again - the Jarl puts it in their wardrobe (see [Hand Over the Wedding Crowns](#hand-over-the-wedding-crowns)). Any still held after it are taken back the same way.
 
