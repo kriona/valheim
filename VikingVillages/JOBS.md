@@ -386,7 +386,7 @@ Telling a Viking at work no has them drop that job, and every time they'd pick t
 
 A raid is on a village while the game's event reaches over its edge and is running - always, for raids that don't pause, or while a player is near.
 
-Each Viking notices it once they're awake. The night watch, at dusk or night, roars and wakes the whole village to it. Otherwise a Viking calls the raid out by name, once every 5 minutes for each village. They drop whatever they're doing, unless they're keeping guard or watch, eating, lightening their load or resting by the fire while hurt.
+Each Viking notices it once they're awake. In a village, the night watch, at dusk or night, roars and wakes everyone to it. Otherwise a Viking calls the raid out by name, once every 5 minutes for each village. In a city, the first PC Viking to notice it roars and wakes everyone, at any hour, at most once every 5 minutes. They drop whatever they're doing, unless they're keeping guard or watch, eating, lightening their load or resting by the fire while hurt.
 
 Until the raid is over, a Viking only:
 

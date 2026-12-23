@@ -34,9 +34,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking notice a raid on its village, once it's awake - dropping what it's doing unless it's something
 		/// that can't wait (see RaidCritical), so it keeps guard instead (see ChooseJob), with the night watch roaring
-		/// the alarm that wakes the village at night, and a viking calling it out by day, at most every
-		/// RaidCallInterval for each village - and forget it once the raid is over, noting when it started and ended (see
-		/// raidStartedAt)
+		/// the alarm that wakes the village at night, and a viking calling it out by day, or in a city the first PC viking
+		/// to notice it roaring the alarm at any hour, at most every RaidCallInterval for each village - and forget it once
+		/// the raid is over, noting when it started and ended (see raidStartedAt)
 		/// </summary>
 		private void UpdateRaid()
 		{

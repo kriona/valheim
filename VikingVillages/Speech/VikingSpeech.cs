@@ -95,8 +95,8 @@ namespace VikingVillages
 		public const float AlarmCull = 60f;
 
 		/// <summary>
-		/// The night watch's alarm as it wakes the village to a raid, and what a viking awake calls out as a raid comes
-		/// on by day
+		/// The alarm of the night watch, or of a city's first PC viking to notice, as it wakes the rest to a raid, and what
+		/// a village's viking awake calls out as a raid comes on by day
 		/// </summary>
 		private static readonly string[] RaidAlarmLines =
 		{

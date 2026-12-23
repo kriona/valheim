@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The raids villages are caught in - the game's raids, the zombie viking raid among them, whose area takes in some
-	/// of a village while the raid is running - which its awake vikings get ready for, and which its night watch wakes
-	/// the village to
+	/// of a village while the raid is running - which its awake vikings get ready for, and which its night watch, or
+	/// a city's first PC viking to notice, wakes the rest to
 	/// </summary>
 	/// <remarks>
 	/// The world runs one raid at a time, which every client knows of - where it is, how far it reaches and how long
