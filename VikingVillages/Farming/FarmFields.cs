@@ -22,11 +22,12 @@ namespace VikingVillages
 		/// </summary>
 		internal const string FencePrefab = "stone_fence";
 		internal const string GatePrefab = "wood_fence_gate";
-		internal const string AshlandsGatePrefab = "stave_gate";
+		internal const string AshlandsGatePrefab = "iron_grate";
 
 		/// <summary>
-		/// How far above the ground the roundpole gate's middle stands, and how far its middle is off its hinge side, in
-		/// meters, so it sits in its section of fence - the iron gate stands on the ground, centered
+		/// How far above the ground the roundpole gate's and the iron gate's pivots stand, and how far the roundpole
+		/// gate's middle is off its pivot, in meters, so it sits in its section of fence - the iron gate's middle is
+		/// at its pivot
 		/// </summary>
 		private const float GateLift = 1f;
 		private const float GateShift = 0.2f;
@@ -42,7 +43,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far above the ground the middle of the 4x2 wall and of each 2x1 wall stands, in meters - each stands on its
-		/// middle, the 2x1 walls one on the other - and of the wooden gate, which stands centered
+		/// middle, the 2x1 walls one on the other - and how far above it the pivots of the wooden gate and the iron gate
+		/// stand, both centered in their section and three meters high
 		/// </summary>
 		private const float WallLift = 1f;
 		private static readonly float[] ShortWallLifts = { 0.5f, 1.5f };
@@ -476,7 +478,6 @@ namespace VikingVillages
 			bool ashlands = (biome == ResourceBook.AshLands);
 			GameObject gate = ZNetScene.instance.GetPrefab(ashlands ? AshlandsGatePrefab : GatePrefab);
 			float gateShift = (ashlands ? 0f : GateShift);
-			float gateLift = (ashlands ? 0f : GateLift);
 			if (fence == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the " + fencePrefab + " prefab to fence a village's field or pen");
@@ -491,7 +492,7 @@ namespace VikingVillages
 				GameObject instance;
 				if (section.Gate && gate != null)
 				{
-					instance = Object.Instantiate(gate, at + facing * Vector3.right * gateShift + Vector3.up * gateLift, facing);
+					instance = Object.Instantiate(gate, at + facing * Vector3.right * gateShift + Vector3.up * GateLift, facing);
 				}
 				else
 				{
@@ -519,9 +520,7 @@ namespace VikingVillages
 		{
 			GameObject wall = ZNetScene.instance.GetPrefab(WallPrefab);
 			GameObject shortWall = ZNetScene.instance.GetPrefab(ShortWallPrefab);
-			bool ashlands = (biome == ResourceBook.AshLands);
-			GameObject gate = ZNetScene.instance.GetPrefab(ashlands ? AshlandsGatePrefab : WallGatePrefab);
-			float gateLift = (ashlands ? 0f : WallGateLift);
+			GameObject gate = ZNetScene.instance.GetPrefab((biome == ResourceBook.AshLands) ? AshlandsGatePrefab : WallGatePrefab);
 			if (wall == null || shortWall == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the " + WallPrefab + " or " + ShortWallPrefab + " prefab to wall a village's pen");
@@ -535,7 +534,7 @@ namespace VikingVillages
 				Vector3 at = center + FarmPlots.Turn(new Vector3(section.Local.x, 0f, section.Local.y), yaw);
 				if (section.Gate && gate != null)
 				{
-					VillageRecords.MarkBuilt(Object.Instantiate(gate, at + Vector3.up * gateLift, facing));
+					VillageRecords.MarkBuilt(Object.Instantiate(gate, at + Vector3.up * WallGateLift, facing));
 					built++;
 				}
 				else if (section.Long)
