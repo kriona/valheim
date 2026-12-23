@@ -1016,7 +1016,7 @@ namespace VikingVillages
 			int gearBiome = ((core != null) ? core.BiomeIndex() : 0);
 			PlayerLikeVikingBody body = humanoid as PlayerLikeVikingBody;
 			List<QuestFood> foods = FoodsOf(carried, (ItemDrop.ItemData item) => item.m_stack);
-			QuestSim.Rank(foods, QuestLoot.Fights(record.Kind));
+			QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()));
 			QuestMeals meals = QuestSim.Eat(((body != null) ? body.Food.Eating() : new List<QuestMeal>()), foods, seconds);
 			foreach (KeyValuePair<string, int> eaten in meals.Eaten)
 			{

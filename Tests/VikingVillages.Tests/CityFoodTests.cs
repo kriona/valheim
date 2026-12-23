@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -120,6 +122,84 @@ namespace VikingVillages.Tests
 			Assert.True(CityFood.LeftForPC("OnionSoup", CityFood.Level.Low, true));
 			Assert.False(CityFood.LeftForPC("Bread", CityFood.Level.Low, true));
 			Assert.True(CityFood.LeftForPC("Bread", CityFood.Level.VeryLow, false));
+		}
+
+		/// <summary>
+		/// Checks that a city's viking on the PC vikings' diet eats the Dvergr foods ahead of a weaker food while the
+		/// city has enough food, and ahead of a stronger one while it's low, with the rest and the Dvergr foods among
+		/// themselves in the usual order
+		/// </summary>
+		[Fact]
+		public void EatsDvergrFoodsFirst()
+		{
+			foreach (string dvergr in CityFood.DvergrFoods)
+			{
+				Assert.True(CityFood.KeepUpOrder(dvergr, 80f, 5f, "OnionSoup", 12f, 1f, false, true) < 0);
+				Assert.True(CityFood.KeepUpOrder("OnionSoup", 12f, 1f, dvergr, 80f, 5f, false, true) > 0);
+				Assert.True(CityFood.KeepUpOrder(dvergr, 80f, 5f, "Backup", 95f, 6f, true, true) < 0);
+				Assert.True(CityFood.KeepUpOrder("Backup", 95f, 6f, dvergr, 80f, 5f, true, true) > 0);
+			}
+			Assert.True(CityFood.KeepUpOrder("OnionSoup", 12f, 1f, "LoxPie", 75f, 4f, false, true) < 0);
+			Assert.True(CityFood.KeepUpOrder("OnionSoup", 12f, 1f, "LoxPie", 75f, 4f, true, true) > 0);
+			Assert.True(CityFood.KeepUpOrder("MeatPlatter", 80f, 5f, "MisthareSupreme", 85f, 5f, false, true) < 0);
+			Assert.True(CityFood.KeepUpOrder("MeatPlatter", 80f, 5f, "MisthareSupreme", 85f, 5f, true, true) > 0);
+			Assert.Equal(0, CityFood.KeepUpOrder("MeatPlatter", 80f, 5f, "MeatPlatter", 80f, 5f, false, true));
+		}
+
+		/// <summary>
+		/// Checks that any other viking keeps to the weakest food first, the Dvergr foods with the rest, or the strongest
+		/// </summary>
+		[Fact]
+		public void OthersEatDvergrFoodsInTurn()
+		{
+			Assert.True(CityFood.KeepUpOrder("MeatPlatter", 80f, 5f, "OnionSoup", 12f, 1f, false, false) > 0);
+			Assert.True(CityFood.KeepUpOrder("MeatPlatter", 80f, 5f, "Backup", 95f, 6f, true, false) > 0);
+		}
+
+		/// <summary>
+		/// Checks that only a city's PC vikings and Farmers are on the PC vikings' diet, never a village's vikings
+		/// </summary>
+		[Fact]
+		public void OnlyCitysVikingsAreOnThePCDiet()
+		{
+			Assert.True(CityFood.OnPCDiet(true, false, CityProfessions.Profession.Hunter));
+			Assert.True(CityFood.OnPCDiet(true, true, CityProfessions.Profession.Farmer));
+			Assert.False(CityFood.OnPCDiet(true, true, CityProfessions.Profession.Tavernkeeper));
+			Assert.False(CityFood.OnPCDiet(false, false, CityProfessions.Profession.None));
+		}
+
+		/// <summary>
+		/// Checks that a viking on its road is told apart by the values it's kept with - by the profession it stands in
+		/// for ahead of its own
+		/// </summary>
+		[Fact]
+		public void ReadsTheDietOnTheRoad()
+		{
+			Assert.False(TripFood.DvergrFoodsFirst(new VillageDeparted.VikingValues()));
+			Assert.True(TripFood.DvergrFoodsFirst(OnTheRoad(false, CityProfessions.Profession.Hunter, CityProfessions.Profession.None)));
+			Assert.False(TripFood.DvergrFoodsFirst(OnTheRoad(true, CityProfessions.Profession.Tavernkeeper, CityProfessions.Profession.None)));
+			Assert.True(TripFood.DvergrFoodsFirst(OnTheRoad(true, CityProfessions.Profession.Farmer, CityProfessions.Profession.None)));
+			Assert.True(TripFood.DvergrFoodsFirst(OnTheRoad(true, CityProfessions.Profession.Tavernkeeper, CityProfessions.Profession.Farmer)));
+		}
+
+		/// <summary>
+		/// Makes the values a city's viking is kept with on its road
+		/// </summary>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="own">Its own profession</param>
+		/// <param name="standIn">The profession it stands in for, or None</param>
+		/// <returns>The values</returns>
+		private static VillageDeparted.VikingValues OnTheRoad(bool npc, CityProfessions.Profession own, CityProfessions.Profession standIn)
+		{
+			VillageDeparted.VikingValues values = new VillageDeparted.VikingValues();
+			values.Ints.Add(new KeyValuePair<int, int>(CityFolk.TownsfolkKey, 1));
+			values.Ints.Add(new KeyValuePair<int, int>(CityProfessions.ProfessionKey, (int)own));
+			values.Ints.Add(new KeyValuePair<int, int>(VillageDeparted.PrefabValueKey, (npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash)));
+			if (standIn != CityProfessions.Profession.None)
+			{
+				values.Ints.Add(new KeyValuePair<int, int>(CityStandIns.StandInKey, (int)standIn + 1));
+			}
+			return(values);
 		}
 
 		/// <summary>

@@ -404,7 +404,7 @@ namespace VikingVillages.Tests
 		public void VikingsPackTheirStrongestFoodForAFight()
 		{
 			List<QuestFood> foods = new List<QuestFood> { Food("Neck", 25f, 0f, 1), Food("Deer", 35f, 0f, 1), Food("Stew", 45f, 0f, 1), Food("Berries", 8f, 0f, 1) };
-			QuestSim.Rank(foods, true);
+			QuestSim.Rank(foods, true, false);
 			Assert.Equal(new[] { "Stew", "Deer", "Neck", "Berries" }, foods.ConvertAll((QuestFood food) => food.Item));
 		}
 
@@ -412,8 +412,19 @@ namespace VikingVillages.Tests
 		public void VikingsTravelOnTheWeakestFood()
 		{
 			List<QuestFood> foods = new List<QuestFood> { Food("Neck", 25f, 0f, 1), Food("Deer", 35f, 0f, 1), Food("Stew", 45f, 0f, 1), Food("Berries", 8f, 0f, 1) };
-			QuestSim.Rank(foods, false);
+			QuestSim.Rank(foods, false, false);
 			Assert.Equal(new[] { "Berries", "Neck", "Deer", "Stew" }, foods.ConvertAll((QuestFood food) => food.Item));
+		}
+
+		[Fact]
+		public void CityVikingsTravelOnTheDvergrFoodsFirst()
+		{
+			List<QuestFood> foods = new List<QuestFood> { Food("LoxPie", 75f, 4f, 1), Food("MisthareSupreme", 85f, 5f, 1), Food("OnionSoup", 12f, 1f, 1), Food("MeatPlatter", 80f, 5f, 1) };
+			QuestSim.Rank(foods, false, true);
+			Assert.Equal(new[] { "MeatPlatter", "MisthareSupreme", "OnionSoup", "LoxPie" }, foods.ConvertAll((QuestFood food) => food.Item));
+			// A fight takes the strongest first for them too
+			QuestSim.Rank(foods, true, true);
+			Assert.Equal(new[] { "MisthareSupreme", "MeatPlatter", "LoxPie", "OnionSoup" }, foods.ConvertAll((QuestFood food) => food.Item));
 		}
 
 		[Fact]

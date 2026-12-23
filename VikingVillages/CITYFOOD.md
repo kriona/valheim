@@ -298,6 +298,7 @@ Nothing checks hunger partway through a job. The periodic look for work during a
 ### Where From
 
 - A viking eats from its home's chests first, then from any usable chest within its profession's range (`FoodChestFor`, `Life\VillageLifeFood.cs:754-789`)
+- Those on the PC diet eat the Dvergr foods first whatever the food level, then their weakest food, or their strongest while food is low (`CityFood.KeepUpOrder`). The food they carry and what they pack for a quest that doesn't fight go in the same order, but always the weakest after the Dvergr foods
 - An NPC leaves onion soup to the PCs while food is low, and everything when no PC food is left, cloudberries included (`CityLeavesFood`, `:566-578`)
 - A wounded viking eats anything that's food, with no diet check, putting stamina food first when it has none yet (`FoodIn`, `:447-510`)
 

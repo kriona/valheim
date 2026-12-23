@@ -12,8 +12,8 @@ namespace VikingVillages
 	/// own food to eat. A city is low on food when its chests hold less than 3 days of its meals for every viking - the
 	/// cooked food, without the cloudberries - and very low below 2 days, staying very low until it has 3 days again, so
 	/// it stocks up before the Adventurers go back to their quests. While it's low, those on the PC vikings' diet eat its
-	/// backup food too (see BackupFood), the most health first, its NPC vikings leave the onion soup to them, and with
-	/// none of their food left the NPC vikings go without
+	/// backup food too (see BackupFood), the most health first after the Dvergr foods (see KeepUpOrder), its NPC vikings
+	/// leave the onion soup to them, and with none of their food left the NPC vikings go without
 	/// </summary>
 	internal static class CityFood
 	{
@@ -37,7 +37,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The Dvergr foods the Merchant buys from a Dvergr envoy (see CityEnvoyTrade), which PC vikings keep up too,
-		/// eating them ahead of their own while there are any, since they're better
+		/// eating them ahead of their own while there are any, since they're better (see KeepUpOrder)
 		/// </summary>
 		internal static readonly string[] DvergrFoods = { "MisthareSupreme", "HoneyGlazedChicken", "MeatPlatter" };
 
@@ -172,6 +172,57 @@ namespace VikingVillages
 		internal static bool OnNPCDiet(ZDO zdo)
 		{
 			return(OnNPCDiet(zdo.GetPrefab() == VikingCore.NPCPrefabHash, CityProfessions.Of(zdo)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a city's on the PC vikings' diet, who eats the Dvergr foods ahead of its own (see
+		/// KeepUpOrder)
+		/// </summary>
+		/// <param name="townsfolk">Whether it's one of a city's (see CityFolk.IsTownsfolk)</param>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="profession">Its profession</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnPCDiet(bool townsfolk, bool npc, CityProfessions.Profession profession)
+		{
+			return(townsfolk && !OnNPCDiet(npc, profession));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a city's on the PC vikings' diet (see OnPCDiet), from its ZDO
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnPCDiet(ZDO zdo)
+		{
+			return(CityFolk.IsTownsfolk(zdo) && !OnNPCDiet(zdo));
+		}
+
+		/// <summary>
+		/// Orders two foods for a viking keeping its foods up - for a city's viking on the PC vikings' diet, the Dvergr
+		/// foods ahead of any other, and otherwise the weakest first (see VikingFood.TopUpOrder) or the strongest first
+		/// (see VikingFood.StrongestOrder)
+		/// </summary>
+		/// <param name="foodA">The first food's prefab</param>
+		/// <param name="healthA">The first food's health</param>
+		/// <param name="regenA">How much the first food heals every VikingFood.TickTime seconds</param>
+		/// <param name="foodB">The second food's prefab</param>
+		/// <param name="healthB">The second food's health</param>
+		/// <param name="regenB">How much the second food heals every VikingFood.TickTime seconds</param>
+		/// <param name="strongest">Whether the strongest come first</param>
+		/// <param name="dvergrFirst">Whether the Dvergr foods come ahead of the rest (see OnPCDiet)</param>
+		/// <returns>Less than 0 when the first comes first, more than 0 when the second does, and 0 when they're alike</returns>
+		internal static int KeepUpOrder(string foodA, float healthA, float regenA, string foodB, float healthB, float regenB, bool strongest, bool dvergrFirst)
+		{
+			if (dvergrFirst)
+			{
+				bool dvergrA = (System.Array.IndexOf(DvergrFoods, foodA) >= 0);
+				bool dvergrB = (System.Array.IndexOf(DvergrFoods, foodB) >= 0);
+				if (dvergrA != dvergrB)
+				{
+					return(dvergrA ? -1 : 1);
+				}
+			}
+			return(strongest ? VikingFood.StrongestOrder(healthA, regenA, healthB, regenB) : VikingFood.TopUpOrder(healthA, regenA, healthB, regenB));
 		}
 
 		/// <summary>

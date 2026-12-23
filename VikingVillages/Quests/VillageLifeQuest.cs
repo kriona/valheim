@@ -1965,8 +1965,9 @@ namespace VikingVillages
 			/// quest is gone of those and what it already carries for it, half of each stack in the chests at most, in the
 			/// order it wants them for the quest (see QuestSim.Rank), the strongest for a fight and otherwise the weakest
 			/// that still does it good, going on with what it has eaten already, up to QuestGame.FoodMax (see
-			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), the city's own meals,
-			/// leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery
+			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), and out of a fight, one
+			/// on the PC vikings' diet the Dvergr foods first (see DvergrFoodsFirst), leaving the honey, berries and
+			/// mushrooms its chests keep for the Brewery and the Bakery
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
@@ -1979,7 +1980,7 @@ namespace VikingVillages
 					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
-				QuestSim.Rank(foods, fights);
+				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst());
 				foodPicks = QuestSim.Pack(life.body.Food.Eating(), foods, seconds, QuestGame.FoodMax, foodCarried);
 			}
 

@@ -481,7 +481,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the food in a chest the viking eats now - wounded, the one that heals it fastest, and keeping its foods
 		/// up, the weakest (see VikingFood.TopUpOrder), so the strongest food is left for the wounded, or in a city low on
-		/// food the strongest (see StrongestFirst) - leaving the food the village's fields are planted with, like the
+		/// food the strongest (see StrongestFirst), with the Dvergr foods ahead of both for a city's viking on the PC
+		/// vikings' diet (see CityFood.KeepUpOrder) - leaving the food the village's fields are planted with, like the
 		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed)
 		/// </summary>
 		/// <param name="chest">The chest</param>
@@ -500,6 +501,7 @@ namespace VikingVillages
 			ItemDrop.ItemData best = null;
 			float lastFor = TopUpFor();
 			bool strongest = (topUp && StrongestFirst());
+			bool dvergrFirst = (topUp && DvergrFoodsFirst());
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
 				if (!(topUp ? body.Food.CanTopUp(item, lastFor) : body.Food.CanEat(item)))
@@ -515,7 +517,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, strongest) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
+				if (best == null || (topUp ? EatsBefore(item, best, strongest, dvergrFirst) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
 				{
 					best = item;
 				}
@@ -600,19 +602,27 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking keeping its foods up eats one food before another - the weakest first (see
 		/// VikingFood.TopUpOrder), or the strongest first (see VikingFood.StrongestOrder) when it makes the most of a
-		/// city's food while it's low (see StrongestFirst)
+		/// city's food while it's low (see StrongestFirst), and the Dvergr foods ahead of any other for a city's viking on
+		/// the PC vikings' diet (see CityFood.KeepUpOrder)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="other">The other food</param>
 		/// <param name="strongest">Whether it eats the strongest first</param>
+		/// <param name="dvergrFirst">Whether it eats the Dvergr foods ahead of the rest (see DvergrFoodsFirst)</param>
 		/// <returns>True when it eats the first first</returns>
-		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, bool strongest)
+		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, bool strongest, bool dvergrFirst)
 		{
-			if (strongest)
-			{
-				return(VikingFood.StrongestOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen) < 0);
-			}
-			return(VikingFood.TopUpOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen) < 0);
+			return(CityFood.KeepUpOrder(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_food, item.m_shared.m_foodRegen, PrefabNames.Of(other.m_dropPrefab), other.m_shared.m_food, other.m_shared.m_foodRegen, strongest, dvergrFirst) < 0);
+		}
+
+		/// <summary>
+		/// Checks whether the viking keeps its foods up on the Dvergr foods ahead of any other - a city's viking on the PC
+		/// vikings' diet, at home and on the road, whatever the city's food level (see CityFood.OnPCDiet)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool DvergrFoodsFirst()
+		{
+			return(nview != null && nview.IsValid() && CityFood.OnPCDiet(nview.GetZDO()));
 		}
 
 		/// <summary>
@@ -866,15 +876,16 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData first = null;
 			bool strongest = StrongestFirst();
+			bool dvergrFirst = DvergrFoodsFirst();
 			foreach (Container chest in pantries)
 			{
 				ItemDrop.ItemData food = foods[chest];
-				if (first == null || EatsBefore(food, first, strongest))
+				if (first == null || EatsBefore(food, first, strongest, dvergrFirst))
 				{
 					first = food;
 				}
 			}
-			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, foods[chest], strongest))));
+			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, foods[chest], strongest, dvergrFirst))));
 		}
 
 		/// <summary>

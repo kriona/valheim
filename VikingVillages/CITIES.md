@@ -662,7 +662,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 [Keep Their Foods Up](JOBS.md#keep-their-foods-up) in JOBS.md has the diets and food levels as built.
 
 - PC Vikings eat 3 foods in the morning - onion soup, cooked lox meat and lox meat pie - and each again once it's 60% worn off (40% left)
-- ✅PC Vikings also eat the Misthare Supreme, Honey Glazed Chicken and Meat Platters the city buys from a Dvergr envoy, ahead of their own foods while there are any - the taverns, the barracks and every misc chest keep up to 20 of each (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
+- ✅PC Vikings also eat the Misthare Supreme, Honey Glazed Chicken and Meat Platters the city buys from a Dvergr envoy, ahead of their own foods while there are any, however much food the city has - the taverns, the barracks and every misc chest keep up to 20 of each (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
 - ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way. The Farmers eat the PC Vikings' diet, since they work out in the fields among the dangers there
 - ✅PC Vikings eat cloudberries only to fill a place none of their own foods can fill
 - ✅The city's food level counts its meals without the cloudberries

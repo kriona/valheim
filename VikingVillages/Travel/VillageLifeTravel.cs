@@ -1451,7 +1451,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Eats the food the viking carries that it eats now, the way it eats from a chest at home (see FoodIn) - wounded,
-		/// the one that heals it fastest, and otherwise keeping its foods up on the weakest that does it good
+		/// the one that heals it fastest, and otherwise keeping its foods up on the weakest that does it good, or for a
+		/// city's viking on the PC vikings' diet, the Dvergr foods first (see DvergrFoodsFirst)
 		/// </summary>
 		/// <param name="counted">What it's counted as in the test log's totals</param>
 		/// <param name="ownOnly">True to eat only food of its own, leaving what it carries for the village</param>
@@ -1465,6 +1466,7 @@ namespace VikingVillages
 				return(false);
 			}
 			bool topUp = !Wounded();
+			bool dvergrFirst = (topUp && DvergrFoodsFirst());
 			ItemDrop.ItemData best = null;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
@@ -1472,7 +1474,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, false) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
+				if (best == null || (topUp ? EatsBefore(item, best, false, dvergrFirst) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
 				{
 					best = item;
 				}

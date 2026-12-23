@@ -11,7 +11,7 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// They go on with the foods they had eaten as they left every player's reach and eat what they carry, the way they
-	/// keep their foods up at home (see VikingFood.TopUpOrder), along with what they find growing on the way (see
+	/// keep their foods up at home (see CityFood.KeepUpOrder), along with what they find growing on the way (see
 	/// TripForage) once they've found it, each found thing spread evenly over the road. What they eat comes out of their
 	/// inventory, the foods they still have eaten are noted to last past their arrival, and their health is what their
 	/// food healed it to. A group out on a quest has its food worked out as it set out (see QuestGame.OutcomeFor), so
@@ -80,7 +80,7 @@ namespace VikingVillages
 				inventory.Load(new ZPackage(held));
 			}
 			List<QuestFood> foods = Foods(inventory.GetAllItems(), found, seconds);
-			QuestSim.Rank(foods, false);
+			QuestSim.Rank(foods, false, DvergrFoodsFirst(values));
 			List<QuestMeal> eating = VikingFood.Eating(VikingFood.Decode(Get(values.Bytes, VikingFood.MealsKey, null)), unloaded);
 			QuestMeals meals = QuestSim.Eat(eating, foods, seconds);
 			foreach (KeyValuePair<string, int> meal in meals.Eaten)
@@ -99,6 +99,20 @@ namespace VikingVillages
 			Set(values.Floats, ZDOVars.s_health, health);
 			Set(values.Floats, ZDOVars.s_maxHealth, meals.EndMaxHealth);
 			return(VillageDeparted.Encode(values, new HashSet<int>()));
+		}
+
+		/// <summary>
+		/// Checks whether a viking on its road eats the Dvergr foods it carries ahead of any other - a city's viking on
+		/// the PC vikings' diet (see CityFood.OnPCDiet), going by the profession it stands in for, or else its own, as
+		/// CityProfessions.Of reads it from a ZDO
+		/// </summary>
+		/// <param name="values">The viking's values</param>
+		/// <returns>True when it does</returns>
+		internal static bool DvergrFoodsFirst(VillageDeparted.VikingValues values)
+		{
+			int standIn = Get(values.Ints, CityStandIns.StandInKey, 0);
+			CityProfessions.Profession profession = (CityProfessions.Profession)((standIn > 0) ? standIn - 1 : Get(values.Ints, CityProfessions.ProfessionKey, 0));
+			return(CityFood.OnPCDiet(Get(values.Ints, CityFolk.TownsfolkKey, 0) != 0, VillageDeparted.PrefabIn(values) == VikingCore.NPCPrefabHash, profession));
 		}
 
 		/// <summary>
