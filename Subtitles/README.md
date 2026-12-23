@@ -7,6 +7,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 - Quieter sounds are fainter
 - Animals and enemies each have their own color
 - Your own actions, like swinging an axe, can be turned off
+- Turn subtitles on or off in the game's audio or accessibility settings
 
 ## Supported Languages
 
@@ -21,6 +22,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 | Setting | Default | Description |
 | --- | --- | --- |
 | Enabled | true | `false` turns off the mod |
+| ShowSubtitles | true | Show subtitles, the same option as in the game's settings |
 | FontSize | 18 | Size of the text |
 | MaxLines | 6 | Most subtitles to show at once |
 | Duration | 4 | Seconds a subtitle stays after its sound |

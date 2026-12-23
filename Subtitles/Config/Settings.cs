@@ -10,6 +10,7 @@ namespace Subtitles
 	/// </summary>
 	internal class Settings
 	{
+		public ConfigEntry<bool> ShowSubtitles { get; }
 		public ConfigEntry<int> FontSize { get; }
 		public ConfigEntry<int> MaxLines { get; }
 		public ConfigEntry<float> Duration { get; }
@@ -36,6 +37,7 @@ namespace Subtitles
 		/// <param name="config">The plugin's config file</param>
 		public Settings(ConfigFile config)
 		{
+			ShowSubtitles = config.Bind("Display", "ShowSubtitles", true, "Show subtitles - also in the game's audio and accessibility settings");
 			FontSize = config.Bind("Display", "FontSize", 18, new ConfigDescription("Size of the text", new AcceptableValueRange<int>(8, 60)));
 			MaxLines = config.Bind("Display", "MaxLines", 6, new ConfigDescription("Most subtitles to show at once", new AcceptableValueRange<int>(1, 20)));
 			Duration = config.Bind("Display", "Duration", 4f, new ConfigDescription("Seconds a subtitle stays after its sound", new AcceptableValueRange<float>(1f, 30f)));
