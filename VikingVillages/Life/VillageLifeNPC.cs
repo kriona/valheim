@@ -394,11 +394,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is a city's NPC viking that carries on with its work with an enemy about, as the
+		/// viking is inside the walls, or up on them, and the enemy is outside them (see CarriesOnInside) - by day or
+		/// night, through a raid or not
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it does</returns>
+		private bool CarriesOnDespite(Character enemy)
+		{
+			if (village == null || !village.IsCity() || !Peaceful() || !Threatens(enemy))
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			return(plan != null && CarriesOnInside(!StandsOutsideWalls(plan), CityBounds.Inside(village, enemy.transform.position), ai.m_timeSinceHurt));
+		}
+
+		/// <summary>
+		/// Works out whether a city's NPC viking carries on with its work with an enemy about - inside the walls with the
+		/// enemy outside them, unless it was hurt in the last AttackedTime seconds, so it runs from one that reaches it
+		/// from outside, like an archer
+		/// </summary>
+		/// <param name="insideWalls">Whether the viking is inside the city's walls, or up on them</param>
+		/// <param name="enemyInside">Whether the enemy is inside the walls, or flying over the ground there</param>
+		/// <param name="sinceHurt">Seconds since the viking was last hurt</param>
+		/// <returns>True when it carries on</returns>
+		internal static bool CarriesOnInside(bool insideWalls, bool enemyInside, float sinceHurt)
+		{
+			return(insideWalls && !enemyInside && sinceHurt >= AttackedTime);
+		}
+
+		/// <summary>
 		/// Has an NPC viking keep out of a fight - with an enemy after it or near, or hurt a moment ago, it drops what it's
 		/// doing, shouts for help and runs inside its house, or the nearest standing house of its village, and stays there
-		/// until ShelterLinger seconds after the danger has passed. One hit for CornerTime seconds without getting
-		/// CornerGain meters farther from its enemy, or that can't get away with the enemy close, is caught, and fights
-		/// back with its knife, or its fists without one, until PunchTime seconds after it was last hit
+		/// until ShelterLinger seconds after the danger has passed. Inside a city's walls it never has an enemy outside
+		/// them for a target while it carries on with its work (see CarriesOnDespite and LeashTarget). One hit for
+		/// CornerTime seconds without getting CornerGain meters farther from its enemy, or that can't get away with the
+		/// enemy close, is caught, and fights back with its knife, or its fists without one, until PunchTime seconds after
+		/// it was last hit
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy its AI is after, or null</param>

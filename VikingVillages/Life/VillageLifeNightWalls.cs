@@ -29,8 +29,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking stands outside its city's walls at night (see CityNight) - past their line, and not
-		/// up on the walls or in a tower jutting out past it (see CityGates.ShutOut)
+		/// Checks whether the viking stands outside its city's walls at night (see CityNight and StandsOutsideWalls)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool ShutOutAtNight()
@@ -40,10 +39,17 @@ namespace VikingVillages
 				return(false);
 			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
-			if (plan == null)
-			{
-				return(false);
-			}
+			return(plan != null && StandsOutsideWalls(plan));
+		}
+
+		/// <summary>
+		/// Checks whether the viking stands outside its city's walls - past their line, and not up on the walls or in a
+		/// tower jutting out past it (see CityGates.ShutOut)
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>True when it does</returns>
+		private bool StandsOutsideWalls(CityPlan plan)
+		{
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);

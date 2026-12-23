@@ -113,6 +113,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's NPC viking inside the walls carries on with its work only while the enemy is outside them
+		/// and hasn't just hurt it, and that one outside the walls runs from any enemy
+		/// </summary>
+		/// <param name="insideWalls">Whether the viking is inside the walls</param>
+		/// <param name="enemyInside">Whether the enemy is inside them</param>
+		/// <param name="sinceHurt">Seconds since the viking was last hurt</param>
+		/// <param name="expected">True when it carries on</param>
+		[Theory]
+		[InlineData(true, false, 100f, true)]
+		[InlineData(true, false, 1f, false)]
+		[InlineData(true, true, 100f, false)]
+		[InlineData(false, false, 100f, false)]
+		[InlineData(false, true, 100f, false)]
+		public void CarriesOnWithTheEnemyOutsideTheWalls(bool insideWalls, bool enemyInside, float sinceHurt, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CarriesOnInside(insideWalls, enemyInside, sinceHurt));
+		}
+
+		/// <summary>
 		/// Checks that a PC viking holds off slaughtering for a busy butcher knife until the wait's limit, found busy
 		/// at checks further apart than the NPC chores' gap, and starts the wait over once it's gone unseen for its gap
 		/// </summary>

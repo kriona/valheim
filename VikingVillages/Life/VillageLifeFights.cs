@@ -259,13 +259,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Why a viking lets go of an enemy (see LetGoReasonFor) - it keeps it, no game runs it, it's the village's
-		/// livestock, it's outside a city's walls at night, or it's past the viking's leash or out of its reach
+		/// livestock, it's outside the walls of a city whose NPC viking carries on inside them, it's outside a city's
+		/// walls at night, or it's past the viking's leash or out of its reach
 		/// </summary>
 		private enum LetGoReason
 		{
 			Kept,
 			RunByNobody,
 			Livestock,
+			CarriesOn,
 			OutsideAtNight,
 			OutOfReach
 		}
@@ -297,6 +299,18 @@ namespace VikingVillages
 					grudge = null;
 				}
 			}
+			else if (reason == LetGoReason.CarriesOn)
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Let go: " + LogName() + " carries on with " + TestLog.Name(target) + " about, " + Utils.DistanceXZ(target.transform.position, transform.position).ToString("F0") + "m off outside the city's walls - it's an NPC viking inside them");
+					TestLog.Count("NPC vikings", "carried on inside the walls with an enemy outside them");
+				}
+				if (grudge == target)
+				{
+					grudge = null;
+				}
+			}
 			else if (reason == LetGoReason.OutsideAtNight)
 			{
 				if (TestLog.On || Player.m_debugMode)
@@ -317,8 +331,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether the viking lets go of an enemy, and why - one no game runs (see RunByNobody), which it
 		/// could neither hurt nor reach without standing frozen beside it, the village's livestock unless it's the
-		/// animal the viking is slaughtering, at night one outside the walls of a city the viking is inside on the
-		/// ground (see DropsOutsideTarget), and one too far past the village's edge to go after - beyond its leash,
+		/// animal the viking is slaughtering, for a city's NPC viking inside the walls one outside them (see
+		/// CarriesOnDespite), at night one outside the walls of a city the viking is inside on the ground (see
+		/// DropsOutsideTarget), and one too far past the village's edge to go after - beyond its leash,
 		/// beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that throws
 		/// vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - or out in water too deep
 		/// to fight it in (see OutOfReach)
@@ -334,6 +349,10 @@ namespace VikingVillages
 			if (FarmSpawns.IsLivestock(target) && !Hunts(humanoid, target))
 			{
 				return(LetGoReason.Livestock);
+			}
+			if (CarriesOnDespite(target))
+			{
+				return(LetGoReason.CarriesOn);
 			}
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
 			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position), distance, ai.m_timeSinceHurt))
@@ -982,8 +1001,8 @@ namespace VikingVillages
 		/// ever runs, like a deer or a hare, is never one, even alerted as it runs from a hunter's arrows - only the prey
 		/// the viking is hunting itself, or a zombie one, which comes after people instead. Nor is one that runs from
 		/// people until it's alerted, like a boar or a hen, while it isn't (see FightsBack), a leech that hasn't hurt
-		/// anyone (see QuietMonsters), or at night one outside the walls of a city the viking is inside on the ground
-		/// (see LeftOutsideAtNight)
+		/// anyone (see QuietMonsters), at night one outside the walls of a city the viking is inside on the ground (see
+		/// LeftOutsideAtNight), or for a city's NPC viking inside the walls one outside them (see CarriesOnDespite)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <param name="wallsOnly">Whether only a monster inside a city's walls counts as in it, rather than anywhere on
@@ -1002,7 +1021,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 position = monster.transform.position;
-			if (LeftOutsideAtNight(position))
+			if (LeftOutsideAtNight(position) || CarriesOnDespite(monster))
 			{
 				return(false);
 			}
