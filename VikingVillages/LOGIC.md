@@ -246,8 +246,8 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Item and Armor Stands
 
-- An item stand in a village or city that no player built is the Vikings' own, like the city's, which are built with the items their blueprints show. You can't take an item off one or hang one on it, since you couldn't take it back - its hover text shows only its name and what it holds, and holding E on it, or using an item on it from your hotbar, says "This belongs to the Vikings". Turning the item on it still works. An item stand you build in a village is yours, as anywhere else
-- An armor stand in a village or city that no player built is the Vikings' own in the same way. You can't take gear off it or put your own on it - each slot's hover text shows only its name, and pressing E on a slot, or using an item on it from your hotbar, says "This belongs to the Vikings". Changing its pose still works. An armor stand you build in a village is yours
+- An item stand that no player built, in a village or city or up to 60 meters past its edge, is the Vikings' own, like the city's, which are built with the items their blueprints show. You can't take an item off one or hang one on it, since you couldn't take it back - its hover text shows only its name and what it holds, and holding E on it, or using an item on it from your hotbar, says "This belongs to the Vikings". Turning the item on it still works. An item stand you build in a village is yours, as anywhere else
+- An armor stand there that no player built is the Vikings' own in the same way. You can't take gear off it or put your own on it - each slot's hover text shows only its name, and pressing E on a slot, or using an item on it from your hotbar, says "This belongs to the Vikings". Changing its pose still works. An armor stand you build in a village is yours
 
 ### Village Chests
 
