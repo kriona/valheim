@@ -1,0 +1,184 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The rules of a city's or village's trips to Haldor for its vikings' Dverger circlets, strength belts and pockets
+	/// (see QUESTS.md's Trips to Haldor for Gear) - what of its coins and treasure they spend, what they wait for,
+	/// whether pockets or circlets and belts are bought next, and when it goes for coins to pay for them
+	/// </summary>
+	internal static class GearTrips
+	{
+		/// <summary>
+		/// How long after its last quest for coins came back a village goes for more to pay for gear, as a share of a day -
+		/// a trip for coins takes most of a day and a village sends out one quest at a time, so its vikings are home about
+		/// every other day
+		/// </summary>
+		internal const float VillageCoinRest = 1f;
+
+		/// <summary>
+		/// Checks whether a quest buys gear for the vikings - circlets, strength belts, or wider or deeper pockets
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it does</returns>
+		internal static bool BuysGear(QuestKind kind)
+		{
+			return(kind == QuestKind.BuyCirclet || kind == QuestKind.BuyBelt || ResourceBook.BuysPockets(kind));
+		}
+
+		/// <summary>
+		/// Gets the coins kept back from the trips for gear. A city keeps back those it keeps for food (see
+		/// CityBuying.CoinReserve), or what a Harvest Festival's fireworks cost at the most when that's more, since it only
+		/// holds one once its chests have the coins for them (see CityCelebration.CanPrepareHarvest). A village keeps back
+		/// none - what else it buys, its goal's Ymir flesh and its barrels' hoops, costs less than any gear and is picked
+		/// ahead of it, and it pays for food with its goods to spare too (see FoodTrade.GoodsToSpend)
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <returns>The coins</returns>
+		internal static int Reserve(bool city)
+		{
+			return(city ? System.Math.Max(CityBuying.CoinReserve, CityCelebration.MostCost(CityCelebration.ShowSize(false))) : 0);
+		}
+
+		/// <summary>
+		/// Works out what a city or village can spend on gear - its coins and spare treasure past Reserve
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="coins">The coins in its chests</param>
+		/// <param name="treasure">What the treasure in its chests sells for, less what a city keeps of it (see
+		/// CityTreasury.ToSell)</param>
+		/// <returns>The coins it can spend</returns>
+		internal static int Budget(bool city, int coins, int treasure)
+		{
+			return(System.Math.Max(0, coins + treasure - Reserve(city)));
+		}
+
+		/// <summary>
+		/// Works out what a city or village can spend on gear (see Budget) by what its chests hold
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="holdings">What its chests hold</param>
+		/// <returns>The coins it can spend</returns>
+		internal static int BudgetOf(bool city, VillageHoldings holdings)
+		{
+			int coins = holdings.Count(ResourceBook.Coins);
+			if (city)
+			{
+				return(Budget(true, coins, CityFoodTrips.PurseOf(holdings) - coins));
+			}
+			Dictionary<string, int> treasures = new Dictionary<string, int>();
+			foreach (string treasure in ResourceBook.Treasure)
+			{
+				treasures[treasure] = holdings.Count(treasure);
+			}
+			return(Budget(false, coins, FoodTrade.PurseValue(treasures)));
+		}
+
+		/// <summary>
+		/// Works out the coins a trip for gear may take from the chests, leaving Reserve there in coins, with treasure
+		/// making up the rest of what it pays (see HaldorTrade.Payment)
+		/// </summary>
+		/// <param name="city">Whether it's from a city</param>
+		/// <param name="coins">The coins in its chests</param>
+		/// <returns>The coins it may take</returns>
+		internal static int CoinsToTake(bool city, int coins)
+		{
+			return(System.Math.Max(0, coins - Reserve(city)));
+		}
+
+		/// <summary>
+		/// Works out what purchases cost in all
+		/// </summary>
+		/// <param name="buys">What's bought, each item and how many</param>
+		/// <param name="priceOf">Gets what one costs, by item</param>
+		/// <returns>The coins, int.MaxValue when it's more than that or a price isn't known</returns>
+		internal static int Cost(List<KeyValuePair<string, int>> buys, System.Func<string, int> priceOf)
+		{
+			long cost = 0L;
+			foreach (KeyValuePair<string, int> buy in buys)
+			{
+				cost += (long)buy.Value * priceOf(buy.Key);
+			}
+			return((int)System.Math.Min(int.MaxValue, cost));
+		}
+
+		/// <summary>
+		/// Works out how many of something from Haldor a city or village still has to buy - one for each viking who lacks
+		/// it, less the spare ones it holds
+		/// </summary>
+		/// <param name="lacking">How many of its vikings lack it</param>
+		/// <param name="held">How many it holds in all, those its vikings have for themselves included</param>
+		/// <param name="owners">How many of its vikings have one for themselves</param>
+		/// <returns>How many</returns>
+		internal static int Missing(int lacking, int held, int owners)
+		{
+			return(System.Math.Max(0, lacking - System.Math.Max(0, held - owners)));
+		}
+
+		/// <summary>
+		/// Checks whether pockets are what's bought next rather than circlets and belts - when some of the vikings lack
+		/// them and circlets or belts were bought last, so they take turns and the coins go to both
+		/// </summary>
+		/// <param name="gearAt">When circlets or belts were last bought, or 0 for never</param>
+		/// <param name="pocketsAt">When pockets were last bought, or 0 for never</param>
+		/// <param name="wanted">Whether any of the vikings at home lack pockets</param>
+		/// <returns>True when they are</returns>
+		internal static bool PocketsNext(long gearAt, long pocketsAt, bool wanted)
+		{
+			return(wanted && gearAt > pocketsAt);
+		}
+
+		/// <summary>
+		/// Works out why a city or village doesn't go to Haldor for gear now, though it has the coins
+		/// </summary>
+		/// <param name="foodLow">Whether it's low on food</param>
+		/// <param name="firstWaits">Whether a quest a city puts ahead of its goal waits for its Adventurers (see
+		/// VillageQuests.AdventurersNeeded), never in a village</param>
+		/// <param name="spending">Whether another trip that takes coins or treasure along hasn't left with them yet</param>
+		/// <returns>Why, for the log, or "" when it can go</returns>
+		internal static string WhyWait(bool foodLow, bool firstWaits, bool spending)
+		{
+			if (foodLow)
+			{
+				return("the village is low on food, so it keeps its coins and vikings for food");
+			}
+			if (firstWaits)
+			{
+				return("a quest the city puts first, like buying barley or fireworks, waits for its Adventurers");
+			}
+			return(spending ? "another trip hasn't left with its coins or treasure yet" : "");
+		}
+
+		/// <summary>
+		/// Gets how long a city or village rests after its last quest for coins before it goes for more to pay for gear, as
+		/// a share of a day
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <returns>The share of a day</returns>
+		internal static float CoinRest(bool city)
+		{
+			return(city ? QuestRules.RestBetween : VillageCoinRest);
+		}
+
+		/// <summary>
+		/// Checks whether a city or village goes on a quest for coins now, short of them for gear - one at a time, resting
+		/// after the last (see CoinRest), never while a quest a city puts ahead of its goal waits for its Adventurers, and
+		/// never while it's low on food, but for a city with fewer coins than it keeps back for food
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="foodLow">Whether it's low on food</param>
+		/// <param name="firstWaits">Whether a quest a city puts ahead of its goal waits for its Adventurers</param>
+		/// <param name="coins">The coins it has</param>
+		/// <param name="coinsOut">Whether a quest for coins is already out</param>
+		/// <param name="rested">Whether it has rested since the last quest for coins came back</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesForCoins(bool city, bool foodLow, bool firstWaits, int coins, bool coinsOut, bool rested)
+		{
+			if (firstWaits || coinsOut || !rested)
+			{
+				return(false);
+			}
+			return(!foodLow || (city && coins < CityBuying.CoinReserve));
+		}
+	}
+}

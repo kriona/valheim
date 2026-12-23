@@ -135,40 +135,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a trip takes along to pay with - coins first, then as few pieces of treasure as make up what
-		/// they don't pay for
-		/// </summary>
-		/// <param name="cost">What it's to pay, in coins</param>
-		/// <param name="purse">The coins and treasure the city can spend, by prefab name</param>
-		/// <param name="valueOf">What a piece of each treasure sells for</param>
-		/// <returns>What it takes along, each item and how many</returns>
-		internal static List<KeyValuePair<string, int>> Payment(int cost, Dictionary<string, int> purse, System.Func<string, int> valueOf)
-		{
-			List<KeyValuePair<string, int>> payment = new List<KeyValuePair<string, int>>();
-			int coins = Mathf.Min(cost, CityLedger.Get(purse, ResourceBook.Coins));
-			if (coins > 0)
-			{
-				payment.Add(new KeyValuePair<string, int>(ResourceBook.Coins, coins));
-			}
-			int left = cost - coins;
-			foreach (string treasure in ResourceBook.Treasure)
-			{
-				int value = valueOf(treasure);
-				if (left <= 0 || value <= 0)
-				{
-					continue;
-				}
-				int pieces = Mathf.Min(CityLedger.Get(purse, treasure), (left + value - 1) / value);
-				if (pieces > 0)
-				{
-					payment.Add(new KeyValuePair<string, int>(treasure, pieces));
-					left -= pieces * value;
-				}
-			}
-			return(payment);
-		}
-
-		/// <summary>
 		/// Checks whether a trip for barley goes ahead of one for meals, both going with the city's one Merchant - when it
 		/// brings home as much food for the time it takes, or more, each BarleyPerMeal of barley counting as a meal
 		/// </summary>
@@ -229,7 +195,7 @@ namespace VikingVillages
 			int carrier = Mathf.Max(0, record.Professions.FindIndex(((CityProfessions.Profession Profession, bool NPC) member) => member.Profession == CityProfessions.Profession.Merchant));
 			record.Buys = Trim(record.Buys, FoodTrade.PurseValue(purse), spaces[carrier], FoodTrade.PriceOf, QuestGame.WeightOf, QuestGame.StackOf);
 			record.Amount = FoodTrade.Count(record.Buys);
-			record.Plans[carrier].Spend = Payment(FoodTrade.Cost(record.Buys), purse, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));
+			record.Plans[carrier].Spend = HaldorTrade.Payment(FoodTrade.Cost(record.Buys), purse, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));
 		}
 	}
 }

@@ -95,6 +95,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out what a trip takes along to pay with - coins first, then as few pieces of treasure as make up what
+		/// they don't pay for
+		/// </summary>
+		/// <param name="cost">What it's to pay, in coins</param>
+		/// <param name="purse">The coins and treasure the city or village can spend, by prefab name</param>
+		/// <param name="valueOf">What a piece of each treasure sells for</param>
+		/// <returns>What it takes along, each item and how many</returns>
+		internal static List<KeyValuePair<string, int>> Payment(int cost, Dictionary<string, int> purse, System.Func<string, int> valueOf)
+		{
+			List<KeyValuePair<string, int>> payment = new List<KeyValuePair<string, int>>();
+			int coins = System.Math.Min(cost, CityLedger.Get(purse, ResourceBook.Coins));
+			if (coins > 0)
+			{
+				payment.Add(new KeyValuePair<string, int>(ResourceBook.Coins, coins));
+			}
+			int left = cost - coins;
+			foreach (string treasure in ResourceBook.Treasure)
+			{
+				int value = valueOf(treasure);
+				if (left <= 0 || value <= 0)
+				{
+					continue;
+				}
+				int pieces = System.Math.Min(CityLedger.Get(purse, treasure), (left + value - 1) / value);
+				if (pieces > 0)
+				{
+					payment.Add(new KeyValuePair<string, int>(treasure, pieces));
+					left -= pieces * value;
+				}
+			}
+			return(payment);
+		}
+
+		/// <summary>
 		/// Shares a village's purse out between the vikings who each buy something for themselves, like pockets - coins
 		/// first, then treasure, each viking taking until it has enough for what it buys, in turn, while there's any left.
 		/// A stack is split where a share needs only some of it, but a piece of treasure is never split

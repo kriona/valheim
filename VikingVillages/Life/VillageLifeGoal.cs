@@ -849,11 +849,7 @@ namespace VikingVillages
 				}
 			}
 			// Worked out before what its vikings carry is added, since a trip for gear pays only from the chests
-			if (village.IsCity())
-			{
-				int coins = holdings.Count(ResourceBook.Coins);
-				holdings.GearBudget = CityGearTrips.Budget(coins, CityFoodTrips.PurseOf(holdings) - coins);
-			}
+			holdings.GearBudget = GearTrips.BudgetOf(village.IsCity(), holdings);
 			foreach (Character character in village.Vikings())
 			{
 				Humanoid humanoid = character as Humanoid;

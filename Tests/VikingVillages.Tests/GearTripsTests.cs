@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests when a city or village goes to Haldor for circlets, belts and pockets and what it spends there (see
+	/// GearTrips)
+	/// </summary>
+	public class GearTripsTests
+	{
+		/// <summary>
+		/// Checks that the rules cover circlets, belts and pockets, and none of the other trips to buy
+		/// </summary>
+		[Fact]
+		public void CoversTheVikingsGear()
+		{
+			Assert.True(GearTrips.BuysGear(QuestKind.BuyCirclet));
+			Assert.True(GearTrips.BuysGear(QuestKind.BuyBelt));
+			Assert.True(GearTrips.BuysGear(QuestKind.BuyWiderPockets));
+			Assert.True(GearTrips.BuysGear(QuestKind.BuyDeeperPockets));
+			Assert.False(GearTrips.BuysGear(QuestKind.BuyFireworks));
+			Assert.False(GearTrips.BuysGear(QuestKind.BuyBarley));
+			Assert.False(GearTrips.BuysGear(QuestKind.BuyYmirFlesh));
+			Assert.False(GearTrips.BuysGear(QuestKind.BuyBarrelHoops));
+		}
+
+		/// <summary>
+		/// Checks that what a city keeps back covers the food reserve and a Harvest Festival's fireworks, and that it
+		/// spends only coins and treasure past it
+		/// </summary>
+		[Fact]
+		public void ACityKeepsCoinsBack()
+		{
+			Assert.Equal(770, GearTrips.Reserve(true));
+			Assert.True(GearTrips.Reserve(true) >= CityBuying.CoinReserve);
+			Assert.True(CityCelebration.CanPrepareHarvest(CityCelebration.Stage.None, true, true, false, GearTrips.Reserve(true)));
+			Assert.Equal(0, GearTrips.Budget(true, 770, 0));
+			Assert.Equal(999, GearTrips.Budget(true, 1769, 0));
+			Assert.Equal(1000, GearTrips.Budget(true, 1770, 0));
+			Assert.Equal(1000, GearTrips.Budget(true, 770, 1000));
+			Assert.Equal(230, GearTrips.Budget(true, 0, 1000));
+			Assert.Equal(0, GearTrips.CoinsToTake(true, 500));
+			Assert.Equal(1230, GearTrips.CoinsToTake(true, 2000));
+		}
+
+		/// <summary>
+		/// Checks that a village spends every coin and piece of treasure it has
+		/// </summary>
+		[Fact]
+		public void AVillageKeepsNoneBack()
+		{
+			Assert.Equal(0, GearTrips.Reserve(false));
+			Assert.Equal(950, GearTrips.Budget(false, 950, 0));
+			Assert.Equal(950, GearTrips.Budget(false, 700, 250));
+			Assert.Equal(0, GearTrips.Budget(false, 0, 0));
+			Assert.Equal(700, GearTrips.CoinsToTake(false, 700));
+		}
+
+		/// <summary>
+		/// Checks that a trip leaves what a city keeps back in coins, paying the rest with treasure
+		/// </summary>
+		[Fact]
+		public void PaysWithTreasureRatherThanTheCoinsKeptBack()
+		{
+			Dictionary<string, int> purse = new Dictionary<string, int> { { "Coins", GearTrips.CoinsToTake(true, 1070) }, { "Ruby", 100 } };
+			List<KeyValuePair<string, int>> payment = HaldorTrade.Payment(1000, purse, (string treasure) => ((treasure == "Ruby") ? 20 : 0));
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Coins", 300), new KeyValuePair<string, int>("Ruby", 35) }, payment);
+		}
+
+		/// <summary>
+		/// Checks what a trip costs, and that a price that isn't known is never paid for
+		/// </summary>
+		[Fact]
+		public void AddsUpTheCost()
+		{
+			List<KeyValuePair<string, int>> buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("HelmetDverger", 2), new KeyValuePair<string, int>("BeltStrength", 3) };
+			Assert.Equal(4090, GearTrips.Cost(buys, (string item) => ((item == "BeltStrength") ? 950 : 620)));
+			Assert.Equal(int.MaxValue, GearTrips.Cost(buys, (string item) => int.MaxValue));
+			Assert.Equal(0, GearTrips.Cost(new List<KeyValuePair<string, int>>(), (string item) => 620));
+		}
+
+		/// <summary>
+		/// Checks that only spare ones count against those lacking, not those the others wear
+		/// </summary>
+		[Fact]
+		public void CountsOnlySpareOnes()
+		{
+			Assert.Equal(20, GearTrips.Missing(20, 40, 40));
+			Assert.Equal(17, GearTrips.Missing(20, 43, 40));
+			Assert.Equal(0, GearTrips.Missing(2, 45, 40));
+			Assert.Equal(20, GearTrips.Missing(20, 0, 0));
+		}
+
+		/// <summary>
+		/// Checks that pockets and belts take turns, belts first, and that pockets no one lacks never hold up belts
+		/// </summary>
+		[Fact]
+		public void TakesTurnsBetweenBeltsAndPockets()
+		{
+			Assert.False(GearTrips.PocketsNext(0L, 0L, true));
+			Assert.True(GearTrips.PocketsNext(100L, 0L, true));
+			Assert.False(GearTrips.PocketsNext(100L, 200L, true));
+			Assert.True(GearTrips.PocketsNext(300L, 200L, true));
+			Assert.False(GearTrips.PocketsNext(300L, 200L, false));
+		}
+
+		/// <summary>
+		/// Checks that a trip waits for food, then for what a city puts first, then for another trip to leave with its
+		/// coins
+		/// </summary>
+		[Fact]
+		public void WaitsForWhatComesFirst()
+		{
+			Assert.Equal("", GearTrips.WhyWait(false, false, false));
+			Assert.Contains("low on food", GearTrips.WhyWait(true, true, true));
+			Assert.Contains("puts first", GearTrips.WhyWait(false, true, true));
+			Assert.Contains("another trip", GearTrips.WhyWait(false, false, true));
+		}
+
+		/// <summary>
+		/// Checks that a city goes for coins one quest at a time, resting between them, never ahead of what it puts first,
+		/// and while low on food only below what it keeps back for food
+		/// </summary>
+		[Fact]
+		public void ACityGoesForCoinsOneQuestAtATime()
+		{
+			Assert.True(GearTrips.GoesForCoins(true, false, false, 1000, false, true));
+			Assert.False(GearTrips.GoesForCoins(true, false, false, 1000, true, true));
+			Assert.False(GearTrips.GoesForCoins(true, false, false, 1000, false, false));
+			Assert.False(GearTrips.GoesForCoins(true, false, true, 0, false, true));
+			Assert.False(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve, false, true));
+			Assert.True(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve - 1, false, true));
+		}
+
+		/// <summary>
+		/// Checks that a village goes for coins once it has rested, and never while it's low on food, however few it has
+		/// </summary>
+		[Fact]
+		public void AVillageGoesForCoinsOnceItsFedAndRested()
+		{
+			Assert.True(GearTrips.GoesForCoins(false, false, false, 0, false, true));
+			Assert.False(GearTrips.GoesForCoins(false, false, false, 0, false, false));
+			Assert.False(GearTrips.GoesForCoins(false, true, false, 0, false, true));
+		}
+
+		/// <summary>
+		/// Checks that a village back from a quest for coins in the evening stays home the whole next day before it goes
+		/// for more, while a city is ready for its next by the morning
+		/// </summary>
+		[Fact]
+		public void AVillageRestsADayBetweenQuestsForCoins()
+		{
+			const long day = 1800L;
+			long back = day * 8 / 10;
+			long nextCutoff = day + day * 64 / 100;
+			long secondMorning = 2 * day + day * 15 / 100;
+			Assert.False(QuestRules.Rested(back, nextCutoff, day, GearTrips.CoinRest(false)));
+			Assert.True(QuestRules.Rested(back, secondMorning, day, GearTrips.CoinRest(false)));
+			Assert.True(QuestRules.Rested(back, day + day * 15 / 100, day, GearTrips.CoinRest(true)));
+		}
+	}
+}

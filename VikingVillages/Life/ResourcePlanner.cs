@@ -16,8 +16,7 @@ namespace VikingVillages
 		public int Coins;
 
 		/// <summary>
-		/// What a city's chests can pay for its vikings' circlets, belts and pockets (see CityGearTrips.Budget), 0 for a
-		/// village
+		/// What the village's chests can pay for its vikings' circlets, belts and pockets (see GearTrips.BudgetOf)
 		/// </summary>
 		public int GearBudget;
 

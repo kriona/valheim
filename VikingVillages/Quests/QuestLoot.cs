@@ -1155,14 +1155,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a quest trading with Haldor take along what it spends - the first of them every piece of treasure in the
-		/// village's chests to sell, and to buy circlets and belts, the coins too, or on a trip for pockets, each of them
-		/// who lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
+		/// village's chests to sell, and to buy hoops or Ymir flesh, the coins too, to buy circlets and belts, only the
+		/// coins and treasure that pay for them (see HaldorTrade.Payment), or on a trip for pockets, each of them who
+		/// lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
 		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, or from a city,
 		/// the Merchant what pays for the meals they can carry home (see CityFoodTrips.PlanPayment), buying barley, each
 		/// the coins for as much of it as they can carry home, the trip buying no more than that (see
 		/// FoodTrade.BarleyShares), or selling a city's excess, as much of it as each can carry (see CityExcess.Share). A
-		/// city's trip for circlets, belts or pockets takes only what pays for them, leaving what the city keeps back (see
-		/// CityGearTrips.Reserve) in its chests
+		/// city's trip for circlets, belts or pockets leaves what the city keeps back (see GearTrips.Reserve) in its
+		/// chests
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest, its plans made</param>
@@ -1227,8 +1228,8 @@ namespace VikingVillages
 				}
 			}
 			// A city sells all but what its Shop keeps of each treasure (see CityTreasury)
-			bool cityGear = (village.IsCity() && CityGearTrips.BuysGear(record.Kind));
-			if (cityGear || (village.IsCity() && (record.Kind == QuestKind.SellTreasure || record.Kind == QuestKind.TradeFood)))
+			bool gear = GearTrips.BuysGear(record.Kind);
+			if (village.IsCity() && (gear || record.Kind == QuestKind.SellTreasure || record.Kind == QuestKind.TradeFood))
 			{
 				foreach (string name in new List<string>(spend.Keys))
 				{
@@ -1249,14 +1250,14 @@ namespace VikingVillages
 				return;
 			}
 			int mostBuyers = int.MaxValue;
-			if (cityGear)
+			if (gear)
 			{
 				int held = CityLedger.Get(spend, ResourceBook.Coins);
-				int cost = Mathf.Min(CityGearTrips.Cost(record.Buys, QuestGame.PriceOfItem), CityGearTrips.Budget(held, FoodTrade.PurseValue(spend) - held));
-				spend[ResourceBook.Coins] = CityGearTrips.CoinsToTake(held);
+				int cost = Mathf.Min(GearTrips.Cost(record.Buys, QuestGame.PriceOfItem), GearTrips.Budget(village.IsCity(), held, FoodTrade.PurseValue(spend) - held));
+				spend[ResourceBook.Coins] = GearTrips.CoinsToTake(village.IsCity(), held);
 				if (!ResourceBook.BuysPockets(record.Kind))
 				{
-					record.Plans[0].Spend = CityFoodTrips.Payment(cost, spend, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));
+					record.Plans[0].Spend = HaldorTrade.Payment(cost, spend, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));
 					return;
 				}
 				mostBuyers = cost / Mathf.Max(1, QuestGame.PriceOf(record.Kind));

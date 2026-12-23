@@ -105,9 +105,9 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> purse = new Dictionary<string, int> { { ResourceBook.Coins, 100 }, { "Amber", 3 }, { "Ruby", 5 } };
 			System.Func<string, int> valueOf = (string treasure) => (treasure == "Amber") ? 5 : ((treasure == "Ruby") ? 20 : 0);
-			Assert.Equal(new List<KeyValuePair<string, int>> { Some(ResourceBook.Coins, 80) }, CityFoodTrips.Payment(80, purse, valueOf));
-			Assert.Equal(new List<KeyValuePair<string, int>> { Some(ResourceBook.Coins, 100), Some("Amber", 3), Some("Ruby", 2) }, CityFoodTrips.Payment(140, purse, valueOf));
-			Assert.Empty(CityFoodTrips.Payment(0, purse, valueOf));
+			Assert.Equal(new List<KeyValuePair<string, int>> { Some(ResourceBook.Coins, 80) }, HaldorTrade.Payment(80, purse, valueOf));
+			Assert.Equal(new List<KeyValuePair<string, int>> { Some(ResourceBook.Coins, 100), Some("Amber", 3), Some("Ruby", 2) }, HaldorTrade.Payment(140, purse, valueOf));
+			Assert.Empty(HaldorTrade.Payment(0, purse, valueOf));
 		}
 
 		/// <summary>
