@@ -626,14 +626,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking keeps its foods up on the strongest first - a city's viking on the PC vikings' diet
-		/// while the city is low on food, eating its backup food too (see CityFood.Eats), so what health it can get comes
-		/// from the best of it
+		/// Checks whether the viking keeps its foods up on the strongest first, from the chests and from what it carries -
+		/// in a city low on food (see CityFood.StrongestFirst)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool StrongestFirst()
 		{
-			return(village != null && village.IsCity() && !NPCDiet() && CityFood.Of(village) != CityFood.Level.Enough);
+			return(village != null && village.IsCity() && CityFood.StrongestFirst(NPCDiet(), IsTraveler(), CityFood.Of(village)));
 		}
 
 		/// <summary>

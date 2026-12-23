@@ -162,6 +162,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's viking on the PC vikings' diet eats the strongest food first only while the city is low or
+		/// very low on food, and that one on the NPC vikings' diet and a traveler never do
+		/// </summary>
+		[Fact]
+		public void EatsTheStrongestFirstOnlyWhileLow()
+		{
+			Assert.False(CityFood.StrongestFirst(false, false, CityFood.Level.Enough));
+			Assert.True(CityFood.StrongestFirst(false, false, CityFood.Level.Low));
+			Assert.True(CityFood.StrongestFirst(false, false, CityFood.Level.VeryLow));
+			foreach (CityFood.Level level in new[] { CityFood.Level.Enough, CityFood.Level.Low, CityFood.Level.VeryLow })
+			{
+				Assert.False(CityFood.StrongestFirst(true, false, level));
+				Assert.False(CityFood.StrongestFirst(false, true, level));
+			}
+		}
+
+		/// <summary>
 		/// Checks that any other viking keeps to the weakest food first, the Dvergr foods with the rest, or the strongest
 		/// </summary>
 		[Fact]

@@ -198,6 +198,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking in a city keeps its foods up on the strongest first (see KeepUpOrder) - one of the
+		/// city's own on the PC vikings' diet while the city is low or very low on food, eating its backup food too (see
+		/// Eats), so what health it can get comes from the best of it. A traveler staying there eats food of its own,
+		/// whatever the city's level
+		/// </summary>
+		/// <param name="npcDiet">Whether it eats the NPC vikings' diet (see OnNPCDiet)</param>
+		/// <param name="traveler">Whether it's a traveler staying there</param>
+		/// <param name="level">The city's food level</param>
+		/// <returns>True when it does</returns>
+		internal static bool StrongestFirst(bool npcDiet, bool traveler, Level level)
+		{
+			return(!npcDiet && !traveler && level != Level.Enough);
+		}
+
+		/// <summary>
 		/// Orders two foods for a viking keeping its foods up - for a city's viking on the PC vikings' diet, the Dvergr
 		/// foods ahead of any other, and otherwise the weakest first (see VikingFood.TopUpOrder) or the strongest first
 		/// (see VikingFood.StrongestOrder)
