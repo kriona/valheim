@@ -59,5 +59,54 @@ namespace VikingVillages
 			string jarl = VikingNames.CallName(LoadedJarl(village));
 			return((jarl.Length > 0) ? JarlSpeech.Fill(LineMemory.ChooseFor(humanoid, JarlSpeech.PraiseChat), jarl, player) : null);
 		}
+
+		/// <summary>
+		/// Finds the first name of a city's Jarl while the Jarl is away on a quest - until the first of those on it come
+		/// home, or the city has a Jarl again, as when another takes up the place of one who died
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>The Jarl's first name (see VikingNames.CallName), or "" when the Jarl isn't away</returns>
+		private static string AwayJarlName(Village city)
+		{
+			if (LoadedJarl(city) != null)
+			{
+				return("");
+			}
+			QuestRecord quest = VillageQuests.ReadAll(city).Find((QuestRecord record) => record.JarlName().Length > 0);
+			return((quest != null) ? VikingNames.CallName(quest.JarlName()) : "");
+		}
+
+		/// <summary>
+		/// Picks a talk two of a city's vikings have about their Jarl being away on a quest, now and then (see
+		/// JarlSpeech.AwayTalkChance)
+		/// </summary>
+		/// <param name="leader">The viking that started the talk</param>
+		/// <param name="partner">The viking it talks to</param>
+		/// <returns>The talk's lines, or null for a talk about anything else</returns>
+		private static string[] JarlAwayTalk(VillageLife leader, VillageLife partner)
+		{
+			if (Random.value >= JarlSpeech.AwayTalkChance || !leader.SpeaksOfJarl() || !partner.SpeaksOfJarl())
+			{
+				return(null);
+			}
+			string jarl = AwayJarlName(leader.village);
+			return((jarl.Length > 0) ? JarlSpeech.Fill(LineMemory.Choose(JarlSpeech.AwayTalks, VikingSpeech.FirstLine), jarl) : null);
+		}
+
+		/// <summary>
+		/// Picks what a city's viking says to a player about its Jarl being away on a quest, now and then (see
+		/// JarlSpeech.AwayChatChance)
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line, or null when it says something else</returns>
+		private string JarlAwayAnswer(string player)
+		{
+			if (Random.value >= JarlSpeech.AwayChatChance || !SpeaksOfJarl())
+			{
+				return(null);
+			}
+			string jarl = AwayJarlName(village);
+			return((jarl.Length > 0) ? JarlSpeech.Fill(LineMemory.ChooseFor(humanoid, JarlSpeech.AwayChat), jarl, player) : null);
+		}
 	}
 }

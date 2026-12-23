@@ -893,7 +893,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
   - Lines of their own, and for anyone they talk to
   - ✅Lines for Vikings talking well of the Jarl ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
   - Lines for the Jarl's spouse
-  - While the Jarl is away (on the trip for their pockets), the city remarks on it: "We'll hold down the fort until X gets back", "I'm acting jarl while X is gone" / "No you're not"
+  - ✅While the Jarl is away (on the trip for their pockets, or any other quest), the city remarks on it: "We'll hold down the fort until X gets back", "I'm acting Jarl while X is gone" / "No you're not" ([The Jarl](DIALOG.md#the-jarl) in DIALOG.md)
 - Dvergr envoys:
   - Rogues and mages talking with the Vikings
   - Rogues and mages talking with the Merchant: wares, prices, bartering, haggling, making deals

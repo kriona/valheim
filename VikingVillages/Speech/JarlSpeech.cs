@@ -2,7 +2,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's vikings say of their Jarl, to each other and to players - speaking well of the Jarl while the Jarl is
-	/// in the city (see VillageLife.JarlPraiseTalk and JarlPraiseAnswer)
+	/// in the city (see VillageLife.JarlPraiseTalk and JarlPraiseAnswer), and remarking on it while the Jarl is away on a
+	/// quest (see VillageLife.JarlAwayTalk and JarlAwayAnswer)
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{jarl}" is the Jarl's first name,
@@ -22,6 +23,13 @@ namespace VikingVillages
 		/// </summary>
 		internal const float PraiseTalkChance = 0.1f;
 		internal const float PraiseChatChance = 0.15f;
+
+		/// <summary>
+		/// The share of the talks two of a city's vikings have that are about their Jarl being away, while the Jarl is,
+		/// and the share of the times a player talks to one that it says so
+		/// </summary>
+		internal const float AwayTalkChance = 0.2f;
+		internal const float AwayChatChance = 0.25f;
 
 		/// <summary>
 		/// The talks two vikings have speaking well of their Jarl
@@ -47,6 +55,32 @@ namespace VikingVillages
 			"{jarl} is fair with everyone, {0}. That's rarer than silver.",
 			"I've heard of other Jarls, {0}. I wouldn't trade {jarl} for any of them.",
 			"We sleep well behind these walls, {0}. We have {jarl} to thank for that."
+		};
+
+		/// <summary>
+		/// The talks two vikings have about their Jarl being away
+		/// </summary>
+		internal static readonly string[][] AwayTalks =
+		{
+			new[] { "I'm acting Jarl while {jarl} is gone, {name}.", "No you're not." },
+			new[] { "We'll hold down the fort until {jarl} gets back, {name}.", "How hard can it be?", "Don't tempt the gods." },
+			new[] { "The Jarl's house is quiet with {jarl} away.", "Don't even think about trying the throne, {name}.", "I only sat in it once." },
+			new[] { "Who settles our quarrels while {jarl} is away, {name}?", "No one. We'll have to get along.", "That'll never work." },
+			new[] { "Any word from {jarl}, {name}?", "Not yet. The road's long.", "I'll sleep better once our Jarl is home." },
+			new[] { "{jarl} left the city in our hands, {name}.", "In whose hands?", "That's what worries me too." }
+		};
+
+		/// <summary>
+		/// What a viking says to a player while its Jarl is away
+		/// </summary>
+		internal static readonly string[] AwayChat =
+		{
+			"We'll hold down the fort until {jarl} gets back, {0}.",
+			"If you're looking for {jarl}, {0}, you'll have to wait. Our Jarl is away.",
+			"{jarl} is away, {0}, so I'm acting Jarl. Don't ask the others about it.",
+			"The city isn't the same with {jarl} away, {0}.",
+			"{jarl} will be back before long, {0}. Until then, we pretend to know what we're doing.",
+			"Help us keep the walls standing, {0}. {jarl} would like to come home to all of them."
 		};
 
 		/// <summary>

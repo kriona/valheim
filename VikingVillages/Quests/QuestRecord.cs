@@ -148,6 +148,11 @@ namespace VikingVillages
 		public int Wanted;
 
 		/// <summary>
+		/// The GUID of the city's Jarl when the Jarl set out on the quest, or "" (see JarlName)
+		/// </summary>
+		public string Jarl = "";
+
+		/// <summary>
 		/// The tools each viking takes from a chest, by the same index as Members - a tool's prefab name, or "" for none
 		/// </summary>
 		public List<string> Tools = new List<string>();
@@ -218,7 +223,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 8;
+		private const int FormatVersion = 9;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -240,6 +245,16 @@ namespace VikingVillages
 		{
 			int index = Members.IndexOf(member);
 			return((index >= 0 && index < Plans.Count) ? Plans[index] : new MemberPlan());
+		}
+
+		/// <summary>
+		/// Gets the name of the city's Jarl while the Jarl is away on the quest, for those at home to talk about
+		/// </summary>
+		/// <returns>The Jarl's whole name, or "" when the Jarl isn't on it, it isn't away or the Jarl has no name</returns>
+		public string JarlName()
+		{
+			int index = ((Phase == QuestPhase.Away && Jarl.Length > 0) ? Members.IndexOf(Jarl) : -1);
+			return((index >= 0 && index < Names.Count) ? Names[index] : "");
 		}
 
 		/// <summary>
@@ -352,6 +367,7 @@ namespace VikingVillages
 			}
 			pkg.Write(PaceThere);
 			pkg.Write(PaceBack);
+			pkg.Write(Jarl);
 			return(pkg.GetArray());
 		}
 
@@ -416,6 +432,7 @@ namespace VikingVillages
 				}
 				record.PaceThere = pkg.ReadSingle();
 				record.PaceBack = pkg.ReadSingle();
+				record.Jarl = pkg.ReadString();
 				return(record);
 			}
 			catch (System.Exception)

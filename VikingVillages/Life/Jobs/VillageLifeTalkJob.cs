@@ -173,13 +173,14 @@ namespace VikingVillages
 			/// Starts a talk, with the viking that started it speaking first, about what's going on around it - or with or
 			/// about a traveler (see TravelerTalk), or now and then about one of the village's dead whose name one of them
 			/// goes by without having known them, before anything else (see VillageFallen.Namesake), one of the village's
-			/// dead they both knew (see VillageFallen.Remember), a newcomer, or a quest the one who started
-			/// it just came back from, that's out or that's waiting for the morning (see QuestTalk), the fight the one who
-			/// started it had in the night (see NightFightSpeech), the village going by the name of either of them (see
-			/// VillageNamesakeSpeech), how well their city's Jarl does (see JarlSpeech), or one of the puns of the village's
-			/// joker, when it's the one who started it (see VillageJoker). A city's married or engaged couple have a couple's chat instead (see CoupleSpeech). In the rain,
-			/// when the partner isn't under a roof and isn't staying in its seat, they talk inside the leader's house, clear
-			/// of its doors (see FloorSpot), with TalkWalkTime more to get there
+			/// dead they both knew (see VillageFallen.Remember), a newcomer, their city's Jarl being away (see JarlAwayTalk),
+			/// or a quest the one who started it just came back from, that's out or that's waiting for the morning (see
+			/// QuestTalk), the fight the one who started it had in the night (see NightFightSpeech), the village going by the
+			/// name of either of them (see VillageNamesakeSpeech), how well their city's Jarl does (see JarlPraiseTalk), or one
+			/// of the puns of the village's joker, when it's the one who started it (see VillageJoker). A city's married or
+			/// engaged couple have a couple's chat instead (see CoupleSpeech). In the rain, when the partner isn't
+			/// under a roof and isn't staying in its seat, they talk inside the leader's house, clear of its doors (see
+			/// FloorSpot), with TalkWalkTime more to get there
 			/// </summary>
 			/// <param name="leader">The viking that started it</param>
 			/// <param name="partner">The viking it talks to</param>
@@ -249,7 +250,7 @@ namespace VikingVillages
 					NewcomerName = "";
 					NewcomerFrom = "";
 					string[] newcomerTalk = ((firstTalk == null) ? NewcomerTalk(leader, partner, VillageName.Length > 0, out NewcomerName, out NewcomerFrom) : null);
-					string[] questTalk = ((firstTalk == null && newcomerTalk == null) ? QuestTalk(leader, partner) : null);
+					string[] questTalk = ((firstTalk == null && newcomerTalk == null) ? (JarlAwayTalk(leader, partner) ?? QuestTalk(leader, partner)) : null);
 					// The day after a fight in the night, the viking that fought talks about it now and then
 					string[] nightTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && !IsNight() && !IsDusk()) ? NightFightSpeech.Talk(leader.NightFight(), leader.NightWoken(), Random.value, Random.value) : null);
 					string[] namesakeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null) ? VillageNamesakeSpeech.Talk(VikingNames.Get(leader.humanoid), VikingNames.Get(partner.humanoid), VillageName) : null);

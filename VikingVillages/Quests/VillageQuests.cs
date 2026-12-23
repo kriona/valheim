@@ -2104,6 +2104,8 @@ namespace VikingVillages
 			{
 				record.Due += NetTime.Ticks(QuestRules.SailOffSeconds);
 			}
+			// The Jarl is out of the world while away, so the city knows from the quest who's gone (see QuestRecord.JarlName)
+			record.Jarl = record.Members.Find((string member) => IsJarl(FindMember(village, member))) ?? "";
 			Write(village, record);
 			VillageLife.CallToQuest(village, record);
 			TestLog.Count("Quests", record.Kind + " set out");
@@ -2762,6 +2764,16 @@ namespace VikingVillages
 		private static Character FindMember(Village village, string member)
 		{
 			return(village.Vikings().Find((Character viking) => viking != null && viking.m_nview != null && viking.m_nview.IsValid() && VikingIdentity.Get(viking.m_nview.GetZDO()) == member));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a city's Jarl
+		/// </summary>
+		/// <param name="viking">The viking, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool IsJarl(Character viking)
+		{
+			return(viking != null && CityFolk.IsJarl(viking.m_nview.GetZDO()));
 		}
 
 		/// <summary>

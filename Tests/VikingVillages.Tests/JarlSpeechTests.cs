@@ -23,7 +23,7 @@ namespace VikingVillages.Tests
 		/// <returns>The talks</returns>
 		private static List<string[]> AllTalks()
 		{
-			return(JarlSpeech.PraiseTalks.ToList());
+			return(JarlSpeech.PraiseTalks.Concat(JarlSpeech.AwayTalks).ToList());
 		}
 
 		/// <summary>
@@ -32,7 +32,7 @@ namespace VikingVillages.Tests
 		/// <returns>The lines</returns>
 		private static List<string> AllChat()
 		{
-			return(JarlSpeech.PraiseChat.ToList());
+			return(JarlSpeech.PraiseChat.Concat(JarlSpeech.AwayChat).ToList());
 		}
 
 		/// <summary>

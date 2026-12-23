@@ -356,7 +356,25 @@ namespace VikingVillages.Tests
 			record.Exit = new Vector3(1f, 2f, 3f);
 			record.Trapped = true;
 			record.ByPortal = true;
+			record.Jarl = "a";
 			return(record);
+		}
+
+		/// <summary>
+		/// Checks that a quest names the city's Jarl only while it's away with the Jarl on it
+		/// </summary>
+		[Fact]
+		public void NamesTheJarlOnlyWhileAway()
+		{
+			QuestRecord record = FullRecord();
+			Assert.Equal("Ragna", record.JarlName());
+			record.Phase = QuestPhase.Leaving;
+			Assert.Equal("", record.JarlName());
+			record.Phase = QuestPhase.Away;
+			record.Jarl = "";
+			Assert.Equal("", record.JarlName());
+			record.Jarl = "z";
+			Assert.Equal("", record.JarlName());
 		}
 
 		[Fact]
@@ -376,6 +394,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Exit, read.Exit);
 			Assert.True(read.Trapped);
 			Assert.True(read.ByPortal);
+			Assert.Equal(record.Jarl, read.Jarl);
 		}
 
 		/// <summary>
