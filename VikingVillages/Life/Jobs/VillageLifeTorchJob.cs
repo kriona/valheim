@@ -35,13 +35,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking goes without torches - with its own dverger circlet to light its way, or as one of a
+		/// city's, whose PC vikings and Jarl have a circlet and whose other NPC vikings carry no light (see CityGear)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool NoTorches()
+		{
+			return((viking != null && viking.HasCirclet()) || CityFolk.IsTownsfolk(nview.GetZDO()));
+		}
+
+		/// <summary>
 		/// Checks whether the viking needs a new torch - it has none of its own, or its only one has burnt down to
-		/// TorchReplaceShare of its strength - which it never does with a dverger circlet of its own to light its way
+		/// TorchReplaceShare of its strength - which it never does when it goes without torches (see NoTorches)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool NeedsTorch()
 		{
-			if (viking != null && viking.HasCirclet())
+			if (NoTorches())
 			{
 				return(false);
 			}
@@ -57,12 +67,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking's torches won't see it through the dark - for the night watch, when they don't hold
 		/// enough burn between them to last the rest of its shift (see WatchLeft), and for any other viking, when it has
-		/// none of its own at all. A viking with a dverger circlet of its own needs no torches
+		/// none of its own at all. A viking that goes without torches (see NoTorches) needs none
 		/// </summary>
 		/// <returns>True when they won't</returns>
 		private bool TorchShort()
 		{
-			if (viking != null && viking.HasCirclet())
+			if (NoTorches())
 			{
 				return(false);
 			}

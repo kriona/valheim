@@ -447,7 +447,7 @@ A city has no gathering at dusk, and its Vikings' shifts differ, so a city's PC 
 
 Everyone holds a torch from 0.72 of the day until dawn, unless they're within 8 meters of a gathering fire or resting - and the watch from dusk. A Viking wearing a Dverger circlet of their own needs none.
 
-At dusk or night, a Viking with no torch crafts one - and the watch, when their torches won't burn through the rest of their shift, checked every 5 seconds. They only use what they carry or the chests hold, never gathering anything in the dark, and with nothing to make one from try again a minute later.
+At dusk or night, a Viking with no torch crafts one - and the watch, when their torches won't burn through the rest of their shift, checked every 5 seconds. They only use what they carry or the chests hold, never gathering anything in the dark, and with nothing to make one from try again a minute later. A city's Vikings never craft one (see [Gear](CITIES.md#gear)).
 
 By day, a Viking with no torch, or only one worn down to half, crafts one - see [Craft a torch](#craft-a-torch).
 

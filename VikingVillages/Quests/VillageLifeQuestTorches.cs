@@ -18,13 +18,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking's own torches won't burn as long as it holds one out on a quest - which they never
-		/// need to when it has a dverger circlet of its own to light its way
+		/// need to when it goes without torches (see NoTorches)
 		/// </summary>
 		/// <param name="seconds">How long it holds one out, in seconds (see QuestGame.TorchSeconds)</param>
 		/// <returns>True when they won't</returns>
 		private bool QuestTorchShort(float seconds)
 		{
-			if (seconds <= 0f || (viking != null && viking.HasCirclet()))
+			if (seconds <= 0f || NoTorches())
 			{
 				return(false);
 			}
