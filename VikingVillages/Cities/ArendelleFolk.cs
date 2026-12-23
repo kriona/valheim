@@ -79,6 +79,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the profession and kind of each of Names in a city by the seed on its anchor, the same each time (see
+		/// PickRoles)
+		/// </summary>
+		/// <param name="anchor">The city's anchor's ZDO</param>
+		/// <param name="jarlSpouse">The profession picked for the Jarl's spouse</param>
+		/// <returns>The professions and kinds, or null when the city isn't an Arendelle</returns>
+		public static CityProfessions.Slot[] RolesIn(ZDO anchor, CityProfessions.Profession jarlSpouse)
+		{
+			int seed = anchor.GetInt(SeedKey);
+			if (seed == 0)
+			{
+				return(null);
+			}
+			System.Random random = new System.Random(seed);
+			return(PickRoles(jarlSpouse, (int count) => random.Next(count)));
+		}
+
+		/// <summary>
 		/// Works out the name one of the city's first vikings is given by its profession and kind - the first of Names with
 		/// that role who hasn't come, or else Olaf's
 		/// </summary>
@@ -181,9 +199,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			System.Random random = new System.Random(village.Zdo.GetInt(SeedKey));
+			CityProfessions.Profession[] spouses = CityMarriage.FirstSpouses(village.Zdo);
+			CityProfessions.Profession jarlSpouse = ((spouses != null) ? spouses[(int)CityProfessions.Profession.Jarl] : CityProfessions.Profession.None);
 			int came = village.Zdo.GetInt(CameKey);
-			string name = NameFor(PickRoles((CityProfessions.Profession)village.Zdo.GetInt(CityMarriage.JarlSpouseKey), (int count) => random.Next(count)), came, CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, out int bit);
+			string name = NameFor(RolesIn(village.Zdo, jarlSpouse), came, CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, out int bit);
 			if (name == null)
 			{
 				return;

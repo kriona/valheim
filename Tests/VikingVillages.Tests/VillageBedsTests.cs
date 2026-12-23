@@ -90,14 +90,55 @@ namespace VikingVillages.Tests
 		[InlineData(4, 22f, 7)]
 		public void AdventurersTakeBarracksBedsLast(int married, float hour, int expected)
 		{
-			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = BarracksVikings(married);
-			float hours = CitySchedule.UntilPartEnd(CityProfessions.Profession.Adventurer, CityProfessions.Shift.Morning, hour);
-			int adventurers = 0;
-			while (adventurers < 7 && CityHomes.SparesBarracksBed(36, adventurers, others, hour, hours))
+			CityProfessions.Profession[] spouses = new CityProfessions.Profession[married];
+			System.Array.Fill(spouses, CityProfessions.Profession.Hunter);
+			Assert.Equal(expected, AdventurersInBarracks(spouses, 7, hour));
+		}
+
+		/// <summary>
+		/// Checks that whoever a new city's Jarl and shopkeepers marry, the taverns' 12 shared beds hold the NPC vikings not
+		/// married, the Adventurers the barracks has no bed for and 3 guests, with at least 2 beds left for players
+		/// </summary>
+		[Fact]
+		public void BedsFitWhoeverMarries()
+		{
+			for (int seed = 1; seed <= 500; seed++)
 			{
-				adventurers++;
+				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+				CityProfessions.Profession[] spouses = CityMarriage.PickSpouses(CityMarriage.PickJarlSpouse(pick), null, pick);
+				int adventurers = 0;
+				int npcs = 0;
+				foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+				{
+					if (!CityMarriage.IsCandidate(slot.Profession, slot.NPC))
+					{
+						continue;
+					}
+					int unmarried = slot.Count - System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length;
+					npcs += (slot.NPC ? unmarried : 0);
+					adventurers += ((slot.Profession == CityProfessions.Profession.Adventurer) ? unmarried : 0);
+				}
+				Assert.InRange(npcs + adventurers - AdventurersInBarracks(spouses, adventurers, 22f) + 3, 0, 10);
 			}
-			Assert.Equal(expected, adventurers);
+		}
+
+		/// <summary>
+		/// Counts the Adventurers a full city's barracks, with its 36 beds, has room for through the night
+		/// </summary>
+		/// <param name="spouses">The professions of those who live in a spouse's house instead</param>
+		/// <param name="adventurers">How many Adventurers live in the barracks</param>
+		/// <param name="hour">The hour the Adventurers go to bed</param>
+		/// <returns>How many of them get a bed there</returns>
+		private static int AdventurersInBarracks(CityProfessions.Profession[] spouses, int adventurers, float hour)
+		{
+			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = BarracksVikings(spouses);
+			float hours = CitySchedule.UntilPartEnd(CityProfessions.Profession.Adventurer, CityProfessions.Shift.Morning, hour);
+			int held = 0;
+			while (held < adventurers && CityHomes.SparesBarracksBed(36, held, others, hour, hours))
+			{
+				held++;
+			}
+			return(held);
 		}
 
 		/// <summary>
@@ -122,9 +163,9 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// Lists the vikings of a full city who live in the barracks, but its Adventurers
 		/// </summary>
-		/// <param name="married">How many of its Hunters live in a spouse's house instead</param>
+		/// <param name="spouses">The professions of those who live in a spouse's house instead, a Forager's an NPC viking's</param>
 		/// <returns>Each one's profession and shift</returns>
-		private static List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> BarracksVikings(int married)
+		private static List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> BarracksVikings(CityProfessions.Profession[] spouses)
 		{
 			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> vikings = new List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>>();
 			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
@@ -133,7 +174,8 @@ namespace VikingVillages.Tests
 				{
 					continue;
 				}
-				int count = slot.Count - ((slot.Profession == CityProfessions.Profession.Hunter) ? married : 0);
+				int married = (CityMarriage.IsCandidate(slot.Profession, slot.NPC) ? System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length : 0);
+				int count = slot.Count - married;
 				for (int i = 0; i < count; i++)
 				{
 					vikings.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(slot.Profession, (CityProfessions.Shift)(i % CityProfessions.Shifts)));

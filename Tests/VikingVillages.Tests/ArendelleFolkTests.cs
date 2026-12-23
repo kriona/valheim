@@ -83,6 +83,7 @@ namespace VikingVillages.Tests
 			System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
 			Profession jarlSpouse = CityMarriage.PickJarlSpouse(pick);
 			CityProfessions.Slot[] roles = ArendelleFolk.PickRoles(jarlSpouse, pick);
+			Profession[] spouses = CityMarriage.PickSpouses(jarlSpouse, roles, pick);
 			List<Viking> city = new List<Viking>();
 			int came = 0;
 			while (city.Count < CityBuilder.Population)
@@ -95,7 +96,7 @@ namespace VikingVillages.Tests
 				if (!ArendelleFolk.Awaits(came, viking.Name))
 				{
 					int index = ArendelleFolk.IndexOf(viking.Name);
-					spouse = ((index >= 0) ? city.FindIndex((Viking other) => ArendelleFolk.IndexOf(other.Name) == ArendelleFolk.SpouseOf(index)) : CityMarriage.PickSpouse(viking.Profession, viking.NPC, city.ConvertAll((Viking other) => (other.Profession, other.NPC, other.Spouse >= 0 || ArendelleFolk.Awaits(came, other.Name))), jarlSpouse, pick));
+					spouse = ((index >= 0) ? city.FindIndex((Viking other) => ArendelleFolk.IndexOf(other.Name) == ArendelleFolk.SpouseOf(index)) : CityMarriage.PickSpouse(viking.Profession, viking.NPC, city.ConvertAll((Viking other) => (other.Profession, other.NPC, other.Spouse >= 0 || ArendelleFolk.Awaits(came, other.Name))), spouses, pick));
 				}
 				if (spouse >= 0)
 				{
@@ -105,6 +106,7 @@ namespace VikingVillages.Tests
 				}
 				city.Add(viking);
 			}
+			Assert.All(city.FindAll((Viking viking) => CityMarriage.IsMarried(viking.Profession)), (Viking viking) => Assert.Equal(spouses[(int)viking.Profession], city[viking.Spouse].Profession));
 			return(city);
 		}
 
