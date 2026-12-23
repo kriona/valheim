@@ -45,7 +45,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city's PC vikings call the rest up - some are fighting, no more than TooFew and fewer than the
-		/// enemies they're after take, and some are asleep
+		/// enemies they're after take, and some are asleep. A lone enemy it takes one viking to fight, like a fuling, never
+		/// has them call, even with one viking fighting it, while a lone tough monster can (see VikingCore.FightersNeeded)
 		/// </summary>
 		/// <param name="fighting">How many of its PC vikings are awake and fighting</param>
 		/// <param name="needed">How many vikings the enemies they're after take together, each as many as go after it
@@ -54,7 +55,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool Calls(int fighting, int needed, int asleep)
 		{
-			return(fighting > 0 && fighting <= TooFew && fighting < needed && asleep > 0);
+			return(fighting > 0 && fighting <= TooFew && fighting < needed && needed > VillageLife.HelpWanted(1) && asleep > 0);
 		}
 	}
 }

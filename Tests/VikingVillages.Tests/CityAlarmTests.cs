@@ -15,7 +15,8 @@ namespace VikingVillages.Tests
 		/// <param name="asleep">How many are asleep</param>
 		/// <param name="calls">Whether they call</param>
 		[Theory]
-		[InlineData(1, 2, 10, true)]
+		[InlineData(1, 3, 10, true)]
+		[InlineData(1, 2, 10, false)]
 		[InlineData(5, 8, 1, true)]
 		[InlineData(6, 12, 10, false)]
 		[InlineData(0, 2, 10, false)]
@@ -28,13 +29,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// A lone fuling, which draws 2, doesn't call the city up while 3 fight it, but four of them do
+		/// A lone fuling, which draws 2, doesn't call the city up however few fight it, but two do with one fighting them,
+		/// and four with 3
 		/// </summary>
 		[Fact]
 		public void OneFulingCallsNoOne()
 		{
-			Assert.False(CityAlarm.Calls(3, VillageLife.HelpWanted(1), 1));
+			for (int fighting = 1; fighting <= CityAlarm.TooFew; fighting++)
+			{
+				Assert.False(CityAlarm.Calls(fighting, VillageLife.HelpWanted(1), 1));
+			}
+			Assert.True(CityAlarm.Calls(1, 2 * VillageLife.HelpWanted(1), 1));
 			Assert.True(CityAlarm.Calls(3, 4 * VillageLife.HelpWanted(1), 1));
+		}
+
+		/// <summary>
+		/// A lone tough monster it takes 2 to fight calls the city up with one or two fighting it, but not with 3
+		/// </summary>
+		[Fact]
+		public void OneToughMonsterCalls()
+		{
+			Assert.True(CityAlarm.Calls(1, VillageLife.HelpWanted(2), 1));
+			Assert.True(CityAlarm.Calls(2, VillageLife.HelpWanted(2), 1));
+			Assert.False(CityAlarm.Calls(3, VillageLife.HelpWanted(2), 1));
 		}
 	}
 }
