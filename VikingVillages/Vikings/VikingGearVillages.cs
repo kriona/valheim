@@ -23,5 +23,14 @@ namespace Kriona.Vikings
 				leftOut = true;
 			}
 		}
+
+		/// <summary>
+		/// Lets a Viking Villages viking start with a weapon that deals spirit damage, since it's a living one
+		/// </summary>
+		/// <param name="bears">Set to true</param>
+		static partial void BearsSpirit(ref bool bears)
+		{
+			bears = true;
+		}
 	}
 }

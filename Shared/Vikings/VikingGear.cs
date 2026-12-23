@@ -97,7 +97,8 @@ namespace Kriona.Vikings
 	/// </summary>
 	/// <remarks>
 	/// The biomes are in the order they're reached, so a viking draws its gear from its own biome and the one before.
-	/// Weapons and ammo that deal spirit damage are never picked, since the undead can't bear them
+	/// Weapons that deal spirit damage are picked only for a mod's living vikings, since the undead can't bear them (see
+	/// BearsSpirit), and ammo that does never is
 	/// </remarks>
 	internal static partial class VikingGear
 	{
@@ -815,8 +816,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks that a weapon exists, deals no spirit damage and isn't one a mod leaves out of its vikings' gear (see
-		/// LeavesOut)
+		/// Checks that a weapon exists, isn't one a mod leaves out of its vikings' gear (see LeavesOut) and deals no
+		/// spirit damage unless the mod's vikings can bear it (see BearsSpirit)
 		/// </summary>
 		/// <param name="name">The weapon's prefab name</param>
 		/// <returns>True when a viking can carry it</returns>
@@ -828,8 +829,10 @@ namespace Kriona.Vikings
 			{
 				return(false);
 			}
+			bool bears = false;
+			BearsSpirit(ref bears);
 			ItemDrop.ItemData item = MakeItem(name, 1, 1);
-			return(item != null && item.GetDamage().m_spirit <= 0f);
+			return(item != null && (bears || item.GetDamage().m_spirit <= 0f));
 		}
 
 		/// <summary>
@@ -839,6 +842,13 @@ namespace Kriona.Vikings
 		/// <param name="name">The weapon's prefab name</param>
 		/// <param name="leftOut">Set to true to leave it out</param>
 		static partial void LeavesOut(string name, ref bool leftOut);
+
+		/// <summary>
+		/// Lets a mod whose vikings are living ones start them with weapons that deal spirit damage, like the Mistlands'
+		/// and the Deep North's bows, which the undead can't bear
+		/// </summary>
+		/// <param name="bears">Set to true when the mod's vikings can bear them</param>
+		static partial void BearsSpirit(ref bool bears);
 
 		/// <summary>
 		/// Checks whether a weapon is a bow, one that shoots arrows

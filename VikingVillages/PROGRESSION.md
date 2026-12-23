@@ -274,7 +274,7 @@ PC Vikings use the powers they know on quests and out of every player's reach on
 
 ### Gear
 
-Every piece comes from the Viking's own biome, or the nearest biome below with one when theirs has none - like a Plains Viking's bow, the Mountains' Draugr Fang. Each set is armor for the chest and legs, with the set's helmet and cape. Nothing they carry deals spirit damage. Their gear is always fully repaired.
+Every piece comes from the Viking's own biome, or the nearest biome below with one when theirs has none - like a Plains Viking's bow, the Mountains' Draugr Fang. Each set is armor for the chest and legs, with the set's helmet and cape. Their gear is always fully repaired.
 
 | Biome | Weapons | Arrows and bolts | Shields | Armor sets (cape) |
 | --- | --- | --- | --- | --- |

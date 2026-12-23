@@ -328,9 +328,9 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Drops the weapons and ammo that deal spirit damage from what a corpse holds for its viking, on the ground where
-		/// it rises, since the undead can't bear them - a PC viking's silver-lined weapons and shields and silver
-		/// arrows. A
-		/// player's tombstone already kept theirs back (see StaysInGrave)
+		/// it rises, since the undead can't bear them - a PC viking's silver-lined weapons and shields, silver arrows and
+		/// a bow that deals it, like the Mistlands' and the Deep North's. A player's tombstone already kept theirs back
+		/// (see StaysInGrave)
 		/// </summary>
 		/// <param name="corpse">The corpse's ZDO, owned by this client</param>
 		/// <param name="position">Where the viking rises</param>
