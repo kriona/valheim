@@ -171,7 +171,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Crops.Crop crop = Crops.Find(spot.Crop);
-			return(crop != null && !crop.Vine && !LeavesSpot(spot, TendsFlaxOnly()) && !FestivalLeaves(spot.Position));
+			return(crop != null && !crop.Vine && !LeavesSpot(spot, CityFieldWork.Works(TendsFlaxOnly(), false)) && !FestivalLeaves(spot.Position));
 		}
 
 		/// <summary>
@@ -633,12 +633,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The flax a city's Weaver harvests and plants in the fields, and only that - it's the crop and what its spots
-		/// are planted with both
-		/// </summary>
-		private const string FlaxPrefab = "Flax";
-
-		/// <summary>
 		/// Checks whether the viking only tends the flax in the fields - harvesting it, then planting its spots - a
 		/// city's Weaver
 		/// </summary>
@@ -649,26 +643,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking leaves a spot of the fields to others to plant - any but a flax spot for a city's
-		/// Weaver (see TendsFlaxOnly)
+		/// Works out which crops of the fields the viking works now - only the flax for a city's Weaver (see
+		/// TendsFlaxOnly), and all but the flax for one working late (see CityFieldWork.Works)
+		/// </summary>
+		/// <param name="asLate">True to look as one working late would</param>
+		/// <returns>The crops</returns>
+		private CityFieldWork.Part FieldWork(bool asLate = false)
+		{
+			return(CityFieldWork.Works(TendsFlaxOnly(), asLate || workingLate));
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a spot of the fields alone, its crop not among those it works
 		/// </summary>
 		/// <param name="spot">The spot</param>
-		/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+		/// <param name="part">The crops it works (see FieldWork)</param>
 		/// <returns>True when it does</returns>
-		private static bool LeavesSpot(FarmPlots.Spot spot, bool flaxOnly)
+		private static bool LeavesSpot(FarmPlots.Spot spot, CityFieldWork.Part part)
 		{
-			return(flaxOnly && spot.Crop != FlaxPrefab);
+			return(!CityFieldWork.Takes(part, spot.Crop));
 		}
 
 		/// <summary>
 		/// Checks whether the viking has work in the village's fields - something grown to harvest, or a spot with nothing
 		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with - only
-		/// the flax for a city's Weaver (see TendsFlaxOnly), and in a city, a spot to plant in any quarter (see
-		/// PlantsAnyQuarter)
+		/// among the crops it works (see FieldWork), and in a city, a spot to plant in any quarter (see PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
-		/// <param name="todayOnly">True to look only at a city's quarter for today, as for working late, the harvest a
-		/// Farm Guard leaves to the Farmers until it works late included (see LeavesHarvestToFarmers)</param>
+		/// <param name="todayOnly">True to look as for working late - only at a city's quarter for today, leaving out the
+		/// flax, the harvest a Farm Guard leaves to the Farmers until it works late included (see
+		/// LeavesHarvestToFarmers)</param>
 		/// <returns>True when it has</returns>
 		private bool FarmWorkHere(out string missing, bool todayOnly = false)
 		{
@@ -687,32 +691,32 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool flaxOnly = TendsFlaxOnly();
+			CityFieldWork.Part part = FieldWork(todayOnly);
 			Dictionary<string, bool> available = new Dictionary<string, bool>();
-			return(PlantableSpot(look, look.Empty, flaxOnly, available, ref missing) || (anyQuarter && PlantableSpot(look, look.Other, flaxOnly, available, ref missing)));
+			return(PlantableSpot(look, look.Empty, part, available, ref missing) || (anyQuarter && PlantableSpot(look, look.Other, part, available, ref missing)));
 		}
 
 		/// <summary>
 		/// Checks whether one of some spots of the fields with nothing growing is one the viking can plant - not one it
-		/// leaves to others or the Harvest Festival leaves, nor one too far from the Farmers it guards (see
+		/// or the Harvest Festival leaves, nor one too far from the Farmers it guards (see
 		/// NearGuarded), and one it has or the chests hold what it's planted with
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="spots">The spots</param>
-		/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+		/// <param name="part">The crops it works (see FieldWork)</param>
 		/// <param name="available">Whether it has or the chests hold each thing a spot is planted with, by prefab name,
 		/// added to (see CanPlantWith)</param>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, when it's
 		/// still null</param>
 		/// <returns>True when one is</returns>
-		private bool PlantableSpot(FieldLook look, List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, bool> available, ref string missing)
+		private bool PlantableSpot(FieldLook look, List<FarmPlots.Spot> spots, CityFieldWork.Part part, Dictionary<string, bool> available, ref string missing)
 		{
 			System.Func<string, bool> canGet = (string item) => CarriedCraft(item) > 0 || ChestWithCraft(item) != null;
 			List<Vector3> guarded = GuardedPoints();
 			foreach (FarmPlots.Spot spot in spots)
 			{
 				string cost = PlantCost(spot, out int _);
-				if (cost == null || LeavesSpot(spot, flaxOnly) || FestivalLeaves(spot.Position) || !NearGuarded(spot.Position, guarded))
+				if (cost == null || LeavesSpot(spot, part) || FestivalLeaves(spot.Position) || !NearGuarded(spot.Position, guarded))
 				{
 					continue;
 				}
@@ -976,19 +980,21 @@ namespace VikingVillages
 		/// city, the Farmers harvest, the Weaver its flax, a Farm Guard while it works late, near the Farmers it guards
 		/// (see NearGuarded), and one who took up Farmer for the day only once the Farmers' work time is half over (see
 		/// LeavesHarvestToFarmers), and only today's quarter of the fields (see CityFields) - on the Harvest Festival's
-		/// morning only its onions and barley (see FestivalLeaves)
+		/// morning only its onions and barley (see FestivalLeaves), and working late all but the flax (see FieldWork)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
 		/// <param name="farm">The only city farm it harvests on (see HomeFarm), or -1 for any</param>
-		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
+		/// <param name="asLate">True to look as one working late would, for one starting to</param>
+		/// <param name="part">The only crops it looks for, of those it works, or null for all it works</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false)
+		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false, CityFieldWork.Part? part = null)
 		{
 			HarvestRules rules = RulesForHarvest(look, asLate);
 			if (rules == null)
 			{
 				return(null);
 			}
+			rules.Part = (part ?? rules.Part);
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
 			List<Vector3> guarded = GuardedPoints();
@@ -1011,15 +1017,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What decides whether the viking harvests something in the village's fields now (see Harvests) - what was seen
-		/// of them, whether it's a city, whether it's low on food, whether the viking only tends the flax, and the chests
-		/// it may use
+		/// of them, whether it's a city, whether it's low on food, which crops the viking works (see FieldWork), and the
+		/// chests it may use
 		/// </summary>
 		private class HarvestRules
 		{
 			public FieldLook Look;
 			public bool City;
 			public bool FoodLow;
-			public bool FlaxOnly;
+			public CityFieldWork.Part Part;
 			public List<Container> Chests;
 		}
 
@@ -1027,7 +1033,7 @@ namespace VikingVillages
 		/// Works out what decides whether the viking harvests something in the village's fields now (see Harvests)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
-		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
+		/// <param name="asLate">True to look as one working late would, for one starting to</param>
 		/// <returns>The rules, or null when it harvests nothing - the fields have nothing to work, or it leaves the harvest
 		/// to its city's Farmers (see LeavesHarvestToFarmers)</returns>
 		private HarvestRules RulesForHarvest(FieldLook look, bool asLate = false)
@@ -1037,7 +1043,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), FlaxOnly = TendsFlaxOnly(), Chests = UsableChests() });
+			return(new HarvestRules { Look = look, City = city, FoodLow = (city && FoodLow(village)), Part = FieldWork(asLate), Chests = UsableChests() });
 		}
 
 		/// <summary>
@@ -1046,7 +1052,7 @@ namespace VikingVillages
 		/// for the day until the Farmers' work time is half over (see CitySchedule.WorkHalfOver), so the Farmers get the
 		/// harvest first - but not one helping with the Harvest Festival's morning (see FestivalCropsOnly)
 		/// </summary>
-		/// <param name="asLate">True to look as one working late would, for a Farm Guard starting to</param>
+		/// <param name="asLate">True to look as one working late would, for one starting to</param>
 		/// <returns>True when it does</returns>
 		private bool LeavesHarvestToFarmers(bool asLate = false)
 		{
@@ -1064,8 +1070,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking harvests a pickable - a crop ready to pick in the village's fields, or berries on a
-		/// vine, that no other viking is after and the viking has room to carry, with a chest that has room for it, only
-		/// the flax for a city's Weaver, and in a city only today's quarter of the fields (see CityFields) - on the
+		/// vine, that no other viking is after and the viking has room to carry, with a chest that has room for it, among
+		/// the crops it works, and in a city only today's quarter of the fields (see CityFields) - on the
 		/// Harvest Festival's morning only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="rules">What decides it (see RulesForHarvest)</param>
@@ -1076,11 +1082,11 @@ namespace VikingVillages
 		{
 			gives = null;
 			ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-			if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !pickable.CanBePicked() || !InFields(rules.Look, view.transform.position, rules.City))
+			if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !CityFieldWork.Takes(rules.Part, pickable.m_itemPrefab.name))
 			{
 				return(false);
 			}
-			if (rules.FlaxOnly && pickable.m_itemPrefab.name != FlaxPrefab)
+			if (!pickable.CanBePicked() || !InFields(rules.Look, view.transform.position, rules.City))
 			{
 				return(false);
 			}
@@ -1141,6 +1147,12 @@ namespace VikingVillages
 			/// no farm
 			/// </summary>
 			private readonly int homeFarm;
+
+			/// <summary>
+			/// The farm whose flax it turned to once the other crops were done, and finishes before looking at them again
+			/// (see CityFieldWork.FinishesFlax), or -1 for none
+			/// </summary>
+			private int flaxFarm = -1;
 
 			/// <summary>
 			/// Getting ready to set out (see GetReady) - whether it's ready, whether it has looked at what it needs, whether
@@ -1407,12 +1419,12 @@ namespace VikingVillages
 				FieldLook look = LookAtFields(life.village);
 				Dictionary<string, int> needed = new Dictionary<string, int>();
 				Dictionary<string, int> gives = new Dictionary<string, int>();
-				bool flaxOnly = life.TendsFlaxOnly();
-				int farm = WorkFarm(look, flaxOnly);
-				PlanSpots(look.Empty, flaxOnly, needed, farm);
+				CityFieldWork.Part part = life.FieldWork();
+				int farm = WorkFarm(look, part);
+				PlanSpots(look.Empty, part, needed, farm);
 				if (life.PlantsAnyQuarter())
 				{
-					PlanSpots(look.Other, flaxOnly, needed, farm);
+					PlanSpots(look.Other, part, needed, farm);
 				}
 				HarvestRules rules = life.RulesForHarvest(look);
 				if (rules != null)
@@ -1447,14 +1459,22 @@ namespace VikingVillages
 				{
 					TestLog.Count("Farm jobs leaving the chests' cultivators to the Farmers, Farm Guards and Weaver, by profession", CityProfessions.Name(CityProfessions.Of(life.nview.GetZDO())));
 				}
-				foreach (KeyValuePair<string, int> entry in needed)
+				// What waits for last is taken last too, so the pack has room for the rest first
+				foreach (CityFieldWork.Part turn in CityFieldWork.Turns(life.village.IsCity(), part))
 				{
-					gives.TryGetValue(entry.Key, out int given);
-					int carried = life.CarriedCraft(entry.Key);
-					int take = SeedsToTake(entry.Value, given, carried);
-					if (take > 0)
+					foreach (KeyValuePair<string, int> entry in needed)
 					{
-						startSeeds.Add(new KeyValuePair<string, int>(entry.Key, carried + take));
+						if (!CityFieldWork.Takes(turn, entry.Key))
+						{
+							continue;
+						}
+						gives.TryGetValue(entry.Key, out int given);
+						int carried = life.CarriedCraft(entry.Key);
+						int take = SeedsToTake(entry.Value, given, carried);
+						if (take > 0)
+						{
+							startSeeds.Add(new KeyValuePair<string, int>(entry.Key, carried + take));
+						}
 					}
 				}
 				TestLog.Count("Farm jobs setting out, by what they take", (wantsScythe ? "scythe, " : "") + (wantsCultivator ? "cultivator, " : "") + ((wantsCultivator && startSeeds.Count > 0) ? "seeds" : "no seeds"));
@@ -1465,15 +1485,15 @@ namespace VikingVillages
 			/// to plant for it, or else any
 			/// </summary>
 			/// <param name="look">What was seen of the village's fields</param>
-			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <param name="part">The crops it works (see FieldWork)</param>
 			/// <returns>The farm's index, or -1 for any</returns>
-			private int WorkFarm(FieldLook look, bool flaxOnly)
+			private int WorkFarm(FieldLook look, CityFieldWork.Part part)
 			{
 				if (homeFarm < 0)
 				{
 					return(-1);
 				}
-				if (HasSpotOn(look.Empty, flaxOnly) || (life.PlantsAnyQuarter() && HasSpotOn(look.Other, flaxOnly)) || life.FindHarvest(look, homeFarm) != null)
+				if (HasSpotOn(look.Empty, part) || (life.PlantsAnyQuarter() && HasSpotOn(look.Other, part)) || life.FindHarvest(look, homeFarm) != null)
 				{
 					return(homeFarm);
 				}
@@ -1484,11 +1504,11 @@ namespace VikingVillages
 			/// Checks whether any of some spots with nothing growing is on its own farm and one it plants
 			/// </summary>
 			/// <param name="spots">The spots</param>
-			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <param name="part">The crops it works (see FieldWork)</param>
 			/// <returns>True when one is</returns>
-			private bool HasSpotOn(List<FarmPlots.Spot> spots, bool flaxOnly)
+			private bool HasSpotOn(List<FarmPlots.Spot> spots, CityFieldWork.Part part)
 			{
-				return(spots.Exists((FarmPlots.Spot spot) => PlantCost(spot, out int _) != null && !LeavesSpot(spot, flaxOnly) && !life.FestivalLeaves(spot.Position) && life.OnFarm(spot.Position, homeFarm)));
+				return(spots.Exists((FarmPlots.Spot spot) => PlantCost(spot, out int _) != null && !LeavesSpot(spot, part) && !life.FestivalLeaves(spot.Position) && life.OnFarm(spot.Position, homeFarm)));
 			}
 
 			/// <summary>
@@ -1501,20 +1521,20 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Adds what some spots with nothing growing take to what it means to carry, leaving out those it leaves to
-			/// others or the Harvest Festival leaves, and those off the farm it works, and notes that it takes the
+			/// Adds what some spots with nothing growing take to what it means to carry, leaving out those it or the
+			/// Harvest Festival leaves, and those off the farm it works, and notes that it takes the
 			/// cultivator when there are any
 			/// </summary>
 			/// <param name="spots">The spots</param>
-			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <param name="part">The crops it works (see FieldWork)</param>
 			/// <param name="needed">How many of each thing it plants with the spots take, by prefab name, added to</param>
 			/// <param name="farm">The farm it works (see WorkFarm), or -1 for every spot</param>
-			private void PlanSpots(List<FarmPlots.Spot> spots, bool flaxOnly, Dictionary<string, int> needed, int farm)
+			private void PlanSpots(List<FarmPlots.Spot> spots, CityFieldWork.Part part, Dictionary<string, int> needed, int farm)
 			{
 				foreach (FarmPlots.Spot spot in spots)
 				{
 					string cost = PlantCost(spot, out int amount);
-					if (cost == null || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm))
+					if (cost == null || LeavesSpot(spot, part) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm))
 					{
 						continue;
 					}
@@ -1687,7 +1707,8 @@ namespace VikingVillages
 			/// Picks what to do next - the nearest spot it harvested to plant again (see PickReplant), then on its own farm
 			/// (see HomeFarm), and only once that has nothing left for it on the city's other farms, the nearest thing grown
 			/// to harvest, or else the nearest spot with nothing growing that it has or can get what to plant it with
-			/// (see PickOn) - claiming it
+			/// (see PickOn) - claiming it. Once it has turned to a farm's flax, it finishes that first (see
+			/// CityFieldWork.FinishesFlax)
 			/// </summary>
 			/// <returns>False when there's nothing left to do</returns>
 			private bool PickNext()
@@ -1697,7 +1718,13 @@ namespace VikingVillages
 					return(true);
 				}
 				FieldLook look = LookAtFields(life.village);
-				if (PickOn(look, homeFarm, out bool plants))
+				bool plants = false;
+				if (CityFieldWork.FinishesFlax(life.FieldWork(), flaxFarm) && PickCrops(look, flaxFarm, CityFieldWork.Part.Flax, ref plants))
+				{
+					return(true);
+				}
+				flaxFarm = -1;
+				if (PickOn(look, homeFarm, out plants))
 				{
 					return(true);
 				}
@@ -1714,9 +1741,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks the nearest thing grown to harvest on a farm, or else the nearest spot there with nothing growing that it
-			/// has or can get what to plant it with, while it has or the village has a cultivator it can plant with (see
-			/// FieldToolReady) - claiming it. In a city, today's quarter comes first, then the rest (see PlantsAnyQuarter)
+			/// Picks what to do next on a farm among the crops it works, in their turns - in a city the flax once the other
+			/// crops there have nothing left for it to harvest or plant (see CityFieldWork.Turns) - claiming it and noting
+			/// the farm whose flax it turned to
 			/// </summary>
 			/// <param name="look">What was seen of the village's fields</param>
 			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
@@ -1725,7 +1752,34 @@ namespace VikingVillages
 			private bool PickOn(FieldLook look, int farm, out bool plants)
 			{
 				plants = false;
-				harvest = life.FindHarvest(look, farm);
+				foreach (CityFieldWork.Part turn in CityFieldWork.Turns(life.village.IsCity(), life.FieldWork()))
+				{
+					if (!PickCrops(look, farm, turn, ref plants))
+					{
+						continue;
+					}
+					if (turn == CityFieldWork.Part.Flax)
+					{
+						flaxFarm = life.FarmOf((harvest != null) ? harvest.transform.position : planting.Value.Position);
+					}
+					return(true);
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Picks the nearest thing grown to harvest on a farm, or else the nearest spot there with nothing growing that it
+			/// has or can get what to plant it with, while it has or the village has a cultivator it can plant with (see
+			/// FieldToolReady) - claiming it. In a city, today's quarter comes first, then the rest (see PlantsAnyQuarter)
+			/// </summary>
+			/// <param name="look">What was seen of the village's fields</param>
+			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
+			/// <param name="part">The crops it picks among</param>
+			/// <param name="plants">Set to true when it could plant, having a cultivator</param>
+			/// <returns>True when it picked something</returns>
+			private bool PickCrops(FieldLook look, int farm, CityFieldWork.Part part, ref bool plants)
+			{
+				harvest = life.FindHarvest(look, farm, false, part);
 				if (harvest != null)
 				{
 					harvestId = harvest.m_nview.GetZDO().m_uid;
@@ -1754,12 +1808,11 @@ namespace VikingVillages
 				}
 				plants = true;
 				// Today's quarter comes first, and a city plants the rest after it
-				bool flaxOnly = life.TendsFlaxOnly();
 				Dictionary<string, bool> available = new Dictionary<string, bool>();
-				PickSpot(look, look.Empty, flaxOnly, farm, available);
+				PickSpot(look, look.Empty, part, farm, available);
 				if (planting == null && life.PlantsAnyQuarter())
 				{
-					PickSpot(look, look.Other, flaxOnly, farm, available);
+					PickSpot(look, look.Other, part, farm, available);
 				}
 				plantingHarvested = -1f;
 				hitAt = -1f;
@@ -1772,17 +1825,17 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Picks the nearest of some spots with nothing growing that it has or can get what to plant it with, claiming it
-			/// - not one it leaves to others or the Harvest Festival leaves, nor one off the farm it keeps to or too far from
-			/// the Farmers it guards (see NearGuarded). A spot seen with something growing only needs tilling, which takes
-			/// nothing
+			/// - only of the crops it picks among, and not one the Harvest Festival leaves, nor one off the farm it keeps to
+			/// or too far from the Farmers it guards (see NearGuarded). A spot seen with something growing only needs
+			/// tilling, which takes nothing
 			/// </summary>
 			/// <param name="look">What was seen of the village's fields</param>
 			/// <param name="spots">The spots</param>
-			/// <param name="flaxOnly">Whether the viking only tends the flax</param>
+			/// <param name="part">The crops it picks among</param>
 			/// <param name="farm">The city farm it keeps to, or -1 for any</param>
 			/// <param name="available">Whether it has or can get each thing a spot is planted with, by prefab name, added
 			/// to (see CanPlantWith)</param>
-			private void PickSpot(FieldLook look, List<FarmPlots.Spot> spots, bool flaxOnly, int farm, Dictionary<string, bool> available)
+			private void PickSpot(FieldLook look, List<FarmPlots.Spot> spots, CityFieldWork.Part part, int farm, Dictionary<string, bool> available)
 			{
 				float nearest = float.MaxValue;
 				System.Func<string, bool> hasToPlant = HasToPlant;
@@ -1792,7 +1845,7 @@ namespace VikingVillages
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || LeavesSpot(spot, flaxOnly) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || !NearGuarded(spot.Position, guarded) || (!look.Untilled.Contains(key) && !CanPlantWith(cost, available, hasToPlant)))
+					if (cost == null || distance >= nearest || LeavesSpot(spot, part) || life.FestivalLeaves(spot.Position) || !life.OnFarm(spot.Position, farm) || !NearGuarded(spot.Position, guarded) || (!look.Untilled.Contains(key) && !CanPlantWith(cost, available, hasToPlant)))
 					{
 						continue;
 					}
@@ -1931,7 +1984,7 @@ namespace VikingVillages
 				Dictionary<string, int> lacking = new Dictionary<string, int>();
 				Dictionary<string, bool> available = new Dictionary<string, bool>();
 				System.Func<string, bool> hasToPlant = HasToPlant;
-				bool flaxOnly = life.TendsFlaxOnly();
+				CityFieldWork.Part part = life.FieldWork();
 				List<FarmPlots.Spot> empty = look.Empty;
 				if (life.PlantsAnyQuarter() && look.Other.Count > 0)
 				{
@@ -1941,7 +1994,7 @@ namespace VikingVillages
 				foreach (FarmPlots.Spot spot in empty)
 				{
 					string cost = PlantCost(spot, out int _);
-					if (cost == null || LeavesSpot(spot, flaxOnly))
+					if (cost == null || LeavesSpot(spot, part))
 					{
 						continue;
 					}

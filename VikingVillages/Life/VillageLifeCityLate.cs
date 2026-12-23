@@ -186,8 +186,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking still has the work it works late for - a cook its kitchen's work while the city
-		/// is low on food (see CityLateWork.KitchenWorkLeft), a Farmer today's quarter of the fields (see
-		/// PlantsAnyQuarter), and a Farm Guard the Farmers of its farm working late, or else that quarter (see
+		/// is low on food (see CityLateWork.KitchenWorkLeft), a Farmer today's quarter of the fields but for the flax (see
+		/// PlantsAnyQuarter and FieldWork), and a Farm Guard the Farmers of its farm working late, or else that quarter (see
 		/// CityLateWork.GuardStartsLate and GuardKeepsLate)
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>

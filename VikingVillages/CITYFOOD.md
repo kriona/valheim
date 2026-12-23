@@ -130,7 +130,7 @@ The steps of a `FarmJob`:
 1. The viking takes a scythe if it will harvest, and a cultivator if anything needs planting. It never crafts one in a city
 2. Each Farmer and Farm Guard has a home farm, the farms taken in turn by their place in their profession, so each farm has 2 Farmers and a Farm Guard (`HomeFarm`). A Farmer's is the farm outside the gate they wait at in the morning
 3. It takes seeds for every empty spot on its home farm, less what its own harvest will give (`PlanReady`). With nothing left to do at home, it takes them for both farms. The Farmers on one farm still each take for the whole farm, with nothing dividing the spots between them
-4. It replants each spot it harvests first, then harvests the nearest ripe crop on its home farm, then plants the nearest empty spot there. Only then does it go to the other farm (`PickNext`)
+4. It replants each spot it harvests first, then harvests the nearest ripe crop on its home farm, then plants the nearest empty spot there. The flax waits until the onions and barley there have nothing left for it (`CityFieldWork.Turns`). Only then does it go to the other farm (`PickNext`)
 5. A scythe swing harvests every ripe crop around it. A crop is only harvested while some single usable chest has room for all the viking carries of it plus the pick (`Harvests`, `AnyHasRoom`)
 6. Planting takes from carried seeds, then the carried harvest, then a chest on the farm it's planting, its Farmhouse's, and only then the nearest chest anywhere. A chest trip takes enough for every empty spot on that farm, up to what the viking can carry (`Fetch`, `FetchMore`). Tools come from the home farm's Farmhouse first too
 7. At the end, the Farmers and Farm Guards keep their tools through the workday. Leftover seeds and the harvest are carried until a later Loot job puts them away
@@ -156,7 +156,7 @@ A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaught
 
 ### Working Late
 
-Farmers work late when today's quarter still has work at 17:00, until it's done or 5:00 (`CityLateWork.WorksLate`, `LateActivity`).
+Farmers work late when today's quarter of the onions or barley still has work at 17:00, until it's done or 5:00 (`CityLateWork.WorksLate`, `LateActivity`). The flax doesn't count, and no one working late touches it (`CityFieldWork.Works`).
 
 A Farm Guard works late while a Farmer of its home farm does, or with none left, while the plots have work (`CityLateWork.GuardStartsLate`, `GuardKeepsLate`). Working late:
 - it harvests with the spare scythe and plants within 15m of those Farmers outside the walls (`GuardedPoints`)
@@ -439,7 +439,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 27. **Fixed: those who took up Farmer took the keepers' and the Weaver's tools.** Only cultivators were held back, and from everyone but the Weaver, so in Plains-25 Farmers and Farm Guards reached empty tool chests, and Farmers missed scythes. Each Farmhouse now keeps a third scythe, and everyone but the Farmers, Farm Guards and Weaver takes only the extra scythe and cultivator of each Farmhouse. With 10-12 Vikings taking up Farmer a day, most still harvest by hand or plant nothing. That's the rule working as meant, since 2 of each tool are left to them. Plains-22: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe
 
-28. **"Flax comes last" isn't built.** Harvests in today's quarter go by distance (`FindHarvest`). The Weaver usually harvests the flax before the Farmers reach it
+28. **Fixed: flax didn't come last.** Harvests in today's quarter went by distance, flax included. Now everyone but the Weaver leaves a farm's flax until its onions and barley have nothing left for them, and doesn't work late for it (`CityFieldWork`). It still comes ahead of slaughter and the windmills, since what's missed waits 4 days for its next turn. The Weaver usually harvests the flax before the Farmers reach it
 
 ### Eating
 
