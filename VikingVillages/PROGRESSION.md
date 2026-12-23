@@ -491,7 +491,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- Wooden cooking stations in its workbench and forge buildings, a cauldron with no extensions in its cookhouse, and a cart
+- Wooden cooking stations in its houses and its workbench and forge buildings, a cauldron with no extensions in its cookhouse, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
@@ -573,6 +573,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and a cart
+- Wooden cooking stations in its houses
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
@@ -593,6 +594,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and no cart
+- Wooden cooking stations in its houses
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
 - Mines its stone in the Mistlands, as its own rocks break into grausten
@@ -614,6 +616,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - A cookhouse from the Plains blueprints, with an iron cooking station over a hearth, a cauldron with a spice rack, a butcher's table and pots and pans, and an oven, and a cart
+- Wooden cooking stations in its houses
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
@@ -678,10 +681,11 @@ The cooking stations and cauldron come with the village's buildings, the cauldro
 | Biome | Cooking stations | Cauldron |
 | --- | --- | --- |
 | Meadows | Wooden, in its houses and workbench building | -- |
-| Black Forest | Wooden, in its workbench and forge buildings | No extensions |
+| Black Forest | Wooden, in its houses and its workbench and forge buildings | No extensions |
 | Swamp | -- | Spice rack |
 | Mountains | Iron, over a hearth in its cookhouse | Spice rack and butcher's table |
-| Plains to the Deep North | Iron, over a hearth in its cookhouse, and an oven | Spice rack, butcher's table and pots and pans |
+| Plains | Iron, over a hearth in its cookhouse, and an oven | Spice rack, butcher's table and pots and pans |
+| Mistlands to the Deep North | Iron, over a hearth in its cookhouse, an oven, and wooden in its houses | Spice rack, butcher's table and pots and pans |
 
 ### Tools and Cart
 
