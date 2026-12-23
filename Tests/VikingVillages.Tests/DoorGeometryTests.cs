@@ -970,6 +970,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's path goes into its target's room another way than the door when it climbs stairs on the
+		/// room's side of it, as from the foot of a barracks' stairs to the loft over its training room, or crosses the
+		/// door's plane 10 meters along the wall - and not when it comes in through the doorway, or doesn't reach the target
+		/// </summary>
+		[Fact]
+		public void TellsAPathGoingIntoARoomAnotherWay()
+		{
+			VikingDoors.DoorInfo gates = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), HalfWidth = 2f };
+			List<Vector3> upStairs = new List<Vector3> { new Vector3(-6f, 0f, 10f), new Vector3(-11f, 0f, 10f), new Vector3(-11f, 4f, 7f), new Vector3(3f, 4f, 9f) };
+			List<Vector3> aroundTheWall = new List<Vector3> { new Vector3(0f, 0f, -3f), new Vector3(10f, 0f, -1f), new Vector3(10f, 0f, 3f), new Vector3(0f, 4f, 5f) };
+			List<Vector3> throughTheDoor = new List<Vector3> { new Vector3(0f, 0f, -3f), new Vector3(1f, 0f, 2f), new Vector3(0f, 4f, 5f) };
+			Assert.True(DoorGeometry.GoesInAnotherWay(gates, 1, true, upStairs));
+			Assert.False(DoorGeometry.GoesInAnotherWay(gates, 1, false, upStairs));
+			Assert.True(DoorGeometry.GoesInAnotherWay(gates, 1, true, aroundTheWall));
+			Assert.False(DoorGeometry.GoesInAnotherWay(gates, 1, true, throughTheDoor));
+		}
+
+		/// <summary>
+		/// Checks that a viking on the far side of a shut door goes in through it, while one on the room's side of it, or
+		/// at an open door on either side, can go in another way
+		/// </summary>
+		[Fact]
+		public void OnlyGoesInPastAShutDoorFromTheRoomsSide()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			Vector3 front = new Vector3(-6f, 0f, 10f);
+			Vector3 behind = new Vector3(-6f, 0f, -10f);
+			Assert.True(DoorGeometry.CanGoInAnotherWay(door, 1, false, front));
+			Assert.False(DoorGeometry.CanGoInAnotherWay(door, 1, false, behind));
+			Assert.True(DoorGeometry.CanGoInAnotherWay(door, -1, false, behind));
+			Assert.True(DoorGeometry.CanGoInAnotherWay(door, 1, true, behind));
+		}
+
+		/// <summary>
 		/// Checks that the corner a path leads back out through the doorway at is the first one more than 0.3 meters
 		/// past the door's plane after going through the doorway, and that a path from past the door that runs along
 		/// the outside of the house and crosses the plane 8 meters to the side has none, though its corners stand on the
