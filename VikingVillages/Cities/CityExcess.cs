@@ -5,13 +5,14 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city sells as excess - the wood, stone, feathers and resin past half its chest - to a Wandering Trader in
-	/// town, or else on a Sell excess quest to the village through one of the hub's portals (see CITIES.md's Merchant)
+	/// What a city sells as excess - the wood its wood chests have no room for, and the stone, feathers and resin past
+	/// half their chest - to a Wandering Trader in town, or else on a Sell excess quest to the village through one of the
+	/// hub's portals (see CITIES.md's Merchant)
 	/// </summary>
 	internal static class CityExcess
 	{
 		/// <summary>
-		/// What the city sells past half its chest
+		/// What the city sells past what it keeps (see Kept)
 		/// </summary>
 		internal static readonly string[] Goods = { "Wood", "Stone", "Feathers", "Resin" };
 
@@ -36,7 +37,7 @@ namespace VikingVillages
 		internal const float PackRoom = 50f;
 
 		/// <summary>
-		/// Checks whether an item is one the city sells past half its chest
+		/// Checks whether an item is one of Goods
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <returns>True when it is</returns>
@@ -46,17 +47,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how many of an item the city keeps before selling the rest to a wandering merchant - half a chest of each
-		/// of Goods, TarKept of tar, and all of anything else
+		/// Gets how many of an item the city keeps before selling the rest - as much wood as its chests keep, which its
+		/// Woodcutters go on quests to fill (see CityNeeds.WantsWood), half a chest of each other of Goods, TarKept of tar,
+		/// and all of anything else
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="maxStack">How many a stack holds</param>
+		/// <param name="woodKept">The most wood the chests keeping it keep (see CityNeeds.KeptLimit), or 0 when none is
+		/// loaded, to keep it all</param>
 		/// <returns>How many</returns>
-		internal static int Kept(string prefab, int maxStack)
+		internal static int Kept(string prefab, int maxStack, int woodKept)
 		{
 			if (prefab == TarPrefab)
 			{
 				return(TarKept);
+			}
+			if (prefab == CityNeeds.Wood)
+			{
+				return((woodKept > 0) ? woodKept : int.MaxValue);
 			}
 			return(IsGood(prefab) ? HalfChestStacks * Mathf.Max(1, maxStack) : int.MaxValue);
 		}
@@ -67,10 +75,11 @@ namespace VikingVillages
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many its chests hold</param>
 		/// <param name="maxStack">How many a stack holds</param>
+		/// <param name="woodKept">The most wood the chests keeping it keep (see Kept)</param>
 		/// <returns>How many</returns>
-		internal static int Excess(string prefab, int held, int maxStack)
+		internal static int Excess(string prefab, int held, int maxStack, int woodKept)
 		{
-			int kept = Kept(prefab, maxStack);
+			int kept = Kept(prefab, maxStack, woodKept);
 			return((held > kept) ? held - kept : 0);
 		}
 
@@ -115,12 +124,14 @@ namespace VikingVillages
 		/// Lists what a city has to sell, from its chests (see Excess)
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <returns>Each good it has past half its chest, and how many</returns>
+		/// <returns>Each good it has past what it keeps, and how many</returns>
 		internal static List<KeyValuePair<string, int>> Of(Village village)
 		{
 			Dictionary<string, int> held = new Dictionary<string, int>();
 			Dictionary<string, int> stacks = new Dictionary<string, int>();
-			foreach (Container chest in VillageLife.VillageChests(village))
+			List<Container> chests = VillageLife.VillageChests(village);
+			int woodKept = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
+			foreach (Container chest in chests)
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
@@ -135,7 +146,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, int>> excess = new List<KeyValuePair<string, int>>();
 			foreach (string good in Goods)
 			{
-				int sold = (held.TryGetValue(good, out int count) ? Excess(good, count, stacks[good]) : 0);
+				int sold = (held.TryGetValue(good, out int count) ? Excess(good, count, stacks[good], woodKept) : 0);
 				if (sold > 0)
 				{
 					excess.Add(new KeyValuePair<string, int>(good, sold));

@@ -42,7 +42,7 @@ It counts:
 - What's on the way: what the city's quests are for and what a trip to a trader buys, and once a quest has set out, what its Vikings and the cart bring home
 - The meads under way in the city: those its mead bases and the Brewery's fermenters will make, and those carried to be put away or lying about. The meads Vikings carry to drink are left out (`CityBrewing.CountUnderWay`)
 - The hold-backs: what the fields take to plant and the Bakery's cloudberries
-- How much of each foraged plant its chests keep, and how much lox meat it's short
+- How much of each foraged plant and of wood its chests keep, and how much lox meat it's short
 - What the orders are worked out from: the room for each food and mead, how far each household is below 3 days of each for those who live there, what the farm can spare, the lox meat the Bakery is short of and the spots to plant
 - The food level, with its meals, days and PC and NPC Vikings (see `CityFood.Of`)
 
@@ -52,7 +52,7 @@ These go by the ledger:
 
 - The food level
 - The [work orders](#work-orders)
-- Whether the Hunters are needed for lox meat, and the [quests](#quests) for food
+- Whether the Hunters are needed for lox meat, and the [quests](#quests) for food and wood
 - The cloudberries the deliveries and the Brewer leave in the Bakery
 - How many meals the Merchant buys from players (`CityWorkOrders.MealsToBuy`)
 - Whether there's food for a Harvest Festival (`CityFestival.HasFood`)
@@ -114,9 +114,9 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 
 ### What the Planner Owns
 
-- ✅ **The needs and their sizes.** The hunts and forages go by the ledger (`CityNeeds.Hunt` and `CityNeeds.Forage`, read by `CityGatherChoice`), and so do the trips for barley and meals (`BarleyChoice` and `MealsChoice`). The rest, like the fireworks and capes, count the city themselves
+- ✅ **The needs and their sizes.** The hunts and forages go by the ledger (`CityNeeds.Hunt` and `CityNeeds.Forage`, read by `CityGatherChoice`), and so do the trips for wood (`CityNeeds.WantsWood`, read by `CityWoodChoice`) and the trips for barley and meals (`BarleyChoice` and `MealsChoice`). The rest, like the fireworks and capes, count the city themselves
 - ✅ **What's on the way.** The hunts, forages and trips for barley and meals count what quests are already bringing home. Two quests of the same kind for the same thing are never out at once (`Plan`), and neither are a trip for barley and one for meals, which share the Merchant (`FoodTrips`)
-- ✅ **One priority list.** The Merchant's trips for barley, and for meals while food is low, come first, then the fireworks, keeping warm, and the hunts and forages. While food is low (`CityNeeds.FoodFirst`), the hunts and forages come ahead of them all
+- ✅ **One priority list.** The Merchant's trips for barley, and for meals while food is low, come first, then the fireworks, keeping warm, and the hunts and forages. While food is low (`CityNeeds.FoodFirst`), the hunts and forages come ahead of them all. Wood comes after them while it's low (`CityNeeds.WoodLow`), and otherwise last, after the city's goal and every other quest
 - ✅ **Who can be spared.** A Viking holding the claim on an open order stays home from quests, and so does one who took up a profession for the day that has an urgent order (`CityWorkOrders.KeepsHome`)
 
 ### What the Quest Code Keeps

@@ -29,7 +29,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, CityEnvoyTrade.Excess("OnionSoup", 100, 240, 10, false, 0));
 			Assert.Equal(30, CityEnvoyTrade.Excess("OnionSoup", 150, 240, 10, false, 0));
 			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, false, 0));
-			Assert.Equal(CityExcess.Excess("Wood", 1000, 50), CityEnvoyTrade.Excess("Wood", 1000, 1200, 50, false, 0));
+			Assert.Equal(100, CityEnvoyTrade.Excess("Wood", 2300, 2200, 50, false, 0));
+			Assert.Equal(400, CityEnvoyTrade.Excess("Stone", 1000, 1200, 50, false, 0));
 			Assert.Equal(100, CityEnvoyTrade.Excess(CityExcess.TarPrefab, CityExcess.TarKept + 100, 400, 50, false, 0));
 		}
 

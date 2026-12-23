@@ -57,8 +57,8 @@ namespace VikingVillages
 		public readonly Dictionary<string, int> HeldBack = new Dictionary<string, int>();
 
 		/// <summary>
-		/// The most of each foraged plant the chests keeping it by name keep, leaving out the chests food is delivered to
-		/// (see CityNeeds.KeptLimit), by prefab name
+		/// The most of each foraged plant and of wood the chests keeping it by name keep, leaving out the chests food is
+		/// delivered to (see CityNeeds.KeptLimit), by prefab name
 		/// </summary>
 		public readonly Dictionary<string, int> Kept = new Dictionary<string, int>();
 
@@ -489,8 +489,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the ways two ledgers differ that a city's rules go by - the food level, whether it needs lox meat and
-		/// whether its Foragers would go for each plant
+		/// Lists the ways two ledgers differ that a city's rules go by - the food level, whether it needs lox meat,
+		/// whether its Foragers would go for each plant and whether its Woodcutters would go for wood
 		/// </summary>
 		/// <param name="a">One ledger</param>
 		/// <param name="b">The other</param>
@@ -512,6 +512,10 @@ namespace VikingVillages
 				{
 					differs.Add("room for " + plant);
 				}
+			}
+			if (CityNeeds.WantsWood(a) != CityNeeds.WantsWood(b))
+			{
+				differs.Add("wood wanted");
 			}
 			return(differs);
 		}

@@ -72,13 +72,24 @@ namespace VikingVillages
 		public const float ExcessRest = 1f;
 
 		/// <summary>
-		/// Gets how long a quest rests after the last of it came back, as a share of a day - a day for selling a city's
-		/// excess, which goes once a day at most, and RestBetween for any other
+		/// How long after a city's last quest for wood came back its Woodcutters go again, as a share of a day - time to
+		/// put the wood away and mend their axe, and short enough for two trips before StartCutoff
+		/// </summary>
+		public const float WoodRest = 0.1f;
+
+		/// <summary>
+		/// Gets how long a city's quest rests after the last of it came back, as a share of a day - a day for selling its
+		/// excess, which goes once a day at most, WoodRest for chopping trees for wood, and RestBetween for any other
 		/// </summary>
 		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or "" or null</param>
 		/// <returns>The share of a day</returns>
-		public static float RestOf(QuestKind kind)
+		public static float RestOf(QuestKind kind, string item = "")
 		{
+			if (kind == QuestKind.ChopTrees && item == CityNeeds.Wood)
+			{
+				return(WoodRest);
+			}
 			return((kind == QuestKind.SellExcess) ? ExcessRest : RestBetween);
 		}
 

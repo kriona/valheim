@@ -91,6 +91,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The wood a city's Woodcutters go on quests for until every chest keeping it is full (see WantsWood)
+		/// </summary>
+		internal const string Wood = "Wood";
+
+		/// <summary>
+		/// How much room for wood sends the Woodcutters on a quest for it - about what one of them brings home with a new
+		/// black metal axe and the village's cart
+		/// </summary>
+		internal const int WoodTrip = 300;
+
+		/// <summary>
+		/// Checks whether a city's Woodcutters go on a quest for wood - while the chests keeping it, the Storage Hall's
+		/// and the shops', have room for a trip's worth past what the city has and what its quests are bringing home. While
+		/// the city's food is low they go only once wood is low too (see WoodLow)
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when they do</returns>
+		internal static bool WantsWood(CityLedger ledger)
+		{
+			return(ledger != null && CityLedger.Get(ledger.Kept, Wood) - WoodHeld(ledger) >= WoodTrip && (!FoodFirst(ledger) || WoodLow(ledger)));
+		}
+
+		/// <summary>
+		/// Checks whether a city is running low on wood, so its quest for more goes ahead of its goal - holding less than
+		/// CityBuying.LowShare of what its chests keep, what its quests are bringing home included
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool WoodLow(CityLedger ledger)
+		{
+			return(ledger != null && WoodHeld(ledger) < CityLedger.Get(ledger.Kept, Wood) * CityBuying.LowShare);
+		}
+
+		/// <summary>
+		/// Counts the wood a city has or will soon - in its chests, carried, lying about and on its quests' way home
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger)</param>
+		/// <returns>How much</returns>
+		private static int WoodHeld(CityLedger ledger)
+		{
+			return(ledger.Usable(Wood) + CityLedger.Get(ledger.OnTheWay, Wood));
+		}
+
+		/// <summary>
 		/// The onions the city's fields grow and its Chef cooks with
 		/// </summary>
 		private const string Onion = "Onion";

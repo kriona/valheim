@@ -112,6 +112,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Woodcutters go for wood while the chests have room for a trip's worth, and while food is low only
+		/// once wood is low too
+		/// </summary>
+		/// <param name="held">The wood the city has</param>
+		/// <param name="onTheWay">The wood its quests are bringing home</param>
+		/// <param name="foodLow">Whether the city's food is low</param>
+		/// <param name="wants">Whether they go</param>
+		/// <param name="low">Whether the city is running low on wood</param>
+		[Theory]
+		[InlineData(450, 0, false, true, true)]
+		[InlineData(550, 0, false, true, false)]
+		[InlineData(1900, 0, false, true, false)]
+		[InlineData(1901, 0, false, false, false)]
+		[InlineData(1700, 300, false, false, false)]
+		[InlineData(2600, 0, false, false, false)]
+		[InlineData(549, 0, true, true, true)]
+		[InlineData(550, 0, true, false, false)]
+		[InlineData(400, 300, true, false, false)]
+		public void GoesForWoodUntilItsChestsAreFull(int held, int onTheWay, bool foodLow, bool wants, bool low)
+		{
+			CityLedger ledger = new CityLedger { FoodCounted = true, Food = (foodLow ? CityFood.Level.Low : CityFood.Level.Enough) };
+			ledger.Kept["Wood"] = 2200;
+			ledger.Stored["Wood"] = held;
+			ledger.OnTheWay["Wood"] = onTheWay;
+			Assert.Equal(wants, CityNeeds.WantsWood(ledger));
+			Assert.Equal(low, CityNeeds.WoodLow(ledger));
+		}
+
+		/// <summary>
+		/// Checks that a city with no ledger, or no wood chest loaded, goes for no wood
+		/// </summary>
+		[Fact]
+		public void WantsNoWoodWithNoChests()
+		{
+			Assert.False(CityNeeds.WantsWood(null));
+			Assert.False(CityNeeds.WoodLow(null));
+			Assert.False(CityNeeds.WantsWood(new CityLedger()));
+			Assert.False(CityNeeds.WoodLow(new CityLedger()));
+		}
+
+		/// <summary>
 		/// Checks that the fields come ahead of a hunt only when the city has a smaller share of the onions or barley it
 		/// wants than of the lox meat, counting the onions the farm can spare and what's on the way
 		/// </summary>

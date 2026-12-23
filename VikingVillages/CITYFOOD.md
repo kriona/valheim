@@ -304,6 +304,7 @@ PC Adventurers, Hunters, Woodcutters and the Forager can take up another profess
 - When food is very low, an Adventurer tries only Hunter and Farmer. Farmer comes first when the city has a smaller share of the onions or barley it wants than of the lox meat (`CityNeeds.FarmFirst`). It wants the Cookhouse's chests of lox meat and onions full, and the barley its fields hold back
 - When food is very low, a Forager or Woodcutter puts Hunter and Farmer ahead of the shuffled rest, though a needed profession or one with work orders still comes first
 - The first that finds any chore at that moment is kept for the day
+- A Woodcutter takes up none until 14:24 while the city wants wood (`CityDayWork.WaitsForTrees`)
 - An Adventurer takes up Hunter with no chore for it when food is very low and the city needs a hunt (`CityDayWork.TakesUpHunt`), and goes on its hunt quests. Until one sets out, they do a Farmer's chores, then a Maintenance Worker's (`FindWaitingWork`)
 
 A Hunter's own chores hardly ever find work in a city, so a Hunter nearly always takes up something. In Plains-22, Hunters took up Farmer 89 times and Maintenance Worker 35 times.

@@ -556,6 +556,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's quest for wood rests less than its others, but not chopping trees for anything else
+		/// </summary>
+		[Fact]
+		public void ChoppingWoodRestsLess()
+		{
+			Assert.Equal(QuestRules.WoodRest, QuestRules.RestOf(QuestKind.ChopTrees, "Wood"));
+			Assert.Equal(QuestRules.RestBetween, QuestRules.RestOf(QuestKind.ChopTrees, "FineWood"));
+			Assert.Equal(QuestRules.RestBetween, QuestRules.RestOf(QuestKind.Forage, "Wood"));
+			Assert.True(QuestRules.WoodRest < QuestRules.RestBetween);
+		}
+
+		/// <summary>
 		/// Checks that selling a city's excess rests a whole day, and pays a coin for each good
 		/// </summary>
 		[Fact]

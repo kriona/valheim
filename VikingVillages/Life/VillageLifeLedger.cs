@@ -79,6 +79,7 @@ namespace VikingVillages
 			{
 				ledger.Kept[plant] = CityNeeds.KeptLimit(chests, plant);
 			}
+			ledger.Kept[CityNeeds.Wood] = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
 			CountOrderNeeds(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);

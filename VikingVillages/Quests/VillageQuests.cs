@@ -195,7 +195,7 @@ namespace VikingVillages
 		/// <returns>True when it has, or the time of day isn't known</returns>
 		private static bool Rested(Village village, QuestKind kind, string item = "")
 		{
-			return(Rested(village, kind, item, QuestRules.RestOf(kind)));
+			return(Rested(village, kind, item, QuestRules.RestOf(kind, item)));
 		}
 
 		/// <summary>
@@ -1798,6 +1798,11 @@ namespace VikingVillages
 				{
 					return(gather);
 				}
+				Choice lowWood = (CityNeeds.WoodLow(CityLedger.Of(village)) ? CityWoodChoice(village, book, holdings) : null);
+				if (lowWood != null)
+				{
+					return(lowWood);
+				}
 			}
 			Choice goal = Spared(village, StepChoice(book, holdings, VillageLife.CurrentGoalStep(village)));
 			if (goal != null)
@@ -1891,9 +1896,9 @@ namespace VikingVillages
 					return(sell);
 				}
 			}
-			// A city sells its wood, stone, feathers and resin past half their chest, to a wandering merchant when one is
-			// in town and on a quest through the hub otherwise, one at a time and a day apart at most (see
-			// QuestRules.ExcessRest), until both its coin chests are full (see CityTreasury.GoesToSell)
+			// A city sells its excess (see CityExcess.Kept), to a wandering merchant when one is in town and on a quest
+			// through the hub otherwise, one at a time and a day apart at most (see QuestRules.ExcessRest), until both its
+			// coin chests are full (see CityTreasury.GoesToSell)
 			bool excessOut = ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.SellExcess);
 			if (village.IsCity() && CityTreasury.GoesToSell(holdings.Count(ResourceBook.Coins)) && !excessOut && !VillageLife.MerchantIn(village) && Rested(village, QuestKind.SellExcess) && CityExcess.Of(village).Count > 0)
 			{
@@ -1920,7 +1925,22 @@ namespace VikingVillages
 					return(coins);
 				}
 			}
-			return(Spared(village, TarChoice(village, book, holdings)));
+			return(Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings));
+		}
+
+		/// <summary>
+		/// Finds a city's quest chopping trees to fill its wood chests (see CityNeeds.WantsWood). It's picked last, so an
+		/// Adventurer who took up Woodcutter for the day goes on their own quests first, but ahead of the city's goal
+		/// while wood is low (see CityNeeds.WoodLow)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it isn't a city, wants no wood or can't spare the vikings for it</returns>
+		private static Choice CityWoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			bool wants = (village.IsCity() && CityNeeds.WantsWood(CityLedger.Of(village)));
+			return(wants ? Spared(village, Possible(book, holdings, QuestKind.ChopTrees, CityNeeds.Wood, CityNeeds.WoodTrip)) : null);
 		}
 
 		/// <summary>
@@ -3596,7 +3616,7 @@ namespace VikingVillages
 			if (book != null)
 			{
 				VillageHoldings holdings = VillageLife.HoldingsOf(village);
-				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + ", short for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" + (VillageLife.FoodShortLong(village) ? ", long enough to go for more" : "") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoal +" - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
+				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + ", short for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" + (VillageLife.FoodShortLong(village) ? ", long enough to go for more" : "") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoalOf(village) + (village.IsCity() && CityNeeds.WantsWood(CityLedger.Of(village)) ? ", going for more" : "") + " - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
 				lines.Add("Treasure worth " + TreasureValue(holdings) + " coins, " + holdings.Count(ResourceBook.Coins) + " coins - sells at " + SellAt + " - biome " + holdings.Biome + ", stations: " + string.Join(", ", new List<string>(holdings.Stations.Keys)));
 				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + Coords.Of(ExitOf(village).Spot) : "no"));
 				List<string> roads = new List<string>();

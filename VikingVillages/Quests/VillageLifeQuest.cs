@@ -438,13 +438,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much wood a village is short of its goal (see WoodGoal)
+		/// Works out how much wood a village is short of its goal (see WoodGoal) - a city goes for wood by its ledger
+		/// instead (see CityNeeds.WantsWood)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>How much, 0 when its chests hold the goal or more</returns>
+		/// <returns>How much, 0 when its chests hold the goal or more, or it's a city</returns>
 		internal static int WoodShortOf(Village village)
 		{
-			return(Mathf.Max(0, WoodGoal - ChestWoodOf(village)));
+			return(village.IsCity() ? 0 : Mathf.Max(0, WoodGoal - ChestWoodOf(village)));
+		}
+
+		/// <summary>
+		/// Gets the wood a village wants in its chests - WoodGoal, or for a city as much as the chests keeping it keep
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How much</returns>
+		internal static int WoodGoalOf(Village village)
+		{
+			return(village.IsCity() ? CityNeeds.KeptLimit(VillageChests(village), CityNeeds.Wood) : WoodGoal);
 		}
 
 		/// <summary>

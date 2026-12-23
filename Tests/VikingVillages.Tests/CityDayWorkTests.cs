@@ -69,6 +69,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a Woodcutter keeps free for the city's quest for wood, while it wants one and it can still go
+		/// </summary>
+		[Fact]
+		public void WoodcuttersWaitForTheTrees()
+		{
+			Assert.True(CityDayWork.WaitsForTrees(CityProfessions.Profession.Woodcutter, true, 0.3f));
+			Assert.False(CityDayWork.WaitsForTrees(CityProfessions.Profession.Woodcutter, true, QuestRules.StartCutoff));
+			Assert.False(CityDayWork.WaitsForTrees(CityProfessions.Profession.Woodcutter, false, 0.3f));
+			Assert.False(CityDayWork.WaitsForTrees(CityProfessions.Profession.Adventurer, true, 0.3f));
+		}
+
+		/// <summary>
 		/// Checks that only an Adventurer who took up Hunter helps with other chores while it waits for a hunt
 		/// </summary>
 		[Fact]

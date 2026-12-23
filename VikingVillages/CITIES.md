@@ -79,7 +79,7 @@ What the design takes for granted unless you say otherwise:
 - ✅While the city is low on food, it buys no pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor, keeping its coins for food. It still buys a celebration's fireworks
 - ✅While the city is low on food, every visitor who sells food gives the city all of it instead: a Wandering Trader, Viking or Dvergr, and a Dvergr envoy
 - ✅Running low and running very low cover food too: the Merchant buys the cloudberries, onions and barley a trader sells when their chest is running very low or low - only the onions and barley while the city is low on food
-- ✅The Merchant buys what's running very low or running low up to half its chest - where selling the excess starts - so the city never buys and sells the same thing
+- ✅The Merchant buys what's running very low or running low up to half its chest, and sells its excess only past that - wood only past full chests - so the city never buys and sells the same thing
 - ✅Sort the Chests only sorts the city's own chests - those it was built with - never a chest you built, and never what's in a Viking's own inventory
 - What's not mentioned here is left out of cities:
 	- path torches and the Torches jobs - ✅Vikings currently don't settle new houses so won't need new paths or torches.
@@ -395,8 +395,8 @@ PC. Sleeps in the barracks, or their spouse's house.
 PC. Sleeps in the barracks.
 
 - They stock the Storage Hall's wood chest with the wood lying about while it has room (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
-- With enough wood in the city (see [Storage Hall](#maintenance-worker)), or none lying about, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
-- Short of wood, they go on a chop trees quest, and stock the chests when they're back
+- They go on chop trees quests until the city's wood chests are full, up to twice a day, and stock the chests when they're back (see [A City's Wood](QUESTS.md#a-citys-wood) in QUESTS.md)
+- With enough wood in the city, or once it's too late in the day for another trip, they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - ✅When the city needs resin and they'd bring home more than the Adventurers, or no Adventurers can go, they chop trees for it (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅They keep an axe of their own on them all the time (see [Gear](#gear))
 
@@ -552,7 +552,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 - Jobs:
   - Mind the Shop
   - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go, keeping 500 back for food - listed first, under "Looking to Purchase" - and selling maps of the world's other cities with no limit, and Yagluth's map. Until you close the shop, you can buy back what you sold and sell back what you bought (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
-  - Trade with the Wandering Trader without leaving the shop: call the trader over and strike a deal settled through the city's chests, then shake on it ([Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md) - selling the treasure but the 10 each of rubies, amber, amber pearls and silver necklaces the treasury keeps, its protection and battle idols, fuling totems and all but 5 of its surtling cores, any of the wood, stone, feathers and resin past half its chest and the tar past 200, its fine wood and core wood past half their chests, its spare trophies, its meals, barley and onions past half their chests while it has food enough, and nothing else. Then buy, as far as the coins go and before anything goes toward the treasury:
+  - Trade with the Wandering Trader without leaving the shop: call the trader over and strike a deal settled through the city's chests, then shake on it ([Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md) - selling the treasure but the 10 each of rubies, amber, amber pearls and silver necklaces the treasury keeps, its protection and battle idols, fuling totems and all but 5 of its surtling cores, any wood its wood chests have no room for, any of the stone, feathers and resin past half its chest and the tar past 200, its fine wood and core wood past half their chests, its spare trophies, its meals, barley and onions past half their chests while it has food enough, and nothing else. Then buy, as far as the coins go and before anything goes toward the treasury:
     1. Whatever the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
     2. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
   - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone

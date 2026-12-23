@@ -64,10 +64,11 @@ namespace VikingVillages
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="maxStack">How many make a stack</param>
 		/// <param name="set">How many make a set</param>
+		/// <param name="woodKept">The most wood the chests keeping it keep (see CityExcess.Kept)</param>
 		/// <returns>How many</returns>
-		internal static int ExcessSale(string prefab, int held, int maxStack, int set)
+		internal static int ExcessSale(string prefab, int held, int maxStack, int set, int woodKept)
 		{
-			return(WholeSets(CityExcess.Excess(prefab, held, maxStack), set));
+			return(WholeSets(CityExcess.Excess(prefab, held, maxStack, woodKept), set));
 		}
 
 		/// <summary>

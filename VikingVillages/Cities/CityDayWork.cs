@@ -123,6 +123,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking keeps from taking up a profession for the day to go on the city's next quest for wood -
+		/// a Woodcutter while the city wants wood, until it's too late in the day for a quest to set out
+		/// </summary>
+		/// <param name="own">The viking's own profession</param>
+		/// <param name="wantsWood">True when the city wants a quest for wood (see CityNeeds.WantsWood)</param>
+		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		/// <returns>True when it does</returns>
+		internal static bool WaitsForTrees(CityProfessions.Profession own, bool wantsWood, float dayFraction)
+		{
+			return(own == CityProfessions.Profession.Woodcutter && wantsWood && dayFraction < QuestRules.StartCutoff);
+		}
+
+		/// <summary>
 		/// Lists the professions whose chores a viking helps with while it waits for a hunt to set out, in the order it
 		/// tries them - for an Adventurer who took up Hunter for the day, any prey on the city's own ground, then the
 		/// fields, then the Maintenance Worker's chores

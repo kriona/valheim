@@ -674,6 +674,7 @@ namespace VikingVillages
 				wares[ware.Prefab] = ware;
 			}
 			List<Container> chests = UsableChests();
+			int woodKept = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
@@ -688,7 +689,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					count = CityExcess.Excess(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize);
+					count = CityExcess.Excess(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, woodKept);
 				}
 				if (count > 0)
 				{

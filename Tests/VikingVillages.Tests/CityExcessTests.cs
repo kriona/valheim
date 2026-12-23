@@ -9,17 +9,46 @@ namespace VikingVillages.Tests
 	public class CityExcessTests
 	{
 		/// <summary>
-		/// Checks that wood, stone, feathers and resin are sold past half a chest, and nothing else
+		/// Checks that stone, feathers and resin are sold past half a chest, and nothing else but wood and tar
 		/// </summary>
 		[Fact]
 		public void SellsGoodsPastHalfAChest()
 		{
-			Assert.Equal(600, CityExcess.Kept("Wood", 50));
-			Assert.Equal(0, CityExcess.Excess("Wood", 600, 50));
-			Assert.Equal(25, CityExcess.Excess("Stone", 625, 50));
-			Assert.Equal(1, CityExcess.Excess("Feathers", 601, 50));
-			Assert.Equal(0, CityExcess.Excess("FineWood", 5000, 50));
-			Assert.Equal(int.MaxValue, CityExcess.Kept("Coins", 999));
+			Assert.Equal(600, CityExcess.Kept("Stone", 50, 2200));
+			Assert.Equal(25, CityExcess.Excess("Stone", 625, 50, 2200));
+			Assert.Equal(1, CityExcess.Excess("Feathers", 601, 50, 2200));
+			Assert.Equal(0, CityExcess.Excess("FineWood", 5000, 50, 2200));
+			Assert.Equal(int.MaxValue, CityExcess.Kept("Coins", 999, 2200));
+		}
+
+		/// <summary>
+		/// Checks that wood is sold only past what the chests keeping it keep, and none while no such chest is loaded
+		/// </summary>
+		[Fact]
+		public void SellsWoodPastFullChests()
+		{
+			Assert.Equal(0, CityExcess.Excess("Wood", 2200, 50, 2200));
+			Assert.Equal(70, CityExcess.Excess("Wood", 2270, 50, 2200));
+			Assert.Equal(0, CityExcess.Excess("Wood", 5000, 50, 0));
+		}
+
+		/// <summary>
+		/// Checks that a city never sells wood while it goes on quests for it or its Merchant buys it
+		/// </summary>
+		[Fact]
+		public void NeverSellsWoodItWants()
+		{
+			for (int held = 0; held <= 3000; held += 10)
+			{
+				if (CityExcess.Excess("Wood", held, 50, 2200) > 0)
+				{
+					CityLedger ledger = new CityLedger();
+					ledger.Kept["Wood"] = 2200;
+					ledger.Stored["Wood"] = held;
+					Assert.False(CityNeeds.WantsWood(ledger));
+					Assert.Equal(0, CityBuying.RoundOf(held, 2200, 50));
+				}
+			}
 		}
 
 		/// <summary>
@@ -53,9 +82,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SellsTarPastTwoHundred()
 		{
-			Assert.Equal(200, CityExcess.Kept("Tar", 100));
-			Assert.Equal(200, CityExcess.Excess("Tar", 400, 100));
-			Assert.Equal(0, CityExcess.Excess("Tar", 150, 100));
+			Assert.Equal(200, CityExcess.Kept("Tar", 100, 2200));
+			Assert.Equal(200, CityExcess.Excess("Tar", 400, 100, 2200));
+			Assert.Equal(0, CityExcess.Excess("Tar", 150, 100, 2200));
 			Assert.False(CityExcess.IsGood("Tar"));
 		}
 

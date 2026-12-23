@@ -92,15 +92,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only the goods past half a chest are sold, in whole sets, and nothing else
+		/// Checks that only the goods past what the city keeps are sold, in whole sets, and nothing else
 		/// </summary>
 		[Fact]
 		public void SellsExcessInWholeSets()
 		{
-			Assert.Equal(0, CityTraderDeal.ExcessSale("Wood", 600, 50, 50));
-			Assert.Equal(50, CityTraderDeal.ExcessSale("Wood", 680, 50, 50));
-			Assert.Equal(0, CityTraderDeal.ExcessSale("TrophyDeer", 40, 20, 1));
-			Assert.Equal(0, CityTraderDeal.ExcessSale("FineWood", 5000, 50, 10));
+			Assert.Equal(0, CityTraderDeal.ExcessSale("Wood", 2240, 50, 50, 2200));
+			Assert.Equal(50, CityTraderDeal.ExcessSale("Wood", 2280, 50, 50, 2200));
+			Assert.Equal(50, CityTraderDeal.ExcessSale("Stone", 680, 50, 50, 2200));
+			Assert.Equal(0, CityTraderDeal.ExcessSale("TrophyDeer", 40, 20, 1, 2200));
+			Assert.Equal(0, CityTraderDeal.ExcessSale("FineWood", 5000, 50, 10, 2200));
 		}
 
 		/// <summary>

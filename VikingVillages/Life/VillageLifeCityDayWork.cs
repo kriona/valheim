@@ -35,7 +35,8 @@ namespace VikingVillages
 		/// chores for it now, which it then keeps until the day ends. Its own work found none a moment before, so only the
 		/// profession's chores are looked for while it tries one (see FindOwnWork). An Adventurer takes up Hunter with no
 		/// chore for it when food is very low and the city needs a hunt (see CityDayWork.TakesUpHunt), and helps with
-		/// other chores until the hunt sets out (see FindWaitingWork)
+		/// other chores until the hunt sets out (see FindWaitingWork). A Woodcutter takes up none while the city's next
+		/// quest for wood can still go that day (see CityDayWork.WaitsForTrees)
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindDayWork()
@@ -65,6 +66,10 @@ namespace VikingVillages
 			}
 			bool veryLow = (CityFood.Of(village) == CityFood.Level.VeryLow);
 			CityLedger ledger = CityLedger.Of(village);
+			if (CityDayWork.WaitsForTrees(own, CityNeeds.WantsWood(ledger), EnvMan.instance.GetDayFraction()))
+			{
+				return(null);
+			}
 			List<CityWorkOrders.Order> orders = ((ledger != null) ? ledger.Orders() : new List<CityWorkOrders.Order>());
 			CityProfessions.Profession[] candidates = CityDayWork.Candidates(own, Peaceful(), veryLow, zdo.m_uid.GetHashCode(), day, CityNeeds.FarmFirst(ledger));
 			// One putting food first goes by what the city is shortest of instead

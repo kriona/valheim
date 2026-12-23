@@ -77,6 +77,7 @@ namespace VikingVillages
 			}
 			Dictionary<string, int> capacity = ((halved.Count > 0) ? KeptCapacity(chests, halved) : null);
 			bool foodLow = (foods.Count > 0 && CityFood.Of(village) != CityFood.Level.Enough);
+			int woodKept = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			// Worked out once the chests turn out to hold a trophy the trader buys
 			Dictionary<string, int> trophyNeeds = null;
 			foreach (KeyValuePair<string, int> pair in held)
@@ -110,7 +111,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					count = CityTraderDeal.ExcessSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, ware.Set);
+					count = CityTraderDeal.ExcessSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, ware.Set, woodKept);
 				}
 				if (count > 0)
 				{
