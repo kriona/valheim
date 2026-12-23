@@ -508,7 +508,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
-- No cooking stations, a cauldron with a spice rack in its cookhouse, and a cart
+- Wooden cooking stations and a cauldron with a spice rack in its cookhouse, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
 - Added to the world with its farm's middle up to a meter under the water (see [Added Villages](#added-villages))
@@ -682,7 +682,7 @@ The cooking stations and cauldron come with the village's buildings, the cauldro
 | --- | --- | --- |
 | Meadows | Wooden, in its houses and workbench building | -- |
 | Black Forest | Wooden, in its houses and its workbench and forge buildings | No extensions |
-| Swamp | -- | Spice rack |
+| Swamp | Wooden, in its cookhouse | Spice rack |
 | Mountains | Iron, over a hearth in its cookhouse | Spice rack and butcher's table |
 | Plains | Iron, over a hearth in its cookhouse, and an oven | Spice rack, butcher's table and pots and pans |
 | Mistlands to the Deep North | Iron, over a hearth in its cookhouse, an oven, and wooden in its houses | Spice rack, butcher's table and pots and pans |

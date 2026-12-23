@@ -209,6 +209,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the cooking station whose foods a village of a biome can cook - the wooden one up to the Swamp, and from
+		/// the Mountains on the iron one, which cooks everything the wooden one does and more
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The station's prefab name</returns>
+		internal static string StationOf(int biome)
+		{
+			return((biome >= ResourceBook.Mountain) ? IronStationPrefab : StationPrefab);
+		}
+
+		/// <summary>
 		/// Works out the biome of the village whose farm stands at a spot (see VillageBiome) - for working one out before
 		/// the village is loaded, like a farm a portal could lead to, or while its ground is laid
 		/// </summary>

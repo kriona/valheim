@@ -835,7 +835,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their ski
 - 30% start with a Dverger circlet and 40% with a strength belt
 - A leech is never a threat until it hurts you or a Viking, however near it lies, so they don't wade into the Swamp's water after one. Only an archer hunts leeches, shooting from the bank, and other leeches nearby don't put them off. A plain draugr is prey - never an elite or an archer - and its entrails go into sausages
 - The Swamp's own rain, which hardly ever lets up, doesn't keep them in: in it they stroll, pet the animals, talk outside and walk rather than hurry, the same as on a dry day - though they still rest under a roof when hurt and don't go out to the fire to get rested again, since they'd only get wet, and a storm in the Swamp keeps them in as it does anywhere
-- The village's ground is raised out of the swamp water it stands in (see [Ground, Paths and Bridges](#ground-paths-and-bridges)), and its cooking stations are iron
+- The village's ground is raised out of the swamp water it stands in (see [Ground, Paths and Bridges](#ground-paths-and-bridges)), and its cookhouse has wooden cooking stations
 
 #### Mountains
 

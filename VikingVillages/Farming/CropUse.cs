@@ -108,8 +108,7 @@ namespace VikingVillages
 		{
 			Dictionary<string, float> foods = new Dictionary<string, float>();
 			int level = VillageCooking.CauldronLevel(biome);
-			string station = ((biome >= ResourceBook.Swamp) ? VillageCooking.IronStationPrefab : VillageCooking.StationPrefab);
-			List<string> stations = new List<string> { station };
+			List<string> stations = new List<string> { VillageCooking.StationOf(biome) };
 			if (biome >= ResourceBook.Plains)
 			{
 				stations.Add(OvenPrefab);
@@ -219,7 +218,7 @@ namespace VikingVillages
 		{
 			int level = VillageCooking.CauldronLevel(biome);
 			bool bakes = (biome >= ResourceBook.Plains);
-			string station = ((biome >= ResourceBook.Swamp) ? VillageCooking.IronStationPrefab : VillageCooking.StationPrefab);
+			string station = VillageCooking.StationOf(biome);
 			HashSet<string> seen = new HashSet<string> { item };
 			Queue<string> next = new Queue<string>();
 			next.Enqueue(item);

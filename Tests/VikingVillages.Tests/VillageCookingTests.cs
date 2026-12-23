@@ -4,10 +4,28 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how the food on the stations is described and the order the stations are listed in
+	/// Tests which station a village cooks at, how the food on the stations is described and the order the stations are
+	/// listed in
 	/// </summary>
 	public class VillageCookingTests
 	{
+		/// <summary>
+		/// Checks that villages cook at wooden stations up to the Swamp, and at iron ones from the Mountains on
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <param name="expected">The station's prefab name</param>
+		[Theory]
+		[InlineData(ResourceBook.Meadows, VillageCooking.StationPrefab)]
+		[InlineData(ResourceBook.BlackForest, VillageCooking.StationPrefab)]
+		[InlineData(ResourceBook.Swamp, VillageCooking.StationPrefab)]
+		[InlineData(ResourceBook.Mountain, VillageCooking.IronStationPrefab)]
+		[InlineData(ResourceBook.Plains, VillageCooking.IronStationPrefab)]
+		[InlineData(ResourceBook.DeepNorth, VillageCooking.IronStationPrefab)]
+		public void IronStationsStartInTheMountains(int biome, string expected)
+		{
+			Assert.Equal(expected, VillageCooking.StationOf(biome));
+		}
+
 		/// <summary>
 		/// Checks that the food on the stations is described by what's cooking, done and burnt, leaving out what there's
 		/// none of, and as empty when there's nothing on them
