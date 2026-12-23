@@ -136,6 +136,12 @@ perfSectionPattern = re.compile(r'^Perf: (?!allocated by )([A-Z][A-Za-z ]*?): (.
 # call on average"
 perfAllocationPattern = re.compile(r'^Perf: allocated by ([A-Z][A-Za-z ]*?): (.+) - ([\d.]+)MB a second, ([\d.]+)KB a call on average$')
 
+# The sections a snapshot's Perf lines leave out, like "Perf: 340 more sections, each 4.71ms a second or less"
+perfLeftOutPattern = re.compile(r'^Perf: \d+ more sections, each ([\d.]+)ms a second or less$')
+
+# The group of the steps of a frame, which don't nest and add up to the whole of it (see FrameLog in the mod)
+frameGroup = 'Frame'
+
 # The groups of sections the mod times inside the game's own lists and updates (see PerfLog in the mod)
 modGroups = ('Viking', 'Before the AI', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
 
@@ -614,8 +620,11 @@ def readPerfBlocks(entries):
 	@return The blocks in order, each a dict of the entry its block starts at, the real seconds it covers, the snapshot's
 		numbers (a match of snapshotPattern, or None), the vikings' AI's average and longest milliseconds a frame, its
 		frames and its milliseconds a second (None from an older build), its garbage collections (a match of
-		perfCollectionsPattern, or None), its sections by group and name, each milliseconds a second, calls, average and longest milliseconds a call and megabytes allocated a second, and its
-		allocations by group and name, each megabytes a second and kilobytes a call
+		perfCollectionsPattern, or None), its sections by group and name, each milliseconds a second, calls,
+		average and longest milliseconds a call and megabytes allocated a second, the most milliseconds a second a
+		section left out of them took (0 when none was), the steps of its frames by name (none from an older build),
+		with the same numbers as the sections, and its allocations by group and name, each megabytes a second and
+		kilobytes a call
 	"""
 	blocks = []
 	snapshot = None
@@ -637,6 +646,8 @@ def readPerfBlocks(entries):
 				'aiPerSecond': (float(match.group(4)) if match.group(4) is not None else None),
 				'collections': None,
 				'sections': {},
+				'leftOut': 0.0,
+				'steps': {},
 				'allocations': {}
 			})
 			previous = entry.elapsed
@@ -652,7 +663,17 @@ def readPerfBlocks(entries):
 		match = perfSectionPattern.match(entry.text)
 		if match is not None:
 			group, name, perSecond, calls, average, most, megabytes = match.groups()
-			block['sections'][(group, name)] = (float(perSecond), int(calls), float(average), float(most), float(megabytes))
+			numbers = (float(perSecond), int(calls), float(average), float(most), float(megabytes))
+			if group == frameGroup:
+				block['steps'][name] = numbers
+			else:
+				block['sections'][(group, name)] = numbers
+			continue
+		match = perfLeftOutPattern.match(entry.text)
+		if match is not None:
+			# The frame's steps, written after the sections, end with a line like it for the steps left out
+			if not block['steps']:
+				block['leftOut'] = float(match.group(1))
 			continue
 		match = perfAllocationPattern.match(entry.text)
 		if match is not None:
@@ -732,6 +753,7 @@ def printPerfClimbing(blocks):
 	@param blocks The blocks of Perf lines (see readPerfBlocks)
 	"""
 	print('## Sections climbing, from the first third of the run to the last')
+	print('A snapshot that leaves a section out counts as the most a section it left out took, so a "<" marks a cost that may be lower')
 	third = len(blocks) // 3
 	if third < 2:
 		print('Too few snapshots')
@@ -746,15 +768,18 @@ def printPerfClimbing(blocks):
 
 		@param part The snapshots' blocks
 		@param key The section's group and name
-		@return Its milliseconds a second averaged over them, 0 where it wasn't listed, its milliseconds a call and
-			its calls a second where it was, or None for those when it never was
+		@return Its milliseconds a second averaged over them, taking the most a section left out took where it wasn't
+			listed, its milliseconds a call and its calls a second where it was, or None for those when it never was,
+			and whether the first is exact, with nothing left out
 		"""
 		listed = [block for block in part if key in block['sections']]
-		perSecond = sum(block['sections'][key][0] for block in listed) / len(part)
+		# The parts before the AI are always listed, so one that isn't didn't run
+		leftOut = [(0.0 if key[0] == 'Before the AI' else block['leftOut']) for block in part if key not in block['sections']]
+		perSecond = (sum(block['sections'][key][0] for block in listed) + sum(leftOut)) / len(part)
 		calls = sum(block['sections'][key][1] for block in listed)
 		seconds = sum(block['period'] for block in listed)
 		perCall = ((sum(block['sections'][key][1] * block['sections'][key][2] for block in listed) / calls) if calls > 0 else None)
-		return(perSecond, perCall, ((calls / seconds) if seconds > 0 else None))
+		return(perSecond, perCall, ((calls / seconds) if seconds > 0 else None), sum(leftOut) == 0)
 
 	def vikings(part):
 		"""
@@ -772,7 +797,7 @@ def printPerfClimbing(blocks):
 	for key in set(key for block in blocks for key in block['sections']):
 		before = measure(first, key)
 		after = measure(last, key)
-		if after[0] >= 1.0 and after[0] >= 1.5 * before[0]:
+		if after[1] is not None and after[0] >= 1.0 and after[0] >= 1.5 * before[0]:
 			climbing.append((after[0] - before[0], key, before, after))
 	if not climbing:
 		print('None climbed by half or more')
@@ -790,7 +815,45 @@ def printPerfClimbing(blocks):
 		return('-' if number is None else str(round(number, digits)))
 
 	for _, key, before, after in sorted(climbing, key=lambda item: -item[0])[:perfClimbingListed]:
-		print(sectionName(key) + ' | ' + text(before[0], 2) + ' -> ' + text(after[0], 2) + ' | ' + text(before[1], 3) + ' -> ' + text(after[1], 3) + ' | ' + text(before[2], 1) + ' -> ' + text(after[2], 1))
+		print(sectionName(key) + ' | ' + ('' if before[3] else '<') + text(before[0], 2) + ' -> ' + ('' if after[3] else '<') + text(after[0], 2) + ' | ' + text(before[1], 3) + ' -> ' + text(after[1], 3) + ' | ' + text(before[2], 1) + ' -> ' + text(after[2], 1))
+	print()
+
+
+def printFrameSteps(blocks):
+	"""
+	Prints where each frame went, by the steps of Unity's player loop - the milliseconds a frame of each at points through
+	the run, the costliest first - so what grows as the frame rate falls shows. Prints nothing for a run from a build that
+	doesn't time them
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	timed = [block for block in blocks if block['steps'] and block['period'] > 0 and block['frames'] > 0]
+	if not timed:
+		return
+
+	def perFrame(block, name):
+		"""
+		Works out how long a step took a frame
+
+		@param block The snapshot's block
+		@param name The step's name
+		@return The milliseconds a frame, or 0 when it wasn't listed
+		"""
+		return(block['steps'].get(name, (0.0,))[0] * block['period'] / block['frames'])
+
+	picked = spread(timed, samplesShown)
+	print('## Where each frame goes, ms a frame')
+	print('The steps don\'t overlap, and together they are the whole frame. Each snapshot lists only its 15 costliest, so a "-" was below them. The scripts\' steps (ScriptRunBehaviour...) hold the sections above, and a FixedUpdate step runs several times a frame when the frame rate is below 50')
+	print('step | at ' + ', '.join(block['entry'].gameTime() for block in picked) + ' | times a frame, first -> last | worst ms | MB a second')
+	print('whole frame | ' + ', '.join(amountText(1000.0 * block['period'] / block['frames']) for block in picked) + ' | - | - | -')
+	for name in sorted(set(name for block in timed for name in block['steps']), key=lambda name: -sum(perFrame(block, name) for block in timed)):
+		listed = [block for block in timed if name in block['steps']]
+		cells = [name]
+		cells.append(', '.join((amountText(perFrame(block, name)) if name in block['steps'] else '-') for block in picked))
+		cells.append(' -> '.join(str(round(block['steps'][name][1] / block['frames'], 2)) for block in (listed[0], listed[-1])))
+		cells.append(amountText(max(block['steps'][name][3] for block in listed)))
+		cells.append(str(round(sum(block['steps'][name][4] for block in listed) / len(listed), 2)))
+		print(' | '.join(cells))
 	print()
 
 
@@ -950,6 +1013,7 @@ def printPerf(entries):
 		printPerfSnapshots(blocks)
 		printPerfSections(blocks)
 		printPerfClimbing(blocks)
+		printFrameSteps(blocks)
 		printPerfAllocations(blocks)
 	else:
 		print('No Perf lines')

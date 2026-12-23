@@ -223,6 +223,7 @@ namespace VikingVillages
 			hitchesUnlogged = 0;
 			frameEndedAt = 0L;
 			PerfLog.Clear();
+			FrameLog.Start();
 			exceptionRepeats.Clear();
 			raids.Clear();
 			zombiesSeen.Clear();
@@ -255,6 +256,8 @@ namespace VikingVillages
 		/// <param name="how">How it ended, for the log</param>
 		public static void EndRun(string how)
 		{
+			// First, so the game's player loop is clear of the markers whatever goes wrong after
+			FrameLog.Stop();
 			if (running)
 			{
 				TestLogSlow.WriteKept(true);

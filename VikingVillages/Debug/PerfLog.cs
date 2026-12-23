@@ -14,8 +14,8 @@ namespace VikingVillages
 	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces, and the parts of
 	/// a Dvergr envoy's day - and writes it
 	/// with each snapshot as a table, the costliest first, then the sections that allocated the most on the managed
-	/// heap (see AllocatedSince), along with how much of each frame went on the vikings' AI,
-	/// how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
+	/// heap (see AllocatedSince) and the costliest of the frame's steps (see FrameLog), along with how much of each frame
+	/// went on the vikings' AI, how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
 	/// TestLog.TimeFrame)
 	/// </summary>
 	/// <remarks>
@@ -40,6 +40,7 @@ namespace VikingVillages
 		internal const string FindGroup = "Find work";
 		internal const string ModGroup = "Mod update";
 		internal const string EnvoyGroup = "Envoy";
+		internal const string FrameGroup = "Frame";
 
 		/// <summary>
 		/// How many sections a snapshot writes at most, the costliest - and those of BeforeGroup, the parts of a viking's
@@ -51,6 +52,11 @@ namespace VikingVillages
 		/// How many sections a snapshot writes at most in its table of what allocated the most
 		/// </summary>
 		private const int ReportAllocatingMost = 20;
+
+		/// <summary>
+		/// How many of the frame's steps a snapshot writes at most, the costliest (see FrameLog)
+		/// </summary>
+		private const int ReportFrameMost = 15;
 
 		/// <summary>
 		/// The time spent in one section since the last snapshot - in all, in its slowest call, and how many calls - and
@@ -454,9 +460,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the time since the last snapshot - how much of each frame and each second went on the vikings' AI, and
-		/// then the costliest sections - to the run's file alone (see TestLog.WriteInfo), and starts adding up from
-		/// nothing again
+		/// Writes the time since the last snapshot - how much of each frame and each second went on the vikings' AI, then
+		/// the costliest sections, those that allocated the most and the costliest of the frame's steps (see FrameLog) - to
+		/// the run's file alone (see TestLog.WriteInfo), and starts adding up from nothing again
 		/// </summary>
 		public static void Report()
 		{
@@ -471,6 +477,10 @@ namespace VikingVillages
 			foreach (string line in AllocationLines(sections, seconds, ReportAllocatingMost))
 			{
 				TestLog.WriteInfo("Perf: allocated by " + line);
+			}
+			foreach (string line in Lines(FrameLog.Take(), seconds, Stopwatch.Frequency, ReportFrameMost))
+			{
+				TestLog.WriteInfo("Perf: " + line);
 			}
 			Clear();
 			since = now;
