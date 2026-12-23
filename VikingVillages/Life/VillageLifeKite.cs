@@ -245,7 +245,8 @@ namespace VikingVillages
 		/// VikingCore.IsTough) or throws vikings far (see Flings) and it can't block it, and it isn't charging it with its
 		/// fellows (see KeepsClear) - holding one off behind its shield counts too (see UpdateHoldOff). A hunting party's
 		/// prey is kited only by the one it's after (see HuntParty), and one of the village's livestock the viking is
-		/// slaughtering never is, however big or hard it hits, since a tamed animal doesn't fight back (see Tough)
+		/// slaughtering never is, however big or hard it hits, since a tamed animal doesn't fight back (see Tough) - nor
+		/// is one an archer shoots from up on its city's walls through a raid (see ShootsFromWalls), out of its reach there
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it does</returns>
@@ -265,7 +266,8 @@ namespace VikingVillages
 			{
 				toughChecked = monster;
 				toughCheckedAt = Time.time;
-				if (KitesBlob(monster))
+				bool fromWalls = ShootsFromWalls(monster);
+				if (!fromWalls && KitesBlob(monster))
 				{
 					gathering = false;
 					takingCover = false;
@@ -276,7 +278,7 @@ namespace VikingVillages
 					toughResult = true;
 				}
 				// One that throws vikings far but isn't tough is fought like any other by a viking that can block it
-				else if (Tough(monster) || (Flings(monster) && viking.WhyCantBlock(monster, FlingSpeed, out ItemDrop.ItemData _, out float _) != null))
+				else if (!fromWalls && (Tough(monster) || (Flings(monster) && viking.WhyCantBlock(monster, FlingSpeed, out ItemDrop.ItemData _, out float _) != null)))
 				{
 					toughResult = KeepsClear(monster);
 				}

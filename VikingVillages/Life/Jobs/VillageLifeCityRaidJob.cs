@@ -59,6 +59,20 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool OnCityWalls(Vector3 outside)
 		{
+			if (!UpOnCityWalls())
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			return(!CityBuilder.PlanOf(village.Zdo).Walls.Line.Contains(new Vector2(outside.x - anchor.x, outside.z - anchor.z)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking stands up on its city's walls, towers or gates
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool UpOnCityWalls()
+		{
 			if (village == null || !village.IsCity())
 			{
 				return(false);
@@ -71,8 +85,7 @@ namespace VikingVillages
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
-			Vector2 there = new Vector2(outside.x - anchor.x, outside.z - anchor.z);
-			return(CityRaid.OnWalls(plan.Walls.Line, plan.MoatFrom, WallsDepth, here, transform.position.y - level) && !plan.Walls.Line.Contains(there));
+			return(CityRaid.OnWalls(plan.Walls.Line, plan.MoatFrom, WallsDepth, here, transform.position.y - level));
 		}
 
 		/// <summary>
@@ -247,8 +260,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city viking's or guest's place through a raid on its city - for an NPC Elsa, up on the walls to cast at
-		/// it. An archer with no place up on the walls found holds the gate, only until it looks again after NavmeshRetry
-		/// while the navmesh there hasn't caught up with the walls (see CityWallTops.JudgeMissAt)
+		/// it. Up there, each takes a spot no other has (see CityWallSpots.TakePost). An archer with no place up on the
+		/// walls found holds the gate, only until it looks again after NavmeshRetry while the navmesh there hasn't caught
+		/// up with the walls (see CityWallTops.JudgeMissAt)
 		/// </summary>
 		/// <returns>The job, or null outside a city, when its plan or the raid can't be found, or for an NPC Elsa with no
 		/// way up</returns>
@@ -301,18 +315,21 @@ namespace VikingVillages
 			float keepFor = -1f;
 			if (caster || !CityHoldsGate())
 			{
-				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
-				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
+				bool free = CityWallSpots.TakePost(nview, plan, anchor, level, toward, out Vector3 point);
+				if (free && StandAt(point, level, out Vector3 top))
 				{
 					raidWallMissAt = -1f;
 					return(new CityRaidJob(this, top, true, "on the walls"));
 				}
-				TestLog.Count("City", (caster ? "Raid caster kept sheltering" : "Raid archer kept at the gate") + ", no way up found");
-				CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(anchor.x + point.x, level + CityWallTops.WalkwayRise, anchor.z + point.y), ai.m_pathAgentType, ref raidWallMissAt);
-				TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
-				if (miss != CityWallTops.Miss.Stands)
+				TestLog.Count("City", (caster ? "Raid caster kept sheltering" : "Raid archer kept at the gate") + (free ? ", no way up found" : ", every spot on the walls taken"));
+				if (free)
 				{
-					keepFor = NavmeshRetry;
+					CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(point.x, level + CityWallTops.WalkwayRise, point.z), ai.m_pathAgentType, ref raidWallMissAt);
+					TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
+					if (miss != CityWallTops.Miss.Stands)
+					{
+						keepFor = NavmeshRetry;
+					}
 				}
 			}
 			// An NPC Elsa with no way up shelters rather than holding the gate
@@ -461,6 +478,11 @@ namespace VikingVillages
 			private float nextShut;
 
 			/// <summary>
+			/// Gets whether its place is up on the walls
+			/// </summary>
+			public bool OnWalls => onWalls;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -525,11 +547,11 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				bool there = (Utils.DistanceXZ(life.transform.position, post) <= 1.5f && Mathf.Abs(life.transform.position.y - post.y) <= ClimbHeight);
+				bool there = (onWalls ? life.AtWallSpot(post) : (Utils.DistanceXZ(life.transform.position, post) <= 1.5f && Mathf.Abs(life.transform.position.y - post.y) <= ClimbHeight));
 				if (!there)
 				{
 					bool far = Utils.DistanceXZ(life.transform.position, post) > ClimbNear;
-					if (life.GoUp(dt, post, 1f, far))
+					if (onWalls ? life.GoToWallSpot(dt, post, far) : life.GoUp(dt, post, 1f, far))
 					{
 						return(life.moveFailed);
 					}

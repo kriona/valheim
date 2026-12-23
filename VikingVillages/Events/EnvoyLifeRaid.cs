@@ -30,6 +30,13 @@ namespace VikingVillages
 		private const float RaidLookSpread = 60f;
 
 		/// <summary>
+		/// How near its spot up on the walls it walks, and how near it counts as there, in meters - nearer than its other
+		/// places, so it doesn't stop on the walkway's inner side, where the others pass (see CityWallSpots)
+		/// </summary>
+		private const float RaidWallReach = 0.6f;
+		private const float RaidWallKeep = 0.75f;
+
+		/// <summary>
 		/// The support mage's prefab, which holds the gate rather than going up on the walls
 		/// </summary>
 		private const string SupportMagePrefab = "DvergerMageSupport";
@@ -38,6 +45,7 @@ namespace VikingVillages
 		/// Its place through a raid, whether it's up on the walls, what it is for the log, and until when it keeps it
 		/// </summary>
 		private Vector3 raidPost;
+		private bool raidOnWalls;
 		private string raidPlace = "";
 		private float raidPostUntil;
 		private float nextRaidLook;
@@ -124,8 +132,8 @@ namespace VikingVillages
 		/// Picks its place through a raid on its city (see CityRaid.PlaceOfEnvoy) - clustered with the rest of the envoy
 		/// against fliers, on a ring RaidPlazaRadius around the plaza's fire, each at its own place on it by its place in
 		/// the envoy, holding the gate nearest the raid for a support mage, and up on the walls on the raid's side for the
-		/// rest, or holding the gate with no way up found - only for RaidPostRetry while the navmesh there hasn't caught up
-		/// with the walls (see CityWallTops.JudgeMissAt)
+		/// rest, each at a spot no other has (see CityWallSpots.TakePost), or holding the gate with no way up found - only
+		/// for RaidPostRetry while the navmesh there hasn't caught up with the walls (see CityWallTops.JudgeMissAt)
 		/// </summary>
 		/// <returns>False when the city's plan or the raid can't be found</returns>
 		private bool PickRaidPost()
@@ -142,6 +150,11 @@ namespace VikingVillages
 			bool support = (Utils.GetPrefabName(gameObject) == SupportMagePrefab);
 			CityRaid.EnvoyPlace place = CityRaid.PlaceOfEnvoy(support, VillageRaids.WithFliers(village));
 			raidPostUntil = Time.time + Random.Range(RaidPostMin, RaidPostMax);
+			raidOnWalls = false;
+			if (place != CityRaid.EnvoyPlace.Walls)
+			{
+				CityWallSpots.LetGo(nview);
+			}
 			if (place == CityRaid.EnvoyPlace.Plaza)
 			{
 				Fireplace fire = village.Fire();
@@ -154,20 +167,26 @@ namespace VikingVillages
 			}
 			if (place == CityRaid.EnvoyPlace.Walls)
 			{
-				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
-				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
+				bool free = CityWallSpots.TakePost(nview, plan, anchor, level, toward, out Vector3 point);
+				if (free && CityWallTops.Find(point, level, ai.m_pathAgentType, out Vector3 top))
 				{
 					raidWallMissAt = -1f;
 					raidPost = top;
+					raidOnWalls = true;
 					raidPlace = "on the walls";
 					return(true);
 				}
-				TestLog.Count("City", "Raid envoy kept at the gate, no way up found");
-				CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(anchor.x + point.x, level + CityWallTops.WalkwayRise, anchor.z + point.y), ai.m_pathAgentType, ref raidWallMissAt);
-				TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
-				if (miss != CityWallTops.Miss.Stands)
+				TestLog.Count("City", "Raid envoy kept at the gate" + (free ? ", no way up found" : ", every spot on the walls taken"));
+				if (free)
 				{
-					raidPostUntil = Time.time + RaidPostRetry;
+					CityWallTops.Miss miss = CityWallTops.JudgeMissAt(new Vector3(point.x, level + CityWallTops.WalkwayRise, point.z), ai.m_pathAgentType, ref raidWallMissAt);
+					TestLog.Count("Raid wall places not found, by why", CityWallTops.MissName(miss));
+					if (miss != CityWallTops.Miss.Stands)
+					{
+						raidPostUntil = Time.time + RaidPostRetry;
+					}
+					// Holding the gate, it leaves the spot to another
+					CityWallSpots.LetGo(nview);
 				}
 			}
 			int gate = CityRaid.NearestGate(plan.Walls.Gates, toward);
@@ -188,15 +207,20 @@ namespace VikingVillages
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunRaid(float dt)
 		{
-			if (!VillageRaids.On(village) || Time.time >= raidPostUntil)
+			bool on = VillageRaids.On(village);
+			if (!on || Time.time >= raidPostUntil)
 			{
+				if (!on)
+				{
+					CityWallSpots.LetGo(nview);
+				}
 				SetDoing(Doing.Choose);
 				return;
 			}
-			bool there = (Utils.DistanceXZ(transform.position, raidPost) <= RaidPostReach && Mathf.Abs(transform.position.y - raidPost.y) <= 2f);
+			bool there = (Utils.DistanceXZ(transform.position, raidPost) <= (raidOnWalls ? RaidWallKeep : RaidPostReach) && Mathf.Abs(transform.position.y - raidPost.y) <= 2f);
 			if (!there && !walkFailed)
 			{
-				if (Walk(dt, raidPost, RaidPostReach) && walkFailed)
+				if (Walk(dt, raidPost, (raidOnWalls ? RaidWallReach : RaidPostReach)) && walkFailed)
 				{
 					Plugin.Log.LogInfo(LogName() + " can't get to its place " + raidPlace + " in " + VillageNames.Get(village) + "'s raid");
 				}

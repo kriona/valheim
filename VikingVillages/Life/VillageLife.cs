@@ -2437,7 +2437,8 @@ namespace VikingVillages
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
 		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
 		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
-		/// when its arrows wouldn't hit (see UpdateShotLine), and dulls its senses while it rests
+		/// when its arrows wouldn't hit (see UpdateShotLine), or up on its city's walls through a raid keep to a spot there
+		/// and move along them for one (see UpdateWallShot), and dulls its senses while it rests
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update</returns>
@@ -2502,6 +2503,7 @@ namespace VikingVillages
 			long partStart = PerfLog.Start();
 			UpdateRaid();
 			UpdateRaidEating();
+			UpdateWallSpot();
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "raid", partStart);
 			UpdateTooFewFighting();
 			UpdateWokenShout();
@@ -2598,7 +2600,8 @@ namespace VikingVillages
 				returning = false;
 				cityReturning = false;
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: stopping its job", partStart);
-				bool chasing = UpdateChase(dt, target);
+				// An archer up on the city's walls through a raid keeps to them rather than jump down after its enemy
+				bool chasing = (!ShootsFromWalls(target) && UpdateChase(dt, target));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: chase", partStart);
 				if (chasing)
 				{
@@ -2642,7 +2645,8 @@ namespace VikingVillages
 					ai.m_targetCreature = other;
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
-				bool aroundLeaf = UpdateAroundGateLeaf(dt, ai.m_targetCreature);
+				bool fromWalls = ShootsFromWalls(ai.m_targetCreature);
+				bool aroundLeaf = (!fromWalls && UpdateAroundGateLeaf(dt, ai.m_targetCreature));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: around a gate's leaf", partStart);
 				if (aroundLeaf)
 				{
@@ -2660,7 +2664,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				bool shooting = UpdateShotLine(dt, ai.m_targetCreature);
+				bool shooting = (fromWalls ? UpdateWallShot(dt, ai.m_targetCreature) : UpdateShotLine(dt, ai.m_targetCreature));
 				PerfLog.End(PerfLog.BeforeGroup, "fight: shot line", partStart);
 				return(shooting);
 			}
