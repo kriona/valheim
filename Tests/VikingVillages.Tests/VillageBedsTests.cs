@@ -75,6 +75,74 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how many of a full city's Adventurers the barracks' 36 beds have room for through the night, by how many
+		/// of its Hunters married into houses - 3 with none, since the Watch asleep at once and the rest need 33 - and that
+		/// the count is the same whichever hour of the night an Adventurer goes to bed
+		/// </summary>
+		/// <param name="married">How many Hunters live in a spouse's house</param>
+		/// <param name="hour">The hour the Adventurers go to bed</param>
+		/// <param name="expected">How many of the 7 get a bed in the barracks</param>
+		[Theory]
+		[InlineData(0, 22f, 3)]
+		[InlineData(0, 23.75f, 3)]
+		[InlineData(0, 3f, 3)]
+		[InlineData(2, 22f, 5)]
+		[InlineData(4, 22f, 7)]
+		public void AdventurersTakeBarracksBedsLast(int married, float hour, int expected)
+		{
+			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = BarracksVikings(married);
+			float hours = CitySchedule.UntilPartEnd(CityProfessions.Profession.Adventurer, CityProfessions.Shift.Morning, hour);
+			int adventurers = 0;
+			while (adventurers < 7 && CityHomes.SparesBarracksBed(36, adventurers, others, hour, hours))
+			{
+				adventurers++;
+			}
+			Assert.Equal(expected, adventurers);
+		}
+
+		/// <summary>
+		/// Checks that a barracks with no beds spares none, and that one with a single bed spares it only with no one else
+		/// living there who sleeps while the Adventurer does
+		/// </summary>
+		[Fact]
+		public void BarracksSparesOnlyWhatIsLeft()
+		{
+			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = new List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>>();
+			Assert.False(CityHomes.SparesBarracksBed(0, 0, others, 22f, 8f));
+			Assert.True(CityHomes.SparesBarracksBed(1, 0, others, 22f, 8f));
+			Assert.False(CityHomes.SparesBarracksBed(1, 1, others, 22f, 8f));
+			others.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(CityProfessions.Profession.Watch, CityProfessions.Shift.Night));
+			Assert.True(CityHomes.SparesBarracksBed(1, 0, others, 22f, 8f));
+			// The Afternoon shift goes to bed at midnight, after the Adventurer
+			others.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(CityProfessions.Profession.Watch, CityProfessions.Shift.Afternoon));
+			Assert.False(CityHomes.SparesBarracksBed(1, 0, others, 22f, 8f));
+			Assert.True(CityHomes.SparesBarracksBed(1, 0, others, 22f, 1f));
+		}
+
+		/// <summary>
+		/// Lists the vikings of a full city who live in the barracks, but its Adventurers
+		/// </summary>
+		/// <param name="married">How many of its Hunters live in a spouse's house instead</param>
+		/// <returns>Each one's profession and shift</returns>
+		private static List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> BarracksVikings(int married)
+		{
+			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> vikings = new List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>>();
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				if (slot.NPC || slot.Profession == CityProfessions.Profession.Adventurer)
+				{
+					continue;
+				}
+				int count = slot.Count - ((slot.Profession == CityProfessions.Profession.Hunter) ? married : 0);
+				for (int i = 0; i < count; i++)
+				{
+					vikings.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(slot.Profession, (CityProfessions.Shift)(i % CityProfessions.Shifts)));
+				}
+			}
+			return(vikings);
+		}
+
+		/// <summary>
 		/// Checks that a player may claim a village's beds, but in a city only those in its Player House once it's sold
 		/// </summary>
 		[Fact]

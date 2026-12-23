@@ -556,7 +556,7 @@ namespace VikingVillages
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
 			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
 			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
-			/// sleeps in. A traveler has no home, so a city's guest only sleeps in a tavern. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
+			/// sleeps in. An Adventurer only takes a bed in the barracks when it has one to spare (see BarracksSparesBed). A traveler has no home, so a city's guest only sleeps in a tavern. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
 			/// only ever theirs, and theirs ahead of any other. A tavern's bed a player has rented for the night (see CityInn)
 			/// is left to them, and a bed the viking couldn't get to less than a game day ago is passed over (see
 			/// UnreachableBeds). Passing over the bed it calls its own is logged, with why
@@ -574,6 +574,8 @@ namespace VikingVillages
 				bool city = (places.Count > 0);
 				List<CityMarks.WorkBed> workBeds = (city ? CityMarks.WorkBeds(life.village) : new List<CityMarks.WorkBed>());
 				double now = BedClock();
+				bool adventurer = (city && !traveler && CityProfessions.OwnOf(self) == CityProfessions.Profession.Adventurer);
+				bool? barracksSpares = null;
 				Bed best = null;
 				bool bestShared = false;
 				float bestScore = float.MaxValue;
@@ -598,6 +600,17 @@ namespace VikingVillages
 					if (city && (CityPlayerHouse.HasBed(places, zdo) || !CityHomes.MaySleepIn(design, inHome)))
 					{
 						continue;
+					}
+					if (adventurer && design != null && CityDesigns.Is(design, CityDesigns.BarracksName))
+					{
+						if (!barracksSpares.HasValue)
+						{
+							barracksSpares = BarracksSparesBed(places, self);
+						}
+						if (!barracksSpares.Value)
+						{
+							continue;
+						}
 					}
 					bool shared = (city && CityHomes.SharedBed(design));
 					// A bed a sign marks is only ever the bed of the one who works in its building, who takes it whoever else
@@ -638,6 +651,45 @@ namespace VikingVillages
 					VillageBeds.Hold(self, best.GetComponent<ZNetView>());
 				}
 				return(best);
+			}
+
+			/// <summary>
+			/// Checks whether the city's barracks has a bed to spare for the viking, an Adventurer, tonight - counting its
+			/// loaded beds, those other Adventurers hold, and the other vikings who call it home (see
+			/// CityHomes.SparesBarracksBed)
+			/// </summary>
+			/// <param name="places">The city's buildings (see CityHomes.Places)</param>
+			/// <param name="self">The viking's ZDO</param>
+			/// <returns>True when it has</returns>
+			private bool BarracksSparesBed(List<CityHomes.Place> places, ZDO self)
+			{
+				List<CityHomes.Place> barracks = places.FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.BarracksName));
+				int beds = 0;
+				int adventurers = 0;
+				foreach (Bed candidate in VillageBeds.Loaded())
+				{
+					if (!candidate || candidate.m_nview == null || !candidate.m_nview.IsValid() || candidate.m_spawnPoint == null || CityHomes.DesignAt(barracks, candidate.transform.position, 0.5f) == null)
+					{
+						continue;
+					}
+					beds++;
+					ZNetView view = candidate.m_nview;
+					if (!life.IsFree(view) && CityProfessions.OwnOf(ZDOMan.instance.GetZDO(view.GetZDO().GetZDOID(ClaimKey))) == CityProfessions.Profession.Adventurer)
+					{
+						adventurers++;
+					}
+				}
+				List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = new List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>>();
+				foreach (Character viking in life.village.Vikings())
+				{
+					ZDO zdo = viking.m_nview.GetZDO();
+					Vector3 home = zdo.GetVec3(Village.HomeKey, Vector3.zero);
+					if (CityProfessions.OwnOf(zdo) != CityProfessions.Profession.Adventurer && barracks.Exists((CityHomes.Place place) => Utils.DistanceXZ(place.House.Center, home) <= CityHomes.Match))
+					{
+						others.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(CityProfessions.Of(zdo), CityProfessions.ShiftOf(zdo)));
+					}
+				}
+				return(CityHomes.SparesBarracksBed(beds, adventurers, others, DayClock.Now() * 24f, CitySchedule.UntilPartEndNow(self)));
 			}
 
 			/// <summary>

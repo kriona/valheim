@@ -187,7 +187,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city's viking may sleep in a bed - in the building it calls home, or in a tavern when its home
-		/// has no bed free, as the Adventurers do when the barracks is full (see CITIES.md's Homes and Beds), but never in
+		/// has no bed free, as the Adventurers do when the barracks has none to spare (see SparesBarracksBed), but never in
 		/// another's house or the Player House
 		/// </summary>
 		/// <param name="bedDesign">The design of the building the bed is in, or null</param>
@@ -200,6 +200,22 @@ namespace VikingVillages
 				return(false);
 			}
 			return(inHome || (bedDesign != null && CityDesigns.Is(bedDesign, CityDesigns.TavernName)));
+		}
+
+		/// <summary>
+		/// Checks whether the barracks has a bed to spare for an Adventurer, who takes its beds last (see CITIES.md's Homes
+		/// and Beds) - one left over from the most its other vikings need at once while the Adventurer sleeps, whether or
+		/// not they're in bed yet, and from those other Adventurers hold
+		/// </summary>
+		/// <param name="beds">How many beds the barracks has</param>
+		/// <param name="adventurers">How many of them other Adventurers hold</param>
+		/// <param name="others">The profession and shift of each viking living in the barracks who isn't an Adventurer</param>
+		/// <param name="hour">The hour of the day now, 0 to 24</param>
+		/// <param name="hours">How long the Adventurer sleeps from now, in hours</param>
+		/// <returns>True when it has</returns>
+		internal static bool SparesBarracksBed(int beds, int adventurers, List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others, float hour, float hours)
+		{
+			return(beds - adventurers > CitySchedule.MostAsleep(others, hour, hours));
 		}
 
 		/// <summary>

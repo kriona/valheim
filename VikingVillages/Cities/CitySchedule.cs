@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -333,6 +334,44 @@ namespace VikingVillages
 				}
 			}
 			return(24f);
+		}
+
+		/// <summary>
+		/// Works out the most of some vikings asleep at once, on time, at any point of a stretch of the day - so the Watch's
+		/// shifts, which sleep in turn, count together only while their sleep overlaps
+		/// </summary>
+		/// <param name="vikings">Each viking's profession and, for the Watch, its shift</param>
+		/// <param name="fromHour">The hour of the day the stretch starts, 0 to 24</param>
+		/// <param name="hours">How long the stretch is, in hours</param>
+		/// <returns>How many</returns>
+		internal static int MostAsleep(List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> vikings, float fromHour, float hours)
+		{
+			// The number asleep only grows where someone's sleep starts, so those hours and the first are all there is to count
+			HashSet<float> starts = new HashSet<float> { fromHour };
+			foreach (KeyValuePair<CityProfessions.Profession, CityProfessions.Shift> viking in vikings)
+			{
+				foreach (Part part in DayOf(viking.Key, viking.Value))
+				{
+					if (part.Activity == Activity.Sleep && Mathf.Repeat(part.From - fromHour, 24f) < hours)
+					{
+						starts.Add(part.From);
+					}
+				}
+			}
+			int most = 0;
+			foreach (float hour in starts)
+			{
+				int asleep = 0;
+				foreach (KeyValuePair<CityProfessions.Profession, CityProfessions.Shift> viking in vikings)
+				{
+					if (OnTime(viking.Key, viking.Value, hour) == Activity.Sleep)
+					{
+						asleep++;
+					}
+				}
+				most = Mathf.Max(most, asleep);
+			}
+			return(most);
 		}
 
 		/// <summary>
