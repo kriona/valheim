@@ -183,7 +183,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reports what a creature's death is news of, on the client that owns it - a boss, Hildir's miniboss or a sea
-		/// serpent killed, by the players who hit it and whoever dropped a tree on it, and any monster killed by a tree
+		/// serpent killed, by the players who hit it and whoever dropped a tree on it, and any monster killed by a tree -
+		/// but nothing for a boss's phase before its last, as the boss lives on in the next
 		/// </summary>
 		/// <param name="creature">The dying creature, not a player</param>
 		public static void OnCreatureDeath(Character creature)
@@ -199,6 +200,10 @@ namespace VikingVillages
 				return;
 			}
 			string prefab = Utils.GetPrefabName(creature.gameObject);
+			if (VikingNewsLines.IsEarlierPhase(prefab))
+			{
+				return;
+			}
 			List<long> players = Attackers(zdo);
 			long feller = ((hit != null && hit.m_hitType == HitData.HitType.Tree) ? FellerNear(hit.m_point) : 0L);
 			if (feller != 0L)

@@ -55,6 +55,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The bosses fought in phases, each its own prefab spawned as the one before dies, with the prefab of the last
+		/// </summary>
+		internal static readonly Dictionary<string, string> LastPhases = new Dictionary<string, string>
+		{
+			{ "FrozenKing", "FrozenKing_p3" }
+		};
+
+		/// <summary>
 		/// Hildir's minibosses, by prefab, with the key each one's news goes by - Zil and Thungr are one miniboss
 		/// </summary>
 		internal static readonly Dictionary<string, string> Minibosses = new Dictionary<string, string>
@@ -238,6 +246,16 @@ namespace VikingVillages
 				prefab = prefab.Substring(0, phase);
 			}
 			return(BossBiomes.ContainsKey(prefab) ? prefab : "");
+		}
+
+		/// <summary>
+		/// Checks whether a creature is a phase of a boss before its last, so the boss lives on when it dies
+		/// </summary>
+		/// <param name="prefab">The creature's prefab</param>
+		/// <returns>True when the boss has another phase to come</returns>
+		public static bool IsEarlierPhase(string prefab)
+		{
+			return(LastPhases.TryGetValue(BossKey(prefab), out string last) && prefab != last);
 		}
 
 		/// <summary>

@@ -193,6 +193,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only Kall Fimbulbringer's phases before his last leave him alive as they die, while each of them
+		/// goes by his name
+		/// </summary>
+		/// <param name="prefab">The prefab of one of his phases</param>
+		/// <param name="earlier">Whether another phase follows it</param>
+		[Theory]
+		[InlineData("FrozenKing", true)]
+		[InlineData("FrozenKing_p2", true)]
+		[InlineData("FrozenKing_p3", false)]
+		public void OnlyTheLastPhaseEndsABoss(string prefab, bool earlier)
+		{
+			Assert.Equal(earlier, VikingNewsLines.IsEarlierPhase(prefab));
+			Assert.Equal("FrozenKing", VikingNewsLines.BossKey(prefab));
+			Assert.Equal("boss/FrozenKing", VikingNewsLines.DeathSubject(prefab));
+		}
+
+		/// <summary>
+		/// Checks that a boss with one phase, a miniboss, a sea serpent and any other creature end as they die
+		/// </summary>
+		[Fact]
+		public void OthersHaveNoEarlierPhase()
+		{
+			foreach (string boss in VikingNewsLines.BossBiomes.Keys)
+			{
+				Assert.Equal(boss == "FrozenKing", VikingNewsLines.IsEarlierPhase(boss));
+			}
+			foreach (string miniboss in VikingNewsLines.Minibosses.Keys)
+			{
+				Assert.False(VikingNewsLines.IsEarlierPhase(miniboss));
+			}
+			foreach (string serpent in VikingNewsLines.Serpents)
+			{
+				Assert.False(VikingNewsLines.IsEarlierPhase(serpent));
+			}
+			Assert.False(VikingNewsLines.IsEarlierPhase("Troll"));
+		}
+
+		/// <summary>
 		/// Makes an event
 		/// </summary>
 		/// <param name="kind">Its kind</param>
