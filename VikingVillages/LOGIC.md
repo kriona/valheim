@@ -520,8 +520,8 @@ PC and NPC Vikings answer your emotes - what they say is in [DIALOG.md](DIALOG.m
 - **Wave:** they wave back. One who hasn't met you, or hasn't seen you for 3 minutes, greets you as they would on seeing you arrive, so waving is a way to meet them. A Viking on the road waves back without stopping.
 - **Come here:** a free Viking comes over to you, running from more than 10 meters off, asks what you need - or greets you, if they don't know you - and stays facing you for 10 seconds before going back to their day. They give up after 20 seconds of trying to get to you. At night they won't come.
 - **Point:** what you point at is whatever lies nearest the line you point along, out to 40 meters:
-  - A Viking nearest you asks what they did.
-  - A Viking past the one nearest you is named for you by that nearer one, and a moment later says hello - greeting you if they didn't know you, so they introduce themselves.
+  - A Viking within 16 meters asks what they did.
+  - A Viking past one within 8 meters of you is instead named for you by that nearer one, and a moment later says hello - greeting you if they didn't know you, so they introduce themselves.
   - An enemy is set on by every PC Viking and Dvergr Viking within 30 meters that has no fight already, and with Flight of the Valkyrie, by tamed valkyries too. The nearest calls out as they go, and their grudge lets them chase it as far as one against an attacker.
   - A damaged piece of the village is repaired by the nearest Viking within 25 meters, at once when they're free, or once they finish their work. The piece has to be one they'd repair themselves.
   - Anywhere else, the Viking nearest you looks that way for 3 seconds.
