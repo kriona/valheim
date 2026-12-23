@@ -425,7 +425,7 @@ namespace VikingVillages
 		/// CityBuying) - from players, its foods while the city is low on food, the cheapest a meal first, as many as it
 		/// lacks (see CityBuying.FoodBuys and CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back
 		/// (see CityBuying.CoinReserve), then from either what its chests keep by name that's running very low, then what's
-		/// running low, each up to half of what its chests keep - while the city is low on food, only what it buys then
+		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
 		/// (see CityBuying.BuysWhileLow). Never the food its Chef, Baker and Brewer deliver past the first round, nor
 		/// treasure, the loot kept with it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
@@ -490,7 +490,7 @@ namespace VikingVillages
 				foreach (KeyValuePair<string, int> capacity in capacities)
 				{
 					int held = heldBy[capacity.Key];
-					if (CityBuying.RoundOf(held, capacity.Value, wares[capacity.Key].Item.m_shared.m_maxStackSize) == round)
+					if (CityBuying.RoundOf(capacity.Key, held, capacity.Value, wares[capacity.Key].Item.m_shared.m_maxStackSize) == round)
 					{
 						AddWant(wants, wares, stock, capacity.Key, CityBuying.Wanted(held, capacity.Value), round);
 					}

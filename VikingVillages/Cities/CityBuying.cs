@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// What a city's Merchant buys from a Wandering Trader in town and from players in their shop, round by round as far as
 	/// the coins go - from players, bread, cooked lox meat and onion soup while the city is low on food, the cheapest a
 	/// meal first, as many as it lacks (see FoodBuys), then from either whatever its chests keep that's running very low,
-	/// then whatever's running low, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's
+	/// then whatever's running low but wood, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's
 	/// Merchant). A trader gives a city low on food theirs (see Gifts)
 	/// </summary>
 	internal static class CityBuying
@@ -103,13 +103,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the round the Merchant buys an item its chests keep in - ShortRound under ShortStacks, LowRound under
-		/// LowShare of what its chests keep, and none once it holds FillShare of that
+		/// LowShare of what its chests keep, and none once it holds FillShare of that. Wood is bought only in ShortRound,
+		/// since the city's Woodcutters keep it stocked (see CityNeeds.WantsWood)
 		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many its chests hold</param>
 		/// <param name="capacity">How many its chests keep at most</param>
 		/// <param name="maxStack">How many make a stack</param>
-		/// <returns>The round, or 0 when it isn't low</returns>
-		internal static int RoundOf(int held, int capacity, int maxStack)
+		/// <returns>The round, or 0 when the Merchant buys none</returns>
+		internal static int RoundOf(string prefab, int held, int capacity, int maxStack)
 		{
 			if (capacity <= 0 || held >= Wanted(0, capacity))
 			{
@@ -119,7 +121,7 @@ namespace VikingVillages
 			{
 				return(ShortRound);
 			}
-			return((held < capacity * LowShare) ? LowRound : 0);
+			return((prefab != CityNeeds.Wood && held < capacity * LowShare) ? LowRound : 0);
 		}
 
 		/// <summary>

@@ -46,7 +46,7 @@ namespace VikingVillages.Tests
 					ledger.Kept["Wood"] = 2200;
 					ledger.Stored["Wood"] = held;
 					Assert.False(CityNeeds.WantsWood(ledger));
-					Assert.Equal(0, CityBuying.RoundOf(held, 2200, 50));
+					Assert.Equal(0, CityBuying.RoundOf("Wood", held, 2200, 50));
 				}
 			}
 		}

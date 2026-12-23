@@ -16,15 +16,27 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuysWhatsRunningLow()
 		{
-			// Wood, kept a full chest of 24 stacks of 50
-			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf(99, 1200, 50));
-			Assert.Equal(CityBuying.LowRound, CityBuying.RoundOf(100, 1200, 50));
-			Assert.Equal(CityBuying.LowRound, CityBuying.RoundOf(299, 1200, 50));
-			Assert.Equal(0, CityBuying.RoundOf(300, 1200, 50));
+			// Stone, kept a full chest of 24 stacks of 50
+			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf("Stone", 99, 1200, 50));
+			Assert.Equal(CityBuying.LowRound, CityBuying.RoundOf("Stone", 100, 1200, 50));
+			Assert.Equal(CityBuying.LowRound, CityBuying.RoundOf("Stone", 299, 1200, 50));
+			Assert.Equal(0, CityBuying.RoundOf("Stone", 300, 1200, 50));
 			// Honey, kept 4 stacks of 50, so 2 stacks is already half
-			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf(50, 200, 50));
-			Assert.Equal(0, CityBuying.RoundOf(100, 200, 50));
-			Assert.Equal(0, CityBuying.RoundOf(0, 0, 50));
+			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf("Honey", 50, 200, 50));
+			Assert.Equal(0, CityBuying.RoundOf("Honey", 100, 200, 50));
+			Assert.Equal(0, CityBuying.RoundOf("Honey", 0, 0, 50));
+		}
+
+		/// <summary>
+		/// Checks that wood is bought only under 100, since the city's Woodcutters keep it stocked
+		/// </summary>
+		[Fact]
+		public void BuysWoodOnlyUnderAHundred()
+		{
+			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf("Wood", 0, 2200, 50));
+			Assert.Equal(CityBuying.ShortRound, CityBuying.RoundOf("Wood", 99, 2200, 50));
+			Assert.Equal(0, CityBuying.RoundOf("Wood", 100, 2200, 50));
+			Assert.Equal(0, CityBuying.RoundOf("Wood", 549, 2200, 50));
 		}
 
 		/// <summary>
