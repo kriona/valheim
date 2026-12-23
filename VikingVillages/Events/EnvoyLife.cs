@@ -796,7 +796,7 @@ namespace VikingVillages
 		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes, and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
 		/// keeping to its spot through a raid between going after its raiders (see HuntRaid) - or in a city taking a place
-		/// at its walls, gate or houses (see PickRaidPost), the mages keeping with the Jarl keeping with their escorts
+		/// at its walls, gate or plaza (see PickRaidPost), the mages keeping with the Jarl keeping with their escorts
 		/// instead (see Escort) - and by day talking, petting the village's
 		/// animals, going back to its spot, strolling or idling - or in a city, its city day (see ChooseInCity). A Dvergr
 		/// traveler picks a traveler's day (see ChooseTraveler)
@@ -842,7 +842,7 @@ namespace VikingVillages
 			}
 			if (raid)
 			{
-				// In a city it takes a place at the walls, the gate or a house, as the city's own do
+				// In a city it takes a place at the walls or the gate, or in the plaza against fliers
 				if (village.IsCity() && PickRaidPost())
 				{
 					SetDoing(Doing.Raid);

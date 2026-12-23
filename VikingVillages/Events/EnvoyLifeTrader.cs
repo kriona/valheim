@@ -546,7 +546,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what it does next - through a raid the trader hiding in a house and the guard keeping by it, or in a city
-		/// taking a place at its walls, gates or houses, mourning the other of the two once it has died, then leaving,
+		/// taking a place at its walls, gate or plaza, mourning the other of the two once it has died, then leaving,
 		/// leaving too once the afternoon comes, arriving until it has come to the middle, at a city keeping the city's
 		/// evening in a tavern, or its plaza for a celebration (see ChooseGuestEvening), and by day the trader standing at
 		/// its stall to trade - once it has given a city low on food its food (see StartPartyGift) - and the guard strolling

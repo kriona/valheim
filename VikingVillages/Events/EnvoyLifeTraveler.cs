@@ -250,7 +250,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what it does next as a traveler - trading its food at a village chest once it's time to leave in the
 		/// morning, then leaving, walking in until it has come to its spot by the fire, keeping to its spot through a raid
-		/// between going after its raiders - or in a city taking a place at its walls, gate or houses - in a city, the
+		/// between going after its raiders - or in a city taking a place at its walls, gate or plaza - in a city, the
 		/// plaza for a celebration, a tavern chair from the evening until it's up in the morning (see ChooseGuestEvening)
 		/// and its city day otherwise (see ChooseInCity), and in a village, the fire from dusk all night, and by day
 		/// talking with the village's vikings, sitting by the fire a while, petting the village's animals, strolling or
