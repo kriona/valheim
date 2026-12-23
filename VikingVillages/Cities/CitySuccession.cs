@@ -32,13 +32,15 @@ namespace VikingVillages
 		public static readonly int PastSpousesKey = "kriona.VikingVillages.cityPastSpouses".GetStableHashCode();
 
 		/// <summary>
-		/// What the picks need to know of a city viking
+		/// What the picks need to know of a city viking - its profession and kind, whether it's married or engaged, and
+		/// whether it's the widow or widower of the one whose place is handed on
 		/// </summary>
 		internal struct Member
 		{
 			public CityProfessions.Profession Profession;
 			public bool NPC;
 			public bool Wed;
+			public bool Widowed;
 		}
 
 		/// <summary>
@@ -67,7 +69,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks who takes up a dead viking's profession - for a shopkeeper an NPC Forager, Farmer or Maintenance Worker
 		/// not married, for the Jarl a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker not married, or with
-		/// none of those, anyone not married, or with everyone married, anyone - at random
+		/// none of those, anyone not married, or with everyone married, anyone - at random. The dead viking's widow or
+		/// widower, who is engaged to the one picked, never takes up a shopkeeper's, and a Jarl's only when everyone else
+		/// is married, since a city can't be without a Jarl
 		/// </summary>
 		/// <param name="dead">The dead viking's profession</param>
 		/// <param name="living">The city's living vikings</param>
@@ -84,16 +88,17 @@ namespace VikingVillages
 			List<int> heirs = new List<int>();
 			for (int i = 0; i < living.Count; i++)
 			{
-				if (Among(living[i], (jarl ? JarlHeirs : ShopHeirs)) && !living[i].Wed)
+				if (Among(living[i], (jarl ? JarlHeirs : ShopHeirs)) && !living[i].Wed && !living[i].Widowed)
 				{
 					heirs.Add(i);
 				}
 			}
-			for (int pass = 0; heirs.Count == 0 && jarl && pass < 2; pass++)
+			// Anyone unmarried but the widow or widower, then the widow or widower, then anyone
+			for (int pass = 0; heirs.Count == 0 && jarl && pass < 3; pass++)
 			{
 				for (int i = 0; i < living.Count; i++)
 				{
-					if (pass == 1 || !living[i].Wed)
+					if (pass == 2 || (!living[i].Wed && (pass == 1 || !living[i].Widowed)))
 					{
 						heirs.Add(i);
 					}
@@ -230,7 +235,7 @@ namespace VikingVillages
 			List<ZDO> living = Living(village, null);
 			if (CityMarriage.IsMarried(CityProfessions.OwnOf(spouse)))
 			{
-				Remarry(village, spouse, living, Members(living), (int count) => Random.Range(0, count));
+				Remarry(village, spouse, living, Members(living, spouse), (int count) => Random.Range(0, count));
 				return;
 			}
 			HashSet<long> spouses = CityMarriage.SpousesOf(living);
@@ -258,11 +263,12 @@ namespace VikingVillages
 		/// Lists what the picks need to know of a city's vikings
 		/// </summary>
 		/// <param name="living">The vikings' ZDOs</param>
+		/// <param name="widowed">The ZDO of the widow or widower of the one whose place is handed on, or null</param>
 		/// <returns>What they need to know of each, in the same order</returns>
-		private static List<Member> Members(List<ZDO> living)
+		private static List<Member> Members(List<ZDO> living, ZDO widowed)
 		{
 			HashSet<long> spouses = CityMarriage.SpousesOf(living);
-			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsTaken(zdo, spouses) }));
+			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsTaken(zdo, spouses), Widowed = (zdo == widowed) }));
 		}
 
 		/// <summary>
@@ -277,7 +283,7 @@ namespace VikingVillages
 		private static void HandOn(Village village, CityDeaths.Dead dead, List<ZDO> living, ZDO spouse, bool away)
 		{
 			CityProfessions.Profession profession = dead.Profession;
-			List<Member> members = Members(living);
+			List<Member> members = Members(living, spouse);
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
 			VillagePaths.House? house = CityHomes.For(village, profession, dead.NPC);
 			if (profession == CityProfessions.Profession.Jarl && spouse == null && !away && WatchSucceeds(village, living, members, house, pick))

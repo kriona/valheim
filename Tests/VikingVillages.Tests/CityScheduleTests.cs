@@ -641,6 +641,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dead shopkeeper's widow or widower never takes up the shop, whichever of the professions that can
+		/// is theirs, even with no one else to
+		/// </summary>
+		[Fact]
+		public void NoShopGoesToItsWidowOrWidower()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			foreach (Profession shop in new Profession[] { Profession.Baker, Profession.Brewer, Profession.Chef, Profession.Merchant, Profession.Smith, Profession.Weaver })
+			{
+				foreach (Profession own in new Profession[] { Profession.Forager, Profession.Farmer, Profession.MaintenanceWorker })
+				{
+					List<CitySuccession.Member> living = new List<CitySuccession.Member>
+					{
+						new CitySuccession.Member { Profession = own, NPC = true, Widowed = true },
+						new CitySuccession.Member { Profession = Profession.Hunter },
+						new CitySuccession.Member { Profession = Profession.Farmer, NPC = true }
+					};
+					Assert.Equal(2, CitySuccession.PickHeir(shop, living, first));
+					living.RemoveAt(2);
+					Assert.Equal(-1, CitySuccession.PickHeir(shop, living, first));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a dead Jarl's widow or widower becomes Jarl only after everyone else unmarried, whatever their
+		/// professions, but before anyone married
+		/// </summary>
+		[Fact]
+		public void TheJarlsWidowOrWidowerBecomesJarlLast()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Watch, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Adventurer, Widowed = true },
+				new CitySuccession.Member { Profession = Profession.Hunter },
+				new CitySuccession.Member { Profession = Profession.Watch }
+			};
+			Assert.Equal(3, CitySuccession.PickHeir(Profession.Jarl, living, first));
+			living.RemoveAt(3);
+			Assert.Equal(2, CitySuccession.PickHeir(Profession.Jarl, living, first));
+			living.RemoveAt(2);
+			Assert.Equal(1, CitySuccession.PickHeir(Profession.Jarl, living, first));
+		}
+
+		/// <summary>
 		/// Checks that no one married is picked to marry - not a widow's or widower's match, not a new viking's spouse, and
 		/// neither of the couple who follow a dead Jarl and spouse
 		/// </summary>
