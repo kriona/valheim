@@ -1,4 +1,5 @@
 using HarmonyLib;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -24,20 +25,27 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Has the pieces waiting to be built back looked up again as the local player places a piece, so one they've just
-	/// built back stops showing at once (see RebuildGhosts.RefreshSoon)
+	/// Has a training dummy the local player builds back made the village's own (see VillageTraining.NotePlaced), and the
+	/// pieces waiting to be built back looked up again as they place a piece, so one they've just built back stops
+	/// showing at once (see RebuildGhosts.RefreshSoon)
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.PlacePiece))]
 	public static class RebuildGhostPlacedPatch
 	{
 		/// <summary>
-		/// Looks the pieces up again
+		/// Notes a training dummy as the village's and looks the pieces up again
 		/// </summary>
 		/// <param name="__instance">The player</param>
-		private static void Postfix(Player __instance)
+		/// <param name="piece">The prefab of the piece placed</param>
+		/// <param name="pos">Where it was placed</param>
+		private static void Postfix(Player __instance, Piece piece, Vector3 pos)
 		{
 			if (__instance == Player.m_localPlayer)
 			{
+				if (piece.gameObject.name == VillageTraining.DummyPrefab)
+				{
+					VillageTraining.NotePlaced(pos);
+				}
 				RebuildGhosts.RefreshSoon();
 			}
 		}

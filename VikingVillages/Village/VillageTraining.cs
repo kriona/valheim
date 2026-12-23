@@ -233,7 +233,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a character is a village's training dummy - a T.W.I.G. with a village noted on it. One a player
-		/// built stays the game's own
+		/// built stays the game's own, unless they built the village's back (see NotePlaced)
 		/// </summary>
 		/// <param name="character">The character, or null</param>
 		/// <returns>True when it is</returns>
@@ -564,6 +564,32 @@ namespace VikingVillages
 			}
 			Plugin.Log.LogInfo("A viking built back the training dummy at " + Coords.Of(record.Position, "F1") + " of the village at " + Coords.Of(village.Farm));
 			return(true);
+		}
+
+		/// <summary>
+		/// Makes a T.W.I.G. the local player has just built the village's own, noting the village on it, when it stands
+		/// where one of a village's training dummies is gone from (see RebuildGhosts) - so the vikings train on it and
+		/// none of them builds a second
+		/// </summary>
+		/// <param name="at">Where it was built</param>
+		public static void NotePlaced(Vector3 at)
+		{
+			foreach (Village village in Village.Loaded())
+			{
+				if (!StandsOf(village).Exists((Stand stand) => stand.Dummy == null && Vector3.Distance(stand.Spot.Position, at) <= CityMarks.SameSpot))
+				{
+					continue;
+				}
+				// The player's placement ghost is a T.W.I.G. at the same spot too, but without a ZDO
+				Character dummy = Character.GetAllCharacters().Find((Character character) => character.m_name == DummyName && character.m_nview != null && character.m_nview.IsValid() && !IsDummy(character) && Vector3.Distance(character.transform.position, at) <= CityMarks.SameSpot);
+				if (dummy != null)
+				{
+					dummy.m_nview.GetZDO().Set(VillageKey, village.Farm);
+					known[dummy] = true;
+					Plugin.Log.LogInfo("You built back the training dummy at " + Coords.Of(at, "F1") + " of the village at " + Coords.Of(village.Farm));
+				}
+				return;
+			}
 		}
 
 		/// <summary>

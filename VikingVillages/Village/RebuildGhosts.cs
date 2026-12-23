@@ -6,9 +6,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Shows the local player a see-through, light blue copy of each piece of a nearby village waiting to be built back
-	/// (see VillageRecords.Missing) while they hold a building tool that can build it, and snaps their placement ghost
-	/// onto one of the same piece when they aim at it or place it near where it stood, so the piece goes back exactly
-	/// where it was - where the village takes it for its own again
+	/// (see VillageRecords.Missing), its training dummies included (see VillageTraining.Missing), while they hold a
+	/// building tool that can build it, and snaps their placement ghost onto one of the same piece when they aim at it or
+	/// place it near where it stood, so the piece goes back exactly where it was - where the village takes it for its own
+	/// again
 	/// </summary>
 	/// <remarks>
 	/// The copies are drawn each frame (Graphics.DrawMesh) rather than put in the world, so there's nothing to take away
@@ -188,6 +189,7 @@ namespace VikingVillages
 				}
 				List<PieceRecord> missing = VillageRecords.Missing(village);
 				missing.AddRange(VillageRecords.MissingInRuins(village));
+				missing.AddRange(VillageTraining.Missing(village));
 				missingCount += missing.Count;
 				foreach (PieceRecord record in missing)
 				{
@@ -395,25 +397,41 @@ namespace VikingVillages
 			}
 			WearNTear wear = root.GetComponent<WearNTear>();
 			Matrix4x4 fromRoot = root.transform.worldToLocalMatrix;
-			foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+			foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
 			{
-				MeshFilter filter = renderer.GetComponent<MeshFilter>();
-				if (filter == null || filter.sharedMesh == null || farther.Contains(renderer) || !ShownInPrefab(renderer.transform, root.transform) || WornLook(renderer.transform, wear) || IsSnow(renderer))
+				Mesh mesh = MeshOf(renderer);
+				if (mesh == null || farther.Contains(renderer) || !ShownInPrefab(renderer.transform, root.transform) || WornLook(renderer.transform, wear) || IsSnow(renderer))
 				{
 					continue;
 				}
 				Matrix4x4 local = fromRoot * renderer.transform.localToWorldMatrix;
 				Material[] materials = renderer.sharedMaterials;
-				for (int i = 0; i < materials.Length && i < filter.sharedMesh.subMeshCount; i++)
+				for (int i = 0; i < materials.Length && i < mesh.subMeshCount; i++)
 				{
 					if (materials[i] != null)
 					{
-						found.Parts.Add(new Part { Mesh = filter.sharedMesh, Submesh = i, Material = SeeThrough(materials[i]), Local = local });
+						found.Parts.Add(new Part { Mesh = mesh, Submesh = i, Material = SeeThrough(materials[i]), Local = local });
 					}
 				}
-				Encapsulate(found, filter.sharedMesh.bounds, local);
+				Encapsulate(found, mesh.bounds, local);
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Gets the mesh a renderer draws - a still one's, or that of one moved by bones, like the training dummy's body,
+		/// which is drawn in the pose it was modeled in
+		/// </summary>
+		/// <param name="renderer">The renderer</param>
+		/// <returns>The mesh, or null for one that draws none, like a particle effect's</returns>
+		private static Mesh MeshOf(Renderer renderer)
+		{
+			if (renderer is SkinnedMeshRenderer skinned)
+			{
+				return(skinned.sharedMesh);
+			}
+			MeshFilter filter = ((renderer is MeshRenderer) ? renderer.GetComponent<MeshFilter>() : null);
+			return((filter != null) ? filter.sharedMesh : null);
 		}
 
 		/// <summary>
