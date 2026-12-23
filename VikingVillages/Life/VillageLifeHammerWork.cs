@@ -171,7 +171,7 @@ namespace VikingVillages
 			/// its eyes and the piece however far above it the piece is (see ClearRayTo), then faces the piece and swings
 			/// the hammer, its last swing wearing the hammer down (see WearHammer) - or gives up as though it couldn't get
 			/// there, setting moveFailed, when something stands between it and the piece at the spot (see MissedReach) -
-			/// found before it sets out when the piece is beyond InteractReach of the eyes it would have there (see
+			/// found before it sets out when the piece is beyond HammerWalkReach of the eyes it would have there (see
 			/// SeenAhead) - or when it's swimming there and may not swing a tool in water (see WaterTools). Each time it gets
 			/// nearer the spot than it has been (see HammerHeadway), its time to get there starts over (see OutOfTime)
 			/// </summary>

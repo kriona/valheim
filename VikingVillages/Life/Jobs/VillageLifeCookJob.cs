@@ -501,6 +501,10 @@ namespace VikingVillages
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
 					roundPart = CookRoundPart.Walk;
 					bool there = (StandFor(target, spot, out Vector3 stand) ? life.Go(dt, stand, ArriveReach, false) : life.Go(dt, spot, within, false));
+					if (there && !life.moveFailed && life.StepOnTo(target.gameObject, stand))
+					{
+						return(false);
+					}
 					// A walk that ends by the station with something in the way still leaves it out of reach
 					if (there && !life.moveFailed)
 					{

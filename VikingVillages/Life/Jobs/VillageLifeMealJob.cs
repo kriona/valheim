@@ -950,6 +950,10 @@ namespace VikingVillages
 				{
 					if (life.Go(dt, spot, within, false) && !life.moveFailed && atSpot)
 					{
+						if (life.StepOnTo(cauldron.gameObject, spot))
+						{
+							return(false);
+						}
 						life.ai.StopMoving();
 						life.moveFailed = true;
 						TestLog.Count("Walks ended out of reach of what they use, by job", life.LogJobName());

@@ -6,21 +6,27 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Whether a viking reaches something to use it from where it stands, the way a player does - a ray from its eyes
-	/// meeting the thing first, within at least the reach the game gives a player
+	/// meeting the thing first, within the reach the game gives a player
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How far from a viking's eyes it reaches something to use it, in meters - farther than a player, whose prefab
-		/// sets Player.m_maxInteractDistance to 3.5
+		/// How far from a viking's eyes it reaches something to use it, in meters - as far as a player, whose prefab sets
+		/// Player.m_maxInteractDistance to 3.5
 		/// </summary>
-		internal const float InteractReach = 5f;
+		internal const float InteractReach = 3.5f;
 
 		/// <summary>
 		/// How far from a viking's eyes it reaches a point to swing its hammer at, in meters - as far as a player, whose
 		/// prefab sets Player.m_maxPlaceDistance to 8
 		/// </summary>
 		internal const float HammerReach = 8f;
+
+		/// <summary>
+		/// How far from the eyes a viking would have at a spot a point to swing its hammer at can be, in meters, for it to
+		/// walk there without first looking for something in the way (see SpotReachesPoint)
+		/// </summary>
+		private const float HammerWalkReach = 5f;
 
 		/// <summary>
 		/// How far a chest can stand from a viking's feet for it to use the chest, in meters - what the inventory
@@ -330,6 +336,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near a spot a viking stopped by it steps on to, in meters, for how long it steps on before it gives up,
+		/// in seconds (see StepGoesOn), and how long after its last step toward a thing the next one starts that time
+		/// over, in seconds (see StepOnTo)
+		/// </summary>
+		private const float StepOnReach = 0.2f;
+		private const float StepOnTime = 2f;
+		private const float StepOnLapse = 1f;
+
+		/// <summary>
+		/// What the viking last stepped on to reach, and when it started and last did, by Time.time (see StepOnTo)
+		/// </summary>
+		private GameObject steppingTo;
+		private float steppingSince;
+		private float steppedAt;
+
+		/// <summary>
+		/// Steps the viking on toward the spot it stands at to use something, once its walk has stopped by the spot with
+		/// the thing out of reach, since the game stops a walk up to ArriveReach short of its end (see StepGoesOn)
+		/// </summary>
+		/// <param name="thing">What it uses</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>True while it steps on, false once it's on the spot or has stepped on long enough</returns>
+		private bool StepOnTo(GameObject thing, Vector3 spot)
+		{
+			if (steppingTo != thing || Time.time - steppedAt > StepOnLapse)
+			{
+				steppingTo = thing;
+				steppingSince = Time.time;
+			}
+			steppedAt = Time.time;
+			Vector3 way = spot - transform.position;
+			way.y = 0f;
+			if (!StepGoesOn(way.magnitude, Time.time - steppingSince))
+			{
+				return(false);
+			}
+			ai.MoveTowards(way, false);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking stopped by the spot it stands at to use something, out of its reach, steps on toward
+		/// the spot - while it's more than StepOnReach from it and has stepped on for less than StepOnTime
+		/// </summary>
+		/// <param name="toSpot">How far it is from the spot, seen from above, in meters</param>
+		/// <param name="stepping">How long it has stepped on, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool StepGoesOn(float toSpot, float stepping)
+		{
+			return(toSpot > StepOnReach && stepping < StepOnTime);
+		}
+
+		/// <summary>
 		/// Counts a walk that ended where the viking can't reach what it walked to use, and notes in the log what its
 		/// reach found there - called right after the Reaches check that failed
 		/// </summary>
@@ -370,7 +429,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks, before the viking walks to a spot to swing its hammer at a point, whether it would reach the point from
-		/// there - always when the point is within InteractReach of the eyes it would have there (see EyesAt), whose reach
+		/// there - always when the point is within HammerWalkReach of the eyes it would have there (see EyesAt), whose reach
 		/// it checks again on the way, and otherwise only with nothing between those eyes and the point (see ClearRayFrom),
 		/// as with a piece high above the spot, like the top of a tower's spire over its floors
 		/// </summary>
@@ -385,7 +444,7 @@ namespace VikingVillages
 				return(true);
 			}
 			Vector3 eye = EyesAt(spot);
-			if (WithinInteractReach(Vector3.Distance(eye, point)))
+			if (Vector3.Distance(eye, point) <= HammerWalkReach)
 			{
 				return(true);
 			}
@@ -843,14 +902,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Says for the totals why the viking's last reach check failed
 		/// </summary>
-		/// <returns>The words, like "ray blocked by wood_beam_26" or "out of the 5m reach"</returns>
+		/// <returns>The words, like "ray blocked by wood_beam_26" or "out of the 3.5m reach"</returns>
 		private string ReachMissWhy()
 		{
 			if (reachBlocker != null)
 			{
 				return("ray blocked by " + BlockerName(reachBlocker));
 			}
-			return((reachEyeDistance > reachLimit) ? "out of the " + reachLimit.ToString("F0") + "m reach" : "ray clear");
+			return((reachEyeDistance > reachLimit) ? "out of the " + reachLimit.ToString("0.#") + "m reach" : "ray clear");
 		}
 
 		/// <summary>

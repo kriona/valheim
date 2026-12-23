@@ -9,17 +9,16 @@ namespace VikingVillages.Tests
 	public class ReachTests
 	{
 		/// <summary>
-		/// Checks that a viking reaches something to use within 5 meters of its eyes, past the 3.5 a player reaches, and
-		/// no farther
+		/// Checks that a viking reaches something to use as far from its eyes as a player, 3.5 meters, and no farther
 		/// </summary>
 		/// <param name="eyeDistance">How far the thing's nearest point is from the eyes, in meters</param>
 		/// <param name="expected">Whether it's within reach</param>
 		[Theory]
 		[InlineData(1.4f, true)]
-		[InlineData(4.9f, true)]
-		[InlineData(5f, true)]
-		[InlineData(5.1f, false)]
-		public void ReachesThingsWithinFiveMeters(float eyeDistance, bool expected)
+		[InlineData(3.4f, true)]
+		[InlineData(3.5f, true)]
+		[InlineData(3.6f, false)]
+		public void ReachesThingsAsFarAsAPlayer(float eyeDistance, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.WithinInteractReach(eyeDistance));
 		}
@@ -46,8 +45,8 @@ namespace VikingVillages.Tests
 		/// <param name="expected">Whether it may be within reach</param>
 		[Theory]
 		[InlineData(1f, true)]
-		[InlineData(9f, true)]
-		[InlineData(9.1f, false)]
+		[InlineData(7.5f, true)]
+		[InlineData(7.6f, false)]
 		[InlineData(40f, false)]
 		public void FarThingsAreRuledOutByPosition(float eyeToPosition, bool expected)
 		{
@@ -62,10 +61,25 @@ namespace VikingVillages.Tests
 		public void BedFootInReachIsNotRuledOut()
 		{
 			Vector3 eye = new Vector3(0f, 1.6f, 0f);
-			Vector3 foot = new Vector3(0f, 0.4f, 4.8f);
+			Vector3 foot = new Vector3(0f, 0.4f, 3.2f);
 			Vector3 middle = foot + new Vector3(0f, 0f, 1.5f);
 			Assert.True(VillageLife.WithinInteractReach(Vector3.Distance(eye, foot)));
 			Assert.True(VillageLife.MayReach(Vector3.Distance(eye, middle)));
+		}
+
+		/// <summary>
+		/// Checks that a viking who steps on to the farthest spot it uses a chest on the floor from, 2.5 meters off, has
+		/// the chest within reach of its eyes once its step ends 0.2 meters short of the spot, and not where its walk
+		/// stopped a meter short of it
+		/// </summary>
+		[Fact]
+		public void SteppingOnBringsAFarChestInReach()
+		{
+			float eyeHeight = 1.6f;
+			float stopped = 2.5f + 1f;
+			float stepped = 2.5f + 0.2f;
+			Assert.False(VillageLife.WithinInteractReach(Mathf.Sqrt(stopped * stopped + eyeHeight * eyeHeight)));
+			Assert.True(VillageLife.WithinInteractReach(Mathf.Sqrt(stepped * stepped + eyeHeight * eyeHeight)));
 		}
 
 		/// <summary>

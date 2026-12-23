@@ -1758,7 +1758,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking stopping as near the spot it stands at as it walks to has a piece on the ground at its
-		/// feet within the reach of its eyes - whether the spot is near the piece or, as when a sitting log's own ground
+		/// feet within its hammer's reach - whether the spot is near the piece or, as when a sitting log's own ground
 		/// can't be stood on, 2.5m off
 		/// </summary>
 		/// <param name="offset">How far the spot is from the piece, seen from above, in meters</param>
@@ -1773,7 +1773,7 @@ namespace VikingVillages.Tests
 			// The farthest it can stop from the piece is the spot's offset plus how near it walks to the spot
 			float across = offset + VillageLife.StandReach(offset);
 			float eyeHeight = 1.6f;
-			Assert.True(VillageLife.WithinInteractReach(Mathf.Sqrt(across * across + eyeHeight * eyeHeight)));
+			Assert.True(VillageLife.WithinHammerReach(Mathf.Sqrt(across * across + eyeHeight * eyeHeight)));
 		}
 
 		/// <summary>

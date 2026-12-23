@@ -686,24 +686,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How near the spot in front of a crafting station a viking stopped by it steps on to, in meters, and for how
-		/// long it steps on before it gives up, in seconds (see StationStepGoesOn)
-		/// </summary>
-		private const float StationStepOnReach = 0.2f;
-		private const float StationStepTime = 2f;
-
-		/// <summary>
-		/// When the viking started stepping on to the spot in front of the crafting station it walks to, in Time.time
-		/// seconds, or -1 while it isn't (see GoToStation)
-		/// </summary>
-		private float stationStepSince = -1f;
-
-		/// <summary>
 		/// Walks the viking to the front of a crafting station to work at it (see StationFront), working at it as soon
 		/// as it can on the way (see AtStation). A walk that stops by the spot with the viking still out of reach steps
-		/// on to the spot itself for up to StationStepTime, since the game stops a walk short of its end. The station is
-		/// left alone (see Avoid) when the walk fails or ends out of its reach, so a station it can't get to - in a house
-		/// with no navmesh inside, say - isn't walked to again and again by one viking after another (see FindStation)
+		/// on to the spot itself (see StepOnTo). The station is left alone (see Avoid) when the walk fails or ends out of
+		/// its reach, so a station it can't get to - in a house with no navmesh inside, say - isn't walked to again and
+		/// again by one viking after another (see FindStation)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="station">The station</param>
@@ -715,7 +702,6 @@ namespace VikingVillages
 			if (AtStation(station))
 			{
 				stationWalk = null;
-				stationStepSince = -1f;
 				return(true);
 			}
 			stationWalk = station;
@@ -723,55 +709,19 @@ namespace VikingVillages
 			// Go counts the viking there within ArriveReach of the spot, whatever reach it's given
 			if (!Go(dt, front, ArriveReach, false))
 			{
-				stationStepSince = -1f;
 				return(false);
 			}
-			if (!moveFailed && StepOnToStation(front))
+			if (!moveFailed && StepOnTo(station.gameObject, front))
 			{
 				return(false);
 			}
 			stationWalk = null;
-			stationStepSince = -1f;
 			bool near = station.InUseDistance(humanoid);
 			Reaches(station.gameObject);
 			Avoid(station.GetComponent<ZNetView>());
 			LogStationNavmesh(station, StationMissWhy(moveFailed, near, reachBlocker), StationMissHow(station, front, moveFailed, near));
 			moveFailed = true;
 			return(false);
-		}
-
-		/// <summary>
-		/// Steps the viking on toward the spot in front of a crafting station once its walk has stopped by it, out of
-		/// the station's reach (see StationStepGoesOn)
-		/// </summary>
-		/// <param name="front">The spot</param>
-		/// <returns>True while it steps on, false once it's on the spot or has stepped on long enough</returns>
-		private bool StepOnToStation(Vector3 front)
-		{
-			if (stationStepSince < 0f)
-			{
-				stationStepSince = Time.time;
-			}
-			Vector3 way = front - transform.position;
-			way.y = 0f;
-			if (!StationStepGoesOn(way.magnitude, Time.time - stationStepSince))
-			{
-				return(false);
-			}
-			ai.MoveTowards(way, false);
-			return(true);
-		}
-
-		/// <summary>
-		/// Checks whether a viking stopped by the spot in front of a crafting station, out of its reach, steps on toward
-		/// the spot - while it's more than StationStepOnReach from it and has stepped on for less than StationStepTime
-		/// </summary>
-		/// <param name="toFront">How far it is from the spot, seen from above, in meters</param>
-		/// <param name="stepping">How long it has stepped on, in seconds</param>
-		/// <returns>True when it does</returns>
-		internal static bool StationStepGoesOn(float toFront, float stepping)
-		{
-			return(toFront > StationStepOnReach && stepping < StationStepTime);
 		}
 
 		/// <summary>

@@ -47,8 +47,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StoppedShortOfTheFrontStepsOn()
 		{
-			Assert.True(VillageLife.StationStepGoesOn(1f, 0f));
-			Assert.True(VillageLife.StationStepGoesOn(0.5f, 1.5f));
+			Assert.True(VillageLife.StepGoesOn(1f, 0f));
+			Assert.True(VillageLife.StepGoesOn(0.5f, 1.5f));
 		}
 
 		/// <summary>
@@ -58,8 +58,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OnTheFrontOrSteppedLongEnoughStops()
 		{
-			Assert.False(VillageLife.StationStepGoesOn(0.2f, 0.5f));
-			Assert.False(VillageLife.StationStepGoesOn(0.8f, 2f));
+			Assert.False(VillageLife.StepGoesOn(0.2f, 0.5f));
+			Assert.False(VillageLife.StepGoesOn(0.8f, 2f));
 		}
 	}
 }

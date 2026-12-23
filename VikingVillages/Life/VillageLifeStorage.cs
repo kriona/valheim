@@ -1246,7 +1246,8 @@ namespace VikingVillages
 		/// spot can't be stood on - its job uses the chest as soon as it reaches it on the way (see AtChest). One near
 		/// the spot seen from above but on another floor - in the room under a chest upstairs, or on the stairs over one
 		/// downstairs - follows its path on toward it rather than taking itself as there, while it stands more than
-		/// ChestStandHeight below or above the spot (see GoUp). A walk that still ends where it can't use the chest fails,
+		/// ChestStandHeight below or above the spot (see GoUp). A walk that stops by the spot with the chest still out of
+		/// reach steps on to the spot itself (see StepOnTo), and one that still ends where it can't use the chest fails,
 		/// setting moveFailed, so its job leaves the chest alone and tries another
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -1255,7 +1256,8 @@ namespace VikingVillages
 		internal void GoToChest(float dt, Container chest, bool run = false)
 		{
 			bool there;
-			if (!ChestStand(chest, out Vector3 stand))
+			bool standing = ChestStand(chest, out Vector3 stand);
+			if (!standing)
 			{
 				there = Go(dt, chest.transform.position, ChestReach, run);
 			}
@@ -1264,6 +1266,10 @@ namespace VikingVillages
 				there = GoUp(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run, ChestStandHeight);
 			}
 			if (!there || moveFailed || AtChest(chest))
+			{
+				return;
+			}
+			if (standing && StepOnTo(chest.gameObject, stand))
 			{
 				return;
 			}
