@@ -292,6 +292,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a click in the inventory window with a cart open puts something of the player's in the cart -
+		/// letting go of an item of theirs over it, letting go of one of the cart's over an item of theirs that takes its
+		/// place in the cart, or moving an item of theirs across. Taking out and moving things around inside either one
+		/// don't
+		/// </summary>
+		/// <param name="holding">Whether an item is held, picked up from either side or split off a stack</param>
+		/// <param name="heldFromCart">Whether the item held is the cart's</param>
+		/// <param name="onCart">Whether the click is on the cart's side</param>
+		/// <param name="moving">Whether the click moves the item clicked to the other side, with none held</param>
+		/// <param name="swaps">Whether the item held trades places with the one clicked (see Swaps)</param>
+		/// <returns>True when it does</returns>
+		internal static bool PutsIn(bool holding, bool heldFromCart, bool onCart, bool moving, bool swaps)
+		{
+			if (!holding)
+			{
+				return(moving && !onCart);
+			}
+			return(onCart ? !heldFromCart : (heldFromCart && swaps));
+		}
+
+		/// <summary>
+		/// Checks whether an item let go of over another trades places with it, the way InventoryGrid.DropItem does - a
+		/// whole stack over one it can't be stacked with
+		/// </summary>
+		/// <param name="held">The item held</param>
+		/// <param name="amount">How many of it are held</param>
+		/// <param name="onto">The item it's let go of over, or null for an empty slot</param>
+		/// <returns>True when it does</returns>
+		internal static bool Swaps(ItemDrop.ItemData held, int amount, ItemDrop.ItemData onto)
+		{
+			if (held == null || onto == null || held == onto || held.m_stack != amount)
+			{
+				return(false);
+			}
+			return(onto.m_shared.m_name != held.m_shared.m_name || (held.m_shared.m_maxQuality > 1 && onto.m_quality != held.m_quality) || onto.m_shared.m_maxStackSize == 1);
+		}
+
+		/// <summary>
 		/// Checks whether a village of a biome keeps a cart - not in the Meadows or the Ashlands
 		/// </summary>
 		/// <param name="biome">The village's biome's index (see ResourceBook)</param>

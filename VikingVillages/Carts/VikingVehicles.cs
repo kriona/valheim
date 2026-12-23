@@ -6,10 +6,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can reach
-	/// into a vikings' cart any time, but only pulls it or takes a vikings' boat's helm with no PC or NPC viking within
-	/// GuardReach, and in or near a village only once it welcomes them (see VillageFavor), and then it's theirs, the
-	/// vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
+	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can take
+	/// things out of a vikings' cart any time, though never put any in, but only pulls it or takes a vikings' boat's helm
+	/// with no PC or NPC viking within GuardReach, and in or near a village only once it welcomes them (see
+	/// VillageFavor), and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
 	/// </summary>
 	/// <remarks>
 	/// A vikings' boat is one sailing with its crew (see VikingBoat), or any ship no player built, like a village's
@@ -33,6 +33,11 @@ namespace VikingVillages
 		/// </summary>
 		internal const string CartRefusal = "The Vikings would see you take their cart";
 		internal const string BoatRefusal = "The Vikings would see you take their boat";
+
+		/// <summary>
+		/// What's shown to a player who tries to put something in a vikings' cart
+		/// </summary>
+		internal const string LoadRefusal = "The Vikings keep this cart for their own loads";
 
 		/// <summary>
 		/// Whether a viking was near each cart or boat as last looked at, and until when that's kept, in Time.time
@@ -84,6 +89,28 @@ namespace VikingVillages
 				return(null);
 			}
 			return(VillageFavor.WhyNotLocal(Village.Find(view.transform.position)));
+		}
+
+		/// <summary>
+		/// Checks whether a container is the box of a vikings' cart, which players only take things out of
+		/// </summary>
+		/// <param name="box">The container, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsCartBox(Container box)
+		{
+			return(box != null && VillageCarts.IsVikingCart(box.GetComponentInParent<Vagon>()));
+		}
+
+		/// <summary>
+		/// Tells the local player they can't put anything in a vikings' cart
+		/// </summary>
+		public static void RefuseLoad()
+		{
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				player.Message(MessageHud.MessageType.Center, LoadRefusal);
+			}
 		}
 
 		/// <summary>

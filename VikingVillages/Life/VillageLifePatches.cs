@@ -140,7 +140,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Leaves out a chest's take-all and place-stacks buttons while a viking's inventory or a chest shown only to look
-	/// at (see ViewOnlyChests) is open, and puts them back for a chest
+	/// at (see ViewOnlyChests) is open, and only the place-stacks button while a vikings' cart is, and puts them back for a
+	/// chest
 	/// </summary>
 	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.UpdateContainer))]
 	public static class VikingInventoryButtonsPatch
@@ -159,7 +160,7 @@ namespace VikingVillages
 			}
 			bool shown = !(VikingInventory.Showing(__instance) || ViewOnlyChests.Showing(__instance));
 			Show(__instance.m_takeAllButton, shown);
-			Show(__instance.m_stackAllButton, shown);
+			Show(__instance.m_stackAllButton, shown && !VikingVehicles.IsCartBox(__instance.m_currentContainer));
 		}
 
 		/// <summary>

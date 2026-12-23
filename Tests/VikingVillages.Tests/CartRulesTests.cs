@@ -48,6 +48,74 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, CartRules.Allowed(biome));
 		}
 
+		/// <summary>
+		/// Checks that only a click that leaves something of the player's in a vikings' cart counts as putting it in
+		/// </summary>
+		/// <param name="holding">Whether an item is held</param>
+		/// <param name="heldFromCart">Whether the item held is the cart's</param>
+		/// <param name="onCart">Whether the click is on the cart's side</param>
+		/// <param name="moving">Whether the click moves the item clicked to the other side</param>
+		/// <param name="swaps">Whether the item held trades places with the one clicked</param>
+		/// <param name="expected">Whether it puts something in the cart</param>
+		[Theory]
+		// Letting go of the player's item over the cart, on an empty slot or a filled one
+		[InlineData(true, false, true, false, false, true)]
+		[InlineData(true, false, true, false, true, true)]
+		// Letting go of the cart's item over the player's side, which only a swap makes put something in
+		[InlineData(true, true, false, false, false, false)]
+		[InlineData(true, true, false, false, true, true)]
+		// Moving things around inside the cart, or inside the player's own inventory
+		[InlineData(true, true, true, false, true, false)]
+		[InlineData(true, false, false, false, true, false)]
+		// Moving an item across from the player's side, then from the cart's
+		[InlineData(false, false, false, true, false, true)]
+		[InlineData(false, false, true, true, false, false)]
+		// Picking an item up on either side
+		[InlineData(false, false, false, false, false, false)]
+		[InlineData(false, false, true, false, false, false)]
+		public void OnlyWhatEndsUpInTheCartIsPutIn(bool holding, bool heldFromCart, bool onCart, bool moving, bool swaps, bool expected)
+		{
+			Assert.Equal(expected, CartRules.PutsIn(holding, heldFromCart, onCart, moving, swaps));
+		}
+
+		/// <summary>
+		/// Checks that a whole stack trades places with an item it can't be stacked with, and that part of one, or one let
+		/// go of over nothing, itself or its own kind, doesn't
+		/// </summary>
+		[Fact]
+		public void OnlyAWholeStackSwapsWithWhatItCantStackWith()
+		{
+			ItemDrop.ItemData wood = Item("Wood", 20, 50, 1, 1);
+			Assert.False(CartRules.Swaps(wood, 20, null));
+			Assert.False(CartRules.Swaps(wood, 20, wood));
+			Assert.False(CartRules.Swaps(wood, 20, Item("Wood", 5, 50, 1, 1)));
+			Assert.True(CartRules.Swaps(wood, 20, Item("Stone", 5, 50, 1, 1)));
+			Assert.False(CartRules.Swaps(wood, 10, Item("Stone", 5, 50, 1, 1)));
+			Assert.True(CartRules.Swaps(Item("Axe", 1, 1, 1, 4), 1, Item("Axe", 1, 1, 1, 4)));
+			Assert.True(CartRules.Swaps(Item("Arrow", 5, 100, 1, 4), 5, Item("Arrow", 5, 100, 2, 4)));
+		}
+
+		/// <summary>
+		/// Makes an item for the swapping tests
+		/// </summary>
+		/// <param name="name">Its name</param>
+		/// <param name="stack">How many of it there are</param>
+		/// <param name="maxStack">How many make a full stack</param>
+		/// <param name="quality">Its quality</param>
+		/// <param name="maxQuality">The highest quality it comes in</param>
+		/// <returns>The item</returns>
+		private static ItemDrop.ItemData Item(string name, int stack, int maxStack, int quality, int maxQuality)
+		{
+			ItemDrop.ItemData item = new ItemDrop.ItemData();
+			item.m_shared = new ItemDrop.ItemData.SharedData();
+			item.m_shared.m_name = name;
+			item.m_shared.m_maxStackSize = maxStack;
+			item.m_shared.m_maxQuality = maxQuality;
+			item.m_stack = stack;
+			item.m_quality = quality;
+			return(item);
+		}
+
 		[Fact]
 		public void AVillageThatKeepsNoneHasNone()
 		{

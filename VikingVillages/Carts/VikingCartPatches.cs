@@ -74,4 +74,104 @@ namespace VikingVillages
 			}
 		}
 	}
+
+	/// <summary>
+	/// Keeps players from putting anything in a vikings' cart by dragging, splitting, swapping or moving it there with a
+	/// mouse, gamepad or touch screen, which all come through here - taking things out works as in any chest
+	/// </summary>
+	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.OnSelectedItem))]
+	public static class VikingCartLoadPatch
+	{
+		/// <summary>
+		/// Turns the player away, saying why, when the click would put something of theirs in the cart (see
+		/// CartRules.PutsIn)
+		/// </summary>
+		/// <param name="__instance">The game's inventory window</param>
+		/// <param name="grid">The grid clicked in</param>
+		/// <param name="item">The item clicked, or null</param>
+		/// <param name="mod">How it was clicked</param>
+		/// <returns>False to skip the click</returns>
+		private static bool Prefix(InventoryGui __instance, InventoryGrid grid, ItemDrop.ItemData item, InventoryGrid.Modifier mod)
+		{
+			Container box = __instance.m_currentContainer;
+			if (!VikingVehicles.IsCartBox(box))
+			{
+				return(true);
+			}
+			bool holding = (__instance.m_dragGo != null);
+			bool moving = (item != null && mod == InventoryGrid.Modifier.Move);
+			bool swaps = (holding && CartRules.Swaps(__instance.m_dragItem, __instance.m_dragAmount, item));
+			if (!CartRules.PutsIn(holding, __instance.m_dragInventory == box.GetInventory(), grid == __instance.m_containerGrid, moving, swaps))
+			{
+				return(true);
+			}
+			VikingVehicles.RefuseLoad();
+			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Keeps the place-stacks button, which is hidden for a vikings' cart (see VikingInventoryButtonsPatch), from putting
+	/// anything in one
+	/// </summary>
+	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.OnStackAll))]
+	public static class VikingCartStackButtonPatch
+	{
+		/// <summary>
+		/// Skips placing the player's stacks in a vikings' cart, saying why
+		/// </summary>
+		/// <param name="__instance">The game's inventory window</param>
+		/// <returns>False to skip it</returns>
+		private static bool Prefix(InventoryGui __instance)
+		{
+			if (!VikingVehicles.IsCartBox(__instance.m_currentContainer))
+			{
+				return(true);
+			}
+			VikingVehicles.RefuseLoad();
+			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Keeps players from placing their stacks in a vikings' cart by holding the use key
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.StackAll))]
+	public static class VikingCartStackPatch
+	{
+		/// <summary>
+		/// Skips placing the player's stacks in a vikings' cart, saying why
+		/// </summary>
+		/// <param name="__instance">The container</param>
+		/// <returns>False to skip it</returns>
+		private static bool Prefix(Container __instance)
+		{
+			if (!VikingVehicles.IsCartBox(__instance))
+			{
+				return(true);
+			}
+			VikingVehicles.RefuseLoad();
+			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Leaves the prompt for placing stacks off a vikings' cart's box
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
+	public static class VikingCartBoxHoverPatch
+	{
+		/// <summary>
+		/// Takes the prompt out of the box's hover text
+		/// </summary>
+		/// <param name="__instance">The container</param>
+		/// <param name="__result">Its hover text</param>
+		private static void Postfix(Container __instance, ref string __result)
+		{
+			if (!string.IsNullOrEmpty(__result) && VikingVehicles.IsCartBox(__instance))
+			{
+				__result = __result.Replace(" " + Localization.instance.Localize("$msg_stackall_hover"), "");
+			}
+		}
+	}
 }
