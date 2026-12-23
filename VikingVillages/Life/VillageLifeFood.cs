@@ -11,17 +11,41 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a cooking station for the viking to cook at and claims it
+		/// Finds a cooking station for the viking to cook at and claims it, unless a fight comes first (see FightFirst)
 		/// </summary>
-		/// <returns>The job, or null when there's nothing to cook or nowhere to cook it</returns>
+		/// <returns>The job, or null when there's nothing to cook, nowhere to cook it or a fight to see to</returns>
 		private Job FindCookWork()
 		{
 			CookingStation station = FindCookStation(false);
-			if (station != null && ClaimObject(station.GetComponent<ZNetView>()))
+			if (station != null && !FightFirst() && ClaimObject(station.GetComponent<ZNetView>()))
 			{
 				return(new CookJob(this, station));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a fight keeps the viking from starting at a cooking station - it's after an enemy, was hurt in
+		/// the last AttackedTime seconds, or senses a threat it would go after (see NearestThreat and LetsGoOfTarget),
+		/// which its AI only looks for every few seconds, like the next enemy once it has killed one. An NPC viking
+		/// doesn't fight, so nothing does
+		/// </summary>
+		/// <remarks>
+		/// Looking for a threat goes through every creature loaded, so it's asked once there's a station to see to
+		/// </remarks>
+		/// <returns>True when one does</returns>
+		private bool FightFirst()
+		{
+			if (Peaceful())
+			{
+				return(false);
+			}
+			if (ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime)
+			{
+				return(true);
+			}
+			Character threat = NearestThreat();
+			return(threat != null && !LetsGoOfTarget(threat));
 		}
 
 		/// <summary>
@@ -138,12 +162,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work tending food already on a cooking station, so it's taken off before it burns
+		/// Finds work tending food already on a cooking station, so it's taken off before it burns, unless a fight comes
+		/// first (see FightFirst)
 		/// </summary>
 		/// <param name="doneOnly">True to only tend done food, which burns next</param>
 		/// <param name="takeOffOnly">True to only take off the done food, rather than cook on after (see
 		/// CookJob)</param>
-		/// <returns>The job, or null when no station needs tending</returns>
+		/// <returns>The job, or null when no station needs tending or there's a fight to see to</returns>
 		private Job FindTendWork(bool doneOnly = false, bool takeOffOnly = false)
 		{
 			if (!TendsStations())
@@ -151,7 +176,7 @@ namespace VikingVillages
 				return(null);
 			}
 			CookingStation station = FindTendStation(VillageCooking.Stations(village, transform.position), doneOnly);
-			if (station != null && ClaimObject(station.GetComponent<ZNetView>()))
+			if (station != null && !FightFirst() && ClaimObject(station.GetComponent<ZNetView>()))
 			{
 				return(new CookJob(this, station, takeOffOnly));
 			}

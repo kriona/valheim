@@ -393,7 +393,7 @@ Until the raid is over, a Viking only:
 
 - Lightens their load
 - Keeps watch, at night, for the watch
-- Takes done food off a cooking station, before it burns
+- Takes done food off a cooking station, before it burns - but not with an enemy to go after or hurt in the last 5 seconds (see [Cook](#cook))
 - Eats, when below three quarters of their health with food they can eat in a chest - or else rests by the fire, by day
 - Keeps guard - everyone else, the wounded too at dusk and night, or in a city [defends it](#defend-the-city)
 
@@ -725,6 +725,8 @@ They cook at the village's cooking stations, and bake at its oven from the Plain
 1. A station with done food on it, lit or not
 2. A lit station with raw food on it
 3. A lit station with room, when they carry raw meat or a chest within reach has some
+
+Fighting comes first, in a raid or out of one. A PC Viking who senses an enemy they'd go after, or was hurt in the last 5 seconds, doesn't start at a station, even with done food on it. One at a station or on their way to it drops it once they're hurt or go after an enemy.
 
 They cook at a station as soon as they reach it the way you do, within 5 meters of their eyes with nothing in between (see [Chests](#chests)) - but their other stations don't count as in between, so they reach both stations side by side on a hearth from one spot. At a station over a fire, they walk toward a spot 1.75 meters past its flames on the station's side - or, when a wall stands between that side and the fire, the nearest side 30 degrees at a time that has none, like the open front of a hearth set in a wall. At a station with no fire under it, like an oven, they walk toward the floor nearest it. They take done food off first, putting raw food on 0.8 seconds a piece, then wait by them for it to cook - each piece raising their cooking skill. What they take off may give a bonus piece, the way it does for you. They don't put on raw food the cauldron's meals need. Food over a fire gone out is left there. Once nothing is left cooking on their stations and they carry no more, they fetch as much from a chest as the stations hold, or from another Viking with no chest holding any (see [Taking From Another Viking](#taking-from-another-viking)) - never while food is on them, which would burn while they're away, since no other Viking takes food off the stations they hold. They leave out a chest a Viking couldn't get to in the last 10 minutes, until one opens it, the way the village's food count does. Done food that turns up on their stations while they're on the way, like food you put on, has them go back for it first. A station they can't get to they leave alone, putting the raw meat they carry in a chest instead.
 
