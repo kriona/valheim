@@ -3125,8 +3125,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a village's quest for its debug summary (see VillageDebug) - the quest it's on and when it's due back,
-		/// counting down, where its vikings are, and a line for each of them - or with none, how long it rests before it
-		/// looks for one
+		/// counting down, where its vikings are, and a line of them all (see MembersLine) - or with none, how long it
+		/// rests before it looks for one
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="arrivals">The groups on their way to it (see VillageArrivals.Of), or null while the server hasn't
@@ -3160,12 +3160,29 @@ namespace VikingVillages
 						text.Append("  " + ((record.Phase == QuestPhase.Leaving) ? "None of them has left the village yet" : "None of them is on the road") + "\n");
 					}
 				}
-				for (int i = 0; i < record.Members.Count; i++)
+				if (record.Members.Count > 0)
 				{
-					text.Append("  " + MemberLine(record, i) + "\n");
+					text.Append("  " + MembersLine(record) + "\n");
 				}
 			}
 			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Lists a quest's vikings on one line, separated by commas, each with what it does there in parentheses (see
+		/// MemberDetails)
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <returns>The line, like "Arne (5 kills, bringing home 10 LoxPelt), Erna (bringing home nothing)"</returns>
+		internal static string MembersLine(QuestRecord record)
+		{
+			List<string> members = new List<string>();
+			for (int i = 0; i < record.Members.Count; i++)
+			{
+				string details = MemberDetails(record, i);
+				members.Add(MemberName(record, i) + ((details.Length > 0) ? " (" + details + ")" : ""));
+			}
+			return(string.Join(", ", members));
 		}
 
 		/// <summary>
@@ -3196,19 +3213,66 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		internal static string MemberLine(QuestRecord record, int index)
 		{
-			string name = ((index < record.Names.Count && record.Names[index].Length > 0) ? record.Names[index] : record.Members[index]);
+			string details = MemberDetails(record, index);
+			return(MemberName(record, index) + ((details.Length > 0) ? ", " + details : ""));
+		}
+
+		/// <summary>
+		/// Gets the name of a viking on a quest, or its id when the quest has no name for it
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <param name="index">The viking's index among its members</param>
+		/// <returns>The name</returns>
+		internal static string MemberName(QuestRecord record, int index)
+		{
+			return((index < record.Names.Count && record.Names[index].Length > 0) ? record.Names[index] : record.Members[index]);
+		}
+
+		/// <summary>
+		/// Describes what a viking does on a quest, without its name (see MemberLine)
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <param name="index">The viking's index among its members</param>
+		/// <returns>The details, or "" when there are none yet</returns>
+		internal static string MemberDetails(QuestRecord record, int index)
+		{
 			string tool = ((index < record.Tools.Count) ? record.Tools[index] : "");
-			string taking = ((tool.Length > 0) ? ", taking " + tool + " from a chest" : "");
+			List<string> parts = new List<string>();
+			if (tool.Length > 0)
+			{
+				parts.Add("taking " + tool + " from a chest");
+			}
 			// Before the quest sets out, nothing it does there is worked out yet
 			if (index >= record.Plans.Count)
 			{
-				return(name + taking);
+				return(string.Join(", ", parts));
 			}
 			MemberPlan plan = record.Plans[index];
 			string loot = string.Join(", ", plan.Loot.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
 			string spend = string.Join(", ", plan.Spend.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
 			string cart = string.Join(", ", plan.CartLoot.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
-			return(name + taking +((plan.Tool.Length > 0) ? ", working with " + plan.Tool + " (" + plan.Hits + " hits, " + plan.ToolLeft.ToString("F0") + " durability left)" : "") + ((plan.Kills > 0) ? ", " + plan.Kills + " kills" : "") + ((plan.FightHarm >= 0f) ? ", harmed by " + plan.FightHarm.ToString("F0") + " health in the fight" : "") + ", bringing home " + ((loot.Length > 0) ? loot : "nothing") + ((cart.Length > 0) ? ", and pulling the village's cart home with " + cart : "") + ((spend.Length > 0) ? ", spending " + spend : ""));
+			if (plan.Tool.Length > 0)
+			{
+				parts.Add("working with " + plan.Tool + " (" + plan.Hits + " hits, " + plan.ToolLeft.ToString("F0") + " durability left)");
+			}
+			if (plan.Kills > 0)
+			{
+				parts.Add(plan.Kills + " kills");
+			}
+			if (plan.FightHarm >= 0f)
+			{
+				parts.Add("harmed by " + plan.FightHarm.ToString("F0") + " health in the fight");
+			}
+			parts.Add("bringing home " + ((loot.Length > 0) ? loot : "nothing"));
+			if (cart.Length > 0)
+			{
+				parts.Add("and pulling the village's cart home with " + cart);
+			}
+			if (spend.Length > 0)
+			{
+				parts.Add("spending " + spend);
+			}
+			return(string.Join(", ", parts));
 		}
 
 		/// <summary>

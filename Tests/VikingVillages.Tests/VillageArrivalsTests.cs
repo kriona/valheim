@@ -248,5 +248,26 @@ namespace VikingVillages.Tests
 			record.Tools.Add("PickaxeBronze");
 			Assert.Equal("Astrid, taking PickaxeBronze from a chest", VillageQuests.MemberLine(record, 0));
 		}
+
+		/// <summary>
+		/// Checks that a quest's vikings share one line, separated by commas, each with what it does in parentheses, and
+		/// one with nothing to say of it yet goes by its name alone
+		/// </summary>
+		[Fact]
+		public void MembersLineListsTheVikingsWithCommas()
+		{
+			QuestRecord record = new QuestRecord { Kind = QuestKind.Hunt };
+			record.Members.Add("guid-1");
+			record.Members.Add("guid-2");
+			record.Names.Add("Alice");
+			record.Names.Add("Jane");
+			record.Tools.Add("");
+			record.Tools.Add("");
+			MemberPlan plan = new MemberPlan { Kills = 5 };
+			plan.Loot.Add(new KeyValuePair<string, int>("LoxPelt", 10));
+			plan.Loot.Add(new KeyValuePair<string, int>("LoxMeat", 21));
+			record.Plans.Add(plan);
+			Assert.Equal("Alice (5 kills, bringing home 10 LoxPelt, 21 LoxMeat), Jane", VillageQuests.MembersLine(record));
+		}
 	}
 }
