@@ -553,13 +553,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the item a gift is, by its prefab
+		/// Gets the item a gift is, by its prefab - a copy with its drop prefab set, which a viking needs to carry it (see
+		/// VillageLife.TakeGift)
 		/// </summary>
 		/// <param name="gift">The gift</param>
 		/// <returns>The item's data, or null when the game has no such item</returns>
 		public static ItemDrop.ItemData GiftItem(Gift gift)
 		{
-			return(Merchant.ItemData(gift.Prefab));
+			return(QuestGame.ItemData(gift.Prefab));
 		}
 	}
 }

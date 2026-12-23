@@ -115,6 +115,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that one of the Storage Hall's chests, while empty, takes all of any gift a city's Dvergr envoy hands over
+		/// </summary>
+		[Fact]
+		public void StorageHallTakesTheEnvoysGift()
+		{
+			foreach (Envoy.Gift gift in Envoy.GiftsFrom(false))
+			{
+				Assert.True(System.Array.Exists(CityChests.Roles["Storage_Hall"], (CityChests.Kept[] keeps) => CityChests.Room(keeps, Item(gift.Prefab), 24, 0, 0, 0) >= gift.Max), gift.Prefab);
+			}
+		}
+
+		/// <summary>
 		/// Checks that the city's backup food goes to the Cookhouse's pantry, to the Storage Hall's chests only past it,
 		/// and to the households' food chests only as it's delivered, and that a food kept by name never goes there
 		/// </summary>
