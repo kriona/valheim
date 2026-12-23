@@ -957,7 +957,7 @@ By day the Vikings keep their village going. [JOBS.md](JOBS.md) has every job in
 
 ### Free Time
 
-- By day they stroll around the village and stand about, walk up to each other to talk - facing each other, nodding and gesturing as they take turns, trading lines about the dead, the gods and village life, and about the night, the weather, a recent fight or their wounds when there's one, shown under their health bars so only the Vikings near you are seen talking - and pet the village's boars, one Viking at a time for every 6 in the village. Which they do is picked at random, by weight, when there's no work left (see [Rolled Jobs](JOBS.md#rolled-jobs))
+- By day they stroll around the village and stand about, walk up to each other to talk - facing each other, nodding and gesturing as they take turns, trading lines about the dead, the gods and village life, and about the night, the weather, a recent fight or their wounds when there's one, shown under their health bars so only the Vikings near you are seen talking - and pet the village's boars, one Viking at a time for every 6 in the village. Which they do is picked at random, by weight, when there's no work left (see [Rolled Jobs](JOBS.md#rolled-jobs)), and a city's Jarl starts talks about twice as often as the rest
 
 ### Crafting and Gear
 

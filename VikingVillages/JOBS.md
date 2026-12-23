@@ -105,7 +105,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
 | [Feed the hens](#feed-the-hens) | Day 37 | Put down feed for the village's hungry hens, so they lay eggs | First |
 | [Build a beehive](#build-a-beehive) | Day 38 | Build a hive with a queen bee | First |
-| [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
+| [Talk](#talk) | Day, weight 25, or 65 for a city's Jarl | Chat with another Viking | Yes |
 | [Pet animals](#pet-animals) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 - ahead of Day 21 in a Meadows village with no axe and too little wood for one | Gather wood from the ground into the chests | First |
 | [Forage](#forage) | Day, weight 15, or 60 short of food | Pick honey, berries, mushrooms and flint | First |
@@ -1039,7 +1039,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 
 | Job | Weight | When |
 | --- | --- | --- |
-| Talk | 25 | Another Viking of the village within 30 meters is strolling or standing about |
+| Talk | 25, or 65 for a city's Jarl | Another Viking of the village within 30 meters is strolling or standing about |
 | [Talk with the Dvergr envoy](#dvergr-envoys) | 30, or 400 to greet them | One of a Dvergr envoy within 30 meters is standing or strolling about - or anywhere in the village to greet them, while the Viking is in it - and no wandering trader is left to greet |
 | Pet animals | 10 | The village has livestock, it isn't raining, and fewer are petting than one for every 6 Vikings |
 | Stock the chests with wood | 15 | A chest has room for wood, they've found wood in the last minute, and fewer are stocking than one for every 4 Vikings |
@@ -1052,7 +1052,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
 
-So with nothing else to do, a Viking talks, strolls or stands about - 25, 40 and 25 in 90.
+So with nothing else to do, a Viking talks, strolls or stands about - 25, 40 and 25 in 90, or 65, 40 and 25 in 130 for a city's [Jarl](CITIES.md#jarl). Counting the time each takes, the Jarl starts about twice as many talks as another Viking with as much free time.
 
 A Viking from a harder biome than the village's, by the gear they came with, is safer out of the village than the rest, so stocking the chests with wood, foraging and hunting each weigh 3 times as much for them - 45, or 180 short of food. The Swamp's own rain, which hardly lets up, doesn't stop them strolling, petting or talking outside, but it does keep them from getting rested again.
 

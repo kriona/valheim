@@ -13,7 +13,7 @@ namespace VikingVillages
 		/// How likely training is when the viking picks what to do with no work to do (see the other day jobs' weights),
 		/// how long it trains, and how long before it trains again, in seconds
 		/// </summary>
-		private const float TrainWeight = 15f;
+		internal const float TrainWeight = 15f;
 		private const float TrainSeconds = 180f;
 		private const float TrainRest = 600f;
 

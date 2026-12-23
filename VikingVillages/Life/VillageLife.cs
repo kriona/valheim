@@ -746,12 +746,11 @@ namespace VikingVillages
 		private const float IdleTimeMax = 12f;
 
 		/// <summary>
-		/// How likely each day job is when the viking picks what to do next with no work to do - talking, petting a
-		/// boar, gathering wood for a chest, foraging food for a chest, getting rested again by the fire, strolling and
-		/// standing about
+		/// How likely each day job is when the viking picks what to do next with no work to do - petting a boar, gathering
+		/// wood for a chest, foraging food for a chest, getting rested again by the fire, strolling and standing about (see
+		/// TalkOdds for talking)
 		/// </summary>
-		private const float TalkWeight = 25f;
-		private const float PetWeight = 10f;
+		internal const float PetWeight = 10f;
 		private const float StockWeight = 15f;
 		private const float ForageWeight = 15f;
 		private const float RefreshWeight = 15f;
@@ -918,8 +917,8 @@ namespace VikingVillages
 		/// The most of a chest's slots the vikings fill with wood
 		/// </summary>
 		private const float ChestWoodShare = 0.5f;
-		private const float StrollWeight = 40f;
-		private const float IdleWeight = 25f;
+		internal const float StrollWeight = 40f;
+		internal const float IdleWeight = 25f;
 
 		/// <summary>
 		/// How many swings the viking repairs and rebuilds a piece with - one, as a player does - the seconds between

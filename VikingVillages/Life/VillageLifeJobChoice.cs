@@ -356,7 +356,7 @@ namespace VikingVillages
 			bool hunt = (solo || party);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: prey to hunt", start);
 			float envoyTalk = ((envoy != null) ? (greetEnvoy ? GreetTalkWeight : EnvoyTalkWeight) : 0f);
-			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkWeight : 0f));
+			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkOdds.WeightFor(CityProfessions.Of(nview.GetZDO())) : 0f));
 			float pet = ((animal != null) ? PetWeight : 0f);
 			float strong = (OutclassesVillage() ? StrongOutingBoost : 1f);
 			float stock = ((store != null) ? StockWeight * strong : 0f);
