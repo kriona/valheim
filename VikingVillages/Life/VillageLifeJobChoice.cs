@@ -145,6 +145,12 @@ namespace VikingVillages
 			{
 				return(respawnAid);
 			}
+			// A city's Smith whose work time is over takes the arrows they still carry to the barracks before the tavern or bed
+			Job arrowTrip = ((!CityLets(CityChores.Chore.Arrows) && CityChores.Takes(CityProfessions.OwnOf(nview.GetZDO()), CityChores.Chore.Arrows)) ? FindArrowTrip(true) : null);
+			if (arrowTrip != null)
+			{
+				return(arrowTrip);
+			}
 			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts
 			if (CitySleepsByDay())
 			{
@@ -1422,6 +1428,13 @@ namespace VikingVillages
 			if (citySmelt != null)
 			{
 				return(citySmelt);
+			}
+			// With nothing left to craft or smelt, they take the arrows they made to the barracks in one trip
+			Job arrowTrip = (CityLets(CityChores.Chore.Arrows) ? FindArrowTrip(false) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "arrow trip", start);
+			if (arrowTrip != null)
+			{
+				return(arrowTrip);
 			}
 			Job lining = ((peaceful || bySmith) ? null : FindLiningWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "lining", start);

@@ -905,7 +905,9 @@ An archer missing at least a batch of their 100 arrows crafts more, when they ha
 
 While they have an arrow left, they first go out for what the best arrows the village's stations can make are short of - flint, feathers or resin, say - rather than settle for worse. They craft batch after batch, each raising their crafting skill and perhaps giving a bonus the way crafting does for you, until their quiver's full, they run out of something, or they can't get to the station - going on past dusk.
 
-A [city](CITIES.md#smith)'s Smith also crafts arrows for its barracks, in their work time, after the Vikings' own: the best arrows the city's stations can make from what its chests hold - among those the barracks keeps, which leaves out silver arrows - a batch at a time, while the barracks' chest for them has room for another batch past what the Smith already carries. They carry each batch as loot, which they put away in that chest. With the chest full, or the city short of what the arrows take, they don't craft.
+A [city](CITIES.md#smith)'s Smith also crafts arrows for its barracks, in their work time, after the Vikings' own: the best arrows the city's stations can make from what its chests hold - among those the barracks keeps, which leaves out silver arrows - a batch at a time, while the barracks' chest for them has room for another batch past the arrows already carried for it. With the chest full, or the city short of what the arrows take, they don't craft.
+
+The Smith carries the arrows until there's nothing left to craft or smelt, then takes them all to the barracks in one trip. They go sooner when their work time ends, when they can't carry another batch, when the barracks' chest for those arrows is empty, or during a raid. Arrows a Smith drops as they die are picked up and put away like any loot.
 
 ### Craft a Torch
 

@@ -18,8 +18,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds arrows for a city's Smith to craft for the barracks - the best the city can make (see PlanCityArrows),
-		/// while the barracks' chest for them has room for a batch past what the Smith already carries. With the chest
-		/// full, or the city short of what they take, there's nothing to craft
+		/// while the barracks' chest for them has room for a batch past what's already on its way (see CityArrowsWanted).
+		/// With the chest full, or the city short of what they take, there's nothing to craft
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to craft</returns>
 		private Job FindCityArrowWork()
@@ -61,8 +61,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the barracks' chest for some arrows has room for another batch, past what the viking already
-		/// carries of them
+		/// Checks whether the viking crafts another batch of some arrows for the barracks - in its work time, while the
+		/// arrows it carries aren't due there (see CityArrowsDue), and while the barracks' chest for them has room for the
+		/// batch past the arrows the city's vikings already carry for it
 		/// </summary>
 		/// <param name="prefab">The arrows' prefab name</param>
 		/// <param name="batch">How many a craft makes</param>
@@ -70,20 +71,115 @@ namespace VikingVillages
 		private bool CityArrowsWanted(string prefab, int batch)
 		{
 			string role = CityArrows.ChestFor(prefab);
-			if (role == null)
+			if (role == null || !CityLets(CityChores.Chore.Arrows) || CityArrowsDue(true))
 			{
 				return(false);
 			}
-			int room = RoleRoom(role, prefab, UsableChests());
-			int carried = 0;
+			int waiting = 0;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == prefab)
+				if (IsCityArrows(item) && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) == role)
 				{
-					carried += item.m_stack;
+					waiting += item.m_stack;
 				}
 			}
-			return(room != int.MaxValue && room - carried >= batch);
+			foreach (CarriedStock stock in LookAtCarriers(village).Carriers)
+			{
+				if (stock.Life != this)
+				{
+					waiting += CityArrows.Waiting(role, stock.Loot);
+				}
+			}
+			return(CityArrows.WantsBatch(RoleRoom(role, prefab, UsableChests()), waiting, batch));
+		}
+
+		/// <summary>
+		/// Seconds between looks at whether the arrows the viking carries are due at the barracks, and when it next looks,
+		/// in Time.time seconds
+		/// </summary>
+		private const float ArrowTripInterval = 2f;
+		private float nextArrowTripLook;
+
+		/// <summary>
+		/// Whether the arrows the viking carries are due at the barracks, which holds until it carries none, so a trip cut
+		/// short is taken up again
+		/// </summary>
+		private bool arrowTripDue;
+
+		/// <summary>
+		/// Checks whether an item is arrows the viking carries as loot for a city's barracks (see CityArrows.ChestFor)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private bool IsCityArrows(ItemDrop.ItemData item)
+		{
+			return(IsCarriedFor(item, CarryLoot) && item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Ammo && item.m_dropPrefab != null && village != null && village.IsCity() && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) != null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds on to arrows it carries for the barracks rather than putting them away with the
+		/// rest of its loot - a city's Smith in their work time, until they're due there (see CityArrowsDue)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		private bool HoldsCityArrows(ItemDrop.ItemData item)
+		{
+			return(IsCityArrows(item) && CityLets(CityChores.Chore.Arrows) && !CityArrowsDue(true));
+		}
+
+		/// <summary>
+		/// Checks whether the arrows the viking carries are due at the barracks (see CityArrows.TripFor), looked at every
+		/// ArrowTripInterval seconds in its work time
+		/// </summary>
+		/// <param name="craftingLeft">False once it found nothing left to craft</param>
+		/// <returns>True when they are, false while it holds on to them or carries none</returns>
+		private bool CityArrowsDue(bool craftingLeft)
+		{
+			ItemDrop.ItemData arrows = humanoid.GetInventory().GetAllItems().Find(IsCityArrows);
+			if (arrows == null)
+			{
+				arrowTripDue = false;
+				return(false);
+			}
+			bool working = CityLets(CityChores.Chore.Arrows);
+			if (arrowTripDue || (working && craftingLeft && Time.time < nextArrowTripLook))
+			{
+				return(arrowTripDue);
+			}
+			nextArrowTripLook = Time.time + ArrowTripInterval;
+			string role = CityArrows.ChestFor(PrefabNames.Of(arrows.m_dropPrefab));
+			Container store = UsableChests().Find((Container chest) => CityChests.RoleNameOf(chest) == role);
+			int held = -1;
+			if (store != null)
+			{
+				held = 0;
+				foreach (ItemDrop.ItemData stored in store.GetInventory().GetAllItems())
+				{
+					held += stored.m_stack;
+				}
+			}
+			CityArrows.Trip trip = CityArrows.TripFor(arrows.m_stack, VillageRaids.On(village), held, working, CarryRoom(arrows, CarryLoot), ArrowBatchDefault, craftingLeft);
+			arrowTripDue = (trip != CityArrows.Trip.None);
+			if (arrowTripDue)
+			{
+				TestLog.Count("Arrow trips to the barracks, by why", trip.ToString());
+			}
+			return(arrowTripDue);
+		}
+
+		/// <summary>
+		/// Finds the trip taking the arrows the viking carries to the barracks, along with any other loot it carries, once
+		/// they're due there (see CityArrowsDue)
+		/// </summary>
+		/// <param name="craftingLeft">False once it found nothing left to craft</param>
+		/// <returns>The job, or null when it carries none, they aren't due, or it's holding on to its loot for now</returns>
+		private Job FindArrowTrip(bool craftingLeft)
+		{
+			if (!CityArrowsDue(craftingLeft) || (Time.time < dumpAgainAt && !CarriedLootHasChest()))
+			{
+				return(null);
+			}
+			return(new LootJob(this, null, false, false, false));
 		}
 
 		/// <summary>

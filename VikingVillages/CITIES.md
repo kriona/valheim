@@ -574,7 +574,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
   - Smelt ore
   - Make coal
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
-  - End of shift: deliver arrows to the barracks
+  - ✅Deliver the arrows to the barracks in one trip, once there's nothing left to craft or their shift ends (see [Craft Arrows](JOBS.md#craft-arrows) in JOBS.md)
 - Smithy chests:
   - 1 black metal chest (32 slots) of ore and coal - 4 slots each of copper ore, tin ore, iron scrap, iron ore, silver ore, black metal scrap, copper scrap and coal, starting with 4 stacks of coal
   - 1 black metal chest (32 slots) of metal - starts with 1 stack each of copper, tin, bronze, iron, silver and black metal
@@ -649,7 +649,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Collect food from the Farmer** - go to the farm for what they need for the foods they make
 - **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept - at the end of their shift and whenever a chest their food comes from fills, every place short of any of their foods in one trip. While the Maintenance Worker is at work, they take over the end of shift and the places out of a food for whichever cook is further behind (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - **Deliver mead** - the Brewer delivers 3 days of mead to the same places, their own house included
-- **Deliver arrows** - the Smith delivers arrows to the barracks
+- ✅**Deliver arrows** - the Smith delivers the arrows they crafted to the barracks in one trip (see [Smith](#smith))
 - **Sort the Chests** - the Maintenance Worker moves whatever's in the wrong chest to the one it belongs in (see [Maintenance Worker](#maintenance-worker))
 - **Wake up** - each wake-up has a time to be done in: an hour for most professions, 30 minutes for the Watch, with every part done in that time:
   - Stretch or yawn
