@@ -66,7 +66,6 @@ namespace VikingVillages
 			{
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
-			CityLedger.Add(ledger.HeldBack, CityFood.LoxMeat, CityChests.BakeryLoxMeat);
 			CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
 			foreach (string plant in CityNeeds.Foraged)
 			{
@@ -236,7 +235,7 @@ namespace VikingVillages
 						held += CityChests.Held(chest, source.Key);
 					}
 				}
-				int spare = held - CityDeliveries.KeptBack(source.Key);
+				int spare = held - CityDeliveries.KeptBack(ledger, source.Key);
 				if (spare > 0)
 				{
 					ledger.AtSource[source.Key] = spare;

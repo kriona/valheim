@@ -192,11 +192,12 @@ namespace VikingVillages
 		private Dictionary<string, int> BrewerLeaves(ArrowPlan plan)
 		{
 			Dictionary<string, int> leaves = new Dictionary<string, int>();
+			CityLedger ledger = CityLedger.Of(village);
 			foreach (KeyValuePair<string, int> other in plan.Others)
 			{
 				if (CityDeliveries.Sources.ContainsKey(other.Key))
 				{
-					leaves[other.Key] = Mathf.Max(CityDeliveries.KeptBack(other.Key), DayBaking(other.Key));
+					leaves[other.Key] = Mathf.Max(CityDeliveries.KeptBack(ledger, other.Key), DayBaking(other.Key));
 				}
 			}
 			return(leaves);

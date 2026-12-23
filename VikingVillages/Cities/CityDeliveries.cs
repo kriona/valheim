@@ -184,14 +184,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item the chest it's delivered from keeps back from deliveries - the cloudberries the
-		/// Baker bakes their lox meat pies with (see CityChests.BakeryCloudberries), and none of anything else
+		/// Gets how many of an item the chest it's delivered from keeps back from deliveries, by the city's ledger (see
+		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, and none of anything else.
+		/// Before the city is counted, it's what the ledger would hold (see CityChests.BakeryCloudberries)
 		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
 		/// <param name="item">The item's prefab</param>
 		/// <returns>How many</returns>
-		internal static int KeptBack(string item)
+		internal static int KeptBack(CityLedger ledger, string item)
 		{
-			return((item == CityFood.Cloudberry) ? CityChests.BakeryCloudberries : 0);
+			if (ledger == null)
+			{
+				return((item == CityFood.Cloudberry) ? CityChests.BakeryCloudberries : 0);
+			}
+			return(CityLedger.Get(ledger.HeldBack, item));
 		}
 
 		/// <summary>

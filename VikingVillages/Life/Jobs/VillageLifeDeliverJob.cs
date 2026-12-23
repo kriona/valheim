@@ -312,9 +312,10 @@ namespace VikingVillages
 			Inventory inventory = humanoid.GetInventory();
 			float weightLeft = body.GetMaxCarryWeight() - inventory.GetTotalWeight();
 			int slotsLeft = inventory.m_width * inventory.m_height - inventory.m_inventory.Count;
+			CityLedger ledger = CityLedger.Of(village);
 			foreach (string item in items)
 			{
-				int keptBack = CityDeliveries.KeptBack(item);
+				int keptBack = CityDeliveries.KeptBack(ledger, item);
 				Container from = Nearest(chests.FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityDeliveries.Sources[item] && CityChests.Held(chest, item) > keptBack && !Avoided(chest.m_nview.GetZDO().m_uid)));
 				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == item) : null);
 				if (sample == null)

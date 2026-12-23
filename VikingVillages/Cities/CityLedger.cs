@@ -52,7 +52,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the city keeps back from being used or delivered, by prefab name - what its fields still take to plant,
-		/// and the lox meat and cloudberries the Bakery keeps for its pies
+		/// and the cloudberries the Bakery keeps for its pies (see CityDeliveries.KeptBack)
 		/// </summary>
 		public readonly Dictionary<string, int> HeldBack = new Dictionary<string, int>();
 

@@ -59,8 +59,13 @@ namespace VikingVillages.Tests
 		public void DeliversCloudberriesPastThePies()
 		{
 			Assert.Contains(CityFood.Cloudberry, CityDeliveries.Delivers(CityProfessions.Profession.Baker));
-			Assert.Equal(CityChests.BakeryCloudberries, CityDeliveries.KeptBack(CityFood.Cloudberry));
-			Assert.Equal(0, CityDeliveries.KeptBack("Bread"));
+			// By the ledger's hold-back once the city is counted, and the same before
+			CityLedger ledger = new CityLedger();
+			ledger.HeldBack[CityFood.Cloudberry] = 70;
+			Assert.Equal(70, CityDeliveries.KeptBack(ledger, CityFood.Cloudberry));
+			Assert.Equal(0, CityDeliveries.KeptBack(ledger, "Bread"));
+			Assert.Equal(CityChests.BakeryCloudberries, CityDeliveries.KeptBack(null, CityFood.Cloudberry));
+			Assert.Equal(0, CityDeliveries.KeptBack(null, "Bread"));
 			Assert.True(CityDeliveries.IsDestination(CityDesigns.TavernName + ":0"));
 			Assert.False(CityDeliveries.IsDestination(CityDeliveries.Sources[CityFood.Cloudberry]));
 			Assert.False(CityDeliveries.IsDestination(null));

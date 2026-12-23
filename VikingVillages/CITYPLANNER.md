@@ -42,7 +42,7 @@ It counts:
 - What each city Viking carries, read from the inventory saved on their ZDO for Vikings other games run (as `LookAtCarriers` does)
 - What lies on the ground inside the city
 - What's on the way: what the city's quests are for and what a trip to a trader buys, and once a quest has set out, what its Vikings and the cart bring home
-- The hold-backs: the fields' planting, the Bakery's lox meat and cloudberries
+- The hold-backs: the fields' planting and the Bakery's cloudberries, which the deliveries and the Brewer go by. The lox meat the Bakery keeps is counted by how much its chest is short of, for the Stock order
 - How much of each foraged plant its chests keep, and how much lox meat it's short
 - The food level, with its meals, days and PC and NPC Vikings (see `CityFood.Of`)
 
