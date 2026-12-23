@@ -386,6 +386,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Sent by the player buying a city's Player House to its Jarl's owner, with the coins they paid that aren't in the
+		/// treasury's chests (see RPC_HouseCoins)
+		/// </summary>
+		private const string HouseCoinsRpc = "vv_CityHouseCoins";
+
+		/// <summary>
+		/// Hands the viking, a city's Jarl, the coins paid for its Player House that couldn't go in the treasury's chests
+		/// (see CityPlayerHouse.Sell)
+		/// </summary>
+		/// <param name="coins">How many</param>
+		public void TakeHouseCoins(int coins)
+		{
+			nview.InvokeRPC(HouseCoinsRpc, coins);
+		}
+
+		/// <summary>
+		/// Carries coins paid for the city's Player House as loot on the Jarl's owner, for the Jarl to put away in the
+		/// city's chests (see KeepCoins)
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="coins">How many, at most the house's price</param>
+		private void RPC_HouseCoins(long sender, int coins)
+		{
+			if (nview.IsOwner())
+			{
+				KeepCoins(Mathf.Min(coins, CityPlayerHouse.Price));
+			}
+		}
+
+		/// <summary>
 		/// Gets the key's line for buying the city's Player House for the hover text of a player who can talk to the viking,
 		/// while it's the Jarl and the house is for sale (see CityPlayerHouse.Prompt)
 		/// </summary>

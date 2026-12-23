@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -9,8 +10,8 @@ namespace VikingVillages
 	/// A city's Player House (see CITIES.md's Player House) - built from its blueprint like the city's other buildings,
 	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
 	/// after. A player buys it from the Jarl by pressing BuyKey at them, which their hover text shows while it's for sale,
-	/// or by using 4,000 coins on them, once they've introduced themselves to half the vikings living in the city, and the
-	/// coins go into the Shop's coin chests, the city's treasury. Its doors and chests
+	/// or by using coins on them, once they've introduced themselves to half the vikings living in the city, for Price
+	/// coins or as many as the Shop's coin chests, the city's treasury, have room for (see PriceNow). Its doors and chests
 	/// then become the player's, as if they had built them, so they can open its doors to the vikings. Until it's sold, no
 	/// player can use its chests, beds, fires and lights, portals or workstations (see CityPlayerHousePatches), and its
 	/// fires and lights stand empty until the sale fills them from the city's chests
@@ -82,7 +83,7 @@ namespace VikingVillages
 		internal const string LockedNote = "Buy the house from the Jarl to use this";
 
 		/// <summary>
-		/// What the house costs, and the coins it's paid in
+		/// What the house costs when the treasury has room for it (see PriceNow), and the coins it's paid in
 		/// </summary>
 		internal const int Price = 4000;
 		internal const string CoinPrefab = "Coins";
@@ -100,11 +101,12 @@ namespace VikingVillages
 		private const float ForSaleRecheck = 1f;
 
 		/// <summary>
-		/// The Jarl whose house's sale was last looked at, when, and whether it was for sale
+		/// The Jarl whose house's sale was last looked at, when, whether it was for sale, and the price shown for it
 		/// </summary>
 		private static ZDOID checkedJarl = ZDOID.None;
 		private static float checkedAt;
 		private static bool checkedForSale;
+		private static int checkedPrice;
 
 		/// <summary>
 		/// The Jarl last asked with the key, and when, so holding it or pressing it again doesn't have them answer again
@@ -131,16 +133,27 @@ namespace VikingVillages
 		private const float OfferChance = 0.3f;
 
 		/// <summary>
-		/// What the Jarl says - offering the house, sending a player to meet everyone first with "{1}" for the names of
-		/// those they haven't met, turning down too few coins with "{1}" for how many they have, finding no room in the
-		/// treasury, selling it, and to the player who owns it or to another once it's sold, with "{1}" for its owner's
-		/// name - each with "{0}" for the player's name
+		/// What the Jarl says - offering the house, for less with "{2}" for the price when the treasury hasn't room for all
+		/// of it, or for nothing when it's full, sending a player to meet everyone first with "{1}" for the names of those
+		/// they haven't met, turning down too few coins with "{1}" for how many they have and "{2}" for the price, selling
+		/// it, giving it away while the treasury is full, and to the player who owns it or to another once it's sold, with
+		/// "{1}" for its owner's name - each with "{0}" for the player's name
 		/// </summary>
 		internal static readonly string[] Offer =
 		{
 			"The empty house in town is for sale, {0}. Four thousand coins, paid to me, and it's yours.",
 			"We've a house no one lives in, {0}. Bring me four thousand coins and the key is yours.",
 			"A friend of this city should have a roof here, {0}. The empty house is yours for four thousand coins."
+		};
+		internal static readonly string[] OfferLess =
+		{
+			"The empty house in town is for sale, {0}. The treasury is nearly full, so {2} will do.",
+			"We've a house no one lives in, {0}. We've little room left for coins, so it's yours for {2}."
+		};
+		internal static readonly string[] OfferFree =
+		{
+			"The empty house in town needs an owner, {0}. The treasury is full, so it won't cost you a coin.",
+			"We've a house no one lives in, {0}. We've no room for more coins, so just ask and it's yours."
 		};
 		internal static readonly string[] MeetFirst =
 		{
@@ -150,17 +163,18 @@ namespace VikingVillages
 		};
 		internal static readonly string[] TooFew =
 		{
-			"The house is four thousand coins, {0}. You have {1}.",
-			"That's {1} coins, {0}. The price is four thousand."
-		};
-		internal static readonly string[] TreasuryFull =
-		{
-			"The treasury has no room for it, {0}. Come back once the Merchant has spent some."
+			"The house is {2}, {0}. You have {1}.",
+			"That's only {1}, {0}. The price is {2}."
 		};
 		internal static readonly string[] Sold =
 		{
 			"Done, {0}! The house is yours.",
 			"Welcome home, {0}. The house is yours - make it your own."
+		};
+		internal static readonly string[] SoldFree =
+		{
+			"Keep your coins, {0}, the treasury is full. The house is yours.",
+			"We've no room for more coins, {0}. The house is yours, and welcome home."
 		};
 		internal static readonly string[] Owned =
 		{
@@ -273,7 +287,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a line for the Jarl to offer the house with, OfferChance of the time while it's for sale
+		/// Picks a line for the Jarl to offer the house with at its price now, OfferChance of the time while it's for sale
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="jarl">The Jarl's ZDO</param>
@@ -286,12 +300,71 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(Line(viking, Offer, player, ""));
+			int price = PriceNow(village);
+			string[] lines = ((price >= Price) ? Offer : ((price > 0) ? OfferLess : OfferFree));
+			return(Line(viking, lines, player, "", PriceWords(price)));
 		}
 
 		/// <summary>
-		/// Gets the key's line for the hover text of a city's Jarl while its house is for sale, looking again at whether it
-		/// is at most every ForSaleRecheck seconds
+		/// Works out what the house costs now - as many coins as the treasury's chests have room for, whoever has them
+		/// open, up to Price - or Price when none of them is loaded here
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The coins, 0 when the treasury is full</returns>
+		private static int PriceNow(Village village)
+		{
+			ItemDrop.ItemData coin = CoinData();
+			List<Container> treasury = Treasury(village);
+			return((coin != null && treasury.Count > 0) ? PriceFor(Room(treasury, coin)) : Price);
+		}
+
+		/// <summary>
+		/// Works out what the house costs for the room the treasury has
+		/// </summary>
+		/// <param name="room">How many coins it has room for</param>
+		/// <returns>The coins, from 0 to Price</returns>
+		internal static int PriceFor(int room)
+		{
+			return(Mathf.Clamp(room, 0, Price));
+		}
+
+		/// <summary>
+		/// Gets the price a player looking at a Jarl is shown on their hover text (see Prompt)
+		/// </summary>
+		/// <param name="jarl">The Jarl's ZDO</param>
+		/// <returns>The coins, or Price when none was shown just now</returns>
+		private static int ShownPrice(ZDO jarl)
+		{
+			return((checkedForSale && jarl.m_uid == checkedJarl && Time.time - checkedAt < 2f * ForSaleRecheck) ? checkedPrice : Price);
+		}
+
+		/// <summary>
+		/// Writes a price for the hover text
+		/// </summary>
+		/// <param name="price">The coins</param>
+		/// <returns>The text, like "4,000 coins", or "free" for none</returns>
+		internal static string PriceText(int price)
+		{
+			if (price <= 0)
+			{
+				return("free");
+			}
+			return(price.ToString("N0", CultureInfo.InvariantCulture) + ((price == 1) ? " coin" : " coins"));
+		}
+
+		/// <summary>
+		/// Writes a price the way the Jarl says it
+		/// </summary>
+		/// <param name="price">The coins</param>
+		/// <returns>The words - Price spelled out, or a lower one as the hover text has it (see PriceText)</returns>
+		internal static string PriceWords(int price)
+		{
+			return((price >= Price) ? "four thousand coins" : PriceText(price));
+		}
+
+		/// <summary>
+		/// Gets the key's line for the hover text of a city's Jarl while its house is for sale, with its price, looking
+		/// again at whether it is and what it costs at most every ForSaleRecheck seconds
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking looked at</param>
@@ -308,8 +381,9 @@ namespace VikingVillages
 				checkedJarl = jarl.m_uid;
 				checkedAt = Time.time;
 				checkedForSale = (Find(village, out VillagePaths.House house) && OwnerOf(village, house) == 0L);
+				checkedPrice = (checkedForSale ? PriceNow(village) : Price);
 			}
-			return(checkedForSale ? "[<color=yellow><b>" + BuyKey + "</b></color>] Buy the house (4,000 coins)" : "");
+			return(checkedForSale ? "[<color=yellow><b>" + BuyKey + "</b></color>] Buy the house (" + PriceText(checkedPrice) + ")" : "");
 		}
 
 		/// <summary>
@@ -399,10 +473,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sells the house to a player who asks the Jarl - when they've met MetShare of the vikings living in the city,
-		/// have the price on them and the treasury has room for it - paying the coins into the treasury and making its
-		/// doors and chests theirs, with the Jarl saying how it went and the trader's buy sound on a sale. Runs on the
-		/// player's own client
+		/// Sells the house to a player who asks the Jarl - when they've met MetShare of the vikings living in the city and
+		/// have its price on them, the lower of what they were shown and what it costs now - paying the coins into the
+		/// treasury and making its doors and chests theirs, with the Jarl saying how it went and the trader's buy sound on
+		/// a sale. The Jarl puts away the coins that don't go in a chest here, like those for one someone has open (see
+		/// VillageLife.TakeHouseCoins). Runs on the player's own client
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking asked</param>
@@ -411,10 +486,12 @@ namespace VikingVillages
 		public static bool Sell(Village village, Character viking, Player player)
 		{
 			ItemDrop.ItemData item = CoinData();
-			if (item == null || !IsJarlOf(village, ZdoOf(viking)) || !Find(village, out VillagePaths.House house))
+			ZDO jarl = ZdoOf(viking);
+			if (item == null || !IsJarlOf(village, jarl) || !Find(village, out VillagePaths.House house))
 			{
 				return(false);
 			}
+			int shown = ShownPrice(jarl);
 			checkedJarl = ZDOID.None;
 			string name = player.GetPlayerName();
 			long owner = OwnerOf(village, house);
@@ -436,19 +513,22 @@ namespace VikingVillages
 			}
 			Inventory inventory = player.GetInventory();
 			int coins = inventory.CountItems(item.m_shared.m_name);
-			if (coins < Price)
+			int price = Mathf.Min(shown, PriceNow(village));
+			if (coins < price)
 			{
-				Say(viking, TooFew, name, coins.ToString());
+				Say(viking, TooFew, name, coins.ToString(), PriceWords(price));
 				return(true);
 			}
-			List<Container> treasury = Treasury(village);
-			if (Room(treasury, item) < Price)
+			int carried = 0;
+			if (price > 0)
 			{
-				Say(viking, TreasuryFull, name, "");
-				return(true);
+				inventory.RemoveItem(item.m_shared.m_name, price);
+				carried = Pay(village, FreeTreasury(village), price, "the Player House");
+				if (carried > 0)
+				{
+					viking.GetComponent<VillageLife>().TakeHouseCoins(carried);
+				}
 			}
-			inventory.RemoveItem(item.m_shared.m_name, Price);
-			Pay(village, treasury, Price, "the Player House");
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
 			// The city's noted pieces can only be changed by the client that owns the city, which otherwise marks the
@@ -458,12 +538,12 @@ namespace VikingVillages
 				MarkSold(village);
 				LeaveToOwner(village);
 			}
-			Say(viking, Sold, name, "");
+			Say(viking, ((price > 0) ? Sold : SoldFree), name, "");
 			if (StoreGui.instance != null)
 			{
 				StoreGui.instance.m_buyEffects.Create(StoreGui.instance.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its pieces, " + stocked);
+			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " for " + price + " coins, " + carried + " of them left for the Jarl to put away, taking " + handed + " of its pieces, " + stocked);
 			return(true);
 		}
 
@@ -707,7 +787,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the loaded chests of a city's treasury - the Shop's coin chests - that no one has open
+		/// Finds the loaded chests of a city's treasury - the Shop's coin chests - whether or not someone has them open
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>The chests</returns>
@@ -721,12 +801,23 @@ namespace VikingVillages
 					continue;
 				}
 				Container chest = instance.Value.GetComponent<Container>();
-				if (chest != null && chest.GetInventory() != null && !chest.IsInUse())
+				if (chest != null && chest.GetInventory() != null)
 				{
 					chests.Add(chest);
 				}
 			}
 			return(chests);
+		}
+
+		/// <summary>
+		/// Finds the loaded chests of a city's treasury that no player or viking has open, which coins can be put in here -
+		/// changes made to an open chest anywhere but on its owner are lost
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The chests</returns>
+		internal static List<Container> FreeTreasury(Village village)
+		{
+			return(Treasury(village).FindAll((Container chest) => !chest.IsInUse() && chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) == 0 && !VillageLife.HeldByPlayer(chest)));
 		}
 
 		/// <summary>
@@ -740,41 +831,57 @@ namespace VikingVillages
 			int room = 0;
 			foreach (Container chest in chests)
 			{
-				Inventory inventory = chest.GetInventory();
-				room += inventory.GetEmptySlots() * coin.m_shared.m_maxStackSize + inventory.FindFreeStackSpace(coin.m_shared.m_name, (float)Price);
+				room += RoomIn(chest, coin);
 			}
 			return(room);
 		}
 
 		/// <summary>
-		/// Puts coins a player paid into the treasury's chests, taking each over to change what it holds, and notes them
-		/// for the test log's gold ledger (see GoldLedger)
+		/// Works out how many coins a chest has room for, in its empty slots and on its unfinished stacks of them
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="coin">The coins, for their stack size</param>
+		/// <returns>How many</returns>
+		private static int RoomIn(Container chest, ItemDrop.ItemData coin)
+		{
+			Inventory inventory = chest.GetInventory();
+			return(inventory.GetEmptySlots() * coin.m_shared.m_maxStackSize + inventory.FindFreeStackSpace(coin.m_shared.m_name, Game.m_worldLevel));
+		}
+
+		/// <summary>
+		/// Puts coins a player paid into the treasury's chests, as many as each has room for, taking each over to change
+		/// what it holds, and notes them all for the test log's gold ledger (see GoldLedger)
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="chests">Its chests, with room for them</param>
+		/// <param name="chests">Its chests no one has open (see FreeTreasury)</param>
 		/// <param name="coins">How many</param>
 		/// <param name="paidFor">What the player paid for, like "the Player House"</param>
-		internal static void Pay(Village village, List<Container> chests, int coins, string paidFor)
+		/// <returns>How many didn't fit</returns>
+		internal static int Pay(Village village, List<Container> chests, int coins, string paidFor)
 		{
 			GoldLedger.In(village, "paid by players", paidFor, coins);
+			ItemDrop.ItemData coin = CoinData();
 			foreach (Container chest in chests)
 			{
-				if (coins <= 0)
-				{
-					return;
-				}
 				chest.m_nview.ClaimOwnership();
-				Inventory inventory = chest.GetInventory();
-				while (coins > 0)
+				chest.Load();
+				int fits = Mathf.Min(coins, RoomIn(chest, coin));
+				while (fits > 0)
 				{
-					int stack = Mathf.Min(coins, ObjectDB.instance.GetItemPrefab(CoinPrefab).GetComponent<ItemDrop>().m_itemData.m_shared.m_maxStackSize);
-					if (inventory.AddItem(CoinPrefab, stack, 1, 0, 0L, "", false) == null)
+					int stack = Mathf.Min(fits, coin.m_shared.m_maxStackSize);
+					if (chest.GetInventory().AddItem(CoinPrefab, stack, 1, 0, 0L, "", false) == null)
 					{
 						break;
 					}
+					fits -= stack;
 					coins -= stack;
 				}
+				if (coins <= 0)
+				{
+					break;
+				}
 			}
+			return(coins);
 		}
 
 		/// <summary>
@@ -1028,9 +1135,10 @@ namespace VikingVillages
 		/// <param name="lines">The lines</param>
 		/// <param name="player">The player's name</param>
 		/// <param name="detail">What goes in for "{1}"</param>
-		private static void Say(Character viking, string[] lines, string player, string detail)
+		/// <param name="price">What goes in for "{2}"</param>
+		private static void Say(Character viking, string[] lines, string player, string detail, string price = "")
 		{
-			VikingSpeech.Say(viking, Line(viking, lines, player, detail), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			VikingSpeech.Say(viking, Line(viking, lines, player, detail, price), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
 
 		/// <summary>
@@ -1040,10 +1148,11 @@ namespace VikingVillages
 		/// <param name="lines">The lines</param>
 		/// <param name="player">The player's name</param>
 		/// <param name="detail">What goes in for "{1}"</param>
+		/// <param name="price">What goes in for "{2}"</param>
 		/// <returns>The line</returns>
-		private static string Line(Character viking, string[] lines, string player, string detail)
+		private static string Line(Character viking, string[] lines, string player, string detail, string price)
 		{
-			return(LineMemory.ChooseFor(viking, lines).Replace("{0}", player).Replace("{1}", detail));
+			return(LineMemory.ChooseFor(viking, lines).Replace("{0}", player).Replace("{1}", detail).Replace("{2}", price));
 		}
 	}
 }

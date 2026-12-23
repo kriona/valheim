@@ -254,7 +254,7 @@ namespace VikingVillages
 			}
 			inventory.RemoveItem(coin.m_shared.m_name, Rent);
 			Village village = Village.Find(bed.transform.position);
-			List<Container> treasury = CityPlayerHouse.Treasury(village);
+			List<Container> treasury = CityPlayerHouse.FreeTreasury(village);
 			bool paid = (CityPlayerHouse.Room(treasury, coin) >= Rent);
 			if (paid)
 			{
