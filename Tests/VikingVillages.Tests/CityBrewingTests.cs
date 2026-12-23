@@ -211,14 +211,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a beehive is ripe one honey short of full, and at least at 1
+		/// Checks that a beehive is ripe one honey short of full, two short on the Harvest Festival's day, and at least
+		/// at 1
 		/// </summary>
 		[Fact]
-		public void RipensOneShortOfFull()
+		public void RipensShortOfFull()
 		{
-			Assert.Equal(3, VillageLife.RipeAt(4));
-			Assert.Equal(1, VillageLife.RipeAt(2));
-			Assert.Equal(1, VillageLife.RipeAt(1));
+			Assert.Equal(3, VillageLife.RipeAt(4, false));
+			Assert.Equal(1, VillageLife.RipeAt(2, false));
+			Assert.Equal(1, VillageLife.RipeAt(1, false));
+			Assert.Equal(2, VillageLife.RipeAt(4, true));
+			Assert.Equal(1, VillageLife.RipeAt(2, true));
 		}
 
 		/// <summary>

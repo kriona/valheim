@@ -380,6 +380,11 @@ namespace VikingVillages
 			private readonly string only;
 
 			/// <summary>
+			/// Whether the viking takes the beehives' honey - unless it's after the one thing it gathers
+			/// </summary>
+			public bool TakesHoney => only == null;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -420,13 +425,15 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds the nearest food, walks to it and picks it, until it has gathered enough - heading home as soon as
-			/// an enemy comes near
+			/// an enemy comes near. On the Harvest Festival's morning it takes only the beehives' honey, as much as it can
+			/// carry (see FestivalHoneyOnly)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has gathered enough or there's no more to gather, or it's dusk</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk() || picked >= ForageLoad)
+				bool honeyOnly = (TakesHoney && life.FestivalHoneyOnly());
+				if (IsNight() || IsDusk() || (picked >= ForageLoad && !honeyOnly))
 				{
 					return(true);
 				}
@@ -444,11 +451,11 @@ namespace VikingVillages
 				{
 					return(Harvest(dt));
 				}
-				if (target == null || !Forageable(target, only))
+				if (target == null || honeyOnly || !Forageable(target, only))
 				{
 					Release();
 					// The village's beehives come first, since they're close by
-					hive = ((only == null) ? life.FindHive() : null);
+					hive = (TakesHoney ? life.FindHive() : null);
 					if (hive != null)
 					{
 						found = true;
@@ -456,6 +463,11 @@ namespace VikingVillages
 						Claim(targetId);
 						pickAt = -1f;
 						return(false);
+					}
+					if (honeyOnly)
+					{
+						life.EndFestivalHoney();
+						return(true);
 					}
 					target = life.FindForage(only, out Vector3 stand);
 					if (target == null)

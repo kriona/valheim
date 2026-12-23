@@ -923,6 +923,8 @@ With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's me
 
 With nothing else to brew, by day, the Brewer goes round the city's beehives - the Brewery's and the farms' apiaries. A round is due once the hives hold a honey each on average, which is about once a day, or once the city's chests hold fewer than 20 honey and the hives at least 8 between them. A hive makes a honey every 16 game hours and holds 4, and a full hive makes no more. So once a hive is ripe, holding 3 honey, the round comes ahead of putting away loot, cooking and brewing. They take the honey from each hive that holds any, the ripe ones first and then the nearest, until none is left that they can carry and a chest has room for. Then they put it in the Brewery's honey chest.
 
+On the [Harvest Festival](EVENTS.md#harvest-festival)'s day, the Brewer makes one round in the morning, starting before noon, and does no brewing. A hive counts as ripe at 2 honey that day, since it could fill before the next day's round. Once there's no honey left that they can take, they have the rest of the day off. With no one working as Brewer, one Forager takes the honey instead, once a hive is ripe.
+
 ### Sort the Chests
 
 Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to, the flour is brought in, the farm's onions and lox meat are fetched and the cooks' food is delivered (see [Deliver Food and Mead](#deliver-food-and-mead)). Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):

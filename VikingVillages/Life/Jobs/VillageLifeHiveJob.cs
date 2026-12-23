@@ -284,18 +284,20 @@ namespace VikingVillages
 			public Vector3 Position;
 			public int Level;
 			public bool Ripe;
+			public bool PackFull;
 			public string Why;
 		}
 
 		/// <summary>
 		/// Works out how much honey makes a beehive ripe - one short of full, since a full hive makes no more until its
-		/// honey is taken
+		/// honey is taken, or two short on the Harvest Festival's day, when it would fill before the next day's round
 		/// </summary>
 		/// <param name="maxHoney">The most honey the hive holds</param>
+		/// <param name="festival">Whether it's the Harvest Festival's day (see FestivalToday)</param>
 		/// <returns>The honey it's ripe at, at least 1</returns>
-		internal static int RipeAt(int maxHoney)
+		internal static int RipeAt(int maxHoney, bool festival)
 		{
-			return(Mathf.Max(1, maxHoney - 1));
+			return(Mathf.Max(1, maxHoney - (festival ? 2 : 1)));
 		}
 
 		/// <summary>
@@ -335,6 +337,7 @@ namespace VikingVillages
 			Beehive best = null;
 			bool bestRipe = false;
 			float bestDistance = float.MaxValue;
+			bool festival = FestivalToday();
 			foreach (Beehive hive in LoadedHives())
 			{
 				ZNetView view = ((hive != null) ? hive.m_nview : null);
@@ -344,7 +347,7 @@ namespace VikingVillages
 				}
 				ZDOID id = view.GetZDO().m_uid;
 				int level = hive.GetHoneyLevel();
-				bool ripe = (level >= RipeAt(hive.m_maxHoney));
+				bool ripe = (level >= RipeAt(hive.m_maxHoney, festival));
 				if (hive.m_honeyItem == null || level <= 0 || (ripeOnly && !ripe))
 				{
 					continue;
@@ -355,6 +358,7 @@ namespace VikingVillages
 					continue;
 				}
 				string why = null;
+				bool packFull = false;
 				if (chests.Count == 0)
 				{
 					why = "no chest it may use";
@@ -380,6 +384,7 @@ namespace VikingVillages
 					honey.m_stack = carried + amount;
 					if (CarryRoom(honey, CarryLoot) < amount)
 					{
+						packFull = true;
 						why = "no room to carry its " + amount + " honey";
 					}
 					else if (!AnyHasRoom(honey, chests))
@@ -391,7 +396,7 @@ namespace VikingVillages
 				{
 					if (passed != null)
 					{
-						passed.Add(new PassedHive { Id = id, Position = view.transform.position, Level = level, Ripe = ripe, Why = why });
+						passed.Add(new PassedHive { Id = id, Position = view.transform.position, Level = level, Ripe = ripe, PackFull = packFull, Why = why });
 					}
 					continue;
 				}
@@ -563,6 +568,7 @@ namespace VikingVillages
 			int inHives = 0;
 			int making = 0;
 			bool anyRipe = false;
+			bool festival = FestivalToday();
 			List<int> levels = new List<int>();
 			Beehive fullest = null;
 			foreach (Beehive hive in LoadedHives())
@@ -579,7 +585,7 @@ namespace VikingVillages
 				{
 					making++;
 				}
-				anyRipe = (anyRipe || level >= RipeAt(hive.m_maxHoney));
+				anyRipe = (anyRipe || level >= RipeAt(hive.m_maxHoney, festival));
 				levels.Add(level);
 				if (fullest == null || level > fullest.GetHoneyLevel())
 				{
@@ -592,7 +598,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			honeyDueWhy = HoneyDueWhy(honeyDue) + " - " + inHives + " honey in " + making + " beehives making honey, " + stored + " in the chests";
+			honeyDueWhy = HoneyDueWhy(honeyDue) + (festival ? ", ripe a honey sooner on the Harvest Festival's day" : "") + " - " + inHives + " honey in " + making + " beehives making honey, " + stored + " in the chests";
 			levels.Sort((int a, int b) => b.CompareTo(a));
 			honeyHivesNote = "the beehives' honey: " + string.Join(" ", levels) + ", the fullest at " + Coords.Of(fullest.transform.position, "F1") + " " + FullNote(fullest);
 		}
@@ -690,7 +696,7 @@ namespace VikingVillages
 		/// <param name="taken">The work it takes up</param>
 		private void NoteHoneyPutOff(Job taken)
 		{
-			if (taken == null || taken is HoneyJob || !(TestLog.On || Player.m_debugMode) || Time.time < nextHoneyPutOffLog || village == null || !village.IsCity() || !CityLets(CityChores.Chore.Brew))
+			if (taken == null || taken is HoneyJob || !(TestLog.On || Player.m_debugMode) || Time.time < nextHoneyPutOffLog || village == null || !village.IsCity() || !CityLets(CityChores.Chore.Honey))
 			{
 				return;
 			}
@@ -908,6 +914,7 @@ namespace VikingVillages
 					hive = NextHive();
 					if (hive == null)
 					{
+						life.EndFestivalHoney();
 						return(true);
 					}
 					hiveId = hive.m_nview.GetZDO().m_uid;

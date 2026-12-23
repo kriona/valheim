@@ -339,7 +339,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: an animal to pet", start);
 			Container store = ((Time.time >= noWoodUntil && CityLets(CityChores.Chore.Stock) && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: a chest to stock", start);
-			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && !LeavesHoneyToBrewer() && (FindHive() != null || FindForage(null, out Vector3 _) != null));
+			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && !LeavesHoneyToBrewer() && (FindHive() != null || (!FestivalHoneyOnly() && FindForage(null, out Vector3 _) != null)));
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: something to forage", start);
 			// A PC viking leaves stocking the chests with wood and foraging to an NPC viking with nothing better to do
 			if (store != null && LeavesToNPC("Stock"))
@@ -1004,8 +1004,9 @@ namespace VikingVillages
 				return(order);
 			}
 			// A ripe beehive sends a city's Brewer round the hives ahead of the loot and the cooking, since a full hive makes
-			// no more until its honey is taken - after putting away any loot it carries
-			Job ripeRound = ((CityLets(CityChores.Chore.Brew) && CarriedLoot() == null) ? FindBrewerHoneyWork(true) : null);
+			// no more until its honey is taken - after putting away any loot it carries. On the Harvest Festival's morning any
+			// round due comes first, so it's soon free to join the others
+			Job ripeRound = ((CityLets(CityChores.Chore.Honey) && CarriedLoot() == null) ? FindBrewerHoneyWork(!FestivalHoneyOnly()) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "Brewer's ripe honey", start);
 			if (ripeRound != null)
 			{
@@ -1126,7 +1127,7 @@ namespace VikingVillages
 			}
 			// Then a round of the city's beehives, out on the farms too, once they hold a honey each on average or the honey
 			// runs low
-			Job honeyRound = (CityLets(CityChores.Chore.Brew) ? FindBrewerHoneyWork(false) : null);
+			Job honeyRound = (CityLets(CityChores.Chore.Honey) ? FindBrewerHoneyWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "Brewer's honey", start);
 			if (honeyRound != null)
 			{

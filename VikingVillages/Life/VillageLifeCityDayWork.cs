@@ -36,12 +36,13 @@ namespace VikingVillages
 		/// profession's chores are looked for while it tries one (see FindOwnWork). An Adventurer takes up Hunter with no
 		/// chore for it when food is very low and the city needs a hunt (see CityDayWork.TakesUpHunt), and helps with
 		/// other chores until the hunt sets out (see FindWaitingWork). A Woodcutter takes up none while the city's next
-		/// quest for wood can still go that day (see CityDayWork.WaitsForTrees)
+		/// quest for wood can still go that day (see CityDayWork.WaitsForTrees), and a Forager taking the honey on the
+		/// Harvest Festival's morning none (see FestivalHoneyOnly)
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindDayWork()
 		{
-			if (village == null || !village.IsCity() || dayWorkTrial != CityProfessions.Profession.None || EnvMan.instance == null || Peaceful())
+			if (village == null || !village.IsCity() || dayWorkTrial != CityProfessions.Profession.None || EnvMan.instance == null || Peaceful() || FestivalHoneyOnly())
 			{
 				return(null);
 			}

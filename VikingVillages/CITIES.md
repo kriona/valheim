@@ -849,7 +849,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire, ending with the finale, its 2 fireworks and the thunderstone or surtling core all at once
 - ✅Every Viking on patrol and 1 from each gate leave their posts to celebrate from 20:00 to 22:00, going back to their posts at 22:00
 - ✅They mingle in the plaza before bed, putting their usual headgear back on as they head for bed
-- ✅Nobody but the Watch and the Tavernkeepers does their chores that day - and the Farmers, who harvest and plant the onions and barley until noon, with an Adventurer helping each
+- ✅Nobody but the Watch and the Tavernkeepers does their chores that day - and the Farmers, who harvest and plant the onions and barley until noon, with an Adventurer helping each, and the Brewer, who makes one round of the beehives in the morning
 - ✅Clean Up Celebration comes the next day
 
 ### Clean Up Celebration

@@ -34,6 +34,8 @@ namespace VikingVillages.Tests
 		[InlineData("MaintenanceWorker", "Mill", false)]
 		[InlineData("Farmer", "Flour", false)]
 		[InlineData("Brewer", "Hive", true)]
+		[InlineData("Brewer", "Honey", true)]
+		[InlineData("Forager", "Honey", false)]
 		[InlineData("Merchant", "Trade", true)]
 		[InlineData("Smith", "Goal", true)]
 		[InlineData("Jarl", "Repair", false)]

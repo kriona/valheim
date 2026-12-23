@@ -65,6 +65,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewer works in the morning while there's a round of the beehives to make, and has the rest of
+		/// the day off
+		/// </summary>
+		[Fact]
+		public void GoesRoundTheHivesInTheMorning()
+		{
+			Assert.Equal(Activity.Work, CityFestival.ActivityAt(Profession.Brewer, Activity.Work, 7.5f, false, true, true));
+			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Brewer, Activity.Work, 9f, false, true, false));
+			Assert.Equal(Activity.Free, CityFestival.ActivityAt(Profession.Brewer, Activity.Work, 12f, false, true, true));
+		}
+
+		/// <summary>
 		/// Checks that each of the 4 Farmers gets an Adventurer, in their order, and the rest have the day off
 		/// </summary>
 		[Fact]

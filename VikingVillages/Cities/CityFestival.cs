@@ -4,9 +4,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's day of the Harvest Festival (see CITIES.md's Harvest Festival) - a day off from chores but the Farmers'
-	/// morning in the onion and barley fields, with an Adventurer helping each, the tavern's evening as on any day, and
-	/// everyone in the plaza from 21:00 for the Jarl's speech and the fireworks until bed, with the patrols and one of
-	/// each gate's two leaving their posts from 20:00 to join in
+	/// morning in the onion and barley fields, with an Adventurer helping each, and the Brewer's morning round of the
+	/// beehives (see VillageLife.FestivalHoneyLeft), the tavern's evening as on any day, and everyone
+	/// in the plaza from 21:00 for the Jarl's speech and the fireworks until bed, with the patrols and one of each
+	/// gate's two leaving their posts from 20:00 to join in
 	/// </summary>
 	internal static class CityFestival
 	{
@@ -52,8 +53,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The hour the Farmers and the Adventurers helping them leave the fields for the day, and how many Adventurers
-		/// help each Farmer
+		/// The hour the Farmers and the Adventurers helping them leave the fields for the day, which no round of the
+		/// beehives starts after either, and how many Adventurers help each Farmer
 		/// </summary>
 		internal const float FieldsEndHour = 12f;
 		internal const int HelpersPerFarmer = 1;
@@ -163,17 +164,18 @@ namespace VikingVillages
 		/// from PlazaHour to EndHour when it's up at PlazaHour, unless it's of the Watch on a post kept through the
 		/// evening; at the tavern from TavernHour for one of the Watch leaving its post; and free in its work time, as
 		/// nobody does their chores that day but the Watch and the Tavernkeepers - and the Farmers and the Adventurers
-		/// helping them, at work in the fields until FieldsEndHour while the onions and barley have work left
+		/// helping them, at work in the fields until FieldsEndHour while the onions and barley have work left, and the one
+		/// going round the beehives until then while its round is left
 		/// </summary>
 		/// <param name="profession">Its profession, None for a guest</param>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <param name="hour">The hour of the day, 0 to 24</param>
 		/// <param name="leavesPost">Whether it's of the Watch, on a post it leaves to celebrate (see LeavesPost)</param>
 		/// <param name="upAtPlaza">Whether its schedule has it up at PlazaHour, so it stays up until EndHour</param>
-		/// <param name="fieldsLeft">Whether it's a Farmer or an Adventurer helping one, with today's onions and barley
-		/// still to harvest or plant</param>
+		/// <param name="morningWork">Whether it's a Farmer or an Adventurer helping one, with today's onions and barley
+		/// still to harvest or plant, or the one with a round of the beehives still to make</param>
 		/// <returns>What it does</returns>
-		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtPlaza, bool fieldsLeft)
+		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtPlaza, bool morningWork)
 		{
 			hour = Mathf.Repeat(hour, 24f);
 			bool watch = (profession == CityProfessions.Profession.Watch);
@@ -190,7 +192,7 @@ namespace VikingVillages
 			{
 				return((leavesPost && OffPost(hour)) ? CitySchedule.Activity.Tavern : scheduled);
 			}
-			if (fieldsLeft && hour < FieldsEndHour)
+			if (morningWork && hour < FieldsEndHour)
 			{
 				return(scheduled);
 			}
