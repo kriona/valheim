@@ -153,6 +153,16 @@ fx_raven_despawn/sfx_raven_teleport = wildlife $npc_hugin $caption_spawning
 fx_raven_despawn/sfx_raven_poof = hidden
 fx_raven_despawn/sfx_raven_kaw = wildlife $npc_hugin $caption_cawing
 
+# The Fuling Shaman casts for a few seconds before its shield is up, which can be on any Fuling near it
+fx_shaman_protect/sfx = enemy $enemy_goblinshaman $caption_castingspell
+fx_shaman_protect/sfx_shield = enemy $enemy_goblinshaman $caption_shielding
+fx_GoblinShieldHit/sfx = general $caption_shieldhit
+fx_GoblinShieldBreak/sfx = general $caption_shieldbreaking
+
+# The Staff of Protection's bubble
+fx_StaffShield_Hit/sfx = general $caption_shieldhit
+fx_StaffShield_Break/sfx = general $caption_shieldbreaking
+
 # Projectiles hitting something
 fx_shaman_fireball_expl/sfx = enemy $enemy_goblinshaman $caption_projexploding
 fx_DvergerMage_Fire_hit/sfx = enemy $enemy_dvergr_mage $caption_projexploding
@@ -307,6 +317,12 @@ sfx_smelter_add = own $piece_smelter $caption_refilled
 sfx_spear_hit = own
 sfx_spear_throw = own $caption_spear $caption_throwing
 sfx_staff_* = own
+fx_shield_start/sfx = general own $item_staffshield $caption_castingmagic
+sfx_icestaff_start = general own $item_stafficeshards $caption_castingmagic
+sfx_stafffrostorbs_cast = general own $item_staff_frostorbs $caption_castingmagic
+sfx_stafforbofahri_cast = general own $item_staff_orbofahri $caption_castingmagic
+sfx_staffspiritcaller_cast = general own $item_staff_spiritcaller $caption_castingmagic
+sfx_staffthunderblood_cast = general own $item_staff_thunderblood $caption_castingmagic
 sfx_sword_hit = own $caption_sword $caption_hit
 sfx_sword_swing = own $caption_sword $caption_swung
 sfx_torch_swing = own $item_torch $caption_swung
