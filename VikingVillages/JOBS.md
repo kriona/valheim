@@ -1159,7 +1159,7 @@ From the Plains on, prey that isn't only for archers - the earlier biomes' too -
 3. They all attack at once. The one the prey goes after keeps just out of its reach while the rest fight it
 4. Only the leader picks up the drops, the others going back to their day
 
-One who can't get to the leader drops out. The party breaks up below 3 before the fight, or when the prey gets away, and with the leader gone, another leads.
+One who can't get to the leader drops out. The party breaks up below 3 before the fight, or when the prey gets away, and with the leader gone, another leads. They don't leave prey on harder ground while it's after one of them. When it goes out in deep water during the fight, those with a bow fight on from the shore.
 
 ### Slaughter
 

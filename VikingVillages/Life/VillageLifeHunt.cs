@@ -419,6 +419,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a viking of a hunting party does next about the party's prey - hunts on, drops out and leaves it to the
+		/// rest, or breaks the party up, letting the prey go (see NextPartyStep)
+		/// </summary>
+		internal enum PartyStep
+		{
+			Hunt,
+			DropOut,
+			BreakUp
+		}
+
+		/// <summary>
+		/// Works out what a viking of a hunting party does next about the party's prey - the party breaks up once the prey
+		/// is more than HuntChase past HuntReach out, or on ground harder than their biome, unless it's after one of them,
+		/// when they fight it wherever it is. Prey out in deep water breaks the party up before the fight, and in the fight
+		/// has only those who can't reach it drop out, leaving it to the archers on the shore
+		/// </summary>
+		/// <param name="fighting">Whether the party is fighting the prey already</param>
+		/// <param name="tooFar">Whether the prey is more than HuntChase past HuntReach out of the village</param>
+		/// <param name="harderGround">Whether the prey is on ground harder than the party's biome</param>
+		/// <param name="afterThem">Whether the prey is after one of the party</param>
+		/// <param name="outInWater">Whether the prey is out in deep water (see PreyOutInWater), for the leader before the
+		/// fight and for the viking itself in it</param>
+		/// <returns>What the viking does</returns>
+		internal static PartyStep NextPartyStep(bool fighting, bool tooFar, bool harderGround, bool afterThem, bool outInWater)
+		{
+			if (tooFar || (harderGround && !afterThem))
+			{
+				return(PartyStep.BreakUp);
+			}
+			if (outInWater)
+			{
+				return(fighting ? PartyStep.DropOut : PartyStep.BreakUp);
+			}
+			return(PartyStep.Hunt);
+		}
+
+		/// <summary>
 		/// Works out where an archer aims to hit a bird - ahead of it by as far as it flies while the arrow is on its
 		/// way, and above it by as far as the arrow drops on the way there
 		/// </summary>

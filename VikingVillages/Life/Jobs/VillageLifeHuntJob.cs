@@ -29,6 +29,11 @@ namespace VikingVillages
 			public Character Prey;
 			public bool Setting;
 			public bool Fighting;
+
+			/// <summary>
+			/// Whether the prey got away from the party, so each of them lets it go with nothing to gather
+			/// </summary>
+			public bool GotAway;
 			public readonly float GatherUntil;
 
 			/// <summary>
@@ -56,6 +61,17 @@ namespace VikingVillages
 				{
 					Leader = Members[0];
 				}
+			}
+
+			/// <summary>
+			/// Checks whether the prey is after one of the party, rather than running from it
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool PreyAfterThem()
+			{
+				BaseAI hunted = Prey.GetBaseAI();
+				Character target = ((hunted != null) ? hunted.GetTargetCreature() : null);
+				return(target != null && Members.Exists((VillageLife member) => member.humanoid == target));
 			}
 		}
 
@@ -221,7 +237,7 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			public bool PartyFights(Character creature)
 			{
-				return(party != null && party.Fighting && creature != null && creature == party.Prey);
+				return(party != null && party.Fighting && !party.GotAway && creature != null && creature == party.Prey);
 			}
 
 			/// <summary>
@@ -517,8 +533,9 @@ namespace VikingVillages
 			/// Hunts with the party (see HuntParty) - gathering by the leader, following it out while it stalks the prey,
 			/// then going for the prey along with the rest once the leader is within PartyEngage of it, which the AI takes
 			/// from there. Once the prey is down the leader gathers what dropped and the rest go back to their day. A member
-			/// who can't get to the leader drops out, and a party that's lost too many before the fight starts, or whose prey
-			/// got away or out of reach, breaks up
+			/// who can't get to the leader drops out, as does one in the fight who can't reach the prey out in deep water,
+			/// and a party that's lost too many before the fight starts, or whose prey got away or out of reach, breaks up
+			/// (see NextPartyStep)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="position">Where the viking stands</param>
@@ -526,6 +543,11 @@ namespace VikingVillages
 			private bool PartyHunt(float dt, Vector3 position)
 			{
 				party.Prune();
+				if (party.GotAway)
+				{
+					LetGo();
+					return(true);
+				}
 				Character target = party.Prey;
 				if (target == null || target.IsDead())
 				{
@@ -553,9 +575,14 @@ namespace VikingVillages
 				NamePrey(prey);
 				hunts[life.humanoid] = prey;
 				chasing = true;
-				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase)
+				VillageLife leader = party.Leader;
+				// The rest go where the leader leads, so its biome says which ground is too hard for them all, and until the
+				// fight, whether it can reach prey out in deep water says whether they all go on
+				bool tooFar = (life.village.DistanceOutside(kill) > HuntReach + HuntChase);
+				PartyStep step = NextPartyStep(party.Fighting, tooFar, leader.TooHardToHunt(kill), party.PreyAfterThem(), (party.Fighting ? life : leader).PreyOutInWater(prey));
+				if (step != PartyStep.Hunt)
 				{
-					party.Prey = null;
+					party.GotAway = (step == PartyStep.BreakUp);
 					LetGo();
 					return(true);
 				}
@@ -566,7 +593,6 @@ namespace VikingVillages
 					life.ai.SetAlerted(true);
 					return(false);
 				}
-				VillageLife leader = party.Leader;
 				if (!party.Setting)
 				{
 					bool gathered = party.Members.TrueForAll((VillageLife member) => Utils.DistanceXZ(member.transform.position, leader.transform.position) <= PartyGatherRange);
@@ -604,7 +630,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						party.Prey = null;
+						party.GotAway = true;
 						LetGo();
 						return(true);
 					}
