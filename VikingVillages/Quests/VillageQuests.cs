@@ -2785,20 +2785,24 @@ namespace VikingVillages
 		/// <returns>How many are away</returns>
 		public static int AwayCount(Village village, List<ZDO> vikings)
 		{
+			return(AwayProfessions(village, vikings).Count);
+		}
+
+		/// <summary>
+		/// Lists the professions of a village's vikings out on its quests (see AwayCount), so a city's new viking doesn't
+		/// take the place of one of them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
+		/// <returns>Each one's profession, None in a village, and whether it's an NPC viking</returns>
+		public static List<(CityProfessions.Profession Profession, bool NPC)> AwayProfessions(Village village, List<ZDO> vikings)
+		{
 			HashSet<string> here = new HashSet<string>();
 			foreach (ZDO zdo in vikings)
 			{
 				here.Add(VikingIdentity.Get(zdo));
 			}
-			int away = 0;
-			foreach (QuestRecord record in ReadAll(village))
-			{
-				if (record.Phase == QuestPhase.Leaving || record.Phase == QuestPhase.Away)
-				{
-					away += record.Members.FindAll((string member) => !here.Contains(member)).Count;
-				}
-			}
-			return(away);
+			return(QuestRecord.ProfessionsAway(ReadAll(village), here));
 		}
 
 		/// <summary>

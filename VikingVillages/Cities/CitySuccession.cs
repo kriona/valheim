@@ -11,7 +11,7 @@ namespace VikingVillages
 	/// and a married profession's widow or widower marrying a candidate who moves in. With a couple both dead, the Jarl's
 	/// place and the spouse's go to 2 of the Watch, and any other couple's are left to the new vikings (see OnCoupleDeath).
 	/// A new viking then comes for the profession left empty, which the city's professions pick as it moves in (see
-	/// CityProfessions.Pick)
+	/// CityProfessions.MostNeeded)
 	/// </summary>
 	/// <remarks>
 	/// Done before the city's new viking is spawned - for an unmarried viking on the client that owned it as it died when

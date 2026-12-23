@@ -351,6 +351,8 @@ namespace VikingVillages.Tests
 			record.Members.AddRange(new[] { "a", "b" });
 			record.Names.AddRange(new[] { "Ragna", "" });
 			record.Tools.AddRange(new[] { "PickaxeAntler", "" });
+			record.Professions.Add((CityProfessions.Profession.Adventurer, false));
+			record.Professions.Add((CityProfessions.Profession.Forager, true));
 			record.SetOutAt = 1000L;
 			record.Due = 2000L;
 			record.Exit = new Vector3(1f, 2f, 3f);
@@ -377,6 +379,20 @@ namespace VikingVillages.Tests
 			Assert.Equal("", record.JarlName());
 		}
 
+		/// <summary>
+		/// Checks that a village's vikings out on a quest are listed with their professions - not those at home, or on a
+		/// quest still waiting to set out
+		/// </summary>
+		[Fact]
+		public void ListsTheProfessionsOfThoseAway()
+		{
+			QuestRecord waiting = FullRecord();
+			waiting.Phase = QuestPhase.Waiting;
+			List<QuestRecord> records = new List<QuestRecord> { waiting, FullRecord() };
+			Assert.Equal(new[] { (CityProfessions.Profession.Forager, true) }, QuestRecord.ProfessionsAway(records, new HashSet<string> { "a" }));
+			Assert.Equal(2, QuestRecord.ProfessionsAway(records, new HashSet<string>()).Count);
+		}
+
 		[Fact]
 		public void QuestSurvivesBeingWrittenAndRead()
 		{
@@ -387,6 +403,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Item, read.Item);
 			Assert.Equal(record.Phase, read.Phase);
 			Assert.Equal(record.Members, read.Members);
+			Assert.Equal(record.Professions, read.Professions);
 			Assert.Equal(record.Names, read.Names);
 			Assert.Equal(record.Tools, read.Tools);
 			Assert.Equal(record.SetOutAt, read.SetOutAt);

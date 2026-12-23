@@ -158,6 +158,12 @@ namespace VikingVillages
 		public List<string> Tools = new List<string>();
 
 		/// <summary>
+		/// Each viking's own profession in its city, None in a village, and whether it's an NPC viking, by the same index
+		/// as Members, once it has set out
+		/// </summary>
+		public List<(CityProfessions.Profession Profession, bool NPC)> Professions = new List<(CityProfessions.Profession Profession, bool NPC)>();
+
+		/// <summary>
 		/// For a trip to Haldor, what it buys - each item's prefab name, or the key of the pockets (see
 		/// ResourceBook.WiderPockets), and how many, the first first
 		/// </summary>
@@ -223,7 +229,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 9;
+		private const int FormatVersion = 10;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -234,6 +240,32 @@ namespace VikingVillages
 		{
 			int index = Members.IndexOf(member);
 			return((index >= 0 && index < Tools.Count) ? Tools[index] : "");
+		}
+
+		/// <summary>
+		/// Lists the professions of the vikings out on some quests - those on one setting out or away that aren't home
+		/// </summary>
+		/// <param name="records">The quests</param>
+		/// <param name="here">The GUIDs of the vikings at home</param>
+		/// <returns>Each one's profession and whether it's an NPC viking</returns>
+		internal static List<(CityProfessions.Profession Profession, bool NPC)> ProfessionsAway(List<QuestRecord> records, HashSet<string> here)
+		{
+			List<(CityProfessions.Profession Profession, bool NPC)> away = new List<(CityProfessions.Profession Profession, bool NPC)>();
+			foreach (QuestRecord record in records)
+			{
+				if (record.Phase != QuestPhase.Leaving && record.Phase != QuestPhase.Away)
+				{
+					continue;
+				}
+				for (int i = 0; i < record.Members.Count; i++)
+				{
+					if (!here.Contains(record.Members[i]))
+					{
+						away.Add((i < record.Professions.Count) ? record.Professions[i] : (CityProfessions.Profession.None, false));
+					}
+				}
+			}
+			return(away);
 		}
 
 		/// <summary>
@@ -336,6 +368,8 @@ namespace VikingVillages
 				pkg.Write(Members[i]);
 				pkg.Write((i < Names.Count) ? Names[i] : "");
 				pkg.Write((i < Tools.Count) ? Tools[i] : "");
+				pkg.Write((i < Professions.Count) ? (int)Professions[i].Profession : 0);
+				pkg.Write(i < Professions.Count && Professions[i].NPC);
 			}
 			pkg.Write(SetOutAt);
 			pkg.Write(Due);
@@ -401,6 +435,7 @@ namespace VikingVillages
 					record.Members.Add(pkg.ReadString());
 					record.Names.Add(pkg.ReadString());
 					record.Tools.Add(pkg.ReadString());
+					record.Professions.Add(((CityProfessions.Profession)pkg.ReadInt(), pkg.ReadBool()));
 				}
 				record.SetOutAt = pkg.ReadLong();
 				record.Due = pkg.ReadLong();

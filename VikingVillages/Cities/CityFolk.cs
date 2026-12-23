@@ -5,8 +5,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Who a city's vikings are - its Jarl, the first to come, an NPC viking when the city's anchor notes one more NPC
-	/// viking than its NPCs, and the rest PC and NPC vikings spread evenly, as many NPC vikings as it notes - and the
-	/// marks on them that show "(Jarl)", their profession or "(Townsfolk)" after their names (see NameMark)
+	/// viking than its NPCs, and the rest PC and NPC vikings spread evenly, as many NPC vikings as it notes, each
+	/// replaced as it dies by one of the profession and kind the city most needs (see Next) - and the marks on them that show
+	/// "(Jarl)", their profession or "(Townsfolk)" after their names (see NameMark)
 	/// </summary>
 	internal static class CityFolk
 	{
@@ -85,25 +86,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the kind of a city's next new viking, and whether it's the Jarl
+		/// Picks the kind and profession of a city's next new viking (see Next)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its vikings' ZDOs</param>
-		/// <param name="jarl">Set to whether it's the Jarl</param>
+		/// <param name="allowed">Which professions it may take, given each one's kind, or null for any</param>
+		/// <param name="profession">Set to its profession</param>
 		/// <returns>Its prefab's hash</returns>
-		public static int KindFor(Village village, List<ZDO> vikings, out bool jarl)
+		public static int KindFor(Village village, List<ZDO> vikings, System.Func<CityProfessions.Profession, bool, bool> allowed, out CityProfessions.Profession profession)
 		{
-			int wanted = village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs);
-			bool npcJarl = (wanted > CityBuilder.NPCs);
-			ZDO current = vikings.Find((ZDO other) => other.GetBool(JarlKey));
-			jarl = (current == null);
-			if (jarl)
+			bool npcJarl = (village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs);
+			(CityProfessions.Profession Profession, bool NPC) next = Next(CityProfessions.FilledIn(village, vikings), npcJarl, village.Zdo.GetBool(VillageRespawn.PopulatedKey), allowed);
+			profession = next.Profession;
+			return(next.NPC ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+		}
+
+		/// <summary>
+		/// Works out the profession and kind of a city's next new viking - the Jarl when it has none, then for one
+		/// replacing one who died the profession most needed, PC or NPC (see CityProfessions.MostNeeded), and for one of
+		/// the city's first the kind that spreads its NPC vikings evenly (see NextIsNPC) and the profession of that kind
+		/// furthest short (see CityProfessions.Pick)
+		/// </summary>
+		/// <param name="filled">The profession and kind of each of the city's vikings</param>
+		/// <param name="npcJarl">Whether the city's Jarl is to be an NPC viking</param>
+		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
+		/// <param name="allowed">Which professions one replacing one who died may take, given each one's kind, or null for
+		/// any</param>
+		/// <returns>Its profession and whether it's an NPC viking</returns>
+		internal static (CityProfessions.Profession Profession, bool NPC) Next(List<(CityProfessions.Profession Profession, bool NPC)> filled, bool npcJarl, bool replacing, System.Func<CityProfessions.Profession, bool, bool> allowed)
+		{
+			List<(CityProfessions.Profession Profession, bool NPC)> others = filled.FindAll(((CityProfessions.Profession Profession, bool NPC) one) => one.Profession != CityProfessions.Profession.Jarl);
+			if (others.Count == filled.Count)
 			{
-				return(npcJarl ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+				return((CityProfessions.Profession.Jarl, npcJarl));
 			}
-			int npcs = vikings.FindAll((ZDO other) => other.GetPrefab() == VikingCore.NPCPrefabHash && !other.GetBool(JarlKey)).Count;
-			int others = vikings.Count - 1;
-			return(NextIsNPC(others, npcs, CityBuilder.NPCs, CityBuilder.Population - 1) ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+			if (replacing && CityProfessions.MostNeeded(others, allowed, out CityProfessions.Slot needed))
+			{
+				return((needed.Profession, needed.NPC));
+			}
+			int npcs = others.FindAll(((CityProfessions.Profession Profession, bool NPC) one) => one.NPC).Count;
+			bool npc = NextIsNPC(others.Count, npcs, CityBuilder.NPCs, CityBuilder.Population - 1);
+			return((ProfessionFor(others, npc), npc));
+		}
+
+		/// <summary>
+		/// Picks the profession of a city's viking of a kind (see CityProfessions.Pick)
+		/// </summary>
+		/// <param name="filled">The profession and kind of each of the city's other vikings</param>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <returns>The profession</returns>
+		private static CityProfessions.Profession ProfessionFor(List<(CityProfessions.Profession Profession, bool NPC)> filled, bool npc)
+		{
+			List<CityProfessions.Profession> taken = filled.FindAll(((CityProfessions.Profession Profession, bool NPC) one) => one.NPC == npc).ConvertAll(((CityProfessions.Profession Profession, bool NPC) one) => one.Profession);
+			return(CityProfessions.Pick(npc, taken));
 		}
 
 		/// <summary>
@@ -121,24 +156,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a new viking as one of a city's, and as its Jarl, and gives it its profession (see CityProfessions)
+		/// Marks a new viking as one of a city's, and as its Jarl, and gives it its profession (see CityProfessions) - for
+		/// one coming back to the city, only when it had none
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <param name="zdo">The viking's ZDO</param>
-		/// <param name="jarl">Whether it's the Jarl</param>
+		/// <param name="profession">The profession picked for it (see KindFor), or None for one coming back</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
-		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
-		/// <param name="allowed">Which professions it may take, or null for any</param>
-		public static void Mark(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing, System.Predicate<CityProfessions.Profession> allowed = null)
+		public static void Mark(Village village, ZDO zdo, CityProfessions.Profession profession, List<ZDO> vikings)
 		{
 			zdo.Set(TownsfolkKey, true);
-			if (jarl)
+			if (profession == CityProfessions.Profession.Jarl)
 			{
 				zdo.Set(JarlKey, true);
 			}
 			if (CityProfessions.Of(zdo) == CityProfessions.Profession.None)
 			{
-				CityProfessions.Profession profession = CityProfessions.Assign(zdo, jarl, vikings, replacing, allowed);
-				Plugin.Log.LogInfo("City: a new " + (zdo.GetPrefab() == VikingCore.NPCPrefabHash ? "NPC" : "PC") + " viking became " + CityProfessions.NameWithArticle(profession) +((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
+				bool npc = (zdo.GetPrefab() == VikingCore.NPCPrefabHash);
+				if (profession == CityProfessions.Profession.None)
+				{
+					profession = ProfessionFor(CityProfessions.FilledIn(village, vikings), npc);
+				}
+				CityProfessions.Assign(zdo, profession, vikings);
+				Plugin.Log.LogInfo("City: a new " + (npc ? "NPC" : "PC") + " viking became " + CityProfessions.NameWithArticle(profession) +((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
 			}
 		}
 

@@ -502,25 +502,46 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PicksANewcomersSpouse()
 		{
-			System.Predicate<Profession> forBaker = CityMarriage.SpouseSide(Profession.Baker, true, false);
-			Assert.True(forBaker(Profession.Adventurer));
-			Assert.False(forBaker(Profession.Forager));
-			Assert.False(forBaker(Profession.Watch));
-			Assert.True(CityMarriage.SpouseSide(Profession.Baker, true, true)(Profession.Farmer));
-			System.Predicate<Profession> forJarl = CityMarriage.SpouseSide(Profession.Jarl, true, true);
-			Assert.False(forJarl(Profession.Farmer));
-			Assert.True(forJarl(Profession.Forager));
-			System.Predicate<Profession> forHunter = CityMarriage.SpouseSide(Profession.Hunter, false, true);
-			Assert.True(forHunter(Profession.Smith));
-			Assert.False(forHunter(Profession.Jarl));
-			Assert.False(forHunter(Profession.Farmer));
-			Assert.Null(CityMarriage.SpouseSide(Profession.Watch, false, true));
-			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
-			Assert.False(CityProfessions.ShortOf(true, npcs, forHunter));
-			npcs.Remove(Profession.Smith);
-			npcs.Remove(Profession.Farmer);
-			Assert.True(CityProfessions.ShortOf(true, npcs, forHunter));
-			Assert.Equal(Profession.Smith, CityProfessions.Pick(true, npcs, true, forHunter));
+			System.Func<Profession, bool, bool> forBaker = CityMarriage.SpouseSide(Profession.Baker, true);
+			Assert.True(forBaker(Profession.Adventurer, false));
+			Assert.False(forBaker(Profession.Forager, false));
+			Assert.True(forBaker(Profession.Forager, true));
+			Assert.False(forBaker(Profession.Watch, false));
+			Assert.True(forBaker(Profession.Farmer, true));
+			System.Func<Profession, bool, bool> forJarl = CityMarriage.SpouseSide(Profession.Jarl, true);
+			Assert.False(forJarl(Profession.Farmer, true));
+			Assert.True(forJarl(Profession.Forager, true));
+			System.Func<Profession, bool, bool> forHunter = CityMarriage.SpouseSide(Profession.Hunter, false);
+			Assert.True(forHunter(Profession.Smith, true));
+			Assert.False(forHunter(Profession.Jarl, true));
+			Assert.False(forHunter(Profession.Farmer, true));
+			Assert.Null(CityMarriage.SpouseSide(Profession.Watch, false));
+			List<(Profession Profession, bool NPC)> city = FullCity();
+			city.Remove((Profession.Farmer, true));
+			city.Remove((Profession.Hunter, false));
+			Assert.False(CityProfessions.MostNeeded(city, forHunter, out CityProfessions.Slot needed));
+			city.Remove((Profession.Smith, true));
+			Assert.True(CityProfessions.MostNeeded(city, forHunter, out needed));
+			Assert.Equal(Profession.Smith, needed.Profession);
+			Assert.True(CityProfessions.MostNeeded(city, CityMarriage.SpouseSide(Profession.Smith, true), out needed));
+			Assert.Equal(Profession.Hunter, needed.Profession);
+		}
+
+		/// <summary>
+		/// Lists the profession and kind of every viking of a full city, its Jarl a PC viking
+		/// </summary>
+		/// <returns>The professions and kinds</returns>
+		private static List<(Profession Profession, bool NPC)> FullCity()
+		{
+			List<(Profession Profession, bool NPC)> city = new List<(Profession, bool)> { (Profession.Jarl, false) };
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				for (int i = 0; i < slot.Count; i++)
+				{
+					city.Add((slot.Profession, slot.NPC));
+				}
+			}
+			return(city);
 		}
 
 		/// <summary>
@@ -536,30 +557,88 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking replacing one who died takes the most needed profession the city is short of, while one of
-		/// the city's first takes the one furthest short
+		/// Checks that vikings replacing those who died take the most needed professions first, PC and NPC alike - the
+		/// Hunters, the Farmers, the Watch, the Merchant and then the rest, the furthest short of them first - and that
+		/// the Jarl comes only when there's none
 		/// </summary>
 		[Fact]
 		public void ReplacesMostNeededFirst()
 		{
-			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
-			Assert.Equal(Profession.Forager, CityProfessions.Pick(true, npcs, true));
-			npcs.Remove(Profession.Baker);
-			Assert.Equal(Profession.Baker, CityProfessions.Pick(true, npcs, true));
-			npcs.Remove(Profession.Merchant);
-			Assert.Equal(Profession.Merchant, CityProfessions.Pick(true, npcs, true));
-			npcs.Remove(Profession.Farmer);
-			Assert.Equal(Profession.Farmer, CityProfessions.Pick(true, npcs, true));
-			List<Profession> pcs = new List<Profession>();
-			for (int i = 0; i < 51; i++)
+			List<(Profession Profession, bool NPC)> dead = new List<(Profession, bool)> { (Profession.Hunter, false), (Profession.Farmer, true), (Profession.Watch, false), (Profession.Merchant, true), (Profession.Woodcutter, false), (Profession.Baker, true), (Profession.Tavernkeeper, true), (Profession.Adventurer, false) };
+			List<(Profession Profession, bool NPC)> city = FullCity();
+			foreach ((Profession Profession, bool NPC) one in dead)
 			{
-				pcs.Add(CityProfessions.Pick(false, pcs));
+				Assert.True(city.Remove(one));
 			}
-			pcs.Remove(Profession.Woodcutter);
-			pcs.Remove(Profession.Watch);
-			Assert.Equal(Profession.Watch, CityProfessions.Pick(false, pcs, true));
-			pcs.Remove(Profession.Hunter);
-			Assert.Equal(Profession.Hunter, CityProfessions.Pick(false, pcs, true));
+			foreach ((Profession Profession, bool NPC) one in dead)
+			{
+				Assert.Equal(one, CityFolk.Next(city, false, true, null));
+				city.Add(one);
+			}
+			city.Remove((Profession.Jarl, false));
+			Assert.Equal((Profession.Jarl, true), CityFolk.Next(city, true, true, null));
+		}
+
+		/// <summary>
+		/// Checks that a new viking takes the place of the one who died, never that of the Jarl or a Hunter out on a quest
+		/// </summary>
+		[Fact]
+		public void ThoseOnAQuestKeepTheirPlaces()
+		{
+			List<(Profession Profession, bool NPC)> home = FullCity();
+			QuestRecord quest = new QuestRecord { Phase = QuestPhase.Away, Members = new List<string> { "a", "b" } };
+			quest.Professions.Add((Profession.Jarl, false));
+			quest.Professions.Add((Profession.Hunter, false));
+			home.Remove((Profession.Jarl, false));
+			home.Remove((Profession.Hunter, false));
+			home.Remove((Profession.Weaver, true));
+			home.AddRange(QuestRecord.ProfessionsAway(new List<QuestRecord> { quest }, new HashSet<string>()));
+			Assert.Equal((Profession.Weaver, true), CityFolk.Next(home, false, true, null));
+		}
+
+		/// <summary>
+		/// Checks that however many of a city's vikings die, their replacements bring every profession back to its count,
+		/// PC and NPC
+		/// </summary>
+		/// <param name="seed">The seed for who dies</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void ReplacementsKeepEveryProfessionsCount(int seed)
+		{
+			System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+			List<(Profession Profession, bool NPC)> city = FullCity();
+			for (int i = 0; i < 40; i++)
+			{
+				city.RemoveAt(1 + pick(city.Count - 1));
+			}
+			while (city.Count < CityBuilder.Population)
+			{
+				city.Add(CityFolk.Next(city, false, true, null));
+			}
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				Assert.Equal(slot.Count, city.FindAll(((Profession Profession, bool NPC) one) => one == (slot.Profession, slot.NPC)).Count);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a city's first vikings are its Jarl and then each profession's count, PC and NPC
+		/// </summary>
+		[Fact]
+		public void FirstVikingsFillEveryProfession()
+		{
+			List<(Profession Profession, bool NPC)> city = new List<(Profession, bool)>();
+			while (city.Count < CityBuilder.Population)
+			{
+				city.Add(CityFolk.Next(city, true, false, null));
+			}
+			Assert.Equal((Profession.Jarl, true), city[0]);
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				Assert.Equal(slot.Count, city.FindAll(((Profession Profession, bool NPC) one) => one == (slot.Profession, slot.NPC)).Count);
+			}
 		}
 
 		/// <summary>

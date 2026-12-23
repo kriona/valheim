@@ -730,7 +730,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ## Deaths
 
 - Dead Vikings are replaced quickly: a Viking who dies by day is replaced between 6:30 and 7:30 the next morning, and one who dies overnight between 15:30 and 16:30. New Vikings only arrive by day
-- At most 5 arrive a day, the most needed first - Hunters, then Farmers, Watch and the Merchant, then the rest. The others come on the following days
+- ✅([The People](LOGIC.md#the-people) in LOGIC.md) At most 5 arrive a day, the most needed first - Hunters, then Farmers, Watch and the Merchant, then the rest. The others come on the following days
 - A newly arrived Viking never becomes Jarl - the Jarl is always someone who already lives in the city - unless every Viking of the city is dead
 - When a Baker, Brewer, Chef, Merchant, Smith or Weaver dies, an NPC Forager, Farmer or Maintenance Worker takes up the profession and moves into the house. The two are engaged rather than married. A new Viking comes in for the job of the one who changed
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) Until a new Farmer, Chef or Baker comes, another Viking stands in for each, living as that profession - PC Vikings helping out first, then Adventurers at home, the Brewer, a Tavernkeeper, the Jarl, a gate guard from each gate, the Smith and the Merchant

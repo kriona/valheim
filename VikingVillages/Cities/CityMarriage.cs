@@ -162,19 +162,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
-		/// <param name="spouseNPC">Whether the spouse is an NPC viking, since only NPC Foragers are candidates</param>
-		/// <returns>Which professions the spouse may have, or null when the viking doesn't marry</returns>
-		internal static System.Predicate<CityProfessions.Profession> SpouseSide(CityProfessions.Profession profession, bool npc, bool spouseNPC)
+		/// <returns>Which professions the spouse may have, given whether the spouse is an NPC viking, or null when the
+		/// viking doesn't marry</returns>
+		internal static System.Func<CityProfessions.Profession, bool, bool> SpouseSide(CityProfessions.Profession profession, bool npc)
 		{
-			if (IsMarried(profession))
+			if (!IsMarried(profession) && !IsCandidate(profession, npc))
 			{
-				return((CityProfessions.Profession other) => IsCandidate(other, spouseNPC) && Matches(profession, other));
+				return(null);
 			}
-			if (IsCandidate(profession, npc))
-			{
-				return((CityProfessions.Profession other) => IsMarried(other) && other != CityProfessions.Profession.Jarl);
-			}
-			return(null);
+			return((CityProfessions.Profession other, bool otherNPC) => other != CityProfessions.Profession.Jarl && CanWed(profession, npc, other, otherNPC));
 		}
 
 		/// <summary>

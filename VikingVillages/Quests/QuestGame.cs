@@ -217,9 +217,12 @@ namespace VikingVillages
 			record.QuestBiome = QuestBiomeOf(record.Kind, record.Item, biome, roadBiome, Mathf.Max(rule.MinBiome, source.MinBiome));
 			record.Wanted = rule.VikingsFor(biome);
 			record.Plans.Clear();
+			record.Professions.Clear();
 			List<CarrySpace> spaces = new List<CarrySpace>();
 			for (int i = 0; i < members.Count; i++)
 			{
+				ZDO zdo = members[i].m_nview.GetZDO();
+				record.Professions.Add((CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash));
 				record.Plans.Add(new MemberPlan());
 				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), record.QuestBiome));
 			}

@@ -1444,10 +1444,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings a city's new viking's spouse in beside it, when another of the city's dead is waiting and the next new
-		/// viking's kind is short of a profession on the other side of a marriage (see CityMarriage.SpouseSide) - the two
-		/// arriving together, married to each other, outside the day's arrivals and whenever the spouse's own death is due.
-		/// Without one, the new viking marries one already in the city waiting for a spouse, if any
+		/// Brings a city's new viking's spouse in beside it, when another of the city's dead is waiting and the city is
+		/// short of a profession on the other side of a marriage (see CityMarriage.SpouseSide), the spouse taking the most
+		/// needed of them - the two arriving together, married to each other, outside the day's arrivals and whenever the
+		/// spouse's own death is due. Without one, the new viking marries one already in the city waiting for a spouse, if
+		/// any
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its vikings' ZDOs, the new viking among them</param>
@@ -1459,12 +1460,11 @@ namespace VikingVillages
 		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting)
 		{
 			ZDO spouse = null;
-			System.Predicate<CityProfessions.Profession> side = null;
+			System.Func<CityProfessions.Profession, bool, bool> side = null;
 			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
-				bool npc = (CityFolk.KindFor(village, vikings, out bool jarl) == VikingCore.NPCPrefabHash);
-				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, npc);
-				if (!jarl && side != null && CityProfessions.ShortOf(npc, CityProfessions.TakenBy(npc, vikings, null), side))
+				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash);
+				if (side != null && CityProfessions.MostNeeded(CityProfessions.FilledIn(village, vikings), side, out CityProfessions.Slot _))
 				{
 					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, side);
 				}
@@ -1477,7 +1477,7 @@ namespace VikingVillages
 			spouse.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(spouse);
 			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
-			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse)))
+			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse), spouse.GetPrefab() == VikingCore.NPCPrefabHash))
 			{
 				CityMarriage.Marry(village, zdo, spouse);
 				TestLog.Count("City couples", "arrived together");
@@ -1920,26 +1920,26 @@ namespace VikingVillages
 		/// given, or else the one with the most room (see RoomiestHome) - as the next viking that left a village disbanded
 		/// where it stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an
 		/// NPC viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
-		/// NPCVikings.NextIsNPC), or in a city its Jarl first and then its NPC vikings spread through the rest (see
-		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked to be given a ranged weapon when no viking
-		/// of the village has one, marked to start with a hammer when no viking of the village has one (see
-		/// VikingHammers.NeedsKey), and named for its place among
-		/// the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
+		/// NPCVikings.NextIsNPC), or in a city the kind of the profession it takes (see CityFolk.KindFor), marked
+		/// as one of the city's, a PC viking marked to be given a ranged weapon when no viking of the village has one,
+		/// marked to start with a hammer when no viking of the village has one (see VikingHammers.NeedsKey), and named for
+		/// its place among the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
 		/// <param name="spot">Where it comes</param>
 		/// <param name="chosen">The house it calls home, or null to pick one</param>
 		/// <param name="holdWedding">Whether a city's new viking is left unmarried, for one arriving with it to marry</param>
-		/// <param name="allowed">Which professions a city's new viking may take, or null for any</param>
+		/// <param name="allowed">Which professions a city's new viking may take, given each one's kind, or null for
+		/// any</param>
 		/// <returns>Its ZDO, or null when it couldn't be spawned</returns>
-		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Predicate<CityProfessions.Profession> allowed = null)
+		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Func<CityProfessions.Profession, bool, bool> allowed = null)
 		{
 			int kind = VillageDeparted.NextReturningPrefab(village);
-			bool jarl = false;
+			CityProfessions.Profession profession = CityProfessions.Profession.None;
 			if (kind == 0 && village.IsCity())
 			{
-				kind = CityFolk.KindFor(village, vikings, out jarl);
+				kind = CityFolk.KindFor(village, vikings, allowed, out profession);
 			}
 			else if (kind == 0)
 			{
@@ -1963,7 +1963,7 @@ namespace VikingVillages
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
 			if (village.IsCity())
 			{
-				CityFolk.Mark(zdo, jarl, vikings, village.Zdo.GetBool(PopulatedKey), allowed);
+				CityFolk.Mark(village, zdo, profession, vikings);
 			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.HasRanged(other)))
 			{
