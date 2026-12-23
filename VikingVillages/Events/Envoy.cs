@@ -64,6 +64,12 @@ namespace VikingVillages
 		public static readonly int VisitUntilKey = "kriona.VikingVillages.envoyVisitUntil".GetStableHashCode();
 
 		/// <summary>
+		/// On a farm's generator, the last visit an envoy's gift was handed over on (see VisitKey), so the rest of the
+		/// envoy don't hand over another once the giver is gone
+		/// </summary>
+		public static readonly int GiftVisitKey = "kriona.VikingVillages.envoyGiftVisit".GetStableHashCode();
+
+		/// <summary>
 		/// The RPC one of the envoy is told by that another of it died, with where and its name
 		/// </summary>
 		public const string LostRpc = "vv_EnvoyLost";
@@ -561,6 +567,41 @@ namespace VikingVillages
 		public static ItemDrop.ItemData GiftItem(Gift gift)
 		{
 			return(QuestGame.ItemData(gift.Prefab));
+		}
+
+		/// <summary>
+		/// Notes on a village that an envoy's gift was handed over, on the client that owns the village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="visit">The envoy's visit (see EnvoyLife.VisitId)</param>
+		public static void NoteGift(Village village, long visit)
+		{
+			if (village != null && village.Zdo != null && village.IsOwner())
+			{
+				village.Zdo.Set(GiftVisitKey, visit);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a village has been handed an envoy's gift
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <param name="visit">The envoy's visit (see EnvoyLife.VisitId)</param>
+		/// <returns>True when it has</returns>
+		public static bool GiftGiven(Village village, long visit)
+		{
+			return(village != null && village.Zdo != null && GiftGiven(village.Zdo.GetLong(GiftVisitKey, 0L), visit));
+		}
+
+		/// <summary>
+		/// Checks whether the last visit a gift was handed over on is an envoy's
+		/// </summary>
+		/// <param name="noted">The last visit a gift was handed over on, or 0 when none was</param>
+		/// <param name="visit">The envoy's visit, or 0 when it's gone</param>
+		/// <returns>True when it is</returns>
+		internal static bool GiftGiven(long noted, long visit)
+		{
+			return(visit != 0L && noted == visit);
 		}
 	}
 }

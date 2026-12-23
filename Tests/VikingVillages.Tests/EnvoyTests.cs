@@ -173,6 +173,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a gift counts as handed over only on the visit it was, not on the next envoy's
+		/// </summary>
+		[Fact]
+		public void AGiftCountsForItsOwnVisit()
+		{
+			Assert.False(Envoy.GiftGiven(0, Day));
+			Assert.True(Envoy.GiftGiven(Day, Day));
+			Assert.False(Envoy.GiftGiven(Day, Day * 7));
+			Assert.False(Envoy.GiftGiven(0, 0));
+		}
+
+		/// <summary>
 		/// Checks that each of the envoy keeps to its own spot around the fire, the first toward where it came in from
 		/// </summary>
 		[Fact]

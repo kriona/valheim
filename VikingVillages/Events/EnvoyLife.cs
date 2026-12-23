@@ -900,12 +900,13 @@ namespace VikingVillages
 				return;
 			}
 			EnvoyLife giver = Giver();
-			if (giver == this && !zdo.GetBool(GiftDoneKey))
+			bool given = Envoy.GiftGiven(village, VisitId());
+			if (giver == this && !given && !zdo.GetBool(GiftDoneKey))
 			{
 				SetDoing(Doing.Gift);
 				return;
 			}
-			bool waiting = (giver != null && giver != this && !giver.Gone() && giver.Zdo() != null && !giver.Zdo().GetBool(GiftDoneKey));
+			bool waiting = (!given && giver != null && giver != this && !giver.Gone() && giver.Zdo() != null && !giver.Zdo().GetBool(GiftDoneKey));
 			long leaveAt = zdo.GetLong(Envoy.LeaveAtKey, 0L);
 			if (waiting && NetTime.Now() - leaveAt < NetTime.Ticks(GiftWaitTime))
 			{
@@ -1371,6 +1372,10 @@ namespace VikingVillages
 			}
 			int amount = Random.Range(gift.Min, gift.Max + 1);
 			int carried = receiver.TakeGift(item, amount);
+			if (carried > 0)
+			{
+				Envoy.NoteGift(village, VisitId());
+			}
 			Plugin.Log.LogInfo(LogName() + " handed " + carried + " " + gift.Prefab + " to " + VikingNames.Get(receiver.Body()) + " as the envoy's gift to " + VillageNames.Get(village) + ((carried < amount) ? " - they had room for only " + carried + " of " + amount : ""));
 		}
 
@@ -1439,7 +1444,7 @@ namespace VikingVillages
 		{
 			Host();
 			ZDO zdo = nview.GetZDO();
-			if (village != null && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero && Giver() == this && !zdo.GetBool(GiftDoneKey))
+			if (village != null && zdo.GetVec3(Envoy.LostKey, Vector3.zero) == Vector3.zero && Giver() == this && !Envoy.GiftGiven(village, VisitId()) && !zdo.GetBool(GiftDoneKey))
 			{
 				GiveNearest();
 			}
