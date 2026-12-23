@@ -7,8 +7,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Counts a city's ledger (see CityLedger) - its chests by whether food is delivered to them, what its loaded
-		/// vikings carry, what lies in it, what its quests out are bringing home, what it holds back, how much of each
-		/// foraged plant its chests keep, how much lox meat it's short and its food level
+		/// vikings carry, what lies in it, what its quests out are bringing home, the meads under way in it, what it holds
+		/// back, how much of each foraged plant its chests keep, how much lox meat it's short and its food level
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="previous">The ledger it had before, whose food level it keeps while none of its vikings are loaded, or null</param>
@@ -28,13 +28,20 @@ namespace VikingVillages
 					}
 				}
 			}
+			int[] meadsPutAway = new int[CityBrewing.Meads.Length];
 			foreach (Character character in village.Vikings())
 			{
 				foreach (ItemDrop.ItemData item in CarriedBy(character as Humanoid))
 				{
 					if (item.m_dropPrefab != null && !VikingItems.IsProp(item))
 					{
-						CityLedger.Add(ledger.Carried, PrefabNames.Of(item.m_dropPrefab), item.m_stack);
+						string name = PrefabNames.Of(item.m_dropPrefab);
+						CityLedger.Add(ledger.Carried, name, item.m_stack);
+						int mead = (IsCarriedFor(item, CarryLoot) ? System.Array.IndexOf(CityBrewing.Meads, name) : -1);
+						if (mead >= 0)
+						{
+							meadsPutAway[mead] += item.m_stack;
+						}
 					}
 				}
 			}
@@ -62,6 +69,7 @@ namespace VikingVillages
 					CityLedger.Add(ledger.OnTheWay, item.Key, item.Value);
 				}
 			}
+			CityBrewing.CountUnderWay(ledger, CityBrewing.Fermenting(CityBrewing.Fermenters(village)), meadsPutAway, CityBrewing.PerBase());
 			foreach (KeyValuePair<string, int> held in LookAtFields(village).Held)
 			{
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);

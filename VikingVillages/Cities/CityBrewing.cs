@@ -95,20 +95,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the mead base to ferment next - of those a chest holds, the one whose mead has the most room left in its
-		/// chest once what's already fermenting is counted
+		/// chest once what's already fermenting is counted, with room for all a base makes
 		/// </summary>
 		/// <param name="room">How many more of each mead its chest takes, in the order of Meads</param>
 		/// <param name="fermenting">How many of each mead are fermenting, counting what each fermenter makes</param>
 		/// <param name="held">Whether a chest holds each mead base, in the order of Bases</param>
-		/// <returns>The index into Bases, or -1 when no mead whose base is held has room left</returns>
-		internal static int BrewNext(int[] room, int[] fermenting, bool[] held)
+		/// <param name="perBase">How many meads each base makes, in the order of Bases</param>
+		/// <returns>The index into Bases, or -1 when no mead whose base is held has the room</returns>
+		internal static int BrewNext(int[] room, int[] fermenting, bool[] held, int[] perBase)
 		{
 			int best = -1;
 			int bestRoom = 0;
 			for (int i = 0; i < Meads.Length; i++)
 			{
 				int left = room[i] - fermenting[i];
-				if (held[i] && left > bestRoom)
+				if (held[i] && left >= perBase[i] && left > bestRoom)
 				{
 					best = i;
 					bestRoom = left;
@@ -123,16 +124,47 @@ namespace VikingVillages
 		internal const int BasesKept = 2;
 
 		/// <summary>
-		/// Checks whether the Brewer makes another of a mead base - while the chests hold fewer than BasesKept of it, and
-		/// its mead has room left for what the bases already made would ferment into
+		/// Checks whether the Brewer makes another of a mead base - while there are fewer than BasesKept of it, and the
+		/// city's Make order for its mead takes all that a base ferments into
 		/// </summary>
-		/// <param name="held">How many of the base the chests hold</param>
-		/// <param name="roomLeft">How many more of its mead its chest takes, less what's fermenting</param>
+		/// <param name="held">How many of the base are made and not fermenting yet</param>
+		/// <param name="order">How many more of its mead the Brewer is to make (see CityWorkOrders.MakeRoom)</param>
 		/// <param name="perBase">How many meads a base ferments into</param>
 		/// <returns>True when it makes one</returns>
-		internal static bool BaseWanted(int held, int roomLeft, int perBase)
+		internal static bool BaseWanted(int held, int order, int perBase)
 		{
-			return(held < BasesKept && roomLeft > held * perBase);
+			return(held < BasesKept && order >= perBase);
+		}
+
+		/// <summary>
+		/// Works out how much of a mead's room is left once its bases and the fermenters have turned into mead
+		/// </summary>
+		/// <param name="room">How many more of the mead its chest takes, or int.MaxValue when that isn't known</param>
+		/// <param name="fermenting">How many of it are fermenting</param>
+		/// <param name="held">How many of its base are made and not fermenting yet</param>
+		/// <param name="perBase">How many meads a base ferments into</param>
+		/// <returns>How many more, below 0 when they don't all fit, or int.MaxValue when the room isn't known</returns>
+		internal static int RoomLeft(int room, int fermenting, int held, int perBase)
+		{
+			return((room == int.MaxValue) ? room : room - fermenting - held * perBase);
+		}
+
+		/// <summary>
+		/// Counts the meads under way in the city for its ledger, each once (see CityLedger.Brewing and Coming) - what
+		/// its mead bases, wherever they are, and its fermenters turn into, and the meads carried to be put away or lying
+		/// about, leaving out those its vikings carry to drink
+		/// </summary>
+		/// <param name="ledger">The ledger, with its items counted, filled</param>
+		/// <param name="fermenting">How many of each mead are fermenting, in the order of Meads</param>
+		/// <param name="putAway">How many of each mead the city's vikings carry to put away, in the order of Meads</param>
+		/// <param name="perBase">How many meads each base makes, in the order of Bases</param>
+		internal static void CountUnderWay(CityLedger ledger, int[] fermenting, int[] putAway, int[] perBase)
+		{
+			for (int i = 0; i < Meads.Length; i++)
+			{
+				CityLedger.Add(ledger.Brewing, Meads[i], fermenting[i] + ledger.Total(Bases[i]) * perBase[i]);
+				CityLedger.Add(ledger.Coming, Meads[i], putAway[i] + CityLedger.Get(ledger.Lying, Meads[i]));
+			}
 		}
 
 		/// <summary>
@@ -216,27 +248,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds how many meads each mead base makes, by the fermenter's prefab, so it's known with none loaded
+		/// </summary>
+		/// <returns>How many, at least 1, in the order of Bases</returns>
+		internal static int[] PerBase()
+		{
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(FermenterPrefab) : null);
+			Fermenter fermenter = ((prefab != null) ? prefab.GetComponent<Fermenter>() : null);
+			int[] perBase = new int[Bases.Length];
+			for (int i = 0; i < Bases.Length; i++)
+			{
+				perBase[i] = Mathf.Max(1, ((fermenter != null) ? Makes(fermenter, Bases[i]) : 0));
+			}
+			return(perBase);
+		}
+
+		/// <summary>
+		/// Counts how many of each mead some fermenters are making, those ready to tap included
+		/// </summary>
+		/// <param name="fermenters">The fermenters</param>
+		/// <returns>How many, in the order of Meads</returns>
+		internal static int[] Fermenting(List<Fermenter> fermenters)
+		{
+			int[] fermenting = new int[Meads.Length];
+			foreach (Fermenter fermenter in fermenters)
+			{
+				int making = Making(fermenter);
+				if (making >= 0)
+				{
+					fermenting[making] += Makes(fermenter, Bases[making]);
+				}
+			}
+			return(fermenting);
+		}
+
+		/// <summary>
 		/// Lists a city's Brewery fermenters that are loaded (see DaysKey)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>The fermenters</returns>
 		internal static List<Fermenter> Fermenters(Village village)
 		{
-			List<Fermenter> found = new List<Fermenter>();
-			int hash = FermenterPrefab.GetStableHashCode();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
-			{
-				if (instance.Key.GetPrefab() != hash || instance.Value == null || !instance.Value.IsValid() || instance.Key.GetInt(DaysKey) <= 0 || !village.OwnsPiece(instance.Value.transform.position))
-				{
-					continue;
-				}
-				Fermenter fermenter = instance.Value.GetComponent<Fermenter>();
-				if (fermenter != null)
-				{
-					found.Add(fermenter);
-				}
-			}
-			return(found);
+			return(LoadedObjects.Fermenters.Loaded().FindAll((Fermenter fermenter) => fermenter.m_nview != null && fermenter.m_nview.GetZDO().GetInt(DaysKey) > 0 && village.OwnsPiece(fermenter.transform.position)));
 		}
 	}
 }

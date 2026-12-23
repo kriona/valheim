@@ -25,6 +25,8 @@ namespace VikingVillages.Tests
 			ledger.HeldBack["Onion"] = 10;
 			ledger.Kept["Cloudberry"] = 100;
 			ledger.Room["Bread"] = 25;
+			ledger.Brewing["MeadHealthMedium"] = 18;
+			ledger.Coming["MeadHealthMedium"] = 4;
 			ledger.Short["LoxPie"] = 6;
 			ledger.StockSpare["LoxMeat"] = 9;
 			ledger.FieldWork = 17;
@@ -50,6 +52,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(10, CityLedger.Get(read.HeldBack, "Onion"));
 			Assert.Equal(100, CityLedger.Get(read.Kept, "Cloudberry"));
 			Assert.Equal(25, CityLedger.Get(read.Room, "Bread"));
+			Assert.Equal(18, CityLedger.Get(read.Brewing, "MeadHealthMedium"));
+			Assert.Equal(4, CityLedger.Get(read.Coming, "MeadHealthMedium"));
 			Assert.Equal(6, CityLedger.Get(read.Short, "LoxPie"));
 			Assert.Equal(9, CityLedger.Get(read.StockSpare, "LoxMeat"));
 			Assert.Equal(17, read.FieldWork);

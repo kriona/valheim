@@ -436,7 +436,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 
-- With enough mead (the barracks' mead chest full), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
+- With enough mead (the Brewery's mead chest full, counting what's brewing), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
 - Work:
   - ✅Get cloudberries from the Bakery - only what the Baker can spare, leaving a day of the lox meat pies' cloudberries (see [Brew](JOBS.md#brew) in JOBS.md)
   - Brew meads

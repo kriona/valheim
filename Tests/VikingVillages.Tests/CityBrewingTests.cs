@@ -69,33 +69,128 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the next mead base is the one a chest holds whose mead has the most room left once what's
-		/// fermenting is counted - the other when the roomiest's base isn't held - and none when both are full or neither
-		/// is held
+		/// fermenting is counted - the other when the roomiest's base isn't held - and none when neither has room for all
+		/// a base makes or neither is held
 		/// </summary>
 		[Fact]
 		public void BrewsMeadWithMostRoom()
 		{
 			bool[] both = { true, true };
-			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, both));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }, both));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }, both));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, true }));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 6 }, new[] { 0, 6 }, new[] { false, true }));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, false }));
+			int[] six = { 6, 6 };
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }, both, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, true }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 6 }, new[] { 0, 6 }, new[] { false, true }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, false }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 5, 11 }, new[] { 0, 6 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 5, 12 }, new[] { 0, 6 }, both, six));
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { int.MaxValue, 40 }, new[] { 6, 0 }, both, six));
 		}
 
 		/// <summary>
-		/// Checks that the Brewer keeps 2 of each mead base made ahead, and stops when the bases already made would fill
-		/// their mead's room
+		/// Checks that the Brewer keeps 2 of each mead base made ahead, and makes none for an order smaller than what a
+		/// base makes
 		/// </summary>
 		[Fact]
 		public void KeepsBasesAhead()
 		{
 			Assert.True(CityBrewing.BaseWanted(0, 60, 6));
-			Assert.True(CityBrewing.BaseWanted(1, 60, 6));
+			Assert.True(CityBrewing.BaseWanted(1, 6, 6));
 			Assert.False(CityBrewing.BaseWanted(2, 60, 6));
-			Assert.False(CityBrewing.BaseWanted(1, 6, 6));
+			Assert.False(CityBrewing.BaseWanted(0, 5, 6));
 			Assert.False(CityBrewing.BaseWanted(0, 0, 6));
+			Assert.True(CityBrewing.BaseWanted(0, int.MaxValue, 6));
+		}
+
+		/// <summary>
+		/// Checks that a mead's room is less what's fermenting and what its bases make, and stays unknown when it is
+		/// </summary>
+		[Fact]
+		public void LeavesRoomForWhatsBrewing()
+		{
+			Assert.Equal(42, CityBrewing.RoomLeft(60, 6, 2, 6));
+			Assert.Equal(-6, CityBrewing.RoomLeft(6, 12, 0, 6));
+			Assert.Equal(int.MaxValue, CityBrewing.RoomLeft(int.MaxValue, 12, 2, 6));
+		}
+
+		/// <summary>
+		/// Checks that each mead under way is counted once - its bases wherever they are and its fermenters as what they
+		/// make, and the meads to be put away or lying about - leaving out those the vikings carry to drink
+		/// </summary>
+		[Fact]
+		public void CountsMeadsUnderWayOnce()
+		{
+			CityLedger ledger = new CityLedger();
+			ledger.Stored["MeadBaseHealthMedium"] = 1;
+			ledger.Carried["MeadBaseHealthMedium"] = 1;
+			ledger.Stored["MeadHealthMedium"] = 40;
+			ledger.Carried["MeadHealthMedium"] = 130;
+			ledger.Lying["MeadHealthMedium"] = 2;
+			CityBrewing.CountUnderWay(ledger, new[] { 12, 0 }, new[] { 4, 0 }, new[] { 6, 6 });
+			Assert.Equal(24, CityLedger.Get(ledger.Brewing, "MeadHealthMedium"));
+			Assert.Equal(6, CityLedger.Get(ledger.Coming, "MeadHealthMedium"));
+			Assert.Empty(ledger.OnTheWay);
+			Assert.False(ledger.Brewing.ContainsKey("MeadStaminaMedium"));
+			Assert.False(ledger.Coming.ContainsKey("MeadStaminaMedium"));
+		}
+
+		/// <summary>
+		/// Checks that a Brewer going by the city's orders, with meads delivered and a quest's meads coming home, never
+		/// has more meads made and under way than the chest holds, and fills it to within a base's worth
+		/// </summary>
+		[Fact]
+		public void BrewsUntilTheChestIsFull()
+		{
+			const int size = 120;
+			int[] perBase = { 6, 6 };
+			int[] stored = { 10, 10 };
+			int[] fermenting = { 6, 6 };
+			int[] bases = { 0, 0 };
+			int[] onTheWay = { 7, 0 };
+			int[] room = new int[2];
+			for (int day = 0; day < 60; day++)
+			{
+				if (day == 30)
+				{
+					stored[0] -= 20;
+				}
+				for (int step = 0; step < 4; step++)
+				{
+					CityLedger ledger = new CityLedger();
+					for (int i = 0; i < 2; i++)
+					{
+						ledger.Room[CityBrewing.Meads[i]] = size - stored[i];
+						ledger.Stored[CityBrewing.Bases[i]] = bases[i];
+						ledger.OnTheWay[CityBrewing.Meads[i]] = onTheWay[i];
+					}
+					CityBrewing.CountUnderWay(ledger, fermenting, new[] { 0, 0 }, perBase);
+					for (int i = 0; i < 2; i++)
+					{
+						room[i] = CityWorkOrders.FillRoom(ledger, CityBrewing.Meads[i], size - stored[i]);
+						int left = CityBrewing.RoomLeft(room[i], fermenting[i], bases[i], 6);
+						if (CityBrewing.BaseWanted(bases[i], CityWorkOrders.MakeRoom(ledger, CityBrewing.Meads[i], left), 6))
+						{
+							bases[i]++;
+						}
+					}
+					int brew = ((step < 2) ? CityBrewing.BrewNext(room, fermenting, new[] { bases[0] > 0, bases[1] > 0 }, perBase) : -1);
+					if (brew >= 0)
+					{
+						bases[brew]--;
+						fermenting[brew] += 6;
+					}
+				}
+				for (int i = 0; i < 2; i++)
+				{
+					Assert.True(stored[i] + fermenting[i] + bases[i] * 6 + onTheWay[i] <= size);
+					stored[i] += fermenting[i] + ((day == 5) ? onTheWay[i] : 0);
+					fermenting[i] = 0;
+					onTheWay[i] = ((day >= 5) ? 0 : onTheWay[i]);
+				}
+			}
+			Assert.InRange(stored[0], size - 5, size);
+			Assert.InRange(stored[1], size - 5, size);
 		}
 
 		/// <summary>

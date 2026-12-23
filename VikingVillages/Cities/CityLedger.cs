@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a ledger is written, which a reader skips a ledger written another way by
 		/// </summary>
-		internal const int Version = 3;
+		internal const int Version = 4;
 
 		/// <summary>
 		/// How often the anchor's game counts the city, how often it writes the ledger even with nothing changed, and how
@@ -67,6 +67,14 @@ namespace VikingVillages
 		/// from has room for, with no entry for one whose chest isn't loaded (see CityWorkOrders' Make orders)
 		/// </summary>
 		public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
+
+		/// <summary>
+		/// For each mead the Brewer brews, how many are already under way to its chest from inside the city - those the
+		/// mead bases made and the Brewery's fermenters turn into, and those carried to be put away or lying about (see
+		/// CityBrewing.CountUnderWay)
+		/// </summary>
+		public readonly Dictionary<string, int> Brewing = new Dictionary<string, int>();
+		public readonly Dictionary<string, int> Coming = new Dictionary<string, int>();
 
 		/// <summary>
 		/// For each item delivered to the households, how many fewer their chests hold than 3 days of it for those who
@@ -266,7 +274,7 @@ namespace VikingVillages
 		/// <returns>The tables</returns>
 		private Dictionary<string, int>[] Tables()
 		{
-			return(new[] { Stored, Delivered, Carried, Lying, OnTheWay, HeldBack, Kept, Room, Short, Out, AtSource, FetchRoom, FarmSpare, StockShort, StockSpare });
+			return(new[] { Stored, Delivered, Carried, Lying, OnTheWay, HeldBack, Kept, Room, Brewing, Coming, Short, Out, AtSource, FetchRoom, FarmSpare, StockShort, StockSpare });
 		}
 
 		/// <summary>

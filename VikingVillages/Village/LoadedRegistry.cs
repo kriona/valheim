@@ -170,6 +170,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Smelter> Smelters = new LoadedRegistry<Smelter>();
 
 		/// <summary>
+		/// The fermenters
+		/// </summary>
+		public static readonly LoadedRegistry<Fermenter> Fermenters = new LoadedRegistry<Fermenter>();
+
+		/// <summary>
 		/// The seats of the pieces to sit on - sitting logs, benches, chairs and the rest - the first of each piece's, as
 		/// the game finds a piece's seat, which can be on a part of it
 		/// </summary>
@@ -191,6 +196,7 @@ namespace VikingVillages
 			Pickables.AddLoaded();
 			Fires.AddLoaded();
 			Smelters.AddLoaded();
+			Fermenters.AddLoaded();
 			ItemStands.AddLoaded();
 			List<Chair> seats = new List<Chair>();
 			foreach (Piece piece in Object.FindObjectsByType<Piece>(FindObjectsSortMode.None))

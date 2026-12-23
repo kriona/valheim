@@ -299,6 +299,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewer's order leaves out the meads on their way home, brewing and to be put away, and closes
+		/// once they fill the chest
+		/// </summary>
+		[Fact]
+		public void BrewersOrderCountsWhatsUnderWay()
+		{
+			CityLedger ledger = Ledger();
+			ledger.Room["MeadHealthMedium"] = 60;
+			ledger.OnTheWay["MeadHealthMedium"] = 5;
+			ledger.Brewing["MeadHealthMedium"] = 24;
+			ledger.Coming["MeadHealthMedium"] = 6;
+			ledger.Room["MeadStaminaMedium"] = 12;
+			ledger.Brewing["MeadStaminaMedium"] = 12;
+			List<CityWorkOrders.Order> orders = CityWorkOrders.Plan(ledger);
+			Assert.Equal(25, CityWorkOrders.Find(orders, CityWorkOrders.Kind.Make, "MeadHealthMedium").Amount);
+			Assert.Null(CityWorkOrders.Find(orders, CityWorkOrders.Kind.Make, "MeadStaminaMedium"));
+		}
+
+		/// <summary>
+		/// Checks that a chest's room to fill is the lesser of its room now and as counted, less what's made and on its way
+		/// to it but not what's still brewing, and stays unknown while neither knows it
+		/// </summary>
+		[Fact]
+		public void FillsPastWhatsComing()
+		{
+			Assert.Equal(40, CityWorkOrders.FillRoom(null, "MeadHealthMedium", 40));
+			CityLedger ledger = Ledger();
+			ledger.OnTheWay["MeadHealthMedium"] = 5;
+			ledger.Coming["MeadHealthMedium"] = 6;
+			ledger.Brewing["MeadHealthMedium"] = 12;
+			Assert.Equal(int.MaxValue, CityWorkOrders.FillRoom(ledger, "MeadHealthMedium", int.MaxValue));
+			Assert.Equal(29, CityWorkOrders.FillRoom(ledger, "MeadHealthMedium", 40));
+			ledger.Room["MeadHealthMedium"] = 30;
+			Assert.Equal(19, CityWorkOrders.FillRoom(ledger, "MeadHealthMedium", 40));
+			Assert.Equal(9, CityWorkOrders.FillRoom(ledger, "MeadHealthMedium", 20));
+			Assert.Equal(19, CityWorkOrders.FillRoom(ledger, "MeadHealthMedium", int.MaxValue));
+		}
+
+		/// <summary>
 		/// Checks that the Merchant buys as many meals from players as bring the city back to 3 days, less those on the way,
 		/// only while food is low
 		/// </summary>

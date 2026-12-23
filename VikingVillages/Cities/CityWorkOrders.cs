@@ -132,8 +132,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way, so
-		/// the Chef, Baker and Brewer stock their chests until they're full however many days of meals the city has
+		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way, and
+		/// for a mead less what its bases and the fermenters are turning into, so the Chef, Baker and Brewer stock their
+		/// chests until they're full however many days of meals and mead the city has, and no further
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="made">The item's prefab name</param>
@@ -141,13 +142,42 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int MakeAmount(CityLedger ledger, string made, int room)
 		{
-			return(room - CityLedger.Get(ledger.OnTheWay, made));
+			return(room - Arriving(ledger, made) - CityLedger.Get(ledger.Brewing, made));
+		}
+
+		/// <summary>
+		/// Counts how many of an item are made already and on their way to its chest - brought home by quests, and for a
+		/// mead also carried to be put away or lying about the city
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <param name="made">The item's prefab name</param>
+		/// <returns>How many</returns>
+		private static int Arriving(CityLedger ledger, string made)
+		{
+			return(CityLedger.Get(ledger.OnTheWay, made) + CityLedger.Get(ledger.Coming, made));
+		}
+
+		/// <summary>
+		/// Works out how many more of an item its chest takes once those already made are in it (see Arriving) - by the
+		/// lesser of its room now and as the ledger counted it, so what was just put in it is never missed
+		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
+		/// <param name="made">The item's prefab name</param>
+		/// <param name="room">How many more of it its chest takes now, or int.MaxValue with no chest the viking may use</param>
+		/// <returns>How many, or int.MaxValue when neither knows its room</returns>
+		internal static int FillRoom(CityLedger ledger, string made, int room)
+		{
+			if (ledger != null && ledger.Room.TryGetValue(made, out int counted))
+			{
+				room = System.Math.Min(room, counted);
+			}
+			return((ledger == null || room == int.MaxValue) ? room : room - Arriving(ledger, made));
 		}
 
 		/// <summary>
 		/// Works out a city's work orders from its ledger, the urgent first and otherwise in the order of Kind:
 		/// - Make: each food the Chef and Baker make and mead the Brewer brews whose chest has room, less what's on the way
-		///   (see MakeAmount), the foods urgent while food is low
+		///   and brewing (see MakeAmount), the foods urgent while food is low
 		/// - Deliver: each item the households are short of that its chests hold, urgent while a household has none
 		/// - Fetch: each item the Chef fetches from the farm that the Cookhouse has room for and the farm can spare
 		/// - Stock: each item a chest keeps a set count of that it's short of and the stores hold

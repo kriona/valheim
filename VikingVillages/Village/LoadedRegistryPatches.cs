@@ -58,6 +58,24 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Notes each fermenter as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
+	/// loads
+	/// </summary>
+	[HarmonyPatch(typeof(Fermenter), nameof(Fermenter.Awake))]
+	[KeepPatched]
+	public static class FermenterLoadPatch
+	{
+		/// <summary>
+		/// Notes the fermenter that woke
+		/// </summary>
+		/// <param name="__instance">The fermenter</param>
+		private static void Postfix(Fermenter __instance)
+		{
+			LoadedObjects.Fermenters.Add(__instance);
+		}
+	}
+
+	/// <summary>
 	/// Notes each pickable as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
 	/// loads
 	/// </summary>
