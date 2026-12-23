@@ -1321,7 +1321,7 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == viking || character.IsDead() || IsWaiting(character) || (info.Gate && !(character is Humanoid)))
+				if (character == null || character == viking || character.IsDead() || IsWaiting(character) || (info.Gate && AnimalCheck.IsAnimal(character)))
 				{
 					continue;
 				}
@@ -1488,7 +1488,7 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == viking || !(character is Humanoid) || character.IsDead())
+				if (character == null || character == viking || character.IsDead() || AnimalCheck.IsAnimal(character))
 				{
 					continue;
 				}
@@ -1626,7 +1626,7 @@ namespace VikingVillages
 		{
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character != null && character != viking && character is Humanoid && !character.IsDead() && Mathf.Abs(character.transform.position.y - info.Floor.y) < 3f && Utils.DistanceXZ(character.transform.position, info.Floor) < KeepRightCompany)
+				if (character != null && character != viking && !character.IsDead() && Mathf.Abs(character.transform.position.y - info.Floor.y) < 3f && Utils.DistanceXZ(character.transform.position, info.Floor) < KeepRightCompany && !AnimalCheck.IsAnimal(character))
 				{
 					return(true);
 				}
@@ -4606,7 +4606,7 @@ namespace VikingVillages
 				if (character != null && character != except && !character.IsDead())
 				{
 					Vector3 position = character.transform.position;
-					if (DoorGeometry.HoldsDoorway(info, position, !(character is Humanoid)) && Mathf.Abs(position.y - info.Floor.y) < 2f)
+					if (DoorGeometry.HoldsDoorway(info, position, AnimalCheck.IsAnimal(character)) && Mathf.Abs(position.y - info.Floor.y) < 2f)
 					{
 						return(true);
 					}
