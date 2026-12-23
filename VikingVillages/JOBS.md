@@ -912,7 +912,7 @@ Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in t
 
 What they carry is carried like loot, so a trip cut short still ends with it put away in a chest that keeps it. Only the chests a city was built with are sorted - never a chest you built.
 
-The Farmers do that part themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, ahead of the fields and their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - and anything else in a Farmhouse chest that doesn't keep it, leaving the lox meat for the Chef to fetch.
+The Farmers do that part themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, after the fields but ahead of their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - and anything else in a Farmhouse chest that doesn't keep it, leaving the lox meat for the Chef to fetch.
 
 The [Woodcutters](CITIES.md#woodcutter) stock the shops' wood too, whenever a shop is short of 50 or more, ahead of gathering the wood lying about and the chores of a profession they took up for the day.
 
