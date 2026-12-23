@@ -430,6 +430,7 @@ namespace VikingVillages
 			RemoveCarried(name, CarryCraft, give - fromLoot);
 			// What it carries changed, so the next look at the village's carriers sees it afresh
 			carrierLooks.Remove(home.Zdo.m_uid);
+			NoteHaul();
 			return(give);
 		}
 

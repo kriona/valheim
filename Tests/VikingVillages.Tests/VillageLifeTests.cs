@@ -101,6 +101,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking leaves the chests' room to what others already carry there, taking only what fits past it
+		/// - and that of what the vikings don't use, one that may leave the village takes the whole pile and one that may
+		/// not only what fits
+		/// </summary>
+		/// <param name="kind">What kind of thing the loot is, as a VillageLife.StoreKind</param>
+		/// <param name="chestRoom">How many the chests take</param>
+		/// <param name="carried">How many the viking carries</param>
+		/// <param name="coming">How many the others carry</param>
+		/// <param name="mayLeave">Whether the viking may leave the village</param>
+		/// <param name="expected">How many it takes of a pile of 50</param>
+		[Theory]
+		[InlineData((int)VillageLife.StoreKind.Food, 30, 0, 30, true, 0)]
+		[InlineData((int)VillageLife.StoreKind.Food, 30, 0, 10, true, 20)]
+		[InlineData((int)VillageLife.StoreKind.Food, 30, 10, 10, true, 10)]
+		[InlineData((int)VillageLife.StoreKind.Food, 30, 0, 90, true, 0)]
+		[InlineData((int)VillageLife.StoreKind.Other, 1, 0, 0, true, 50)]
+		[InlineData((int)VillageLife.StoreKind.Other, 1, 0, 0, false, 1)]
+		[InlineData((int)VillageLife.StoreKind.Other, 40, 5, 20, false, 15)]
+		[InlineData((int)VillageLife.StoreKind.Other, 0, 0, 0, false, 0)]
+		public void LeavesTheRoomToWhatOthersCarry(int kind, int chestRoom, int carried, int coming, bool mayLeave, int expected)
+		{
+			Assert.Equal(expected, VillageLife.LootTake((VillageLife.StoreKind)kind, 50, chestRoom, carried, false, false, coming, mayLeave));
+		}
+
+		/// <summary>
+		/// Checks that what a viking tending the fields is about to plant doesn't count as on its way to a chest, but for
+		/// what it carries to plant with, which is planted first
+		/// </summary>
+		/// <param name="loot">How many it carries as loot</param>
+		/// <param name="craft">How many it carries to plant with</param>
+		/// <param name="toPlant">How many the spots it's about to plant take</param>
+		/// <param name="expected">How many are on their way to a chest</param>
+		[Theory]
+		[InlineData(60, 0, 0, 60)]
+		[InlineData(60, 0, 20, 40)]
+		[InlineData(60, 15, 20, 55)]
+		[InlineData(60, 30, 20, 60)]
+		[InlineData(10, 0, 20, 0)]
+		public void WhatIsAboutToBePlantedIsNotBoundForTheChests(int loot, int craft, int toPlant, int expected)
+		{
+			Assert.Equal(expected, VillageLife.BoundForChests(loot, craft, toPlant));
+		}
+
+		/// <summary>
 		/// Checks that a viking takes only as much of a kill's loot as the chests have room for past what it carries of
 		/// it, whatever kind of thing it is
 		/// </summary>

@@ -1871,8 +1871,14 @@ namespace VikingVillages
 				reason = "outside, none may leave";
 				return("it lies outside the village while no viking may leave it");
 			}
-			if (!WantsLoot(item, chests, mayLeave, 0) && !lives[0].NeededToRebuild(item))
+			int coming = LootOnTheWay(lives[0].village, PrefabNames.Of(item));
+			if (!WantsLoot(item, chests, mayLeave, 0, coming) && !lives[0].NeededToRebuild(item))
 			{
+				if (coming > 0 && WantsLoot(item, chests, mayLeave, 0, 0))
+				{
+					reason = "chest room left to what others carry";
+					return("the chests have no room for it past the " + coming + " the village's vikings are carrying there");
+				}
 				reason = "no chest room";
 				return("no chest has room for it");
 			}

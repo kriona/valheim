@@ -1018,7 +1018,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What decides whether the viking harvests something in the village's fields now (see Harvests) - what was seen
 		/// of them, whether it's a city, whether it's low on food, which crops the viking works (see FieldWork), and the
-		/// chests it may use
+		/// chests it may use, with how many of each thing they take in all, by prefab name, once that's been worked out
+		/// (see RoomPastOthers)
 		/// </summary>
 		private class HarvestRules
 		{
@@ -1027,6 +1028,31 @@ namespace VikingVillages
 			public bool FoodLow;
 			public CityFieldWork.Part Part;
 			public List<Container> Chests;
+			public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
+		}
+
+		/// <summary>
+		/// Checks whether the chests the viking may use take what it harvests past what the village's other vikings are
+		/// already carrying there (see LootWithOthers) - the chests' room looked at once for each thing, as every ripe
+		/// crop asks
+		/// </summary>
+		/// <param name="rules">What decides what it harvests, which keeps the chests' room</param>
+		/// <param name="load">What it harvests, all it would then carry of it in one stack</param>
+		/// <returns>True when they do, or when no other viking carries any</returns>
+		private bool RoomPastOthers(HarvestRules rules, ItemDrop.ItemData load)
+		{
+			string name = PrefabNames.Of(load);
+			int coming = LootWithOthers(name);
+			if (coming <= 0)
+			{
+				return(true);
+			}
+			if (!rules.Room.TryGetValue(name, out int room))
+			{
+				room = LootRoom(load, rules.Chests, int.MaxValue);
+				rules.Room[name] = room;
+			}
+			return(room - coming >= load.m_stack);
 		}
 
 		/// <summary>
@@ -1070,9 +1096,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking harvests a pickable - a crop ready to pick in the village's fields, or berries on a
-		/// vine, that no other viking is after and the viking has room to carry, with a chest that has room for it, among
-		/// the crops it works, and in a city only today's quarter of the fields (see CityFields) - on the
-		/// Harvest Festival's morning only its onions and barley (see FestivalLeaves)
+		/// vine, that no other viking is after and the viking has room to carry, with a chest that has room for it and
+		/// room in the chests past what the other vikings bring there (see RoomPastOthers), among the crops it
+		/// works, and in a city only today's quarter of the fields (see CityFields) - on the Harvest Festival's morning
+		/// only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="rules">What decides it (see RulesForHarvest)</param>
 		/// <param name="pickable">The pickable</param>
@@ -1109,7 +1136,7 @@ namespace VikingVillages
 			ItemDrop.ItemData load = item.Clone();
 			int amount = ForageAmount(pickable);
 			load.m_stack = CarriedLootOf(load) + amount;
-			if (CarryRoom(load, CarryLoot) < amount || !AnyHasRoom(load, rules.Chests))
+			if (CarryRoom(load, CarryLoot) < amount || !RoomPastOthers(rules, load) || !AnyHasRoom(load, rules.Chests))
 			{
 				return(false);
 			}
@@ -1875,6 +1902,25 @@ namespace VikingVillages
 					return;
 				}
 				replants.Add(new KeyValuePair<FarmPlots.Spot, float>(spot, Time.time));
+			}
+
+			/// <summary>
+			/// Counts what the spots it's about to plant take - the one it's planting and those it harvested (see
+			/// QueueReplant) - which what it harvested goes into rather than a chest
+			/// </summary>
+			/// <returns>How many of each thing, by prefab name</returns>
+			public Dictionary<string, int> StillPlants()
+			{
+				Dictionary<string, int> takes = new Dictionary<string, int>();
+				if (planting != null)
+				{
+					AddHeld(takes, PlantCost(planting.Value, out int amount), amount);
+				}
+				foreach (KeyValuePair<FarmPlots.Spot, float> entry in replants)
+				{
+					AddHeld(takes, PlantCost(entry.Key, out int amount), amount);
+				}
+				return(takes);
 			}
 
 			/// <summary>

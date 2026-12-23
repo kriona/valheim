@@ -712,6 +712,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether loot it carries is raw food, which goes on its stations
+			/// </summary>
+			/// <param name="item">The loot</param>
+			/// <returns>True when it is</returns>
+			public override bool TakesElsewhere(ItemDrop.ItemData item)
+			{
+				return(VillageCooking.IsRaw(item));
+			}
+
+			/// <summary>
 			/// Describes the job for the debug hover text - fetching raw food from a chest, putting food away, the meal it
 			/// makes while its food cooks, or what it's doing at its stations - with how many stations it has and how
 			/// many pieces it has put on and taken off

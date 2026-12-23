@@ -169,7 +169,7 @@ namespace VikingVillages
 					chests = UsableChests();
 					mayLeave = MayLeave();
 				}
-				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, false)) || NeededToRebuild(item)));
+				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), LootWithOthers(PrefabNames.Of(item)), PutInCheck(item, false)) || NeededToRebuild(item)));
 				PerfLog.End(PerfLog.LifeGroup, "grabbing loot going by: weighing up", weighStart);
 				if (!wanted)
 				{
@@ -375,11 +375,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
-		/// the village's chests have room for it past what it already carries of it, it's something the vikings don't use
-		/// to drop outside the village (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
-		/// the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), never with a
-		/// monster near it out of the village or outside a city's walls (see DangerNear), and never lying in a fire's flames or
-		/// FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
+		/// the village's chests have room for it past what it already carries of it and what the others carry there (see
+		/// LootWithOthers) or are going for, it's something the vikings don't use to drop outside the village (see
+		/// WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while the viking
+		/// may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), never with a monster near it
+		/// out of the village or outside a city's walls (see DangerNear), and never lying in a fire's flames or FlameStep
+		/// past them, lit or not, or down in a city's moat, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
@@ -400,7 +401,8 @@ namespace VikingVillages
 			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful(), RangeProfession()) : CityRange.Range.Anywhere);
 			List<KeyValuePair<float, ZNetView>> found = new List<KeyValuePair<float, ZNetView>>();
 			HashSet<ZNetView> listed = new HashSet<ZNetView>();
-			List<Vector3> gathering = OthersGathering();
+			Dictionary<string, int> fetched = new Dictionary<string, int>();
+			List<Vector3> gathering = OthersGathering(fetched);
 			foreach (Lying lying in LoadedLying())
 			{
 				ZNetView view = lying.View;
@@ -428,7 +430,11 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = lying.Item;
-				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), PutInCheck(item, anywhere)) || NeededToRebuild(item)))
+				// What the others are still walking to counts only here, as loot is chosen - counted on the way too, two
+				// vikings going for the same thing would each leave it to the other
+				string name = PrefabNames.Of(item);
+				int coming = LootWithOthers(name) + ((name != null) ? CountOf(fetched, name) : 0);
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), coming, PutInCheck(item, anywhere)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 					listed.Add(view);
@@ -483,8 +489,10 @@ namespace VikingVillages
 		/// Finds where the loot the other vikings of this client are going for lies, so the loot near it is left to them
 		/// to gather with it (see InCluster)
 		/// </summary>
+		/// <param name="fetched">Added to how many of each item those of the viking's village are going for, by prefab
+		/// name, or null</param>
 		/// <returns>Where each one's loot lies</returns>
-		private List<Vector3> OthersGathering()
+		private List<Vector3> OthersGathering(Dictionary<string, int> fetched = null)
 		{
 			List<Vector3> spots = new List<Vector3>();
 			HashSet<VillageLife> seen = new HashSet<VillageLife>();
@@ -498,6 +506,8 @@ namespace VikingVillages
 				if (holder.job is LootJob looting && looting.Gathering(out Vector3 at))
 				{
 					spots.Add(at);
+					ItemDrop.ItemData item = ((fetched != null && holder.village == village) ? looting.Fetches() : null);
+					AddHeld(fetched, PrefabNames.Of(item), ((item != null) ? item.m_stack : 0));
 				}
 			}
 			return(spots);

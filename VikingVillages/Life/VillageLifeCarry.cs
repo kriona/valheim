@@ -270,6 +270,10 @@ namespace VikingVillages
 			if (placed > 0)
 			{
 				inventory.Changed();
+				if (purpose == CarryLoot)
+				{
+					NoteHaul();
+				}
 			}
 			return(placed);
 		}

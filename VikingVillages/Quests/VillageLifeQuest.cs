@@ -1492,6 +1492,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether loot the viking carries goes somewhere other than the village's chests
+			/// </summary>
+			/// <param name="item">The loot</param>
+			/// <returns>True, as it goes along on the quest</returns>
+			public override bool TakesElsewhere(ItemDrop.ItemData item)
+			{
+				return(true);
+			}
+
+			/// <summary>
 			/// Gets the tool, has the first of the vikings say when they'll be back, then runs to the spot it leaves from
 			/// and leaves
 			/// </summary>

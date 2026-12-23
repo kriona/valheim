@@ -1035,6 +1035,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether loot it carries is something it delivers, which goes to the chests it's delivered to
+			/// </summary>
+			/// <param name="item">The loot</param>
+			/// <returns>True when it is</returns>
+			public override bool TakesElsewhere(ItemDrop.ItemData item)
+			{
+				return(held.Contains(PrefabNames.Of(item)));
+			}
+
+			/// <summary>
 			/// Lists the city's Deliver orders it holds
 			/// </summary>
 			/// <param name="orders">The orders, added to</param>

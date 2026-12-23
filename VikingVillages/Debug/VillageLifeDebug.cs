@@ -287,12 +287,14 @@ namespace VikingVillages
 		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
 		/// <param name="wants">The answers so far, by LootWantKey (see DebugWants)</param>
 		/// <returns>True when it wants it</returns>
-		private static bool DebugWantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, Dictionary<string, bool> wants)
+		private bool DebugWantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, Dictionary<string, bool> wants)
 		{
-			string key = LootWantKey(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_name, item.m_quality, item.m_worldLevel, mayLeave);
+			string name = PrefabNames.Of(item);
+			string key = LootWantKey(name, item.m_shared.m_name, item.m_quality, item.m_worldLevel, mayLeave);
 			if (!wants.TryGetValue(key, out bool want))
 			{
-				want = WantsLoot(item, chests, mayLeave, 0);
+				// What it carries itself counts among what's on its way, so the answer is the same for the whole village
+				want = WantsLoot(item, chests, mayLeave, 0, LootOnTheWay(village, name));
 				wants[key] = want;
 			}
 			return(want);

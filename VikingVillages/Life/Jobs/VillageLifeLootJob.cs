@@ -330,6 +330,35 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Gets the item the viking is going for, all of its pile, so another choosing loot leaves room in the chests for
+			/// it (see OthersGathering)
+			/// </summary>
+			/// <returns>The item, or null when it isn't going for any</returns>
+			public ItemDrop.ItemData Fetches()
+			{
+				if (loot == null)
+				{
+					return(null);
+				}
+				if (IsGrave(loot))
+				{
+					return(graveThing);
+				}
+				ItemDrop drop = loot.GetComponent<ItemDrop>();
+				return((drop != null) ? drop.m_itemData : null);
+			}
+
+			/// <summary>
+			/// Checks whether loot it carries is on its way out of the village, or held on to until it can be (see HoldOn)
+			/// </summary>
+			/// <param name="item">The loot</param>
+			/// <returns>True when it is</returns>
+			public override bool TakesElsewhere(ItemDrop.ItemData item)
+			{
+				return((dumping && item == dumpItem) || heldOn.Contains(item));
+			}
+
+			/// <summary>
 			/// Goes for more loot lying near the viking after it picked some up, while it can carry more without being
 			/// held back by its load (see FindLoot)
 			/// </summary>
@@ -539,7 +568,7 @@ namespace VikingVillages
 				{
 					return(life.WantsKillLoot(item, chests, carried, mayPutIn));
 				}
-				return(WantsLoot(item, chests, life.MayLeave(), carried, mayPutIn) || life.NeededToRebuild(item));
+				return(WantsLoot(item, chests, life.MayLeave(), carried, life.LootWithOthers(PrefabNames.Of(item)), mayPutIn) || life.NeededToRebuild(item));
 			}
 
 			/// <summary>

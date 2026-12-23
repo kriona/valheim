@@ -141,6 +141,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the job takes loot the viking carries somewhere other than the village's chests that keep it,
+			/// like raw meat to a cooking station, so no room is left for it there (see HaulOf)
+			/// </summary>
+			/// <param name="item">The loot</param>
+			/// <returns>True when it does</returns>
+			public virtual bool TakesElsewhere(ItemDrop.ItemData item)
+			{
+				return(false);
+			}
+
+			/// <summary>
 			/// Checks whether the job walks the viking to a spot that moves with what it follows, like a Farmer it guards,
 			/// so the spot moving doesn't start its count toward giving up its walk over (see CheckStuck)
 			/// </summary>
