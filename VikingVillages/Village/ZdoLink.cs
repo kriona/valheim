@@ -132,8 +132,19 @@ namespace VikingVillages
 		/// <param name="target">The ZDO it points at</param>
 		public void Set(ZDO from, ZDO target)
 		{
-			from.Set(tagKey, TagOf(target));
-			from.Set(idKey, target.m_uid);
+			Set(from, TagOf(target), target.m_uid);
+		}
+
+		/// <summary>
+		/// Points the link on a ZDO at the one with a tag and ID
+		/// </summary>
+		/// <param name="from">The ZDO the link is noted on</param>
+		/// <param name="tag">The tag of the ZDO it points at, or 0 for nothing</param>
+		/// <param name="id">That ZDO's ID</param>
+		public void Set(ZDO from, long tag, ZDOID id)
+		{
+			from.Set(tagKey, tag);
+			from.Set(idKey, id);
 		}
 
 		/// <summary>

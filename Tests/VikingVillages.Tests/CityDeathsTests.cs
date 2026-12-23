@@ -109,6 +109,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an unmarried viking's place is handed on at once, a married one's only while the city is still
+		/// getting its first vikings, and neither's twice
+		/// </summary>
+		[Fact]
+		public void HandsOnAnUnmarriedVikingsPlaceAtOnce()
+		{
+			CityDeaths.Dead married = Waiting(Profession.Baker, 1L, 2L);
+			Assert.True(CityDeaths.AtOnce(Waiting(Profession.Baker, 1L, 0L), true));
+			Assert.False(CityDeaths.AtOnce(married, true));
+			Assert.True(CityDeaths.AtOnce(married, false));
+			Assert.False(CityDeaths.AtOnce(Handed("Alice", 1L, 0L), true));
+			Assert.False(CityDeaths.AtOnce(Handed("Alice", 1L, 2L), false));
+		}
+
+		/// <summary>
 		/// Checks that a couple both waiting are taken out together, whoever died first, and the others are left
 		/// </summary>
 		[Fact]

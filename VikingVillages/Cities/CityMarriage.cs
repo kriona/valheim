@@ -13,8 +13,17 @@ namespace VikingVillages
 	/// its first vikings, each of the married ones marries only the profession picked for their spouse as the city was
 	/// built (see PickSpouses), and the couples an Arendelle starts with wait for each other (see ArendelleFolk)
 	/// </summary>
+	/// <remarks>
+	/// Only the client that runs the city marries its vikings, one couple at a time, and never one already married or
+	/// engaged (see IsTaken), wherever their spouse is. A viking keeps its spouse until one of them dies
+	/// </remarks>
 	internal static class CityMarriage
 	{
+		/// <summary>
+		/// The RPC every client is sent a viking's marriage by, with the viking, for its owner to note (see Send)
+		/// </summary>
+		private const string MarriageRpc = Plugin.PluginGuid + ".CityMarriage";
+
 		/// <summary>
 		/// On a city's anchor, the professions picked for the spouses of the married vikings it starts with, a byte for
 		/// each profession, by the married one's (see PickSpouses)
@@ -30,6 +39,56 @@ namespace VikingVillages
 		/// On a city viking, the link to its spouse
 		/// </summary>
 		public static readonly ZdoLink Spouse = new ZdoLink("kriona.VikingVillages.citySpouse");
+
+		/// <summary>
+		/// Registers the RPC with a world's routed RPC
+		/// </summary>
+		public static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(MarriageRpc, OnMarriage);
+		}
+
+		/// <summary>
+		/// Has the client that owns a viking note its marriage as it's noted here - its spouse, whether it's engaged and
+		/// since when, and the spouses it has lost. The owner's next change to the viking would otherwise write over it
+		/// with the viking as the owner has it, leaving only one of a couple married. Does nothing for a viking this
+		/// client owns, or no one does
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		public static void Send(ZDO zdo)
+		{
+			if (zdo.IsOwner() || !zdo.HasOwner() || ZRoutedRpc.instance == null)
+			{
+				return;
+			}
+			ZPackage pkg = new ZPackage();
+			pkg.Write(Spouse.TagOn(zdo));
+			pkg.Write(zdo.GetZDOID(Spouse.IdKey));
+			pkg.Write(zdo.GetBool(CitySuccession.EngagedKey));
+			pkg.Write(zdo.GetLong(CitySuccession.EngagedDayKey, 0L));
+			pkg.Write(zdo.GetString(CitySuccession.PastSpousesKey));
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, MarriageRpc, zdo.m_uid, pkg);
+		}
+
+		/// <summary>
+		/// Notes a viking's marriage as another client has it when this client owns the viking (see Send)
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="id">The viking</param>
+		/// <param name="pkg">Its marriage</param>
+		private static void OnMarriage(long sender, ZDOID id, ZPackage pkg)
+		{
+			ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
+			if (zdo == null || !zdo.IsOwner())
+			{
+				return;
+			}
+			long tag = pkg.ReadLong();
+			Spouse.Set(zdo, tag, pkg.ReadZDOID());
+			zdo.Set(CitySuccession.EngagedKey, pkg.ReadBool());
+			zdo.Set(CitySuccession.EngagedDayKey, pkg.ReadLong());
+			zdo.Set(CitySuccession.PastSpousesKey, pkg.ReadString());
+		}
 
 		/// <summary>
 		/// Checks whether a profession is always married
@@ -245,27 +304,29 @@ namespace VikingVillages
 		/// <summary>
 		/// Marries a city's new viking to one waiting for a spouse, when there is one, and moves the candidate of the two
 		/// into the other's house (see PickSpouse). One of the couples an Arendelle starts with marries only the one it's
-		/// meant for, as the second of the two comes (see ArendelleFolk)
+		/// meant for, as the second of the two comes (see ArendelleFolk). Does nothing for one already married, like one
+		/// from outside the city whose spouse lives elsewhere
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO, with its profession</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
-			if (ArendelleFolk.Awaits(village, zdo))
+			HashSet<long> spouses = SpousesOf(vikings);
+			if (IsTaken(zdo, spouses) || ArendelleFolk.Awaits(village, zdo))
 			{
 				return;
 			}
 			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
 			ZDO meant = ArendelleFolk.MeantFor(village, zdo, others);
-			if (meant != null && !IsWed(meant) && CanWed(CityProfessions.OwnOf(zdo), IsNPC(zdo), CityProfessions.OwnOf(meant), IsNPC(meant)))
+			if (meant != null && !IsTaken(meant, spouses) && CanWed(CityProfessions.OwnOf(zdo), IsNPC(zdo), CityProfessions.OwnOf(meant), IsNPC(meant)))
 			{
 				Marry(village, zdo, meant);
 				return;
 			}
-			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.OwnOf(other), IsNPC(other), IsWed(other)));
-			CityProfessions.Profession[] spouses = (village.Zdo.GetBool(VillageRespawn.PopulatedKey) ? null : FirstSpouses(village.Zdo));
-			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, spouses, (int count) => Random.Range(0, count));
+			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.OwnOf(other), IsNPC(other), IsTaken(other, spouses)));
+			CityProfessions.Profession[] picked = (village.Zdo.GetBool(VillageRespawn.PopulatedKey) ? null : FirstSpouses(village.Zdo));
+			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, picked, (int count) => Random.Range(0, count));
 			if (index < 0)
 			{
 				return;
@@ -375,16 +436,56 @@ namespace VikingVillages
 		public static void Unbind(ZDO zdo)
 		{
 			Spouse.Clear(zdo);
+			Send(zdo);
 		}
 
 		/// <summary>
-		/// Checks whether a city viking is married
+		/// Checks whether a city viking is married or engaged, by what it notes itself
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <returns>True when it is</returns>
 		public static bool IsWed(ZDO zdo)
 		{
 			return(Spouse.IsSet(zdo));
+		}
+
+		/// <summary>
+		/// Lists the tags of the spouses that vikings note (see IsTaken)
+		/// </summary>
+		/// <param name="vikings">The vikings' ZDOs</param>
+		/// <returns>The tags</returns>
+		public static HashSet<long> SpousesOf(List<ZDO> vikings)
+		{
+			HashSet<long> spouses = new HashSet<long>();
+			foreach (ZDO zdo in vikings)
+			{
+				spouses.Add(Spouse.TagOn(zdo));
+			}
+			return(spouses);
+		}
+
+		/// <summary>
+		/// Checks whether a viking can't marry, being married or engaged already
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="spouses">The tags of the spouses the city's vikings note (see SpousesOf)</param>
+		/// <returns>True when it is</returns>
+		public static bool IsTaken(ZDO zdo, HashSet<long> spouses)
+		{
+			return(IsTaken(Spouse.TagOn(zdo), ZdoLink.CarriedTag(zdo), spouses));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is married or engaged already - it notes a spouse, there or not, or another viking
+		/// notes it as theirs, as while its owner is yet to hear of the marriage (see Send)
+		/// </summary>
+		/// <param name="spouse">The tag of the spouse it notes, or 0 for none</param>
+		/// <param name="tag">The tag it carries, or 0 for none</param>
+		/// <param name="spouses">The tags of the spouses the city's vikings note, 0 for one with none</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsTaken(long spouse, long tag, HashSet<long> spouses)
+		{
+			return(spouse != 0L || (tag != 0L && spouses.Contains(tag)));
 		}
 
 		/// <summary>
@@ -407,6 +508,8 @@ namespace VikingVillages
 		{
 			Spouse.Set(zdo, spouse);
 			Spouse.Set(spouse, zdo);
+			Send(zdo);
+			Send(spouse);
 		}
 	}
 }

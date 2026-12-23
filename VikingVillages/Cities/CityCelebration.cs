@@ -442,6 +442,7 @@ namespace VikingVillages
 				if (zdo != null && zdo.GetBool(CitySuccession.EngagedKey))
 				{
 					zdo.Set(CitySuccession.EngagedKey, false);
+					CityMarriage.Send(zdo);
 					Plugin.Log.LogInfo("City: " + TestLog.Name(zdo) + " is married");
 				}
 			}

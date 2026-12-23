@@ -7,17 +7,15 @@ namespace VikingVillages
 	/// <summary>
 	/// What happens in a city as one of its vikings dies (see CITIES.md's Deaths) - a dead shopkeeper's profession taken
 	/// up by an NPC Forager, Farmer or Maintenance Worker, who moves into the house engaged to the widow or widower, a
-	/// dead Jarl's by a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker - or anyone living in the city -
-	/// and a married profession's widow or widower marrying a candidate who moves in. With a couple both dead, the Jarl's
-	/// place and the spouse's go to 2 of the Watch, and any other couple's are left to the new vikings (see OnCoupleDeath).
-	/// A new viking then comes for the profession left empty, which the city's professions pick as it moves in (see
-	/// CityProfessions.MostNeeded)
+	/// dead Jarl's by a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker - or anyone living in the city, the
+	/// unmarried first (see PickHeir) - and a married profession's widow or widower marrying a candidate who moves in.
+	/// With a couple both dead, the Jarl's place and the spouse's go to 2 of the Watch, and any other couple's are left to
+	/// the new vikings (see OnCoupleDeath). A new viking then comes for the profession left empty, which the city's
+	/// professions pick as it moves in (see CityProfessions.MostNeeded)
 	/// </summary>
 	/// <remarks>
-	/// Done before the city's new viking is spawned - for an unmarried viking on the client that owned it as it died when
-	/// the city is loaded there (see VillageRespawn.OnVikingDeath), and otherwise on the one that runs the city, as the
-	/// city is looked after (see CityDeaths). One that died on a quest is handed over as the others come home (see
-	/// VillageQuests.FellOnQuest)
+	/// Done before the city's new viking is spawned, on the client that runs the city (see CityDeaths), so no one is
+	/// picked twice. One that died on a quest is handed over as the others come home (see VillageQuests.FellOnQuest)
 	/// </remarks>
 	internal static class CitySuccession
 	{
@@ -68,8 +66,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks who takes up a dead viking's profession - for a shopkeeper an NPC Forager, Farmer or Maintenance Worker
-		/// not married, for the Jarl a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker, or with none of those,
-		/// anyone - at random
+		/// not married, for the Jarl a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker not married, or with
+		/// none of those, anyone not married, or with everyone married, anyone - at random
 		/// </summary>
 		/// <param name="dead">The dead viking's profession</param>
 		/// <param name="living">The city's living vikings</param>
@@ -188,7 +186,7 @@ namespace VikingVillages
 		public static bool OnDeath(Village village, CityDeaths.Dead dead, ZDO body)
 		{
 			List<ZDO> living = Living(village, body);
-			ZDO spouse = ((body != null) ? CityMarriage.SpouseOf(body, living) : living.Find((ZDO zdo) => CityMarriage.Spouse.PointsAt(zdo, dead.Tag)));
+			ZDO spouse = living.Find((ZDO zdo) => CityMarriage.Spouse.PointsAt(zdo, dead.Tag));
 			bool away = (spouse == null && dead.SpouseTag != 0L);
 			if (spouse != null)
 			{
@@ -235,7 +233,8 @@ namespace VikingVillages
 				Remarry(village, spouse, living, Members(living), (int count) => Random.Range(0, count));
 				return;
 			}
-			ZDO taker = (CityMarriage.IsMarried(dead.Profession) ? living.Find((ZDO zdo) => zdo != spouse && CityProfessions.OwnOf(zdo) == dead.Profession && !CityMarriage.IsWed(zdo)) : null);
+			HashSet<long> spouses = CityMarriage.SpousesOf(living);
+			ZDO taker = (CityMarriage.IsMarried(dead.Profession) ? living.Find((ZDO zdo) => zdo != spouse && CityProfessions.OwnOf(zdo) == dead.Profession && !CityMarriage.IsTaken(zdo, spouses)) : null);
 			if (taker != null)
 			{
 				Engage(taker, spouse);
@@ -249,9 +248,10 @@ namespace VikingVillages
 		/// <param name="dead">The dead spouse</param>
 		private static void Bereave(ZDO spouse, CityDeaths.Dead dead)
 		{
-			CityMarriage.Unbind(spouse);
 			spouse.Set(EngagedKey, false);
 			spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + dead.Name).Trim('\n'));
+			// Last, since it sends the rest to the viking's owner too
+			CityMarriage.Unbind(spouse);
 		}
 
 		/// <summary>
@@ -261,7 +261,8 @@ namespace VikingVillages
 		/// <returns>What they need to know of each, in the same order</returns>
 		private static List<Member> Members(List<ZDO> living)
 		{
-			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsWed(zdo) }));
+			HashSet<long> spouses = CityMarriage.SpousesOf(living);
+			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsTaken(zdo, spouses) }));
 		}
 
 		/// <summary>
@@ -299,7 +300,7 @@ namespace VikingVillages
 					village.Adopt(taker, house.Value);
 				}
 				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", " + CityProfessions.NameWithArticle(was) +", takes up " + CityDeaths.Label(dead) + "'s place as " + CityProfessions.Name(profession));
-				if (spouse != null && spouse != taker && !CityMarriage.IsWed(taker))
+				if (spouse != null && spouse != taker && !members[heir].Wed)
 				{
 					Engage(taker, spouse);
 				}
@@ -387,12 +388,13 @@ namespace VikingVillages
 		/// <param name="spouse">The widow or widower</param>
 		private static void Engage(ZDO taker, ZDO spouse)
 		{
-			CityMarriage.Bind(taker, spouse);
 			taker.Set(EngagedKey, true);
 			spouse.Set(EngagedKey, true);
 			long today = ((EnvMan.instance != null) ? EnvMan.instance.GetDay() : 0L);
 			taker.Set(EngagedDayKey, today);
 			spouse.Set(EngagedDayKey, today);
+			// Last, since it sends the rest to each one's owner too
+			CityMarriage.Bind(taker, spouse);
 			Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + " is engaged to " + TestLog.Name(spouse));
 		}
 

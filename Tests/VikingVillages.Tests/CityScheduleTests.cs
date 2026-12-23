@@ -622,6 +622,62 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dead Jarl's place goes to someone unmarried of any profession before a married Watch, and to
+		/// someone married only when everyone is
+		/// </summary>
+		[Fact]
+		public void TheUnmarriedBecomeJarlFirst()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Watch, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Hunter, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Hunter }
+			};
+			Assert.Equal(2, CitySuccession.PickHeir(Profession.Jarl, living, first));
+			living.RemoveAt(2);
+			Assert.Equal(0, CitySuccession.PickHeir(Profession.Jarl, living, first));
+		}
+
+		/// <summary>
+		/// Checks that no one married is picked to marry - not a widow's or widower's match, not a new viking's spouse, and
+		/// neither of the couple who follow a dead Jarl and spouse
+		/// </summary>
+		[Fact]
+		public void NoOneMarriedIsPickedToMarry()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Adventurer, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Farmer, NPC = true, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Watch, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Watch }
+			};
+			Assert.Equal(-1, CitySuccession.PickMatch(Profession.Smith, living, first));
+			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Smith, living, first));
+			Assert.Equal(-1, CitySuccession.PickWatchCouple(living, first).Jarl);
+			List<(Profession Profession, bool NPC, bool Wed)> others = new List<(Profession, bool, bool)> { (Profession.Adventurer, false, true), (Profession.Farmer, true, true) };
+			Assert.Equal(-1, CityMarriage.PickSpouse(Profession.Smith, true, others, null, first));
+		}
+
+		/// <summary>
+		/// Checks that a viking is taken when it notes a spouse, even one no one in the city is, or when another viking
+		/// notes it as theirs - and not otherwise, one with no tag among them
+		/// </summary>
+		[Fact]
+		public void OneOfACoupleIsTakenWhicheverOfThemNotesIt()
+		{
+			HashSet<long> spouses = new HashSet<long> { 0L, 5L };
+			Assert.True(CityMarriage.IsTaken(9L, 1L, spouses));
+			Assert.True(CityMarriage.IsTaken(9L, 0L, spouses));
+			Assert.True(CityMarriage.IsTaken(0L, 5L, spouses));
+			Assert.False(CityMarriage.IsTaken(0L, 1L, spouses));
+			Assert.False(CityMarriage.IsTaken(0L, 0L, spouses));
+		}
+
+		/// <summary>
 		/// Checks that with the Jarl and spouse both dead, 2 of the Watch not married take up their places, the betrothed
 		/// swapping with an Adventurer of their own kind not married - and that it takes 2 of the Watch
 		/// </summary>

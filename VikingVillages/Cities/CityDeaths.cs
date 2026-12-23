@@ -11,11 +11,12 @@ namespace VikingVillages
 	/// who hears of it once they're home
 	/// </summary>
 	/// <remarks>
-	/// An unmarried dead viking's place is handed on at once where its city is loaded. One who died where it isn't is
-	/// noted on the city's anchor, for the client that runs the city to hand on as it next looks after it. A married one
-	/// is noted there wherever it died, and its place handed on once CoupleWait has passed and no raid is on, so a spouse
-	/// who dies in the same fight, raid or quest is settled together with it (see TakeCouple). One whose spouse isn't in
-	/// the city then stays noted, until the spouse is back or dies as well
+	/// Only the client that runs the city hands a place on, so two clients never pick the same viking to marry. An
+	/// unmarried dead viking's is handed on at once while that client has the city loaded, and otherwise noted on the
+	/// city's anchor until it next looks after the city. A married one is noted there wherever it died, and its place
+	/// handed on once CoupleWait has passed and no raid is on, so a spouse who dies in the same fight, raid or quest is
+	/// settled together with it (see TakeCouple). One whose spouse isn't in the city then stays noted, until the spouse is
+	/// back or dies as well
 	/// </remarks>
 	internal static class CityDeaths
 	{
@@ -25,7 +26,8 @@ namespace VikingVillages
 		private static readonly int DeadKey = "kriona.VikingVillages.cityDead".GetStableHashCode();
 
 		/// <summary>
-		/// The RPC every client is sent a city's dead by, with where the city's anchor stands, for its owner to note
+		/// The RPC every client is sent a city's dead by, with where the city's anchor stands and the dead viking's ZDO, for
+		/// the anchor's owner to hand on their places or note them
 		/// </summary>
 		private const string DeadRpc = Plugin.PluginGuid + ".CityDead";
 
@@ -60,7 +62,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			ZRoutedRpc.instance.Register<Vector3, ZPackage>(DeadRpc, OnDead);
+			ZRoutedRpc.instance.Register<Vector3, ZDOID, ZPackage>(DeadRpc, OnDead);
 		}
 
 		/// <summary>
@@ -100,9 +102,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a city hand on a dead viking's place - at once when the city is loaded here and the viking was unmarried, or
-		/// the city is still getting its first vikings, who fill any place left empty as they come - and otherwise by its
-		/// anchor's owner (see Settle). Does nothing for a viking that isn't a city's
+		/// Has a city's anchor's owner hand on a dead viking's place (see OnDead). Does nothing for a viking that isn't a
+		/// city's
 		/// </summary>
 		/// <param name="farm">Where the city's anchor stands</param>
 		/// <param name="village">The city, or null when it isn't loaded here</param>
@@ -115,25 +116,30 @@ namespace VikingVillages
 				return;
 			}
 			dead.Time = NetTime.Now();
-			if (village != null && (dead.SpouseTag == 0L || !village.Zdo.GetBool(VillageRespawn.PopulatedKey)))
-			{
-				dead.HandedOn = true;
-				if (CitySuccession.OnDeath(village, dead, body))
-				{
-					return;
-				}
-			}
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeadRpc, farm, new ZPackage(Encode(new List<Dead> { dead })));
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeadRpc, farm, ((body != null) ? body.m_uid : ZDOID.None), new ZPackage(Encode(new List<Dead> { dead })));
 		}
 
 		/// <summary>
-		/// Notes a city's dead on its anchor when this client owns it - or, on the server, when no one does, taking it
-		/// over to note them
+		/// Checks whether a dead viking's place is handed on at once where the city is loaded - when the viking was
+		/// unmarried, or the city is still getting its first vikings, who fill any place left empty as they come
+		/// </summary>
+		/// <param name="dead">The dead viking</param>
+		/// <param name="populated">Whether the city has had every viking it starts with</param>
+		/// <returns>True when it is</returns>
+		internal static bool AtOnce(Dead dead, bool populated)
+		{
+			return(!dead.HandedOn && (dead.SpouseTag == 0L || !populated));
+		}
+
+		/// <summary>
+		/// Hands on the places of a city's dead at once when this client owns its anchor (see AtOnce), noting on the anchor
+		/// those that wait (see Settle) - or, on the server, when no one owns it, taking it over
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="farm">Where the city's anchor stands</param>
+		/// <param name="bodyId">The dead viking's ZDO, or none when it died out of the world</param>
 		/// <param name="pkg">The dead (see Encode)</param>
-		private static void OnDead(long sender, Vector3 farm, ZPackage pkg)
+		private static void OnDead(long sender, Vector3 farm, ZDOID bodyId, ZPackage pkg)
 		{
 			ZDO anchor = VillageRespawn.FindGenerator(farm);
 			if (anchor == null || !CityAnchor.IsAnchor(anchor.GetPrefab()))
@@ -148,13 +154,29 @@ namespace VikingVillages
 				}
 				anchor.SetOwner(ZDOMan.GetSessionID());
 			}
+			Village village = Village.ForFarm(farm);
+			ZDO body = ZDOMan.instance.GetZDO(bodyId);
 			List<Dead> kept = Decode(anchor.GetByteArray(DeadKey));
-			foreach (Dead dead in Decode(pkg.GetArray()))
+			bool noted = false;
+			foreach (Dead one in Decode(pkg.GetArray()))
 			{
+				Dead dead = one;
+				if (village != null && AtOnce(dead, anchor.GetBool(VillageRespawn.PopulatedKey)))
+				{
+					dead.HandedOn = true;
+					if (CitySuccession.OnDeath(village, dead, body))
+					{
+						continue;
+					}
+				}
 				Note(kept, dead);
+				noted = true;
 				Plugin.Log.LogInfo("City: noted that " + Label(dead) + ", " + CityProfessions.NameWithArticle(dead.Profession) + ", died" + (dead.HandedOn ? " while their spouse is away" : ", their place still to be handed on"));
 			}
-			anchor.Set(DeadKey, Encode(kept));
+			if (noted)
+			{
+				anchor.Set(DeadKey, Encode(kept));
+			}
 		}
 
 		/// <summary>

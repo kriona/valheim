@@ -357,7 +357,7 @@ namespace VikingVillages
 		/// Gives a viking from outside a city the place of a dead viking of its kind - the most needed profession open to
 		/// it, with a Watch viking's shift, the home that goes with it, and marriage to one waiting for a spouse, as a new
 		/// viking would get - and forgets the death, so no new viking comes for it. Whatever it was in a city it lived in
-		/// before is behind it
+		/// before is behind it, but for its spouse there, whom it stays married to (see CityMarriage.Wed)
 		/// </summary>
 		/// <param name="village">The city, whose anchor this client owns</param>
 		/// <param name="viking">The viking's ZDO, owned by this client</param>
@@ -374,21 +374,12 @@ namespace VikingVillages
 			{
 				viking.Set(CityFolk.JarlKey, false);
 				CityStandIns.Clear(viking);
-				// One back in its own city is still married to the spouse it has there
-				if (!vikings.Exists((ZDO other) => CityMarriage.IsSpouse(other, viking)))
-				{
-					viking.Set(CitySuccession.EngagedKey, false);
-					CityMarriage.Unbind(viking);
-				}
 			}
 			viking.Set(CityFolk.TownsfolkKey, true);
 			CityProfessions.Assign(village, viking, place, vikings);
 			village.Adopt(viking, CityHomes.For(village, viking, vikings) ?? VillageRespawn.RoomiestHome(village, vikings));
 			VillageRespawn.FillVacancy(village);
-			if (!CityMarriage.IsWed(viking))
-			{
-				CityMarriage.Wed(village, viking, vikings);
-			}
+			CityMarriage.Wed(village, viking, vikings);
 			Plugin.Log.LogInfo("City: " + TestLog.Name(viking) + " joined the city at " + Coords.Of(village.Farm) + " in a dead viking's place, as " + CityProfessions.NameWithArticle(place) + ((place == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(viking) + " shift" : ""));
 			TestLog.Count("City", "vikings from outside taking a dead viking's place");
 			return(true);
