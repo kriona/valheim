@@ -5,8 +5,9 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
 	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad,
-	/// MillLoadWorth, MillTripWorth, MillPending, MillHeldTaken and MillLeast), and when the Baker goes to the windmills
-	/// ahead of baking (see BakerMillsFirst)
+	/// MillLoadWorth, MillTripWorth, MillPending, MillHeldTaken and MillLeast), when the Baker goes to the windmills
+	/// ahead of baking (see BakerMillsFirst), and what the log says of a meal's station that can't be used (see
+	/// MealStationMiss and StationUnusableWhy)
 	/// </summary>
 	public class CityMealTests
 	{
@@ -72,6 +73,37 @@ namespace VikingVillages.Tests
 		public void MealWaitsForBusyChestUpToItsLimit(bool busyFound, float waited, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.MealWaitsForBusyChest(busyFound, waited));
+		}
+
+		/// <summary>
+		/// Checks that a meal passed over is put down to the wood it takes when its station is free, and otherwise to the
+		/// station being too far from the cook's own before another viking holding it
+		/// </summary>
+		/// <param name="free">Whether the meal's station is one it can work at now</param>
+		/// <param name="far">Whether the station is too far from its cooking stations</param>
+		/// <param name="expected">Why the meal is passed over</param>
+		[Theory]
+		[InlineData(true, false, "takes wood")]
+		[InlineData(false, true, "its station too far from its cooking stations")]
+		[InlineData(false, false, "its station held by another viking")]
+		public void MealStationMissSaysWhatIsInTheWay(bool free, bool far, string expected)
+		{
+			Assert.Equal(expected, VillageLife.MealStationMiss(free, far));
+		}
+
+		/// <summary>
+		/// Checks that a crafting station no viking can use is put down to its fire, its roof or both
+		/// </summary>
+		/// <param name="roofed">Whether it has the roof and cover it needs</param>
+		/// <param name="heated">Whether it has the fire it needs</param>
+		/// <param name="expected">Why it can't be used</param>
+		[Theory]
+		[InlineData(true, false, "not in a burning fire's flames")]
+		[InlineData(false, true, "too little roof or cover")]
+		[InlineData(false, false, "not in a burning fire's flames, and too little roof or cover")]
+		public void StationUnusableWhySaysWhatItLacks(bool roofed, bool heated, string expected)
+		{
+			Assert.Equal(expected, VillageLife.StationUnusableWhy(roofed, heated));
 		}
 
 		/// <summary>

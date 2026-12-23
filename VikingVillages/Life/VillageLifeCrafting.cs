@@ -872,7 +872,8 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		private static bool StationUsable(CraftingStation station, ZDOID id)
 		{
-			if (stationChecks.TryGetValue(id, out KeyValuePair<float, bool> known) && Time.time < known.Key)
+			bool checkedBefore = stationChecks.TryGetValue(id, out KeyValuePair<float, bool> known);
+			if (checkedBefore && Time.time < known.Key)
 			{
 				return(known.Value);
 			}
@@ -880,18 +881,62 @@ namespace VikingVillages
 			{
 				stationChecks.Clear();
 			}
-			bool usable = true;
+			bool roofed = true;
 			if (station.m_craftRequireRoof && station.m_roofCheckPoint != null)
 			{
 				Cover.GetCoverForPoint(station.m_roofCheckPoint.position, out float cover, out bool underRoof);
-				usable = (underRoof && cover >= StationMinCover);
+				roofed = (underRoof && cover >= StationMinCover);
 			}
-			if (station.m_craftRequireFire && !station.m_haveFire)
-			{
-				usable = false;
-			}
+			bool heated = (!station.m_craftRequireFire || station.m_haveFire);
+			bool usable = (roofed && heated);
 			stationChecks[id] = new KeyValuePair<float, bool>(Time.time + StationCheckTime, usable);
+			// A station looks for its fire a second after it loads, so only one turned down twice running is written up
+			if (!usable && checkedBefore && !known.Value && (TestLog.On || Player.m_debugMode))
+			{
+				LogStationUnusable(station, id, roofed, heated);
+			}
 			return(usable);
+		}
+
+		/// <summary>
+		/// The crafting stations no viking can use that have been written to the log this session (see
+		/// LogStationUnusable)
+		/// </summary>
+		private static readonly HashSet<ZDOID> stationUnusableLogged = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// Writes a crafting station the vikings can't use to the log the first time this session, with why (see
+		/// StationUnusableWhy)
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="id">Its ZDO</param>
+		/// <param name="roofed">Whether it has the roof and cover it needs</param>
+		/// <param name="heated">Whether it has the fire it needs</param>
+		private static void LogStationUnusable(CraftingStation station, ZDOID id, bool roofed, bool heated)
+		{
+			if (!stationUnusableLogged.Add(id))
+			{
+				return;
+			}
+			string why = StationUnusableWhy(roofed, heated);
+			TestLog.Count("Stations no viking can use, by why", Utils.GetPrefabName(station.gameObject) + ": " + why);
+			Plugin.Log.LogInfo("Station unusable: the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + why);
+		}
+
+		/// <summary>
+		/// Says for the log why a crafting station can't be used - for want of a burning fire under it, of a roof and cover
+		/// over it, or of both
+		/// </summary>
+		/// <param name="roofed">Whether it has the roof and cover it needs</param>
+		/// <param name="heated">Whether it has the fire it needs</param>
+		/// <returns>Why, in few words</returns>
+		internal static string StationUnusableWhy(bool roofed, bool heated)
+		{
+			if (roofed)
+			{
+				return("not in a burning fire's flames");
+			}
+			return(heated ? "too little roof or cover" : "not in a burning fire's flames, and too little roof or cover");
 		}
 
 		/// <summary>

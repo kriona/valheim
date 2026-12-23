@@ -220,9 +220,23 @@ namespace VikingVillages
 					lacking = prefab + " (no " + missing + ")";
 					lackingFood = feeds;
 				}
-				if (foodMisses != null)
+				if (city && plan != null && (TestLog.On || Player.m_debugMode))
 				{
-					foodMisses.Add(made + ": " + ((plan == null) ? ((missing != null) ? "short of " + missing : "no station at its level") : "its station taken"));
+					bool free = (plan.Station != null && stations.Contains(plan.Station));
+					bool far = (near != null && plan.Station != null && Vector3.Distance(plan.Station.transform.position, transform.position) > CookChestReach);
+					string stationMiss = MealStationMiss(free, far);
+					if (foodMisses != null)
+					{
+						foodMisses.Add(made + ": " + stationMiss);
+					}
+					if (!free && plan.Station != null)
+					{
+						NoteMealStationMiss(made, plan.Station, stationMiss);
+					}
+				}
+				else if (foodMisses != null)
+				{
+					foodMisses.Add(made + ": " + ((missing != null) ? "short of " + missing : "no station at its level"));
 				}
 			}
 			// For the test log, the meal that would have fed better than what was made, had the chests held what it takes -
@@ -243,6 +257,52 @@ namespace VikingVillages
 			}
 			NoteMealMiss(noteMiss, null);
 			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near, bestMade));
+		}
+
+		/// <summary>
+		/// For the log, says why a city's Chef or Baker passed over a meal the chests hold what it takes for
+		/// </summary>
+		/// <param name="free">Whether the meal's station is one it can work at now, which leaves only the wood the meal
+		/// takes in the way</param>
+		/// <param name="far">Whether the station is too far from the food it has cooking (see CookChestReach)</param>
+		/// <returns>Why, in few words, as the totals count each look by it</returns>
+		internal static string MealStationMiss(bool free, bool far)
+		{
+			if (free)
+			{
+				return("takes wood");
+			}
+			return(far ? "its station too far from its cooking stations" : "its station held by another viking");
+		}
+
+		/// <summary>
+		/// For the log, the game hour a city's Chef or Baker last wrote up a meal whose station it couldn't work at, counted
+		/// from the first day's (see NoteMealStationMiss), or -1 before it has
+		/// </summary>
+		private int stationMissHour = -1;
+
+		/// <summary>
+		/// Writes to the log, once a game hour, that a city's Chef or Baker passed over a meal for its station - which
+		/// station it is, where and how far off, and who holds it
+		/// </summary>
+		/// <param name="food">The prefab name of the food it passed over</param>
+		/// <param name="station">The meal's station</param>
+		/// <param name="why">Why it couldn't work at it (see MealStationMiss)</param>
+		private void NoteMealStationMiss(string food, CraftingStation station, string why)
+		{
+			if (EnvMan.instance == null)
+			{
+				return;
+			}
+			int hour = EnvMan.instance.GetDay() * 24 + Mathf.FloorToInt(EnvMan.instance.GetDayFraction() * 24f);
+			if (hour == stationMissHour)
+			{
+				return;
+			}
+			stationMissHour = hour;
+			ZDOID holder = station.GetComponent<ZNetView>().GetZDO().GetZDOID(ClaimKey);
+			ZDO zdo = ((holder != ZDOID.None && ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(holder) : null);
+			Plugin.Log.LogInfo("Meal station: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") makes no " + food + " - " + why + ", the nearest it can use being the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + ", " + Vector3.Distance(station.transform.position, transform.position).ToString("F1") + "m off, " + ((zdo != null) ? "last claimed by " + TestLog.Name(zdo) : "claimed by no one"));
 		}
 
 		/// <summary>
