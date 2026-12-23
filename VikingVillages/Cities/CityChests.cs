@@ -391,7 +391,6 @@ namespace VikingVillages
 					new[] { N(CityCrafts.LoxCape, CityCrafts.Target(CityCrafts.LoxCape)), K("CapeLinen"), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
 					All(Cap),
 					All(Cap),
-					All(Cap),
 					Misc()
 				}
 			},
@@ -412,8 +411,6 @@ namespace VikingVillages
 				CityDesigns.TavernName, new[]
 				{
 					Served(),
-					All(Tankard),
-					All(Tankard),
 					All(Tankard)
 				}
 			}

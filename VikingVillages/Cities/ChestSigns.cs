@@ -40,9 +40,9 @@ namespace VikingVillages
 			{ "Brewery", new[] { "Honey", "Mead Ingredients", "Mead Bases", "Meads", "Wood", "Misc" } },
 			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc" } },
 			{ "Shop", new[] { "Treasure", "Coins", "Treasure", "Coins", "Misc" } },
-			{ CityHomes.WeaverName, new[] { "Linen Thread", "Clothes", "Caps", "Caps", "Caps", "Misc" } },
+			{ CityHomes.WeaverName, new[] { "Linen Thread", "Clothes", "Caps", "Caps", "Misc" } },
 			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Soup and Lox Meat", "Cooked Deer Meat", "Meads", "Mixed Food" } },
-			{ CityDesigns.TavernName, new[] { "Food", "Tankards", "Tankards", "Tankards" } }
+			{ CityDesigns.TavernName, new[] { "Food", "Tankards" } }
 		};
 
 		/// <summary>

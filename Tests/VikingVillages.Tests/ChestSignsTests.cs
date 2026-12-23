@@ -86,6 +86,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that in a design with chest signs, the chests of caps and Tankards are black metal ones, since a
+		/// reinforced chest is too small for what they start with
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		/// <param name="job">The chests' job</param>
+		[Theory]
+		[InlineData("Weaver", "Caps")]
+		[InlineData("Tavern", "Tankards")]
+		public void SignedCapAndTankardChestsAreBlackMetal(string name, string job)
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(name);
+			if (!design.Parts.Exists((VillageBlueprints.Part part) => ChestSigns.JobOf(part) != null))
+			{
+				return;
+			}
+			foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in CityStock.ChestsOf(design))
+			{
+				int role = ((chest.Value.Role != null) ? int.Parse(chest.Value.Role.Substring(chest.Value.Role.LastIndexOf(':') + 1)) : -1);
+				if (role >= 0 && ChestSigns.Names[name][role] == job)
+				{
+					Assert.True(chest.Key.Prefab == "piece_chest_blackmetal", name + "'s \"Chest: " + job + "\" chest isn't black metal");
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks which signs name a chest's job, whatever their case and spaces
 		/// </summary>
 		/// <param name="text">The sign's text</param>
@@ -173,7 +199,6 @@ namespace VikingVillages.Tests
 			Label(repeated, 1, "Misc");
 			VillageBlueprints.Design missing = Stack("Tavern", 4);
 			Label(missing, 1, "Food");
-			Label(missing, 2, "Tankards");
 			VillageBlueprints.Design jobless = Stack("Player_House", 1);
 			Label(jobless, 0, "Misc");
 			KeyValuePair<VillageBlueprints.Design, string>[] mistakes =
@@ -182,7 +207,7 @@ namespace VikingVillages.Tests
 				new KeyValuePair<VillageBlueprints.Design, string>(far, "\"Chest: Misc\" has no chest within 1.5m"),
 				new KeyValuePair<VillageBlueprints.Design, string>(shared, "\"Chest: Tankards\" is nearest the same chest as \"Chest: Food\""),
 				new KeyValuePair<VillageBlueprints.Design, string>(repeated, "it has 2 \"Chest: Misc\" signs and needs 1"),
-				new KeyValuePair<VillageBlueprints.Design, string>(missing, "it has 1 \"Chest: Tankards\" signs and needs 3"),
+				new KeyValuePair<VillageBlueprints.Design, string>(missing, "it has 0 \"Chest: Tankards\" signs and needs 1"),
 				new KeyValuePair<VillageBlueprints.Design, string>(jobless, "its chests have no jobs")
 			};
 			foreach (KeyValuePair<VillageBlueprints.Design, string> mistake in mistakes)

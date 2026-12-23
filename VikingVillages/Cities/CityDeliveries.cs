@@ -130,7 +130,7 @@ namespace VikingVillages
 			"Brewery:5",
 			CityHomes.SmithName + ":4",
 			"Shop:4",
-			CityHomes.WeaverName + ":5"
+			CityHomes.WeaverName + ":4"
 		};
 
 		/// <summary>

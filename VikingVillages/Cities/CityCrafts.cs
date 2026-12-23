@@ -42,7 +42,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the chests an item is kept in, by their roles' names - every tavern's Tankard chests sharing theirs
+		/// Lists the chests an item is kept in, by their roles' names - every tavern's Tankard chest sharing its role
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>The roles' names</returns>
@@ -51,14 +51,14 @@ namespace VikingVillages
 			switch (item)
 			{
 				case Cap:
-					return(new[] { CityHomes.WeaverName + ":2", CityHomes.WeaverName + ":3", CityHomes.WeaverName + ":4" });
+					return(new[] { CityHomes.WeaverName + ":2", CityHomes.WeaverName + ":3" });
 				case LoxCape:
 					return(new[] { CityHomes.WeaverName + ":1" });
 				case Crown:
 				case Horn:
 					return(new[] { "Jarl:0" });
 				case Tankard:
-					return(new[] { CityDesigns.TavernName + ":1", CityDesigns.TavernName + ":2", CityDesigns.TavernName + ":3" });
+					return(new[] { CityDesigns.TavernName + ":1" });
 				default:
 					return(new string[0]);
 			}

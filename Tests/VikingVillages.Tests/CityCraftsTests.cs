@@ -31,9 +31,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the chests an item crafted for the city is kept in hold at least as many as the city keeps, as
-		/// reinforced chests of 24 slots and with the items not stacking, so the crafter never makes one no chest takes.
-		/// Each role is counted once, though every tavern has its own Tankard chests
+		/// Checks that the chests an item crafted for the city is kept in hold at least as many as the city keeps, with the
+		/// items not stacking, so the crafter never makes one no chest takes - caps and Tankards in black metal chests of 32
+		/// slots, one of Tankards in each tavern, and the rest in reinforced chests of 24
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		[Theory]
@@ -45,11 +45,13 @@ namespace VikingVillages.Tests
 		public void ChestsHoldTarget(string item)
 		{
 			CityChests.Facts facts = new CityChests.Facts { Prefab = item, MaxStack = 1 };
+			int slots = ((item == CityCrafts.Cap || item == CityCrafts.Tankard) ? 32 : 24);
+			int copies = ((item == CityCrafts.Tankard) ? CityDesigns.Taverns : 1);
 			int held = 0;
 			foreach (string role in CityCrafts.Chests(item))
 			{
 				CityChests.Kept[] keeps = CityChests.RoleFrom(role);
-				held += CityChests.Limit(keeps, CityChests.KeptBy(keeps, facts), 24, facts.MaxStack);
+				held += copies * CityChests.Limit(keeps, CityChests.KeptBy(keeps, facts), slots, facts.MaxStack);
 			}
 			Assert.True(held >= CityCrafts.Target(item), item + "'s chests hold " + held + " of the " + CityCrafts.Target(item) + " kept");
 		}

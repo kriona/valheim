@@ -201,8 +201,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the Weaver Shop and the taverns start with a Celebratory Cap and a Tankard for each viking who lives
-		/// in the barracks and taverns, spread over their chests so none starts with more than its 24 slots hold, since
-		/// neither stacks
+		/// in the barracks and taverns, spread over their chests so none starts with more than it holds, since neither
+		/// stacks - 32 in the black metal chests of caps and Tankards, and 24 in the others
 		/// </summary>
 		[Fact]
 		public void CapsAndTankardsFitTheirChests()
@@ -215,6 +215,8 @@ namespace VikingVillages.Tests
 				foreach (CityStock.Entry[] chest in building.Value)
 				{
 					int slots = 0;
+					bool blackMetal = chest.Length == 1 && (chest[0].Item == "HelmetCelebration" || chest[0].Item == "Tankard");
+					int holds = (blackMetal ? 32 : 24);
 					foreach (CityStock.Entry entry in chest)
 					{
 						if (entry.Item != "HelmetCelebration" && entry.Item != "Tankard")
@@ -231,7 +233,7 @@ namespace VikingVillages.Tests
 							tankards += copies * entry.Count;
 						}
 					}
-					Assert.True(slots <= 24, building.Key + " has a chest starting with " + slots + " caps and tankards, past its 24 slots");
+					Assert.True(slots <= holds, building.Key + " has a chest starting with " + slots + " caps and tankards, past its " + holds + " slots");
 				}
 			}
 			// The Weaver's misc chest holds 2 caps of its house's own

@@ -599,7 +599,7 @@ NPC. Stays in the city, sleeps in their tavern.
 - **Craft Horn of Celebration** - when the Jarl's wardrobe has none, from its recipe's ingredients, fetching or sending for whichever are missing
 - Tavern chests:
   - 1 chest of food, delivered - starts with 3 days of food and mead for the Vikings who sleep there
-  - 3 chests of Tankards - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
+  - 1 black metal chest of Tankards - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
 
 ### Weaver
 
@@ -613,7 +613,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 - Weaver Shop chests:
   - 1 chest of linen thread - starts with 1 stack
   - 1 chest of spare clothes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start
-  - 3 chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
+  - 2 black metal chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
 ## Jobs

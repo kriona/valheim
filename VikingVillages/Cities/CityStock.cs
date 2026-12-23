@@ -301,7 +301,6 @@ namespace VikingVillages
 					new[] { N(CityCrafts.LoxCape, StartingCapes) },
 					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 0)) },
 					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 1)) },
-					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 2)) },
 					Misc()
 				}
 			},
@@ -322,9 +321,7 @@ namespace VikingVillages
 				CityDesigns.TavernName, new[]
 				{
 					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F(CityFood.Cloudberry, 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
-					new[] { N(TankardPrefab, Share(TavernTankards, TankardChests, 0)) },
-					new[] { N(TankardPrefab, Share(TavernTankards, TankardChests, 1)) },
-					new Entry[0]
+					new[] { N(TankardPrefab, TavernTankards) }
 				}
 			}
 		};
@@ -342,11 +339,10 @@ namespace VikingVillages
 		private const string TankardPrefab = "Tankard";
 
 		/// <summary>
-		/// How many of the Weaver Shop's chests its Celebratory Caps start spread over, and how many of each tavern's
-		/// chests its Tankards do, so none starts with more than its 24 slots hold
+		/// How many of the Weaver Shop's chests its Celebratory Caps start spread over. Caps and Tankards don't stack, so
+		/// these and each tavern's chest of Tankards are black metal chests, whose 32 slots hold enough
 		/// </summary>
-		internal const int CapChests = 3;
-		internal const int TankardChests = 2;
+		internal const int CapChests = 2;
 
 		/// <summary>
 		/// Works out one chest's share of items spread as evenly as they go over some chests, the first chests taking one

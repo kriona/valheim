@@ -112,8 +112,8 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
   - `Shop`: Treasure, Coins, Treasure, Coins, Misc
   - `Smithy`: Ore, Metal, Wood, Hides, Misc
   - `Storage_Hall`: Wood, Stone, Feathers, Resin, Fine Wood, Core Wood, Trophies, Parts, Extra Resources x2, Anything Else x2
-  - `Tavern`: Food, Tankards x3
-  - `Weaver`: Linen Thread, Clothes, Caps x3, Misc
+  - `Tavern`: Food, Tankards (black metal)
+  - `Weaver`: Linen Thread, Clothes, Caps x2 (black metal), Misc
 - Any other sign is built with its text
 - An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
 - An armor stand is built with the gear and pose the design shows on it, which PlanBuild saves the same way, any linen cape on it swapped for the city's colors
