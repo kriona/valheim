@@ -748,7 +748,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 
 | Feature | Biomes |
 | --- | --- |
-| Ground raised out of the water, with fields and pens taking ground as much as 3 meters under it | Swamp, Plains |
+| Ground raised out of the water, with fields and pens taking ground as much as 2.7 meters under it | Swamp, Plains |
 | A stake wall around the village, with the pens backed against it | Mountains, Plains |
 | Buildings on ground rising and falling up to 4 meters under them, rather than 2 | Mountains |
 | No woodpiles, leaving their room to the fields and pens | Swamp on |
