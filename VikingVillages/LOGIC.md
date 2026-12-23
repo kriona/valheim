@@ -1205,7 +1205,7 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 ([Raids](CITIES.md#raids) in CITIES.md) A valkyrie at a city - inside its walls or out on its farms - with no rider fights everything from the air, never landing to fight, and keeps out of reach of what doesn't fly:
 
 - An enemy that can't strike at range she fights from over it, 3 meters off to one side and above its reach - its height, its longest attack's reach and 2 meters more - never diving in to swoop or strike with her claws. She looses her feather volley whenever it's ready, and spins whenever her spin's ready and reaches it, which it does from above most creatures no taller than a player, though not a troll - and only where it wouldn't hit a building (see Flight of the Valkyrie's [Fighting](../FlightOfTheValkyrie/README.md#fighting))
-- An enemy that can strike at range, or a player, she keeps 14 meters off and 6 meters up from, loosing her feather volley at it, and spinning should it come within reach of her spin
+- An enemy that can strike at range (greydwarves don't count), or a player, she keeps 14 meters off and 6 meters up from, loosing her feather volley at it, and spinning should it come within reach of her spin
 - A flier she fights up close, as she does anywhere
 
 Once she's below 30% of her health, she withdraws inside the walls to rest:
