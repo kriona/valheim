@@ -80,8 +80,9 @@ namespace Subtitles
 		/// <param name="line">The line</param>
 		/// <param name="fontSize">The size of the text</param>
 		/// <param name="color">The color of the text and arrow</param>
+		/// <param name="arrowRoom">Whether to leave room for an arrow</param>
 		/// <returns>The width the row needs</returns>
-		public float SetLine(Subtitle line, float fontSize, Color color)
+		public float SetLine(Subtitle line, float fontSize, Color color, bool arrowRoom)
 		{
 			if (!root.activeSelf)
 			{
@@ -94,7 +95,7 @@ namespace Subtitles
 			{
 				text.text = line.Text;
 			}
-			return(ArrowSpace(fontSize) + text.preferredWidth + Padding);
+			return(TextStart(fontSize, arrowRoom) + text.preferredWidth + Padding);
 		}
 
 		/// <summary>
@@ -107,14 +108,15 @@ namespace Subtitles
 		/// <param name="backgroundOpacity">The background's opacity, from 0 to 1</param>
 		/// <param name="direction">The way the arrow points as a unit vector, or null for no arrow</param>
 		/// <param name="arrowSize">The size of the arrow, 1 for full size</param>
-		public void Place(float width, float fontSize, float bottom, float alpha, float backgroundOpacity, Vector2? direction, float arrowSize)
+		/// <param name="arrowRoom">Whether to leave room for an arrow</param>
+		public void Place(float width, float fontSize, float bottom, float alpha, float backgroundOpacity, Vector2? direction, float arrowSize, bool arrowRoom)
 		{
 			RectTransform rect = (RectTransform)root.transform;
 			rect.sizeDelta = new Vector2(width, Height(fontSize));
 			rect.anchoredPosition = new Vector2(0f, bottom);
 			group.alpha = alpha;
 			background.color = new Color(0f, 0f, 0f, backgroundOpacity);
-			text.rectTransform.offsetMin = new Vector2(ArrowSpace(fontSize), 0f);
+			text.rectTransform.offsetMin = new Vector2(TextStart(fontSize, arrowRoom), 0f);
 			text.rectTransform.offsetMax = new Vector2(-Padding, 0f);
 			if (arrow.enabled != direction.HasValue)
 			{
@@ -141,7 +143,18 @@ namespace Subtitles
 		}
 
 		/// <summary>
-		/// The room left of the text for the arrow, kept on rows without one so the texts line up
+		/// How far into the row its text starts
+		/// </summary>
+		/// <param name="fontSize">The size of the text</param>
+		/// <param name="arrowRoom">Whether to leave room for an arrow</param>
+		/// <returns>The distance</returns>
+		private static float TextStart(float fontSize, bool arrowRoom)
+		{
+			return(arrowRoom ? ArrowSpace(fontSize) : Padding);
+		}
+
+		/// <summary>
+		/// The room left of the text for the arrow
 		/// </summary>
 		/// <param name="fontSize">The size of the text</param>
 		/// <returns>The width</returns>

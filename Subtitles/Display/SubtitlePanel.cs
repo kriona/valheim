@@ -83,7 +83,9 @@ namespace Subtitles
 			Sort(inWorld ? OrderOver(hud) : SortingOrder);
 			((RectTransform)root.transform).anchoredPosition = new Vector2(-settings.MarginRight.Value, settings.MarginBottom.Value);
 			float fontSize = settings.FontSize.Value;
-			TMP_Text sample = (inWorld ? hud.m_healthText : mainScreen.m_versionLabel);
+			// Two texts in the same font, so the subtitles look the same in a world and on the main screen
+			TMP_Text sample = (inWorld ? hud.m_healthText : mainScreen.m_connectionFailedError);
+			// In a world every row leaves room for an arrow, so their texts line up. The main screen has no arrows
 			float width = 0f;
 			for (int i = 0; i < list.Lines.Count; i++)
 			{
@@ -91,7 +93,7 @@ namespace Subtitles
 				{
 					rows.Add(new SubtitleRow(root.transform, sample, arrow));
 				}
-				width = Mathf.Max(width, rows[i].SetLine(list.Lines[i], fontSize, settings.ColorOf(list.Lines[i].Kind)));
+				width = Mathf.Max(width, rows[i].SetLine(list.Lines[i], fontSize, settings.ColorOf(list.Lines[i].Kind), inWorld));
 			}
 			for (int i = 0; i < list.Lines.Count; i++)
 			{
@@ -104,7 +106,7 @@ namespace Subtitles
 					arrowSize = Bearing.Size(player.GetHeadPoint(), line.Position);
 				}
 				float bottom = (list.Lines.Count - 1 - i) * (SubtitleRow.Height(fontSize) + Gap);
-				rows[i].Place(width, fontSize, bottom, SubtitleList.Alpha(line, Time.unscaledTime, duration), settings.BackgroundOpacity.Value, direction, arrowSize);
+				rows[i].Place(width, fontSize, bottom, SubtitleList.Alpha(line, Time.unscaledTime, duration), settings.BackgroundOpacity.Value, direction, arrowSize, inWorld);
 			}
 			HideFrom(list.Lines.Count);
 		}
