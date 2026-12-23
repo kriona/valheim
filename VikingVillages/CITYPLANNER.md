@@ -95,9 +95,9 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 
 ### What the Planner Owns
 
-- ✅ **The needs and their sizes.** The hunts and forages go by the ledger (`CityNeeds.Hunt` and `CityNeeds.Forage`, read by `CityGatherChoice`). The fireworks and capes checks still count the city themselves
-- ✅ **What's on the way.** The hunts and forages count what quests are already bringing home. A quest of the same kind for the same thing never goes out twice (`Plan`)
-- ✅ **One priority list.** While food is low (`CityNeeds.FoodFirst`), the hunts and forages come ahead of the fireworks and keeping warm, and Hunter and Forager come first among the professions a Viking takes up for the day (`CityNeeds.QuestWork`)
+- ✅ **The needs and their sizes.** The hunts and forages go by the ledger (`CityNeeds.Hunt` and `CityNeeds.Forage`, read by `CityGatherChoice`), and so do the trips for barley and meals (`BarleyChoice` and `MealsChoice`). The fireworks and capes checks still count the city themselves
+- ✅ **What's on the way.** The hunts, forages and trips for barley and meals count what quests are already bringing home. A quest of the same kind for the same thing never goes out twice (`Plan`)
+- ✅ **One priority list.** While food is low (`CityNeeds.FoodFirst`), the hunts and forages come first, then the Merchant's trips for barley and meals (`VillageQuests.FoodTrips`), all ahead of the fireworks and keeping warm, and Hunter and Forager come first among the professions a Viking takes up for the day (`CityNeeds.QuestWork`)
 - ✅ **Who can be spared.** A Viking holding the claim on an open order stays home from quests, and so does one who took up a profession for the day that has an urgent order (`CityWorkOrders.KeepsHome`)
 
 ### What the Quest Code Keeps

@@ -132,12 +132,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that an Adventurer who took up Hunter while a city's food is very low still goes along for barley, and
-		/// one who took up Farmer doesn't
+		/// Checks that an Adventurer who took up Hunter while a city's food is very low still goes along for barley and
+		/// meals, and one who took up Farmer doesn't
 		/// </summary>
 		[Fact]
-		public void BuysBarleyAsAHunterWhileFoodIsVeryLow()
+		public void BuysFoodAsAHunterWhileFoodIsVeryLow()
 		{
+			Assert.True(CityQuests.Goes(QuestKind.TradeFood, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true));
+			Assert.False(CityQuests.Goes(QuestKind.TradeFood, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true));
 			Assert.True(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, true));
 			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Farmer, true));
 			Assert.False(CityQuests.Goes(QuestKind.BuyBarley, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Hunter, true));
@@ -225,11 +227,11 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a hunt leaves the Merchant's spouse home for the trip for barley when they're an Adventurer fit to
-		/// go, and otherwise the last Adventurer in line
+		/// Checks that a hunt leaves the Merchant's spouse home for the trip for barley or meals when they're an
+		/// Adventurer fit to go, and otherwise the last Adventurer in line
 		/// </summary>
 		[Fact]
-		public void KeepsTheMerchantsSpouseForBarley()
+		public void KeepsTheMerchantsSpouseForTheMerchant()
 		{
 			System.Func<Candidate, CityProfessions.Profession> professionOf = (Candidate c) => c.Profession;
 			System.Func<Candidate, Candidate, bool> married = (Candidate one, Candidate other) => one.Spouse == other.Name;
@@ -237,12 +239,12 @@ namespace VikingVillages.Tests
 			Candidate jane = Fit("Jane", CityProfessions.Profession.Adventurer, "Merchant");
 			Candidate alice = Fit("Alice", CityProfessions.Profession.Adventurer);
 			Candidate hunter = Fit("Hunter", CityProfessions.Profession.Hunter);
-			Assert.Same(jane, CityQuests.KeptForBarley(merchant, new List<Candidate> { jane, alice, hunter }, professionOf, married));
-			Assert.Same(alice, CityQuests.KeptForBarley(null, new List<Candidate> { jane, alice, hunter }, professionOf, married));
-			Assert.Same(alice, CityQuests.KeptForBarley(merchant, new List<Candidate> { alice, hunter }, professionOf, married));
-			Assert.Null(CityQuests.KeptForBarley(merchant, new List<Candidate> { hunter }, professionOf, married));
+			Assert.Same(jane, CityQuests.KeptForMerchant(merchant, new List<Candidate> { jane, alice, hunter }, professionOf, married));
+			Assert.Same(alice, CityQuests.KeptForMerchant(null, new List<Candidate> { jane, alice, hunter }, professionOf, married));
+			Assert.Same(alice, CityQuests.KeptForMerchant(merchant, new List<Candidate> { alice, hunter }, professionOf, married));
+			Assert.Null(CityQuests.KeptForMerchant(merchant, new List<Candidate> { hunter }, professionOf, married));
 			Candidate wedToHunter = Fit("Merchant", CityProfessions.Profession.Merchant, "Hunter");
-			Assert.Same(alice, CityQuests.KeptForBarley(wedToHunter, new List<Candidate> { hunter, alice }, professionOf, married));
+			Assert.Same(alice, CityQuests.KeptForMerchant(wedToHunter, new List<Candidate> { hunter, alice }, professionOf, married));
 		}
 
 		/// <summary>

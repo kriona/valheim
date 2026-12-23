@@ -14,7 +14,7 @@ Positions are written `(x z y)`. A chest is named `Building:index`, the way `Cit
 6. The Baker makes bread and lox meat pies
 7. The Chef and Baker deliver meals to the barracks, taverns and houses
 8. Vikings eat from the chests at home, or from any chest when home has nothing
-9. A Wandering Trader or Dvergr envoy gives the city their food when food is low
+9. A Wandering Trader or Dvergr envoy gives the city their food when food is low, and the Merchant trades for meals at a Plains village
 
 | Diet | Foods |
 | --- | --- |
@@ -65,6 +65,7 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:2's room, about 1,200 | Hunt quests |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 | Barley to buy (`FoodTrade.BarleyToBuy`, from `VillageQuests.BarleyChoice`) | Barley in chests, carried and lying in the city, plus what quests out bring home | The planting hold-back's barley, short by at least 50, up to what the coins pay for at 2 each and, as they set out, what the two going can carry | Buy barley quests (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md) |
+| Meals to trade for (`CityWorkOrders.MealsToBuy`, from `VillageQuests.MealsChoice`) | The food level's meals, plus those quests out bring home | 3 days of meals while food is low, short by at least 10, up to what the coins and spare treasure pay for and, as they set out, what the Merchant can carry | Trade for food quests (see [Trading at a Village](#trading-at-a-village)) |
 
 "Usable chests" (`UsableChests`, `Life\VillageLifeStorage.cs:20-35`) are the village's loaded chests, without:
 - a chest a player has open, or that a viking run by another game has open
@@ -249,7 +250,16 @@ When a Wandering Trader is in town, the Merchant buys anything a chest keeps by 
 - While food is low, a trader gives the city all their food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader), and the Merchant buys only what the cooks make food from: onions, lox meat, barley and barley flour (`CityBuying.BuysWhileLow`)
 - While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food- While food is enough, the Merchant sells the trader its onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`FoodSale`, `Cities\CityTraderDeal.cs`)
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`Trade\TraderStock.cs`)
-- A city never goes on a trade-for-food quest. The step that picks one is for villages only (`VillageQuests.cs:1232`)
+
+### Trading at a Village
+
+While food is low, the Merchant and an Adventurer go to a Plains village to trade for meals (`Cities\CityFoodTrips.cs`, see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md).
+
+- They go for onion soup, cooked lox meat, lox meat pies and bread, a meal at a time of the one the city has the fewest days of (`Basket`). The count takes in every chest, what's carried and lying about, and what quests out bring home
+- A meal costs a coin for every 5 of its health and stamina (`FoodTrade.PriceOf`). They pay with any coins, the 500 kept back included, then with the treasure the city sells (`Payment`)
+- The village gives nothing up, as on any trip to trade at a village
+- The hunts and forages are picked first. Then the trip for meals or the one for barley, whichever brings home more food for the time it takes (`BarleyFirst`), 5 barley counting as a meal. Neither is picked while the other is out (`VillageQuests.FoodTrips`)
+- The meals count as on the way from when the quest is picked, so the shop buys that many fewer from players, and the cooks' Make orders shrink by as many
 
 ### The Dvergr Envoy
 
@@ -383,7 +393,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 21. **A Hunter never hunts at home, so it always takes up something else**, whether lox meat is needed or not. Nobody took up Hunter in Plains-22
 
-22. **Fixed: Adventurers kept going on quests while food was very low.** They tried Hunter, then Farmer, but Hunter never finds a chore. They now take up Hunter for the city's hunt quests when it's shortest of lox meat, or Farmer when it's shortest of onions or barley, and go only on that profession's quests, or along to buy barley. One picked for another quest before taking up either still goes on it
+22. **Fixed: Adventurers kept going on quests while food was very low.** They tried Hunter, then Farmer, but Hunter never finds a chore. They now take up Hunter for the city's hunt quests when it's shortest of lox meat, or Farmer when it's shortest of onions or barley, and go only on that profession's quests, or along to buy barley or trade for meals. One picked for another quest before taking up either still goes on it
 
 23. **Farmers work whatever the food level.** CITIES.md's "with enough food, their work time is free time" isn't built, and nothing gates taking up Farmer on the food level
 
@@ -430,7 +440,7 @@ Marked **(guess)** where the code reading doesn't settle the effect.
 
 41. **Coins past the reserve go on stock the city should sell.** The Merchant tops up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve. Fixed: the Merchant never buys what the treasure chests keep, and sells the trader its surtling cores past 5 (`CityTraderDeal.LootStock`)
 
-42. **A city never trades for food on a quest.** CITIES.md lists a trade-for-food quest for the Merchant. QUESTS.md says a city skips it, and the code does (`VillageQuests.cs:1232`). Food can only be bought when a trader happens to come
+42. **Fixed: a city never traded for food on a quest.** Food could only be bought when a trader happened to come. A city low on food now sends its Merchant to trade for meals (see [Trading at a Village](#trading-at-a-village))
 
 43. **The city spends its food reserve on Dvergr foods while food is fine** (`CityEnvoyTrade.cs`) **(guess at how often)**. Fixed: the Dvergr envoy no longer buys the city's meals and barley while food is low (see [The Dvergr Envoy](#the-dvergr-envoy))
 

@@ -25,8 +25,9 @@ namespace VikingVillages
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
 
 		/// <summary>
-		/// The coins a city keeps back for food when it runs low - for its trips to buy barley, and for the food it buys
-		/// from players, enough for a set of bread, the dearest of it (see TraderVillage.Want.Essential)
+		/// The coins a city keeps back for food when it runs low - for its trips to buy barley and meals (see
+		/// CityFoodTrips), and for the food it buys from players, enough for a set of bread, the dearest of it (see
+		/// TraderVillage.Want.Essential)
 		/// </summary>
 		internal const int CoinReserve = 500;
 

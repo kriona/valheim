@@ -95,8 +95,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many meals a city's Merchant buys from players in their shop - while its food is low, as many as
-		/// bring it back to CityFood.LowDays of them, less those on their way home
+		/// Works out how many meals a city's Merchant buys from players in their shop, or goes for at another village (see
+		/// CityFoodTrips) - while its food is low, as many as bring it back to CityFood.LowDays of them, less those on
+		/// their way home
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <returns>How many, or 0 while its food is enough or hasn't been counted</returns>

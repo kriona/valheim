@@ -1157,8 +1157,9 @@ namespace VikingVillages
 		/// Has a quest trading with Haldor take along what it spends - the first of them every piece of treasure in the
 		/// village's chests to sell, and to buy circlets and belts, the coins too, or on a trip for pockets, each of them
 		/// who lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
-		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, buying barley,
-		/// each the coins for as much of it as they can carry home, the trip buying no more than that (see
+		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, or from a city,
+		/// the Merchant what pays for the meals they can carry home (see CityFoodTrips.PlanPayment), buying barley, each
+		/// the coins for as much of it as they can carry home, the trip buying no more than that (see
 		/// FoodTrade.BarleyShares), or selling a city's excess, as much of it as each can carry (see CityExcess.Share)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1224,7 +1225,7 @@ namespace VikingVillages
 				}
 			}
 			// A city sells all but what its Shop keeps of each treasure (see CityTreasury)
-			if (village.IsCity() && record.Kind == QuestKind.SellTreasure)
+			if (village.IsCity() && (record.Kind == QuestKind.SellTreasure || record.Kind == QuestKind.TradeFood))
 			{
 				foreach (string name in new List<string>(spend.Keys))
 				{
@@ -1238,6 +1239,11 @@ namespace VikingVillages
 						spend.Remove(name);
 					}
 				}
+			}
+			if (village.IsCity() && record.Kind == QuestKind.TradeFood)
+			{
+				CityFoodTrips.PlanPayment(record, spend, spaces);
+				return;
 			}
 			// Trading for food, its goods to spare make up what its coins and treasure don't pay for
 			if (record.Kind == QuestKind.TradeFood)

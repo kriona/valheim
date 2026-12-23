@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// The village they go to gives nothing up - none of its chests are touched, and its name is what the vikings talk
 	/// about. What they bring home is meals of their biome first, those the village can't make itself ahead of the rest,
 	/// and the ingredients its own cauldron makes them from. It's paid for with coins and treasure, and with the goods
-	/// the village has to spare when those don't pay for it all
+	/// the village has to spare when those don't pay for it all. A city goes for its own meals instead (see
+	/// CityFoodTrips)
 	/// </remarks>
 	internal static class FoodTrade
 	{

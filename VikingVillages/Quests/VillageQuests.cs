@@ -764,7 +764,7 @@ namespace VikingVillages
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
 		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong) or
 		/// it's trapped - a city going on its Hunters' and Foragers' quests in place of both (see CityGatherChoice), as
-		/// its low food is its meals, and buying barley when it can't replant its fields (see BarleyChoice) - chopping
+		/// its low food is its meals, and buying barley or trading for its meals (see FoodTrips) - chopping
 		/// trees when it's short of the wood it wants, foraging for wood when it's stranded without a stone axe (see
 		/// VillageLife.Stranded), going for resin when its torches need it (see ResinChoice), buying barrel hoops for its
 		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
@@ -837,7 +837,7 @@ namespace VikingVillages
 				}
 			}
 			bool ready = CanSetOutNow(village, record);
-			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + ((record.Kind == QuestKind.BuyBarley) ? " for " + record.Amount + " barley" : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " picked " + record.Kind + (!string.IsNullOrEmpty(record.Item) ? " for " + record.Item : "") + (ResourceBook.BuysAtVillage(record.Kind) ? " for " + string.Join(", ", record.Buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " " + buy.Key)) : "") + " with " + string.Join(", ", record.Names) + (ready ? "" : ", waiting for the morning") + ((choice.Why.Length > 0) ? " - " + choice.Why : ""));
 			// One that can't set out yet, by night or while the village's way out isn't known, is noted to set out on a
 			// later look (see LookAt), so it's picked only once
 			if (!ready || !SetOut(village, record))
@@ -1086,7 +1086,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a quest trading for food at another village of the same biome - for as much food as it takes to bring
 		/// the chests back up to SpareMeals for each viking, that its coins and treasure, or its goods to spare, pay for
-		/// (see FoodTrade.Basket)
+		/// (see FoodTrade.BasketFor). A city trades for its own meals instead (see MealsChoice)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -1331,6 +1331,72 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a city's trip to a Plains village to trade for food while it's low on food - for as many of its own meals
+		/// as bring it back to 3 days of them, less those on their way home, that its coins and spare treasure pay for (see
+		/// CityFoodTrips) - when that's enough to be worth the trip
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <param name="ledger">The city's ledger</param>
+		/// <returns>The quest, or null when it trades for none</returns>
+		private static Choice MealsChoice(ResourceBook book, VillageHoldings holdings, CityLedger ledger)
+		{
+			List<KeyValuePair<string, int>> basket = CityFoodTrips.BasketFor(ledger, CityWorkOrders.MealsToBuy(ledger), CityFoodTrips.PurseOf(holdings));
+			int count = FoodTrade.Count(basket);
+			Choice choice = ((count >= CityFoodTrips.MealsLeast) ? Possible(book, holdings, QuestKind.TradeFood, "", count) : null);
+			if (choice != null)
+			{
+				choice.Buys = basket;
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Finds a city's trips for food that go with its Merchant, for barley (see BarleyChoice) and for meals (see
+		/// MealsChoice) - whichever brings home more food for the time it takes first (see CityFoodTrips.BarleyFirst), and
+		/// neither while one of them is out, since they share the Merchant
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <returns>The quests, first first, none when it wants neither</returns>
+		private static List<Choice> FoodTrips(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			List<Choice> trips = new List<Choice>();
+			CityLedger ledger = CityLedger.Of(village);
+			if (ledger == null || ReadAll(village).Exists((QuestRecord record) => ResourceBook.BuysAtVillage(record.Kind)))
+			{
+				return(trips);
+			}
+			Choice barley = BarleyChoice(village, book, holdings);
+			Choice meals = MealsChoice(book, holdings, ledger);
+			if (barley != null)
+			{
+				trips.Add(barley);
+			}
+			if (meals != null)
+			{
+				bool first = (barley != null && !CityFoodTrips.BarleyFirst(barley.Amount, TripSeconds(village, barley.Kind), meals.Amount, TripSeconds(village, meals.Kind)));
+				trips.Insert((first ? 0 : trips.Count), meals);
+			}
+			return(trips);
+		}
+
+		/// <summary>
+		/// Works out how long a trip to buy at another village takes, there and back with its work there - going by
+		/// QuestRules.DefaultTravel each way while the server hasn't answered about its road
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="kind">The quest</param>
+		/// <returns>The time, in seconds</returns>
+		private static float TripSeconds(Village village, QuestKind kind)
+		{
+			float there = RouteSeconds(village, kind, "", out float back);
+			float road = ((there >= 0f && back >= 0f) ? there + back : 2f * QuestRules.DefaultTravel);
+			return(road + QuestRules.ActiveSeconds(kind));
+		}
+
+		/// <summary>
 		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
 		/// barley it's short of, a celebration's fireworks, or what keeping warm takes - whether or not it can spare the
 		/// vikings for it now
@@ -1388,8 +1454,8 @@ namespace VikingVillages
 			}
 			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
 			// buys the fireworks for a celebration ahead of both, but while its food is low its hunts and forages come
-			// first (see CityNeeds.FoodFirst), and buying the barley it's short of to replant its fields with comes ahead of
-			// both whenever it's short (see BarleyChoice)
+			// first (see CityNeeds.FoodFirst), and its Merchant's trips for the barley it's short of to replant its fields
+			// with and for meals while its food is low come ahead of both (see FoodTrips)
 			if (village.IsCity())
 			{
 				if (CityNeeds.FoodFirst(CityLedger.Of(village)))
@@ -1400,10 +1466,12 @@ namespace VikingVillages
 						return(hungry);
 					}
 				}
-				Choice barley = Spared(village, BarleyChoice(village, book, holdings));
-				if (barley != null)
+				foreach (Choice trip in FoodTrips(village, book, holdings))
 				{
-					return(barley);
+					if (Spared(village, trip) != null)
+					{
+						return(trip);
+					}
 				}
 				Choice fireworks = Spared(village, FireworksChoice(village, book, holdings));
 				if (fireworks != null)
@@ -2028,12 +2096,12 @@ namespace VikingVillages
 			{
 				System.Func<Humanoid, CityProfessions.Profession> professionOf = (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO());
 				System.Func<Humanoid, Humanoid, bool> married = (Humanoid one, Humanoid other) => CityMarriage.IsSpouse(one.m_nview.GetZDO(), other.m_nview.GetZDO());
-				// A hunt leaves an Adventurer home for the trip for barley the city is about to go on, which takes one along
-				// with the Merchant, who never hunts and so is looked for among all the city's vikings
-				if (foodHunt && BarleyChoice(village, book, VillageLife.HoldingsOf(village)) != null)
+				// A hunt leaves an Adventurer home for the trip for barley or meals the city is about to go on, which takes
+				// one along with the Merchant, who never hunts and so is looked for among all the city's vikings
+				if (foodHunt && FoodTrips(village, book, VillageLife.HoldingsOf(village)).Count > 0)
 				{
 					Humanoid merchant = vikings.Find((Character viking) => viking is Humanoid humanoid && professionOf(humanoid) == CityProfessions.Profession.Merchant) as Humanoid;
-					fit.Remove(CityQuests.KeptForBarley(merchant, fit, professionOf, married));
+					fit.Remove(CityQuests.KeptForMerchant(merchant, fit, professionOf, married));
 				}
 				CityQuests.SpouseFirst(fit, professionOf, married);
 				// Pockets go by the city's order, those with the same place in it staying in the order above
@@ -2081,6 +2149,13 @@ namespace VikingVillages
 			if (going.Count == 0)
 			{
 				why = "none of the " + fit.Count + " vikings fit to go can go on it - a trip to a trader waits for a PC viking";
+				return(null);
+			}
+			// A city's trip for meals goes with its Merchant, who pays for them and carries them home (see
+			// CityFoodTrips.PlanPayment)
+			if (village.IsCity() && kind == QuestKind.TradeFood && !going.Exists((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Merchant))
+			{
+				why = "its Merchant can't go on it now";
 				return(null);
 			}
 			if (pockets)
@@ -3193,6 +3268,11 @@ namespace VikingVillages
 			{
 				choice.Amount = ForcedAmount;
 				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(FoodTrade.Barley, ForcedAmount) };
+			}
+			else if (choice.Kind == QuestKind.TradeFood && village.IsCity())
+			{
+				choice.Buys = CityFoodTrips.BasketFor(CityLedger.Of(village), ForcedAmount, CityFoodTrips.PurseOf(holdings));
+				choice.Amount = FoodTrade.Count(choice.Buys);
 			}
 			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys);
 			if (record == null)

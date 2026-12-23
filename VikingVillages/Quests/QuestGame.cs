@@ -276,7 +276,7 @@ namespace VikingVillages
 			}
 			// A trade's goods are bought only once it's there, and never go in the cart (see TradeFor)
 			int taken = QuestLoot.Roll(village, record, members, (ResourceBook.IsTrade(record.Kind) ? spaces : roomy), most, found, roadBiome, farmingLevels);
-			if (record.Kind == QuestKind.BuyBarley && record.Amount <= 0)
+			if ((record.Kind == QuestKind.BuyBarley || (record.Kind == QuestKind.TradeFood && village.IsCity())) && record.Amount <= 0)
 			{
 				why = NothingWanted;
 				return(false);

@@ -76,7 +76,7 @@ What the design takes for granted unless you say otherwise:
 - ✅No Viking or valkyrie cuts the trees and bushes inside the walls, not even with a stray swing (see [Weapons](LOGIC.md#weapons) and [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie) in LOGIC.md). You still can
 - ✅The city is "low on food" when it holds less than 3 days of meals for every Viking, counting the cooked food in every chest and the day's food its Vikings carry
 - ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next
-- ✅While food is low, the quests that bring food home (hunting and foraging) go first, and the Vikings who can't help with food go on the rest
+- ✅While food is low, the quests that bring food home (hunting and foraging, then buying barley and trading for food) go first, and the Vikings who can't help with food go on the rest
 - ✅While the city is low on food, it buys no pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor, keeping its coins for food. It still buys a celebration's fireworks
 - ✅While the city is low on food, every visitor who sells food gives the city all of it instead: a Wandering Trader, Viking or Dvergr, and a Dvergr envoy
 - ✅Running low and running very low cover food too: the Merchant buys the cloudberries, onions and barley a trader sells when their chest is running very low or low - only the onions and barley while the city is low on food
@@ -358,7 +358,7 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - ✅Hunt greydwarfs or greylings for resin, whichever brings home the most, unless the Woodcutters would bring more from trees (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
   - Find bees, when a beehive was destroyed and needs building back
   - With no quest, their work time is free time, and they may take up another profession for the day
-- ✅**When food is very low**, the Adventurers put food first: they take up Hunter or Farmer for the day - Hunter when the city is shortest of lox meat, Farmer when it's shortest of onions or barley and the fields have a quarter ready to harvest or plant - and then go only on that profession's quests. As Hunters they go on the city's hunt quests with the Hunters, and help in the fields and with the Maintenance Worker's chores until one sets out (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md). One still goes along to buy barley, the Merchant's spouse when they're an Adventurer. One with neither to do goes on their own quests, and an Adventurer already out on a quest isn't called back
+- ✅**When food is very low**, the Adventurers put food first: they take up Hunter or Farmer for the day - Hunter when the city is shortest of lox meat, Farmer when it's shortest of onions or barley and the fields have a quarter ready to harvest or plant - and then go only on that profession's quests. As Hunters they go on the city's hunt quests with the Hunters, and help in the fields and with the Maintenance Worker's chores until one sets out (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md). One still goes along to buy barley or trade for food, the Merchant's spouse when they're an Adventurer. One with neither to do goes on their own quests, and an Adventurer already out on a quest isn't called back
 - ✅On the [Harvest Festival](EVENTS.md#harvest-festival)'s morning, 2 for each [Farmer](#farmer) take up Farmer for the day and help with the onions and barley until they're done or it's noon
 - Back from a quest: store the loot, repair their gear, swap the lox cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greydwarfs for resin, say) - otherwise the rest of the day is free time
 - They gather at the tavern and sleep only when they're back from their quest
@@ -555,7 +555,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
     2. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
   - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone
   - While the city is low on food, both steps buy only what its cooks make food from - onions, lox meat, barley and barley flour. A Wandering Trader gives the city the rest of their food then (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), and the Merchant buys nothing from a Dvergr envoy, who gives theirs too (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
-  - The city keeps 500 coins back for food: its trips to buy barley, the Dvergr envoy's food, and the bread, cooked lox meat and onion soup the shop buys from players while the city is low on food. Everything else is bought only with the coins past them
+  - The city keeps 500 coins back for food: its trips to buy barley and trade for food, the Dvergr envoy's food, and the bread, cooked lox meat and onion soup the shop buys from players while the city is low on food. Everything else is bought only with the coins past them
   - Go on Sell and Buy quests
 - Shop chests:
   - 1 treasure chest
@@ -754,7 +754,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Find bees - goes with the Forager profession
 - ✅Sell treasure, buy circlets and belts - go with the Merchant
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
-- ✅Trade for food - goes with the Merchant
+- ✅Trade for food - goes with the Merchant. While the city is low on food, they go to a Plains village for the meals the city is shortest of (see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md)
 - ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets), and of the PC Vikings, everyone but the Watch and the Farm Guards, who never go on quests
 - ✅Quests for coins stop once 1 coin chest is full, about 32,000 coins, and Sell quests once both are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
 
