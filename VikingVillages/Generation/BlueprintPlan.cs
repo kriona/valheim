@@ -340,9 +340,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The most the ground under a required building can be raised or dug to its floor when it finds no ground that
-		/// fits as it is (see RequiredFloor), in meters - the most the game lets terrain move from where the world made it
-		/// (see TerrainComp.LevelTerrain)
+		/// The most the ground under a required building can be raised or dug to suit it when it finds no ground that fits
+		/// as it is (see RequiredFloor and RequiredRaisedBase), in meters - the most the game lets terrain move from where
+		/// the world made it (see TerrainComp.LevelTerrain)
 		/// </summary>
 		internal const float RequiredGroundMove = 8f;
 
@@ -359,9 +359,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the height a required building's lowest floor stands at on ground that doesn't fit it as it is - the
-		/// ground's average height, the way any design's does, or the lowest the farm's rooms can stand or DryClearance
-		/// above the water when either is higher, the ground under it being raised to it as the village is set up
+		/// Works out the height the lowest floor of a required building standing on its floors is at on ground that doesn't
+		/// fit it as it is - the ground's average height, the way any such design's is, or the lowest the farm's rooms can
+		/// stand or DryClearance above the water when either is higher, the ground under it being raised to it as the
+		/// village is set up. A raised one goes by RequiredRaisedBase
 		/// </summary>
 		/// <param name="average">The ground's average height under it</param>
 		/// <param name="lowestGround">The lowest the farm's own rooms can stand</param>
@@ -373,7 +374,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how far the ground under a building moves to meet its floor - the most any of it is raised or dug
+		/// Works out how far the ground under a building standing on its floors moves to meet its lowest floor - the most
+		/// any of it is raised or dug
 		/// </summary>
 		/// <param name="low">The lowest ground under it</param>
 		/// <param name="high">The highest ground under it</param>
@@ -382,6 +384,34 @@ namespace VikingVillages
 		internal static float GroundMove(float low, float high, float floor)
 		{
 			return(Mathf.Max(floor - low, high - floor));
+		}
+
+		/// <summary>
+		/// Works out the height a required raised building's base stands at on ground that doesn't fit it as it is - where
+		/// the ground moves least, the way any raised design's does (see RaisedBase), or as high as puts its lowest floor
+		/// RaisedWaterClearance above the water when that's higher
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="lift">How far its lowest floor stands above its base, in meters</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>The height</returns>
+		internal static float RequiredRaisedBase(float low, float high, float lift, float water)
+		{
+			return(Mathf.Max(RaisedBase(low, high, lift), water + RaisedWaterClearance - lift));
+		}
+
+		/// <summary>
+		/// Works out how far the ground under a raised building moves to stay between its stilts' feet and
+		/// RaisedClearance under its lowest floor, with that floor at a height - the most any of it is raised or lowered
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="floor">The height its lowest floor stands at</param>
+		/// <returns>How far, in meters</returns>
+		internal static float RaisedGroundMove(float low, float high, float floor)
+		{
+			return(Mathf.Max(0f, Mathf.Max(floor - StiltDepth - low, high - (floor - RaisedClearance))));
 		}
 
 		/// <summary>

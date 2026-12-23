@@ -687,5 +687,46 @@ namespace VikingVillages.Tests
 			Assert.Equal(2f, BlueprintPlan.GroundMove(28.5f, 28.5f, floor), 3);
 			Assert.Equal(3f, BlueprintPlan.GroundMove(30f, 36f, 33f), 3);
 		}
+
+		/// <summary>
+		/// Checks that a required raised building on ground that doesn't fit it stands where the ground moves least, or
+		/// with its floor RaisedWaterClearance above the water at 30 when that's higher, and that the ground moves only as
+		/// far as keeps it between its stilts' feet and its floor
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		/// <param name="lift">How far its lowest floor stands above its base</param>
+		/// <param name="floor">The height its lowest floor stands at</param>
+		/// <param name="move">How far the ground moves</param>
+		[Theory]
+		[InlineData(27f, 27f, 2f, 31f, 2f)]
+		[InlineData(27f, 27f, 3f, 31f, 2f)]
+		[InlineData(21f, 21f, 2f, 31f, 8f)]
+		[InlineData(25f, 32f, 2f, 31f, 4f)]
+		[InlineData(32f, 41.5f, 2f, 38f, 4f)]
+		public void MovesTheGroundToARequiredRaisedBuilding(float low, float high, float lift, float floor, float move)
+		{
+			float stood = BlueprintPlan.RequiredRaisedBase(low, high, lift, 30f);
+			Assert.Equal(floor, stood + lift, 3);
+			Assert.True(BlueprintPlan.HighEnough(stood, 31f, 30f, true, lift));
+			Assert.Equal(move, BlueprintPlan.RaisedGroundMove(low, high, stood + lift), 3);
+		}
+
+		/// <summary>
+		/// Checks that the ground a raised building fits as it is doesn't move, and that anywhere else out of the water it
+		/// moves as far as RaisedMove works out
+		/// </summary>
+		/// <param name="low">The lowest ground under it</param>
+		/// <param name="high">The highest ground under it</param>
+		[Theory]
+		[InlineData(32f, 33f)]
+		[InlineData(32f, 36f)]
+		[InlineData(32f, 44f)]
+		public void MovesTheGroundAsARaisedDesignOutOfTheWaterDoes(float low, float high)
+		{
+			float stood = BlueprintPlan.RequiredRaisedBase(low, high, 2f, 30f);
+			Assert.Equal(BlueprintPlan.RaisedBase(low, high, 2f), stood, 3);
+			Assert.Equal(BlueprintPlan.RaisedMove(low, high), BlueprintPlan.RaisedGroundMove(low, high, stood + 2f), 3);
+		}
 	}
 }
