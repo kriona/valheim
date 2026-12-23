@@ -1923,7 +1923,8 @@ namespace VikingVillages
 		/// NPCVikings.NextIsNPC), or in a city the kind of the profession it takes (see CityFolk.KindFor), marked
 		/// as one of the city's, a PC viking marked to be given a ranged weapon when no viking of the village has one,
 		/// marked to start with a hammer when no viking of the village has one (see VikingHammers.NeedsKey), and named for
-		/// its place among the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
+		/// its place among the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings), or
+		/// in a city for its profession (see ArendelleFolk)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
@@ -1977,7 +1978,14 @@ namespace VikingVillages
 			// The vikings a village starts with come in order, and the first of some villages' have names of their own
 			if (!returned && !village.Zdo.GetBool(PopulatedKey))
 			{
-				VikingNames.PresetFirst(zdo, VillageNames.Typed(village), vikings.Count);
+				if (village.IsCity())
+				{
+					ArendelleFolk.NameNew(village, zdo);
+				}
+				else
+				{
+					VikingNames.PresetFirst(zdo, VillageNames.Typed(village), vikings.Count);
+				}
 				zdo.Set(StarterKey, true);
 			}
 			// A city's viking calls its profession's building home, when the city has it (see CityHomes)

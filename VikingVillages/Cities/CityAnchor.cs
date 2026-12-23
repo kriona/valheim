@@ -64,7 +64,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On the anchor, how many of its first vikings are NPC vikings, picked as it's built - the Jarl among them half
-		/// the time
+		/// the time, and always in Arendelle (see ArendelleFolk)
 		/// </summary>
 		public static readonly int NPCsKey = "kriona.VikingVillages.cityNPCs".GetStableHashCode();
 

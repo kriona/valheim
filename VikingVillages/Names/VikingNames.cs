@@ -136,7 +136,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The names the first vikings of a village are given, in the order they come, by the village's name - each one of
-		/// FemaleNames or MaleNames, so it's rolled as a woman or a man to suit (see PresetModel)
+		/// FemaleNames or MaleNames, so it's rolled as a woman or a man to suit (see PresetModel). A city's go by their
+		/// professions instead (see ArendelleFolk)
 		/// </summary>
 		internal static readonly Dictionary<string, string[]> FirstVikings = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -328,12 +329,13 @@ namespace VikingVillages
 				return;
 			}
 			HashSet<string> taken = NamesInVillage(viking);
-			string first = ((name.Length > 0) ? WithoutByname(name) : PickFirstName(data, taken));
+			UnityEngine.Vector3 farm = viking.GetVec3(Village.VillageKey, UnityEngine.Vector3.zero);
+			string first = ((name.Length > 0) ? WithoutByname(name) : PickFirstName(data, taken, farm));
 			if (first.Length == 0)
 			{
 				return;
 			}
-			bool inVillage = (viking.GetVec3(Village.VillageKey, UnityEngine.Vector3.zero) != UnityEngine.Vector3.zero);
+			bool inVillage = (farm != UnityEngine.Vector3.zero);
 			bool led = HasLeader(taken);
 			bool leader = (name.Length > 0 && IsLeader(name));
 			// In a city, only the Jarl leads
@@ -356,7 +358,7 @@ namespace VikingVillages
 			}
 			if (picked == null)
 			{
-				picked = PickFirstName(data, taken);
+				picked = PickFirstName(data, taken, farm);
 			}
 			if (picked.Length == 0 || picked == name)
 			{
@@ -375,7 +377,7 @@ namespace VikingVillages
 		/// <param name="host">The farm of the village it visits</param>
 		public static void GiveTravelerName(ZDO viking, VikingData data, UnityEngine.Vector3 host)
 		{
-			string picked = PickFirstName(data, NamesAt(viking, host));
+			string picked = PickFirstName(data, NamesAt(viking, host), host);
 			if (picked.Length == 0)
 			{
 				return;
@@ -411,10 +413,19 @@ namespace VikingVillages
 		public static void PresetFirst(ZDO viking, string village, int index)
 		{
 			string name = FirstVikingName(village, index);
-			if (name == null)
+			if (name != null)
 			{
-				return;
+				Preset(viking, name);
 			}
+		}
+
+		/// <summary>
+		/// Names a new viking before it's rolled, noted as given by no player (see PresetFirst)
+		/// </summary>
+		/// <param name="viking">The viking's ZDO, owned by this client, not rolled yet</param>
+		/// <param name="name">The name, one of FemaleNames or MaleNames</param>
+		internal static void Preset(ZDO viking, string name)
+		{
 			viking.Set(NameKey, name);
 			viking.Set(AuthorKey, "");
 		}
@@ -463,7 +474,7 @@ namespace VikingVillages
 		/// <param name="name">The viking's name, or null</param>
 		/// <param name="first">The first name</param>
 		/// <returns>True when it is</returns>
-		private static bool GoesBy(string name, string first)
+		internal static bool GoesBy(string name, string first)
 		{
 			return(string.Equals(VikingLoreSpeech.FirstName(name), first, System.StringComparison.OrdinalIgnoreCase));
 		}
@@ -488,17 +499,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a name for a viking at random for whether it's a woman or a man, that no other viking of its village goes
-		/// by, with or without a byname, and that it wouldn't turn down (see Judge)
+		/// by, with or without a byname, that its village doesn't keep for others (see ArendelleFolk.KeptAt), and that it
+		/// wouldn't turn down (see Judge)
 		/// </summary>
 		/// <param name="data">Its looks, for whether it's a woman</param>
 		/// <param name="taken">The names the other vikings of its village go by, in lowercase</param>
+		/// <param name="farm">Its village's farm, or zero for none</param>
 		/// <returns>The name, or "" when every one is taken</returns>
-		private static string PickFirstName(VikingData data, HashSet<string> taken)
+		private static string PickFirstName(VikingData data, HashSet<string> taken, UnityEngine.Vector3 farm)
 		{
 			HashSet<string> firsts = new HashSet<string>();
 			foreach (string other in taken)
 			{
 				firsts.Add(WithoutByname(other).ToLowerInvariant());
+			}
+			foreach (string kept in ArendelleFolk.KeptAt(farm))
+			{
+				firsts.Add(kept.ToLowerInvariant());
 			}
 			List<string> free = new List<string>();
 			foreach (string choice in ((data.Model == 1) ? FemaleNames : MaleNames))

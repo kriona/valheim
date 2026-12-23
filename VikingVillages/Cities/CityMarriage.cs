@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// Weaver are married, each to one of the marriage candidates - an Adventurer, NPC Forager, Farmer, Farm Guard,
 	/// Hunter or the Maintenance Worker, though never the Jarl to a Farmer - who moves into their house. A viking is married as it moves in - to a
 	/// newcomer of the other side arriving with it, when another of the city's dead is waiting to be replaced (see
-	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random
+	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random. The couples an
+	/// Arendelle starts with wait for each other (see ArendelleFolk)
 	/// </summary>
 	internal static class CityMarriage
 	{
@@ -118,14 +119,25 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Marries a city's new viking to one waiting for a spouse, when there is one, and moves the candidate of the two
-		/// into the other's house
+		/// into the other's house. One of the couples an Arendelle starts with marries only the one it's meant for, as the
+		/// second of the two comes (see ArendelleFolk)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO, with its profession</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
-			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.OwnOf(other) != CityProfessions.Profession.None);
+			if (ArendelleFolk.Awaits(village, zdo))
+			{
+				return;
+			}
+			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
+			ZDO meant = ArendelleFolk.MeantFor(village, zdo, others);
+			if (meant != null && !IsWed(meant) && CanWed(CityProfessions.OwnOf(zdo), IsNPC(zdo), CityProfessions.OwnOf(meant), IsNPC(meant)))
+			{
+				Marry(village, zdo, meant);
+				return;
+			}
 			List<(CityProfessions.Profession Profession, bool NPC, bool Wed)> sides = others.ConvertAll((ZDO other) => (CityProfessions.OwnOf(other), IsNPC(other), IsWed(other)));
 			int index = PickSpouse(CityProfessions.OwnOf(zdo), IsNPC(zdo), sides, (int count) => Random.Range(0, count));
 			if (index < 0)

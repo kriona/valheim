@@ -81,8 +81,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How many vikings a city has - the Jarl and everyone its professions take (see CityProfessions.Slots) - how many
-		/// of them are NPC vikings besides the Jarl, and how likely the Jarl is to be an NPC viking (see CITIES.md's
-		/// Population)
+		/// of them are NPC vikings besides the Jarl, and how likely the Jarl is to be an NPC viking in any city but
+		/// Arendelle (see CITIES.md's Population and ArendelleFolk)
 		/// </summary>
 		internal static readonly int Population = 1 + CityProfessions.Filled();
 		internal const int NPCs = 15;
@@ -1644,7 +1644,8 @@ namespace VikingVillages
 			VillageFurnishing.MarkFurnished(zdo);
 			zdo.Set(VillageFarmhouses.FenceKey, Reach(plan));
 			zdo.Set(VillageRespawn.HeadCountKey, Population);
-			zdo.Set(CityAnchor.NPCsKey, NPCs + ((Random.value < NPCJarlChance) ? 1 : 0));
+			// Arendelle's Jarl is Elsa, an NPC viking
+			zdo.Set(CityAnchor.NPCsKey, NPCs + ((ArendelleFolk.Found(zdo) || Random.value < NPCJarlChance) ? 1 : 0));
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
 			Village.RefreshSoon();
 			VillageRespawn.CheckSoon();
