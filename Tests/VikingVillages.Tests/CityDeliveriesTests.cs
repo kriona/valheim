@@ -78,7 +78,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LeavesOwnHouseOut()
 		{
-			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Cookhouse:5"));
+			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Cookhouse:6"));
 			Assert.True(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Bakery:5"));
 			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Baker, "Bakery:5"));
 			Assert.True(CityDeliveries.DeliversTo(CityProfessions.Profession.Brewer, "Brewery:5"));

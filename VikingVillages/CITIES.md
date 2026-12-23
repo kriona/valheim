@@ -472,11 +472,11 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
   - 1 chest of onion soup - starts with 3 days of it for the Vikings outside the barracks
+  - ✅1 pantry chest of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
   - 1 chest of lox meat, from the Hunters - starts with 2 stacks
   - 1 chest of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
-  - ✅1 pantry chest of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
 
 ### Farmer
 

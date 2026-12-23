@@ -1246,6 +1246,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Cookhouse's design gives each of its chests a role, the pantry going to the chest standing on
+		/// its own rather than one in the stack of the other six
+		/// </summary>
+		[Fact]
+		public void GivesCookhousePantryItsOwnChest()
+		{
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(CityLayoutTests.Design("Cookhouse"));
+			Assert.Equal(CityChests.Roles["Cookhouse"].Length, chests.Count);
+			Assert.All(chests.Values, (CityStock.Chest chest) => Assert.NotNull(chest.Role));
+			VillageBlueprints.Part pantry = new List<VillageBlueprints.Part>(chests.Keys).Find((VillageBlueprints.Part part) => CityChests.StoresBackupFood(CityChests.RoleFrom(chests[part].Role)));
+			Assert.NotNull(pantry);
+			foreach (VillageBlueprints.Part other in chests.Keys)
+			{
+				if (other != pantry)
+				{
+					Assert.True(Vector2.Distance(new Vector2(other.Position.x, other.Position.z), new Vector2(pantry.Position.x, pantry.Position.z)) > 1f);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that the Shop's 2 coin chests, and no other chest, are the city's treasury
 		/// </summary>
 		[Fact]

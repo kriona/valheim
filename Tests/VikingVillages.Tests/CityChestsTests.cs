@@ -121,7 +121,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StoresBackupFoodInThePantry()
 		{
-			CityChests.Kept[] pantry = CityChests.RoleFrom("Cookhouse:6");
+			CityChests.Kept[] pantry = CityChests.RoleFrom("Cookhouse:2");
 			CityChests.Kept[] anything = CityChests.RoleFrom("Storage_Hall:10");
 			CityChests.Kept[] barracks = CityChests.RoleFrom(CityDesigns.BarracksName + ":3");
 			CityChests.Kept[] tavern = CityChests.RoleFrom("Tavern:0");
@@ -288,7 +288,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, CityChests.CountShort(misc, CityFood.LoxMeat, CityChests.BakeryLoxMeat + 5));
 			Assert.True(CityChests.KeepsCount(misc, CityFood.LoxMeat));
 			Assert.False(CityChests.Misplaced(misc, Item(CityFood.LoxMeat)));
-			CityChests.Kept[] cookhouse = CityChests.RoleFrom("Cookhouse:2");
+			CityChests.Kept[] cookhouse = CityChests.RoleFrom("Cookhouse:3");
 			Assert.Equal(0, CityChests.CountShort(cookhouse, CityFood.LoxMeat, 0));
 			Assert.False(CityChests.KeepsCount(cookhouse, CityFood.LoxMeat));
 			Assert.True(CityChests.StoreOf(cookhouse, CityFood.LoxMeat));

@@ -223,6 +223,7 @@ namespace VikingVillages
 				{
 					new[] { S("Onion", 2) },
 					new[] { F("OnionSoup", OthersPCs, OthersNPCs) },
+					new Entry[0],
 					new[] { S("LoxMeat", 2) },
 					new[] { F("CookedLoxMeat", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },

@@ -304,12 +304,13 @@ namespace VikingVillages
 				{
 					All("Onion"),
 					All("OnionSoup"),
+					// The pantry, keeping the city's backup food (see CityFood.BackupFood) - on the ground floor beside the
+					// lowest of the stacked chests, so it comes third
+					new[] { G(Group.Food) },
 					All("LoxMeat"),
 					All("CookedLoxMeat"),
 					new[] { N("Wood", 200) },
-					Misc(),
-					// The pantry, keeping the city's backup food (see CityFood.BackupFood)
-					new[] { G(Group.Food) }
+					Misc()
 				}
 			},
 			{
@@ -340,7 +341,7 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					// The backup food the pantry has no room for, or all of it in a Cookhouse built without one
+					// The backup food the pantry has no room for
 					new[] { G(Group.Anything), GO(Group.Food) },
 					new[] { G(Group.Anything), GO(Group.Food) }
 				}

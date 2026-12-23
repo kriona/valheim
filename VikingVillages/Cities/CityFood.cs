@@ -498,7 +498,7 @@ namespace VikingVillages
 		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the chest it's kept in (see CityChests)
 		/// </summary>
 		internal const string LoxMeat = "LoxMeat";
-		internal const string LoxMeatChest = "Cookhouse:2";
+		internal const string LoxMeatChest = "Cookhouse:3";
 
 		/// <summary>
 		/// Works out how much lox meat a city wants - as much as the Cookhouse's chest of it keeps

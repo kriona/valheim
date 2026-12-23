@@ -104,7 +104,7 @@ namespace VikingVillages
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
 		{
 			{ "OnionSoup", "Cookhouse:1" },
-			{ "CookedLoxMeat", "Cookhouse:3" },
+			{ "CookedLoxMeat", "Cookhouse:4" },
 			{ "LoxPie", "Bakery:2" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
@@ -126,7 +126,7 @@ namespace VikingVillages
 			CityDesigns.TavernName + ":0",
 			"Jarl:0",
 			"Bakery:5",
-			"Cookhouse:5",
+			"Cookhouse:6",
 			"Brewery:5",
 			CityHomes.SmithName + ":4",
 			"Shop:4",
@@ -179,7 +179,7 @@ namespace VikingVillages
 			return(new[]
 			{
 				new Fetch { Item = "Onion", To = "Cookhouse:0", From = new[] { farmhouse + "0", farmhouse + "1" } },
-				new Fetch { Item = "LoxMeat", To = "Cookhouse:2", From = new[] { farmhouse + "9" } }
+				new Fetch { Item = "LoxMeat", To = "Cookhouse:3", From = new[] { farmhouse + "9" } }
 			});
 		}
 
