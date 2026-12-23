@@ -1015,7 +1015,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Buy barrel hoops | Black Forest | 2 | Destroyed barrels, and coins and treasure enough for 3 hoops | Barrel hoops, 3 for each 100 coins, as many as the destroyed barrels take that the coins and treasure pay for - put away in the chests - and the coins left over |
 | Buy Ymir flesh | Black Forest | 2 | The village's goal short of Ymir flesh, and coins and treasure enough for one | Ymir flesh, 120 coins each, as much as the goal wants that the coins and treasure pay for - put away in the chests - and the coins left over |
 | Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for hoops, a circlet, a belt or pockets they want | Coins and everything else they find, from Mörkhalla, charred fortresses, infested mines, putrid holes, burial chambers, sunken crypts, frost caves, troll caves or fulings, whichever brings home the coins and treasure worth the most that they can go on |
-| Raid greydwarf nests | Black Forest | 2, 3 from the Plains | | Ancient seeds from the nests they break, 2 for each Viking, and what the greydwarfs and shamans there drop |
+| Raid greydwarf nests | Black Forest | 2, 3 from the Plains | | Ancient seeds from the nests they break, 2 for each Viking, and what the greydwarfs, brutes and shamans there drop |
 | Hunt fenrings | Mountains | 2, 3 from the Plains | | Fenring trophies and wolf fangs |
 | Hunt stone golems | Mountains | 3, up to 4 | | Stone golem trophies, crystals and stone |
 | Hunt seekers | Mistlands | 3, up to 4 | | Mandibles, seeker trophies and what else seekers and seeker soldiers drop |
