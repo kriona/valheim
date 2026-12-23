@@ -195,6 +195,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of a delivered item a chest can spare for making something else, like the Brewer's mead
+		/// bases - in the chest it's delivered from, what it holds past what's left there, none in a chest it's delivered
+		/// to, whose items are the households', and all of it in any other
+		/// </summary>
+		/// <param name="role">The chest's role's name, or null for a chest with none</param>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="held">How many of it the chest holds</param>
+		/// <param name="left">How many of it are left in the chest it's delivered from</param>
+		/// <returns>How many</returns>
+		internal static int Spare(string role, string item, int held, int left)
+		{
+			if (role != null && Sources.TryGetValue(item, out string source) && role == source)
+			{
+				return(Mathf.Max(0, held - left));
+			}
+			return(IsDestination(role) ? 0 : held);
+		}
+
+		/// <summary>
 		/// Checks whether a chest is one food and mead are delivered to (see Destinations)
 		/// </summary>
 		/// <param name="role">The chest's role's name, or null for a chest with none</param>

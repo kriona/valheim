@@ -776,7 +776,7 @@ namespace VikingVillages
 						holders.Add(Utils.GetPrefabName(held.gameObject) + " at " + Coords.Of(held.transform.position, "F1") + " with " + count + ", " + life.ChestHolder(held, out string _));
 					}
 				}
-				string where = ((open > 0) ? " in a chest another has open" : ((leftAlone > 0) ? " in chests it has left alone" : ((notFrom > 0) ? " in chests it doesn't fetch from for this meal" : " gone from the chests")));
+				string where = ((open > 0) ? " in a chest another has open" : ((leftAlone > 0) ? " in chests it has left alone" : ((notFrom > 0) ? " in chests it doesn't fetch from for this meal" : ((all > 0 && plan.Leaves != null && plan.Leaves.ContainsKey(ingredient)) ? " left for the Baker and the households" : " gone from the chests"))));
 				TestLog.Count("Meal ingredients gone before they were fetched, by meal, ingredient and where", plan.Prefab + ": " + ingredient + where);
 				int atStart = ((stockAtStart != null && stockAtStart.TryGetValue(ingredient, out int counted)) ? counted : -1);
 				string openText = ((holders.Count > 0) ? " (" + string.Join("; ", holders) + ")" : "");
@@ -796,7 +796,7 @@ namespace VikingVillages
 			/// <returns>True while it waits, false once there's no such chest or it has waited long enough</returns>
 			private bool WaitForBusyChest(float dt, string ingredient)
 			{
-				Container busy = life.BusyChestWithCraft(ingredient, from);
+				Container busy = life.BusyChestWithCraft(ingredient, from, plan);
 				if (!MealWaitsForBusyChest(busy != null, busyWaited))
 				{
 					EndBusyWait((busy == null) ? "no chest another had open held it any more" : "gave up after " + MealBusyWait.ToString("F0") + "s");
@@ -990,7 +990,7 @@ namespace VikingVillages
 				}
 				if (chest == null || !life.Usable(chest))
 				{
-					chest = life.ChestWithCraft(ingredient, from);
+					chest = life.ChestWithCraft(ingredient, from, plan);
 					actAt = -1f;
 					if (chest == null)
 					{
@@ -1000,7 +1000,9 @@ namespace VikingVillages
 							fetched = true;
 							return(false);
 						}
-						giving = ((from == null) ? HandOver.Start(life, ingredient, needed, CarryCraft) : null);
+						// What it leaves for a cook in its chest is also left with those bringing it there
+						bool leaves = (plan.Leaves != null && plan.Leaves.ContainsKey(ingredient));
+						giving = ((from == null && !leaves) ? HandOver.Start(life, ingredient, needed, CarryCraft) : null);
 						if (giving != null)
 						{
 							EndBusyWait("another viking carried it");
@@ -1039,7 +1041,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if (life.TakeCraft(chest, ingredient, needed) <= 0)
+				if (life.TakeCraft(chest, ingredient, Mathf.Min(needed, SpareIn(chest, ingredient, plan))) <= 0)
 				{
 					// Carrying all it can, it makes what it carries the makings of
 					if (!life.MissingCraft(plan, out string _, out int _))

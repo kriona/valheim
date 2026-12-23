@@ -431,12 +431,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much flour a day of the Baker's foods takes - for each food the oven bakes that the Baker makes
-		/// (see CityFood.Makes), what the city's vikings whose diet has it eat of it in a day (see CityDeliveries.Target),
-		/// in crafts of what the oven bakes it from, and the flour each craft takes
+		/// Works out how much flour a day of the Baker's foods takes (see DayBaking)
 		/// </summary>
 		/// <returns>How much, or 0 when the city's food hasn't been counted or it has no oven loaded</returns>
 		private int DayBakingFlour()
+		{
+			return(DayBaking(CityFlour));
+		}
+
+		/// <summary>
+		/// Works out how much of an ingredient a day of the Baker's foods takes - for each food the oven bakes that the
+		/// Baker makes (see CityFood.Makes), what the city's vikings whose diet has it eat of it in a day (see
+		/// CityDeliveries.Target), in crafts of what the oven bakes it from, and how much of the ingredient each craft
+		/// takes
+		/// </summary>
+		/// <param name="ingredient">The ingredient's prefab name</param>
+		/// <returns>How much, or 0 when the city's food hasn't been counted or it has no oven loaded</returns>
+		private int DayBaking(string ingredient)
 		{
 			CookingStation oven = ((village != null && village.IsCity()) ? VillageOven() : null);
 			if (oven == null || ObjectDB.instance == null || !CityFood.LastCount(village, out CityFood.Level _, out CityFood.Count count))
@@ -444,7 +455,7 @@ namespace VikingVillages
 				return(0);
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			int flour = 0;
+			int total = 0;
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = BakedFrom(recipe, oven);
@@ -456,7 +467,7 @@ namespace VikingVillages
 				int perCraft = 0;
 				foreach (Piece.Requirement requirement in recipe.m_resources)
 				{
-					if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == CityFlour)
+					if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == ingredient)
 					{
 						perCraft += CraftAmount(requirement, 1);
 					}
@@ -466,9 +477,9 @@ namespace VikingVillages
 					continue;
 				}
 				float perDay = CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food)) / CityDeliveries.Days;
-				flour += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
+				total += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
 			}
-			return(flour);
+			return(total);
 		}
 
 		/// <summary>

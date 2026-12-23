@@ -230,6 +230,12 @@ namespace VikingVillages
 			public ItemDrop.ItemData Upgrade;
 			public int Quality;
 			public bool Lines;
+
+			/// <summary>
+			/// For a mead base, how many of each ingredient the city also delivers, by prefab name, the viking leaves in the
+			/// chest it's delivered from (see BrewerLeaves and SpareIn), or null for anything else
+			/// </summary>
+			public Dictionary<string, int> Leaves;
 		}
 
 		/// <summary>
@@ -406,10 +412,26 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="from">The chests to look in, or null for all the village's chests the viking may use</param>
+		/// <param name="plan">What it's for, which only a chest that can spare it some counts for (see SpareIn), or null
+		/// for any chest holding it</param>
 		/// <returns>The chest, or null when none holds any</returns>
-		private Container ChestWithCraft(string name, List<Container> from = null)
+		private Container ChestWithCraft(string name, List<Container> from = null, ArrowPlan plan = null)
 		{
-			return(Nearest(((from != null) ? from.FindAll(Usable) : UsableChests()).FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item)))));
+			return(Nearest(((from != null) ? from.FindAll(Usable) : UsableChests()).FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == name && !VikingItems.IsCarried(item)) && (plan == null || SpareIn(chest, name, plan) > 0))));
+		}
+
+		/// <summary>
+		/// Counts how many of an ingredient a chest can spare for what the viking makes - all it holds, less what a mead
+		/// base leaves for the city's cook and households (see ArrowPlan.Leaves and CityDeliveries.Spare)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="name">The ingredient's prefab name</param>
+		/// <param name="plan">What it's for</param>
+		/// <returns>How many</returns>
+		private static int SpareIn(Container chest, string name, ArrowPlan plan)
+		{
+			int held = CityChests.Held(chest, name);
+			return((plan.Leaves != null && plan.Leaves.TryGetValue(name, out int left)) ? CityDeliveries.Spare(CityChests.RoleNameOf(chest), name, held, left) : held);
 		}
 
 		/// <summary>
@@ -418,10 +440,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="from">The chests to look in, or null for all the village's chests</param>
+		/// <param name="plan">What it's for, which only a chest that can spare it some counts for (see SpareIn), or null
+		/// for any chest holding it</param>
 		/// <returns>The chest, or null when there's none</returns>
-		private Container BusyChestWithCraft(string name, List<Container> from = null)
+		private Container BusyChestWithCraft(string name, List<Container> from = null, ArrowPlan plan = null)
 		{
-			return(Nearest(((from != null) ? from : VillageChests(village)).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid() && IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest) && CityChests.Held(chest, name) > 0)));
+			return(Nearest(((from != null) ? from : VillageChests(village)).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid() && IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest) && ((plan != null) ? SpareIn(chest, name, plan) : CityChests.Held(chest, name)) > 0)));
 		}
 
 		/// <summary>

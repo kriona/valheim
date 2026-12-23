@@ -73,6 +73,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewer gets only the Bakery's cloudberries past those left for the Baker, none delivered to the
+		/// households, and all of what lies in any other chest or isn't delivered
+		/// </summary>
+		[Fact]
+		public void SparesWhatsLeftForTheBaker()
+		{
+			string bakery = CityDeliveries.Sources[CityFood.Cloudberry];
+			Assert.Equal(40, CityDeliveries.Spare(bakery, CityFood.Cloudberry, 200, 160));
+			Assert.Equal(0, CityDeliveries.Spare(bakery, CityFood.Cloudberry, 160, 160));
+			Assert.Equal(0, CityDeliveries.Spare(bakery, CityFood.Cloudberry, 90, 160));
+			Assert.Equal(0, CityDeliveries.Spare(CityDesigns.TavernName + ":0", CityFood.Cloudberry, 50, 160));
+			Assert.Equal(50, CityDeliveries.Spare("Brewery:0", CityFood.Cloudberry, 50, 160));
+			Assert.Equal(50, CityDeliveries.Spare("", CityFood.Cloudberry, 50, 160));
+			Assert.Equal(50, CityDeliveries.Spare(null, CityFood.Cloudberry, 50, 160));
+			Assert.Equal(30, CityDeliveries.Spare("Brewery:0", "Honey", 30, 0));
+		}
+
+		/// <summary>
 		/// Checks that the Chef and Baker leave out their own house, while the Brewer delivers mead to theirs too
 		/// </summary>
 		[Fact]

@@ -131,7 +131,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a mead base for a city's Brewer to make at its station, the way a meal is made (see MealJob) - one the
 		/// chests hold fewer than CityBrewing.BasesKept of, whose mead has room left for it (see CityBrewing.BaseWanted),
-		/// healing and stamina in turn as each is wanted, from what the city's chests hold
+		/// healing and stamina in turn as each is wanted, from what the city's chests hold past what the Brewer leaves
+		/// for the Baker and the households (see BrewerLeaves)
 		/// </summary>
 		/// <returns>The job, or null when no base is wanted, the city is short of what one takes, or its station is in
 		/// use</returns>
@@ -166,9 +167,64 @@ namespace VikingVillages
 					}
 					continue;
 				}
+				plan.Leaves = BrewerLeaves(plan);
+				string leftToOthers = ShortOfSpare(plan, chests);
+				if (leftToOthers != null)
+				{
+					TestLog.Count("Mead bases not made, by what they lacked", meadBase + " (no " + leftToOthers + " past what the Baker and the households keep)");
+					continue;
+				}
 				if (plan.Station != null && plan.Wood <= 0 && ClaimObject(plan.Station.GetComponent<ZNetView>()))
 				{
 					return(new MealJob(this, plan, 1, null, CityBrewing.Meads[i]));
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Works out how many of each ingredient of a mead base the Brewer leaves in the chest the city delivers it from,
+		/// for those it delivers, the cloudberries - what a day of the Baker's foods takes of it (see DayBaking), and
+		/// never fewer than the deliveries keep back there (see CityDeliveries.KeptBack)
+		/// </summary>
+		/// <param name="plan">The mead base</param>
+		/// <returns>How many it leaves, by the ingredient's prefab name</returns>
+		private Dictionary<string, int> BrewerLeaves(ArrowPlan plan)
+		{
+			Dictionary<string, int> leaves = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> other in plan.Others)
+			{
+				if (CityDeliveries.Sources.ContainsKey(other.Key))
+				{
+					leaves[other.Key] = Mathf.Max(CityDeliveries.KeptBack(other.Key), DayBaking(other.Key));
+				}
+			}
+			return(leaves);
+		}
+
+		/// <summary>
+		/// Finds an ingredient of a mead base the city's chests can't spare enough of (see SpareIn), counting what the
+		/// viking carries for crafting
+		/// </summary>
+		/// <param name="plan">The mead base, with what it leaves worked out</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>The ingredient's prefab name, or null when they can spare enough of each</returns>
+		private string ShortOfSpare(ArrowPlan plan, List<Container> chests)
+		{
+			foreach (KeyValuePair<string, int> other in plan.Others)
+			{
+				if (!plan.Leaves.ContainsKey(other.Key))
+				{
+					continue;
+				}
+				int spare = CarriedCraft(other.Key);
+				foreach (Container chest in chests)
+				{
+					spare += SpareIn(chest, other.Key, plan);
+				}
+				if (spare < other.Value)
+				{
+					return(other.Key);
 				}
 			}
 			return(null);
