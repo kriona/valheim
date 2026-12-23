@@ -411,12 +411,12 @@ A trader buys the protection and battle idols of their village's biome's tier an
 
 ### In a City
 
-A trader coming to a [city](CITIES.md#wandering-trader) by the road trades what a Plains trader does, with these changes so the city can stock up, at the same prices and in the same sets:
+A trader coming to a [city](CITIES.md#wandering-trader) by the road trades what a Plains trader does, with these changes so the city can stock up, at the same price each and, but for barley, in the same sets:
 
 | Item | Starts with |
 | --- | --- |
 | Bread, Cooked Lox Meat | 2 stacks, twice a Plains trader's |
-| Barley | 20, twice a Plains trader's |
+| Barley | 20, twice a Plains trader's, in a set of 20 for 120 |
 | Cloudberries | 2 stacks, sold rather than only bought |
 
 What easier biomes' traders sell, like the Meadows' raspberries, the Black Forest's copper or the Mountains' silver, they only buy, as a Plains trader does.
@@ -425,7 +425,7 @@ A trader who comes to a city through its portal hub from an easier biome trades 
 
 While the city is low on food, every trader there gives it their food rather than selling it, but for the onions and barley its cooks make food from.
 
-Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).
+Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it, but a trader by the road buys barley 20 at a time. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).
 
 Every trader in a city also buys its spare fine wood and core wood, a stack of 50 at a time for 2 coins each - a Meadows trader too, who doesn't trade them in a village.
 
