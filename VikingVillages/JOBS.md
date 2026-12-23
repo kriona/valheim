@@ -88,7 +88,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
 | [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench, forge, black forge or galdr table | Yes - their clothes and knife |
 | [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
-| [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
+| [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their core wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, fetch back or build the village's cart, and empty and take down old ones | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
 | [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
@@ -857,7 +857,7 @@ The village's bonfire or campfire, destroyed, is built back with one swing once 
 
 ### Take Down a Sitting Log
 
-The village took up a new fire, and one of the sitting logs it built by the old one still stands - they knock it down with one swing and keep its wood, which builds it back around the new fire.
+The village took up a new fire, and one of the sitting logs it built by the old one still stands - they knock it down with one swing. It drops the 2 core wood it's built from, which they pick up and put away like any loot, and which builds it back around the new fire.
 
 ### Look After the Cart
 

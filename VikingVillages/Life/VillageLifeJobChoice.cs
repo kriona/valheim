@@ -1258,7 +1258,7 @@ namespace VikingVillages
 				return(new RebuildJob(this, fireRecord, true));
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "fire", start);
-			// The sitting logs left by an old fire come down for their wood, which builds them around the new one
+			// The sitting logs left by an old fire come down for their core wood, which builds them around the new one
 			foreach (Vector3 spot in ((CityLets(CityChores.Chore.TakeDown) && HasHammer()) ? VillageSeats.TakeDowns(village) : new List<Vector3>()))
 			{
 				ZNetView log = (Warded(spot) ? null : VillageSeats.StandingLog(spot));

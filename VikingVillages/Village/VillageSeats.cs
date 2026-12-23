@@ -439,23 +439,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes down a sitting log, with the effect of a piece being taken down
+		/// Takes down a sitting log the way a player's hammer does, dropping what it's built from where it stood (see
+		/// PieceDropPatches)
 		/// </summary>
 		/// <param name="log">The log</param>
-		/// <returns>The wood it's built from</returns>
-		public static int TakeDown(ZNetView log)
+		public static void TakeDown(ZNetView log)
 		{
 			WearNTear wear = log.GetComponent<WearNTear>();
-			if (wear != null)
+			if (wear == null)
 			{
-				wear.m_destroyedEffect.Create(log.transform.position, log.transform.rotation, log.transform);
+				return;
 			}
 			if (!log.IsOwner())
 			{
 				log.ClaimOwnership();
 			}
-			ZNetScene.instance.Destroy(log.gameObject);
-			return(VillageRecords.WoodCost(SeatHash));
+			wear.Remove();
 		}
 
 		/// <summary>
