@@ -104,7 +104,7 @@ namespace VikingVillages
 		/// vikings taking them in order
 		/// </summary>
 		/// <param name="shift">The shift</param>
-		/// <param name="index">The viking's place among its shift's, in order of their ZDOIDs</param>
+		/// <param name="index">The viking's place among its shift's (see MatesOf)</param>
 		/// <param name="day">The game's day the shift started</param>
 		/// <param name="gates">How many gates the city has</param>
 		/// <returns>The role</returns>
@@ -353,8 +353,8 @@ namespace VikingVillages
 				return(false);
 			}
 			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
-			List<ZDOID> mates = MatesOf(village, shift);
-			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
+			List<string> mates = MatesOf(village, shift);
+			int index = Mathf.Max(0, mates.IndexOf(CityStandIns.PlaceOf(zdo)));
 			CityPlan plan = ((village.Zdo != null) ? CityBuilder.PlanOf(village.Zdo) : null);
 			int gates = ((plan != null) ? plan.Walls.Gates.Length : CityLayout.GateCount);
 			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates);
@@ -369,12 +369,12 @@ namespace VikingVillages
 		private const float MatesInterval = 2f;
 
 		/// <summary>
-		/// A city's Watch vikings of a shift as last found, and when
+		/// The places of a city's Watch vikings of a shift as last found, and when
 		/// </summary>
 		private class Mates
 		{
 			public float At;
-			public readonly List<ZDOID> Ids = new List<ZDOID>();
+			public List<string> Places = new List<string>();
 		}
 
 		/// <summary>
@@ -388,18 +388,14 @@ namespace VikingVillages
 		private static readonly List<ZDO> matesZdos = new List<ZDO>();
 
 		/// <summary>
-		/// Puts the Watch vikings in the order their roles are given out by - by their ZDOs' IDs
-		/// </summary>
-		private static readonly System.Comparison<ZDOID> mateOrder = (ZDOID a, ZDOID b) => ((a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
-
-		/// <summary>
-		/// Lists a city's Watch vikings of a shift this client has, townsfolk only, in the order their roles are given out
-		/// by - kept for MatesInterval seconds
+		/// Lists the places of a city's Watch vikings of a shift this client has (see CityStandIns.PlaceOf), townsfolk
+		/// only, in the order their roles are given out by (see CityGuardRelief.InOrder) - an Adventurer standing in for
+		/// one of them has theirs - kept for MatesInterval seconds
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="shift">The shift</param>
-		/// <returns>Their ZDOs' IDs, kept for the next callers, so not to be changed</returns>
-		private static List<ZDOID> MatesOf(Village village, CityProfessions.Shift shift)
+		/// <returns>The places, kept for the next callers, so not to be changed</returns>
+		private static List<string> MatesOf(Village village, CityProfessions.Shift shift)
 		{
 			Mates mates;
 			if (village.Zdo == null)
@@ -413,23 +409,25 @@ namespace VikingVillages
 			}
 			else if (Time.time - mates.At < MatesInterval)
 			{
-				return(mates.Ids);
+				return(mates.Places);
 			}
 			mates.At = Time.time;
-			mates.Ids.Clear();
+			List<string> places = new List<string>();
 			matesZdos.Clear();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, matesZdos);
 			foreach (ZDO other in matesZdos)
 			{
-				// One standing in keeps its place among them, so the others' roles stay as they were given out
-				if (CityProfessions.OwnOf(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
+				// One of the Watch standing in for another profession keeps its place among them, so the others' roles stay
+				// as they were given out
+				bool keepsWatch = (CityProfessions.OwnOf(other) == CityProfessions.Profession.Watch || CityProfessions.Of(other) == CityProfessions.Profession.Watch);
+				if (keepsWatch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
 				{
-					mates.Ids.Add(other.m_uid);
+					places.Add(CityStandIns.PlaceOf(other));
 				}
 			}
 			matesZdos.Clear();
-			mates.Ids.Sort(mateOrder);
-			return(mates.Ids);
+			mates.Places = CityGuardRelief.InOrder(places);
+			return(mates.Places);
 		}
 
 		/// <summary>

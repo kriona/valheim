@@ -382,7 +382,7 @@ namespace VikingVillages
 				}
 			}
 			viking.Set(CityFolk.TownsfolkKey, true);
-			CityProfessions.Assign(viking, place, vikings);
+			CityProfessions.Assign(village, viking, place, vikings);
 			village.Adopt(viking, CityHomes.For(village, viking, vikings) ?? VillageRespawn.RoomiestHome(village, vikings));
 			VillageRespawn.FillVacancy(village);
 			if (!CityMarriage.IsWed(viking))

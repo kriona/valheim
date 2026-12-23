@@ -512,7 +512,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
 		/// back, noting it gone once its vikings have all left, or giving up on it when it's long overdue (see
-		/// QuestRules.GiveUpOnQuest)
+		/// QuestRules.GiveUpOnQuest) or one of the Watch or a Farm Guard waiting to leave on it has to stay home (see
+		/// GuardMayGo)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -526,7 +527,11 @@ namespace VikingVillages
 				case QuestPhase.Waiting:
 					if (CanSetOutNow(village, record))
 					{
-						if (enemies.Count == 0)
+						if (record.Guard.Length > 0 && !GuardMayGo(village, record.Id))
+						{
+							GiveUpForGuard(village, record);
+						}
+						else if (enemies.Count == 0)
 						{
 							SetOut(village, record);
 						}
@@ -553,6 +558,50 @@ namespace VikingVillages
 					Remove(village, record.Id);
 					break;
 			}
+		}
+
+		/// <summary>
+		/// Checks whether one of a city's Watch or Farm Guards may leave for their own pockets now, an Adventurer taking
+		/// over aside (see CityGuardRelief.MayLeave)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="id">The ID of the trip it would go on, or "" for one not noted yet</param>
+		/// <returns>True when one may</returns>
+		private static bool GuardMayLeave(Village village, string id)
+		{
+			bool otherAway = ReadAll(village).Exists((QuestRecord other) => other.Id != id && other.Guard.Length > 0);
+			return(CityGuardRelief.MayLeave(VillageRaids.On(village), CityFood.Of(village) == CityFood.Level.VeryLow, otherAway));
+		}
+
+		/// <summary>
+		/// Checks whether the Watch viking or Farm Guard picked for a waiting trip for pockets may still go - when one may
+		/// leave, and an Adventurer is free to take over (see CityStandIns.FreeForGuard)
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="id">The trip's ID</param>
+		/// <returns>True when it may</returns>
+		private static bool GuardMayGo(Village village, string id)
+		{
+			if (!GuardMayLeave(village, id))
+			{
+				return(false);
+			}
+			HashSet<string> questing = CityStandIns.Questing(ReadAll(village));
+			return(village.Vikings().Exists((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && CityStandIns.FreeForGuard(village, viking.m_nview.GetZDO(), questing)));
+		}
+
+		/// <summary>
+		/// Gives up on a waiting trip for pockets whose Watch viking or Farm Guard has to stay home, letting the city pick
+		/// it again at once with those who can go
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="record">The trip</param>
+		private static void GiveUpForGuard(Village village, QuestRecord record)
+		{
+			Remove(village, record.Id);
+			village.Zdo.Set(LastBoughtKey(record.Kind), 0L);
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as the guard picked for it has to stay home - a raid is on, food is very low or no Adventurer is free to take over");
+			TestLog.Count("Quests", record.Kind + " given up on, its guard needed at home");
 		}
 
 		/// <summary>
@@ -1946,7 +1995,8 @@ namespace VikingVillages
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
 		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
 		/// can spare (see QuestRules.GroupSize), and on a trip for pockets, every viking it buys them for (see
-		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder). A city's Merchant takes their spouse
+		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
+		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
 		/// NPCQuests.Pick. A quest that takes a tool needs at least one
 		/// </summary>
@@ -2019,7 +2069,7 @@ namespace VikingVillages
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
-				if (humanoid == null || humanoid.GetHealthPercentage() < 0.75f || VikingIdentity.Get(humanoid.m_nview.GetZDO()).Length == 0)
+				if (humanoid == null || humanoid.GetHealthPercentage() < QuestRules.FitHealth || VikingIdentity.Get(humanoid.m_nview.GetZDO()).Length == 0)
 				{
 					continue;
 				}
@@ -2030,6 +2080,11 @@ namespace VikingVillages
 				}
 				// An NPC viking only goes on the quests that don't fight or take a weapon to the work (see NPCQuests.Allows)
 				if (VikingCore.IsNPCViking(humanoid) && !NPCQuests.Allows(kind))
+				{
+					continue;
+				}
+				// An Adventurer doing the work of one of the Watch or a Farm Guard stays home until that one is back
+				if (CityStandIns.GuardOf(humanoid.m_nview.GetZDO()).Length > 0)
 				{
 					continue;
 				}
@@ -2108,6 +2163,13 @@ namespace VikingVillages
 				if (ResourceBook.BuysPockets(kind))
 				{
 					fit = CityGearOrder.Sorted(fit, (Humanoid viking) => PlaceFor(kind, viking));
+					// The Watch and the Farm Guards go one at a time, leaving an Adventurer home to take over
+					fit = CityGuardRelief.InLine(fit, (Humanoid viking) => CityGuardRelief.IsGuard(OwnProfession(viking)), (Humanoid viking) => Lacks(kind, viking), (Humanoid viking) => CityStandIns.FreeForGuard(village, viking.m_nview.GetZDO(), taken), GuardMayLeave(village, ""), amount);
+					if (!fit.Exists((Humanoid viking) => Lacks(kind, viking)))
+					{
+						why = "none of those fit to go lack them, but for the Watch and Farm Guards who can't leave now";
+						return(null);
+					}
 				}
 			}
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
@@ -2184,6 +2246,11 @@ namespace VikingVillages
 					chestTools.RemoveAt(0);
 				}
 				record.Tools.Add(tool);
+				if (pockets && CityGuardRelief.IsGuard(OwnProfession(member)))
+				{
+					record.Guard = VikingIdentity.Get(member.m_nview.GetZDO());
+					record.GuardShift = CityProfessions.ShiftOf(member.m_nview.GetZDO());
+				}
 			}
 			return(record);
 		}
@@ -2291,6 +2358,11 @@ namespace VikingVillages
 			// The Jarl is out of the world while away, so the city knows from the quest who's gone (see QuestRecord.JarlName)
 			record.Jarl = record.Members.Find((string member) => IsJarl(FindMember(village, member))) ?? "";
 			Write(village, record);
+			// An Adventurer takes over at once from one of the Watch or a Farm Guard, before another quest takes them
+			if (record.Guard.Length > 0)
+			{
+				CityStandIns.Update(village, VillageRespawn.Census(village));
+			}
 			VillageLife.CallToQuest(village, record);
 			TestLog.Count("Quests", record.Kind + " set out");
 			float seconds = (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f);
@@ -2987,6 +3059,19 @@ namespace VikingVillages
 				here.Add(VikingIdentity.Get(zdo));
 			}
 			return(QuestRecord.ProfessionsAway(ReadAll(village), here));
+		}
+
+		/// <summary>
+		/// Lists the shifts of a city's Watch vikings out on its quests, so a new one isn't given the shift of one who is
+		/// coming back
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
+		/// <returns>The shifts</returns>
+		public static List<CityProfessions.Shift> AwayShifts(Village village, List<ZDO> vikings)
+		{
+			HashSet<string> here = new HashSet<string>(vikings.ConvertAll((ZDO zdo) => VikingIdentity.Get(zdo)));
+			return(QuestRecord.GuardsAway(ReadAll(village), here).FindAll((CityGuardRelief.Post post) => post.Profession == CityProfessions.Profession.Watch && !here.Contains(post.Guard)).ConvertAll((CityGuardRelief.Post post) => post.Shift));
 		}
 
 		/// <summary>

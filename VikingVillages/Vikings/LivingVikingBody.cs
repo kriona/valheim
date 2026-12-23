@@ -691,7 +691,7 @@ namespace VikingVillages
 			CityProfessions.Profession profession = CityProfessions.OwnOf(zdo);
 			if (profession != CityProfessions.Profession.None && CitySchedule.Now(zdo, out CitySchedule.Activity activity))
 			{
-				string shift = ((profession == CityProfessions.Profession.Watch) ? ", " + CityProfessions.ShiftOf(zdo) + " shift" : "");
+				string shift = ((profession == CityProfessions.Profession.Watch || CityProfessions.Of(zdo) == CityProfessions.Profession.Watch) ? ", " + CityProfessions.ShiftOf(zdo) + " shift" : "");
 				CityProfessions.Profession standIn = CityStandIns.Of(zdo);
 				string standing = ((standIn != CityProfessions.Profession.None) ? ", standing in as " + CityProfessions.Name(standIn) : "");
 				job = CityProfessions.Name(profession) + shift + standing + " - " + activity + (string.IsNullOrEmpty(job) ? "" : "\n" + job);

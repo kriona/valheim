@@ -235,14 +235,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Gives a city's new viking its profession, and a Watch viking its shift
 		/// </summary>
+		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO</param>
 		/// <param name="profession">The profession</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
-		public static void Assign(ZDO zdo, Profession profession, List<ZDO> vikings)
+		public static void Assign(Village village, ZDO zdo, Profession profession, List<ZDO> vikings)
 		{
 			if (profession == Profession.Watch)
 			{
-				List<Shift> shifts = new List<Shift>();
+				List<Shift> shifts = VillageQuests.AwayShifts(village, vikings);
 				foreach (ZDO other in vikings)
 				{
 					if (other != zdo && OwnOf(other) == Profession.Watch)

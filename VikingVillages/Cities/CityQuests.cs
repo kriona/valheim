@@ -5,9 +5,10 @@ namespace VikingVillages
 	/// <summary>
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
 	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, their spouse first
-	/// when they're one, the Adventurers, Hunters, Woodcutters, Foragers and the Jarl buy their own pockets, and the
-	/// Adventurers go on the rest, every one of them on a quest that takes extra Vikings. A Viking who took up another
-	/// profession for the day goes on its quests too, and while food is very low the Adventurers hunt with the Hunters
+	/// when they're one, the Adventurers, Hunters, Woodcutters, Foragers and the Jarl buy their own pockets, as do the
+	/// Watch and the Farm Guards, one at a time and on no other quest (see CityGuardRelief), and the Adventurers go on the
+	/// rest, every one of them on a quest that takes extra Vikings. A Viking who took up another profession for the day
+	/// goes on its quests too, and while food is very low the Adventurers hunt with the Hunters
 	/// </summary>
 	internal static class CityQuests
 	{
@@ -15,8 +16,8 @@ namespace VikingVillages
 		private static readonly CityProfessions.Profession[] Woodcutters = { CityProfessions.Profession.Woodcutter };
 		private static readonly CityProfessions.Profession[] Foragers = { CityProfessions.Profession.Forager };
 		private static readonly CityProfessions.Profession[] Traders = { CityProfessions.Profession.Merchant, CityProfessions.Profession.Adventurer };
-		private static readonly CityProfessions.Profession[] WiderPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager, CityProfessions.Profession.Jarl };
-		private static readonly CityProfessions.Profession[] DeeperPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager };
+		private static readonly CityProfessions.Profession[] WiderPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager, CityProfessions.Profession.Jarl, CityProfessions.Profession.Watch, CityProfessions.Profession.FarmGuard };
+		private static readonly CityProfessions.Profession[] DeeperPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager, CityProfessions.Profession.Watch, CityProfessions.Profession.FarmGuard };
 		private static readonly CityProfessions.Profession[] Adventurers = { CityProfessions.Profession.Adventurer };
 
 		/// <summary>

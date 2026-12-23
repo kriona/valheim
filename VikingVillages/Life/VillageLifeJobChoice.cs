@@ -61,7 +61,8 @@ namespace VikingVillages
 		/// foods won't last until dawn - and by day working whenever there's work, or else talking, petting,
 		/// gathering wood or foraging food for a chest with room for it, getting rested again by the fire before late in
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
-		/// again, and standing about inside its house. A city viking keeps to its schedule first: its watch, minding its
+		/// again, and standing about inside its house. One of a city's Watch or a Farm Guard leaving for its own pockets
+		/// goes ahead of its schedule (see FindQuestWork). A city viking keeps to its schedule first: its watch, minding its
 		/// shop or tavern (see FindShopWork) and its wake-up jobs (see FindWakeUpWork) - and takes on only its profession's
 		/// chores, in its work time (see CityChores). A city is lit through the night, so its free time goes on into the
 		/// dark rather than gathering at a fire (see CityFreeTime)
@@ -150,6 +151,13 @@ namespace VikingVillages
 			if (arrowTrip != null)
 			{
 				return(arrowTrip);
+			}
+			// One of a city's Watch or a Farm Guard leaving for their own pockets goes ahead of its bed by day and its post,
+			// which an Adventurer has taken over
+			Job guardTrip = ((village != null && village.IsCity() && CityGuardRelief.IsGuard(CityProfessions.OwnOf(nview.GetZDO()))) ? FindQuestWork() : null);
+			if (guardTrip != null)
+			{
+				return(guardTrip);
 			}
 			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts
 			if (CitySleepsByDay())

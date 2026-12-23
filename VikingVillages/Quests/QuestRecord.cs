@@ -153,6 +153,13 @@ namespace VikingVillages
 		public string Jarl = "";
 
 		/// <summary>
+		/// On a trip for pockets, the GUID of the one of the city's Watch or Farm Guards on it, or "", and the shift of the
+		/// Watch it's on (see CityGuardRelief)
+		/// </summary>
+		public string Guard = "";
+		public CityProfessions.Shift GuardShift;
+
+		/// <summary>
 		/// The tools each viking takes from a chest, by the same index as Members - a tool's prefab name, or "" for none
 		/// </summary>
 		public List<string> Tools = new List<string>();
@@ -229,7 +236,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 10;
+		private const int FormatVersion = 11;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -263,6 +270,27 @@ namespace VikingVillages
 					{
 						away.Add((i < record.Professions.Count) ? record.Professions[i] : (CityProfessions.Profession.None, false));
 					}
+				}
+			}
+			return(away);
+		}
+
+		/// <summary>
+		/// Lists the places of the Watch and Farm Guards out on a city's trips for pockets - those on one setting out, at
+		/// home still or not, or away that aren't home
+		/// </summary>
+		/// <param name="records">The city's quests</param>
+		/// <param name="here">The GUIDs of the vikings at home</param>
+		/// <returns>The places</returns>
+		internal static List<CityGuardRelief.Post> GuardsAway(List<QuestRecord> records, HashSet<string> here)
+		{
+			List<CityGuardRelief.Post> away = new List<CityGuardRelief.Post>();
+			foreach (QuestRecord record in records)
+			{
+				int index = record.Members.IndexOf(record.Guard);
+				if (index >= 0 && index < record.Professions.Count && (record.Phase == QuestPhase.Leaving || (record.Phase == QuestPhase.Away && !here.Contains(record.Guard))))
+				{
+					away.Add(new CityGuardRelief.Post { Guard = record.Guard, Profession = record.Professions[index].Profession, Shift = record.GuardShift });
 				}
 			}
 			return(away);
@@ -402,6 +430,8 @@ namespace VikingVillages
 			pkg.Write(PaceThere);
 			pkg.Write(PaceBack);
 			pkg.Write(Jarl);
+			pkg.Write(Guard);
+			pkg.Write((int)GuardShift);
 			return(pkg.GetArray());
 		}
 
@@ -468,6 +498,8 @@ namespace VikingVillages
 				record.PaceThere = pkg.ReadSingle();
 				record.PaceBack = pkg.ReadSingle();
 				record.Jarl = pkg.ReadString();
+				record.Guard = pkg.ReadString();
+				record.GuardShift = (CityProfessions.Shift)pkg.ReadInt();
 				return(record);
 			}
 			catch (System.Exception)

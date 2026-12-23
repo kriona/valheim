@@ -40,7 +40,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the PC Vikings whose professions go on quests buy their own pockets, and those kept at home don't
+		/// Checks that every PC Viking buys their own pockets, the Watch and the Farm Guards included, and the professions
+		/// kept at home don't
 		/// </summary>
 		[Fact]
 		public void QuestersBuyTheirOwnPockets()
@@ -50,8 +51,8 @@ namespace VikingVillages.Tests
 				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Adventurer));
 				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Hunter));
 				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Woodcutter));
-				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Watch));
-				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.FarmGuard));
+				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Watch));
+				Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.FarmGuard));
 				Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Baker));
 			}
 		}

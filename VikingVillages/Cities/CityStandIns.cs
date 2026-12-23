@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// Brewer, a Tavernkeeper, the Jarl on a day with no Dvergr envoy, Harvest Festival or wedding, a gate guard on
 	/// watch from each gate, the Smith and the Merchant. A stand-in works at the profession, its hours and chores
 	/// included (see CityProfessions.Of), until the city has its new one, and one of a higher group who comes free takes
-	/// over from one of a lower group
+	/// over from one of a lower group. An Adventurer also stands in for one of the Watch or a Farm Guard away buying their
+	/// own pockets, until that viking is back (see CityGuardRelief)
 	/// </summary>
 	/// <remarks>
 	/// Worked out on the client that owns the city, with its other vikings' upkeep (see VillageRespawn.Update), and kept on
@@ -26,6 +27,12 @@ namespace VikingVillages
 		public static readonly int StandInKey = "kriona.VikingVillages.cityStandIn".GetStableHashCode();
 		public static readonly int GroupKey = "kriona.VikingVillages.cityStandInGroup".GetStableHashCode();
 		public static readonly int GateKey = "kriona.VikingVillages.cityStandInGate".GetStableHashCode();
+
+		/// <summary>
+		/// On an Adventurer standing in for one of the Watch or a Farm Guard, that viking's GUID (see VikingIdentity), or
+		/// "" for any other - its shift is that viking's, kept by CityProfessions.ShiftKey
+		/// </summary>
+		public static readonly int GuardKey = "kriona.VikingVillages.cityStandInGuard".GetStableHashCode();
 
 		/// <summary>
 		/// Who stands in, the most wanted first
@@ -117,6 +124,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Reads which of the Watch or Farm Guards a viking stands in for
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>The guard's GUID, or "" when it stands in for none</returns>
+		internal static string GuardOf(ZDO zdo)
+		{
+			return((Of(zdo) != CityProfessions.Profession.None) ? zdo.GetString(GuardKey, "") : "");
+		}
+
+		/// <summary>
+		/// Gets whose place among the Watch or Farm Guards a viking has, which posts and farms are given out by (see
+		/// CityGuardRelief.InOrder) - the guard's it stands in for, or its own
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>The GUID, or its ZDO's ID before it has one</returns>
+		internal static string PlaceOf(ZDO zdo)
+		{
+			string guard = GuardOf(zdo);
+			string place = ((guard.Length > 0) ? guard : VikingIdentity.Get(zdo));
+			return((place.Length > 0) ? place : zdo.m_uid.ToString());
+		}
+
+		/// <summary>
 		/// Stops a viking standing in as it takes up another profession of its own, so the next plan picks someone else
 		/// for the place it leaves
 		/// </summary>
@@ -128,6 +158,7 @@ namespace VikingVillages
 				zdo.Set(StandInKey, 0);
 				zdo.Set(GroupKey, (int)Group.None);
 				zdo.Set(GateKey, 0);
+				zdo.Set(GuardKey, "");
 			}
 		}
 
@@ -399,8 +430,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out who of a city's vikings stands in for its dead Farmers, Chef and Baker (see Plan), and notes it on
-		/// their ZDOs - call it with the city's upkeep, on the client that owns it
+		/// Works out who of a city's vikings stands in for its Watch and Farm Guards away for pockets (see RelieveGuards),
+		/// and then for its dead Farmers, Chef and Baker (see Plan), and notes it on their ZDOs - call it with the city's
+		/// upkeep, on the client that owns it
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its living PC and NPC vikings' ZDOs</param>
@@ -410,6 +442,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			RelieveGuards(village, vikings);
 			List<CityProfessions.Profession> own = new List<CityProfessions.Profession>();
 			bool anyStanding = false;
 			foreach (ZDO zdo in vikings)
@@ -418,7 +451,7 @@ namespace VikingVillages
 				{
 					own.Add(CityProfessions.OwnOf(zdo));
 				}
-				anyStanding |= (Of(zdo) != CityProfessions.Profession.None);
+				anyStanding |= (Of(zdo) != CityProfessions.Profession.None && GuardOf(zdo).Length == 0);
 			}
 			Dictionary<CityProfessions.Profession, int> missing = Missing(own);
 			bool anyMissing = false;
@@ -438,10 +471,99 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has an Adventurer take over the work of each of a city's Watch and Farm Guards leaving or away for pockets, and
+		/// go back to its own once that viking is home (see CityGuardRelief.Plan), noting it on the Adventurer's ZDO
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="vikings">Its living PC and NPC vikings' ZDOs</param>
+		private static void RelieveGuards(Village village, List<ZDO> vikings)
+		{
+			List<QuestRecord> records = VillageQuests.ReadAll(village);
+			if (!records.Exists((QuestRecord record) => record.Guard.Length > 0) && !vikings.Exists((ZDO zdo) => GuardOf(zdo).Length > 0))
+			{
+				return;
+			}
+			HashSet<string> questing = Questing(records);
+			HashSet<string> home = new HashSet<string>();
+			List<CityGuardRelief.Post> here = new List<CityGuardRelief.Post>();
+			foreach (ZDO zdo in vikings)
+			{
+				string id = VikingIdentity.Get(zdo);
+				home.Add(id);
+				if (CityGuardRelief.IsGuard(CityProfessions.OwnOf(zdo)))
+				{
+					here.Add(new CityGuardRelief.Post { Guard = id, Profession = CityProfessions.OwnOf(zdo), Shift = CityProfessions.ShiftOf(zdo) });
+				}
+			}
+			List<CityGuardRelief.Reliever> relievers = vikings.ConvertAll((ZDO zdo) => new CityGuardRelief.Reliever
+			{
+				Holding = new CityGuardRelief.Post { Guard = GuardOf(zdo), Profession = Of(zdo), Shift = CityProfessions.ShiftOf(zdo) },
+				Keeps = (CityFolk.IsTownsfolk(zdo) && !Traveler.Is(zdo) && !questing.Contains(VikingIdentity.Get(zdo))),
+				Free = FreeForGuard(village, zdo, questing)
+			});
+			foreach (CityGuardRelief.Change change in CityGuardRelief.Plan(relievers, QuestRecord.GuardsAway(records, home), here))
+			{
+				ZDO zdo = vikings[change.Index];
+				string was = CityProfessions.Name(Of(zdo));
+				if (!change.Starts)
+				{
+					Clear(zdo);
+					Plugin.Log.LogInfo("City: " + TestLog.Name(zdo) + ", an Adventurer, goes back to their own work from standing in for one of the " + was + " - " + Describe(change.Why));
+					TestLog.Count("City stand-ins ended, by why", "for one of the " + was + " - " + Describe(change.Why));
+					continue;
+				}
+				zdo.Set(StandInKey, (int)change.To.Profession + 1);
+				zdo.Set(GroupKey, (int)Group.Adventurer);
+				zdo.Set(GateKey, 0);
+				zdo.Set(GuardKey, change.To.Guard);
+				zdo.Set(CityProfessions.ShiftKey, (int)change.To.Shift);
+				zdo.Set(CityDayWork.DayKey, -1);
+				string name = CityProfessions.Name(change.To.Profession);
+				Plugin.Log.LogInfo("City: " + TestLog.Name(zdo) + ", an Adventurer, stands in as " + name + ((change.To.Profession == CityProfessions.Profession.Watch) ? " on the " + change.To.Shift + " shift" : "") + " for one away for pockets");
+				TestLog.Count("City stand-ins, by profession and who", name + ": " + Describe(Group.Adventurer));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking is an Adventurer free to take over the work of one of its city's Watch or Farm Guards -
+		/// inside the city, fit, on or picked for no quest, standing in for no one, and with no quest the city puts ahead
+		/// of its goal, like the trip for barley, waiting for the Adventurers
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="questing">The GUIDs of the vikings on the city's quests or picked for one (see Questing)</param>
+		/// <returns>True when it is</returns>
+		internal static bool FreeForGuard(Village village, ZDO zdo, HashSet<string> questing)
+		{
+			if (CityProfessions.OwnOf(zdo) != CityProfessions.Profession.Adventurer || Of(zdo) != CityProfessions.Profession.None || !CityFolk.IsTownsfolk(zdo) || Traveler.Is(zdo) || questing.Contains(VikingIdentity.Get(zdo)) || !village.Contains(zdo.GetPosition()))
+			{
+				return(false);
+			}
+			float most = zdo.GetFloat(ZDOVars.s_maxHealth, 0f);
+			return((most <= 0f || zdo.GetFloat(ZDOVars.s_health, most) >= most * QuestRules.FitHealth) && !AdventurersNeeded(village));
+		}
+
+		/// <summary>
+		/// Lists the vikings on a city's quests, or picked for one
+		/// </summary>
+		/// <param name="records">The quests</param>
+		/// <returns>Their GUIDs</returns>
+		internal static HashSet<string> Questing(List<QuestRecord> records)
+		{
+			HashSet<string> questing = new HashSet<string>();
+			foreach (QuestRecord record in records)
+			{
+				questing.UnionWith(record.Members);
+			}
+			return(questing);
+		}
+
+		/// <summary>
 		/// Works out what the plan needs to know of each of a city's vikings - whether one standing in may go on, and the
 		/// group any other can stand in from now. Only a viking of the city inside its walls and on none of its quests
 		/// starts standing in, and one goes on until it's picked for a quest, or for an Adventurer until a quest waits for
-		/// the Adventurers, or for the Jarl until a day it hosts an envoy or celebrates
+		/// the Adventurers, or for the Jarl until a day it hosts an envoy or celebrates. An Adventurer standing in for one
+		/// of the Watch or a Farm Guard is left to it (see RelieveGuards)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its living PC and NPC vikings' ZDOs</param>
@@ -449,23 +571,20 @@ namespace VikingVillages
 		private static List<Candidate> Candidates(Village village, List<ZDO> vikings)
 		{
 			int today = EnvMan.instance.GetDay();
-			HashSet<string> questing = new HashSet<string>();
-			foreach (QuestRecord record in VillageQuests.ReadAll(village))
-			{
-				questing.UnionWith(record.Members);
-			}
+			HashSet<string> questing = Questing(VillageQuests.ReadAll(village));
 			bool jarlBusy = (CityCelebration.HolidayAt(village.Zdo) || VillageEvents.Today(village, EnvoyEvent.Event));
 			List<Candidate> candidates = new List<Candidate>();
 			foreach (ZDO zdo in vikings)
 			{
-				Candidate candidate = new Candidate { Group = Group.None, Day = CityProfessions.Profession.None, Gate = -1, StandingIn = Of(zdo), Held = (Group)zdo.GetInt(GroupKey, (int)Group.None), HeldGate = zdo.GetInt(GateKey) - 1 };
+				bool relieving = (GuardOf(zdo).Length > 0);
+				Candidate candidate = new Candidate { Group = Group.None, Day = CityProfessions.Profession.None, Gate = -1, StandingIn = (relieving ? CityProfessions.Profession.None : Of(zdo)), Held = (Group)zdo.GetInt(GroupKey, (int)Group.None), HeldGate = zdo.GetInt(GateKey) - 1 };
 				CityProfessions.Profession profession = CityProfessions.OwnOf(zdo);
 				bool home = (CityFolk.IsTownsfolk(zdo) && !Traveler.Is(zdo) && !questing.Contains(VikingIdentity.Get(zdo)) && System.Array.IndexOf(Covered, profession) < 0);
 				if (candidate.StandingIn != CityProfessions.Profession.None)
 				{
 					candidate.Keeps = (home && (profession != CityProfessions.Profession.Adventurer || !AdventurersNeeded(village)) && (profession != CityProfessions.Profession.Jarl || !jarlBusy));
 				}
-				else if (home && village.Contains(zdo.GetPosition()))
+				else if (home && !relieving && village.Contains(zdo.GetPosition()))
 				{
 					candidate.Group = GroupOf(village, zdo, profession, today, jarlBusy, out candidate.Day, out candidate.Gate);
 				}

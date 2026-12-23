@@ -38,7 +38,26 @@ namespace VikingVillages
 			{
 				return(-1);
 			}
-			return(CityGateWait.FarmerGate(ProfessionRank(profession), Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length)));
+			int rank = ((profession == CityProfessions.Profession.FarmGuard) ? FarmGuardRank() : ProfessionRank(profession));
+			return(CityGateWait.FarmerGate(rank, Mathf.Min(plan.Farms.Count, plan.Walls.Gates.Length)));
+		}
+
+		/// <summary>
+		/// Finds a Farm Guard's place among its city's Farm Guards loaded here - an Adventurer standing in for one shares
+		/// theirs, so each keeps its farm while one is away (see CityGuardRelief.InOrder)
+		/// </summary>
+		/// <returns>Its place, from 0, or -1 when it isn't among them</returns>
+		private int FarmGuardRank()
+		{
+			List<string> places = new List<string>();
+			foreach (Character other in village.Vikings())
+			{
+				if (other != null && other.m_nview != null && other.m_nview.IsValid() && !other.IsDead() && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.FarmGuard)
+				{
+					places.Add(CityStandIns.PlaceOf(other.m_nview.GetZDO()));
+				}
+			}
+			return(CityGuardRelief.InOrder(places).IndexOf(CityStandIns.PlaceOf(nview.GetZDO())));
 		}
 
 		/// <summary>

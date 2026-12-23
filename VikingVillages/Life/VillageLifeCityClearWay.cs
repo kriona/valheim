@@ -60,8 +60,9 @@ namespace VikingVillages
 			bool farmGuard = (working && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard);
 			bool adventurer = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer);
 			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
-			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting);
-			bool leaving = (quest != null && !waiting);
+			// One of the Watch or a Farm Guard waiting to leave for pockets keeps to its post or farm
+			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting && !CityGuardRelief.IsGuard(CityProfessions.Of(nview.GetZDO())));
+			bool leaving = (quest != null && quest.Phase != QuestPhase.Waiting);
 			bool defends = DefendsCityAt(activity);
 			bool archer = HasBow(humanoid);
 			Character enemy = null;

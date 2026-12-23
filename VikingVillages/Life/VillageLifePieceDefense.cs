@@ -37,8 +37,9 @@ namespace VikingVillages
 			CitySchedule.Activity? activity = CityActivity();
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
-			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting);
-			bool leaving = (quest != null && !waiting);
+			// One of the Watch or a Farm Guard waiting to leave for pockets keeps to its post or farm
+			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting && !CityGuardRelief.IsGuard(profession));
+			bool leaving = (quest != null && quest.Phase != QuestPhase.Waiting);
 			bool farmGuard = (profession == CityProfessions.Profession.FarmGuard && activity == CitySchedule.Activity.Work);
 			bool farmerForDay = (activity == CitySchedule.Activity.Work && DayProfession() == CityProfessions.Profession.Farmer);
 			return(DefendsCityPiece(farmGuard, farmerForDay, profession == CityProfessions.Profession.Adventurer || waiting, leaving, DefendsCityAt(activity)));

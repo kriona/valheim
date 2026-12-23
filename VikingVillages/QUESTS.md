@@ -41,11 +41,13 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 | Chopping trees | Woodcutters |
 | Foraging, finding bees | Foragers |
 | Selling treasure, buying circlets, belts, barrel hoops, Ymir flesh or fireworks, trading for food, buying barley, selling the excess | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes - the Merchant's spouse first, when they're an Adventurer fit to go |
-| Buying wider pockets | Whoever they're for: Adventurers first, then the other PC Vikings who go on quests - Hunters, Woodcutters, the PC Forager and a PC Jarl - then the NPC Foragers and an NPC Jarl, with an Adventurer along when only NPC Vikings need them |
+| Buying wider pockets | Whoever they're for: Adventurers first, then the other PC Vikings - Hunters, Woodcutters, the PC Forager, a PC Jarl, and one of the Watch or Farm Guards at a time - then the NPC Foragers and an NPC Jarl, with an Adventurer along when only NPC Vikings need them |
 | Buying deeper pockets | The same, without the Jarl |
 | Every other quest | Adventurers |
 
-The Watch and the city's other professions never go on quests. A quest that takes extra Vikings - one whose most is more than it needs, like hunting, mining or hunting goblins - has no most in a city: every Viking fit to go goes along, as many as have tools for one that takes them, always leaving 2 at home. So a city's hunt takes all its Hunters fit to go.
+The Watch and the Farm Guards only go for their own pockets, and the city's other professions never go on quests. One of the Watch or Farm Guards goes at a time, and only while an Adventurer is home, free and fit to take over their work (see [The People](LOGIC.md#the-people) in LOGIC.md). None leaves during a raid on the city, while its food is very low, or while a quest the city puts ahead of its goal, like buying barley, waits for the Adventurers.
+
+A quest that takes extra Vikings - one whose most is more than it needs, like hunting, mining or hunting goblins - has no most in a city: every Viking fit to go goes along, as many as have tools for one that takes them, always leaving 2 at home. So a city's hunt takes all its Hunters fit to go.
 
 While a city's [food is very low](CITIES.md#food), its Adventurers go on its hunts for lox meat with the Hunters: those who took up Hunter for the day, and, unless the city is shorter of onions or barley than of lox meat, those who have taken up nothing yet that day, since a hunt often sets out before their work starts at 7:00. When the city is about to buy barley or trade for meals, one of them stays home to go along with the Merchant - the Merchant's spouse, when they're one of them (see [Buying Barley](#buying-barley) and [A City's Meals](#a-citys-meals)).
 

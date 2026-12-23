@@ -177,7 +177,7 @@ namespace VikingVillages
 				{
 					profession = ProfessionFor(CityProfessions.FilledIn(village, vikings), npc);
 				}
-				CityProfessions.Assign(zdo, profession, vikings);
+				CityProfessions.Assign(village, zdo, profession, vikings);
 				Plugin.Log.LogInfo("City: a new " + (npc ? "NPC" : "PC") + " viking became " + CityProfessions.NameWithArticle(profession) +((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
 			}
 		}

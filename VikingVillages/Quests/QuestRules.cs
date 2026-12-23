@@ -14,6 +14,12 @@ namespace VikingVillages
 		public const int MinHome = 2;
 
 		/// <summary>
+		/// The least share of its health a viking goes on a quest with, or takes over a guard's work with (see
+		/// CityStandIns.FreeForGuard)
+		/// </summary>
+		public const float FitHealth = 0.75f;
+
+		/// <summary>
 		/// How late in the day a quest can still set out, as a share of the day - later than that, the vikings picked
 		/// wait for the next morning - and how early in the day it can set out, as the vikings wake
 		/// </summary>

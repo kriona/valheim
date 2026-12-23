@@ -359,7 +359,33 @@ namespace VikingVillages.Tests
 			record.Trapped = true;
 			record.ByPortal = true;
 			record.Jarl = "a";
+			record.Guard = "b";
+			record.GuardShift = CityProfessions.Shift.Night;
 			return(record);
+		}
+
+		/// <summary>
+		/// Checks that one of a city's Watch or Farm Guards going for their own pockets counts as away from when the trip
+		/// sets out until they're home
+		/// </summary>
+		[Fact]
+		public void ListsTheGuardsAway()
+		{
+			QuestRecord record = FullRecord();
+			record.Professions[1] = (CityProfessions.Profession.Watch, false);
+			List<QuestRecord> records = new List<QuestRecord> { record };
+			CityGuardRelief.Post post = Assert.Single(QuestRecord.GuardsAway(records, new HashSet<string> { "a" }));
+			Assert.Equal("b", post.Guard);
+			Assert.Equal(CityProfessions.Profession.Watch, post.Profession);
+			Assert.Equal(CityProfessions.Shift.Night, post.Shift);
+			Assert.Empty(QuestRecord.GuardsAway(records, new HashSet<string> { "b" }));
+			record.Phase = QuestPhase.Leaving;
+			Assert.Single(QuestRecord.GuardsAway(records, new HashSet<string> { "b" }));
+			record.Phase = QuestPhase.Waiting;
+			Assert.Empty(QuestRecord.GuardsAway(records, new HashSet<string>()));
+			record.Phase = QuestPhase.Away;
+			record.Guard = "";
+			Assert.Empty(QuestRecord.GuardsAway(records, new HashSet<string>()));
 		}
 
 		/// <summary>
@@ -412,6 +438,8 @@ namespace VikingVillages.Tests
 			Assert.True(read.Trapped);
 			Assert.True(read.ByPortal);
 			Assert.Equal(record.Jarl, read.Jarl);
+			Assert.Equal(record.Guard, read.Guard);
+			Assert.Equal(record.GuardShift, read.GuardShift);
 		}
 
 		/// <summary>
