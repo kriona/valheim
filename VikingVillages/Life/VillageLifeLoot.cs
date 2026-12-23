@@ -444,8 +444,7 @@ namespace VikingVillages
 			{
 				// Loot out of the village, or outside a city's walls, with a monster near it is left for now
 				Vector3 lying = entry.Value.transform.position;
-				bool walls = village.IsCity();
-				if (!CountsAsInVillage(walls, walls && CityBounds.Inside(village, lying), !walls && village.Contains(lying)) && DangerNear(lying))
+				if (!LootInVillage(lying) && DangerNear(lying))
 				{
 					continue;
 				}
@@ -466,6 +465,18 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether loot lies where the viking gathers it whatever monsters are near - inside a city's walls, or
+		/// anywhere on another village's ground (see CountsAsInVillage)
+		/// </summary>
+		/// <param name="lying">Where the loot lies</param>
+		/// <returns>True when it does</returns>
+		private bool LootInVillage(Vector3 lying)
+		{
+			bool walls = village.IsCity();
+			return(CountsAsInVillage(walls, walls && CityBounds.Inside(village, lying), !walls && village.Contains(lying)));
 		}
 
 		/// <summary>

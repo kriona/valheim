@@ -395,6 +395,10 @@ namespace VikingVillages
 					life.Flee(FleeReason.Forage);
 					return(life.CarriedLoot() == null);
 				}
+				if (LeavesFarmLoot())
+				{
+					return(life.CarriedLoot() == null);
+				}
 				bool reached = life.Reaches(loot.gameObject);
 				if (reached || Time.time >= nextRoomCheck)
 				{
@@ -452,6 +456,35 @@ namespace VikingVillages
 				RequestItem(loot);
 				actAt = Time.time + ReachTime;
 				return(false);
+			}
+
+			/// <summary>
+			/// Has the viking leave loot lying on a city's ground outside its walls, like on its farms, once a monster is near
+			/// the loot (see DangerNear) - heading home when it's outside the walls itself. It goes by where the loot lies, as
+			/// FindLoot does, so it doesn't pick the same loot again while the monster is there
+			/// </summary>
+			/// <returns>True when it left the loot</returns>
+			private bool LeavesFarmLoot()
+			{
+				Vector3 lying = loot.transform.position;
+				if (life.LootInVillage(lying) || !life.village.Contains(lying) || !life.DangerNear(lying))
+				{
+					return(false);
+				}
+				bool outside = !CityBounds.Inside(life.village, life.transform.position);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " leaves " + Utils.GetPrefabName(loot.gameObject) + " at " + Coords.Of(lying, "F1") + " outside the city's walls, a monster near it" + (outside ? ", and heads home" : ""));
+				}
+				TestLog.Count("Loot outside a city's walls left on the way there, a monster near it", (outside ? "headed home" : "still inside the walls"));
+				Release();
+				loot = null;
+				pulling = false;
+				if (outside)
+				{
+					life.Flee(FleeReason.Forage);
+				}
+				return(true);
 			}
 
 			/// <summary>
