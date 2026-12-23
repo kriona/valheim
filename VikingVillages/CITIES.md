@@ -24,7 +24,6 @@ This file stays for good as the summary of cities. As each part is built, its de
 - [Dialog](#dialog)
 - [Items](#items)
 - [Buildings](#buildings)
-- [JOBS.md Audit](#jobsmd-audit)
 
 ## Projects
 
@@ -1007,16 +1006,3 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - ✅No other door or chest in a city can be closed to the Vikings
 - ✅Once it's sold, the Vikings never build back any of its pieces - what its owner takes down or what's destroyed stays gone, as with a piece a player built
 - ✅Respawning in its beds after a death that drained your skills brings a Viking with 2 each of lox meat pies, cooked lox meat, bread, healing and stamina meads - the Jarl when near and not busy, else a PC Viking with free time, else a Watch Viking patrolling the streets, and no one during a raid - who waits at the door for you to take them, then puts back what's left and restocks their own (see [The Player House](LOGIC.md#the-player-house) in LOGIC.md and [Bring Food After a Respawn](JOBS.md#bring-food-after-a-respawn) in JOBS.md)
-
-## JOBS.md Audit
-
-Jobs the code has that `JOBS.md`'s "Every Job" table doesn't list as rows of their own:
-
-- **Smelt** (`SmeltJob`) - only described inside "Work toward the goal"; it should be a row of its own, for villages and cities alike
-- **Slaughter** - has a section, but in the table it's folded into "Get food" and the rolled Hunt. Splitting "Get food" into Slaughter and Hunt gives each a row
-- **Fuel the oven** (`OvenFuelJob`) - folded into "Grind and spin"
-- **Tell a story** - has a section under Night and Dusk, but no row
-- **Answer an emote** (`ComeJob`, `DanceJob`, `SitJob`) - has a section, but no row
-- **Fill from the chests** - Torch Chores' rounds have a section, but no row
-- **Shelter** and **Shelter from a raid** - NPC Vikings' jobs, only named in the table's NPC column
-- The travelers', traders' and envoys' own jobs (`PartyArriveJob`, `PartyLeaveJob`, `KeepByJob`, `PartnerMournJob`, `TradeJob`, `EnvoyTalkJob`, `LeaveJob`) are in their own sections at the end, which is fine as it is
