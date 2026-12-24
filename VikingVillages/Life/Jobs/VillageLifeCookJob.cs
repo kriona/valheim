@@ -51,9 +51,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far from a city cook's stations the chests lie that it makes a meal from while its food cooks, and puts
-		/// what it carries in between rounds, in meters - its own building's, so it's never far when food is done
+		/// what it carries in between rounds, in meters - far enough for every chest of its own building, from whichever
+		/// station it starts at, so it's never far when food is done
 		/// </summary>
-		private const float CookChestReach = 12f;
+		internal const float CookChestReach = 15f;
 
 		/// <summary>
 		/// Checks whether a cook works on a meal at the cauldron or food preparation table rather than see to its

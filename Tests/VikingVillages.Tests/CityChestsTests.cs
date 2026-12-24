@@ -127,6 +127,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cook reaches every chest with a role in its own building from any of its stations, so it can make
+		/// meals from them while its food cooks
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		/// <param name="station">The prefab of the stations its cook uses</param>
+		[Theory]
+		[InlineData("Bakery", "piece_oven")]
+		[InlineData("Cookhouse", "piece_cookingstation_iron")]
+		public void KeepsCooksInReachOfChests(string name, string station)
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(name);
+			List<VillageBlueprints.Part> stations = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == station);
+			Assert.NotEmpty(stations);
+			foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in CityStock.ChestsOf(design))
+			{
+				if (chest.Value.Role == null)
+				{
+					continue;
+				}
+				foreach (VillageBlueprints.Part from in stations)
+				{
+					float distance = Vector3.Distance(chest.Key.Position, from.Position);
+					Assert.True(distance <= VillageLife.CookChestReach, chest.Value.Label + " is " + distance + "m from the station at " + from.Position);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that the Player House's chests take no role
 		/// </summary>
 		[Fact]

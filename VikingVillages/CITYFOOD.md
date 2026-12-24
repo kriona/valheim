@@ -218,7 +218,7 @@ Its chores, in order:
    - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
    - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`)
    - Nothing goes on a station that wouldn't be done before work ends
-4. **A side meal** while the meat cooks: onion soup from chests within 12m of a cauldron within 12m (`CookJob.WorkOnSideMeal`)
+4. **A side meal** while the meat cooks: onion soup at a cauldron within 15m, from chests within 15m of the first station they cook at (`CookJob.WorkOnSideMeal`). Every Cookhouse chest is within 14m of all four stations
 5. **A meal** from any usable chest when there's no cooking
 6. **Regular fetch** from the farm, onions first, and lox meat when the onions can't be fetched (`CityDeliveries.Fetches`)
 
@@ -241,7 +241,7 @@ The Baker keeps the Chef's hours.
 Its chores, in order:
 1. **Deliver**, the same as the Chef
 2. **Cook** at the Bakery's three ovens, all in one round (`CookTogether`): unbaked pies before dough (`RawBestFirst`) from a usable chest, in the ovens that are lit. Between rounds, once no delivery is due, the Baker fuels the emptiest oven down to half (`FindCookBreakWork`)
-3. **A side meal** while the ovens bake: bread dough or unbaked pies from chests within 12m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
+3. **A side meal** while the ovens bake: bread dough or unbaked pies from chests within 15m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
 4. **The flour run**, when flour is under 10
 5. **A meal** from any usable chest, which can reach the Cookhouse's lox meat about 50m away
 6. **The mill chore**, which also fuels the emptiest oven once it's down to half. Only the Baker does (`FindOvenFuelWork`)
@@ -410,7 +410,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 ### Lox Meat
 
-13. **Fixed: the Baker couldn't reach lox meat.** Bakery:5 now keeps 40 lox meat, enough for two batches of 10 pies, and starts with it. The Maintenance Worker keeps it stocked from Cookhouse:3, and the Chef doesn't cook it (see [The Baker](#the-baker)). It's within 12m of the oven, so the Baker's side meal can make pies. The rule: the Baker has lox meat for pies 10 at a time. In Plains-22 no Bakery chest kept any, so the Baker made pies only from a meal after the oven work ended, which bread kept going all day. Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
+13. **Fixed: the Baker couldn't reach lox meat.** Bakery:5 now keeps 40 lox meat, enough for two batches of 10 pies, and starts with it. The Maintenance Worker keeps it stocked from Cookhouse:3, and the Chef doesn't cook it (see [The Baker](#the-baker)). It's within 15m of the oven, so the Baker's side meal can make pies. The rule: the Baker has lox meat for pies 10 at a time. In Plains-22 no Bakery chest kept any, so the Baker made pies only from a meal after the oven work ended, which bread kept going all day. Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
 
 14. **Settled: lox meat "needed" counts only raw meat.** CITIES.md has the Hunters stockpile lox meat until there's enough to fill its chest, however much food is made from it. The code does the same: it counts raw lox meat in loaded chests against about 1,200 (`CityFood.LoxMeatShort`), whatever the cooked meat, pies and food level. Hunting and slaughter stop once 1,200 raw meat sits anywhere, even where the cooks don't reach it
 
@@ -424,7 +424,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 18. **Fixed: the Chef's farm fetch ignored the hold-back.** It moved onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room, so the planting onions left the farm and the farmers walked into the city for them. Now it takes only what the farm can spare past the hold-back (see [The Chef](#the-chef))
 
-19. **Cooked food isn't always put away between rounds.** A cook stows what it carries only in the best chest for it, and only when that's within 12m (`CookJob.StartStow`). Otherwise it carries the food until a Loot job **(guess at how often)**
+19. **Cooked food isn't always put away between rounds.** A cook stows what it carries only in the best chest for it, and only when that's within 15m (`CookJob.StartStow`). Otherwise it carries the food until a Loot job **(guess at how often)**
 
 ### Who Works the Fields
 
