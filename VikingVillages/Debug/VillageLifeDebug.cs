@@ -92,7 +92,7 @@ namespace VikingVillages
 			}
 			if (hangingBack)
 			{
-				flags.Add("hanging back, badly hurt" + ((Time.time < runUntil) ? ", running from an enemy" : ((flanked != null) ? ", working behind " + flanked.GetHoverName() : "")));
+				flags.Add("hanging back, badly hurt" + ((hurtShot != null) ? ", shooting " + hurtShot.GetHoverName() : ((Time.time < runUntil) ? ", running from an enemy" : ((flanked != null) ? ", working behind " + flanked.GetHoverName() : ""))));
 			}
 			if (gettingOffRoof)
 			{

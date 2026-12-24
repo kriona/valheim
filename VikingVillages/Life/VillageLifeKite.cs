@@ -719,13 +719,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking holds an enemy off behind its shield, so it fights it with a one-handed weapon
-		/// beside its shield rather than its bow (see UpdateHoldOff)
+		/// beside its shield rather than its bow (see UpdateHoldOff) - never one it shoots while it hangs back (see
+		/// ShootHangingBack)
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True while it does</returns>
 		public bool HoldsOff(Character enemy)
 		{
-			return(enemy != null && holdingOff && toughChecked == enemy);
+			return(enemy != null && enemy != hurtShot && holdingOff && toughChecked == enemy);
 		}
 
 		/// <summary>

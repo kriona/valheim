@@ -24,7 +24,8 @@ namespace VikingVillages
 		/// other once it's home with another viking of its village within RegroupRange - home with no one beside it, it
 		/// runs on to the nearest of them, and only turns to fight alone when none of them is left. At home, a badly hurt viking hangs back while its fellows can take the fight -
 		/// unless there are more enemies than healthy vikings near, or none of them are healthy - until it's back
-		/// RecoveredMargin above its badly hurt line. Hanging back, it runs from any enemy coming after it, and otherwise circles behind an enemy busy
+		/// RecoveredMargin above its badly hurt line. Hanging back, an archer shoots from out of the enemies' reach (see
+		/// ShootHangingBack), and any other runs from an enemy coming after it, and otherwise circles behind an enemy busy
 		/// with someone else to strike it there. A viking running home, hanging back badly hurt or fighting a monster too
 		/// tough for it shouts for help, and one with no enemy of its own joins a fight it sees its fellows in (see
 		/// TryJoinFight). Outside its city's walls at night, outside a raid, it runs in through the gates from any fight
@@ -38,6 +39,8 @@ namespace VikingVillages
 		private bool UpdateFlee(float dt, Character target)
 		{
 			bool home = AtHome(transform.position);
+			Character shotBefore = hurtShot;
+			hurtShot = null;
 			if (fleeing && fleeReason == FleeReason.None)
 			{
 				fleeReason = FleeReason.Forage;
@@ -99,6 +102,7 @@ namespace VikingVillages
 			if (!fighting)
 			{
 				hangingBack = false;
+				hangBackLogged = null;
 				badlyHurtLine = BadlyHurtShare;
 				TryJoinFight();
 				PerfLog.End(PerfLog.BeforeGroup, "fleeing: joining a fight", part);
@@ -169,17 +173,28 @@ namespace VikingVillages
 			if (!hangingBack)
 			{
 				flanked = null;
+				hurtBacking = false;
 				return(false);
 			}
-			// Badly hurt, it runs from any enemy coming after it, and otherwise works its way behind one busy with
-			// someone else to strike it there
+			// Badly hurt, an archer shoots from out of the enemies' reach. Any other runs from an enemy coming after it, and
+			// otherwise works its way behind one busy with someone else to strike it there
 			Character pursuer = Pursuer();
-			if (pursuer != null)
+			ShoutForHelp(pursuer ?? target);
+			bool archer = HasBow(humanoid);
+			if (archer)
+			{
+				if (ShootHangingBack(target, shotBefore))
+				{
+					flanked = null;
+					PerfLog.End(PerfLog.BeforeGroup, "fleeing: hanging back", part);
+					return(false);
+				}
+			}
+			else if (pursuer != null)
 			{
 				runUntil = Time.time + RunTime;
 			}
-			ShoutForHelp(pursuer ?? target);
-			if (Time.time >= runUntil)
+			if (!archer && Time.time >= runUntil)
 			{
 				Character mark = FindFlankMark();
 				if (mark != null)
@@ -189,9 +204,97 @@ namespace VikingVillages
 			}
 			flanked = null;
 			mover = "hanging back";
-			HangBack(dt);
+			HangBack(dt, archer);
 			PerfLog.End(PerfLog.BeforeGroup, "fleeing: hanging back", part);
 			return(true);
+		}
+
+		/// <summary>
+		/// Has a badly hurt archer hanging back shoot an enemy from where it stands, while none is too near it (see
+		/// Crowding) - setting the enemy as its target and readying its bow, for its AI to shoot with once the shot has been
+		/// weighed (see UpdateShotLine). One up on its city's walls keeps shooting from there however near the enemies
+		/// below come
+		/// </summary>
+		/// <param name="target">The enemy its AI is after, or null</param>
+		/// <param name="before">The enemy it was shooting at the last update, or null</param>
+		/// <returns>True when it shoots, with the enemy in hurtShot, and false when it has to back away or there's nothing
+		/// to shoot</returns>
+		private bool ShootHangingBack(Character target, Character before)
+		{
+			Character mark = target;
+			if (!ShootsFromWalls(target))
+			{
+				hurtBacking = (Crowding(true, out Character _) != null);
+				mark = (hurtBacking ? null : HurtShotMark(before));
+			}
+			if (mark == null)
+			{
+				return(false);
+			}
+			hurtShot = mark;
+			ai.m_targetCreature = mark;
+			ai.SetAlerted(true);
+			mover = "hanging back, shooting " + mark.GetHoverName();
+			if (mark != before)
+			{
+				if (!VikingCore.IsRanged(humanoid.GetCurrentWeapon()) && !humanoid.InAttack())
+				{
+					viking.EquipWeapon();
+				}
+				TestLog.Count("Enemies shot at while hanging back badly hurt", Utils.GetPrefabName(mark.gameObject));
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the enemy a badly hurt archer hanging back shoots - the nearest in bowshot that fights back and it can
+		/// hurt, not one left to a fellow hunting it (see LeftToHunter) - keeping to the one it's already shooting, unless
+		/// it has nowhere to shoot that one from (see ShotBlockedAt), when it tries another every ShotSpotSearchInterval
+		/// seconds
+		/// </summary>
+		/// <param name="before">The enemy it was shooting, or null</param>
+		/// <returns>The enemy, or null when there's none</returns>
+		private Character HurtShotMark(Character before)
+		{
+			bool keeps = (before != null && HurtShootable(before));
+			if (keeps && (Time.time < nextHurtShotSwitch || !ShotBlockedAt(before)))
+			{
+				return(before);
+			}
+			nextHurtShotSwitch = Time.time + ShotSpotSearchInterval;
+			enemiesNear.Clear();
+			Character.GetCharactersInRange(transform.position, VikingCore.RangedAttackRange, enemiesNear);
+			Character nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Character other in enemiesNear)
+			{
+				if (other == null || other == humanoid || other == before || !HurtShootable(other))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(other.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = other;
+					nearestDistance = distance;
+				}
+			}
+			return((nearest == null && keeps) ? before : nearest);
+		}
+
+		/// <summary>
+		/// Checks whether a badly hurt archer hanging back can shoot an enemy - it's alive, fights back, is in bowshot, can
+		/// be hurt and isn't left to a fellow hunting it (see LeftToHunter)
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it can</returns>
+		private bool HurtShootable(Character enemy)
+		{
+			if (enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy) || !FightsBack(enemy) || ZombieState.IsRising(enemy))
+			{
+				return(false);
+			}
+			return(Vector3.Distance(enemy.transform.position, transform.position) <= VikingCore.RangedAttackRange && !OutOfReach(enemy) && !LeftToHunter(enemy));
 		}
 
 		/// <summary>
@@ -463,7 +566,9 @@ namespace VikingVillages
 					}
 				}
 				StopFleeing();
+				bool low = IsBadlyHurt(health, badlyHurtLine, hangingBack, RecoveredMargin);
 				hangingBack = HangsBack(health, badlyHurtLine, hangingBack, enemies, healthyAllies);
+				LogHangBack(low, enemies, healthyAllies);
 				return;
 			}
 			hangingBack = false;
@@ -482,6 +587,46 @@ namespace VikingVillages
 			{
 				Flee(reason);
 			}
+		}
+
+		/// <summary>
+		/// The least time between a viking's lines about hanging back, in seconds, so one going back and forth doesn't
+		/// flood the log
+		/// </summary>
+		private const float HangBackLogInterval = 5f;
+
+		/// <summary>
+		/// Writes what a viking does about being badly hurt in a fight at home when it changes - hanging back to shoot or
+		/// to strike from behind, fighting on as it's needed, or no longer badly hurt - with its health and the enemies and
+		/// healthy vikings it counted, at most every HangBackLogInterval seconds, and counts it
+		/// </summary>
+		/// <param name="low">Whether it's badly hurt (see IsBadlyHurt)</param>
+		/// <param name="enemies">How many enemies are near it</param>
+		/// <param name="healthyAllies">How many healthy vikings are beside it</param>
+		private void LogHangBack(bool low, int enemies, int healthyAllies)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || (!low && hangBackLogged == null) || Time.time < nextHangBackLog)
+			{
+				return;
+			}
+			string action = null;
+			if (hangingBack)
+			{
+				action = (HasBow(humanoid) ? "hangs back to shoot" : "hangs back to strike from behind");
+			}
+			else if (low)
+			{
+				action = "fights on, needed in the fight";
+			}
+			if (action == hangBackLogged)
+			{
+				return;
+			}
+			hangBackLogged = action;
+			nextHangBackLog = Time.time + HangBackLogInterval;
+			string does = (action ?? "is no longer badly hurt");
+			Plugin.Log.LogInfo("Hang back: " + LogName() + " " + does + " - health " + humanoid.GetHealth().ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + ", badly hurt below " + (badlyHurtLine * humanoid.GetMaxHealth()).ToString("F0") + ", " + enemies + " enemies and " + healthyAllies + " healthy vikings near - " + LogDoing());
+			TestLog.Count("Badly hurt vikings in a fight at home", does);
 		}
 
 		/// <summary>
@@ -667,17 +812,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a badly hurt viking out of the fight at home - at HangBackDistance from each enemy that fights back (see
-		/// FightsBack), or RangedHangBackDistance from one that shoots or throws, staying in the village's core, facing
-		/// the fight
+		/// Works out how far a badly hurt viking hanging back keeps from an enemy. One with a bow keeps HurtShotNear from
+		/// it, or HurtShotFar once it's backing away, and the full RangedHangBackDistance only from one that shoots or throws
+		/// and is after it, since it shoots back at the rest. One without keeps HangBackDistance, or RangedHangBackDistance
+		/// from any that shoots or throws
 		/// </summary>
-		/// <param name="dt">Seconds since the AI's last update</param>
-		private void HangBack(float dt)
+		/// <param name="archer">Whether the viking has a bow it can shoot</param>
+		/// <param name="shoots">Whether the enemy shoots or throws</param>
+		/// <param name="afterIt">Whether the enemy is after the viking</param>
+		/// <param name="backing">Whether the viking is backing away already</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float HangBackKeep(bool archer, bool shoots, bool afterIt, bool backing)
 		{
-			// It backs away from the enemy it's furthest inside the reach of, ranged or not
+			if (shoots && (afterIt || !archer))
+			{
+				return(RangedHangBackDistance);
+			}
+			if (archer)
+			{
+				return(backing ? HurtShotFar : HurtShotNear);
+			}
+			return(HangBackDistance);
+		}
+
+		/// <summary>
+		/// Finds the enemy a viking hanging back has to back away from - the one that fights back (see FightsBack) it's
+		/// furthest inside the distance it keeps from (see HangBackKeep)
+		/// </summary>
+		/// <param name="archer">Whether the viking has a bow it can shoot</param>
+		/// <param name="nearest">Set to the nearest enemy that fights back, or null when there's none</param>
+		/// <returns>The enemy, or null when none is too near</returns>
+		private Character Crowding(bool archer, out Character nearest)
+		{
 			Character enemy = null;
 			float worst = 0f;
-			Character nearest = null;
+			nearest = null;
 			float nearestDistance = float.MaxValue;
 			avoidNear.Clear();
 			Character.GetCharactersInRange(transform.position, RangedHangBackDistance + HangBackStep, avoidNear);
@@ -693,14 +862,27 @@ namespace VikingVillages
 					nearest = other;
 					nearestDistance = distance;
 				}
-				float keep = (HasRangedAttack(other) ? RangedHangBackDistance : HangBackDistance);
-				float inside = keep - distance;
+				BaseAI otherAI = other.GetBaseAI();
+				bool afterIt = (otherAI != null && otherAI.GetTargetCreature() == humanoid);
+				float inside = HangBackKeep(archer, HasRangedAttack(other), afterIt, hurtBacking) - distance;
 				if (inside > worst)
 				{
 					worst = inside;
 					enemy = other;
 				}
 			}
+			return(enemy);
+		}
+
+		/// <summary>
+		/// Keeps a badly hurt viking out of the fight at home - backing away from an enemy too near it (see Crowding),
+		/// staying in the village's core, and otherwise standing facing the fight
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="archer">Whether the viking has a bow it can shoot</param>
+		private void HangBack(float dt, bool archer)
+		{
+			Character enemy = Crowding(archer, out Character nearest);
 			if (enemy == null)
 			{
 				ai.StopMoving();

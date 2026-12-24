@@ -1238,6 +1238,13 @@ namespace VikingVillages
 		private const float HangBackStep = 3f;
 
 		/// <summary>
+		/// How near an enemy comes before a badly hurt archer hanging back stops shooting and backs away, and how far off
+		/// it gets before the archer shoots again, in meters - apart, so it doesn't switch back and forth
+		/// </summary>
+		private const float HurtShotNear = 8f;
+		private const float HurtShotFar = 11f;
+
+		/// <summary>
 		/// How a badly hurt viking strikes an enemy busy with someone else from behind - how far out it circles the
 		/// enemy, how far around it goes in one step, in degrees, how wide the arc behind the enemy is that counts as
 		/// behind it, how near behind it walks in to, and how near it has to be to strike, in meters
@@ -1772,6 +1779,22 @@ namespace VikingVillages
 		private Character flanked;
 		private float runUntil;
 		private float nextShout;
+
+		/// <summary>
+		/// The enemy an archer hanging back is shooting, or null, whether it's backing away from an enemy that came too
+		/// near, and when it can next leave an enemy it has no shot at for another, in Time.time seconds (see
+		/// ShootHangingBack)
+		/// </summary>
+		private Character hurtShot;
+		private bool hurtBacking;
+		private float nextHurtShotSwitch;
+
+		/// <summary>
+		/// What the viking last wrote it does about being badly hurt in a fight at home, or null, and when it can next
+		/// write it, in Time.time seconds (see LogHangBack)
+		/// </summary>
+		private string hangBackLogged;
+		private float nextHangBackLog;
 
 		/// <summary>
 		/// The enemy the viking last went after and when it can next call out an enemy it spots, and when any viking on
@@ -2616,8 +2639,10 @@ namespace VikingVillages
 				returning = false;
 				cityReturning = false;
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: stopping its job", partStart);
-				// An archer shooting from up on the city's walls keeps to them rather than jump down after its enemy
-				bool chasing = (!ShootsFromWalls(target) && UpdateChase(dt, target));
+				// An archer shooting from up on the city's walls keeps to them rather than jump down after its enemy, and a
+				// badly hurt one shooting while it hangs back only shoots, leaving out what would take it nearer the enemy
+				bool hangsBack = (hurtShot != null);
+				bool chasing = (!hangsBack && !ShootsFromWalls(target) && UpdateChase(dt, target));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: chase", partStart);
 				if (chasing)
 				{
@@ -2645,7 +2670,10 @@ namespace VikingVillages
 					ai.LookAt(target.GetCenterPoint());
 					return(true);
 				}
-				SwitchToNearerAttacker();
+				if (!hangsBack)
+				{
+					SwitchToNearerAttacker();
+				}
 				target = ai.m_targetCreature;
 				// A zombie still getting up can't be hurt, so the viking fights another enemy it can, or else stands
 				// ready by the zombie and strikes once it's up
@@ -2662,7 +2690,7 @@ namespace VikingVillages
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
 				bool fromWalls = ShootsFromWalls(ai.m_targetCreature);
-				bool aroundLeaf = (!fromWalls && UpdateAroundGateLeaf(dt, ai.m_targetCreature));
+				bool aroundLeaf = (!hangsBack && !fromWalls && UpdateAroundGateLeaf(dt, ai.m_targetCreature));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: around a gate's leaf", partStart);
 				if (aroundLeaf)
 				{
@@ -2674,7 +2702,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				bool kiting = UpdateKite(dt, ai.m_targetCreature);
+				bool kiting = (!hangsBack && UpdateKite(dt, ai.m_targetCreature));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
 				if (kiting)
 				{

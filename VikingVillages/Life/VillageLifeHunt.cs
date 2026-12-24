@@ -152,13 +152,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is aiming its bow at a bird or at prey it's shooting from afar, so it keeps its bow
-		/// in its hands
+		/// Checks whether the viking is aiming its bow at a bird or at prey it's shooting from afar, or shooting an enemy
+		/// while it hangs back badly hurt (see ShootHangingBack), so it keeps its bow in its hands
 		/// </summary>
 		/// <returns>True while it is</returns>
 		public bool AimingBow()
 		{
-			return(aimingBow);
+			return(aimingBow || hurtShot != null);
 		}
 
 		/// <summary>

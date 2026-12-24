@@ -50,7 +50,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 ## Viking AI
 
 - They fight the zombies and monsters that threaten them rather than everything they see, and rush to help anyone attacked nearby (see [Picking Fights](LOGIC.md#picking-fights))
-- They don't fight a losing fight: a Viking outnumbered away from home runs back for help, and one badly hurt hangs back and strikes from behind (see [Away From Home](LOGIC.md#away-from-home) and [Hanging Back](LOGIC.md#hanging-back))
+- They don't fight a losing fight: a Viking outnumbered away from home runs back for help, and one badly hurt hangs back to shoot or strike from behind (see [Away From Home](LOGIC.md#away-from-home) and [Hanging Back](LOGIC.md#hanging-back))
 - They pick the weapon that hurts each enemy most, switching between bow and melee as a fight goes, and use power attacks when they're a smart move - a Viking with an atgeir keeps enemies staggered for the others (see [Weapons](LOGIC.md#weapons))
 - They gang up on monsters too tough for one of them, luring and shooting them until enough have gathered to charge, holding them off behind a shield good enough to take their blows, take cover from those they can't outrun or that shoot back, and leave roots to the archers (see [Tough Monsters and Roots](LOGIC.md#tough-monsters-and-roots))
 - They keep out of flames and off deadly drops, open doors and keep right through the wide ones, go through the widest several abreast, squeeze past each other and you in a crowd, jump fences, ledges and gaps, keep off a village's roofs and get themselves unstuck (see [Hazards](LOGIC.md#hazards) and [Getting Around](LOGIC.md#getting-around))

@@ -515,6 +515,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how far a badly hurt viking hanging back keeps from an enemy - an archer 8 meters, 11 once it's backing
+		/// away, and 20 only from a shooter after it, and one without a bow 5 meters, or 20 from any shooter
+		/// </summary>
+		/// <param name="archer">Whether the viking has a bow</param>
+		/// <param name="shoots">Whether the enemy shoots or throws</param>
+		/// <param name="afterIt">Whether the enemy is after the viking</param>
+		/// <param name="backing">Whether the viking is backing away already</param>
+		/// <param name="expected">The distance it keeps, in meters</param>
+		[Theory]
+		[InlineData(true, false, false, false, 8f)]
+		[InlineData(true, false, true, false, 8f)]
+		[InlineData(true, false, true, true, 11f)]
+		[InlineData(true, true, false, false, 8f)]
+		[InlineData(true, true, false, true, 11f)]
+		[InlineData(true, true, true, false, 20f)]
+		[InlineData(true, true, true, true, 20f)]
+		[InlineData(false, false, false, false, 5f)]
+		[InlineData(false, false, true, false, 5f)]
+		[InlineData(false, true, false, false, 20f)]
+		[InlineData(false, true, true, false, 20f)]
+		public void KeepsItsDistanceHangingBack(bool archer, bool shoots, bool afterIt, bool backing, float expected)
+		{
+			Assert.Equal(expected, VillageLife.HangBackKeep(archer, shoots, afterIt, backing));
+		}
+
+		/// <summary>
 		/// Checks that only a viking that ran for being alone stops running, and only once another viking is beside it
 		/// </summary>
 		[Fact]

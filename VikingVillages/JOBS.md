@@ -333,12 +333,19 @@ A Viking with a shield and a one-handed weapon can block a monster when its hard
 
 #### Hanging Back
 
-A Viking is badly hurt below 1.5 times the hardest hit, through their armor, of an enemy fighting within 15 meters - at least a quarter of their health and at most 60%, rechecked twice a second in a fight and back to a quarter out of one. A badly hurt Viking at home hangs back until they're 15% of their health above that line - 40% when it's a quarter - as long as at least one fellow above half their health is within 15 meters and the enemies within 15 meters don't outnumber them - otherwise they fight on. Hanging back, they:
+A Viking is badly hurt below 1.5 times the hardest hit, through their armor, of an enemy fighting within 15 meters - at least a quarter of their health and at most 60%, rechecked twice a second in a fight and back to a quarter out of one. A badly hurt Viking at home hangs back until they're 15% of their health above that line - 40% when it's a quarter - as long as at least one fellow above half their health is within 15 meters and the enemies within 15 meters don't outnumber them - otherwise they fight on. Hanging back, they shout for help every 6 seconds.
 
-- Keep 5 meters from enemies that fight hand to hand and 20 from those that shoot or throw, stepping back 3 meters at a time, across the core when a step would leave it
-- Run from any enemy within 20 meters that's after them, for 3 seconds after it stops coming
-- Otherwise strike an enemy within 15 meters that's after someone else from behind - circling 4 meters out without crossing in front of it, then closing in once within 50° of its back
-- Shout for help every 6 seconds
+An archer hanging back:
+
+- Shoots the nearest enemy within 20 meters, moving for a clear shot but never nearer the enemy or out of the core
+- Backs away from an enemy within 8 meters until it's 11 meters off, and from one that shoots or throws and is after them until it's 20 meters off
+- Keeps shooting from up on a city's walls, however near the enemies below come
+
+One without a bow or arrows:
+
+- Keeps 5 meters from enemies that fight hand to hand and 20 from those that shoot or throw, stepping back 3 meters at a time, across the core when a step would leave it
+- Runs from any enemy within 20 meters that's after them, for 3 seconds after it stops coming
+- Otherwise strikes an enemy within 15 meters that's after someone else from behind - circling 4 meters out without crossing in front of it, then closing in once within 50° of its back
 
 ### Wait for the Dead
 

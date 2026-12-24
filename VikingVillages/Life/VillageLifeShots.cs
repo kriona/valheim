@@ -136,6 +136,11 @@ namespace VikingVillages
 				shotTarget = target;
 				nextShotCheck = Time.time + ShotCheckInterval;
 				shotChance = ShotChance(transform.position, target, setup, false);
+				// The AI walks up to an enemy it doesn't see, so one hanging back holds its fire until it does
+				if (target == hurtShot && !ai.CanSeeTarget(target))
+				{
+					shotChance = 0f;
+				}
 				TallyWeighing(target, ShotRules.WorthShooting(shotChance));
 				if (!ShotRules.WorthShooting(shotChance) && DrawsMeleeAt(target))
 				{
@@ -219,14 +224,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an archer with no spot for a clear shot holds its fire where it stands rather than closing in -
-		/// at a monster it keeps clear of (see Kites), unless the monster is shut away from it in a pen (see
-		/// ShutAwayFromHere)
+		/// at an enemy it shoots while it hangs back badly hurt (see ShootHangingBack), or a monster it keeps clear of (see
+		/// Kites), unless the monster is shut away from it in a pen (see ShutAwayFromHere)
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it holds where it stands</returns>
 		private bool HoldsOffFrom(Character target)
 		{
-			return(Kites(target) && !ShutAwayFromHere(target));
+			return(target == hurtShot || (Kites(target) && !ShutAwayFromHere(target)));
 		}
 
 		/// <summary>
@@ -449,7 +454,8 @@ namespace VikingVillages
 		/// Finds the nearest spot the archer can get to with a clear shot at an enemy - of those it tries around it (see
 		/// ShotRules.Spots), on ground it walks on, out of deep water and in bowshot, no nearer the enemy than ShotNearest,
 		/// or than the archer already is from a monster it's keeping away from (see Kites), unless that monster is shut
-		/// away from the spot (see ShutAway). Livestock in a pen is shot from a spot in the pen with it
+		/// away from the spot (see ShutAway). One hanging back badly hurt keeps away from any enemy, and to the village's
+		/// core. Livestock in a pen is shot from a spot in the pen with it
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How the archer's shots fly</param>
@@ -462,7 +468,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool keepsClear = Kites(target);
+			bool hangsBack = (target == hurtShot);
+			bool keepsClear = (hangsBack || Kites(target));
 			float standing = Utils.DistanceXZ(target.transform.position, transform.position);
 			// Only a monster in a pen can be shut away from a spot, so the paths are looked at for no other
 			bool penned = (keepsClear && Village.Penned(target.transform.position));
@@ -480,6 +487,11 @@ namespace VikingVillages
 					continue;
 				}
 				if (Floating.GetLiquidLevel(ground) - ground.y > ShotSpotWaterDepth)
+				{
+					continue;
+				}
+				// Out of the village's core, one hanging back would run home rather than shoot (see WeighFight)
+				if (hangsBack && !AtHome(ground))
 				{
 					continue;
 				}
