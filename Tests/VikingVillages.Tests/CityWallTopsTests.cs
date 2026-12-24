@@ -156,6 +156,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking sits on a seat within 1.5 meters of its spot, but not on one farther off or on another
+		/// floor
+		/// </summary>
+		/// <param name="across">How far the seat is from the spot, seen from above</param>
+		/// <param name="up">How far it is above the spot</param>
+		/// <param name="expected">Whether it's near enough</param>
+		[Theory]
+		[InlineData(0f, 0f, true)]
+		[InlineData(1.4f, 0.1f, true)]
+		[InlineData(1.4f, -0.5f, true)]
+		[InlineData(1.6f, 0f, false)]
+		[InlineData(0.5f, 3f, false)]
+		[InlineData(0.5f, -3f, false)]
+		public void FindsSeatsNearAnIdleSpot(float across, float up, bool expected)
+		{
+			Vector3 spot = new Vector3(10f, 2f, -4f);
+			Assert.Equal(expected, CityMarks.SeatNear(spot, spot + new Vector3(0f, up, across)));
+		}
+
+		/// <summary>
 		/// Checks that a viking moves on from its spot only once it has kept it long enough and has another to go to
 		/// </summary>
 		/// <param name="elsewhere">How many other spots it can take</param>

@@ -247,7 +247,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Minding the viking's shop or tavern - walking to its own spot on the floor and standing there, looking around
-		/// now and then, for MindShopTimeMin to MindShopTimeMax seconds
+		/// now and then, for MindShopTimeMin to MindShopTimeMax seconds, or sitting on a free seat near a spot a sign
+		/// marks (see FindIdleSeat) until it's time to move on from the spot
 		/// </summary>
 		private class MindShopJob : Job
 		{
@@ -266,6 +267,11 @@ namespace VikingVillages
 			private float nextLook;
 
 			/// <summary>
+			/// The seat near its spot it sits on or is on its way to, or null when it stands
+			/// </summary>
+			private IdleSeat seat;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -278,34 +284,78 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks the viking's spot in its shop, and which way it faces there
+			/// Picks the viking's spot in its shop, which way it faces there, and the seat it takes near a spot a sign marks
 			/// </summary>
 			public override void Begin()
 			{
 				spot = life.ShopSpot(shop);
 				facing = life.shopSpotYaw;
+				seat = (float.IsNaN(facing) ? null : life.FindIdleSeat(spot));
+			}
+
+			/// <summary>
+			/// Gets up and lets go of its seat
+			/// </summary>
+			public override void End()
+			{
+				LeaveSeat();
+			}
+
+			/// <summary>
+			/// Checks whether it sits on a seat near its spot
+			/// </summary>
+			/// <returns>True while it does</returns>
+			public override bool Sitting()
+			{
+				return(seat != null && seat.Seated);
+			}
+
+			/// <summary>
+			/// Lets go of its seat when it has one, getting up first when it sits on it
+			/// </summary>
+			private void LeaveSeat()
+			{
+				if (seat != null)
+				{
+					seat.Leave();
+					seat = null;
+				}
 			}
 
 			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
-			/// <returns>Its name, and whether it's on the way</returns>
+			/// <returns>Its name, and whether it's on the way or sitting</returns>
 			public override string Describe()
 			{
-				return((tavern ? "Mind the Tavern" : "Mind the Shop") + (there ? "" : ", on the way"));
+				return((tavern ? "Mind the Tavern" : "Mind the Shop") + (there ? (Sitting() ? ", sitting" : "") : ", on the way"));
 			}
 
 			/// <summary>
-			/// Walks to its spot, then stands there, turning to look somewhere else every few seconds
+			/// Walks to its spot, then stands there, turning to look somewhere else every few seconds - or walks to the seat
+			/// near it and sits there, standing at the spot instead when it finds no way to the seat or someone takes it first
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has stood there long enough, or when it finds no way to its spot</returns>
+			/// <returns>True once it has stood or sat there long enough, when its seat is broken, or when it finds no way to
+			/// its spot</returns>
 			public override bool Tick(float dt)
 			{
 				if (!there)
 				{
-					if (!life.Go(dt, spot, 0.75f, false))
+					if (seat != null && !seat.Keep())
 					{
+						LeaveSeat();
+					}
+					Vector3 target = ((seat != null) ? seat.WalkTo : spot);
+					if (!life.Go(dt, target, ((seat != null) ? seat.Reach : 0.75f), false))
+					{
+						return(false);
+					}
+					if (life.moveFailed && seat != null)
+					{
+						life.moveFailed = false;
+						seat.NoteMissed();
+						LeaveSeat();
 						return(false);
 					}
 					if (life.moveFailed)
@@ -322,13 +372,24 @@ namespace VikingVillages
 						return(true);
 					}
 					there = true;
-					life.LogShopMiss(shop, spot, false);
+					life.LogShopMiss(shop, target, false);
 					until = Time.time + Random.Range(MindShopTimeMin, MindShopTimeMax);
+					if (seat != null)
+					{
+						seat.Sit();
+						// It sits until it's due to move on from the spot, rather than getting up only to sit back down
+						until = Mathf.Max(CityMarks.KeepUntil(), life.shopSpotUntil);
+					}
 				}
 				life.ai.StopMoving();
 				// Standing at its spot is the job's work, so a Tavernkeeper minding its tavern job after job isn't taken for
 				// being stuck
 				Worked();
+				if (seat != null)
+				{
+					// A seat faces the way it was built
+					return(!seat.Keep() || Time.time >= until);
+				}
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(3f, 6f);

@@ -1315,6 +1315,13 @@ namespace VikingVillages
 			private float navmeshKeptAt = -1f;
 
 			/// <summary>
+			/// The seat near the spot a sign marks that it sits on or is on its way to, or null when it stands, and until
+			/// when it sits there, in Time.time seconds
+			/// </summary>
+			private IdleSeat seat;
+			private float sitUntil;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -1336,12 +1343,50 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Finds the seat it takes near a spot a sign marks (see FindIdleSeat)
+			/// </summary>
+			public override void Begin()
+			{
+				seat = (float.IsNaN(facing) ? null : life.FindIdleSeat(spots[0]));
+			}
+
+			/// <summary>
+			/// Gets up and lets go of its seat
+			/// </summary>
+			public override void End()
+			{
+				LeaveSeat();
+			}
+
+			/// <summary>
+			/// Checks whether it sits on a seat near its spot
+			/// </summary>
+			/// <returns>True while it does</returns>
+			public override bool Sitting()
+			{
+				return(seat != null && seat.Seated);
+			}
+
+			/// <summary>
+			/// Lets go of its seat when it has one, getting up first when it sits on it
+			/// </summary>
+			private void LeaveSeat()
+			{
+				if (seat != null)
+				{
+					seat.Leave();
+					seat = null;
+				}
+			}
+
+			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
-			/// <returns>Its role, where it's headed, and whether a role that keeps watch up top is kept on the ground</returns>
+			/// <returns>Its role, where it's headed, whether a role that keeps watch up top is kept on the ground, and
+			/// whether it sits</returns>
 			public override string Describe()
 			{
-				return("Watch, " + role.Kind + " " + role.Index + ((spots.Count > 1) ? ", round point " + next : "") + ((spots == ground && CityWatch.UpTop(role)) ? ", on the ground" : ""));
+				return("Watch, " + role.Kind + " " + role.Index + ((spots.Count > 1) ? ", round point " + next : "") + ((spots == ground && CityWatch.UpTop(role)) ? ", on the ground" : "") + (Sitting() ? ", sitting" : ""));
 			}
 
 			/// <summary>
@@ -1387,7 +1432,9 @@ namespace VikingVillages
 			/// corner - running when it's on its way to a post it's late for. A gate guard at night leaves its post as soon
 			/// as a Farmer working late is outside the walls for it to go out with (see LateFarmerOut). Once its watch is
 			/// over it stays where it is until its relief comes, or ReliefTimeout has passed. One that finds no way up to a
-			/// spot up top, or gives up its walk there, keeps watch on the ground below instead (see KeepWatchBelow)
+			/// spot up top, or gives up its walk there, keeps watch on the ground below instead (see KeepWatchBelow). With a
+			/// seat near a spot a sign marks, it sits there until it's due to move on from the spot, standing at the spot
+			/// instead when it finds no way to the seat or someone takes it first
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's relieved or done waiting, its stint is up, it has a Farmer working late to go out
@@ -1398,7 +1445,8 @@ namespace VikingVillages
 				{
 					return(WaitForRelief());
 				}
-				if (Time.time - StartedAt >= stint || LateFarmerOut())
+				bool stintUp = (Sitting() ? (Time.time >= sitUntil) : (Time.time - StartedAt >= stint));
+				if (stintUp || LateFarmerOut())
 				{
 					return(true);
 				}
@@ -1414,10 +1462,28 @@ namespace VikingVillages
 					next = (next + 1) % spots.Count;
 					return(false);
 				}
-				Vector3 spot = spots[next];
-				bool far = Utils.DistanceXZ(life.transform.position, spot) > WatchReach * 4f;
-				if (life.GoUp(dt, spot, WatchReach, far && spots.Count == 1))
+				if (seat != null && !seat.Keep())
 				{
+					LeaveSeat();
+				}
+				Vector3 spot = ((seat != null) ? seat.WalkTo : spots[next]);
+				bool far = Utils.DistanceXZ(life.transform.position, spot) > WatchReach * 4f;
+				if (life.GoUp(dt, spot, ((seat != null) ? seat.Reach : WatchReach), far && spots.Count == 1))
+				{
+					if (life.moveFailed && seat != null)
+					{
+						life.moveFailed = false;
+						seat.NoteMissed();
+						LeaveSeat();
+						return(false);
+					}
+					if (seat != null)
+					{
+						seat.Sit();
+						sitUntil = Mathf.Max(CityMarks.KeepUntil(), life.watchIdleUntil);
+						pauseUntil = sitUntil;
+						return(false);
+					}
 					if (life.moveFailed)
 					{
 						if (spots == ground)
@@ -1471,17 +1537,22 @@ namespace VikingVillages
 			/// <summary>
 			/// Looks out now and then - the way the sign marking its spot faces, or else away from the city's middle -
 			/// standing there counting as the job's work (see Job.WorkedAt), so a lookout at its post stint after stint
-			/// isn't taken for being stuck - and keeps the navmesh under it (see NavmeshKeep)
+			/// isn't taken for being stuck - and keeps the navmesh under it (see NavmeshKeep). Sitting, it faces the way its
+			/// seat was built, and gets up once the seat is broken
 			/// </summary>
 			private void LookOut()
 			{
 				Worked();
+				if (seat != null && !seat.Keep())
+				{
+					LeaveSeat();
+				}
 				if (NavmeshKeepDue(navmeshKeptAt, Time.time))
 				{
 					navmeshKeptAt = Time.time;
 					life.KeepNavmeshUnder();
 				}
-				if (Time.time < nextLook)
+				if (Sitting() || Time.time < nextLook)
 				{
 					return;
 				}

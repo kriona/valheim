@@ -179,6 +179,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a spot to stand idle at a seat can be for a viking there to sit on it, across, and up or down, in
+		/// meters
+		/// </summary>
+		private const float SeatReach = 1.5f;
+		private const float SeatRise = 1f;
+
+		/// <summary>
+		/// Checks whether a seat is near enough a spot to stand idle at for a viking there to sit on it instead
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="seat">Where the seat holds whoever sits on it, at their feet</param>
+		/// <returns>True when it is</returns>
+		internal static bool SeatNear(Vector3 spot, Vector3 seat)
+		{
+			return(Across(spot, seat) <= SeatReach && Mathf.Abs(spot.y - seat.y) <= SeatRise);
+		}
+
+		/// <summary>
 		/// Lists the spots a viking can move on to from the one it keeps - those at least a clearance from it, up or down
 		/// counting too, so one on the floor above is another spot
 		/// </summary>
