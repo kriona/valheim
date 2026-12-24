@@ -1502,7 +1502,7 @@ namespace VikingVillages
 		/// Finds a damaged piece of the village for the viking to repair with its hammer (see HasHammer), the nearest
 		/// first, that it hasn't given up on
 		/// reaching, no other viking is repairing and, in a city, its profession lets it walk to (see CityReaches), with
-		/// no enemy near it outside the walls for an NPC viking (see AvoidsWorkAt)
+		/// no enemy near it that keeps the viking off it (see AvoidsWorkAt)
 		/// </summary>
 		/// <param name="npcFirst">True to leave the repairs to an NPC viking with nothing better to do (see LeavesToNPC)</param>
 		/// <returns>The job, or null when there's nothing to repair</returns>

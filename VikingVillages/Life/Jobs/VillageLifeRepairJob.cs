@@ -45,7 +45,7 @@ namespace VikingVillages
 			public bool InPen { get; private set; }
 
 			/// <summary>
-			/// When it next looks for an enemy near a piece outside its city's walls (see DropsWorkAt)
+			/// When it next looks for an enemy near the piece (see DropsWorkAt)
 			/// </summary>
 			private float nextEnemyCheck;
 
@@ -77,8 +77,8 @@ namespace VikingVillages
 			/// Walks to the piece, swings at it once it reaches it (see HammerWork) and repairs it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's repaired, or gone, or it can't get there, or an NPC viking leaves it for an enemy
-			/// near it outside its city's walls</returns>
+			/// <returns>True once it's repaired, or gone, or it can't get there, or it leaves it for an enemy near it (see
+			/// DropsWorkAt)</returns>
 			public override bool Tick(float dt)
 			{
 				if (piece == null || !VillageRecords.BelowFull(piece))

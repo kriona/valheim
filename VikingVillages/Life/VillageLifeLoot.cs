@@ -406,8 +406,8 @@ namespace VikingVillages
 		/// WantsLoot and CarriesOut), or a missing piece takes it to build back (see NeededToRebuild) - only in the village
 		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange) and not past
 		/// the gates at night (see PastGatesTonight), never with a monster near it out of the village or outside a city's walls
-		/// (see DangerNear), and never lying in a fire's flames or FlameStep past them, lit or not, or down in a city's moat,
-		/// where the vikings' paths don't go
+		/// (see DangerNear), nor for an NPC viking in the village (see AvoidsVillageLoot), and never lying in a fire's flames
+		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
@@ -475,9 +475,10 @@ namespace VikingVillages
 			int tries = 0;
 			foreach (KeyValuePair<float, ZNetView> entry in found)
 			{
-				// Loot out of the village, or outside a city's walls, with a monster near it is left for now
+				// Loot out of the village, or outside a city's walls, with a monster near it is left for now, and by an NPC
+				// viking loot in the village too
 				Vector3 lying = entry.Value.transform.position;
-				if (!LootInVillage(lying) && DangerNear(lying))
+				if ((!LootInVillage(lying) && DangerNear(lying)) || AvoidsVillageLoot(lying))
 				{
 					continue;
 				}
@@ -501,8 +502,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether loot lies where the viking gathers it whatever monsters are near - inside a city's walls, or
-		/// anywhere on another village's ground (see CountsAsInVillage)
+		/// Checks whether loot lies where an NPC viking leaves it for an enemy near it (see AvoidsWorkAt) - on the ground
+		/// of its village, but for a city
+		/// </summary>
+		/// <param name="lying">Where the loot lies</param>
+		/// <returns>True when it does</returns>
+		private bool AvoidsVillageLoot(Vector3 lying)
+		{
+			return(LeavesVillageLoot(lying) && AvoidsWorkAt(lying));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy near loot would have the viking leave it (see AvoidsVillageLoot) - an NPC viking's, on
+		/// the ground of its village, but for a city
+		/// </summary>
+		/// <param name="lying">Where the loot lies</param>
+		/// <returns>True when it would</returns>
+		private bool LeavesVillageLoot(Vector3 lying)
+		{
+			return(Peaceful() && !village.IsCity() && village.Contains(lying));
+		}
+
+		/// <summary>
+		/// Checks whether loot lies in the village - inside a city's walls, or anywhere on another village's ground (see
+		/// CountsAsInVillage) - where a PC viking gathers it whatever monsters are near
 		/// </summary>
 		/// <param name="lying">Where the loot lies</param>
 		/// <returns>True when it does</returns>

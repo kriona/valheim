@@ -774,34 +774,94 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far from a piece outside a city's walls an enemy keeps the city's NPC vikings from repairing or building
-		/// it back, in meters, and how often one at that work looks again, in seconds
+		/// How far from work an enemy keeps the vikings from it (see AvoidsWorkAt), in meters, and how often one at that
+		/// work looks again, in seconds
 		/// </summary>
-		private const float OutsideWorkEnemyReach = 20f;
-		private const float OutsideWorkCheckInterval = 1f;
+		private const float WorkEnemyReach = 20f;
+		private const float WorkEnemyCheckInterval = 1f;
 
 		/// <summary>
-		/// Checks whether an NPC viking of a city keeps clear of a piece to repair or build back outside the walls, past
-		/// the moat's near bank, while an enemy that fights back is within OutsideWorkEnemyReach of it - it would rather
-		/// stay away from the enemy than go out to the piece. The city's livestock and a creature left alone (see
-		/// QuietMonsters) don't count
+		/// Checks whether the viking keeps clear of work, like a piece to repair or build back, while an enemy is within
+		/// WorkEnemyReach of it - in a city only an NPC viking, from a piece outside the walls, past the moat's near bank,
+		/// for any enemy that fights back, and in any other village the enemies that keep the viking off work (see
+		/// WorkEnemies). Livestock and a creature left alone (see QuietMonsters) don't count
 		/// </summary>
-		/// <param name="point">Where the piece stands</param>
+		/// <param name="point">Where the work is</param>
 		/// <returns>True when it does</returns>
 		private bool AvoidsWorkAt(Vector3 point)
 		{
-			if (!Peaceful() || village == null || !village.IsCity() || CityRange.Allows(village, CityRange.Range.City, point))
+			if (village == null)
 			{
 				return(false);
 			}
-			return(EnemyNear(point, OutsideWorkEnemyReach, (Character enemy) => FarmSpawns.IsLivestock(enemy) || !FightsBack(enemy) || QuietMonsters.LeftAlone(enemy)));
+			if (!village.IsCity())
+			{
+				return(WorkEnemies().Exists((Vector3 enemy) => Utils.DistanceSqr(enemy, point) < WorkEnemyReach * WorkEnemyReach));
+			}
+			if (!Peaceful() || CityRange.Allows(village, CityRange.Range.City, point))
+			{
+				return(false);
+			}
+			return(EnemyNear(point, WorkEnemyReach, (Character enemy) => FarmSpawns.IsLivestock(enemy) || !FightsBack(enemy) || QuietMonsters.LeftAlone(enemy)));
 		}
 
 		/// <summary>
-		/// Checks, at most every OutsideWorkCheckInterval seconds, whether a viking at work on a piece outside its city's
-		/// walls drops it for an enemy near it (see AvoidsWorkAt)
+		/// Where the enemies that keep the viking off work stand, and the frame they were looked for on - kept for the
+		/// frame, as a viking looking for work checks every missing piece of the village against them
 		/// </summary>
-		/// <param name="point">Where the piece stands</param>
+		private readonly List<Vector3> workEnemies = new List<Vector3>();
+		private int workEnemiesFrame = -1;
+
+		/// <summary>
+		/// Finds where the enemies that keep the viking off work near them stand (see KeepsOffWork), looked for once a
+		/// frame
+		/// </summary>
+		/// <returns>Where they stand</returns>
+		private List<Vector3> WorkEnemies()
+		{
+			if (workEnemiesFrame == Time.frameCount)
+			{
+				return(workEnemies);
+			}
+			workEnemiesFrame = Time.frameCount;
+			workEnemies.Clear();
+			bool peaceful = Peaceful();
+			foreach (Character enemy in Character.GetAllCharacters())
+			{
+				if (enemy == humanoid || enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy) || FarmSpawns.IsLivestock(enemy))
+				{
+					continue;
+				}
+				BaseAI enemyAi = enemy.GetBaseAI();
+				if (KeepsOffWork(peaceful, FightsBack(enemy), QuietMonsters.LeftAlone(enemy), enemyAi != null && enemyAi.IsAlerted(), InDeepWater(enemy)))
+				{
+					workEnemies.Add(enemy.transform.position);
+				}
+			}
+			return(workEnemies);
+		}
+
+		/// <summary>
+		/// Works out whether an enemy keeps a village's viking off work near it - an NPC viking any that fights back and
+		/// isn't left alone, and a PC viking only one that's alerted too and not out in deep water, so an idle monster
+		/// never holds up the village's work for good
+		/// </summary>
+		/// <param name="peaceful">Whether the viking is an NPC viking</param>
+		/// <param name="fightsBack">Whether the enemy fights back (see FightsBack)</param>
+		/// <param name="leftAlone">Whether it's left alone (see QuietMonsters.LeftAlone)</param>
+		/// <param name="alerted">Whether it's alerted</param>
+		/// <param name="deepWater">Whether it's out in water too deep to fight it in (see InDeepWater)</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsOffWork(bool peaceful, bool fightsBack, bool leftAlone, bool alerted, bool deepWater)
+		{
+			return(fightsBack && !leftAlone && (peaceful || (alerted && !deepWater)));
+		}
+
+		/// <summary>
+		/// Checks, at most every WorkEnemyCheckInterval seconds, whether a viking at work, or on its way there, drops it
+		/// for an enemy near it (see AvoidsWorkAt)
+		/// </summary>
+		/// <param name="point">Where the work is</param>
 		/// <param name="nextCheck">When it next looks, updated here</param>
 		/// <returns>True when it drops it</returns>
 		private bool DropsWorkAt(Vector3 point, ref float nextCheck)
@@ -810,12 +870,19 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			nextCheck = Time.time + OutsideWorkCheckInterval;
+			nextCheck = Time.time + WorkEnemyCheckInterval;
 			if (!AvoidsWorkAt(point))
 			{
 				return(false);
 			}
-			TestLog.Count("NPC vikings", "dropped work outside the city's walls for an enemy near it");
+			if (village.IsCity())
+			{
+				TestLog.Count("NPC vikings", "dropped work outside the city's walls for an enemy near it");
+			}
+			else
+			{
+				TestLog.Count("Work dropped for an enemy near it, by job", (Peaceful() ? "NPC viking" : "PC viking") + " - " + LogJobName());
+			}
 			return(true);
 		}
 

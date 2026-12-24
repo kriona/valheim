@@ -123,6 +123,11 @@ namespace VikingVillages
 			private Container chest;
 			private float actAt = -1f;
 			private float nextRoomCheck;
+
+			/// <summary>
+			/// When an NPC viking next looks for an enemy near loot in its village (see DropsWorkAt)
+			/// </summary>
+			private float nextEnemyCheck;
 			private bool dumping;
 			private Vector3 dumpSpot;
 
@@ -446,6 +451,16 @@ namespace VikingVillages
 				}
 				if (LeavesFarmLoot())
 				{
+					return(life.CarriedLoot() == null);
+				}
+				// An NPC viking leaves loot in its village with an enemy near it - but for what a kill dropped, which was
+				// weighed for danger as it was picked (see FindKillLoot)
+				if (!killLoot && life.LeavesVillageLoot(loot.transform.position) && life.DropsWorkAt(loot.transform.position, ref nextEnemyCheck))
+				{
+					life.ai.StopMoving();
+					Release();
+					loot = null;
+					pulling = false;
 					return(life.CarriedLoot() == null);
 				}
 				bool reached = life.Reaches(loot.gameObject);

@@ -278,10 +278,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
-		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches) and,
-		/// for an NPC viking outside the walls, with no enemy near it (see AvoidsWorkAt), not given up on (see
-		/// RebuildGivenUp), what it takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it
-		/// from the other vikings - however heavy what it takes is (see RebuildJob)
+		/// carried when there's none to get for now, in a city where its profession lets it walk (see CityReaches), with
+		/// no enemy near it that keeps the viking off it (see AvoidsWorkAt), not given up on (see RebuildGivenUp), what it
+		/// takes besides wood at hand (see HasRebuildNeeds), outside any ward, and claiming it from the other vikings -
+		/// however heavy what it takes is (see RebuildJob)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <param name="moreWood">Whether there's more wood to get</param>

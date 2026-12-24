@@ -5,11 +5,36 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules an NPC viking's village life goes by - how long a PC viking leaves a chore to an NPC viking,
-	/// when an NPC viking running from an enemy is caught, which house a viking shelters in, and what keeps one woken
-	/// by danger up
+	/// when an NPC viking running from an enemy is caught, which house a viking shelters in, what keeps one woken by
+	/// danger up, and which enemies keep NPC and PC vikings off work near them
 	/// </summary>
 	public class VillageLifeNPCTests
 	{
+		/// <summary>
+		/// Checks that any enemy that fights back and isn't left alone keeps an NPC viking off work near it, and a PC
+		/// viking only an alerted one that isn't out in deep water
+		/// </summary>
+		/// <param name="peaceful">Whether the viking is an NPC viking</param>
+		/// <param name="fightsBack">Whether the enemy fights back</param>
+		/// <param name="leftAlone">Whether it's left alone</param>
+		/// <param name="alerted">Whether it's alerted</param>
+		/// <param name="deepWater">Whether it's out in deep water</param>
+		/// <param name="expected">Whether it keeps the viking off</param>
+		[Theory]
+		[InlineData(true, true, false, false, false, true)]
+		[InlineData(true, true, false, true, true, true)]
+		[InlineData(true, false, false, false, false, false)]
+		[InlineData(true, true, true, true, false, false)]
+		[InlineData(false, true, false, true, false, true)]
+		[InlineData(false, true, false, false, false, false)]
+		[InlineData(false, true, false, true, true, false)]
+		[InlineData(false, false, false, true, false, false)]
+		[InlineData(false, true, true, true, false, false)]
+		public void KeptOffWorkByEnemies(bool peaceful, bool fightsBack, bool leftAlone, bool alerted, bool deepWater, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.KeepsOffWork(peaceful, fightsBack, leftAlone, alerted, deepWater));
+		}
+
 		/// <summary>
 		/// Checks that a PC viking leaves a chore it keeps finding to an NPC viking until DeferLimit has passed since it
 		/// first found it, then takes it on

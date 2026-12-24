@@ -3258,7 +3258,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log and counts, in a test run or debug mode, a viking's route leaving its room through a door
-		/// other than a gate while the door stands shut - once for each door and target - with what the viking's own
+		/// other than a gate while the door stands shut - once for each door and target - with its job and what its own
 		/// path to the target does (see OwnPathTo and DoorGeometry.LeavesThrough), which PathLeavesAnotherWay only looks
 		/// at while the door stands open. That tells whether leaving out a shut door the viking's own path reaches the
 		/// target without would keep Vikings at the foot of a barracks' stairs out of its shut gate into the training
@@ -3297,7 +3297,8 @@ namespace VikingVillages
 			PerfLog.End(PerfLog.LifeGroup, "doors: own path past a shut door, for the log", start);
 			TestLog.Count("Ways out of a room through a shut door, by the viking's own path", how);
 			Vector3 end = ((own.Corners.Count > 0) ? own.Corners[own.Corners.Count - 1] : position);
-			Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves its room on side " + room.Side + " through " + DoorName(room.Door) + ", shut - " + how + ", " + own.Corners.Count + " corners, " + EndNote(end, target));
+			VillageLife life = viking.GetComponent<VillageLife>();
+			Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + ((life != null) ? " (" + life.LogJobName() + ")" : "") + " walking to " + Coords.Of(target, "F1") + " leaves its room on side " + room.Side + " through " + DoorName(room.Door) + ", shut - " + how + ", " + own.Corners.Count + " corners, " + EndNote(end, target));
 		}
 
 		/// <summary>
