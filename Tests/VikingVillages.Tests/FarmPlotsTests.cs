@@ -242,6 +242,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house over the ground a field or pen of the farm being generated keeps overlaps it, one beside it
+		/// doesn't, and that the next farm starts with none planned
+		/// </summary>
+		[Fact]
+		public void HousesOverlapOnlyTheirOwnFarmsPlots()
+		{
+			VillageLayout.Footprint over = new VillageLayout.Footprint { Center = new Vector3(25f, 0f, 0f), Rotation = Quaternion.identity, Half = new Vector2(6f, 8f) };
+			VillageLayout.Footprint beside = new VillageLayout.Footprint { Center = new Vector3(32f, 0f, 0f), Rotation = Quaternion.identity, Half = new Vector2(6f, 8f) };
+			FarmPlots.StartFarm();
+			Assert.False(FarmPlots.OverlapsPlanned(over));
+			FarmPlots.Reserve(new VillageLayout.Footprint { Center = new Vector3(20f, 0f, 0f), Rotation = Quaternion.identity, Half = new Vector2(5f, 5f) });
+			Assert.True(FarmPlots.OverlapsPlanned(over));
+			Assert.False(FarmPlots.OverlapsPlanned(beside));
+			FarmPlots.StartFarm();
+			Assert.False(FarmPlots.OverlapsPlanned(over));
+		}
+
+		/// <summary>
 		/// Checks that a field's ground has to stand clear of the water, unless its village's ground is raised out of the
 		/// water, when it can be as far under it as the raising lifts it
 		/// </summary>

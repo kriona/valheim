@@ -620,15 +620,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a house from a design in the farm's house band - or as far past it as keeps the design's front clear of
 		/// the plaza (see BlueprintBand), and when the band has no room for it, past the band out to the farm's reach (see
-		/// OuterBand) - on ground even enough for it, clear of the rooms placed, the farm's middle, the
-		/// branches of the oaks around and the game's locations standing there (see FarmNearbyLocations), with its doors
-		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
-		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. It takes the first spot that fits, but
-		/// for a Swamp design whose fire stands on the ground, which takes the best ground of BestGroundTries times as many
-		/// (see BlueprintPlan.GroundScore). A required building, like the cookhouse, or a house its farm is short of (see
-		/// BuildMissingHouses), that finds no ground fitting it as it is can stand at the spot refused for its ground that
-		/// moves the ground least to suit it, up to BlueprintPlan.RequiredGroundMove (see NoteRaising). With the test log
-		/// on, it writes why a design found no room
+		/// OuterBand) - on ground even enough for it, clear of the rooms placed, the fields, pens and windmill planned (see
+		/// FarmPlots.OverlapsPlanned), the farm's middle, the branches of the oaks around and the game's locations standing
+		/// there (see FarmNearbyLocations), with its doors facing the middle as near as a player could turn it (see
+		/// FacingYaw) - built mirrored half the time (see BlueprintMirror) - and noting it as a farmhouse for vikings to
+		/// live in. It takes the first spot that fits, but for a Swamp design whose fire stands on the ground, which takes
+		/// the best ground of BestGroundTries times as many (see BlueprintPlan.GroundScore). A required building, like the
+		/// cookhouse, or a house its farm is short of (see BuildMissingHouses), that finds no ground fitting it as it is
+		/// can stand at the spot refused for its ground that moves the ground least to suit it, up to
+		/// BlueprintPlan.RequiredGroundMove (see NoteRaising). With the test log on, it writes why a design found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -660,6 +660,7 @@ namespace VikingVillages
 			int oaks = 0;
 			int locations = 0;
 			int rooms = 0;
+			int plots = 0;
 			int uneven = 0;
 			int low = 0;
 			// A Swamp design whose fire stands on the ground, like its cookhouse, takes the best ground of more spots rather
@@ -711,6 +712,13 @@ namespace VikingVillages
 					rooms++;
 					continue;
 				}
+				// None are planned while the farm's farmhouses are placed, only by the time it's given a house after (see
+				// BuildTierAHouse)
+				if (FarmPlots.OverlapsPlanned(footprint))
+				{
+					plots++;
+					continue;
+				}
 				float lowestGround = generator.m_minAltitude + AltitudeOffset;
 				if (!GroundUnder(footprint, design, lowestGround, biome, out VillageBlueprints.Design built, out float ground))
 				{
@@ -751,7 +759,7 @@ namespace VikingVillages
 				BuildAt(generator, bestBuilt, design, best, mode, biome, ", on the best ground of " + spots + " spots");
 				return(true);
 			}
-			string refused = " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out" + (beyond ? " and " + spots + " more out to " + outermost.ToString("F1") + "m" : "") + " - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low";
+			string refused = " in " + spots + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out" + (beyond ? " and " + spots + " more out to " + outermost.ToString("F1") + "m" : "") + " - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + plots + " a field, pen or windmill, " + uneven + " on uneven ground, " + low + " too low";
 			if (leastMove <= BlueprintPlan.RequiredGroundMove)
 			{
 				BuildAt(generator, design, design, raisedTo, mode, biome, ", on ground moved up to " + leastMove.ToString("F1") + "m to suit it, with no ground fitting it as it is" + refused);
