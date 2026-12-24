@@ -111,12 +111,7 @@ namespace VikingVillages
 			}
 			nextRefresh = Time.time + RefreshInterval;
 			sites.Clear();
-			List<ZDO> anchors = new List<ZDO>();
-			int index = 0;
-			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.PrefabName, anchors, ref index))
-			{
-			}
-			foreach (ZDO anchor in anchors)
+			foreach (ZDO anchor in Anchors())
 			{
 				CityPlan plan = CityBuilder.PlanOf(anchor);
 				if (plan == null)
@@ -130,6 +125,34 @@ namespace VikingVillages
 				sites.Add(new Site { Origin = new Vector3(at.x, anchor.GetFloat(CityAnchor.LevelKey, at.y), at.z), Plan = plan, Near = near, Far = far });
 			}
 			return(sites);
+		}
+
+		/// <summary>
+		/// Lists the anchors of the cities this client has. A client looks through all its objects for them. The server
+		/// takes those its last look through the world found (see WardSimulation.CityAnchors) and those loaded around its
+		/// player, since a city just started can have its moat dug before the next look is through. Until the first look
+		/// is through it goes through every object too, so the moat of a city it loads beside is known by then
+		/// </summary>
+		/// <returns>Their ZDOs</returns>
+		private static List<ZDO> Anchors()
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || WardSimulation.ScanAge() < 0f)
+			{
+				return(CitySites.All());
+			}
+			List<ZDO> anchors = WardSimulation.CityAnchors();
+			if (ZNetScene.instance == null)
+			{
+				return(anchors);
+			}
+			foreach (ZDO zdo in ZNetScene.instance.m_instances.Keys)
+			{
+				if (CityAnchor.IsAnchor(zdo.GetPrefab()) && !anchors.Contains(zdo))
+				{
+					anchors.Add(zdo);
+				}
+			}
+			return(anchors);
 		}
 
 		/// <summary>
