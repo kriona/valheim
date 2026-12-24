@@ -12,7 +12,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 	- With Recent Logins ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155)), if you leave a world with it on, logging back in runs `zz_dev` again
 - `zz_undo` - undoes the last piece you placed or took down, or the last ground you leveled. Run it again to go further back, up to 20
 - `zz_redo` - redoes what you undid
-- `zz_levelground <meters> [floor] [confirm]` - levels the ground around you (see [Leveling Ground](#leveling-ground))
+- `zz_levelground <meters> [circle] [floor] [confirm]` - levels the ground around you (see [Leveling Ground](#leveling-ground))
 - `zz_repairbuild [meters]` - repairs every damaged building piece around you, or only those within that many meters
 - `zz_mist [on|off]` - turns fog and mist off or on for you, including the Mistlands'
 - `zz_navmesh [once|path|edge] [meters]` - shows where creatures can walk (see [Navmesh](#navmesh))
@@ -34,8 +34,9 @@ To use the commands on a server you join, you need to be an admin and have Serve
 
 `zz_levelground 10` levels a square reaching 10 meters out from you in each direction, up to 64, to the height you're standing at. Trees, rocks, bushes and plants in it are removed, and no grass grows on it.
 
-- `floor` covers the square with stone floors
-- `confirm` is needed when there are building pieces in the square. It destroys them, along with what's in any chests
+- `circle` levels a circle instead
+- `floor` covers the ground with stone floors
+- `confirm` is needed when there are building pieces in the way. It destroys them, along with what's in any chests
 - The game only lets ground be raised or dug 8 meters
 - `zz_undo` puts everything back, including destroyed pieces and chests
 

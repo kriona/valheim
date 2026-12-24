@@ -473,7 +473,7 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Levels a zz_levelground step's square again, as it was first leveled, noting what it changes this time in
+		/// Levels a zz_levelground step's area again, as it was first leveled, noting what it changes this time in
 		/// the step so it can be undone again - once the ground there is near enough to be loaded
 		/// </summary>
 		/// <param name="player">The local player, who builds the floors</param>
@@ -489,7 +489,7 @@ namespace KrionaDevTools
 				return("The ground leveled at " + Coords.Of(ground.Center) + " is too far away to level again - come nearer");
 			}
 			result = Result.Done;
-			string message = LevelGroundCommand.Level(player, ground.Center, ground.Reach, ground.Floor, out GroundUndo again);
+			string message = LevelGroundCommand.Level(player, ground.Center, ground.Reach, ground.Circle, ground.Floor, out GroundUndo again);
 			step.Ground = again;
 			return(message);
 		}

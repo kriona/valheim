@@ -6,21 +6,22 @@ using Xunit;
 namespace KrionaDevTools.Tests
 {
 	/// <summary>
-	/// Tests the rules behind the zz_levelground command - reading its words, the square, the stone floors that
+	/// Tests the rules behind the zz_levelground command - reading its words, the square or circle, the stone floors that
 	/// cover it and how far the ground at a spot moves
 	/// </summary>
 	public class LevelGroundRulesTests
 	{
 		/// <summary>
-		/// Checks that the meters, floor and confirm are read in any order and any case
+		/// Checks that the meters, circle, floor and confirm are read in any order and any case
 		/// </summary>
 		[Fact]
 		public void ReadsTheWordsInAnyOrder()
 		{
-			Assert.True(LevelGroundRules.TryParse(new List<string> { "Floor", "12", "CONFIRM" }, out LevelGroundRules.Request request, out string error));
+			Assert.True(LevelGroundRules.TryParse(new List<string> { "Floor", "12", "CONFIRM", "Circle" }, out LevelGroundRules.Request request, out string error));
 			Assert.Equal("", error);
 			Assert.Equal(12, request.Reach);
 			Assert.True(request.HasReach);
+			Assert.True(request.Circle);
 			Assert.True(request.Floor);
 			Assert.True(request.Confirm);
 		}
@@ -33,6 +34,7 @@ namespace KrionaDevTools.Tests
 		{
 			Assert.True(LevelGroundRules.TryParse(new List<string> { "confirm" }, out LevelGroundRules.Request request, out _));
 			Assert.False(request.HasReach);
+			Assert.False(request.Circle);
 			Assert.False(request.Floor);
 			Assert.True(request.Confirm);
 		}
@@ -80,7 +82,26 @@ namespace KrionaDevTools.Tests
 		public void SquareTakesInItsEdges(float x, float z, bool expected)
 		{
 			Vector3 center = new Vector3(100f, 20f, 200f);
-			Assert.Equal(expected, LevelGroundRules.InSquare(center, 5, center + new Vector3(x, 40f, z)));
+			Assert.Equal(expected, LevelGroundRules.InArea(center, 5, false, center + new Vector3(x, 40f, z)));
+		}
+
+		/// <summary>
+		/// Checks that the circle takes in its edge and leaves out the square's corners, at any height
+		/// </summary>
+		/// <param name="x">The spot, east of the middle</param>
+		/// <param name="z">The spot, north of the middle</param>
+		/// <param name="expected">Whether it's in the circle</param>
+		[Theory]
+		[InlineData(0f, 0f, true)]
+		[InlineData(5f, 0f, true)]
+		[InlineData(-3f, 4f, true)]
+		[InlineData(4f, 4f, false)]
+		[InlineData(5f, -5f, false)]
+		[InlineData(0f, -5.5f, false)]
+		public void CircleLeavesOutTheCorners(float x, float z, bool expected)
+		{
+			Vector3 center = new Vector3(100f, 20f, 200f);
+			Assert.Equal(expected, LevelGroundRules.InArea(center, 5, true, center + new Vector3(x, 40f, z)));
 		}
 
 		/// <summary>
@@ -91,7 +112,7 @@ namespace KrionaDevTools.Tests
 		public void FloorsCoverTheSquare()
 		{
 			Vector3 center = new Vector3(10f, 30f, -4f);
-			List<Vector3> spots = LevelGroundRules.FloorSpots(center, 3);
+			List<Vector3> spots = LevelGroundRules.FloorSpots(center, 3, false);
 			Assert.Equal(9, spots.Count);
 			Assert.Contains(new Vector3(8f, 30f, -6f), spots);
 			Assert.Contains(new Vector3(10f, 30f, -4f), spots);
@@ -109,10 +130,35 @@ namespace KrionaDevTools.Tests
 		[Fact]
 		public void FloorsMeetAtTheMiddleForAnEvenReach()
 		{
-			List<Vector3> spots = LevelGroundRules.FloorSpots(Vector3.zero, 2);
+			List<Vector3> spots = LevelGroundRules.FloorSpots(Vector3.zero, 2, false);
 			Assert.Equal(4, spots.Count);
 			Assert.Contains(new Vector3(-1f, 0f, -1f), spots);
 			Assert.Contains(new Vector3(1f, 0f, 1f), spots);
+		}
+
+		/// <summary>
+		/// Checks that a circle's floors are the square's without those whose middles lie past its edge
+		/// </summary>
+		[Fact]
+		public void CircleFloorsLeaveOutTheCorners()
+		{
+			List<Vector3> spots = LevelGroundRules.FloorSpots(Vector3.zero, 4, true);
+			Assert.Equal(12, spots.Count);
+			Assert.Contains(new Vector3(3f, 0f, 1f), spots);
+			Assert.DoesNotContain(new Vector3(3f, 0f, 3f), spots);
+			Assert.Single(LevelGroundRules.FloorSpots(Vector3.zero, 1, true));
+		}
+
+		/// <summary>
+		/// Checks that a player in the corner a circle's floors leave out isn't caught inside them, and one over its
+		/// outermost floor is
+		/// </summary>
+		[Fact]
+		public void FindsAPlayerInsideACirclesFloors()
+		{
+			Assert.False(LevelGroundRules.InsideFloors(Vector3.zero, 4, true, new Vector3(3f, 0f, 3f)));
+			Assert.True(LevelGroundRules.InsideFloors(Vector3.zero, 4, false, new Vector3(3f, 0f, 3f)));
+			Assert.True(LevelGroundRules.InsideFloors(Vector3.zero, 4, true, new Vector3(3.8f, 0f, 1f)));
 		}
 
 		/// <summary>
@@ -136,7 +182,7 @@ namespace KrionaDevTools.Tests
 		public void FindsAPlayerInsideTheFloors(float x, float y, float z, bool expected)
 		{
 			Vector3 center = new Vector3(100f, 20f, 200f);
-			Assert.Equal(expected, LevelGroundRules.InsideFloors(center, 4, center + new Vector3(x, y, z)));
+			Assert.Equal(expected, LevelGroundRules.InsideFloors(center, 4, false, center + new Vector3(x, y, z)));
 		}
 
 		/// <summary>

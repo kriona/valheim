@@ -43,11 +43,13 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// The square that was leveled - its middle, at the height it was leveled to, how far out it reaches in each
-		/// direction in meters, and whether it was covered with stone floors - to level it again on a redo
+		/// The area that was leveled - its middle, at the height it was leveled to, how far out it reaches in meters,
+		/// whether it's a circle rather than a square, and whether it was covered with stone floors - to level it again on
+		/// a redo
 		/// </summary>
 		public Vector3 Center;
 		public int Reach;
+		public bool Circle;
 		public bool Floor;
 
 		/// <summary>
@@ -62,15 +64,17 @@ namespace KrionaDevTools
 		private readonly List<ZDOID> floors = new List<ZDOID>();
 
 		/// <summary>
-		/// Makes a record for a square about to be leveled
+		/// Makes a record for an area about to be leveled
 		/// </summary>
-		/// <param name="center">The square's middle, at the height it's leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="floor">Whether it's covered with stone floors</param>
-		public GroundUndo(Vector3 center, int reach, bool floor)
+		public GroundUndo(Vector3 center, int reach, bool circle, bool floor)
 		{
 			Center = center;
 			Reach = reach;
+			Circle = circle;
 			Floor = floor;
 		}
 

@@ -8,7 +8,7 @@ namespace KrionaDevTools
 {
 	/// <summary>
 	/// The zz_levelground console command, for clearing a building site while testing - leveling the ground in a
-	/// square around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
+	/// square or circle around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
 	/// there, taking away the trees, logs, stumps, rocks, bushes and pickables standing in it, and the building pieces
 	/// once that's confirmed, and with FloorWord covering it with stone floors (see LevelGroundRules) - noting what it
 	/// changes as it goes so zz_undo can put it back (see GroundUndo)
@@ -28,26 +28,28 @@ namespace KrionaDevTools
 		private const string FloorPrefab = "stone_floor_2x2";
 
 		/// <summary>
-		/// How long a request held back for building pieces in its square can still be confirmed, in seconds, and how
+		/// How long a request held back for building pieces in its area can still be confirmed, in seconds, and how
 		/// many of the pieces' names the console lists
 		/// </summary>
 		private const float ConfirmTime = 120f;
 		private const int ListedPieces = 4;
 
 		/// <summary>
-		/// A request held back for building pieces in its square, until it's confirmed
+		/// A request held back for building pieces in its area, until it's confirmed
 		/// </summary>
 		private class Pending
 		{
 			/// <summary>
-			/// The square's middle, at the height it's leveled to
+			/// The area's middle, at the height it's leveled to
 			/// </summary>
 			public Vector3 Center;
 
 			/// <summary>
-			/// How far out it reaches, in meters, and whether to cover it with stone floors
+			/// How far out it reaches, in meters, whether it's a circle rather than a square, and whether to cover it with
+			/// stone floors
 			/// </summary>
 			public int Reach;
+			public bool Circle;
 			public bool Floor;
 
 			/// <summary>
@@ -57,7 +59,7 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// The request held back for building pieces in its square, or null
+		/// The request held back for building pieces in its area, or null
 		/// </summary>
 		private static Pending pending;
 
@@ -66,7 +68,7 @@ namespace KrionaDevTools
 		/// </summary>
 		public static void Register()
 		{
-			DevCommands.Add(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, paints it as a path so no grass grows, and takes away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with stone floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " destroys them and goes ahead", Run, () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
+			DevCommands.Add(Command, "<meters> [" + LevelGroundRules.CircleWord + "] [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, paints it as a path so no grass grows, and takes away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.CircleWord + " levels a circle instead. " + LevelGroundRules.FloorWord + " covers it with stone floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " destroys them and goes ahead", Run, () => new List<string> { LevelGroundRules.CircleWord, LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
 		}
 
 		/// <summary>
@@ -106,59 +108,61 @@ namespace KrionaDevTools
 				}
 				Pending confirmed = pending;
 				pending = null;
-				LevelAndNote(args, player, confirmed.Center, confirmed.Reach, confirmed.Floor);
+				LevelAndNote(args, player, confirmed.Center, confirmed.Reach, confirmed.Circle, confirmed.Floor);
 				return;
 			}
 			Vector3 center = LevelGroundRules.SnapCenter(player.transform.position);
 			center.y = ZoneSystem.instance.GetGroundHeight(center);
-			List<Piece> pieces = PiecesIn(center, request.Reach);
+			List<Piece> pieces = PiecesIn(center, request.Reach, request.Circle);
 			if (pieces.Count > 0 && !request.Confirm)
 			{
-				pending = new Pending { Center = center, Reach = request.Reach, Floor = request.Floor, AskedAt = Time.time };
-				args.Context.AddString("There " + ((pieces.Count == 1) ? "is 1 building piece" : "are " + pieces.Count + " building pieces") + " in the square - " + PieceNames(pieces) + ". Type " + Command + " " + LevelGroundRules.ConfirmWord + " within " + ConfirmTime.ToString("F0") + " seconds to destroy them, dropping nothing - chests and what's in them too - and level it");
+				pending = new Pending { Center = center, Reach = request.Reach, Circle = request.Circle, Floor = request.Floor, AskedAt = Time.time };
+				args.Context.AddString("There " + ((pieces.Count == 1) ? "is 1 building piece" : "are " + pieces.Count + " building pieces") + " in the area - " + PieceNames(pieces) + ". Type " + Command + " " + LevelGroundRules.ConfirmWord + " within " + ConfirmTime.ToString("F0") + " seconds to destroy them, dropping nothing - chests and what's in them too - and level it");
 				return;
 			}
 			pending = null;
-			LevelAndNote(args, player, center, request.Reach, request.Floor);
+			LevelAndNote(args, player, center, request.Reach, request.Circle, request.Floor);
 		}
 
 		/// <summary>
-		/// Levels the square, says what it did and adds it to zz_undo's history, so it can be undone
+		/// Levels the area, says what it did and adds it to zz_undo's history, so it can be undone
 		/// </summary>
 		/// <remarks>
-		/// It only gets here with building pieces in the square once that's been confirmed
+		/// It only gets here with building pieces in the area once that's been confirmed
 		/// </remarks>
 		/// <param name="args">The command line, to answer on</param>
 		/// <param name="player">The local player, who builds the floors</param>
-		/// <param name="center">The square's middle, at the height it's leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="floor">Whether to cover it with stone floors</param>
-		private static void LevelAndNote(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
+		private static void LevelAndNote(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool circle, bool floor)
 		{
-			args.Context.AddString(Level(player, center, reach, floor, out GroundUndo undo));
+			args.Context.AddString(Level(player, center, reach, circle, floor, out GroundUndo undo));
 			UndoHistory.NoteGround(undo);
 		}
 
 		/// <summary>
-		/// Levels the square - taking away what stands in it, building pieces included, flattening its ground and
+		/// Levels the area - taking away what stands in it, building pieces included, flattening its ground and
 		/// painting it as a path, and covering it with stone floors when asked - noting what it changes so it can be put
 		/// back
 		/// </summary>
 		/// <param name="player">The local player, who builds the floors</param>
-		/// <param name="center">The square's middle, at the height it's leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="floor">Whether to cover it with stone floors</param>
 		/// <param name="undo">Set to what it changed, for zz_undo</param>
 		/// <returns>What it did</returns>
-		internal static string Level(Player player, Vector3 center, int reach, bool floor, out GroundUndo undo)
+		internal static string Level(Player player, Vector3 center, int reach, bool circle, bool floor, out GroundUndo undo)
 		{
-			undo = new GroundUndo(center, reach, floor);
-			Dictionary<string, int> cleared = Clear(center, reach, undo);
-			FlattenAndPath(center, reach, undo, out int changed, out int stopped);
-			int floors = (floor ? LayFloors(player, center, reach, undo) : 0);
+			undo = new GroundUndo(center, reach, circle, floor);
+			Dictionary<string, int> cleared = Clear(center, reach, circle, undo);
+			FlattenAndPath(center, reach, circle, undo, out int changed, out int stopped);
+			int floors = (floor ? LayFloors(player, center, reach, circle, undo) : 0);
 			if (floors > 0)
 			{
-				LiftOntoFloors(player, center, reach);
+				LiftOntoFloors(player, center, reach, circle);
 			}
 			int total = 0;
 			List<string> kinds = new List<string>();
@@ -168,7 +172,7 @@ namespace KrionaDevTools
 				kinds.Add(kind.Value + " " + kind.Key);
 			}
 			int side = reach * 2;
-			string message = "Leveled " + side + " by " + side + " meters around " + Coords.Of(center) + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " stone floors laid" : "");
+			string message = "Leveled " + (circle ? "a circle " + side + " meters across" : side + " by " + side + " meters") + " around " + Coords.Of(center) + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " stone floors laid" : "");
 			if (stopped > 0)
 			{
 				message += ". " + stopped + " ground points were more than " + GroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";
@@ -178,17 +182,18 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Finds the building pieces standing in the square - players' or the world's ruins
+		/// Finds the building pieces standing in the area - players' or the world's ruins
 		/// </summary>
-		/// <param name="center">The square's middle</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <returns>The pieces</returns>
-		private static List<Piece> PiecesIn(Vector3 center, int reach)
+		private static List<Piece> PiecesIn(Vector3 center, int reach, bool circle)
 		{
 			List<Piece> pieces = new List<Piece>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
 			{
-				if (view == null || !view.IsValid() || !LevelGroundRules.InSquare(center, reach, view.transform.position))
+				if (view == null || !view.IsValid() || !LevelGroundRules.InArea(center, reach, circle,view.transform.position))
 				{
 					continue;
 				}
@@ -202,7 +207,7 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Names the kinds of building pieces in the square, the first few with how many of each
+		/// Names the kinds of building pieces in the area, the first few with how many of each
 		/// </summary>
 		/// <param name="pieces">The pieces</param>
 		/// <returns>The names, like "3 Wood wall, 1 Bed"</returns>
@@ -227,14 +232,15 @@ namespace KrionaDevTools
 
 		/// <summary>
 		/// Takes away the building pieces, trees, logs, stumps, rocks, bushes, pickables and the rest of the world's
-		/// vegetation standing in the square, dropping nothing - leaving creatures, dropped items, chests that aren't
+		/// vegetation standing in the area, dropping nothing - leaving creatures, dropped items, chests that aren't
 		/// building pieces, like a tombstone, and creature spawners like a greydwarf nest
 		/// </summary>
-		/// <param name="center">The square's middle</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="undo">Where to note what it takes away</param>
 		/// <returns>How many it took away, by kind</returns>
-		private static Dictionary<string, int> Clear(Vector3 center, int reach, GroundUndo undo)
+		private static Dictionary<string, int> Clear(Vector3 center, int reach, bool circle, GroundUndo undo)
 		{
 			HashSet<int> vegetation = new HashSet<int>();
 			foreach (ZoneSystem.ZoneVegetation entry in ZoneSystem.instance.m_vegetation)
@@ -247,7 +253,7 @@ namespace KrionaDevTools
 			Dictionary<string, int> cleared = new Dictionary<string, int>();
 			foreach (ZNetView view in new List<ZNetView>(ZNetScene.instance.m_instances.Values))
 			{
-				if (view == null || !view.IsValid() || !LevelGroundRules.InSquare(center, reach, view.transform.position))
+				if (view == null || !view.IsValid() || !LevelGroundRules.InArea(center, reach, circle,view.transform.position))
 				{
 					continue;
 				}
@@ -303,16 +309,17 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Flattens the ground in the square to the height of its middle, the way the game's level operation does (see
+		/// Flattens the ground in the area to the height of its middle, the way the game's level operation does (see
 		/// GroundRules.LevelDelta), and paints it as the hoe's path does, which keeps grass from growing there (see
 		/// PathPaint) - rebuilding it at once so the floors laid next stand on it
 		/// </summary>
-		/// <param name="center">The square's middle, at the height it's leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="undo">Where to note the ground points as they were before</param>
 		/// <param name="changed">Set to how many ground points it moved</param>
 		/// <param name="stopped">Set to how many of them couldn't be moved all the way</param>
-		private static void FlattenAndPath(Vector3 center, int reach, GroundUndo undo, out int changed, out int stopped)
+		private static void FlattenAndPath(Vector3 center, int reach, bool circle, GroundUndo undo, out int changed, out int stopped)
 		{
 			changed = 0;
 			stopped = 0;
@@ -335,7 +342,7 @@ namespace KrionaDevTools
 					for (int j = 0; j < size; j++)
 					{
 						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
-						if (!LevelGroundRules.InSquare(center, reach, vertex))
+						if (!LevelGroundRules.InArea(center, reach, circle,vertex))
 						{
 							continue;
 						}
@@ -357,7 +364,7 @@ namespace KrionaDevTools
 						}
 					}
 				}
-				if (PathPaint(map, terrain, center, reach, undo))
+				if (PathPaint(map, terrain, center, reach, circle, undo))
 				{
 					any = true;
 				}
@@ -374,17 +381,18 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Paints the ground of one zone in the square as the hoe's path does, the game's dirt - each square meter of its
-		/// paint whose middle lies in the square, keeping what else the paint holds, the way TerrainComp.PaintCleared
+		/// Paints the ground of one zone in the area as the hoe's path does, the game's dirt - each square meter of its
+		/// paint whose middle lies in the area, keeping what else the paint holds, the way TerrainComp.PaintCleared
 		/// does. Ground painted that way counts as cleared, where no grass grows (see Heightmap.IsCleared)
 		/// </summary>
 		/// <param name="map">The zone's heightmap</param>
 		/// <param name="terrain">Its terrain compiler, owned by this client</param>
-		/// <param name="center">The square's middle</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="undo">Where to note the paint as it was before</param>
 		/// <returns>True when it painted anything</returns>
-		private static bool PathPaint(Heightmap map, TerrainComp terrain, Vector3 center, int reach, GroundUndo undo)
+		private static bool PathPaint(Heightmap map, TerrainComp terrain, Vector3 center, int reach, bool circle, GroundUndo undo)
 		{
 			int size = terrain.m_width + 1;
 			int half = (map.m_width + 1) / 2;
@@ -395,7 +403,7 @@ namespace KrionaDevTools
 				for (int j = 0; j < size; j++)
 				{
 					Vector3 cell = map.transform.position + new Vector3(GroundRules.MaskCellOffset(j, half, map.m_scale), 0f, GroundRules.MaskCellOffset(i, half, map.m_scale));
-					if (!LevelGroundRules.InSquare(center, reach, cell))
+					if (!LevelGroundRules.InArea(center, reach, circle,cell))
 					{
 						continue;
 					}
@@ -418,15 +426,16 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Covers the square with stone floors on the leveled ground, built by the player the way the game places a piece
+		/// Covers the area with stone floors on the leveled ground, built by the player the way the game places a piece
 		/// they build (see Player.PlacePiece), so they can take them down with a hammer like their own
 		/// </summary>
 		/// <param name="player">The local player</param>
-		/// <param name="center">The square's middle, at the ground's height</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the ground's height</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="undo">Where to note the floors laid</param>
 		/// <returns>How many floors it laid</returns>
-		private static int LayFloors(Player player, Vector3 center, int reach, GroundUndo undo)
+		private static int LayFloors(Player player, Vector3 center, int reach, bool circle, GroundUndo undo)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(FloorPrefab);
 			if (prefab == null)
@@ -435,7 +444,7 @@ namespace KrionaDevTools
 				return(0);
 			}
 			int laid = 0;
-			foreach (Vector3 spot in LevelGroundRules.FloorSpots(center, reach))
+			foreach (Vector3 spot in LevelGroundRules.FloorSpots(center, reach, circle))
 			{
 				GameObject floor = Object.Instantiate(prefab, spot + Vector3.up * LevelGroundRules.FloorLift, Quaternion.identity);
 				Piece piece = floor.GetComponent<Piece>();
@@ -460,12 +469,13 @@ namespace KrionaDevTools
 		/// the screen (see Player.TeleportTo)
 		/// </summary>
 		/// <param name="player">The local player</param>
-		/// <param name="center">The square's middle, at the height it was leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
-		private static void LiftOntoFloors(Player player, Vector3 center, int reach)
+		/// <param name="center">The area's middle, at the height it was leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
+		private static void LiftOntoFloors(Player player, Vector3 center, int reach, bool circle)
 		{
 			Vector3 feet = player.transform.position;
-			if (!LevelGroundRules.InsideFloors(center, reach, feet))
+			if (!LevelGroundRules.InsideFloors(center, reach, circle, feet))
 			{
 				return;
 			}

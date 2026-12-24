@@ -6,18 +6,20 @@ namespace KrionaDevTools
 {
 	/// <summary>
 	/// The rules behind the zz_levelground console command (see LevelGroundCommand) - reading its words, the square
-	/// it levels and where the stone floors covering it go. How far the ground at a spot can be moved is in GroundRules
+	/// or circle it levels and where the stone floors covering it go. How far the ground at a spot can be moved is in GroundRules
 	/// </summary>
 	internal static class LevelGroundRules
 	{
 		/// <summary>
-		/// The word that levels ground with building pieces in it, and the word that covers it with stone floors
+		/// The word that levels ground with building pieces in it, the word that covers it with stone floors, and the word
+		/// that levels a circle rather than a square
 		/// </summary>
 		internal const string ConfirmWord = "confirm";
 		internal const string FloorWord = "floor";
+		internal const string CircleWord = "circle";
 
 		/// <summary>
-		/// The farthest out from the player the square can reach, in meters - well within the ground the game keeps
+		/// The farthest out from the player the area can reach, in meters - well within the ground the game keeps
 		/// loaded around a player wherever they stand in their zone
 		/// </summary>
 		internal const int MostReach = 64;
@@ -42,7 +44,7 @@ namespace KrionaDevTools
 		internal const float PlayerHeight = 1.8f;
 
 		/// <summary>
-		/// How far past the square's edge a spot can lie from float rounding and still be in it, in meters
+		/// How far past the area's edge a spot can lie from float rounding and still be in it, in meters
 		/// </summary>
 		internal const float Tolerance = 0.01f;
 
@@ -52,13 +54,18 @@ namespace KrionaDevTools
 		internal struct Request
 		{
 			/// <summary>
-			/// How many meters out from the player in each direction the square reaches, and whether one was given
+			/// How many meters out from the player the area reaches, and whether one was given
 			/// </summary>
 			public int Reach;
 			public bool HasReach;
 
 			/// <summary>
-			/// Whether to cover the square with stone floors
+			/// Whether the area is a circle rather than a square
+			/// </summary>
+			public bool Circle;
+
+			/// <summary>
+			/// Whether to cover the area with stone floors
 			/// </summary>
 			public bool Floor;
 
@@ -69,8 +76,8 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Reads the words given after the command - a whole number of meters from 1 to MostReach, FloorWord and
-		/// ConfirmWord, in any order and any case
+		/// Reads the words given after the command - a whole number of meters from 1 to MostReach, CircleWord,
+		/// FloorWord and ConfirmWord, in any order and any case
 		/// </summary>
 		/// <param name="words">The words after the command's name</param>
 		/// <param name="request">Set to what was asked</param>
@@ -94,6 +101,10 @@ namespace KrionaDevTools
 				{
 					request.Floor = true;
 				}
+				else if (string.Equals(word, CircleWord, System.StringComparison.OrdinalIgnoreCase))
+				{
+					request.Circle = true;
+				}
 				else if (int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int meters))
 				{
 					if (meters < 1 || meters > MostReach)
@@ -106,7 +117,7 @@ namespace KrionaDevTools
 				}
 				else
 				{
-					error = "Give a whole number of meters out from you, " + FloorWord + " or " + ConfirmWord + " - not " + word;
+					error = "Give a whole number of meters out from you, " + CircleWord + ", " + FloorWord + " or " + ConfirmWord + " - not " + word;
 					return(false);
 				}
 			}
@@ -114,7 +125,7 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Gets the middle of the square around a player, on the nearest whole meter, where the ground's corners and
+		/// Gets the middle of the area around a player, on the nearest whole meter, where the ground's corners and
 		/// the stone floors' edges lie
 		/// </summary>
 		/// <param name="position">Where the player stands</param>
@@ -125,35 +136,54 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Checks whether a spot lies in the square, seen from above
+		/// Checks whether a spot lies in the area, seen from above
 		/// </summary>
-		/// <param name="center">The square's middle</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="point">The spot</param>
 		/// <returns>True when it does</returns>
-		internal static bool InSquare(Vector3 center, int reach, Vector3 point)
+		internal static bool InArea(Vector3 center, int reach, bool circle, Vector3 point)
 		{
-			return(Mathf.Abs(point.x - center.x) <= reach + Tolerance && Mathf.Abs(point.z - center.z) <= reach + Tolerance);
+			float x = point.x - center.x;
+			float z = point.z - center.z;
+			float edge = reach + Tolerance;
+			if (circle)
+			{
+				return(x * x + z * z <= edge * edge);
+			}
+			return(Mathf.Abs(x) <= edge && Mathf.Abs(z) <= edge);
 		}
 
 		/// <summary>
-		/// Checks whether a player would be caught inside the stone floors covering the square - their body over it, or
-		/// over its edge, and somewhere between the floors' bottom and their top
+		/// Checks whether a player would be caught inside the stone floors covering the area - their body over one of
+		/// them, or over its edge, and somewhere between the floors' bottom and their top
 		/// </summary>
-		/// <param name="center">The square's middle, at the height it was leveled to</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="center">The area's middle, at the height it was leveled to</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
 		/// <param name="feet">Where the player stands</param>
 		/// <returns>True when they would be</returns>
-		internal static bool InsideFloors(Vector3 center, int reach, Vector3 feet)
+		internal static bool InsideFloors(Vector3 center, int reach, bool circle, Vector3 feet)
 		{
-			bool over = (Mathf.Abs(feet.x - center.x) < reach + PlayerRadius && Mathf.Abs(feet.z - center.z) < reach + PlayerRadius);
-			return(over && feet.y < FloorTop(center) && feet.y + PlayerHeight > center.y);
+			if (feet.y >= FloorTop(center) || feet.y + PlayerHeight <= center.y)
+			{
+				return(false);
+			}
+			foreach (Vector3 spot in FloorSpots(center, reach, circle))
+			{
+				if (Mathf.Abs(feet.x - spot.x) < FloorHalf + PlayerRadius && Mathf.Abs(feet.z - spot.z) < FloorHalf + PlayerRadius)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
-		/// Gets the height of the top of the stone floors covering the square
+		/// Gets the height of the top of the stone floors covering the area
 		/// </summary>
-		/// <param name="center">The square's middle, at the height it was leveled to</param>
+		/// <param name="center">The area's middle, at the height it was leveled to</param>
 		/// <returns>The height</returns>
 		internal static float FloorTop(Vector3 center)
 		{
@@ -161,13 +191,15 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Gets the middles of the stone floors that cover the square edge to edge, a row at a time - reach of them along
-		/// each side, since each is 2 meters across
+		/// Gets the middles of the stone floors that cover the area, a row at a time. A square is covered edge to edge,
+		/// reach of them along each side, since each is 2 meters across. A circle gets those of them whose middle lies in
+		/// it, so its edge is stepped
 		/// </summary>
-		/// <param name="center">The square's middle, on a whole meter</param>
-		/// <param name="reach">How far out it reaches in each direction, in meters</param>
-		/// <returns>The floors' middles, at the square's height</returns>
-		internal static List<Vector3> FloorSpots(Vector3 center, int reach)
+		/// <param name="center">The area's middle, on a whole meter</param>
+		/// <param name="reach">How far out it reaches, in meters</param>
+		/// <param name="circle">Whether it's a circle rather than a square</param>
+		/// <returns>The floors' middles, at the area's height</returns>
+		internal static List<Vector3> FloorSpots(Vector3 center, int reach, bool circle)
 		{
 			List<Vector3> spots = new List<Vector3>();
 			for (int row = 0; row < reach; row++)
@@ -176,7 +208,11 @@ namespace KrionaDevTools
 				{
 					float x = center.x - reach + FloorHalf + column * FloorHalf * 2;
 					float z = center.z - reach + FloorHalf + row * FloorHalf * 2;
-					spots.Add(new Vector3(x, center.y, z));
+					Vector3 spot = new Vector3(x, center.y, z);
+					if (InArea(center, reach, circle, spot))
+					{
+						spots.Add(spot);
+					}
 				}
 			}
 			return(spots);
