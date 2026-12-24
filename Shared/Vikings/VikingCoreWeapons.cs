@@ -444,7 +444,7 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="target">The target</param>
 		/// <returns>True when it is</returns>
-		private bool CloseQuarters(Character target)
+		internal bool CloseQuarters(Character target)
 		{
 			ItemDrop.ItemData current = CurrentWeapon();
 			float range = ((current != null && !IsRanged(current)) ? MeleeKeepRange : MeleeDrawRange);

@@ -104,10 +104,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Weighs the archer's shot at the enemy it fights before its AI looses one - while its bow is in its hands and the
 		/// enemy is in bowshot, every ShotCheckInterval seconds - and lets the AI shoot when it's worth it (see
-		/// ShotRules.WorthShooting). When it isn't, it holds its fire and moves to the nearest spot with a clear shot it can
-		/// get to (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still facing the
-		/// enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from that isn't shut
-		/// away from it in a pen (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
+		/// ShotRules.WorthShooting). When it isn't, it draws its melee weapon against an enemy that has reached it, for the
+		/// AI to fight with (see DrawsMeleeAt), and otherwise holds its fire and moves to the nearest spot with a clear shot
+		/// it can get to (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still
+		/// facing the enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from that
+		/// isn't shut away from it in a pen (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -136,6 +137,12 @@ namespace VikingVillages
 				nextShotCheck = Time.time + ShotCheckInterval;
 				shotChance = ShotChance(transform.position, target, setup, false);
 				TallyWeighing(target, ShotRules.WorthShooting(shotChance));
+				if (!ShotRules.WorthShooting(shotChance) && DrawsMeleeAt(target))
+				{
+					LogShot(target, "draws its melee weapon, with it up close");
+					ForgetShotLine();
+					return(false);
+				}
 			}
 			if (ShotRules.WorthShooting(shotChance))
 			{
@@ -180,6 +187,34 @@ namespace VikingVillages
 				ai.LookAt(target.GetCenterPoint());
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has an archer whose shot is blocked pick its weapon again once the enemy has reached it - close enough to fight
+		/// hand to hand (see VikingCore.CloseQuarters), not flying out of its swing's reach, and with no building piece
+		/// between them. The game's AI picks the weapon, and holding its fire skips the AI's update
+		/// </summary>
+		/// <remarks>
+		/// It keeps its bow when that's all it has, or when it's what it slaughters with while the dead rise (see
+		/// VikingCore.SlaughterWeapon). A melee weapon stays in its hands until the enemy is well out of the range it's
+		/// drawn at, so it doesn't switch back and forth
+		/// </remarks>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it has drawn a melee weapon</returns>
+		private bool DrawsMeleeAt(Character target)
+		{
+			if (viking == null || !viking.CloseQuarters(target))
+			{
+				return(false);
+			}
+			Vector3 feet = transform.position;
+			Vector3 spot = target.transform.position;
+			if (FlierOutOfReach(target.IsFlying(), spot.y - feet.y) || PieceAcross(feet, spot))
+			{
+				return(false);
+			}
+			viking.EquipWeapon();
+			return(!VikingCore.IsRanged(humanoid.GetCurrentWeapon()));
 		}
 
 		/// <summary>
@@ -535,7 +570,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what the archer does about a shot at an enemy when it changes - holding its fire and moving for a clear
-		/// shot, closing in, holding where it stands while it keeps clear of a monster (see Kites), or shooting again -
+		/// shot, closing in, holding where it stands while it keeps clear of a monster (see Kites), drawing its melee
+		/// weapon, or shooting again -
 		/// with the chance its shot from where it stands had of hitting, counted by what it did
 		/// </summary>
 		/// <param name="target">The enemy</param>
