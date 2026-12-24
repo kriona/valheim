@@ -79,7 +79,7 @@ NEXUS_API_KEY=...
 .\build-bbcode.ps1 -Publish
 ```
 
-Converts every mod's `README.md` to `release\bbcode\<Mod>.bbcode` for its Nexus Mods description, with images loaded from GitHub and a link to the mod's source and the "Other Mods I Use" list below added at the end. Every mod is converted each time, since a new mod's Nexus link goes in every other mod's description - `build-release.ps1` runs it too. `-Publish` pushes each mod's summary and description to Nexus Mods when they've changed, without a release - e.g. after editing a README or adding a mod's Nexus Mods link.
+Converts every mod's `README.md` to `release\bbcode\<Mod>.bbcode` for its Nexus Mods description, with images loaded from GitHub. Links for reporting issues, the mod's source, my other mods and the "Other Mods I Use" list below are added at the end. Every mod is converted each time, since a new mod's Nexus link goes in every other mod's description - `build-release.ps1` runs it too. `-Publish` pushes each mod's summary and description to Nexus Mods when they've changed, without a release - e.g. after editing a README or adding a mod's Nexus Mods link.
 
 ### Releasing a New Mod
 
@@ -90,7 +90,7 @@ A mod's first release needs a Nexus Mods page, which only the website can create
 3. Create the mod's page on Nexus Mods by hand, uploading that zip as its main file with the version from `Plugin.cs` and that version's `CHANGELOG.md` section. Releases add a version to the mod's one active file, so `-Publish` fails on a page with no file
 4. Add `[Mod <ID>](https://www.nexusmods.com/valheim/mods/<ID>)` and the Thunderstore link (`https://thunderstore.io/c/valheim/p/Kriona/<Mod>/`) to the mod's row in the table above, and a Nexus Mods link to the Installation section of the mod's `README.md`
 5. Merge the branch into main - `-Publish` releases on GitHub from the current commit and fails until it's on main, and the branch shouldn't be merged before it has its Nexus Mods link
-6. Run `.\build-release.ps1 ModName -Publish`. It creates the GitHub release, creates the Thunderstore package with its first upload, skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
+6. Run `.\build-release.ps1 ModName -Publish`. It creates the GitHub release and the mod's `Mod: <Mod>` issue label, creates the Thunderstore package with its first upload, skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
 
 Images in the mod's `README.md` only show on Nexus Mods and Thunderstore once it's merged into main, since they point at the files on GitHub's main branch - a description pasted into Nexus Mods by hand in step 3 shows broken images until step 6 pushes it again.
 

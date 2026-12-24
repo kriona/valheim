@@ -5,11 +5,11 @@ Converts each mod's README.md to BBCode for its Nexus Mods description
 .DESCRIPTION
 Writes release\bbcode\<Mod>.bbcode for every mod folder with a README.md and a .csproj, ready to paste into the Nexus Mods
 description editor. The README's "# Title" line is left out since the mod page shows its name, images point at the
-copies on GitHub and tables become lists. An "Other Mods By Me" section links to every other mod in the root README's
-"## Mods" table that has a Nexus Mods link, followed by a link to the mod's source on GitHub and the root README's
-"## Other Mods I Use" section. Every mod is converted on each run because adding a mod changes the "Other Mods By Me"
-section of all the others. With -Publish, also pushes each mod's summary and description to Nexus Mods when they've
-changed since the last push
+copies on GitHub and tables become lists. After it come where to report issues, a link to the mod's source on GitHub, an
+"Other Mods By Me" section linking to every other mod in the root README's "## Mods" table that has a Nexus Mods link,
+and the root README's "## Other Mods I Use" section. Every mod is converted on each run because adding a mod changes the
+"Other Mods By Me" section of all the others. With -Publish, also pushes each mod's summary and description to Nexus
+Mods when they've changed since the last push
 
 .PARAMETER branch
 The branch that images and source links point at
@@ -361,13 +361,18 @@ URL of the mod's folder on GitHub, used for relative links and the source link
 The other mods to link to from an "Other Mods By Me" section, from Get-ModList - the section is left out when empty
 
 .PARAMETER usedMods
-BBCode lines added after the source link, from the root README's "## Other Mods I Use" section - nothing is added
-when empty
+BBCode lines added at the end, from the root README's "## Other Mods I Use" section - nothing is added when empty
+
+.PARAMETER issuesUrl
+URL of the mod's issues on GitHub, from Get-ModIssuesUrl
+
+.PARAMETER nexusUrl
+URL of the mod's page on Nexus Mods, or an empty string when it has none
 
 .OUTPUTS
 The BBCode text
 #>
-function Convert-Readme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [object[]]$otherMods, [string[]]$usedMods)
+function Convert-Readme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [object[]]$otherMods, [string[]]$usedMods, [string]$issuesUrl, [string]$nexusUrl)
 {
 	$output = Convert-Markdown @(Get-Content $readmeFile -Encoding UTF8) $rawUrl $treeUrl
 
@@ -387,6 +392,9 @@ function Convert-Readme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, 
 		$output.AddRange([string[]](Convert-Markdown $changelog $rawUrl $treeUrl))
 	}
 
+	$output.Add('')
+	$output.AddRange([string[]](Convert-Markdown (Get-SupportSections $issuesUrl $treeUrl $nexusUrl) $rawUrl $treeUrl))
+
 	if ($otherMods.Count -gt 0)
 	{
 		$output.Add('')
@@ -399,11 +407,6 @@ function Convert-Readme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, 
 		}
 		$output.Add('[/list]')
 	}
-
-	$output.Add('')
-	$output.Add('[size=5][b]Source[/b][/size]')
-	$output.Add('')
-	$output.Add('The source code is on [url=' + $treeUrl + ']GitHub[/url].')
 
 	if ($usedMods.Count -gt 0)
 	{
@@ -448,7 +451,8 @@ foreach ($dir in Get-ChildItem $root -Directory)
 	$rawUrl = 'https://raw.githubusercontent.com/' + $owner + '/' + $repo + '/' + $branch + '/' + $dir.Name
 	$treeUrl = 'https://github.com/' + $owner + '/' + $repo + '/tree/' + $branch + '/' + $dir.Name
 	$otherMods = @($modList | Where-Object { $_.Folder -ne $dir.Name -and $_.NexusUrl -ne '' })
-	$bbcode = Convert-Readme $readmeFile $rawUrl $treeUrl $otherMods $usedMods
+	$nexusUrl = [string]($modList | Where-Object { $_.Folder -eq $dir.Name }).NexusUrl
+	$bbcode = Convert-Readme $readmeFile $rawUrl $treeUrl $otherMods $usedMods (Get-ModIssuesUrl $gitHub $dir.Name) $nexusUrl
 	$outFile = Join-Path $bbcodeDir ($dir.Name + '.bbcode')
 	[System.IO.File]::WriteAllText($outFile, $bbcode, $utf8)
 	Write-Host ('Wrote ' + $outFile)
