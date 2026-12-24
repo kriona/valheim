@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// A valkyrie's color - picked at random as she's first spawned, each of ValkyrieColors' as likely, kept in her ZDO
-	/// and shown on every client (see ValkyrieColors.Apply)
+	/// A valkyrie's color - picked at random the first time she's loaded, each of ValkyrieColors' as likely, kept in her
+	/// ZDO and shown on every client (see ValkyrieColors.Apply). The game's own valkyries, the one who brings players to
+	/// the world and the one at its end, have one too (see ValkyrieColorPatch), and are red while the mod is off
 	/// </summary>
 	internal class ValkyrieColor : MonoBehaviour
 	{
@@ -18,6 +20,14 @@ namespace FlightOfTheValkyrie
 		/// How often her ZDO is checked for a color she doesn't show yet, in seconds
 		/// </summary>
 		private const float CheckInterval = 1f;
+
+		/// <summary>
+		/// The game's own valkyries' prefabs - the one who brings players to the world and the one at its end - and the
+		/// child of each with her animator, armature and body
+		/// </summary>
+		private static readonly int IntroHash = "Valkyrie".GetStableHashCode();
+		private static readonly int EndHash = "Valkyrie_End".GetStableHashCode();
+		private const string GameModel = "valkyrie2";
 
 		private ZNetView nview;
 		private Transform model;
@@ -41,19 +51,37 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether an object is one of the game's own valkyries
+		/// </summary>
+		/// <param name="zdo">The object's ZDO</param>
+		/// <returns>True when it is</returns>
+		public static bool IsGameValkyrie(ZDO zdo)
+		{
+			int prefab = zdo.GetPrefab();
+			return(prefab == IntroHash || prefab == EndHash);
+		}
+
+		/// <summary>
 		/// Finds her model, and on the client that spawns her, picks her color
 		/// </summary>
 		private void Awake()
 		{
 			nview = GetComponent<ZNetView>();
 			ValkyrieModel posing = GetComponentInChildren<ValkyrieModel>(true);
-			model = ((posing != null) ? posing.transform : null);
-			if (nview == null || !nview.IsValid() || !nview.IsOwner() || Get(nview.GetZDO()) >= 0)
+			model = ((posing != null) ? posing.transform : Utils.FindChild(transform, GameModel));
+			Pick();
+		}
+
+		/// <summary>
+		/// Picks her color on the client that owns her, when she has none yet
+		/// </summary>
+		private void Pick()
+		{
+			if (!ModSwitch.IsOn || nview == null || !nview.IsValid() || !nview.IsOwner() || Get(nview.GetZDO()) >= 0)
 			{
 				return;
 			}
-			int color = Random.Range(0, ValkyrieColors.Targets.Length);
-			nview.GetZDO().Set(ColorKey, color);
+			nview.GetZDO().Set(ColorKey, Random.Range(0, ValkyrieColors.Targets.Length));
 		}
 
 		/// <summary>
@@ -78,7 +106,8 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Shows the color her ZDO holds, unless she shows it already
+		/// Shows the color her ZDO holds, unless she shows it already, picking one first when she has none - or her own
+		/// red while the mod is off
 		/// </summary>
 		private void Show()
 		{
@@ -86,6 +115,16 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
+			if (!ModSwitch.IsOn)
+			{
+				if (shown >= 0)
+				{
+					shown = -1;
+					ValkyrieColors.Apply(model, originals, ValkyrieColors.Red);
+				}
+				return;
+			}
+			Pick();
 			int color = Get(nview.GetZDO());
 			if (color < 0 || color == shown)
 			{
