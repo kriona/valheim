@@ -488,9 +488,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places a farmhouse at a random spot between two distances from a farm's middle, on ground that isn't too steep
-		/// or low, clear of the rooms already placed and the oaks and locations around, and inside the generator's area -
-		/// the same checks the generator makes for its own rooms, with the oaks and locations added (see FarmOakPatch and
-		/// FarmLocationPatch). With the test log on, it writes why a farmhouse found no room
+		/// or low, clear of the farm's middle, where the bonfire goes (see VillageLayout.CoversPlaza), the rooms already
+		/// placed and the oaks and locations around, and inside the generator's area - the same checks the generator makes
+		/// for its own rooms, with the middle, oaks and locations added (see FarmOakPatch and FarmLocationPatch). With the
+		/// test log on, it writes why a farmhouse found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="room">The farmhouse room</param>
@@ -501,6 +502,7 @@ namespace VikingVillages
 		private static bool PlaceFarmhouse(DungeonGenerator generator, DungeonDB.RoomData room, float nearest, float farthest, ZoneSystem.SpawnMode mode)
 		{
 			float steepest = Mathf.Cos(Mathf.Deg2Rad * generator.m_maxTilt);
+			int plaza = 0;
 			int houses = 0;
 			int plots = 0;
 			int past = 0;
@@ -526,6 +528,11 @@ namespace VikingVillages
 				}
 				Quaternion rotation = generator.GetCampRoomRotation(room, point);
 				VillageLayout.Footprint footprint = VillageLayout.RoomFootprint(room.RoomInPrefab, point, rotation);
+				if (VillageLayout.CoversPlaza(footprint, generator.transform.position))
+				{
+					plaza++;
+					continue;
+				}
 				if (VillageLayout.OverlapsHouse(footprint))
 				{
 					houses++;
@@ -561,7 +568,7 @@ namespace VikingVillages
 			}
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Farmhouse room: no room for the farmhouse " + room.RoomInPrefab.gameObject.name + " in the farm at " + Coords.Of(generator.transform.position) + " in " + TriesPerHouse + " spots " + nearest.ToString("F1") + "-" + Mathf.Max(nearest, farthest).ToString("F1") + "m out - " + houses + " crowding a house, " + plots + " a field, pen or windmill, " + past + " past the farm's area, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room or the fence, " + steep + " on steep ground, " + low + " too low");
+				Plugin.Log.LogInfo("Farmhouse room: no room for the farmhouse " + room.RoomInPrefab.gameObject.name + " in the farm at " + Coords.Of(generator.transform.position) + " in " + TriesPerHouse + " spots " + nearest.ToString("F1") + "-" + Mathf.Max(nearest, farthest).ToString("F1") + "m out - " + plaza + " over the plaza, " + houses + " crowding a house, " + plots + " a field, pen or windmill, " + past + " past the farm's area, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room or the fence, " + steep + " on steep ground, " + low + " too low");
 			}
 			return(false);
 		}
