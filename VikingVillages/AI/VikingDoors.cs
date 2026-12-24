@@ -5378,8 +5378,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a point beside a shut door is cut off from every other door of its house, having no whole path
-		/// from either side of any of them - told by their wings alone, like in ReachesOpenGround. A house with no other
-		/// doors has nothing to be cut off from. Each path is searched from the point (see PathSearch.HavePath), so a
+		/// to either side of any of them - told by their wings alone, like in ReachesOpenGround. A house with no other
+		/// doors has nothing to be cut off from. Each path is searched from the point (see PathSearch.HaveWayOut), so a
 		/// small part of the house costs little to search
 		/// </summary>
 		/// <param name="point">The point</param>
@@ -5416,7 +5416,7 @@ namespace VikingVillages
 						continue;
 					}
 					found = true;
-					if (PathSearch.HavePath(beside, point))
+					if (PathSearch.HaveWayOut(point, beside))
 					{
 						return(false);
 					}

@@ -886,6 +886,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the links laid now for an agent, those landing nearest a point first
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="agentTypeID">The agent whose navmesh they join</param>
+		/// <returns>The links</returns>
+		public static List<Link> LandingNearest(Vector3 point, int agentTypeID)
+		{
+			List<Link> links = new List<Link>();
+			foreach (KeyValuePair<Vector3Int, TileLinks> each in tiles)
+			{
+				if (each.Value.Links.Count == 0)
+				{
+					continue;
+				}
+				Pathfinding.AgentSettings settings = ((linkedIn != null) ? linkedIn.GetSettings((Pathfinding.AgentType)each.Key.z) : null);
+				if (settings != null && settings.m_build.agentTypeID == agentTypeID)
+				{
+					links.AddRange(each.Value.Links);
+				}
+			}
+			links.Sort((Link a, Link b) => (a.End - point).sqrMagnitude.CompareTo((b.End - point).sqrMagnitude));
+			return(links);
+		}
+
+		/// <summary>
 		/// Finds the link a viking's path goes through from where it stands - its start within StartReach of the
 		/// viking's feet, and its end the path's next corner, or the one after when the next is its start (see Leads)
 		/// </summary>

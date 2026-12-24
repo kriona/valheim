@@ -17,8 +17,8 @@ namespace VikingVillages
 	/// CalculatePath looks through every polygon it can reach from the first point before giving up on a second it
 	/// can't reach, which across a city's whole navmesh, as from the ground outside to a spot in a house with its doors
 	/// shut, takes a few hundred milliseconds in one frame. It tells a point cut off from where a search starts from
-	/// one that's only far, searching back from it (see EndsWithin and CutOff), and also tells whether a spot has a way
-	/// to a village's open ground without searching the whole navmesh (see WayOrOpen)
+	/// one that's only far, searching back from it (see WayBack and CutOff), and also tells whether a spot has a way to
+	/// a village's open ground without searching the whole navmesh (see WayOrOpen)
 	/// </summary>
 	internal static class PathSearch
 	{
@@ -87,10 +87,11 @@ namespace VikingVillages
 		internal const int CutOffPolygons = 512;
 
 		/// <summary>
-		/// The points found cut off (see EndsWithin), remembered for 30 seconds, and how near a point has to be to one of
-		/// them to be searched toward from its end first, in meters
+		/// The points found cut off (see EndsWithin) from walks alone and from walks and jumps, remembered for 30 seconds,
+		/// and how near a point has to be to one of them to be searched toward from its end first, in meters
 		/// </summary>
-		private static readonly CutOffTargets cutOffTargets = new CutOffTargets(0.5f, 30f);
+		private static readonly CutOffTargets cutOffWalking = new CutOffTargets(0.5f, 30f);
+		private static readonly CutOffTargets cutOffJumping = new CutOffTargets(0.5f, 30f);
 
 		/// <summary>
 		/// Checks whether the search for a path between two points on the navmesh ends within a number of polygons, the
@@ -98,9 +99,9 @@ namespace VikingVillages
 		/// patch of navmesh of its own, like a spot behind a pen's shut gate - apart from one that's only far. The search
 		/// toward a point cut off looks through every polygon it reaches until it gives up, so once a search is given up
 		/// the second point is searched back from within CutOffPolygons, which runs out of navmesh at once when it's cut
-		/// off. A point found cut off is remembered, and the next search toward it starts from that end, skipping the
-		/// long search while that one still runs out. All the navmesh's links go both ways, so a search back that runs
-		/// out means there's no path either way
+		/// off (see WayBack). A point found cut off is remembered, and the next search toward it starts from that end,
+		/// skipping the long search while that one still runs out - on foot alone, so a jump laid to it since is found
+		/// once it's forgotten
 		/// </summary>
 		/// <param name="from">Where the path starts, on the navmesh</param>
 		/// <param name="to">Where it goes, on the navmesh</param>
@@ -114,9 +115,10 @@ namespace VikingVillages
 		{
 			cutOff = CutOff.No;
 			float now = Time.time;
+			CutOffTargets cutOffTargets = (((areaMask & JumpLinks.AreaMask) != 0) ? cutOffJumping : cutOffWalking);
 			if (cutOffTargets.Near(to, now))
 			{
-				if (WayWithin(to, from, agentTypeID, areaMask, CutOffPolygons) == Way.None)
+				if (WayWithin(to, from, agentTypeID, areaMask & ~JumpLinks.AreaMask, CutOffPolygons) == Way.None)
 				{
 					cutOff = CutOff.Known;
 					return(false);
@@ -127,7 +129,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (WayWithin(to, from, agentTypeID, areaMask, CutOffPolygons) == Way.None)
+			if (WayBack(from, to, agentTypeID, areaMask, CutOffPolygons, out bool _) == Way.None)
 			{
 				cutOffTargets.Note(to, now);
 				cutOff = CutOff.Found;
@@ -137,9 +139,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a point is cut off from where a humanoid stands - the search back from the point, within
-		/// CutOffPolygons, runs out of navmesh without reaching it, as for a spot behind a pen's shut gate, so no path
-		/// leads there. A point only far, or one behind a gate standing open, isn't, and nor is a point or a spot with no
-		/// navmesh within SnapReach
+		/// CutOffPolygons, runs out of navmesh without reaching it, as for a spot behind a pen's shut gate, and no jump the
+		/// humanoid can make leads there either (see WayBackOrOn). A point only far, or one behind a gate standing open,
+		/// isn't, and nor is a point or a spot with no navmesh within SnapReach
 		/// </summary>
 		/// <param name="from">Where the humanoid stands</param>
 		/// <param name="to">The point</param>
@@ -152,7 +154,62 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(WayWithin(end, start, settings.m_build.agentTypeID, settings.m_areaMask, CutOffPolygons) == Way.None);
+			return(WayBackOrOn(start, end, settings.m_build.agentTypeID, settings.m_areaMask, CutOffPolygons) == Way.None);
+		}
+
+		/// <summary>
+		/// Searches for a path between two points on the navmesh back from the one it goes to, within a number of
+		/// polygons - on foot first, since every walk, ladder and link between tiles goes both ways while a jump link
+		/// goes only one (see JumpLinks). When that runs out, and the path can cross the jump links, the jumps landing on
+		/// the ground it ran out on are followed back to where they're taken from (see JumpWays), looking through no more
+		/// than ShortSearchPolygons in all. With no jump links to cross, it's the one search
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons each search can look through</param>
+		/// <param name="ranOut">Set to whether it found no way with jumps still left to follow</param>
+		/// <returns>What it found</returns>
+		private static Way WayBack(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons, out bool ranOut)
+		{
+			ranOut = false;
+			int walked = areaMask & ~JumpLinks.AreaMask;
+			Way way = WayWithin(to, from, agentTypeID, walked, polygons);
+			if (way != Way.None || walked == areaMask)
+			{
+				return(way);
+			}
+			List<JumpLinks.Link> jumps = JumpLinks.LandingNearest(to, agentTypeID);
+			if (jumps.Count == 0)
+			{
+				return(way);
+			}
+			way = JumpWays.Into(from, to, jumps, (Vector3 start, Vector3 end, out int looked) => WayWithin(start, end, agentTypeID, walked, polygons, out looked), ShortSearchPolygons, out ranOut);
+			TestLog.Count("Points cut off on foot, by the jumps to them", ((way == Way.Whole) ? "a jump leads there" : ((way == Way.Unsettled) ? "a jump lands there from ground too large to search" : (ranOut ? "none found before the search ran out" : "none leads there"))));
+			return(way);
+		}
+
+		/// <summary>
+		/// Searches for a path between two points the way WayBack does, and once it has run out with jumps still left to
+		/// follow, searches on from the first point across the jumps, within the same number of polygons - a path that
+		/// one doesn't reach the end of either counts as none, so a point cut off never takes a search through the whole
+		/// navmesh
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons each search can look through</param>
+		/// <returns>What it found</returns>
+		private static Way WayBackOrOn(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons)
+		{
+			Way way = WayBack(from, to, agentTypeID, areaMask, polygons, out bool ranOut);
+			if (!ranOut)
+			{
+				return(way);
+			}
+			return(((WayWithin(from, to, agentTypeID, areaMask, polygons) == Way.Whole) ? Way.Whole : Way.None));
 		}
 
 		/// <summary>
@@ -287,8 +344,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How many polygons the search from the far end of a path looks through before it's left to the game's (see
-		/// HavePath)
+		/// How many polygons the search from one end of a path looks through before it's left to the game's (see HavePath
+		/// and HaveWayOut), and those following jumps back look through in all (see WayBack)
 		/// </summary>
 		public const int ShortSearchPolygons = 2048;
 
@@ -309,8 +366,9 @@ namespace VikingVillages
 		/// Pathfinding.HavePath does, searching first from the point it goes to within ShortSearchPolygons - a point cut
 		/// off from the rest, like loot on a ledge, has little navmesh around it, so a search from it runs out at once,
 		/// where the game's search from the other end looks through all the navmesh it can reach first, across a city a
-		/// few hundred milliseconds in one frame. When the short search doesn't settle it, or either point has no navmesh
-		/// within a meter, the game's own search answers
+		/// few hundred milliseconds in one frame. A point cut off on foot still has a path when a jump leads to it (see
+		/// WayBackOrOn), but not when one only leads away. When the short search doesn't settle it, or either point has no
+		/// navmesh within a meter, the game's own search answers
 		/// </summary>
 		/// <param name="from">Where the path starts</param>
 		/// <param name="to">Where it goes</param>
@@ -318,6 +376,33 @@ namespace VikingVillages
 		/// as</param>
 		/// <returns>True when there's a whole path</returns>
 		public static bool HavePath(Vector3 from, Vector3 to, Pathfinding.AgentType agentType)
+		{
+			return(HavePath(from, to, agentType, true));
+		}
+
+		/// <summary>
+		/// Checks whether there's a whole path for a humanoid out of a spot likely to be cut off, like a closed-in
+		/// balcony, to a point - the way HavePath does, but searching first from the spot itself, so one with little
+		/// navmesh around it costs little. That search runs the way the path does, so it crosses the jumps out of the spot
+		/// </summary>
+		/// <param name="from">The spot</param>
+		/// <param name="to">The point</param>
+		/// <returns>True when there's a whole path</returns>
+		public static bool HaveWayOut(Vector3 from, Vector3 to)
+		{
+			return(HavePath(from, to, Pathfinding.AgentType.Humanoid, false));
+		}
+
+		/// <summary>
+		/// Checks whether there's a whole path for a kind of agent from one point to another, searching within
+		/// ShortSearchPolygons from the end more likely to be cut off before asking the game (see HavePath and HaveWayOut)
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="agentType">The kind of agent whose navmesh the path runs over</param>
+		/// <param name="back">Whether it's searched back from where it goes rather than from where it starts</param>
+		/// <returns>True when there's a whole path</returns>
+		private static bool HavePath(Vector3 from, Vector3 to, Pathfinding.AgentType agentType, bool back)
 		{
 			Pathfinding pathfinding = Pathfinding.instance;
 			if (pathfinding == null)
@@ -328,7 +413,8 @@ namespace VikingVillages
 			if (settings != null && NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, agentType) && NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, agentType))
 			{
 				long timed = PerfLog.Start();
-				Way way = WayWithin(end, start, settings.m_build.agentTypeID, settings.m_areaMask, ShortSearchPolygons);
+				int agentTypeID = settings.m_build.agentTypeID;
+				Way way = (back ? WayBackOrOn(start, end, agentTypeID, settings.m_areaMask, ShortSearchPolygons) : WayWithin(start, end, agentTypeID, settings.m_areaMask, ShortSearchPolygons));
 				PerfLog.End(PerfLog.GameGroup, ((way == Way.Unsettled) ? "short path search, left to the game's" : "short path search"), timed);
 				if (way != Way.Unsettled)
 				{
@@ -378,13 +464,30 @@ namespace VikingVillages
 		/// <returns>What it found</returns>
 		public static Way WayWithin(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons)
 		{
+			return(WayWithin(from, to, agentTypeID, areaMask, polygons, out int _));
+		}
+
+		/// <summary>
+		/// Searches for a path between two points on the navmesh within a number of polygons the way WayWithin(from, to,
+		/// agentTypeID, areaMask, polygons) does, telling how many it looked through
+		/// </summary>
+		/// <param name="from">Where the path starts, on the navmesh</param>
+		/// <param name="to">Where it goes, on the navmesh</param>
+		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
+		/// <param name="areaMask">The areas it can cross</param>
+		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <param name="looked">Set to how many it looked through</param>
+		/// <returns>What it found</returns>
+		private static Way WayWithin(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons, out int looked)
+		{
+			looked = 0;
 			if (broken)
 			{
 				return(Way.Unsettled);
 			}
 			try
 			{
-				return(SearchWay(from, to, agentTypeID, areaMask, polygons));
+				return(SearchWay(from, to, agentTypeID, areaMask, polygons, out looked));
 			}
 			catch (System.Exception exception)
 			{
@@ -403,10 +506,12 @@ namespace VikingVillages
 		/// <param name="agentTypeID">The agent type whose navmesh it's on</param>
 		/// <param name="areaMask">The areas it can cross</param>
 		/// <param name="polygons">How many polygons the search can look through</param>
+		/// <param name="looked">Set to how many it looked through</param>
 		/// <returns>What it found</returns>
 		[MethodImpl(MethodImplOptions.NoInlining)]
-		private static Way SearchWay(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons)
+		private static Way SearchWay(Vector3 from, Vector3 to, int agentTypeID, int areaMask, int polygons, out int looked)
 		{
+			looked = 0;
 			NavMeshWorld world = NavMeshWorld.GetDefaultWorld();
 			if (!world.IsValid())
 			{
@@ -422,7 +527,7 @@ namespace VikingVillages
 			PathQueryStatus searched = query.BeginFindPath(start, end, areaMask);
 			if ((searched & PathQueryStatus.InProgress) != 0)
 			{
-				searched = query.UpdateFindPath(polygons, out _);
+				searched = query.UpdateFindPath(polygons, out looked);
 			}
 			if (!Ended(searched) || (searched & PathQueryStatus.Failure) != 0)
 			{
