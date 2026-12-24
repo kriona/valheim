@@ -10,7 +10,13 @@ namespace Subtitles
 	/// </summary>
 	internal class Settings
 	{
+		/// <summary>
+		/// The value of ForceLanguage that leaves the subtitles in the game's language
+		/// </summary>
+		private const string AutoLanguage = "Auto";
+
 		public ConfigEntry<bool> ShowSubtitles { get; }
+		public ConfigEntry<string> ForceLanguage { get; }
 		public ConfigEntry<int> FontSize { get; }
 		public ConfigEntry<int> MaxLines { get; }
 		public ConfigEntry<float> Duration { get; }
@@ -32,12 +38,21 @@ namespace Subtitles
 		private string hiddenFrom;
 
 		/// <summary>
+		/// The language to show the subtitles in, as the game names it, or null for the game's language
+		/// </summary>
+		public string ForcedLanguage => ((ForceLanguage.Value == AutoLanguage) ? null : ForceLanguage.Value);
+
+		/// <summary>
 		/// Binds the settings
 		/// </summary>
 		/// <param name="config">The plugin's config file</param>
-		public Settings(ConfigFile config)
+		/// <param name="languages">The languages the subtitles can be shown in</param>
+		public Settings(ConfigFile config, IEnumerable<string> languages)
 		{
+			List<string> choices = new List<string> { AutoLanguage };
+			choices.AddRange(languages);
 			ShowSubtitles = config.Bind("Display", "ShowSubtitles", true, "Show subtitles - also in the game's audio and accessibility settings");
+			ForceLanguage = config.Bind("Display", "ForceLanguage", AutoLanguage, new ConfigDescription("Language to show subtitles in, whatever language the game is in - Auto uses the game's language", new AcceptableValueList<string>(choices.ToArray())));
 			FontSize = config.Bind("Display", "FontSize", 18, new ConfigDescription("Size of the text", new AcceptableValueRange<int>(8, 60)));
 			MaxLines = config.Bind("Display", "MaxLines", 6, new ConfigDescription("Most subtitles to show at once", new AcceptableValueRange<int>(1, 20)));
 			Duration = config.Bind("Display", "Duration", 4f, new ConfigDescription("Seconds a subtitle stays after its sound", new AcceptableValueRange<float>(1f, 30f)));

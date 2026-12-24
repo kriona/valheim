@@ -23,6 +23,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 | --- | --- | --- |
 | Enabled | true | `false` turns off the mod |
 | ShowSubtitles | true | Show subtitles, the same option as in the game's settings |
+| ForceLanguage | Auto | Language to show subtitles in, whatever language the game is in. `Auto` uses the game's language |
 | FontSize | 18 | Size of the text |
 | MaxLines | 6 | Most subtitles to show at once |
 | Duration | 4 | Seconds a subtitle stays after its sound |

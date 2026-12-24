@@ -5,8 +5,8 @@ using System.IO;
 namespace Subtitles
 {
 	/// <summary>
-	/// Loads the subtitles' words for the game's language from the translation files embedded in the plugin and
-	/// those of other mods
+	/// Loads the subtitles' words for the game's language, or the one the player chose instead, from the translation
+	/// files embedded in the plugin and those of other mods
 	/// </summary>
 	internal class TranslationFiles : IDisposable
 	{
@@ -19,6 +19,9 @@ namespace Subtitles
 
 		private const string ModTemplate = "Subtitles.pot";
 
+		private const string Folder = "Translations/";
+		private const string Extension = ".po";
+
 		/// <summary>
 		/// The English names of the languages whose names in the game aren't plain words
 		/// </summary>
@@ -29,25 +32,26 @@ namespace Subtitles
 			{ "Portuguese_European", "European Portuguese" }
 		};
 
+		private readonly Func<string> forcedLanguage;
 		private readonly Action changed;
 		private IReadOnlyList<ModFile> modFiles = new ModFile[0];
 		private SubtitleTexts texts;
 
 		/// <summary>
-		/// The English name of the game's language when the plugin has no translation for it, or null when it has one
+		/// The English name of the subtitles' language when the plugin has no translation for it, or null when it has one
 		/// </summary>
 		public string UnsupportedLanguage
 		{
 			get
 			{
-				string language = Localization.instance.GetSelectedLanguage();
+				string language = Language;
 				bool supported = (language == English || ReadTranslated(language).Count > 0);
 				return(supported ? null : LanguageName(language));
 			}
 		}
 
 		/// <summary>
-		/// The words in the game's language, loaded the first time they're needed, since the game sets up its languages
+		/// The words in the subtitles' language, loaded the first time they're needed, since the game sets up its languages
 		/// after plugins load
 		/// </summary>
 		public SubtitleTexts Texts
@@ -56,20 +60,66 @@ namespace Subtitles
 			{
 				if (texts == null)
 				{
-					texts = Load();
+					texts = Load(Language);
 				}
 				return(texts);
 			}
 		}
 
 		/// <summary>
+		/// The language the subtitles are in, as the game names it
+		/// </summary>
+		private string Language => (forcedLanguage() ?? Localization.instance.GetSelectedLanguage());
+
+		/// <summary>
 		/// Starts following the game's language
 		/// </summary>
-		/// <param name="changed">Called when the language changes</param>
-		public TranslationFiles(Action changed)
+		/// <param name="forcedLanguage">Gets the language the player chose for the subtitles, or null for the game's</param>
+		/// <param name="changed">Called when the subtitles' words change</param>
+		public TranslationFiles(Func<string> forcedLanguage, Action changed)
 		{
+			this.forcedLanguage = forcedLanguage;
 			this.changed = changed;
-			Localization.OnLanguageChange += OnLanguageChange;
+			Localization.OnLanguageChange += Forget;
+		}
+
+		/// <summary>
+		/// Lists the languages the subtitles can be shown in
+		/// </summary>
+		/// <returns>English, then the languages with a translation in the plugin, as the game names them</returns>
+		public static List<string> Languages()
+		{
+			List<string> languages = new List<string>();
+			foreach (string name in typeof(TranslationFiles).Assembly.GetManifestResourceNames())
+			{
+				if (name.StartsWith(Folder) && name.EndsWith(Extension))
+				{
+					languages.Add(name.Substring(Folder.Length, name.Length - Folder.Length - Extension.Length));
+				}
+			}
+			languages.Sort(StringComparer.Ordinal);
+			languages.Insert(0, English);
+			return(languages);
+		}
+
+		/// <summary>
+		/// Puts a text of the game's menus into words, in the game's language whichever one the subtitles are in
+		/// </summary>
+		/// <param name="token">The text's token</param>
+		/// <returns>The text</returns>
+		public string MenuText(string token)
+		{
+			string language = Localization.instance.GetSelectedLanguage();
+			return(((language == Language) ? Texts : Load(language)).Compose(null, token));
+		}
+
+		/// <summary>
+		/// Drops the loaded words, so the next subtitle loads those of the language the subtitles are in by then
+		/// </summary>
+		public void Forget()
+		{
+			texts = null;
+			changed();
 		}
 
 		/// <summary>
@@ -79,7 +129,7 @@ namespace Subtitles
 		public void AddMods(IReadOnlyList<ModFile> files)
 		{
 			modFiles = files;
-			OnLanguageChange();
+			Forget();
 		}
 
 		/// <summary>
@@ -109,7 +159,7 @@ namespace Subtitles
 		/// </summary>
 		public void Dispose()
 		{
-			Localization.OnLanguageChange -= OnLanguageChange;
+			Localization.OnLanguageChange -= Forget;
 		}
 
 		/// <summary>
@@ -149,35 +199,33 @@ namespace Subtitles
 		/// <returns>The translations by token, empty when the plugin has none for the language</returns>
 		private static Dictionary<string, string> ReadTranslated(string language)
 		{
-			return(PoFile.ReadTranslations(ReadEmbedded("Translations/" + language + ".po")));
+			return(PoFile.ReadTranslations(ReadEmbedded(Folder + language + Extension)));
 		}
 
 		/// <summary>
-		/// Drops the words of the language the game was in, so the next subtitle loads the new one's
+		/// Loads the words in a language
 		/// </summary>
-		private void OnLanguageChange()
-		{
-			texts = null;
-			changed();
-		}
-
-		/// <summary>
-		/// Loads the words in the game's language
-		/// </summary>
+		/// <param name="language">The language as the game names it</param>
 		/// <returns>The words, in English where the language has no translation</returns>
-		private SubtitleTexts Load()
+		private SubtitleTexts Load(string language)
 		{
-			string language = Localization.instance.GetSelectedLanguage();
 			Dictionary<string, string> translated = ReadTranslated(language);
 			Dictionary<string, string> english = PoFile.ReadEnglish(ReadEmbedded(Template));
-			AddMissing(translated, modFiles, language + ".po", PoFile.ReadTranslations);
+			AddMissing(translated, modFiles, language + Extension, PoFile.ReadTranslations);
 			AddMissing(english, modFiles, ModTemplate, PoFile.ReadEnglish);
 			Func<string, string> gameEnglish = null;
 			if (language != English)
 			{
 				gameEnglish = (string token) => Localization.instance.TranslateSingleId(token, English);
 			}
-			return(new SubtitleTexts(translated, english, GameText, gameEnglish));
+			Func<string, string> gameText = GameText;
+			if (language != Localization.instance.GetSelectedLanguage())
+			{
+				Dictionary<string, string> gameTexts = GameTexts.Read(language);
+				// Texts that other mods add are only in the game's loaded ones
+				gameText = (string token) => (gameTexts.TryGetValue(token, out string text) ? text : GameText(token));
+			}
+			return(new SubtitleTexts(translated, english, gameText, gameEnglish));
 		}
 
 		/// <summary>
